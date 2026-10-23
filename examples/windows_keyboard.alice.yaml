@@ -1,0 +1,25 @@
+version: "1.0"
+name: windows_keyboard_check
+description: Wait for focus, move forward briefly, and capture the result.
+target:
+  driver: win32
+  platform: windows
+  window_title: "ZenlessZoneZero"
+perception:
+  tick_interval_ms: 250
+  rois: {}
+tasks: [focus_delay, short_forward, observe_after]
+choices:
+  - id: focus_delay
+    description: Allow time to focus the game after Windows permission approval.
+    steps:
+      - {action: wait, duration_ms: 10000}
+  - id: short_forward
+    description: Hold W for one second in an open area.
+    steps:
+      - {action: key_hold, key: W, duration_ms: 1000}
+      - {action: wait, duration_ms: 500}
+  - id: observe_after
+    description: Capture the state after moving.
+    steps:
+      - {action: wait, duration_ms: 1000}

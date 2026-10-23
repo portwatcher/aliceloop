@@ -188,39 +188,17 @@ func (d *Driver) Swipe(ctx context.Context, x1, y1, x2, y2, ms int) error {
 	}
 	return nil
 }
-func (d *Driver) key(key string, down bool) error {
-	vk, e := KeyCode(key)
-	if e != nil {
-		return e
-	}
-	scan, _, _ := user.NewProc("MapVirtualKeyW").Call(uintptr(vk), 0)
-	msg, flags := uintptr(0x100), uintptr(1)|(scan<<16)
-	if vk >= 37 && vk <= 40 {
-		flags |= 1 << 24
-	}
-	if !down {
-		msg = 0x101
-		flags |= 3 << 30
-	}
-	return d.post(msg, uintptr(vk), flags)
-}
 func (d *Driver) KeyTap(ctx context.Context, key string) error { return d.KeyHold(ctx, key, 40) }
 func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
 	if d.remote != nil {
 		return d.remote.KeyHold(ctx, key, ms)
 	}
-	if e := ctx.Err(); e != nil {
-		return e
+	keyboard := keyboardController{
+		focus:      func() error { return focusInputWindow(d.hwnd) },
+		foreground: func() bool { return inputWindowForeground(d.hwnd) },
+		scan:       keyboardScanCode, send: sendKeyboardInput,
 	}
-	if e := d.key(key, true); e != nil {
-		return e
-	}
-	wait := bridge.Wait(ctx, time.Duration(ms)*time.Millisecond)
-	up := d.key(key, false)
-	if wait != nil {
-		return wait
-	}
-	return up
+	return keyboard.hold(ctx, key, ms)
 }
 func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
 	if d.remote != nil {
@@ -229,29 +207,11 @@ func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
 	if e := ctx.Err(); e != nil {
 		return e
 	}
-	foreground, _, _ := user.NewProc("GetForegroundWindow").Call()
-	if foreground != d.hwnd {
-		user.NewProc("SetForegroundWindow").Call(d.hwnd)
-		foreground, _, _ = user.NewProc("GetForegroundWindow").Call()
-		if foreground != d.hwnd {
-			return fmt.Errorf("focus the target window before relative camera input")
-		}
+	if err := focusInputWindow(d.hwnd); err != nil {
+		return err
 	}
-	type mouseInput struct {
-		DX, DY                 int32
-		MouseData, Flags, Time uint32
-		ExtraInfo              uintptr
-	}
-	type input struct {
-		Type  uint32
-		Mouse mouseInput
-	}
-	in := input{Mouse: mouseInput{DX: int32(dx), DY: int32(dy), Flags: 1}}
-	n, _, e := user.NewProc("SendInput").Call(1, uintptr(unsafe.Pointer(&in)), unsafe.Sizeof(in))
-	if n != 1 {
-		return fmt.Errorf("SendInput failed (check target privilege level): %w", e)
-	}
-	return nil
+	in := systemInput{Data: mouseInput{DX: int32(dx), DY: int32(dy), Flags: 1}}
+	return sendSystemInput(&in)
 }
 func (d *Driver) Close() error {
 	d.hwnd = 0

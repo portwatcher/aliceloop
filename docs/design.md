@@ -327,7 +327,7 @@ type TargetDriver interface {
 - **Win32 Driver (`pkg/bridge/win32`):**
   - On Windows (`//go:build windows`), locates target window by partial title using `EnumWindows` + `GetWindowTextW`.
   - Captures window client area into an `image.RGBA` using `GetDC` + `CreateCompatibleDC` + `CreateCompatibleBitmap` + `PrintWindow` (with `PW_RENDERFULLCONTENT = 0x00000002` so DirectX/UE5 windows can be captured) + `GetDIBits`.
-  - Sends keyboard and mouse events via `PostMessageW` (`WM_KEYDOWN`/`WM_KEYUP`/`WM_LBUTTONDOWN`) and `SendInput` (`MOUSEEVENTF_MOVE` for relative 3D camera rotation).
+  - Sends keyboard scan codes and relative camera movement via `SendInput`, using the complete Windows `INPUT` union layout. Keyboard and camera actions require foreground focus. Key holds release on cancellation or focus loss, including through the elevated controller. Pointer clicks/swipes use `PostMessageW` (`WM_LBUTTONDOWN`/`WM_LBUTTONUP`/`WM_MOUSEMOVE`).
   - On non-Windows (`//go:build !windows`), compiles cleanly and returns a descriptive error if invoked directly.
 
 ---

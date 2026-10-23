@@ -62,7 +62,13 @@ target:
   screen_height: 1080
 ```
 
-The driver finds an exact or partial visible window title, captures its client area with PrintWindow/BitBlt, posts keyboard and pointer events, and uses SendInput for relative camera movement. Relative input requires the target window to be foreground. Some accelerated/protected windows do not expose useful images through these capture APIs or accept these input methods; use an appropriate Maa capture method when needed. Native Windows calls cannot be executed on macOS/Linux; selecting that driver there returns a descriptive error.
+The driver finds an exact or partial visible window title and captures its client area with PrintWindow/BitBlt. Keyboard actions use SendInput scan codes so applications that poll keyboard state can receive held keys; clicks and swipes use window messages. Keyboard and relative camera input bring the target to the foreground, or report an error if Windows refuses focus. Switching windows during a key hold releases the key and stops the action. Stop also releases held keys. Some accelerated/protected windows do not expose useful images through these capture APIs or accept simulated input; use an appropriate Maa capture method when needed. Native Windows calls cannot be executed on macOS/Linux; selecting that driver there returns a descriptive error.
+
+[The Windows keyboard check](examples/windows_keyboard.alice.yaml) waits ten
+seconds for you to focus the target, holds W for one second, and captures the
+result. Replace `window_title` with your game's visible title and start in an open
+area where moving forward is safe. A completed task means Windows accepted the
+input; compare the screenshots to confirm that the application responded.
 
 Start AliceLoop normally. When the native `win32` driver (including Maa's native
 fallback) connects to a target running with higher Windows privileges, it
