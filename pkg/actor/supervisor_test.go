@@ -34,4 +34,22 @@ func TestMailboxDoesNotBlockAndUnsubscribeCloses(t *testing.T) {
 	}
 	b.Close()
 	b.Publish(1)
+
+	m := NewMailbox[int](2)
+	for i := 1; i <= 5; i++ {
+		if !m.Send(i) {
+			t.Fatal("send failed on open mailbox")
+		}
+	}
+	if got := <-m.Receive(); got != 4 {
+		t.Fatalf("got %d, want 4", got)
+	}
+	if got := <-m.Receive(); got != 5 {
+		t.Fatalf("got %d, want 5", got)
+	}
+	m.Close()
+	m.Close()
+	if m.Send(6) {
+		t.Fatal("send succeeded on closed mailbox")
+	}
 }

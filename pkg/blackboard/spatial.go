@@ -56,6 +56,11 @@ func NewSpatialIndex(points []recipe.Waypoint) *SpatialIndex {
 	return &SpatialIndex{build(append([]recipe.Waypoint(nil), points...), 0)}
 }
 func (i *SpatialIndex) Nearest(p recipe.Point, visited map[string]bool) (recipe.Waypoint, bool) {
+	return i.NearestInCluster(p, visited, "")
+}
+
+// NearestInCluster searches the KD-tree for the nearest unvisited waypoint in a spawn cluster.
+func (i *SpatialIndex) NearestInCluster(p recipe.Point, visited map[string]bool, cluster string) (recipe.Waypoint, bool) {
 	best := math.Inf(1)
 	var result recipe.Waypoint
 	found := false
@@ -65,7 +70,7 @@ func (i *SpatialIndex) Nearest(p recipe.Point, visited map[string]bool) (recipe.
 			return
 		}
 		d := Distance(p, n.w.Point())
-		if !visited[n.w.ID] && (d < best || (d == best && n.w.ID < result.ID)) {
+		if !visited[n.w.ID] && (cluster == "" || n.w.Cluster == cluster) && (d < best || (d == best && n.w.ID < result.ID)) {
 			best = d
 			result = n.w
 			found = true

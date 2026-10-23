@@ -70,3 +70,44 @@ func (b *Bus[T]) Close() {
 		delete(b.subs, id)
 	}
 }
+
+// Mailbox is a bounded single-actor inbox that drops the oldest unread message when full.
+type Mailbox[T any] struct {
+	mu     sync.Mutex
+	ch     chan T
+	closed bool
+}
+
+func NewMailbox[T any](capacity int) *Mailbox[T] {
+	if capacity < 1 {
+		capacity = 1
+	}
+	return &Mailbox[T]{ch: make(chan T, capacity)}
+}
+func (m *Mailbox[T]) Receive() <-chan T { return m.ch }
+func (m *Mailbox[T]) Send(v T) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.closed {
+		return false
+	}
+	select {
+	case m.ch <- v:
+		return true
+	default:
+		select {
+		case <-m.ch:
+		default:
+		}
+		m.ch <- v
+		return true
+	}
+}
+func (m *Mailbox[T]) Close() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if !m.closed {
+		m.closed = true
+		close(m.ch)
+	}
+}

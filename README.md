@@ -23,7 +23,7 @@ The deterministic self-test collects three targets, encounters terrain collision
 | --- | --- |
 | `version` | Version, platform, and supported drivers |
 | `doctor` | ADB devices, runtime availability, and configuration status; never prints keys |
-| `runtime install [--dir PATH]` | Download the official current MaaFramework release, verify its published checksum when supplied, and safely extract it |
+| `runtime install [--dir PATH] [--no-ocr]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, and install the `MaaCommonAssets` OCR bundle unless `--no-ocr` is set |
 | `compile -i task.txt -o task.alice.yaml` | Compile a natural-language description and coordinates through the configured planner; validate before writing |
 | `run task.alice.yaml [--ui] [--max-ticks N] [--driver sim]` | Run until completion, cancellation, or a tick limit |
 | `run task.alice.yaml --resume` | Resume the adjacent checkpoint; only an identical recipe can reuse it |
@@ -74,9 +74,9 @@ The driver finds an exact or partial visible window title, captures its client a
 
 The installer uses [official MaaFramework release assets](https://github.com/MaaXYZ/MaaFramework/releases), including `macos-aarch64`, `macos-x86_64`, `win-x86_64`, and `linux-x86_64`. Versions live under `~/.aliceloop/runtime/`; an atomic manifest selects the current installation. `ALICELOOP_MAA_LIB_PATH` can point to an existing library or its directory.
 
-Use `auto`, `maa`, `maa_adb`, or `maa_win32` for runtime control. An absent/unloadable library falls back to the native platform driver and logs the reason. A loaded but incompatible ABI or a target connection failure is reported explicitly.
+Use `auto`, `maa`, `maa_adb`, or `maa_win32` for runtime control. An absent/unloadable library falls back to the native platform driver and logs the reason. A loaded but incompatible ABI or a target connection failure is reported explicitly. Recipes may set `target.adb_config` (JSON object for Maa emulator extras such as MuMu/LDPlayer shared-memory background mode), `target.screencap_method`, `target.input_method`, and `target.keyboard_method`.
 
-The runtime archive does **not** include OCR models. For local OCR, set `ALICELOOP_MAA_RESOURCE_PATH` to a [Maa resource bundle](https://github.com/MaaXYZ/MaaFramework/blob/main/docs/en_us/1.1-QuickStarted.md) with:
+By default, `aliceloop runtime install` also downloads the [MaaCommonAssets](https://github.com/MaaXYZ/MaaCommonAssets/tree/main/OCR) PaddleOCR v4 ONNX bundle into `~/.aliceloop/runtime/resource` (pass `--no-ocr` to skip) with:
 
 ```text
 resource/
@@ -86,7 +86,7 @@ resource/
   model/ocr/keys.txt
 ```
 
-Models are available from [MaaCommonAssets](https://github.com/MaaXYZ/MaaCommonAssets/tree/main/OCR). Alternatively, configure a vision-capable OpenAI-compatible endpoint. The vision recognizer sends only each cropped ROI to that endpoint. Slow recovery sends the screenshot and compact state. Native drivers without an OCR provider fail clearly when an OCR recipe is requested. `sim` remains fully offline.
+The `maa` driver automatically loads `~/.aliceloop/runtime/resource` when present, or you can point `ALICELOOP_MAA_RESOURCE_PATH` to a custom [Maa resource bundle](https://github.com/MaaXYZ/MaaFramework/blob/main/docs/en_us/1.1-QuickStarted.md). Alternatively, configure a vision-capable OpenAI-compatible endpoint. The vision recognizer sends only each cropped ROI to that endpoint. Slow recovery sends the screenshot and compact state. Native drivers without an OCR provider fail clearly when an OCR recipe is requested. `sim` remains fully offline.
 
 ## Configuration
 
@@ -121,12 +121,12 @@ The logprobs adapter supports up to 26 candidates (A–Z), normalizes returned v
 
 [docs/design.md](docs/design.md) describes the architecture and full patrol recipe. YAML and JSON use the same strict version `1.0` schema; unknown fields, duplicate IDs, unsupported primitives, nonfinite coordinates, and invalid timing limits are rejected.
 
-- ROI types: `ocr_coords`, `ocr_text`, `ocr_number`, and `template`. Rectangles are `[x,y,width,height]`; all values ≤1 select normalized coordinates, otherwise pixels. Template paths in file-loaded recipes resolve relative to the recipe. `threshold` defaults to 0.9.
-- Inputs: `tap`, `swipe`, `key_tap`, `key_hold`, `mouse_move_rel`, `wait`, and optional driver-supported `text`. Relative mouse movements use randomized cubic Bézier trajectories, with bounded timing and click jitter.
-- Navigation uses a 3D KD-tree, forward-probe heading estimation, chirality correction, stuck detection, and isolated OCR spike rejection. Only the nearest unvisited waypoint and bounded HUD readings enter tactical context, not the full route.
+- ROI types: `ocr_coords`, `ocr_text`, `ocr_number`, and `template`. Rectangles are `[x,y,width,height]`; all values ≤1 select normalized coordinates, otherwise pixels. Template paths in file-loaded recipes resolve relative to the recipe. `threshold` defaults to 0.9. Detected OCR and template bounding boxes (`TextBlock`) are recorded on the Blackboard.
+- Inputs: `tap`, `tap_text` (`tap_ocr_text`), `swipe`, `key_tap`, `key_hold`, `mouse_move_rel`, `wait`, and optional driver-supported `text`. `tap_text` locates the highest-confidence bounding box matching `text` (optionally scoped to `roi`) and taps its center with humanized click jitter, refreshing perception on demand if needed. Relative mouse movements use randomized cubic Bézier trajectories, with bounded timing and click jitter.
+- Navigation uses a 3D KD-tree (with optional `cluster` stickiness for spawn-group patrol), forward-probe heading estimation, Z-axis elevation rules (`ascend_*`/`fly_up` and `descend_*`/`fly_down`), chirality correction, stuck detection, and isolated OCR spike rejection. Only the nearest unvisited waypoint, bounded HUD readings, and compact UI element centers enter tactical context, not the full route.
 - `mark_waypoint_visited` applies after a successful macro only when the observed position is inside the arrival radius. This is recipe-defined completion, not a claim that a real game's inventory changed. The simulator separately verifies actual collection.
 - Coordinate-free tasks may specify `tasks: [choice_a, choice_b]`. Each macro executes once in order, checkpointed after success. There is no inferred screen-state success criterion for these ordered tasks.
-- A nonempty `exception` ROI, a captcha prompt, or repeated failed unstuck attempts invokes the optional slow planner. Recovery is limited to three attempts per run, eight validated steps per response, and short actions. A `needs_user` response stops with a reason.
+- A nonempty `exception` ROI (checked each tick and between steps of multi-step macros), a captcha prompt, or repeated failed unstuck attempts invokes the optional slow planner. Recovery is limited to three attempts per run, eight validated steps per response, and short actions. A `needs_user` response stops with a reason.
 - Checkpoints are atomic. Cancellation during a macro does not record that macro as completed; resuming may repeat it.
 
 ## Verification

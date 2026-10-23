@@ -2,6 +2,7 @@
 package recipe
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"strings"
@@ -20,12 +21,16 @@ type Recipe struct {
 	Tasks []string `yaml:"tasks,omitempty" json:"tasks,omitempty"`
 }
 type Target struct {
-	Driver       string `yaml:"driver" json:"driver"`
-	Platform     string `yaml:"platform" json:"platform"`
-	ADBSerial    string `yaml:"adb_serial,omitempty" json:"adb_serial,omitempty"`
-	WindowTitle  string `yaml:"window_title,omitempty" json:"window_title,omitempty"`
-	ScreenWidth  int    `yaml:"screen_width" json:"screen_width"`
-	ScreenHeight int    `yaml:"screen_height" json:"screen_height"`
+	Driver          string `yaml:"driver" json:"driver"`
+	Platform        string `yaml:"platform" json:"platform"`
+	ADBSerial       string `yaml:"adb_serial,omitempty" json:"adb_serial,omitempty"`
+	ADBConfig       string `yaml:"adb_config,omitempty" json:"adb_config,omitempty"`
+	WindowTitle     string `yaml:"window_title,omitempty" json:"window_title,omitempty"`
+	ScreencapMethod uint64 `yaml:"screencap_method,omitempty" json:"screencap_method,omitempty"`
+	InputMethod     uint64 `yaml:"input_method,omitempty" json:"input_method,omitempty"`
+	KeyboardMethod  uint64 `yaml:"keyboard_method,omitempty" json:"keyboard_method,omitempty"`
+	ScreenWidth     int    `yaml:"screen_width" json:"screen_width"`
+	ScreenHeight    int    `yaml:"screen_height" json:"screen_height"`
 }
 type Perception struct {
 	TickIntervalMS    int            `yaml:"tick_interval_ms" json:"tick_interval_ms"`
@@ -53,11 +58,12 @@ type Point struct {
 	Z float64 `yaml:"z" json:"z"`
 }
 type Waypoint struct {
-	ID  string  `yaml:"id" json:"id"`
-	X   float64 `yaml:"x" json:"x"`
-	Y   float64 `yaml:"y" json:"y"`
-	Z   float64 `yaml:"z" json:"z"`
-	Tag string  `yaml:"tag,omitempty" json:"tag,omitempty"`
+	ID      string  `yaml:"id" json:"id"`
+	X       float64 `yaml:"x" json:"x"`
+	Y       float64 `yaml:"y" json:"y"`
+	Z       float64 `yaml:"z" json:"z"`
+	Tag     string  `yaml:"tag,omitempty" json:"tag,omitempty"`
+	Cluster string  `yaml:"cluster,omitempty" json:"cluster,omitempty"`
 }
 
 func (w Waypoint) Point() Point { return Point{w.X, w.Y, w.Z} }
@@ -80,6 +86,7 @@ type Step struct {
 	DY         int    `yaml:"dy,omitempty" json:"dy,omitempty"`
 	Key        string `yaml:"key,omitempty" json:"key,omitempty"`
 	Text       string `yaml:"text,omitempty" json:"text,omitempty"`
+	ROI        string `yaml:"roi,omitempty" json:"roi,omitempty"`
 	Repeat     int    `yaml:"repeat,omitempty" json:"repeat,omitempty"`
 	DurationMS int    `yaml:"duration_ms,omitempty" json:"duration_ms,omitempty"`
 	IntervalMS int    `yaml:"interval_ms,omitempty" json:"interval_ms,omitempty"`
@@ -123,6 +130,12 @@ func (r Recipe) Validate() error {
 	}
 	if r.Target.ScreenWidth < 0 || r.Target.ScreenHeight < 0 {
 		return fmt.Errorf("screen dimensions cannot be negative")
+	}
+	if r.Target.ADBConfig != "" {
+		var cfg map[string]any
+		if e := json.Unmarshal([]byte(r.Target.ADBConfig), &cfg); e != nil || cfg == nil {
+			return fmt.Errorf("target.adb_config must be a JSON object")
+		}
 	}
 	if r.Perception.TickIntervalMS < 1 || r.Perception.TickIntervalMS > 60000 {
 		return fmt.Errorf("tick interval must be 1–60000ms")
@@ -218,8 +231,8 @@ func (s Step) Validate() error {
 		if s.Key == "" {
 			return fmt.Errorf("key is required")
 		}
-	case "text":
-		if s.Text == "" {
+	case "text", "tap_text", "tap_ocr_text":
+		if strings.TrimSpace(s.Text) == "" {
 			return fmt.Errorf("text is required")
 		}
 	default:

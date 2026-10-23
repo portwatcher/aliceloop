@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -12,6 +13,17 @@ import (
 )
 
 type RuleHeuristicDecider struct{}
+
+func matchChoice(choices []recipe.Choice, prefixes ...string) int {
+	for _, p := range prefixes {
+		for i, c := range choices {
+			if c.ID == p || strings.HasSuffix(p, "_") && strings.HasPrefix(c.ID, p) {
+				return i
+			}
+		}
+	}
+	return -1
+}
 
 func (RuleHeuristicDecider) Name() string { return "heuristic" }
 func (RuleHeuristicDecider) RankChoices(ctx context.Context, state, rules string, choices []recipe.Choice) ([]ScoredChoice, error) {
@@ -28,6 +40,8 @@ func (RuleHeuristicDecider) RankChoices(ctx context.Context, state, rules string
 	desired, reason, confidence := "move_forward_probe", "probe camera heading", .85
 	prompt := strings.ToLower(s.ROIReadings["center_prompt"])
 	gauge, e := strconv.ParseFloat(strings.TrimRight(strings.TrimSpace(s.ROIReadings["flight_gauge"]), "%"), 64)
+	zThreshold := math.Max(4, s.ArrivalRadius)
+	winner := -1
 	switch {
 	case s.NextTask != "":
 		desired = s.NextTask
@@ -49,6 +63,14 @@ func (RuleHeuristicDecider) RankChoices(ctx context.Context, state, rules string
 	case s.DistanceToWaypoint <= s.ArrivalRadius:
 		desired = "spiral_search_"
 		reason = "search near waypoint"
+	case s.ElevationDiffZ > zThreshold && matchChoice(choices, "ascend_", "fly_up") >= 0:
+		winner = matchChoice(choices, "ascend_", "fly_up")
+		reason = "positive elevation difference"
+		confidence = .86
+	case s.ElevationDiffZ < -zThreshold && matchChoice(choices, "descend_", "fly_down") >= 0:
+		winner = matchChoice(choices, "descend_", "fly_down")
+		reason = "negative elevation difference"
+		confidence = .86
 	case s.AngleErrorDeg > 20:
 		desired = "turn_right"
 		reason = "positive heading error"
@@ -58,12 +80,8 @@ func (RuleHeuristicDecider) RankChoices(ctx context.Context, state, rules string
 	default:
 		reason = "advance toward waypoint"
 	}
-	winner := -1
-	for i, c := range choices {
-		if c.ID == desired || strings.HasSuffix(desired, "_") && strings.HasPrefix(c.ID, desired) {
-			winner = i
-			break
-		}
+	if winner < 0 {
+		winner = matchChoice(choices, desired)
 	}
 	if winner < 0 {
 		return nil, fmt.Errorf("offline rules need choice %q; configure a tactical model for custom choices", desired)

@@ -31,12 +31,26 @@ func TestRejectMalformedRecipes(t *testing.T) {
 		t.Fatal(e)
 	}
 	base := string(b)
-	cases := map[string]string{"unknown field": base + "\nunknown_field: true\n", "unsupported action": strings.Replace(base, "action: tap", "action: execute_shell", 1), "unknown task": strings.Replace(base, "tasks: [open_daily,", "tasks: [missing,", 1), "multiple documents": base + "\n---\nname: other\n", "negative duration": strings.Replace(base, "duration_ms: 1000", "duration_ms: -1", 1), "duplicate choice": strings.Replace(base, "id: collect_daily", "id: open_daily", 1)}
+	cases := map[string]string{
+		"unknown field":      base + "\nunknown_field: true\n",
+		"unsupported action": strings.Replace(base, "action: tap", "action: execute_shell", 1),
+		"empty tap_text":     strings.Replace(base, "action: tap, x: 1750, y: 120", "action: tap_text, text: \"\"", 1),
+		"invalid adb_config": strings.Replace(base, "adb_serial: \"127.0.0.1:5555\"", "adb_serial: \"127.0.0.1:5555\"\n  adb_config: \"not-json\"", 1),
+		"unknown task":       strings.Replace(base, "tasks: [open_daily,", "tasks: [missing,", 1),
+		"multiple documents": base + "\n---\nname: other\n",
+		"negative duration":  strings.Replace(base, "duration_ms: 1000", "duration_ms: -1", 1),
+		"duplicate choice":   strings.Replace(base, "id: collect_daily", "id: open_daily", 1),
+	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
 			if _, e := Parse([]byte(body)); e == nil {
 				t.Fatal("invalid recipe accepted")
 			}
 		})
+	}
+	valid := strings.Replace(base, "adb_serial: \"127.0.0.1:5555\"", "adb_serial: \"127.0.0.1:5555\"\n  adb_config: '{\"extras\":{\"mumu\":{\"enable\":true}}}'\n  screencap_method: 4\n  input_method: 2", 1)
+	valid = strings.Replace(valid, "{action: tap, x: 1750, y: 120}", "{action: tap_text, text: \"Daily\", roi: \"menu\"}", 1)
+	if r, e := Parse([]byte(valid)); e != nil || r.Target.ScreencapMethod != 4 || r.Choices[0].Steps[0].Action != "tap_text" {
+		t.Fatalf("valid extended recipe rejected: %+v %v", r, e)
 	}
 }

@@ -74,9 +74,27 @@ func FindLibrary(root, override string) (string, error) {
 	return filepath.Abs(found)
 }
 
+func FindResource(root, override string) string {
+	if override != "" {
+		return override
+	}
+	if root == "" {
+		return ""
+	}
+	res := filepath.Join(root, "resource")
+	for _, name := range []string{"det.onnx", "rec.onnx", "keys.txt"} {
+		if info, e := os.Stat(filepath.Join(res, "model", "ocr", name)); e != nil || info.IsDir() || info.Size() == 0 {
+			return ""
+		}
+	}
+	return res
+}
+
 type Installer struct {
 	Client     *http.Client
 	ReleaseURL string
+	OCRBaseURL string
+	IncludeOCR bool
 }
 
 func (i Installer) Install(ctx context.Context, root string) (string, error) {
@@ -189,7 +207,61 @@ func (i Installer) Install(ctx context.Context, root string) (string, error) {
 	if e = recipe.AtomicWrite(filepath.Join(root, "current.json"), manifest); e != nil {
 		return "", e
 	}
+	if i.IncludeOCR {
+		if _, e = i.InstallOCR(ctx, root); e != nil {
+			return "", e
+		}
+	}
 	return FindLibrary(root, "")
+}
+
+func (i Installer) InstallOCR(ctx context.Context, root string) (string, error) {
+	client := i.Client
+	if client == nil {
+		client = &http.Client{Timeout: 10 * time.Minute}
+	}
+	base := strings.TrimRight(i.OCRBaseURL, "/")
+	if base == "" {
+		base = "https://raw.githubusercontent.com/MaaXYZ/MaaCommonAssets/main/OCR/ppocr_v4/zh_cn"
+	}
+	res := filepath.Join(root, "resource")
+	if e := os.MkdirAll(filepath.Join(res, "pipeline"), 0755); e != nil {
+		return "", e
+	}
+	if e := os.MkdirAll(filepath.Join(res, "model", "ocr"), 0755); e != nil {
+		return "", e
+	}
+	if _, e := os.Stat(filepath.Join(res, "pipeline", "default.json")); os.IsNotExist(e) {
+		if e = recipe.AtomicWrite(filepath.Join(res, "pipeline", "default.json"), []byte("{}\n")); e != nil {
+			return "", e
+		}
+	}
+	for _, name := range []string{"det.onnx", "rec.onnx", "keys.txt"} {
+		req, e := http.NewRequestWithContext(ctx, "GET", base+"/"+name, nil)
+		if e != nil {
+			return "", e
+		}
+		resp, e := client.Do(req)
+		if e != nil {
+			return "", e
+		}
+		if resp.StatusCode != 200 {
+			resp.Body.Close()
+			return "", fmt.Errorf("OCR asset %s returned HTTP %d", name, resp.StatusCode)
+		}
+		data, e := io.ReadAll(io.LimitReader(resp.Body, 128<<20+1))
+		resp.Body.Close()
+		if e != nil {
+			return "", e
+		}
+		if len(data) == 0 || len(data) > 128<<20 {
+			return "", fmt.Errorf("invalid OCR asset size for %s", name)
+		}
+		if e = recipe.AtomicWrite(filepath.Join(res, "model", "ocr", name), data); e != nil {
+			return "", e
+		}
+	}
+	return res, nil
 }
 func extractZip(ctx context.Context, path, dest string) error {
 	z, e := zip.OpenReader(path)

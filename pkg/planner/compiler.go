@@ -37,8 +37,8 @@ choices:
     description: interact and collect nearby target
     mark_waypoint_visited: true
     steps: [{action: key_tap, key: F}]
-Each choice needs id, description, steps. Allowed actions: tap(x,y), swipe(x1,y1,x2,y2,duration_ms), key_tap(key,repeat,interval_ms), key_hold(key,duration_ms), mouse_move_rel(dx,dy,duration_ms), wait(duration_ms), text(text).
-Use tasks: [choice_id,...] for ordered UI tasks without waypoints; these complete in order after successful execution. Do not invent coordinates or target details absent from the request. For navigation include move_forward_probe, turn_left, turn_right, unstuck_jump_fly, spiral_search_f, interact_f, use_flight_potion. Android camera movement must use swipe rather than mouse_move_rel. Parse every supplied coordinate, preserving signs and elevation. ROI rectangles may be normalized or pixels. Drivers: auto, maa_adb, maa_win32, adb, win32, sim. Platforms: android, windows.`
+Each choice needs id, description, steps. Allowed actions: tap(x,y), tap_text(text,roi), swipe(x1,y1,x2,y2,duration_ms), key_tap(key,repeat,interval_ms), key_hold(key,duration_ms), mouse_move_rel(dx,dy,duration_ms), wait(duration_ms), text(text).
+Use tasks: [choice_id,...] for ordered UI tasks without waypoints; these complete in order after successful execution. Do not invent coordinates or target details absent from the request. Waypoints may include cluster for spawn-group patrol. For navigation include move_forward_probe, turn_left, turn_right, unstuck_jump_fly, spiral_search_f, interact_f, use_flight_potion. Android camera movement must use swipe rather than mouse_move_rel. Parse every supplied coordinate, preserving signs and elevation. ROI rectangles may be normalized or pixels. Drivers: auto, maa_adb, maa_win32, adb, win32, sim. Platforms: android, windows.`
 
 func (p Planner) chat(ctx context.Context, messages []any, maxTokens int) (string, error) {
 	in := map[string]any{"model": p.Model, "messages": messages, "temperature": 0, "max_tokens": maxTokens}

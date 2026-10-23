@@ -75,14 +75,38 @@ func (d *Driver) Connect(ctx context.Context) error {
 			return fmt.Errorf("Maa ADB requires target.adb_serial")
 		}
 		agentPath := filepath.Join(filepath.Dir(filepath.Dir(path)), "share", "MaaAgentBinary")
-		d.ctrl = a.MaaAdbControllerCreate(adbPath, serial, 2, 1, "{}", agentPath)
+		capMethod := d.Target.ScreencapMethod
+		if capMethod == 0 {
+			capMethod = 2
+		}
+		inMethod := d.Target.InputMethod
+		if inMethod == 0 {
+			inMethod = 1
+		}
+		adbCfg := d.Target.ADBConfig
+		if adbCfg == "" {
+			adbCfg = "{}"
+		}
+		d.ctrl = a.MaaAdbControllerCreate(adbPath, serial, capMethod, inMethod, adbCfg, agentPath)
 	} else {
 		hwnd, err := win32.FindWindow(d.Target.WindowTitle)
 		if err != nil {
 			d.Close()
 			return err
 		}
-		d.ctrl = a.MaaWin32ControllerCreate(hwnd, 16, 4, 4)
+		capMethod := d.Target.ScreencapMethod
+		if capMethod == 0 {
+			capMethod = 16
+		}
+		mouseMethod := d.Target.InputMethod
+		if mouseMethod == 0 {
+			mouseMethod = 4
+		}
+		keyMethod := d.Target.KeyboardMethod
+		if keyMethod == 0 {
+			keyMethod = 4
+		}
+		d.ctrl = a.MaaWin32ControllerCreate(hwnd, capMethod, mouseMethod, keyMethod)
 		d.camera = &win32.Driver{Title: d.Target.WindowTitle}
 		if e = d.camera.Connect(ctx); e != nil {
 			d.Close()
@@ -100,13 +124,13 @@ func (d *Driver) Connect(ctx context.Context) error {
 	// Preserve native resolution so recipes and native fallback use identical pixel coordinates.
 	raw := uint8(1)
 	a.MaaControllerSetOption(d.ctrl, 3, unsafe.Pointer(&raw), 1)
-	if d.ResourcePath != "" {
+	if resPath := FindResource(d.RuntimeDir, d.ResourcePath); resPath != "" {
 		d.res = a.MaaResourceCreate()
 		if d.res == 0 {
 			d.Close()
 			return fmt.Errorf("Maa resource creation failed")
 		}
-		if e = d.wait(ctx, d.res, a.MaaResourcePostBundle(d.res, d.ResourcePath), a.MaaResourceStatus); e != nil {
+		if e = d.wait(ctx, d.res, a.MaaResourcePostBundle(d.res, resPath), a.MaaResourceStatus); e != nil {
 			d.Close()
 			return e
 		}

@@ -11,13 +11,20 @@ import (
 )
 
 type Runner struct {
-	Driver    bridge.TargetDriver
-	Humanizer *Humanizer
-	Realtime  bool
+	Driver     bridge.TargetDriver
+	Humanizer  *Humanizer
+	Realtime   bool
+	LocateText func(ctx context.Context, text, roi string) (bridge.TextBlock, error)
+	BeforeStep func(ctx context.Context, index int, step recipe.Step) error
 }
 
 func (r *Runner) Execute(ctx context.Context, c recipe.Choice) error {
-	for _, s := range c.Steps {
+	for i, s := range c.Steps {
+		if i > 0 && r.BeforeStep != nil {
+			if e := r.BeforeStep(ctx, i, s); e != nil {
+				return e
+			}
+		}
 		if e := r.Step(ctx, s); e != nil {
 			return fmt.Errorf("%s/%s: %w", c.ID, s.Action, e)
 		}
@@ -46,6 +53,30 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 	case "tap":
 		x, y := h.Click(s.X, s.Y)
 		return r.Driver.Tap(ctx, max(0, x), max(0, y))
+	case "tap_text", "tap_ocr_text":
+		if r.LocateText == nil {
+			return fmt.Errorf("text locator is not configured")
+		}
+		b, e := r.LocateText(ctx, s.Text, s.ROI)
+		if e != nil {
+			return e
+		}
+		n := s.Repeat
+		if n == 0 {
+			n = 1
+		}
+		for i := 0; i < n; i++ {
+			x, y := h.Click(b.X+b.W/2, b.Y+b.H/2)
+			if e := r.Driver.Tap(ctx, max(0, x), max(0, y)); e != nil {
+				return e
+			}
+			if i < n-1 {
+				if e := r.wait(ctx, h.Duration(s.IntervalMS)); e != nil {
+					return e
+				}
+			}
+		}
+		return nil
 	case "swipe":
 		return r.Driver.Swipe(ctx, s.X1, s.Y1, s.X2, s.Y2, max(1, int(duration.Milliseconds())))
 	case "key_tap":

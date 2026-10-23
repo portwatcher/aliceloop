@@ -34,8 +34,12 @@ func TestRuntimeInstallationAndArchiveBoundary(t *testing.T) {
 	digest := sha256.Sum256(payload)
 	var server *httptest.Server
 	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/asset.zip" {
+		switch r.URL.Path {
+		case "/asset.zip":
 			w.Write(payload)
+			return
+		case "/ocr/det.onnx", "/ocr/rec.onnx", "/ocr/keys.txt":
+			w.Write([]byte("ocr-model-fixture"))
 			return
 		}
 		platform := map[string]string{"darwin": "macos", "windows": "win", "linux": "linux"}[runtime.GOOS]
@@ -44,7 +48,7 @@ func TestRuntimeInstallationAndArchiveBoundary(t *testing.T) {
 	}))
 	defer server.Close()
 	dir := t.TempDir()
-	path, e := (Installer{ReleaseURL: server.URL}).Install(context.Background(), dir)
+	path, e := (Installer{ReleaseURL: server.URL, OCRBaseURL: server.URL + "/ocr", IncludeOCR: true}).Install(context.Background(), dir)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -55,6 +59,9 @@ func TestRuntimeInstallationAndArchiveBoundary(t *testing.T) {
 	resolved, e := FindLibrary(dir, "")
 	if e != nil || resolved != path {
 		t.Fatalf("installed manifest not resolved: %s %v", resolved, e)
+	}
+	if res := FindResource(dir, ""); res == "" {
+		t.Fatal("installed OCR resource bundle not found")
 	}
 	bad := filepath.Join(t.TempDir(), "bad.zip")
 	os.WriteFile(bad, archive(t, "../escaped"), 0600)

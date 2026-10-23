@@ -33,6 +33,7 @@ type Driver struct {
 	blocked      bool
 	connected    bool
 	collected    map[string]bool
+	taps         []image.Point
 	jumps        int
 	collisions   int
 	gauge        int
@@ -117,7 +118,25 @@ func (d *Driver) RecognizeROI(ctx context.Context, img image.Image, r [4]float64
 	}
 	return text, []bridge.TextBlock{{Text: text, Confidence: 1, X: rect.Min.X, Y: rect.Min.Y, W: rect.Dx(), H: rect.Dy()}}, nil
 }
-func (d *Driver) Tap(ctx context.Context, x, y int) error { return ctx.Err() }
+func (d *Driver) Tap(ctx context.Context, x, y int) error {
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.taps = append(d.taps, image.Pt(x, y))
+	for _, w := range d.Waypoints {
+		if blackboard.Distance(d.Position, w.Point()) <= d.Radius {
+			d.collected[w.ID] = true
+		}
+	}
+	return nil
+}
+func (d *Driver) Taps() []image.Point {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return append([]image.Point(nil), d.taps...)
+}
 func (d *Driver) Swipe(ctx context.Context, x1, y1, x2, y2, ms int) error {
 	return d.MouseMoveRel(ctx, x2-x1, y2-y1)
 }

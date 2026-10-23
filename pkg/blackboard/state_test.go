@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
@@ -106,5 +107,53 @@ func TestCoordinateSpikeAndCompactContext(t *testing.T) {
 	}
 	if m["remaining_waypoints"] != float64(3000) {
 		t.Fatal("route count lost")
+	}
+}
+func TestClusterPatrolAndTextBlockLookup(t *testing.T) {
+	nav := recipe.Navigation{
+		ArrivalRadius: 4,
+		Waypoints: []recipe.Waypoint{
+			{ID: "c1_near", X: 2, Cluster: "canyon"},
+			{ID: "c2_closer", X: 6, Cluster: "river"},
+			{ID: "c1_far", X: 10, Cluster: "canyon"},
+		},
+	}
+	b := New(nav, 100)
+	p := recipe.Point{}
+	s := b.Observe(&p, nil, time.Unix(1, 0))
+	if s.ActiveWaypoint == nil || s.ActiveWaypoint.ID != "c1_near" {
+		t.Fatalf("expected c1_near, got %+v", s.ActiveWaypoint)
+	}
+	// Once c1_near is visited at X=4, c2_closer (dist=2) is closer than c1_far (dist=6),
+	// but cluster stickiness keeps the agent inside "canyon" until all its spots are checked.
+	p.X = 4
+	b.Observe(&p, nil, time.Unix(2, 0))
+	b.MarkVisited("c1_near")
+	s = b.Snapshot()
+	if s.ActiveWaypoint == nil || s.ActiveWaypoint.ID != "c1_far" {
+		t.Fatalf("cluster patrol jumped prematurely: %+v", s.ActiveWaypoint)
+	}
+	b.MarkVisited("c1_far")
+	s = b.Snapshot()
+	if s.ActiveWaypoint == nil || s.ActiveWaypoint.ID != "c2_closer" {
+		t.Fatalf("failed to advance to next cluster: %+v", s.ActiveWaypoint)
+	}
+
+	b.SetBlocks(map[string][]bridge.TextBlock{
+		"menu": {
+			{Text: "Single Challenge", Confidence: 0.75, X: 100, Y: 200, W: 80, H: 40},
+			{Text: "Single Challenge", Confidence: 0.96, X: 300, Y: 400, W: 120, H: 50},
+		},
+		"other": {{Text: "Claim Rewards", Confidence: 0.91, X: 500, Y: 600, W: 100, H: 40}},
+	})
+	tb, ok := b.FindTextBlock("challenge", "menu")
+	if !ok || tb.X != 300 || tb.Confidence != 0.96 {
+		t.Fatalf("unexpected text block match: %+v %v", tb, ok)
+	}
+	if _, ok := b.FindTextBlock("rewards", "menu"); ok {
+		t.Fatal("matched text block outside target ROI")
+	}
+	if tb, ok := b.FindTextBlock("claim", ""); !ok || tb.X != 500 {
+		t.Fatalf("global text block lookup failed: %+v %v", tb, ok)
 	}
 }

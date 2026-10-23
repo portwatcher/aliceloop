@@ -41,9 +41,9 @@ navigation:
   stuck_threshold_dist: 0.6
   stuck_ticks: 4
   waypoints:
-    - { id: "cube_altamia_01", x: 1240.0, y: 850.0, z: 110.0, tag: "hidden_cube" }
-    - { id: "cube_altamia_02", x: 1285.5, y: 890.0, z: 125.0, tag: "hidden_cube" }
-    - { id: "ore_mithril_01",  x: 1310.0, y: 920.0, z: 105.0, tag: "ore" }
+    - { id: "cube_altamia_01", x: 1240.0, y: 850.0, z: 110.0, tag: "hidden_cube", cluster: "altamia_ridge" }
+    - { id: "cube_altamia_02", x: 1285.5, y: 890.0, z: 125.0, tag: "hidden_cube", cluster: "altamia_ridge" }
+    - { id: "ore_mithril_01",  x: 1310.0, y: 920.0, z: 105.0, tag: "ore", cluster: "verteron_basin" }
 
 choices:
   - id: "interact_f"

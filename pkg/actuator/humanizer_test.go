@@ -2,10 +2,12 @@ package actuator
 
 import (
 	"context"
+	"errors"
 	"math"
 	"testing"
 	"time"
 
+	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
@@ -48,5 +50,34 @@ func TestRelativeCurvePreservesTotalInputAndCancellation(t *testing.T) {
 	_, jumps, _ := d.Report()
 	if jumps != 0 {
 		t.Fatal("input after cancellation")
+	}
+
+	stopErr := errors.New("interrupted by watchdog")
+	runner = Runner{
+		Driver:    d,
+		Humanizer: NewHumanizer(3),
+		LocateText: func(_ context.Context, text, roi string) (bridge.TextBlock, error) {
+			return bridge.TextBlock{Text: text, Confidence: 0.99, X: 200, Y: 100, W: 80, H: 40}, nil
+		},
+		BeforeStep: func(_ context.Context, index int, _ recipe.Step) error {
+			if index == 1 {
+				return stopErr
+			}
+			return nil
+		},
+	}
+	err := runner.Execute(context.Background(), recipe.Choice{
+		ID: "ui_flow",
+		Steps: []recipe.Step{
+			{Action: "tap_text", Text: "Start"},
+			{Action: "key_tap", Key: "SPACE"},
+		},
+	})
+	if !errors.Is(err, stopErr) {
+		t.Fatalf("expected watchdog interrupt, got %v", err)
+	}
+	taps := d.Taps()
+	if len(taps) != 1 || math.Abs(float64(taps[0].X-240)) > 3 || math.Abs(float64(taps[0].Y-120)) > 3 {
+		t.Fatalf("tap_text did not target bounding-box center: %+v", taps)
 	}
 }

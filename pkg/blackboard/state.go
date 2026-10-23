@@ -3,46 +3,51 @@ package blackboard
 import (
 	"encoding/json"
 	"math"
+	"sort"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 type WorldState struct {
-	Tick               int               `json:"tick"`
-	Position           recipe.Point      `json:"position"`
-	PositionKnown      bool              `json:"position_known"`
-	ActiveWaypoint     *recipe.Waypoint  `json:"active_waypoint,omitempty"`
-	RemainingWaypoints int               `json:"remaining_waypoints"`
-	DistanceToWaypoint float64           `json:"distance_to_waypoint"`
-	ElevationDiffZ     float64           `json:"elevation_diff_z"`
-	HeadingKnown       bool              `json:"heading_known"`
-	Heading            float64           `json:"heading_deg"`
-	AngleErrorDeg      float64           `json:"angle_error_deg"`
-	ChiralitySign      float64           `json:"chirality_sign"`
-	IsStuck            bool              `json:"is_stuck"`
-	Noisy              bool              `json:"noisy"`
-	ROIReadings        map[string]string `json:"roi_readings"`
-	LastAction         string            `json:"last_action"`
-	NextTask           string            `json:"next_task,omitempty"`
-	ArrivalRadius      float64           `json:"arrival_radius"`
+	Tick               int                `json:"tick"`
+	Position           recipe.Point       `json:"position"`
+	PositionKnown      bool               `json:"position_known"`
+	ActiveWaypoint     *recipe.Waypoint   `json:"active_waypoint,omitempty"`
+	RemainingWaypoints int                `json:"remaining_waypoints"`
+	DistanceToWaypoint float64            `json:"distance_to_waypoint"`
+	ElevationDiffZ     float64            `json:"elevation_diff_z"`
+	HeadingKnown       bool               `json:"heading_known"`
+	Heading            float64            `json:"heading_deg"`
+	AngleErrorDeg      float64            `json:"angle_error_deg"`
+	ChiralitySign      float64            `json:"chirality_sign"`
+	IsStuck            bool               `json:"is_stuck"`
+	Noisy              bool               `json:"noisy"`
+	ROIReadings        map[string]string  `json:"roi_readings"`
+	TextBlocks         []bridge.TextBlock `json:"text_blocks,omitempty"`
+	LastAction         string             `json:"last_action"`
+	NextTask           string             `json:"next_task,omitempty"`
+	ArrivalRadius      float64            `json:"arrival_radius"`
 }
 type Blackboard struct {
-	mu       sync.RWMutex
-	state    WorldState
-	nav      recipe.Navigation
-	index    *SpatialIndex
-	visited  map[string]bool
-	lastTime time.Time
-	rejected *recipe.Point
-	stuck    int
-	maxSpeed float64
+	mu            sync.RWMutex
+	state         WorldState
+	nav           recipe.Navigation
+	index         *SpatialIndex
+	visited       map[string]bool
+	roiBlocks     map[string][]bridge.TextBlock
+	activeCluster string
+	lastTime      time.Time
+	rejected      *recipe.Point
+	stuck         int
+	maxSpeed      float64
 }
 
 func New(nav recipe.Navigation, maxSpeed float64) *Blackboard {
-	return &Blackboard{nav: nav, index: NewSpatialIndex(nav.Waypoints), visited: map[string]bool{}, maxSpeed: maxSpeed, state: WorldState{ChiralitySign: 1, RemainingWaypoints: len(nav.Waypoints), ROIReadings: map[string]string{}, ArrivalRadius: nav.ArrivalRadius}}
+	return &Blackboard{nav: nav, index: NewSpatialIndex(nav.Waypoints), visited: map[string]bool{}, roiBlocks: map[string][]bridge.TextBlock{}, maxSpeed: maxSpeed, state: WorldState{ChiralitySign: 1, RemainingWaypoints: len(nav.Waypoints), ROIReadings: map[string]string{}, ArrivalRadius: nav.ArrivalRadius}}
 }
 func copyReadings(in map[string]string) map[string]string {
 	r := make(map[string]string, len(in))
@@ -56,11 +61,56 @@ func (b *Blackboard) Snapshot() WorldState {
 	defer b.mu.RUnlock()
 	s := b.state
 	s.ROIReadings = copyReadings(s.ROIReadings)
+	s.TextBlocks = append([]bridge.TextBlock(nil), s.TextBlocks...)
 	if s.ActiveWaypoint != nil {
 		w := *s.ActiveWaypoint
 		s.ActiveWaypoint = &w
 	}
 	return s
+}
+func (b *Blackboard) SetBlocks(byROI map[string][]bridge.TextBlock) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.roiBlocks = make(map[string][]bridge.TextBlock, len(byROI))
+	names := make([]string, 0, len(byROI))
+	for k := range byROI {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	var all []bridge.TextBlock
+	for _, k := range names {
+		copied := append([]bridge.TextBlock(nil), byROI[k]...)
+		b.roiBlocks[k] = copied
+		for _, tb := range copied {
+			if strings.TrimSpace(tb.Text) != "" {
+				all = append(all, tb)
+			}
+		}
+	}
+	b.state.TextBlocks = all
+}
+func (b *Blackboard) FindTextBlock(target, roi string) (bridge.TextBlock, bool) {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	needle := strings.ToLower(strings.TrimSpace(target))
+	if needle == "" {
+		return bridge.TextBlock{}, false
+	}
+	candidates := b.state.TextBlocks
+	if roi != "" {
+		candidates = b.roiBlocks[roi]
+	}
+	var best bridge.TextBlock
+	found := false
+	for _, tb := range candidates {
+		if tb.W > 0 && tb.H > 0 && strings.Contains(strings.ToLower(tb.Text), needle) {
+			if !found || tb.Confidence > best.Confidence {
+				best = tb
+				found = true
+			}
+		}
+	}
+	return best, found
 }
 func movement(id string) bool {
 	return id == "move_forward_probe" || id == "turn_left" || id == "turn_right"
@@ -131,14 +181,23 @@ func (b *Blackboard) Observe(p *recipe.Point, readings map[string]string, now ti
 func (b *Blackboard) selectWaypoint() {
 	s := &b.state
 	s.RemainingWaypoints = len(b.nav.Waypoints) - len(b.visited)
-	w, ok := b.index.Nearest(s.Position, b.visited)
+	var w recipe.Waypoint
+	var ok bool
+	if b.activeCluster != "" {
+		w, ok = b.index.NearestInCluster(s.Position, b.visited, b.activeCluster)
+	}
 	if !ok {
+		w, ok = b.index.Nearest(s.Position, b.visited)
+	}
+	if !ok {
+		b.activeCluster = ""
 		s.ActiveWaypoint = nil
 		s.DistanceToWaypoint = 0
 		s.ElevationDiffZ = 0
 		s.AngleErrorDeg = 0
 		return
 	}
+	b.activeCluster = w.Cluster
 	s.ActiveWaypoint = &w
 	s.DistanceToWaypoint = Distance(s.Position, w.Point())
 	s.ElevationDiffZ = w.Z - s.Position.Z
@@ -203,10 +262,22 @@ func BuildTacticalStateJSON(s WorldState) string {
 		w := *s.ActiveWaypoint
 		w.ID = clip(w.ID, 40)
 		w.Tag = clip(w.Tag, 24)
+		w.Cluster = clip(w.Cluster, 24)
 		w.X = round(w.X)
 		w.Y = round(w.Y)
 		w.Z = round(w.Z)
 		m["active_waypoint"] = w
+	}
+	if len(s.TextBlocks) > 0 {
+		limit := len(s.TextBlocks)
+		if limit > 6 {
+			limit = 6
+		}
+		elements := make([]map[string]any, 0, limit)
+		for _, tb := range s.TextBlocks[:limit] {
+			elements = append(elements, map[string]any{"text": clip(tb.Text, 24), "x": tb.X + tb.W/2, "y": tb.Y + tb.H/2})
+		}
+		m["ui_elements"] = elements
 	}
 	data, _ := json.Marshal(m)
 	return string(data)

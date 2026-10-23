@@ -67,6 +67,59 @@ func (e *Engine) checkpoint() error {
 	}
 	return recipe.SaveProgress(e.StatePath, recipe.Progress{RecipeHash: e.hash, Visited: e.Blackboard.Visited(), TaskIndex: e.taskIndex})
 }
+
+var errMacroInterrupted = errors.New("macro interrupted by exception")
+
+func (e *Engine) perceive(ctx context.Context, names []string, templates map[string]image.Image) ([]byte, map[string]string, *recipe.Point, error) {
+	img, png, err := e.Driver.Screencap(ctx)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	r := e.Recipe
+	readings := make(map[string]string, len(names))
+	byROI := make(map[string][]bridge.TextBlock, len(names))
+	var position *recipe.Point
+	for _, name := range names {
+		roi := r.Perception.ROIs[name]
+		var text string
+		var blocks []bridge.TextBlock
+		if roi.Type == "template" {
+			rect, err := bridge.PixelRect(img, roi.Rect)
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			score, box, err := ocr.MatchTemplate(img, templates[name], rect)
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			threshold := roi.Threshold
+			if threshold == 0 {
+				threshold = .9
+			}
+			if score >= threshold {
+				text = fmt.Sprintf("match %.3f at %d,%d", score, box.Min.X, box.Min.Y)
+				blocks = []bridge.TextBlock{{Text: name, Confidence: score, X: box.Min.X, Y: box.Min.Y, W: box.Dx(), H: box.Dy()}}
+			}
+		} else {
+			var err error
+			text, blocks, err = e.Driver.RecognizeROI(ctx, img, roi.Rect, roi.Type)
+			if err != nil {
+				return nil, nil, nil, fmt.Errorf("ROI %s: %w", name, err)
+			}
+		}
+		readings[name] = text
+		byROI[name] = blocks
+		if roi.Type == "ocr_coords" {
+			p, err := blackboard.ParseCoordinates(text)
+			if err != nil {
+				return nil, nil, nil, fmt.Errorf("ROI %s: %w", name, err)
+			}
+			position = &p
+		}
+	}
+	e.Blackboard.SetBlocks(byROI)
+	return png, readings, position, nil
+}
 func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 	if e.Recipe == nil || e.Driver == nil || e.Decider == nil {
 		return result, fmt.Errorf("recipe, driver, and decider are required")
@@ -140,6 +193,37 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			templates[name] = img
 		}
 	}
+	if e.Runner.LocateText == nil {
+		e.Runner.LocateText = func(ctx context.Context, text, roi string) (bridge.TextBlock, error) {
+			if tb, ok := e.Blackboard.FindTextBlock(text, roi); ok {
+				return tb, nil
+			}
+			if _, _, _, err := e.perceive(ctx, names, templates); err != nil {
+				return bridge.TextBlock{}, err
+			}
+			if tb, ok := e.Blackboard.FindTextBlock(text, roi); ok {
+				return tb, nil
+			}
+			return bridge.TextBlock{}, fmt.Errorf("UI text %q not found on screen", text)
+		}
+	}
+	if _, hasExceptionROI := r.Perception.ROIs["exception"]; hasExceptionROI && e.Runner.BeforeStep == nil {
+		e.Runner.BeforeStep = func(ctx context.Context, _ int, _ recipe.Step) error {
+			img, _, err := e.Driver.Screencap(ctx)
+			if err != nil {
+				return err
+			}
+			roi := r.Perception.ROIs["exception"]
+			text, _, err := e.Driver.RecognizeROI(ctx, img, roi.Rect, roi.Type)
+			if err != nil {
+				return err
+			}
+			if strings.TrimSpace(text) != "" {
+				return fmt.Errorf("%w: %s", errMacroInterrupted, strings.TrimSpace(text))
+			}
+			return nil
+		}
+	}
 	e.emit("log", "connected to "+e.Driver.Name()+"; decider="+e.Decider.Name(), nil, nil, nil)
 	lastRecovery := -20
 	consecutiveUnstuck := 0
@@ -152,46 +236,9 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			return result, e.checkpoint()
 		}
 		start := time.Now()
-		img, png, x := e.Driver.Screencap(ctx)
+		png, readings, position, x := e.perceive(ctx, names, templates)
 		if x != nil {
 			return result, x
-		}
-		readings := map[string]string{}
-		var position *recipe.Point
-		for _, name := range names {
-			roi := r.Perception.ROIs[name]
-			var text string
-			if roi.Type == "template" {
-				rect, err := bridge.PixelRect(img, roi.Rect)
-				if err != nil {
-					return result, err
-				}
-				score, box, err := ocr.MatchTemplate(img, templates[name], rect)
-				if err != nil {
-					return result, err
-				}
-				threshold := roi.Threshold
-				if threshold == 0 {
-					threshold = .9
-				}
-				if score >= threshold {
-					text = fmt.Sprintf("match %.3f at %d,%d", score, box.Min.X, box.Min.Y)
-				}
-			} else {
-				var err error
-				text, _, err = e.Driver.RecognizeROI(ctx, img, roi.Rect, roi.Type)
-				if err != nil {
-					return result, fmt.Errorf("ROI %s: %w", name, err)
-				}
-			}
-			readings[name] = text
-			if roi.Type == "ocr_coords" {
-				p, err := blackboard.ParseCoordinates(text)
-				if err != nil {
-					return result, fmt.Errorf("ROI %s: %w", name, err)
-				}
-				position = &p
-			}
 		}
 		// Simulation actions use virtual time; the same speed filter still validates their observations.
 		now := time.Now()
@@ -272,6 +319,10 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		}
 		e.emit("tick", chosen.ID, &state, scores, png)
 		if x = e.Runner.Execute(ctx, chosen); x != nil {
+			if errors.Is(x, errMacroInterrupted) {
+				e.emit("log", x.Error(), &state, nil, png)
+				continue
+			}
 			return result, x
 		}
 		e.Blackboard.SetLastAction(chosen.ID)

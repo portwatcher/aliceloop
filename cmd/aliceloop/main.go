@@ -35,7 +35,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH]\n  compile -i PROMPT_FILE -o RECIPE_YAML\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  serve [--port 7788] [--no-browser]\n  selftest")
+	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  compile -i PROMPT_FILE -o RECIPE_YAML\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  serve [--port 7788] [--no-browser]\n  selftest")
 }
 func execute(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -61,14 +61,15 @@ func execute(ctx context.Context, args []string) error {
 		return doctor(ctx, c)
 	case "runtime":
 		if len(args) < 2 || args[1] != "install" {
-			return fmt.Errorf("usage: aliceloop runtime install [--dir PATH]")
+			return fmt.Errorf("usage: aliceloop runtime install [--dir PATH] [--no-ocr]")
 		}
 		fs := flag.NewFlagSet("runtime install", flag.ContinueOnError)
 		dir := fs.String("dir", c.RuntimeDir, "runtime installation directory")
+		noOCR := fs.Bool("no-ocr", false, "skip MaaCommonAssets OCR model installation")
 		if e = fs.Parse(args[2:]); e != nil {
 			return e
 		}
-		path, e := (maa.Installer{}).Install(ctx, *dir)
+		path, e := (maa.Installer{IncludeOCR: !*noOCR}).Install(ctx, *dir)
 		if e == nil {
 			fmt.Println("MaaFramework installed:", path)
 		}
@@ -288,7 +289,11 @@ func doctor(ctx context.Context, c config.Config) error {
 		if e != nil {
 			fmt.Fprintln(w, "MaaFramework\tERROR\t", e)
 		} else {
-			fmt.Fprintf(w, "MaaFramework\tOK\t%s (%s)\n", v, path)
+			ocrStatus := ""
+			if res := maa.FindResource(c.RuntimeDir, c.MAAResourcePath); res != "" {
+				ocrStatus = "; OCR bundle ready"
+			}
+			fmt.Fprintf(w, "MaaFramework\tOK\t%s (%s)%s\n", v, path, ocrStatus)
 		}
 	}
 	llm := "Not configured; heuristic decisions only"

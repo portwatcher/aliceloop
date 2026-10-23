@@ -22,4 +22,4 @@ The native ABI verification exposed an asynchronous Maa tasker shutdown hazard; 
 
 No physical Android device or Windows window was available. Native Windows behavior is cross-compiled, not hardware-tested. No paid/model-service requests were made. Real hardware, game-specific capture/input support, and configured model quality remain deployment checks. Sample game recipes require target-specific coordinates and controls.
 
-Temporary release archives, OCR models, verification logs, cross-build outputs, and preview servers are removed after verification. The unmerged implementation remains in its managed worktree for review.
+Temporary release archives, OCR models, verification logs, cross-build outputs, and preview servers are removed after verification.
