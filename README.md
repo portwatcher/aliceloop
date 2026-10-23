@@ -131,6 +131,12 @@ The logprobs adapter supports up to 26 candidates (A–Z), normalizes returned v
 
 ## Verification
 
+GitHub Actions runs the verification suite and all four cross-compilation targets
+on GitHub Actions Linux runners (`ubuntu-latest`). New pushes
+cancel older verification runs on the same ref. The runner needs Git, Bash, and
+a C compiler for the race check; `actions/setup-go` installs Go 1.22.x and caches
+Go dependencies. Preserve the shared host's toolchains and caches.
+
 ```sh
 CGO_ENABLED=0 go test -v ./...
 CGO_ENABLED=0 go vet ./...
