@@ -43,7 +43,7 @@ func NewDriver(r *recipe.Recipe, c config.Config, warn func(string)) (bridge.Tar
 	case "android":
 		native = &adb.Driver{Path: c.ADBPath, Serial: t.ADBSerial, OCR: recognizer}
 	case "windows":
-		native = &win32.Driver{Title: t.WindowTitle, OCR: recognizer}
+		native = &win32.Driver{Title: t.WindowTitle, OCR: recognizer, PermissionNotice: warn}
 	default:
 		return nil, fmt.Errorf("unsupported platform %q", platform)
 	}

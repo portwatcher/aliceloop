@@ -108,3 +108,57 @@ func TestConsoleRejectsCrossOriginAndRebinding(t *testing.T) {
 		}
 	}
 }
+
+func TestConsoleReportsTargetConnectionFailure(t *testing.T) {
+	s := New(context.Background(), config.Config{TimeoutSeconds: 1})
+	defer s.Close()
+	httpServer := httptest.NewServer(s.Handler())
+	defer httpServer.Close()
+	const missingTarget = `version: "1.0"
+name: missing_target
+target:
+  driver: win32
+  platform: windows
+  window_title: "AliceLoop nonexistent test target 8291b45b"
+perception: {rois: {}}
+tasks: [observe]
+choices:
+  - id: observe
+    description: Wait
+    steps: [{action: wait, duration_ms: 1}]
+`
+	response, err := http.Post(httpServer.URL+"/api/recipe", "text/plain", strings.NewReader(missingTarget))
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatal("recipe was rejected")
+	}
+	ws, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(httpServer.URL, "http")+"/ws", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.Close()
+	response, err = http.Post(httpServer.URL+"/api/run", "application/json", strings.NewReader("{}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	ws.SetReadDeadline(time.Now().Add(3 * time.Second))
+	for {
+		var event struct {
+			Kind    string `json:"kind"`
+			Message string `json:"message"`
+		}
+		if err := ws.ReadJSON(&event); err != nil {
+			t.Fatal(err)
+		}
+		if event.Kind == "status" {
+			if !strings.HasPrefix(event.Message, "Run stopped: ") {
+				t.Fatalf("target failure was hidden: %s", event.Message)
+			}
+			break
+		}
+	}
+}

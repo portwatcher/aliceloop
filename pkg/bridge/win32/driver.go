@@ -10,12 +10,19 @@ import (
 )
 
 type Driver struct {
-	Title string
-	OCR   bridge.OCRRecognizer
-	hwnd  uintptr
+	Title            string
+	OCR              bridge.OCRRecognizer
+	PermissionNotice func(string)
+	hwnd             uintptr
+	remote           bridge.TargetDriver
 }
 
-func (d *Driver) Name() string { return "win32" }
+func (d *Driver) Name() string {
+	if d.remote != nil {
+		return "win32 (Windows permission approved)"
+	}
+	return "win32"
+}
 func (d *Driver) RecognizeROI(ctx context.Context, img image.Image, r [4]float64, kind string) (string, []bridge.TextBlock, error) {
 	if d.OCR == nil {
 		return (bridge.NoOCR{}).RecognizeROI(ctx, img, r, kind)

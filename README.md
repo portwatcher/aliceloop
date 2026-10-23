@@ -64,6 +64,21 @@ target:
 
 The driver finds an exact or partial visible window title, captures its client area with PrintWindow/BitBlt, posts keyboard and pointer events, and uses SendInput for relative camera movement. Relative input requires the target window to be foreground. Some accelerated/protected windows do not expose useful images through these capture APIs or accept these input methods; use an appropriate Maa capture method when needed. Native Windows calls cannot be executed on macOS/Linux; selecting that driver there returns a descriptive error.
 
+Start AliceLoop normally. When the native `win32` driver (including Maa's native
+fallback) connects to a target running with higher Windows privileges, it
+automatically opens the Windows UAC permission prompt. Approve it to continue the
+same run; there is no need to restart the console or open an Administrator
+terminal. Declining stops that run and shows the reason. Simulation and targets
+at the same privilege level do not request elevation.
+
+Only a controller helper for that target window is elevated. The web console,
+recipes, OCR/model requests, and credentials stay in the original process. The
+helper uses a local named pipe restricted to the current user and administrators,
+verifies both process identities, and exits when the run ends or is stopped.
+Stopping while UAC is pending prevents input even if permission is approved
+afterward; dismiss the Windows prompt to close it. Windows still requires you to
+approve elevation, and approval does not guarantee a game accepts simulated input.
+
 [The 3D patrol example](examples/aion2_gathering.alice.yaml) demonstrates coordinate OCR, prompt interaction, flight gauge handling, and recovery from stuck movement. Its world coordinates and ROIs are samples and must match the target.
 
 ### MaaFramework and OCR

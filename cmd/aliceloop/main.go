@@ -19,6 +19,7 @@ import (
 	"github.com/portwatcher/aliceloop/internal/webui"
 	"github.com/portwatcher/aliceloop/pkg/actor"
 	"github.com/portwatcher/aliceloop/pkg/bridge/maa"
+	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/loop"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
@@ -43,6 +44,8 @@ func execute(ctx context.Context, args []string) error {
 		return nil
 	}
 	switch args[0] {
+	case "--internal-win32-helper":
+		return win32.RunElevatedHelper(ctx, args[1:])
 	case "help", "--help", "-h":
 		usage()
 		return nil

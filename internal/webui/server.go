@@ -222,7 +222,11 @@ func (s *Server) run(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			s.PublishLog(e.Error())
 		}
-		s.Events.Publish(loop.Event{Time: time.Now(), Kind: "status", Message: fmt.Sprintf("run complete=%t, ticks=%d", result.Completed, result.Ticks)})
+		message := fmt.Sprintf("run complete=%t, ticks=%d", result.Completed, result.Ticks)
+		if e != nil {
+			message = "Run stopped: " + e.Error()
+		}
+		s.Events.Publish(loop.Event{Time: time.Now(), Kind: "status", Message: message})
 	}(s.done)
 	respond(w, 202, map[string]bool{"running": true})
 }

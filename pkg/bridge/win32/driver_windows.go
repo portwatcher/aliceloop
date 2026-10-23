@@ -59,10 +59,30 @@ func (d *Driver) Connect(ctx context.Context) error {
 		return e
 	}
 	h, e := FindWindow(d.Title)
+	if e != nil {
+		return e
+	}
 	d.hwnd = h
+	needed, e := needsElevation(h)
+	if e != nil {
+		return e
+	}
+	if needed {
+		if d.PermissionNotice != nil {
+			d.PermissionNotice("Approve the Windows administrator permission prompt to connect to this target, or cancel to stop the run.")
+		}
+		remote, err := connectElevated(ctx, h)
+		if err != nil {
+			return err
+		}
+		d.remote = remote
+	}
 	return e
 }
 func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
+	if d.remote != nil {
+		return d.remote.Screencap(ctx)
+	}
 	if e := ctx.Err(); e != nil {
 		return nil, nil, e
 	}
@@ -136,6 +156,9 @@ func (d *Driver) post(msg, w, l uintptr) error {
 }
 func packed(x, y int) uintptr { return uintptr(uint32(uint16(x)) | uint32(uint16(y))<<16) }
 func (d *Driver) Tap(ctx context.Context, x, y int) error {
+	if d.remote != nil {
+		return d.remote.Tap(ctx, x, y)
+	}
 	if e := ctx.Err(); e != nil {
 		return e
 	}
@@ -145,6 +168,9 @@ func (d *Driver) Tap(ctx context.Context, x, y int) error {
 	return d.post(0x202, 0, packed(x, y))
 }
 func (d *Driver) Swipe(ctx context.Context, x1, y1, x2, y2, ms int) error {
+	if d.remote != nil {
+		return d.remote.Swipe(ctx, x1, y1, x2, y2, ms)
+	}
 	if e := ctx.Err(); e != nil {
 		return e
 	}
@@ -180,6 +206,9 @@ func (d *Driver) key(key string, down bool) error {
 }
 func (d *Driver) KeyTap(ctx context.Context, key string) error { return d.KeyHold(ctx, key, 40) }
 func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
+	if d.remote != nil {
+		return d.remote.KeyHold(ctx, key, ms)
+	}
 	if e := ctx.Err(); e != nil {
 		return e
 	}
@@ -194,6 +223,9 @@ func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
 	return up
 }
 func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
+	if d.remote != nil {
+		return d.remote.MouseMoveRel(ctx, dx, dy)
+	}
 	if e := ctx.Err(); e != nil {
 		return e
 	}
@@ -221,4 +253,12 @@ func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
 	}
 	return nil
 }
-func (d *Driver) Close() error { d.hwnd = 0; return nil }
+func (d *Driver) Close() error {
+	d.hwnd = 0
+	if d.remote != nil {
+		err := d.remote.Close()
+		d.remote = nil
+		return err
+	}
+	return nil
+}
