@@ -2,17 +2,42 @@
 const $ = (id) => document.getElementById(id);
 let loaded = false,
   running = false,
-  readOnly = false;
+  readOnly = false,
+  connected = false,
+  stopping = false,
+  busy = "";
 function notice(message, error = false) {
   $("notice").textContent = message;
   $("notice").classList.toggle("error", error);
 }
 function controls() {
-  $("run").disabled = !loaded || running || readOnly;
-  $("stop").disabled = !running || readOnly;
-  for (const id of ["load", "demo", "file"])
-    $(id).disabled = running || readOnly;
-  $("run-status").textContent = running ? "Running" : "Idle";
+  const locked = running || readOnly || !connected || !!busy;
+  $("run").disabled = !loaded || locked;
+  $("stop").disabled = !running || readOnly || !connected || !!busy || stopping;
+  for (const id of ["load", "demo", "file"]) $(id).disabled = locked;
+  $("recipe").readOnly = running || readOnly || !!busy;
+  $("run-status").textContent = !connected
+    ? "Offline"
+    : stopping
+      ? "Stopping…"
+      : running
+        ? "Running"
+        : "Idle";
+  $("control-help").textContent = readOnly
+    ? "Read-only CLI session. Stop the run with Ctrl+C in its terminal."
+    : !connected
+      ? "Reconnecting automatically. Check that AliceLoop is still running."
+      : stopping
+        ? "Waiting for held input to be released."
+        : running
+          ? "Stop the run before changing its recipe."
+          : !loaded
+            ? "Load a recipe to enable Start run."
+            : "Recipe ready. Start run to begin.";
+  for (const id of ["load", "demo", "run", "stop"]) {
+    if (busy === id) $(id).setAttribute("aria-busy", "true");
+    else $(id).removeAttribute("aria-busy");
+  }
 }
 async function api(path, body) {
   const response = await fetch(path, {
@@ -20,64 +45,110 @@ async function api(path, body) {
     headers: { "Content-Type": "text/plain" },
     body,
   });
-  if (!response.ok) throw new Error(await response.text());
+  if (!response.ok) {
+    const error = new Error((await response.text()).trim());
+    error.status = response.status;
+    throw error;
+  }
   return response.json();
 }
-$("file").addEventListener("change", async () => {
+async function perform(id, message, work, recovery, validation = false) {
+  if (busy) return;
+  busy = id;
+  controls();
+  notice(message);
+  try {
+    await work();
+  } catch (e) {
+    if (validation && e.status === 400) {
+      $("recipe").setAttribute("aria-invalid", "true");
+      $("recipe").focus();
+    }
+    notice(`${e.message} ${recovery}`, true);
+  } finally {
+    busy = "";
+    controls();
+  }
+}
+function edited() {
+  loaded = false;
+  $("recipe").removeAttribute("aria-invalid");
+  controls();
+}
+$("file").addEventListener("change", () => {
   const f = $("file").files[0];
-  if (f) {
-    $("recipe").value = await f.text();
-    loaded = false;
-    controls();
-    notice("File opened. Load it to validate the recipe.");
-  }
+  if (!f) return;
+  perform(
+    "file",
+    "Opening recipe…",
+    async () => {
+      $("recipe").value = await f.text();
+      edited();
+      notice("File opened. Load recipe to validate it.");
+    },
+    "Choose the file again, or paste its contents.",
+  );
 });
-$("demo").onclick = async () => {
-  try {
-    $("recipe").value = await (await fetch("/api/example")).text();
-    await load();
-  } catch (e) {
-    notice(e.message, true);
-  }
-};
-async function load() {
-  try {
-    const r = await api("/api/recipe", $("recipe").value);
-    loaded = true;
-    notice(
-      `${r.name} · ${r.driver} · ${r.waypoints} waypoints · ${r.tasks} tasks`,
-    );
-    controls();
-  } catch (e) {
-    loaded = false;
-    controls();
-    notice(e.message, true);
-  }
+async function validateRecipe() {
+  edited();
+  const r = await api("/api/recipe", $("recipe").value);
+  loaded = true;
+  notice(
+    `${r.name} loaded (${r.driver}). ${r.waypoints} waypoints, ${r.tasks} tasks.`,
+  );
+}
+$("demo").onclick = () =>
+  perform(
+    "demo",
+    "Loading simulation…",
+    async () => {
+      const response = await fetch("/api/example");
+      if (!response.ok) throw new Error("Cannot load the simulation.");
+      $("recipe").value = await response.text();
+      await validateRecipe();
+    },
+    "Check the connection, then try the simulation again.",
+    true,
+  );
+function load() {
+  return perform(
+    "load",
+    "Validating recipe…",
+    validateRecipe,
+    "Correct the recipe, then choose Load recipe. If the server is unavailable, check that AliceLoop is running.",
+    true,
+  );
 }
 $("load").onclick = load;
 $("recipe").oninput = () => {
-  loaded = false;
-  controls();
+  edited();
+  notice("Recipe changed. Load recipe to validate it before starting.");
 };
-$("run").onclick = async () => {
-  try {
-    await api("/api/run", "{}");
-    running = true;
-    controls();
-    notice("Actor started.");
-  } catch (e) {
-    notice(e.message, true);
-  }
-};
-$("stop").onclick = async () => {
-  try {
-    await api("/api/stop", "");
-    notice("Stopping after input release…");
-  } catch (e) {
-    notice(e.message, true);
-  }
-};
+$("run").onclick = () =>
+  perform(
+    "run",
+    "Starting run…",
+    async () => {
+      await api("/api/run", "{}");
+      running = true;
+      stopping = false;
+      notice("Run started. Stop releases input and ends this run.");
+    },
+    "Check the recipe and target connection, then try Start run again.",
+  );
+$("stop").onclick = () =>
+  perform(
+    "stop",
+    "Stopping after input release…",
+    async () => {
+      const result = await api("/api/stop", "");
+      stopping = result.stopping;
+      await sync();
+    },
+    "Try Stop again. If the connection is lost, stop AliceLoop with Ctrl+C in its terminal.",
+  );
 function log(text, date) {
+  $("logs-empty")?.remove();
   const li = document.createElement("li"),
     time = document.createElement("time");
   time.textContent = new Date(date || Date.now()).toLocaleTimeString();
@@ -85,7 +156,7 @@ function log(text, date) {
   $("logs").prepend(li);
   while ($("logs").children.length > 100) $("logs").lastChild.remove();
 }
-const num = (n) => (Number.isFinite(n) ? n.toFixed(1) : "—");
+const num = (n) => (Number.isFinite(n) ? n.toFixed(1) : "Unknown");
 function event(e, live = true) {
   if (e.message) log(e.message, e.time);
   if (live && (e.kind === "finished" || e.kind === "status")) {
@@ -110,7 +181,7 @@ function event(e, live = true) {
     const dt = document.createElement("dt"),
       dd = document.createElement("dd");
     dt.textContent = name;
-    dd.textContent = text || "—";
+    dd.textContent = text || "No reading";
     $("readings").append(dt, dd);
   }
   if (e.scores) {
@@ -135,21 +206,37 @@ function event(e, live = true) {
       $("choices").append(row);
     }
   }
-  $("frame").src = `/frame.png?t=${Date.now()}`;
+  $("frame").src = `${$("frame").dataset.src}?t=${Date.now()}`;
 }
+$("frame").onerror = () => {
+  $("frame").hidden = true;
+  $("empty").hidden = false;
+  $("empty").querySelector("strong").textContent = "Screen unavailable";
+  $("empty").querySelector("p").textContent =
+    "Waiting for the next capture. If this continues, stop the run and check the target connection.";
+};
 $("frame").onload = () => {
   $("frame").hidden = false;
   $("empty").hidden = true;
 };
 async function sync() {
   try {
-    const r = await (await fetch("/api/status")).json();
+    const response = await fetch("/api/status");
+    if (!response.ok) throw new Error("Status unavailable");
+    const r = await response.json();
+    connected = true;
     running = r.running;
+    if (!running) stopping = false;
     readOnly = !!r.read_only;
     controls();
     if (r.latest?.state) event({ ...r.latest, message: "" }, false);
   } catch (e) {
-    notice("Cannot reach the local actor.", true);
+    connected = false;
+    controls();
+    notice(
+      "Cannot reach AliceLoop. Check that it is running, then reload this page.",
+      true,
+    );
   }
 }
 function connect() {
@@ -164,10 +251,15 @@ function connect() {
     try {
       event(JSON.parse(m.data));
     } catch (e) {
-      notice("Could not read telemetry.", true);
+      notice(
+        "Could not read the run update. Reload this page to reconnect.",
+        true,
+      );
     }
   };
   ws.onclose = () => {
+    connected = false;
+    controls();
     $("connection").textContent = "Reconnecting…";
     setTimeout(connect, 1500);
   };

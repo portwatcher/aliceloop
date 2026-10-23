@@ -1,0 +1,23 @@
+{
+  "scanned": "2026-10-23",
+  "findings": {
+    "fonts": "System sans and monospace, internal/webui/static/style.css:18 and :219 at baseline 6efeddc",
+    "palette": "Dark blue surfaces, blue action accent, green probabilities; style.css:1",
+    "motion": "No transitions or keyframe animations",
+    "spacing": "24px page gap, 20px workspace gaps",
+    "framework": "Go embed with plain HTML/CSS/JavaScript, server.go:24"
+  },
+  "preserve": [
+    "existing layout",
+    "font stacks",
+    "dark palette",
+    "all API routes and control IDs"
+  ],
+  "introduce": [
+    "visible labels and field errors",
+    "request pending states",
+    "readable mobile editor",
+    "semantic color tokens",
+    "reflow fixes"
+  ]
+}

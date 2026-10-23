@@ -3,22 +3,28 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AliceLoop · Control room</title>
+    <meta
+      name="description"
+      content="Load recipes and monitor local AliceLoop runs, screenshots, and decisions."
+    />
+    <title>AliceLoop control room</title>
     <link rel="stylesheet" href="/style.css" />
     <script src="/app.js" defer></script>
   </head>
   <body>
+    <a class="skip-link" href="#recipe-panel">Skip to recipe</a>
     <header>
       <div>
-        <span class="eyebrow">LOCAL CONTROL ROOM</span>
         <h1>AliceLoop</h1>
+        <p class="subtitle">Local control room</p>
       </div>
       <div class="connection">
-        <span id="connection">Connecting…</span
-        ><span id="run-status" class="pill">Idle</span>
+        <span id="connection" role="status">Connecting…</span
+        ><span id="run-status" class="pill" role="status">Idle</span>
       </div>
     </header>
-    <main>
+    <main id="main">
+      <noscript>Enable JavaScript to load a recipe and control a run.</noscript>
       <section class="workspace" aria-label="Live observation">
         <div class="panel screen-panel">
           <div class="panel-title">
@@ -28,31 +34,30 @@
           <div class="screen">
             <img
               id="frame"
+              data-src="/frame.png"
               alt="Current screenshot from the connected target"
               hidden
             />
             <div id="empty">
-              <strong>Your next move starts here.</strong>
-              <p>
-                Load a recipe or try the built-in simulation to see the actor in
-                motion.
-              </p>
+              <strong>No screen yet</strong>
+              <p>Choose Try simulation, then Start run to see live capture.</p>
             </div>
           </div>
         </div>
         <div class="metrics">
           <div class="metric">
-            <span>Position · X / Y / Z</span
-            ><strong id="position">— / — / —</strong>
+            <span>Position (X / Y / Z)</span
+            ><strong id="position">Pending</strong>
           </div>
           <div class="metric">
             <span>Heading</span><strong id="heading">Unknown</strong>
           </div>
           <div class="metric">
-            <span>Distance to target</span><strong id="distance">—</strong>
+            <span>Distance to target</span
+            ><strong id="distance">Pending</strong>
           </div>
           <div class="metric">
-            <span>Remaining</span><strong id="remaining">—</strong>
+            <span>Remaining</span><strong id="remaining">Pending</strong>
           </div>
         </div>
         <section class="panel">
@@ -60,13 +65,24 @@
             <h2>Actor activity</h2>
             <span id="waypoint">No active waypoint</span>
           </div>
-          <ol id="logs" aria-label="Recent actor activity"></ol>
+          <ol
+            id="logs"
+            aria-label="Recent actor activity, newest first"
+            tabindex="0"
+          >
+            <li id="logs-empty">No activity received in this tab yet.</li>
+          </ol>
         </section>
       </section>
       <aside>
-        <section class="panel">
+        <section
+          class="panel"
+          id="recipe-panel"
+          tabindex="-1"
+          aria-labelledby="recipe-title"
+        >
           <div class="panel-title">
-            <h2>Recipe</h2>
+            <h2 id="recipe-title">Recipe</h2>
             <span class="subtle">.alice.yaml</span>
           </div>
           <div class="recipe-controls">
@@ -77,18 +93,23 @@
                 accept=".yaml,.yml,.json" /></label
             ><button id="demo" class="secondary">Try simulation</button>
           </div>
-          <label for="recipe" class="sr-only">Recipe YAML</label
+          <label for="recipe" class="field-label">Recipe YAML or JSON</label
           ><textarea
             id="recipe"
             spellcheck="false"
-            placeholder="Paste a recipe here, choose a file, or try the simulation."
+            aria-describedby="notice"
           ></textarea>
+          <p id="notice" role="status" aria-atomic="true">
+            Choose a file, paste a recipe, or try the simulation.
+          </p>
           <div class="run-controls">
             <button id="load" class="secondary">Load recipe</button
             ><button id="run" disabled>Start run</button
             ><button id="stop" class="danger" disabled>Stop</button>
           </div>
-          <p id="notice" role="status">No recipe loaded.</p>
+          <p id="control-help" class="subtle">
+            Load a recipe to enable Start run.
+          </p>
         </section>
         <section class="panel">
           <div class="panel-title">
@@ -96,21 +117,24 @@
             <span id="stuck" class="subtle">Ready</span>
           </div>
           <div id="choices">
-            <p class="subtle">Choices appear when the actor begins.</p>
+            <p class="subtle">No decision probabilities received in this tab.</p>
           </div>
         </section>
         <section class="panel">
           <div class="panel-title">
             <h2>Perception</h2>
-            <span id="angle">Angle error —</span>
+            <span id="angle">Angle pending</span>
           </div>
-          <dl id="readings"><dt>No observations yet</dt></dl>
+          <dl id="readings">
+            <dt>Observations</dt>
+            <dd>Readings appear during a run.</dd>
+          </dl>
         </section>
       </aside>
     </main>
     <footer>
-      Fast decisions. Thoughtful recovery.
-      <span>Local session · 127.0.0.1</span>
+      Screen capture, perception, and actions.
+      <span>Local session on 127.0.0.1</span>
     </footer>
   </body>
 </html>
