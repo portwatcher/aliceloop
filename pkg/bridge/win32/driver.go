@@ -1,0 +1,35 @@
+package win32
+
+import (
+	"context"
+	"fmt"
+	"image"
+	"strings"
+
+	"github.com/portwatcher/aliceloop/pkg/bridge"
+)
+
+type Driver struct {
+	Title string
+	OCR   bridge.OCRRecognizer
+	hwnd  uintptr
+}
+
+func (d *Driver) Name() string { return "win32" }
+func (d *Driver) RecognizeROI(ctx context.Context, img image.Image, r [4]float64, kind string) (string, []bridge.TextBlock, error) {
+	if d.OCR == nil {
+		return (bridge.NoOCR{}).RecognizeROI(ctx, img, r, kind)
+	}
+	return d.OCR.RecognizeROI(ctx, img, r, kind)
+}
+func KeyCode(key string) (int, error) {
+	k := strings.ToUpper(key)
+	if len(k) == 1 && ((k[0] >= 'A' && k[0] <= 'Z') || (k[0] >= '0' && k[0] <= '9')) {
+		return int(k[0]), nil
+	}
+	keys := map[string]int{"SPACE": 32, "ENTER": 13, "ESC": 27, "TAB": 9, "SHIFT": 16, "CTRL": 17, "ALT": 18, "UP": 38, "DOWN": 40, "LEFT": 37, "RIGHT": 39, "BACKSPACE": 8, "F1": 112, "F2": 113, "F3": 114, "F4": 115, "F5": 116, "F6": 117, "F7": 118, "F8": 119, "F9": 120, "F10": 121, "F11": 122, "F12": 123}
+	if n, ok := keys[k]; ok {
+		return n, nil
+	}
+	return 0, fmt.Errorf("unsupported Windows key %q", key)
+}

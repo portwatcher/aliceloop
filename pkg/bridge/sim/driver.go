@@ -1,0 +1,193 @@
+// Package sim provides a deterministic physical world with independently tracked collections.
+package sim
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
+	"math"
+	"strings"
+	"sync"
+
+	"github.com/portwatcher/aliceloop/pkg/blackboard"
+	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"golang.org/x/image/font"
+	"golang.org/x/image/font/basicfont"
+	"golang.org/x/image/math/fixed"
+)
+
+type Driver struct {
+	mu           sync.Mutex
+	Position     recipe.Point
+	Heading      float64
+	Waypoints    []recipe.Waypoint
+	Radius       float64
+	ObstacleTick int
+	ReverseTurns bool
+	tick         int
+	blocked      bool
+	connected    bool
+	collected    map[string]bool
+	jumps        int
+	collisions   int
+	gauge        int
+}
+type hudFrame struct {
+	*image.RGBA
+	coords, prompt, gauge string
+}
+
+func New(ws []recipe.Waypoint, radius float64) *Driver {
+	return &Driver{Waypoints: append([]recipe.Waypoint(nil), ws...), Radius: radius, ObstacleTick: 3, collected: map[string]bool{}, gauge: 80}
+}
+func (d *Driver) Name() string { return "sim" }
+func (d *Driver) Connect(ctx context.Context) error {
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.connected = true
+	return nil
+}
+func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
+	if e := ctx.Err(); e != nil {
+		return nil, nil, e
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if !d.connected {
+		return nil, nil, fmt.Errorf("simulator is disconnected")
+	}
+	d.tick++
+	if d.tick == d.ObstacleTick {
+		d.blocked = true
+	}
+	prompt := ""
+	for _, w := range d.Waypoints {
+		if !d.collected[w.ID] && blackboard.Distance(d.Position, w.Point()) <= d.Radius {
+			prompt = "[F] Open " + w.ID
+			break
+		}
+	}
+	f := &hudFrame{RGBA: image.NewRGBA(image.Rect(0, 0, 640, 360)), coords: fmt.Sprintf("(%.2f, %.2f, %.2f)", d.Position.X, d.Position.Y, d.Position.Z), prompt: prompt, gauge: fmt.Sprint(d.gauge)}
+	draw.Draw(f, f.Bounds(), &image.Uniform{color.RGBA{16, 23, 35, 255}}, image.Point{}, draw.Src)
+	drawer := font.Drawer{Dst: f, Src: image.NewUniform(color.RGBA{220, 235, 250, 255}), Face: basicfont.Face7x13}
+	for i, text := range []string{f.coords, "AliceLoop deterministic 3D simulator", f.prompt, "Flight " + f.gauge + "%"} {
+		drawer.Dot = fixed.P(12, 24+i*80)
+		drawer.DrawString(text)
+	}
+	for _, w := range d.Waypoints {
+		c := color.RGBA{241, 182, 66, 255}
+		if d.collected[w.ID] {
+			c = color.RGBA{65, 190, 135, 255}
+		}
+		x, y := int(w.X*7)+20, 330-int(w.Y*4)
+		draw.Draw(f, image.Rect(x, y, x+6, y+6).Intersect(f.Bounds()), &image.Uniform{c}, image.Point{}, draw.Src)
+	}
+	var b bytes.Buffer
+	e := png.Encode(&b, f)
+	return f, b.Bytes(), e
+}
+
+// Synthetic OCR returns the text rendered into this immutable frame, never live driver state.
+func (d *Driver) RecognizeROI(ctx context.Context, img image.Image, r [4]float64, kind string) (string, []bridge.TextBlock, error) {
+	if e := ctx.Err(); e != nil {
+		return "", nil, e
+	}
+	f, ok := img.(*hudFrame)
+	if !ok {
+		return "", nil, fmt.Errorf("SimOCR requires a simulator HUD frame")
+	}
+	rect, e := bridge.PixelRect(img, r)
+	if e != nil {
+		return "", nil, e
+	}
+	text := f.prompt
+	switch kind {
+	case "ocr_coords":
+		text = f.coords
+	case "ocr_number":
+		text = f.gauge
+	}
+	return text, []bridge.TextBlock{{Text: text, Confidence: 1, X: rect.Min.X, Y: rect.Min.Y, W: rect.Dx(), H: rect.Dy()}}, nil
+}
+func (d *Driver) Tap(ctx context.Context, x, y int) error { return ctx.Err() }
+func (d *Driver) Swipe(ctx context.Context, x1, y1, x2, y2, ms int) error {
+	return d.MouseMoveRel(ctx, x2-x1, y2-y1)
+}
+func (d *Driver) KeyTap(ctx context.Context, key string) error {
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	switch strings.ToUpper(key) {
+	case "SPACE":
+		d.blocked = false
+		d.jumps++
+	case "5":
+		d.gauge = 100
+	case "F":
+		for _, w := range d.Waypoints {
+			if blackboard.Distance(d.Position, w.Point()) <= d.Radius {
+				d.collected[w.ID] = true
+			}
+		}
+	}
+	return nil
+}
+func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.blocked {
+		d.collisions++
+		return nil
+	}
+	theta := d.Heading * math.Pi / 180
+	scale := .02
+	switch strings.ToUpper(key) {
+	case "W":
+	case "S":
+		theta += math.Pi
+	case "D":
+		theta -= math.Pi / 2
+		scale = .004
+	case "A":
+		theta += math.Pi / 2
+		scale = .004
+	default:
+		return nil
+	}
+	d.Position.X += math.Cos(theta) * float64(ms) * scale
+	d.Position.Y += math.Sin(theta) * float64(ms) * scale
+	d.Position.Z = math.Min(4, math.Max(0, (d.Position.X-24)/4))
+	return nil
+}
+func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	sign := 1.0
+	if d.ReverseTurns {
+		sign = -1
+	}
+	d.Heading = blackboard.NormalizeDegrees(d.Heading + float64(dx)/6*sign)
+	return nil
+}
+func (d *Driver) Close() error { d.mu.Lock(); defer d.mu.Unlock(); d.connected = false; return nil }
+func (d *Driver) Report() (collected, jumps, collisions int) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return len(d.collected), d.jumps, d.collisions
+}

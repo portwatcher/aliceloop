@@ -1,0 +1,24 @@
+//go:build !windows
+
+package win32
+
+import (
+	"context"
+	"fmt"
+	"image"
+)
+
+func unavailable() error {
+	return fmt.Errorf("win32 driver requires Windows; use adb or sim on this host")
+}
+func FindWindow(string) (uintptr, error)        { return 0, unavailable() }
+func (d *Driver) Connect(context.Context) error { return unavailable() }
+func (d *Driver) Screencap(context.Context) (image.Image, []byte, error) {
+	return nil, nil, unavailable()
+}
+func (d *Driver) Tap(context.Context, int, int) error                  { return unavailable() }
+func (d *Driver) Swipe(context.Context, int, int, int, int, int) error { return unavailable() }
+func (d *Driver) KeyTap(context.Context, string) error                 { return unavailable() }
+func (d *Driver) KeyHold(context.Context, string, int) error           { return unavailable() }
+func (d *Driver) MouseMoveRel(context.Context, int, int) error         { return unavailable() }
+func (d *Driver) Close() error                                         { return nil }

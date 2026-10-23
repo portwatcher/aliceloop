@@ -1,0 +1,6 @@
+/aliceloop
+/aliceloop.exe
+/aliceloop-*
+/dist/
+*.state.json
+.research/

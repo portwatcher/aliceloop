@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AliceLoop · Control room</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div>
+        <span class="eyebrow">LOCAL CONTROL ROOM</span>
+        <h1>AliceLoop</h1>
+      </div>
+      <div class="connection">
+        <span id="connection">Connecting…</span
+        ><span id="run-status" class="pill">Idle</span>
+      </div>
+    </header>
+    <main>
+      <section class="workspace" aria-label="Live observation">
+        <div class="panel screen-panel">
+          <div class="panel-title">
+            <h2>Live screen</h2>
+            <span id="tick">Waiting for a run</span>
+          </div>
+          <div class="screen">
+            <img
+              id="frame"
+              alt="Current screenshot from the connected target"
+              hidden
+            />
+            <div id="empty">
+              <strong>Your next move starts here.</strong>
+              <p>
+                Load a recipe or try the built-in simulation to see the actor in
+                motion.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="metrics">
+          <div class="metric">
+            <span>Position · X / Y / Z</span
+            ><strong id="position">— / — / —</strong>
+          </div>
+          <div class="metric">
+            <span>Heading</span><strong id="heading">Unknown</strong>
+          </div>
+          <div class="metric">
+            <span>Distance to target</span><strong id="distance">—</strong>
+          </div>
+          <div class="metric">
+            <span>Remaining</span><strong id="remaining">—</strong>
+          </div>
+        </div>
+        <section class="panel">
+          <div class="panel-title">
+            <h2>Actor activity</h2>
+            <span id="waypoint">No active waypoint</span>
+          </div>
+          <ol id="logs" aria-label="Recent actor activity"></ol>
+        </section>
+      </section>
+      <aside>
+        <section class="panel">
+          <div class="panel-title">
+            <h2>Recipe</h2>
+            <span class="subtle">.alice.yaml</span>
+          </div>
+          <div class="recipe-controls">
+            <label class="file-button"
+              >Choose file<input
+                id="file"
+                type="file"
+                accept=".yaml,.yml,.json" /></label
+            ><button id="demo" class="secondary">Try simulation</button>
+          </div>
+          <label for="recipe" class="sr-only">Recipe YAML</label
+          ><textarea
+            id="recipe"
+            spellcheck="false"
+            placeholder="Paste a recipe here, choose a file, or try the simulation."
+          ></textarea>
+          <div class="run-controls">
+            <button id="load" class="secondary">Load recipe</button
+            ><button id="run" disabled>Start run</button
+            ><button id="stop" class="danger" disabled>Stop</button>
+          </div>
+          <p id="notice" role="status">No recipe loaded.</p>
+        </section>
+        <section class="panel">
+          <div class="panel-title">
+            <h2>Decision probabilities</h2>
+            <span id="stuck" class="subtle">Ready</span>
+          </div>
+          <div id="choices">
+            <p class="subtle">Choices appear when the actor begins.</p>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-title">
+            <h2>Perception</h2>
+            <span id="angle">Angle error —</span>
+          </div>
+          <dl id="readings"><dt>No observations yet</dt></dl>
+        </section>
+      </aside>
+    </main>
+    <footer>
+      Fast decisions. Thoughtful recovery.
+      <span>Local session · 127.0.0.1</span>
+    </footer>
+  </body>
+</html>

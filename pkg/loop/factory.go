@@ -1,0 +1,73 @@
+// Package loop assembles the same closed loop for hardware, simulation, and the web console.
+package loop
+
+import (
+	"fmt"
+	"net/http"
+	"os"
+
+	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"github.com/portwatcher/aliceloop/pkg/bridge/adb"
+	"github.com/portwatcher/aliceloop/pkg/bridge/maa"
+	"github.com/portwatcher/aliceloop/pkg/bridge/ocr"
+	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
+	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
+	"github.com/portwatcher/aliceloop/pkg/config"
+	"github.com/portwatcher/aliceloop/pkg/decider"
+	"github.com/portwatcher/aliceloop/pkg/planner"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
+)
+
+func HasLLM(c config.Config) bool {
+	return c.APIKey != "" || os.Getenv("ALICELOOP_BASE_URL") != "" || c.BaseURL != "https://api.openai.com/v1"
+}
+func NewDriver(r *recipe.Recipe, c config.Config, warn func(string)) (bridge.TargetDriver, error) {
+	t := r.Target
+	if t.Driver == "sim" {
+		return sim.New(r.Navigation.Waypoints, r.Navigation.ArrivalRadius), nil
+	}
+	var recognizer bridge.OCRRecognizer = bridge.NoOCR{}
+	if HasLLM(c) {
+		recognizer = ocr.Vision{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, Client: &http.Client{Timeout: c.Timeout()}}
+	}
+	platform := t.Platform
+	switch t.Driver {
+	case "adb", "maa_adb":
+		platform = "android"
+	case "win32", "maa_win32":
+		platform = "windows"
+	}
+	t.Platform = platform
+	var native bridge.TargetDriver
+	switch platform {
+	case "android":
+		native = &adb.Driver{Path: c.ADBPath, Serial: t.ADBSerial, OCR: recognizer}
+	case "windows":
+		native = &win32.Driver{Title: t.WindowTitle, OCR: recognizer}
+	default:
+		return nil, fmt.Errorf("unsupported platform %q", platform)
+	}
+	switch t.Driver {
+	case "adb", "win32":
+		return native, nil
+	case "auto", "maa", "maa_adb", "maa_win32":
+		return &maa.Driver{Target: t, RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath, ADBPath: c.ADBPath, Fallback: native, OCR: recognizer, Warning: warn}, nil
+	}
+	return nil, fmt.Errorf("unsupported driver %q", t.Driver)
+}
+func NewDecider(c config.Config, warn func(error)) decider.Decider {
+	var primary decider.Decider
+	client := &http.Client{Timeout: c.Timeout()}
+	if c.JevEndpoint != "" {
+		primary = decider.JevCloudDecider{Endpoint: c.JevEndpoint, APIKey: c.JevAPIKey, Client: client}
+	} else if HasLLM(c) {
+		primary = decider.OpenAILogprobsDecider{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, Client: client}
+	}
+	return decider.Fallback{Primary: primary, OnError: warn}
+}
+func NewPlanner(c config.Config) *planner.Planner {
+	if !HasLLM(c) {
+		return nil
+	}
+	return &planner.Planner{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, Client: &http.Client{Timeout: c.Timeout()}}
+}

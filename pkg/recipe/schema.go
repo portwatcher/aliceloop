@@ -1,0 +1,229 @@
+// Package recipe defines the versioned, declarative task format.
+package recipe
+
+import (
+	"fmt"
+	"math"
+	"strings"
+)
+
+type Recipe struct {
+	Version     string     `yaml:"version" json:"version"`
+	Name        string     `yaml:"name" json:"name"`
+	Description string     `yaml:"description,omitempty" json:"description,omitempty"`
+	Target      Target     `yaml:"target" json:"target"`
+	Perception  Perception `yaml:"perception" json:"perception"`
+	Knowledge   Knowledge  `yaml:"knowledge" json:"knowledge"`
+	Navigation  Navigation `yaml:"navigation" json:"navigation"`
+	Choices     []Choice   `yaml:"choices" json:"choices"`
+	// Tasks without coordinates finish after these choices have executed once, in order.
+	Tasks []string `yaml:"tasks,omitempty" json:"tasks,omitempty"`
+}
+type Target struct {
+	Driver       string `yaml:"driver" json:"driver"`
+	Platform     string `yaml:"platform" json:"platform"`
+	ADBSerial    string `yaml:"adb_serial,omitempty" json:"adb_serial,omitempty"`
+	WindowTitle  string `yaml:"window_title,omitempty" json:"window_title,omitempty"`
+	ScreenWidth  int    `yaml:"screen_width" json:"screen_width"`
+	ScreenHeight int    `yaml:"screen_height" json:"screen_height"`
+}
+type Perception struct {
+	TickIntervalMS    int            `yaml:"tick_interval_ms" json:"tick_interval_ms"`
+	MaxPlausibleSpeed float64        `yaml:"max_plausible_speed,omitempty" json:"max_plausible_speed,omitempty"`
+	ROIs              map[string]ROI `yaml:"rois" json:"rois"`
+}
+type ROI struct {
+	Rect      [4]float64 `yaml:"rect" json:"rect"`
+	Type      string     `yaml:"type" json:"type"`
+	Template  string     `yaml:"template,omitempty" json:"template,omitempty"`
+	Threshold float64    `yaml:"threshold,omitempty" json:"threshold,omitempty"`
+}
+type Knowledge struct {
+	GameRules string `yaml:"game_rules" json:"game_rules"`
+}
+type Navigation struct {
+	ArrivalRadius      float64    `yaml:"arrival_radius" json:"arrival_radius"`
+	StuckThresholdDist float64    `yaml:"stuck_threshold_dist" json:"stuck_threshold_dist"`
+	StuckTicks         int        `yaml:"stuck_ticks" json:"stuck_ticks"`
+	Waypoints          []Waypoint `yaml:"waypoints" json:"waypoints"`
+}
+type Point struct {
+	X float64 `yaml:"x" json:"x"`
+	Y float64 `yaml:"y" json:"y"`
+	Z float64 `yaml:"z" json:"z"`
+}
+type Waypoint struct {
+	ID  string  `yaml:"id" json:"id"`
+	X   float64 `yaml:"x" json:"x"`
+	Y   float64 `yaml:"y" json:"y"`
+	Z   float64 `yaml:"z" json:"z"`
+	Tag string  `yaml:"tag,omitempty" json:"tag,omitempty"`
+}
+
+func (w Waypoint) Point() Point { return Point{w.X, w.Y, w.Z} }
+
+type Choice struct {
+	ID                  string `yaml:"id" json:"id"`
+	Description         string `yaml:"description" json:"description"`
+	MarkWaypointVisited bool   `yaml:"mark_waypoint_visited,omitempty" json:"mark_waypoint_visited,omitempty"`
+	Steps               []Step `yaml:"steps" json:"steps"`
+}
+type Step struct {
+	Action     string `yaml:"action" json:"action"`
+	X          int    `yaml:"x,omitempty" json:"x,omitempty"`
+	Y          int    `yaml:"y,omitempty" json:"y,omitempty"`
+	X1         int    `yaml:"x1,omitempty" json:"x1,omitempty"`
+	Y1         int    `yaml:"y1,omitempty" json:"y1,omitempty"`
+	X2         int    `yaml:"x2,omitempty" json:"x2,omitempty"`
+	Y2         int    `yaml:"y2,omitempty" json:"y2,omitempty"`
+	DX         int    `yaml:"dx,omitempty" json:"dx,omitempty"`
+	DY         int    `yaml:"dy,omitempty" json:"dy,omitempty"`
+	Key        string `yaml:"key,omitempty" json:"key,omitempty"`
+	Text       string `yaml:"text,omitempty" json:"text,omitempty"`
+	Repeat     int    `yaml:"repeat,omitempty" json:"repeat,omitempty"`
+	DurationMS int    `yaml:"duration_ms,omitempty" json:"duration_ms,omitempty"`
+	IntervalMS int    `yaml:"interval_ms,omitempty" json:"interval_ms,omitempty"`
+}
+
+func (r *Recipe) Defaults() {
+	if r.Target.Driver == "" {
+		r.Target.Driver = "auto"
+	}
+	if r.Perception.TickIntervalMS == 0 {
+		r.Perception.TickIntervalMS = 250
+	}
+	if r.Perception.MaxPlausibleSpeed == 0 {
+		r.Perception.MaxPlausibleSpeed = 100
+	}
+	if r.Navigation.ArrivalRadius == 0 {
+		r.Navigation.ArrivalRadius = 4
+	}
+	if r.Navigation.StuckThresholdDist == 0 {
+		r.Navigation.StuckThresholdDist = .6
+	}
+	if r.Navigation.StuckTicks == 0 {
+		r.Navigation.StuckTicks = 4
+	}
+}
+func finite(n float64) bool { return !math.IsNaN(n) && !math.IsInf(n, 0) }
+func (r Recipe) Validate() error {
+	if r.Version != "1.0" {
+		return fmt.Errorf("unsupported recipe version %q (expected 1.0)", r.Version)
+	}
+	if strings.TrimSpace(r.Name) == "" || len(r.Name) > 128 {
+		return fmt.Errorf("name must contain 1–128 characters")
+	}
+	switch r.Target.Driver {
+	case "auto", "maa", "maa_adb", "maa_win32", "adb", "win32", "sim":
+	default:
+		return fmt.Errorf("unknown driver %q", r.Target.Driver)
+	}
+	if r.Target.Driver != "sim" && r.Target.Platform != "android" && r.Target.Platform != "windows" {
+		return fmt.Errorf("target.platform must be android or windows")
+	}
+	if r.Target.ScreenWidth < 0 || r.Target.ScreenHeight < 0 {
+		return fmt.Errorf("screen dimensions cannot be negative")
+	}
+	if r.Perception.TickIntervalMS < 1 || r.Perception.TickIntervalMS > 60000 {
+		return fmt.Errorf("tick interval must be 1–60000ms")
+	}
+	if !finite(r.Perception.MaxPlausibleSpeed) || r.Perception.MaxPlausibleSpeed <= 0 {
+		return fmt.Errorf("max_plausible_speed must be positive")
+	}
+	if !finite(r.Navigation.ArrivalRadius) || r.Navigation.ArrivalRadius <= 0 || !finite(r.Navigation.StuckThresholdDist) || r.Navigation.StuckThresholdDist < 0 || r.Navigation.StuckTicks < 1 {
+		return fmt.Errorf("invalid navigation thresholds")
+	}
+	coords := false
+	for name, roi := range r.Perception.ROIs {
+		if len(name) > 64 {
+			return fmt.Errorf("ROI name too long")
+		}
+		for _, v := range roi.Rect {
+			if !finite(v) || v < 0 {
+				return fmt.Errorf("ROI %s has invalid bounds", name)
+			}
+		}
+		if roi.Rect[2] <= 0 || roi.Rect[3] <= 0 {
+			return fmt.Errorf("ROI %s must have positive size", name)
+		}
+		switch roi.Type {
+		case "ocr_coords":
+			coords = true
+		case "ocr_text", "ocr_number":
+		case "template":
+			if roi.Template == "" {
+				return fmt.Errorf("ROI %s needs a template", name)
+			}
+		default:
+			return fmt.Errorf("unknown ROI type %q", roi.Type)
+		}
+	}
+	if len(r.Navigation.Waypoints) > 0 && !coords {
+		return fmt.Errorf("navigation requires an ocr_coords ROI")
+	}
+	ids := map[string]bool{}
+	for _, w := range r.Navigation.Waypoints {
+		if w.ID == "" || len(w.ID) > 64 || ids[w.ID] {
+			return fmt.Errorf("invalid or duplicate waypoint ID %q", w.ID)
+		}
+		ids[w.ID] = true
+		if !finite(w.X) || !finite(w.Y) || !finite(w.Z) {
+			return fmt.Errorf("waypoint %s has nonfinite coordinates", w.ID)
+		}
+	}
+	ids = map[string]bool{}
+	if len(r.Choices) == 0 {
+		return fmt.Errorf("at least one choice is required")
+	}
+	for _, c := range r.Choices {
+		if c.ID == "" || len(c.ID) > 64 || ids[c.ID] {
+			return fmt.Errorf("invalid or duplicate choice ID %q", c.ID)
+		}
+		ids[c.ID] = true
+		if len(c.Steps) == 0 {
+			return fmt.Errorf("choice %s needs steps", c.ID)
+		}
+		for _, s := range c.Steps {
+			if err := s.Validate(); err != nil {
+				return fmt.Errorf("choice %s: %w", c.ID, err)
+			}
+		}
+	}
+	for _, id := range r.Tasks {
+		if !ids[id] {
+			return fmt.Errorf("task refers to unknown choice %q", id)
+		}
+	}
+	if len(r.Tasks) == 0 && len(r.Navigation.Waypoints) == 0 {
+		return fmt.Errorf("recipe needs waypoints or an ordered tasks list")
+	}
+	return nil
+}
+func (s Step) Validate() error {
+	if s.DurationMS < 0 || s.DurationMS > 300000 || s.IntervalMS < 0 || s.IntervalMS > 60000 || s.Repeat < 0 || s.Repeat > 100 {
+		return fmt.Errorf("invalid duration, interval, or repeat")
+	}
+	switch s.Action {
+	case "tap", "mouse_move_rel", "wait":
+	case "swipe":
+		if s.DurationMS < 1 {
+			return fmt.Errorf("swipe needs duration_ms")
+		}
+	case "key_hold":
+		if s.DurationMS < 1 {
+			return fmt.Errorf("key_hold needs duration_ms")
+		}
+		fallthrough
+	case "key_tap":
+		if s.Key == "" {
+			return fmt.Errorf("key is required")
+		}
+	case "text":
+		if s.Text == "" {
+			return fmt.Errorf("text is required")
+		}
+	default:
+		return fmt.Errorf("unknown action %q", s.Action)
+	}
+	return nil
+}

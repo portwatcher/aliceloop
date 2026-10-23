@@ -1,0 +1,40 @@
+version: "1.0"
+name: gacha_daily
+# Replace these sample pixel coordinates with the controls on your own device.
+description: Open daily rewards, collect them, and execute a short combat rotation.
+target:
+  driver: adb
+  platform: android
+  adb_serial: "127.0.0.1:5555"
+  screen_width: 1920
+  screen_height: 1080
+perception:
+  tick_interval_ms: 250
+  rois: {}
+knowledge:
+  game_rules: Execute the ordered daily task list once.
+navigation:
+  arrival_radius: 4
+  stuck_threshold_dist: 0.6
+  stuck_ticks: 4
+  waypoints: []
+tasks: [open_daily, collect_daily, combat_rotation]
+choices:
+  - id: open_daily
+    description: Open the daily rewards menu
+    steps:
+      - {action: tap, x: 1750, y: 120}
+      - {action: wait, duration_ms: 1000}
+  - id: collect_daily
+    description: Claim the displayed reward
+    steps:
+      - {action: tap, x: 960, y: 850}
+      - {action: wait, duration_ms: 800}
+      - {action: key_tap, key: BACK}
+  - id: combat_rotation
+    description: Tap the configured skill buttons
+    steps:
+      - {action: tap, x: 1700, y: 850}
+      - {action: wait, duration_ms: 400}
+      - {action: tap, x: 1550, y: 930}
+      - {action: swipe, x1: 400, y1: 800, x2: 450, y2: 650, duration_ms: 400}

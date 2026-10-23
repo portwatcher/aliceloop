@@ -1,0 +1,156 @@
+# AliceLoop
+
+A Go actor framework for screen-driven tasks on Android and Windows. A fast tactical decider chooses semantic actions from a compact spatial state; an optional vision planner compiles recipes and handles unexpected UI states. The same capture → perception → decision → action loop runs against real targets and a deterministic 3D simulator.
+
+## Quick start
+
+Requires Go 1.22 or newer. Building requires no C/C++ compiler and no MaaFramework installation.
+
+```sh
+CGO_ENABLED=0 go build -o aliceloop ./cmd/aliceloop
+./aliceloop selftest
+./aliceloop doctor
+./aliceloop serve
+```
+
+The console opens at **http://127.0.0.1:7788**. Select **Try simulation**, then **Start run**. It shows screenshots, 3D coordinates, heading, waypoints, choice probabilities, and actor logs. Load your own YAML/JSON recipe with the file picker or editor. Stop releases pending input and cancels the run. The server accepts only loopback, same-origin requests.
+
+The deterministic self-test collects three targets, encounters terrain collision on tick 3, detects the blockage, jumps free, and completes within 40 ticks. SimOCR reads the text metadata of the immutable synthetic HUD frame; it is not a substitute for optical recognition on a device. The optional native integration test exercises actual MaaFramework image capture and OCR.
+
+## Commands
+
+| Command | Behavior |
+| --- | --- |
+| `version` | Version, platform, and supported drivers |
+| `doctor` | ADB devices, runtime availability, and configuration status; never prints keys |
+| `runtime install [--dir PATH]` | Download the official current MaaFramework release, verify its published checksum when supplied, and safely extract it |
+| `compile -i task.txt -o task.alice.yaml` | Compile a natural-language description and coordinates through the configured planner; validate before writing |
+| `run task.alice.yaml [--ui] [--max-ticks N] [--driver sim]` | Run until completion, cancellation, or a tick limit |
+| `run task.alice.yaml --resume` | Resume the adjacent checkpoint; only an identical recipe can reuse it |
+| `serve [--port 7788] [--no-browser]` | Standalone console with recipe loading and run/stop controls |
+| `selftest` | Offline closed-loop acceptance test, nonzero exit on failure |
+
+`run` supports `--state PATH` for an alternative checkpoint and `--no-browser` with `--ui`. A CLI run's dashboard is read-only; stop that run with Ctrl+C. `--max-ticks 0` means no tick limit. An incomplete run that hits a positive limit exits nonzero and preserves progress.
+
+## Connect a target
+
+### Android (USB or LAN)
+
+Install Google's [Android platform-tools](https://developer.android.com/tools/releases/platform-tools), enable USB debugging, and authorize the computer. Use `adb devices -l` to identify the serial. For an already paired LAN target, set `adb_serial` to its `host:port`; the native driver runs `adb connect` before checking readiness.
+
+```yaml
+target:
+  driver: adb
+  platform: android
+  adb_serial: "127.0.0.1:5555"
+  screen_width: 1920
+  screen_height: 1080
+```
+
+Native ADB uses `exec-out screencap -p`, tap, swipe, keyevent, and escaped text input. Exact keyboard holds require an Android `input keyevent --duration` implementation; older devices return an actionable error and can use Maa or touch/swipe recipes. The remote duration command owns key-down/key-up and is allowed to finish on cancellation. Android camera movement uses swipes, not the Windows relative mouse primitive.
+
+[The daily-task example](examples/gacha_daily.alice.yaml) needs no OCR or API key because it executes a finite, ordered `tasks` list. Replace its sample tap positions with your device's controls before using it.
+
+### Windows
+
+```yaml
+target:
+  driver: win32
+  platform: windows
+  window_title: "AION2"
+  screen_width: 1920
+  screen_height: 1080
+```
+
+The driver finds an exact or partial visible window title, captures its client area with PrintWindow/BitBlt, posts keyboard and pointer events, and uses SendInput for relative camera movement. Relative input requires the target window to be foreground. Some accelerated/protected windows do not expose useful images through these capture APIs or accept these input methods; use an appropriate Maa capture method when needed. Native Windows calls cannot be executed on macOS/Linux; selecting that driver there returns a descriptive error.
+
+[The 3D patrol example](examples/aion2_gathering.alice.yaml) demonstrates coordinate OCR, prompt interaction, flight gauge handling, and recovery from stuck movement. Its world coordinates and ROIs are samples and must match the target.
+
+### MaaFramework and OCR
+
+```sh
+./aliceloop runtime install
+```
+
+The installer uses [official MaaFramework release assets](https://github.com/MaaXYZ/MaaFramework/releases), including `macos-aarch64`, `macos-x86_64`, `win-x86_64`, and `linux-x86_64`. Versions live under `~/.aliceloop/runtime/`; an atomic manifest selects the current installation. `ALICELOOP_MAA_LIB_PATH` can point to an existing library or its directory.
+
+Use `auto`, `maa`, `maa_adb`, or `maa_win32` for runtime control. An absent/unloadable library falls back to the native platform driver and logs the reason. A loaded but incompatible ABI or a target connection failure is reported explicitly.
+
+The runtime archive does **not** include OCR models. For local OCR, set `ALICELOOP_MAA_RESOURCE_PATH` to a [Maa resource bundle](https://github.com/MaaXYZ/MaaFramework/blob/main/docs/en_us/1.1-QuickStarted.md) with:
+
+```text
+resource/
+  pipeline/default.json     # at least an empty JSON object: {}
+  model/ocr/det.onnx
+  model/ocr/rec.onnx
+  model/ocr/keys.txt
+```
+
+Models are available from [MaaCommonAssets](https://github.com/MaaXYZ/MaaCommonAssets/tree/main/OCR). Alternatively, configure a vision-capable OpenAI-compatible endpoint. The vision recognizer sends only each cropped ROI to that endpoint. Slow recovery sends the screenshot and compact state. Native drivers without an OCR provider fail clearly when an OCR recipe is requested. `sim` remains fully offline.
+
+## Configuration
+
+Optional `~/.aliceloop/config.yaml`:
+
+```yaml
+base_url: https://api.openai.com/v1
+model: gpt-4o-mini
+api_key: ""
+jev_endpoint: ""
+jev_api_key: ""
+adb_path: adb
+maa_resource_path: ""
+timeout_seconds: 30
+```
+
+Environment variables override corresponding values:
+
+- `ALICELOOP_API_KEY`, `ALICELOOP_BASE_URL`, `ALICELOOP_MODEL`
+- `ALICELOOP_JEV_ENDPOINT`, `ALICELOOP_JEV_API_KEY`
+- `ALICELOOP_ADB_PATH`, `ALICELOOP_MAA_LIB_PATH`, `ALICELOOP_MAA_RESOURCE_PATH`, `ALICELOOP_RUNTIME_DIR`
+
+A custom base URL can use a local model without an API key. Set the base to the API root, usually `http://127.0.0.1:8000/v1`. Models used for OCR/recovery must accept images; the tactical logprobs model must support the Chat Completions endpoint and single-letter choice output.
+
+Provider selection: configured Jev endpoint → OpenAI-compatible logprobs → offline heuristic. Request failures fall back to heuristic rules with an explicit log entry. The heuristic supports the documented semantic choice IDs; it does not interpret arbitrary natural-language rules. Custom action names need a model or an ordered `tasks` list.
+
+The Jev adapter sends an object `{state, context, choices}`, with `state` as JSON and each choice as `{id, description}`. It accepts a score array or an envelope containing `choices`/`probabilities`, each with `{choice_id, probability, reason?}`. Scores are validated, normalized, and sorted; unknown/duplicate IDs and invalid probability values are rejected. No unverified vendor URL is assumed: supply your endpoint explicitly.
+
+The logprobs adapter supports up to 26 candidates (A–Z), normalizes returned valid-token log probabilities with stable softmax, and distributes 0.95 confidence to a valid returned letter if logprobs are omitted. An endpoint that rejects the logprobs request falls back to the offline decider.
+
+## Recipes and execution
+
+[docs/design.md](docs/design.md) describes the architecture and full patrol recipe. YAML and JSON use the same strict version `1.0` schema; unknown fields, duplicate IDs, unsupported primitives, nonfinite coordinates, and invalid timing limits are rejected.
+
+- ROI types: `ocr_coords`, `ocr_text`, `ocr_number`, and `template`. Rectangles are `[x,y,width,height]`; all values ≤1 select normalized coordinates, otherwise pixels. Template paths in file-loaded recipes resolve relative to the recipe. `threshold` defaults to 0.9.
+- Inputs: `tap`, `swipe`, `key_tap`, `key_hold`, `mouse_move_rel`, `wait`, and optional driver-supported `text`. Relative mouse movements use randomized cubic Bézier trajectories, with bounded timing and click jitter.
+- Navigation uses a 3D KD-tree, forward-probe heading estimation, chirality correction, stuck detection, and isolated OCR spike rejection. Only the nearest unvisited waypoint and bounded HUD readings enter tactical context, not the full route.
+- `mark_waypoint_visited` applies after a successful macro only when the observed position is inside the arrival radius. This is recipe-defined completion, not a claim that a real game's inventory changed. The simulator separately verifies actual collection.
+- Coordinate-free tasks may specify `tasks: [choice_a, choice_b]`. Each macro executes once in order, checkpointed after success. There is no inferred screen-state success criterion for these ordered tasks.
+- A nonempty `exception` ROI, a captcha prompt, or repeated failed unstuck attempts invokes the optional slow planner. Recovery is limited to three attempts per run, eight validated steps per response, and short actions. A `needs_user` response stops with a reason.
+- Checkpoints are atomic. Cancellation during a macro does not record that macro as completed; resuming may repeat it.
+
+## Verification
+
+```sh
+CGO_ENABLED=0 go test -v ./...
+CGO_ENABLED=0 go vet ./...
+CGO_ENABLED=0 go build -o aliceloop ./cmd/aliceloop
+./aliceloop selftest
+./aliceloop doctor
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o dist/aliceloop.exe ./cmd/aliceloop
+CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -o dist/aliceloop-darwin-arm64 ./cmd/aliceloop
+CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -o dist/aliceloop-darwin-amd64 ./cmd/aliceloop
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o dist/aliceloop-linux-amd64 ./cmd/aliceloop
+```
+
+`go test -race ./...` additionally checks concurrency on hosts with the Go race runtime/toolchain. It is separate from the CGO-free release build.
+
+To verify the actual Maa C ABI against a local official release:
+
+```sh
+ALICELOOP_MAA_TEST_LIB=/absolute/path/to/libMaaFramework.dylib \
+ALICELOOP_MAA_TEST_RESOURCE=/absolute/path/to/resource \
+CGO_ENABLED=0 go test -v ./pkg/bridge/maa -run TestInstalledRuntimeCapture
+```
+
+Without the resource variable, this checks replay capture only. The optional test is skipped in ordinary hardware-free test runs. Real-device connectivity, application-specific input acceptance, and paid model services require their respective devices/endpoints and are not implied by the simulator.

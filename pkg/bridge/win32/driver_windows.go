@@ -1,0 +1,224 @@
+//go:build windows
+
+package win32
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"image"
+	"image/png"
+	"strings"
+	"syscall"
+	"time"
+	"unsafe"
+
+	"github.com/portwatcher/aliceloop/pkg/bridge"
+)
+
+var user = syscall.NewLazyDLL("user32.dll")
+var gdi = syscall.NewLazyDLL("gdi32.dll")
+
+type rect struct{ Left, Top, Right, Bottom int32 }
+
+func FindWindow(title string) (uintptr, error) {
+	if strings.TrimSpace(title) == "" {
+		return 0, fmt.Errorf("window_title is required")
+	}
+	p, e := syscall.UTF16PtrFromString(title)
+	if e != nil {
+		return 0, e
+	}
+	h, _, _ := user.NewProc("FindWindowW").Call(0, uintptr(unsafe.Pointer(p)))
+	if h != 0 {
+		return h, nil
+	}
+	needle := strings.ToLower(title)
+	var found uintptr
+	callback := syscall.NewCallback(func(hwnd, unused uintptr) uintptr {
+		visible, _, _ := user.NewProc("IsWindowVisible").Call(hwnd)
+		if visible == 0 {
+			return 1
+		}
+		var buf [1024]uint16
+		n, _, _ := user.NewProc("GetWindowTextW").Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+		if n > 0 && strings.Contains(strings.ToLower(syscall.UTF16ToString(buf[:n])), needle) {
+			found = hwnd
+			return 0
+		}
+		return 1
+	})
+	user.NewProc("EnumWindows").Call(callback, 0)
+	if found == 0 {
+		return 0, fmt.Errorf("no visible window matching %q", title)
+	}
+	return found, nil
+}
+func (d *Driver) Connect(ctx context.Context) error {
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	h, e := FindWindow(d.Title)
+	d.hwnd = h
+	return e
+}
+func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
+	if e := ctx.Err(); e != nil {
+		return nil, nil, e
+	}
+	if d.hwnd == 0 {
+		return nil, nil, fmt.Errorf("window is not connected")
+	}
+	var wr rect
+	if ok, _, _ := user.NewProc("GetWindowRect").Call(d.hwnd, uintptr(unsafe.Pointer(&wr))); ok == 0 {
+		return nil, nil, fmt.Errorf("target window no longer exists")
+	}
+	var r rect
+	if ok, _, _ := user.NewProc("GetClientRect").Call(d.hwnd, uintptr(unsafe.Pointer(&r))); ok == 0 {
+		return nil, nil, fmt.Errorf("GetClientRect failed")
+	}
+	w, h := int(r.Right-r.Left), int(r.Bottom-r.Top)
+	if w <= 0 || h <= 0 || w*h > 32_000_000 {
+		return nil, nil, fmt.Errorf("window has invalid dimensions")
+	}
+	dc, _, _ := user.NewProc("GetDC").Call(d.hwnd)
+	if dc == 0 {
+		return nil, nil, fmt.Errorf("GetDC failed")
+	}
+	defer user.NewProc("ReleaseDC").Call(d.hwnd, dc)
+	mem, _, _ := gdi.NewProc("CreateCompatibleDC").Call(dc)
+	if mem == 0 {
+		return nil, nil, fmt.Errorf("CreateCompatibleDC failed")
+	}
+	defer gdi.NewProc("DeleteDC").Call(mem)
+	bmp, _, _ := gdi.NewProc("CreateCompatibleBitmap").Call(dc, uintptr(w), uintptr(h))
+	if bmp == 0 {
+		return nil, nil, fmt.Errorf("CreateCompatibleBitmap failed")
+	}
+	defer gdi.NewProc("DeleteObject").Call(bmp)
+	old, _, _ := gdi.NewProc("SelectObject").Call(mem, bmp)
+	ok, _, _ := user.NewProc("PrintWindow").Call(d.hwnd, mem, 3)
+	if ok == 0 {
+		ok, _, _ = gdi.NewProc("BitBlt").Call(mem, 0, 0, uintptr(w), uintptr(h), dc, 0, 0, 0x00CC0020)
+	}
+	gdi.NewProc("SelectObject").Call(mem, old)
+	if ok == 0 {
+		return nil, nil, fmt.Errorf("PrintWindow and BitBlt failed")
+	}
+	type bitmapInfo struct {
+		Size                   uint32
+		Width, Height          int32
+		Planes, BitCount       uint16
+		Compression, SizeImage uint32
+		XPels, YPels           int32
+		ClrUsed, ClrImportant  uint32
+	}
+	info := bitmapInfo{Size: 40, Width: int32(w), Height: -int32(h), Planes: 1, BitCount: 32}
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	lines, _, _ := gdi.NewProc("GetDIBits").Call(dc, bmp, 0, uintptr(h), uintptr(unsafe.Pointer(&img.Pix[0])), uintptr(unsafe.Pointer(&info)), 0)
+	if lines != uintptr(h) {
+		return nil, nil, fmt.Errorf("GetDIBits failed")
+	}
+	for i := 0; i < len(img.Pix); i += 4 {
+		img.Pix[i], img.Pix[i+2] = img.Pix[i+2], img.Pix[i]
+		img.Pix[i+3] = 255
+	}
+	var b bytes.Buffer
+	e := png.Encode(&b, img)
+	return img, b.Bytes(), e
+}
+func (d *Driver) post(msg, w, l uintptr) error {
+	ok, _, e := user.NewProc("PostMessageW").Call(d.hwnd, msg, w, l)
+	if ok == 0 {
+		return fmt.Errorf("PostMessageW: %w", e)
+	}
+	return nil
+}
+func packed(x, y int) uintptr { return uintptr(uint32(uint16(x)) | uint32(uint16(y))<<16) }
+func (d *Driver) Tap(ctx context.Context, x, y int) error {
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	if e := d.post(0x201, 1, packed(x, y)); e != nil {
+		return e
+	}
+	return d.post(0x202, 0, packed(x, y))
+}
+func (d *Driver) Swipe(ctx context.Context, x1, y1, x2, y2, ms int) error {
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	if e := d.post(0x201, 1, packed(x1, y1)); e != nil {
+		return e
+	}
+	defer d.post(0x202, 0, packed(x2, y2))
+	for i := 1; i <= 20; i++ {
+		if e := bridge.Wait(ctx, time.Duration(ms)*time.Millisecond/20); e != nil {
+			return e
+		}
+		if e := d.post(0x200, 1, packed(x1+(x2-x1)*i/20, y1+(y2-y1)*i/20)); e != nil {
+			return e
+		}
+	}
+	return nil
+}
+func (d *Driver) key(key string, down bool) error {
+	vk, e := KeyCode(key)
+	if e != nil {
+		return e
+	}
+	scan, _, _ := user.NewProc("MapVirtualKeyW").Call(uintptr(vk), 0)
+	msg, flags := uintptr(0x100), uintptr(1)|(scan<<16)
+	if vk >= 37 && vk <= 40 {
+		flags |= 1 << 24
+	}
+	if !down {
+		msg = 0x101
+		flags |= 3 << 30
+	}
+	return d.post(msg, uintptr(vk), flags)
+}
+func (d *Driver) KeyTap(ctx context.Context, key string) error { return d.KeyHold(ctx, key, 40) }
+func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	if e := d.key(key, true); e != nil {
+		return e
+	}
+	wait := bridge.Wait(ctx, time.Duration(ms)*time.Millisecond)
+	up := d.key(key, false)
+	if wait != nil {
+		return wait
+	}
+	return up
+}
+func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	foreground, _, _ := user.NewProc("GetForegroundWindow").Call()
+	if foreground != d.hwnd {
+		user.NewProc("SetForegroundWindow").Call(d.hwnd)
+		foreground, _, _ = user.NewProc("GetForegroundWindow").Call()
+		if foreground != d.hwnd {
+			return fmt.Errorf("focus the target window before relative camera input")
+		}
+	}
+	type mouseInput struct {
+		DX, DY                 int32
+		MouseData, Flags, Time uint32
+		ExtraInfo              uintptr
+	}
+	type input struct {
+		Type  uint32
+		Mouse mouseInput
+	}
+	in := input{Mouse: mouseInput{DX: int32(dx), DY: int32(dy), Flags: 1}}
+	n, _, e := user.NewProc("SendInput").Call(1, uintptr(unsafe.Pointer(&in)), unsafe.Sizeof(in))
+	if n != 1 {
+		return fmt.Errorf("SendInput failed (check target privilege level): %w", e)
+	}
+	return nil
+}
+func (d *Driver) Close() error { d.hwnd = 0; return nil }

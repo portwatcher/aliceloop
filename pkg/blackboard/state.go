@@ -1,0 +1,214 @@
+package blackboard
+
+import (
+	"encoding/json"
+	"math"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/recipe"
+)
+
+type WorldState struct {
+	Tick               int               `json:"tick"`
+	Position           recipe.Point      `json:"position"`
+	PositionKnown      bool              `json:"position_known"`
+	ActiveWaypoint     *recipe.Waypoint  `json:"active_waypoint,omitempty"`
+	RemainingWaypoints int               `json:"remaining_waypoints"`
+	DistanceToWaypoint float64           `json:"distance_to_waypoint"`
+	ElevationDiffZ     float64           `json:"elevation_diff_z"`
+	HeadingKnown       bool              `json:"heading_known"`
+	Heading            float64           `json:"heading_deg"`
+	AngleErrorDeg      float64           `json:"angle_error_deg"`
+	ChiralitySign      float64           `json:"chirality_sign"`
+	IsStuck            bool              `json:"is_stuck"`
+	Noisy              bool              `json:"noisy"`
+	ROIReadings        map[string]string `json:"roi_readings"`
+	LastAction         string            `json:"last_action"`
+	NextTask           string            `json:"next_task,omitempty"`
+	ArrivalRadius      float64           `json:"arrival_radius"`
+}
+type Blackboard struct {
+	mu       sync.RWMutex
+	state    WorldState
+	nav      recipe.Navigation
+	index    *SpatialIndex
+	visited  map[string]bool
+	lastTime time.Time
+	rejected *recipe.Point
+	stuck    int
+	maxSpeed float64
+}
+
+func New(nav recipe.Navigation, maxSpeed float64) *Blackboard {
+	return &Blackboard{nav: nav, index: NewSpatialIndex(nav.Waypoints), visited: map[string]bool{}, maxSpeed: maxSpeed, state: WorldState{ChiralitySign: 1, RemainingWaypoints: len(nav.Waypoints), ROIReadings: map[string]string{}, ArrivalRadius: nav.ArrivalRadius}}
+}
+func copyReadings(in map[string]string) map[string]string {
+	r := make(map[string]string, len(in))
+	for k, v := range in {
+		r[k] = v
+	}
+	return r
+}
+func (b *Blackboard) Snapshot() WorldState {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	s := b.state
+	s.ROIReadings = copyReadings(s.ROIReadings)
+	if s.ActiveWaypoint != nil {
+		w := *s.ActiveWaypoint
+		s.ActiveWaypoint = &w
+	}
+	return s
+}
+func movement(id string) bool {
+	return id == "move_forward_probe" || id == "turn_left" || id == "turn_right"
+}
+
+// Observe updates heading only following a forward probe; strafes must not rotate the camera estimate.
+func (b *Blackboard) Observe(p *recipe.Point, readings map[string]string, now time.Time) WorldState {
+	b.mu.Lock()
+	s := &b.state
+	s.Tick++
+	s.ROIReadings = copyReadings(readings)
+	s.Noisy = false
+	if p != nil {
+		accept := true
+		jumped := false
+		dt := now.Sub(b.lastTime).Seconds()
+		if dt <= 0 {
+			dt = .001
+		}
+		if s.PositionKnown && Distance(*p, s.Position) > b.maxSpeed*dt {
+			// A second consistent reading accepts a genuine teleport; isolated spikes cannot alter heading.
+			accept = b.rejected != nil && Distance(*p, *b.rejected) <= b.maxSpeed*dt
+			jumped = accept
+			if !accept {
+				q := *p
+				b.rejected = &q
+				s.Noisy = true
+			}
+		}
+		if accept {
+			if jumped {
+				s.HeadingKnown = false
+				s.IsStuck = false
+				b.stuck = 0
+			}
+			if s.PositionKnown && !jumped {
+				dist := Distance(*p, s.Position)
+				oldError := s.AngleErrorDeg
+				if movement(s.LastAction) {
+					if h, ok := DifferentialHeading(s.Position, *p); ok {
+						s.Heading = h
+						s.HeadingKnown = true
+					}
+					if dist < b.nav.StuckThresholdDist {
+						b.stuck++
+					} else {
+						b.stuck = 0
+					}
+					s.IsStuck = b.stuck >= b.nav.StuckTicks
+				}
+				if s.ActiveWaypoint != nil && s.HeadingKnown && strings.HasPrefix(s.LastAction, "turn_") && dist >= .15 && s.DistanceToWaypoint > b.nav.ArrivalRadius && Distance(*p, s.ActiveWaypoint.Point()) > b.nav.ArrivalRadius {
+					next := NormalizeDegrees(math.Atan2(s.ActiveWaypoint.Y-p.Y, s.ActiveWaypoint.X-p.X)*180/math.Pi-s.Heading) * s.ChiralitySign
+					if math.Abs(next) > math.Abs(oldError)+5 && math.Abs(oldError) > 20 && math.Abs(oldError) < 150 {
+						s.ChiralitySign *= -1
+					}
+				}
+			}
+			s.Position = *p
+			s.PositionKnown = true
+			b.lastTime = now
+			b.rejected = nil
+		}
+	}
+	b.selectWaypoint()
+	b.mu.Unlock()
+	return b.Snapshot()
+}
+func (b *Blackboard) selectWaypoint() {
+	s := &b.state
+	s.RemainingWaypoints = len(b.nav.Waypoints) - len(b.visited)
+	w, ok := b.index.Nearest(s.Position, b.visited)
+	if !ok {
+		s.ActiveWaypoint = nil
+		s.DistanceToWaypoint = 0
+		s.ElevationDiffZ = 0
+		s.AngleErrorDeg = 0
+		return
+	}
+	s.ActiveWaypoint = &w
+	s.DistanceToWaypoint = Distance(s.Position, w.Point())
+	s.ElevationDiffZ = w.Z - s.Position.Z
+	if s.HeadingKnown {
+		s.AngleErrorDeg = NormalizeDegrees(math.Atan2(w.Y-s.Position.Y, w.X-s.Position.X)*180/math.Pi-s.Heading) * s.ChiralitySign
+	}
+}
+func (b *Blackboard) SetLastAction(id string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.state.LastAction = id
+	if strings.HasPrefix(id, "unstuck_") {
+		b.stuck = 0
+		b.state.IsStuck = false
+	}
+}
+func (b *Blackboard) SetNextTask(id string) { b.mu.Lock(); defer b.mu.Unlock(); b.state.NextTask = id }
+func (b *Blackboard) MarkVisited(id string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for _, w := range b.nav.Waypoints {
+		if w.ID == id {
+			b.visited[id] = true
+			break
+		}
+	}
+	b.selectWaypoint()
+}
+func (b *Blackboard) Visited() []string {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	ids := []string{}
+	for _, w := range b.nav.Waypoints {
+		if b.visited[w.ID] {
+			ids = append(ids, w.ID)
+		}
+	}
+	return ids
+}
+func round(v float64) float64 { return math.Round(v*10) / 10 }
+func clip(s string, n int) string {
+	r := []rune(s)
+	if len(r) > n {
+		return string(r[:n])
+	}
+	return s
+}
+func BuildTacticalStateJSON(s WorldState) string {
+	// Fixed fields and bounded strings keep route size and noisy OCR out of the tactical context.
+	readings := map[string]string{}
+	for _, k := range []string{"center_prompt", "flight_gauge", "exception"} {
+		if v, ok := s.ROIReadings[k]; ok {
+			readings[k] = clip(v, 48)
+		}
+	}
+	s.Position = recipe.Point{X: round(s.Position.X), Y: round(s.Position.Y), Z: round(s.Position.Z)}
+	m := map[string]any{"tick": s.Tick, "position": s.Position, "remaining_waypoints": s.RemainingWaypoints, "distance_to_waypoint": round(s.DistanceToWaypoint), "elevation_diff_z": round(s.ElevationDiffZ), "heading_known": s.HeadingKnown, "angle_error_deg": round(s.AngleErrorDeg), "is_stuck": s.IsStuck, "roi_readings": readings, "last_action": clip(s.LastAction, 40), "arrival_radius": s.ArrivalRadius}
+	if s.NextTask != "" {
+		m["next_task"] = clip(s.NextTask, 40)
+	}
+	if s.ActiveWaypoint != nil {
+		w := *s.ActiveWaypoint
+		w.ID = clip(w.ID, 40)
+		w.Tag = clip(w.Tag, 24)
+		w.X = round(w.X)
+		w.Y = round(w.Y)
+		w.Z = round(w.Z)
+		m["active_waypoint"] = w
+	}
+	data, _ := json.Marshal(m)
+	return string(data)
+}
+func (b *Blackboard) BuildTacticalStateJSON() string { return BuildTacticalStateJSON(b.Snapshot()) }
