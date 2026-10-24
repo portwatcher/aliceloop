@@ -115,6 +115,8 @@ func (d *Driver) RecognizeROI(ctx context.Context, img image.Image, r [4]float64
 		text = f.coords
 	case "ocr_number":
 		text = f.gauge
+	case "yolo":
+		text = f.prompt
 	}
 	return text, []bridge.TextBlock{{Text: text, Confidence: 1, X: rect.Min.X, Y: rect.Min.Y, W: rect.Dx(), H: rect.Dy()}}, nil
 }
@@ -190,6 +192,12 @@ func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
 	d.Position.Y += math.Sin(theta) * float64(ms) * scale
 	d.Position.Z = math.Min(4, math.Max(0, (d.Position.X-24)/4))
 	return nil
+}
+func (d *Driver) KeyDown(ctx context.Context, key string) error {
+	return d.KeyHold(ctx, key, 100)
+}
+func (d *Driver) KeyUp(ctx context.Context, _ string) error {
+	return ctx.Err()
 }
 func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
 	if e := ctx.Err(); e != nil {

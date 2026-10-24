@@ -8,7 +8,7 @@ import (
 )
 
 func TestExamplesAndRoundTrip(t *testing.T) {
-	for _, name := range []string{"aion2_gathering", "gacha_daily"} {
+	for _, name := range []string{"aion2_gathering", "gacha_daily", "zzz_daily_battery"} {
 		t.Run(name, func(t *testing.T) {
 			r, e := Load(filepath.Join("../../examples", name+".alice.yaml"))
 			if e != nil {
@@ -52,5 +52,38 @@ func TestRejectMalformedRecipes(t *testing.T) {
 	valid = strings.Replace(valid, "{action: tap, x: 1750, y: 120}", "{action: tap_text, text: \"Daily\", roi: \"menu\"}", 1)
 	if r, e := Parse([]byte(valid)); e != nil || r.Target.ScreencapMethod != 4 || r.Choices[0].Steps[0].Action != "tap_text" {
 		t.Fatalf("valid extended recipe rejected: %+v %v", r, e)
+	}
+}
+
+func TestConditionMatchingAndValidation(t *testing.T) {
+	min60, max59 := 60.0, 59.0
+	cond := Condition{
+		All: []Condition{
+			{ROI: "battery", Min: &min60},
+			{Any: []Condition{
+				{ROI: "results", Contains: "再来一次"},
+				{ROI: "results", Contains: "Play Again"},
+			}},
+		},
+	}
+	rois := map[string]ROI{
+		"battery": {Rect: [4]float64{0, 0, 1, 1}, Type: "ocr_number"},
+		"results": {Rect: [4]float64{0, 0, 1, 1}, Type: "ocr_text"},
+	}
+	if err := cond.Validate(rois); err != nil {
+		t.Fatal(err)
+	}
+	if !cond.Match(map[string]string{"battery": "240/240", "results": "完成  再来一次"}, "") {
+		t.Fatal("expected condition to match 240/240 battery and 再来一次")
+	}
+	if cond.Match(map[string]string{"battery": "40/240", "results": "完成  再来一次"}, "") {
+		t.Fatal("matched despite battery < 60")
+	}
+	lowCond := Condition{ROI: "battery", Max: &max59}
+	if !lowCond.Match(map[string]string{"battery": "40/240"}, "") {
+		t.Fatal("expected low battery condition to match 40/240")
+	}
+	if len(cond.ROIs()) != 2 {
+		t.Fatalf("expected 2 referenced ROIs, got %v", cond.ROIs())
 	}
 }

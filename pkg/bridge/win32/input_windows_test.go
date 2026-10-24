@@ -49,6 +49,19 @@ func TestKeyboardScanCodes(t *testing.T) {
 	if _, err := keyboardScanCode(0); err == nil {
 		t.Fatal("unmapped key accepted")
 	}
+	for _, btn := range []string{"LMB", "RMB", "MMB"} {
+		vk, err := KeyCode(btn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		in, err := keyboardScanCode(vk)
+		if err != nil || in.VK != uint16(vk) || !isMouseButtonVK(int(in.VK)) {
+			t.Fatalf("mouse button %s mapping failed: %+v %v", btn, in, err)
+		}
+		if mouseButtonFlag(vk, false) == 0 || mouseButtonFlag(vk, true) == 0 || mouseButtonFlag(vk, false) == mouseButtonFlag(vk, true) {
+			t.Fatalf("invalid mouse button flags for %s", btn)
+		}
+	}
 }
 
 // Fake only the OS boundary: these tests never change focus or inject input

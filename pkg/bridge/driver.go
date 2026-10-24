@@ -34,6 +34,10 @@ type TargetDriver interface {
 type TextInput interface {
 	InputText(context.Context, string) error
 }
+type KeyToggle interface {
+	KeyDown(context.Context, string) error
+	KeyUp(context.Context, string) error
+}
 
 func Wait(ctx context.Context, d time.Duration) error {
 	if d <= 0 {

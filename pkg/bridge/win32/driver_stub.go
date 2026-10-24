@@ -21,5 +21,7 @@ func (d *Driver) Tap(context.Context, int, int) error                  { return 
 func (d *Driver) Swipe(context.Context, int, int, int, int, int) error { return unavailable() }
 func (d *Driver) KeyTap(context.Context, string) error                 { return unavailable() }
 func (d *Driver) KeyHold(context.Context, string, int) error           { return unavailable() }
+func (d *Driver) KeyDown(context.Context, string) error                { return unavailable() }
+func (d *Driver) KeyUp(context.Context, string) error                  { return unavailable() }
 func (d *Driver) MouseMoveRel(context.Context, int, int) error         { return unavailable() }
 func (d *Driver) Close() error                                         { return nil }

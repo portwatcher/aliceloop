@@ -38,22 +38,27 @@ type Result struct {
 	TasksCompleted int      `json:"tasks_completed"`
 	Completed      bool     `json:"completed"`
 	Recoveries     int      `json:"recoveries"`
+	Reflexes       int      `json:"reflexes,omitempty"`
 }
 type Engine struct {
-	Recipe     *recipe.Recipe
-	Driver     bridge.TargetDriver
-	Decider    decider.Decider
-	Planner    *planner.Planner
-	Bus        *actor.Bus[Event]
-	Blackboard *blackboard.Blackboard
-	Runner     *actuator.Runner
-	MaxTicks   int
-	Realtime   bool
-	StatePath  string
-	Resume     bool
-	taskIndex  int
-	hash       string
-	recoveries int
+	Recipe          *recipe.Recipe
+	Driver          bridge.TargetDriver
+	Decider         decider.Decider
+	Planner         *planner.Planner
+	Bus             *actor.Bus[Event]
+	Blackboard      *blackboard.Blackboard
+	Runner          *actuator.Runner
+	MaxTicks        int
+	Realtime        bool
+	StatePath       string
+	Resume          bool
+	taskIndex       int
+	hash            string
+	recoveries      int
+	reflexes        int
+	inInterrupt     bool
+	pendingReflex   *recipe.Choice
+	completedChoice bool
 }
 
 func (e *Engine) emit(kind, message string, s *blackboard.WorldState, scores []decider.ScoredChoice, frame []byte) {
@@ -68,7 +73,57 @@ func (e *Engine) checkpoint() error {
 	return recipe.SaveProgress(e.StatePath, recipe.Progress{RecipeHash: e.hash, Visited: e.Blackboard.Visited(), TaskIndex: e.taskIndex})
 }
 
-var errMacroInterrupted = errors.New("macro interrupted by exception")
+var (
+	errMacroInterrupted = errors.New("macro interrupted by exception")
+	errReflexTriggered  = errors.New("macro interrupted by reflex")
+)
+
+func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string, roi recipe.ROI, templates map[string]image.Image) (string, []bridge.TextBlock, error) {
+	switch roi.Type {
+	case "template":
+		rect, err := bridge.PixelRect(img, roi.Rect)
+		if err != nil {
+			return "", nil, err
+		}
+		score, box, err := ocr.MatchTemplate(img, templates[name], rect)
+		if err != nil {
+			return "", nil, err
+		}
+		threshold := roi.Threshold
+		if threshold == 0 {
+			threshold = .9
+		}
+		if score >= threshold {
+			text := fmt.Sprintf("match %.3f at %d,%d", score, box.Min.X, box.Min.Y)
+			return text, []bridge.TextBlock{{Text: name, Confidence: score, X: box.Min.X, Y: box.Min.Y, W: box.Dx(), H: box.Dy()}}, nil
+		}
+		return "", nil, nil
+	case "color":
+		rect, err := bridge.PixelRect(img, roi.Rect)
+		if err != nil {
+			return "", nil, err
+		}
+		score, box, err := ocr.MatchColor(img, rect, roi.Color, roi.Tolerance)
+		if err != nil {
+			return "", nil, err
+		}
+		threshold := roi.Threshold
+		if threshold == 0 {
+			threshold = .02
+		}
+		if score >= threshold {
+			text := fmt.Sprintf("color %.3f at %d,%d", score, box.Min.X+box.Dx()/2, box.Min.Y+box.Dy()/2)
+			return text, []bridge.TextBlock{{Text: name, Confidence: score, X: box.Min.X, Y: box.Min.Y, W: box.Dx(), H: box.Dy()}}, nil
+		}
+		return "", nil, nil
+	default:
+		text, blocks, err := e.Driver.RecognizeROI(ctx, img, roi.Rect, roi.Type)
+		if err != nil {
+			return "", nil, fmt.Errorf("ROI %s: %w", name, err)
+		}
+		return text, blocks, nil
+	}
+}
 
 func (e *Engine) perceive(ctx context.Context, names []string, templates map[string]image.Image) ([]byte, map[string]string, *recipe.Point, error) {
 	img, png, err := e.Driver.Screencap(ctx)
@@ -81,31 +136,9 @@ func (e *Engine) perceive(ctx context.Context, names []string, templates map[str
 	var position *recipe.Point
 	for _, name := range names {
 		roi := r.Perception.ROIs[name]
-		var text string
-		var blocks []bridge.TextBlock
-		if roi.Type == "template" {
-			rect, err := bridge.PixelRect(img, roi.Rect)
-			if err != nil {
-				return nil, nil, nil, err
-			}
-			score, box, err := ocr.MatchTemplate(img, templates[name], rect)
-			if err != nil {
-				return nil, nil, nil, err
-			}
-			threshold := roi.Threshold
-			if threshold == 0 {
-				threshold = .9
-			}
-			if score >= threshold {
-				text = fmt.Sprintf("match %.3f at %d,%d", score, box.Min.X, box.Min.Y)
-				blocks = []bridge.TextBlock{{Text: name, Confidence: score, X: box.Min.X, Y: box.Min.Y, W: box.Dx(), H: box.Dy()}}
-			}
-		} else {
-			var err error
-			text, blocks, err = e.Driver.RecognizeROI(ctx, img, roi.Rect, roi.Type)
-			if err != nil {
-				return nil, nil, nil, fmt.Errorf("ROI %s: %w", name, err)
-			}
+		text, blocks, err := e.recognizeROI(ctx, img, name, roi, templates)
+		if err != nil {
+			return nil, nil, nil, err
 		}
 		readings[name] = text
 		byROI[name] = blocks
@@ -168,6 +201,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		result.Visited = e.Blackboard.Visited()
 		result.TasksCompleted = e.taskIndex
 		result.Recoveries = e.recoveries
+		result.Reflexes = e.reflexes
 		e.emit("finished", fmt.Sprintf("completed=%t ticks=%d", result.Completed, result.Ticks), &finalState, nil, finalFrame)
 	}()
 	if e.Runner == nil {
@@ -207,19 +241,57 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			return bridge.TextBlock{}, fmt.Errorf("UI text %q not found on screen", text)
 		}
 	}
-	if _, hasExceptionROI := r.Perception.ROIs["exception"]; hasExceptionROI && e.Runner.BeforeStep == nil {
+	var reflexChoices []recipe.Choice
+	reflexROISet := map[string]bool{}
+	var reflexROIs []string
+	for _, c := range r.Choices {
+		if c.Reflex && c.When != nil {
+			reflexChoices = append(reflexChoices, c)
+			for _, rn := range c.When.ROIs() {
+				if !reflexROISet[rn] {
+					reflexROISet[rn] = true
+					reflexROIs = append(reflexROIs, rn)
+				}
+			}
+		}
+	}
+	_, hasExceptionROI := r.Perception.ROIs["exception"]
+	if (hasExceptionROI || len(reflexChoices) > 0) && e.Runner.BeforeStep == nil {
 		e.Runner.BeforeStep = func(ctx context.Context, _ int, _ recipe.Step) error {
+			if e.inInterrupt {
+				return nil
+			}
 			img, _, err := e.Driver.Screencap(ctx)
 			if err != nil {
 				return err
 			}
-			roi := r.Perception.ROIs["exception"]
-			text, _, err := e.Driver.RecognizeROI(ctx, img, roi.Rect, roi.Type)
-			if err != nil {
-				return err
+			if hasExceptionROI {
+				roi := r.Perception.ROIs["exception"]
+				text, _, err := e.recognizeROI(ctx, img, "exception", roi, templates)
+				if err != nil {
+					return err
+				}
+				if strings.TrimSpace(text) != "" {
+					return fmt.Errorf("%w: %s", errMacroInterrupted, strings.TrimSpace(text))
+				}
 			}
-			if strings.TrimSpace(text) != "" {
-				return fmt.Errorf("%w: %s", errMacroInterrupted, strings.TrimSpace(text))
+			if len(reflexChoices) > 0 {
+				snap := e.Blackboard.Snapshot()
+				for _, rn := range reflexROIs {
+					roi := r.Perception.ROIs[rn]
+					text, _, err := e.recognizeROI(ctx, img, rn, roi, templates)
+					if err != nil {
+						return err
+					}
+					snap.ROIReadings[rn] = text
+				}
+				for i := range reflexChoices {
+					if reflexChoices[i].When.Match(snap.ROIReadings, snap.LastAction) {
+						rc := reflexChoices[i]
+						e.pendingReflex = &rc
+						return errReflexTriggered
+					}
+				}
 			}
 			return nil
 		}
@@ -227,11 +299,15 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 	e.emit("log", "connected to "+e.Driver.Name()+"; decider="+e.Decider.Name(), nil, nil, nil)
 	lastRecovery := -20
 	consecutiveUnstuck := 0
+	hasFixedRoute := len(r.Navigation.Waypoints) > 0 || len(r.Tasks) > 0
+	routesDone := func() bool {
+		return len(e.Blackboard.Visited()) == len(r.Navigation.Waypoints) && e.taskIndex == len(r.Tasks)
+	}
 	for tick := 0; e.MaxTicks == 0 || tick < e.MaxTicks; tick++ {
 		if err = ctx.Err(); err != nil {
 			return result, err
 		}
-		if len(e.Blackboard.Visited()) == len(r.Navigation.Waypoints) && e.taskIndex == len(r.Tasks) {
+		if e.completedChoice || (hasFixedRoute && routesDone() && r.Goal == nil) {
 			result.Completed = true
 			return result, e.checkpoint()
 		}
@@ -247,6 +323,11 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		}
 		state := e.Blackboard.Observe(position, readings, now)
 		result.Ticks = tick + 1
+		if r.Goal != nil && routesDone() && r.Goal.Match(state.ROIReadings, state.LastAction) {
+			e.emit("log", "goal condition satisfied", &state, nil, png)
+			result.Completed = true
+			return result, e.checkpoint()
+		}
 		if e.taskIndex < len(r.Tasks) {
 			e.Blackboard.SetNextTask(r.Tasks[e.taskIndex])
 			state = e.Blackboard.Snapshot()
@@ -282,7 +363,10 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			if recovery.NeedsUser {
 				return result, fmt.Errorf("user action required: %s", recovery.Reason)
 			}
-			if x = e.Runner.Execute(ctx, recipe.Choice{ID: "recovery", Steps: recovery.Steps}); x != nil {
+			e.inInterrupt = true
+			x = e.Runner.Execute(ctx, recipe.Choice{ID: "recovery", Steps: recovery.Steps})
+			e.inInterrupt = false
+			if x != nil {
 				return result, x
 			}
 			e.recoveries++
@@ -319,6 +403,25 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		}
 		e.emit("tick", chosen.ID, &state, scores, png)
 		if x = e.Runner.Execute(ctx, chosen); x != nil {
+			if errors.Is(x, errReflexTriggered) && e.pendingReflex != nil {
+				rc := *e.pendingReflex
+				e.pendingReflex = nil
+				e.inInterrupt = true
+				rxErr := e.Runner.Execute(ctx, rc)
+				e.inInterrupt = false
+				if rxErr != nil {
+					return result, rxErr
+				}
+				e.reflexes++
+				e.Blackboard.SetLastAction(rc.ID)
+				e.emit("log", "reflex: "+rc.ID, &state, nil, png)
+				if rc.Complete {
+					e.completedChoice = true
+					result.Completed = true
+					return result, e.checkpoint()
+				}
+				continue
+			}
 			if errors.Is(x, errMacroInterrupted) {
 				e.emit("log", x.Error(), &state, nil, png)
 				continue
@@ -343,6 +446,12 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			e.taskIndex++
 			e.Blackboard.SetNextTask("")
 		}
+		if chosen.Complete {
+			e.completedChoice = true
+			result.Completed = true
+			e.emit("log", "completed via "+chosen.ID, &state, nil, png)
+			return result, e.checkpoint()
+		}
 		if x = e.checkpoint(); x != nil {
 			return result, x
 		}
@@ -352,7 +461,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			}
 		}
 	}
-	result.Completed = len(e.Blackboard.Visited()) == len(r.Navigation.Waypoints) && e.taskIndex == len(r.Tasks)
+	result.Completed = e.completedChoice || (hasFixedRoute && routesDone() && r.Goal == nil)
 	if !result.Completed {
 		return result, ErrTickLimit
 	}

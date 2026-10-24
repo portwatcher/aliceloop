@@ -5,16 +5,20 @@ import (
 	"fmt"
 	"image"
 	"strings"
+	"sync"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 )
 
 type Driver struct {
 	Title            string
+	InputMethod      uint64
 	OCR              bridge.OCRRecognizer
 	PermissionNotice func(string)
 	hwnd             uintptr
 	remote           bridge.TargetDriver
+	mu               sync.Mutex
+	held             map[string]int
 }
 
 func (d *Driver) Name() string {
@@ -34,7 +38,7 @@ func KeyCode(key string) (int, error) {
 	if len(k) == 1 && ((k[0] >= 'A' && k[0] <= 'Z') || (k[0] >= '0' && k[0] <= '9')) {
 		return int(k[0]), nil
 	}
-	keys := map[string]int{"SPACE": 32, "ENTER": 13, "ESC": 27, "TAB": 9, "SHIFT": 16, "CTRL": 17, "ALT": 18, "UP": 38, "DOWN": 40, "LEFT": 37, "RIGHT": 39, "BACKSPACE": 8, "F1": 112, "F2": 113, "F3": 114, "F4": 115, "F5": 116, "F6": 117, "F7": 118, "F8": 119, "F9": 120, "F10": 121, "F11": 122, "F12": 123}
+	keys := map[string]int{"LMB": 1, "MOUSE_LEFT": 1, "RMB": 2, "MOUSE_RIGHT": 2, "MMB": 4, "MOUSE_MIDDLE": 4, "SPACE": 32, "ENTER": 13, "ESC": 27, "TAB": 9, "SHIFT": 16, "CTRL": 17, "ALT": 18, "UP": 38, "DOWN": 40, "LEFT": 37, "RIGHT": 39, "BACKSPACE": 8, "F1": 112, "F2": 113, "F3": 114, "F4": 115, "F5": 116, "F6": 117, "F7": 118, "F8": 119, "F9": 120, "F10": 121, "F11": 122, "F12": 123}
 	if n, ok := keys[k]; ok {
 		return n, nil
 	}

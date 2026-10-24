@@ -16,6 +16,7 @@ type Recipe struct {
 	Perception  Perception `yaml:"perception" json:"perception"`
 	Knowledge   Knowledge  `yaml:"knowledge" json:"knowledge"`
 	Navigation  Navigation `yaml:"navigation" json:"navigation"`
+	Goal        *Condition `yaml:"goal,omitempty" json:"goal,omitempty"`
 	Choices     []Choice   `yaml:"choices" json:"choices"`
 	// Tasks without coordinates finish after these choices have executed once, in order.
 	Tasks []string `yaml:"tasks,omitempty" json:"tasks,omitempty"`
@@ -41,6 +42,9 @@ type ROI struct {
 	Rect      [4]float64 `yaml:"rect" json:"rect"`
 	Type      string     `yaml:"type" json:"type"`
 	Template  string     `yaml:"template,omitempty" json:"template,omitempty"`
+	Color     string     `yaml:"color,omitempty" json:"color,omitempty"`
+	Tolerance float64    `yaml:"tolerance,omitempty" json:"tolerance,omitempty"`
+	Model     string     `yaml:"model,omitempty" json:"model,omitempty"`
 	Threshold float64    `yaml:"threshold,omitempty" json:"threshold,omitempty"`
 }
 type Knowledge struct {
@@ -69,10 +73,14 @@ type Waypoint struct {
 func (w Waypoint) Point() Point { return Point{w.X, w.Y, w.Z} }
 
 type Choice struct {
-	ID                  string `yaml:"id" json:"id"`
-	Description         string `yaml:"description" json:"description"`
-	MarkWaypointVisited bool   `yaml:"mark_waypoint_visited,omitempty" json:"mark_waypoint_visited,omitempty"`
-	Steps               []Step `yaml:"steps" json:"steps"`
+	ID                  string     `yaml:"id" json:"id"`
+	Description         string     `yaml:"description" json:"description"`
+	When                *Condition `yaml:"when,omitempty" json:"when,omitempty"`
+	Reflex              bool       `yaml:"reflex,omitempty" json:"reflex,omitempty"`
+	Complete            bool       `yaml:"complete,omitempty" json:"complete,omitempty"`
+	Fallback            bool       `yaml:"fallback,omitempty" json:"fallback,omitempty"`
+	MarkWaypointVisited bool       `yaml:"mark_waypoint_visited,omitempty" json:"mark_waypoint_visited,omitempty"`
+	Steps               []Step     `yaml:"steps" json:"steps"`
 }
 type Step struct {
 	Action     string `yaml:"action" json:"action"`
@@ -113,6 +121,24 @@ func (r *Recipe) Defaults() {
 	}
 }
 func finite(n float64) bool { return !math.IsNaN(n) && !math.IsInf(n, 0) }
+func validColorSpec(s string) bool {
+	s = strings.ToLower(strings.TrimSpace(s))
+	switch s {
+	case "gold_flash", "yellow_flash", "red_flash", "blue_flash":
+		return true
+	}
+	s = strings.TrimPrefix(s, "#")
+	if len(s) != 6 {
+		return false
+	}
+	for i := 0; i < 6; i++ {
+		c := s[i]
+		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+			return false
+		}
+	}
+	return true
+}
 func (r Recipe) Validate() error {
 	if r.Version != "1.0" {
 		return fmt.Errorf("unsupported recipe version %q (expected 1.0)", r.Version)
@@ -167,12 +193,25 @@ func (r Recipe) Validate() error {
 			if roi.Template == "" {
 				return fmt.Errorf("ROI %s needs a template", name)
 			}
+		case "color":
+			if !validColorSpec(roi.Color) {
+				return fmt.Errorf("ROI %s needs a valid #RRGGBB color or preset (gold_flash, red_flash, blue_flash)", name)
+			}
+			if !finite(roi.Tolerance) || roi.Tolerance < 0 || roi.Tolerance > 1 {
+				return fmt.Errorf("ROI %s has invalid color tolerance", name)
+			}
+		case "yolo":
 		default:
 			return fmt.Errorf("unknown ROI type %q", roi.Type)
 		}
 	}
 	if len(r.Navigation.Waypoints) > 0 && !coords {
 		return fmt.Errorf("navigation requires an ocr_coords ROI")
+	}
+	if r.Goal != nil {
+		if err := r.Goal.Validate(r.Perception.ROIs); err != nil {
+			return fmt.Errorf("goal: %w", err)
+		}
 	}
 	ids := map[string]bool{}
 	for _, w := range r.Navigation.Waypoints {
@@ -188,11 +227,23 @@ func (r Recipe) Validate() error {
 	if len(r.Choices) == 0 {
 		return fmt.Errorf("at least one choice is required")
 	}
+	hasCompleteChoice := false
 	for _, c := range r.Choices {
 		if c.ID == "" || len(c.ID) > 64 || ids[c.ID] {
 			return fmt.Errorf("invalid or duplicate choice ID %q", c.ID)
 		}
 		ids[c.ID] = true
+		if c.Complete {
+			hasCompleteChoice = true
+		}
+		if c.Reflex && c.When == nil {
+			return fmt.Errorf("choice %s: reflex requires a when condition", c.ID)
+		}
+		if c.When != nil {
+			if err := c.When.Validate(r.Perception.ROIs); err != nil {
+				return fmt.Errorf("choice %s when: %w", c.ID, err)
+			}
+		}
 		if len(c.Steps) == 0 {
 			return fmt.Errorf("choice %s needs steps", c.ID)
 		}
@@ -207,8 +258,8 @@ func (r Recipe) Validate() error {
 			return fmt.Errorf("task refers to unknown choice %q", id)
 		}
 	}
-	if len(r.Tasks) == 0 && len(r.Navigation.Waypoints) == 0 {
-		return fmt.Errorf("recipe needs waypoints or an ordered tasks list")
+	if len(r.Tasks) == 0 && len(r.Navigation.Waypoints) == 0 && r.Goal == nil && !hasCompleteChoice {
+		return fmt.Errorf("recipe needs waypoints, an ordered tasks list, a goal condition, or a complete choice")
 	}
 	return nil
 }
@@ -217,7 +268,11 @@ func (s Step) Validate() error {
 		return fmt.Errorf("invalid duration, interval, or repeat")
 	}
 	switch s.Action {
-	case "tap", "mouse_move_rel", "wait":
+	case "tap", "mouse_move_rel", "wait", "mouse_click":
+	case "mouse_hold":
+		if s.DurationMS < 1 {
+			return fmt.Errorf("mouse_hold needs duration_ms")
+		}
 	case "swipe":
 		if s.DurationMS < 1 {
 			return fmt.Errorf("swipe needs duration_ms")
@@ -227,7 +282,7 @@ func (s Step) Validate() error {
 			return fmt.Errorf("key_hold needs duration_ms")
 		}
 		fallthrough
-	case "key_tap":
+	case "key_tap", "key_down", "key_up":
 		if s.Key == "" {
 			return fmt.Errorf("key is required")
 		}

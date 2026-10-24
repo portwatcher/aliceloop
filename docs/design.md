@@ -89,7 +89,8 @@ portwatcher/aliceloop/
 │           └── index.html           # Embedded dark-mode dashboard (no external build step required)
 ├── examples/
 │   ├── aion2_gathering.alice.yaml   # Example: 3D MMO coordinate patrol, flight gauge & chest opening
-│   └── gacha_daily.alice.yaml       # Example: 2D/3D mobile ADB UI navigation & combat rotation macro
+│   ├── gacha_daily.alice.yaml       # Example: 2D/3D mobile ADB UI navigation & combat rotation macro
+│   └── zzz_daily_battery.alice.yaml # Example: Zenless Zone Zero daily battery clear with reactive parries
 ├── design.md
 ├── go.mod
 └── README.md
@@ -274,9 +275,10 @@ Provide **three implementations**:
    - If the backend does not return `logprobs`, falls back cleanly to parsing the returned single letter and assigning probability `0.95` to the matched choice.
 3. **`RuleHeuristicDecider` (`heuristic.go`):**
    - Deterministic, ultra-fast (under 1ms) rule evaluator used when no API key is configured or as an emergency fallback on network timeout:
+     - Evaluates choice `when` conditions (prioritizing `reflex: true` combat interrupts) against bounded `roi_readings` and `last_action`.
      - Checks `roi_readings["center_prompt"]` for interaction keywords $\to$ boosts `interact_*` to `0.95`.
      - Checks `is_stuck == true` $\to$ boosts `unstuck_*` to `0.92`.
-     - Evaluates `distance_to_waypoint` and `angle_error_deg` to score `turn_left`, `turn_right`, `move_forward_probe`, and `spiral_search_*`.
+     - Evaluates `distance_to_waypoint` and `angle_error_deg` to score `turn_left`, `turn_right`, `move_forward_probe`, and `spiral_search_*`, or selects a `fallback: true` choice for coordinate-free loops.
 
 ### 5.3 Humanized Actuator (`pkg/actuator`)
 
@@ -287,7 +289,7 @@ To prevent server-side behavioral entropy detection in games like *Aion 2*:
      $$B(t) = (1-t)^3 P_0 + 3(1-t)^2 t P_1 + 3(1-t) t^2 P_2 + t^3 P_3, \quad t \in [0, 1]$$
    - Add small Gaussian noise $\mathcal{N}(0, \sigma^2)$ to click coordinates and $\pm 8\%$ timing jitter to `duration_ms` and `interval_ms`.
 2. **Primitive Execution (`runner.go`):**
-   - Supports `tap` (x, y), `swipe` (x1, y1, x2, y2, duration_ms), `key_tap` (key, repeat, interval_ms), `key_hold` (key, duration_ms), `mouse_move_rel` (dx, dy, duration_ms), and `wait` (duration_ms).
+   - Supports `tap` (x, y), `tap_text` (text, roi), `swipe` (x1, y1, x2, y2, duration_ms), `key_tap` (key, repeat, interval_ms), `key_hold` (key, duration_ms), `key_down` (key), `key_up` (key), `mouse_click` (key, repeat, interval_ms), `mouse_hold` (key, duration_ms), `mouse_move_rel` (dx, dy, duration_ms), `wait` (duration_ms), and `text` (text). Keys pressed via `key_down` are automatically released on macro completion or interruption.
 
 ### 5.4 Target Drivers (`pkg/bridge`)
 

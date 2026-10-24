@@ -1,0 +1,200 @@
+version: "1.0"
+name: zzz_daily_battery
+# Zenless Zone Zero (Windows PC 1920x1080 client area) daily battery clear recipe.
+# Adjust window_title ("ZenlessZoneZero" on global clients or "绝区零" on CN clients)
+# and install MaaFramework OCR (`aliceloop runtime install`) before running.
+description: Clear daily Battery Charge in Zenless Zone Zero HIA Combat Simulation with reactive Gold/Red Flash parries and macro combat rotations.
+target:
+  driver: auto
+  platform: windows
+  window_title: "ZenlessZoneZero"
+  input_method: 1
+  screen_width: 1920
+  screen_height: 1080
+perception:
+  tick_interval_ms: 180
+  rois:
+    battery_charge:
+      rect: [0.76, 0.02, 0.14, 0.06]
+      type: ocr_number
+    menu_text:
+      rect: [0.08, 0.12, 0.84, 0.78]
+      type: ocr_text
+    interact_prompt:
+      rect: [0.52, 0.42, 0.28, 0.16]
+      type: ocr_text
+    results_screen:
+      rect: [0.20, 0.75, 0.65, 0.20]
+      type: ocr_text
+    ult_ready:
+      rect: [0.80, 0.78, 0.16, 0.16]
+      type: ocr_text
+    gold_flash:
+      rect: [0.25, 0.20, 0.50, 0.55]
+      type: color
+      color: gold_flash
+      tolerance: 0.18
+      threshold: 0.025
+    red_flash:
+      rect: [0.25, 0.20, 0.50, 0.55]
+      type: color
+      color: red_flash
+      tolerance: 0.18
+      threshold: 0.025
+    chain_attack:
+      rect: [0.30, 0.72, 0.40, 0.16]
+      type: color
+      color: blue_flash
+      tolerance: 0.18
+      threshold: 0.03
+    exception:
+      rect: [0.25, 0.25, 0.50, 0.45]
+      type: ocr_text
+knowledge:
+  game_rules: |
+    1. Immediately interrupt combat combos with `defensive_assist_parry` on `gold_flash` or `evasive_dodge_counter` on `red_flash`.
+    2. Trigger `trigger_chain_attack` whenever `chain_attack` is active.
+    3. On the stage results screen, choose `play_again_stage` while `battery_charge` >= 60, or `finish_daily_battery` once `battery_charge` < 60.
+    4. Navigate the F2 handbook and HIA VR console menus (`open_interknot_handbook`, `teleport_combat_simulation`, `interact_vr_console`, `next_stage_setup`, `deploy_squad`) to enter combat.
+    5. In combat, cast `cast_ultimate` at 3000 Decibels and default to `combat_rotation_macro`.
+navigation:
+  arrival_radius: 4
+  stuck_threshold_dist: 0.6
+  stuck_ticks: 4
+  waypoints: []
+choices:
+  - id: defensive_assist_parry
+    description: Press SPACE on Gold Flash for Defensive Assist and follow up with Assist Assault
+    reflex: true
+    when:
+      roi: gold_flash
+      not_empty: true
+    steps:
+      - {action: key_tap, key: SPACE}
+      - {action: wait, duration_ms: 120}
+      - {action: mouse_click, key: LMB, repeat: 3, interval_ms: 140}
+
+  - id: evasive_dodge_counter
+    description: Press RMB on Red Flash for Perfect Dodge and follow up with Dodge Counter
+    reflex: true
+    when:
+      roi: red_flash
+      not_empty: true
+    steps:
+      - {action: mouse_click, key: RMB}
+      - {action: wait, duration_ms: 100}
+      - {action: mouse_click, key: LMB, repeat: 2, interval_ms: 140}
+
+  - id: trigger_chain_attack
+    description: Trigger left agent Chain Attack when the Chain Attack bar is active
+    reflex: true
+    when:
+      roi: chain_attack
+      not_empty: true
+    steps:
+      - {action: key_tap, key: Q}
+      - {action: wait, duration_ms: 900}
+
+  - id: finish_daily_battery
+    description: Exit stage results and finish run once remaining Battery Charge is below 60
+    complete: true
+    when:
+      all:
+        - {roi: battery_charge, max: 59}
+        - any:
+            - {roi: results_screen, contains: "完成"}
+            - {roi: results_screen, contains: "Confirm"}
+            - {roi: menu_text, contains: "实战模拟"}
+            - {roi: menu_text, contains: "Combat Simulation"}
+    steps:
+      - {action: key_tap, key: ESC}
+      - {action: wait, duration_ms: 500}
+
+  - id: play_again_stage
+    description: Repeat the stage immediately while Battery Charge is at least 60
+    when:
+      all:
+        - {roi: battery_charge, min: 60}
+        - any:
+            - {roi: results_screen, contains: "再来一次"}
+            - {roi: results_screen, contains: "Play Again"}
+    steps:
+      - {action: tap, x: 1380, y: 960}
+      - {action: wait, duration_ms: 1500}
+
+  - id: deploy_squad
+    description: Click Deploy to enter the combat arena
+    when:
+      any:
+        - {roi: menu_text, contains: "出战"}
+        - {roi: menu_text, contains: "Deploy"}
+    steps:
+      - {action: tap, x: 1680, y: 980}
+      - {action: wait, duration_ms: 2000}
+
+  - id: next_stage_setup
+    description: Click Next on the enemy card selection screen
+    when:
+      any:
+        - {roi: menu_text, contains: "下一步"}
+        - {roi: menu_text, contains: "Next"}
+    steps:
+      - {action: tap, x: 1680, y: 980}
+      - {action: wait, duration_ms: 1000}
+
+  - id: teleport_combat_simulation
+    description: Select Combat Simulation in the Inter-Knot Handbook and teleport
+    when:
+      any:
+        - {roi: menu_text, contains: "实战模拟"}
+        - {roi: menu_text, contains: "Combat Simulation"}
+    steps:
+      - {action: tap, x: 1620, y: 920}
+      - {action: wait, duration_ms: 1500}
+
+  - id: interact_vr_console
+    description: Press F at the HIA Club VR console
+    when:
+      any:
+        - {roi: interact_prompt, contains: "F"}
+        - {roi: interact_prompt, contains: "模拟"}
+        - {roi: interact_prompt, contains: "VR"}
+    steps:
+      - {action: key_tap, key: F}
+      - {action: wait, duration_ms: 1200}
+
+  - id: open_interknot_handbook
+    description: Press F2 from the overworld to open the Inter-Knot Handbook
+    when:
+      all:
+        - {roi: battery_charge, min: 60}
+        - {roi: menu_text, empty: true}
+        - {roi: results_screen, empty: true}
+        - {roi: interact_prompt, empty: true}
+        - {last_action: "none"}
+    steps:
+      - {action: key_tap, key: F2}
+      - {action: wait, duration_ms: 1200}
+
+  - id: cast_ultimate
+    description: Cast Ultimate when Decibel rating reaches 3000
+    when:
+      any:
+        - {roi: ult_ready, contains: "3000"}
+        - {roi: ult_ready, contains: "MAX"}
+    steps:
+      - {action: key_tap, key: Q}
+      - {action: wait, duration_ms: 2200}
+
+  - id: combat_rotation_macro
+    description: Advance toward target, execute basic combo + heavy branch attack, cast EX Special, and Quick Assist switch
+    fallback: true
+    steps:
+      - {action: key_down, key: W}
+      - {action: mouse_click, key: LMB, repeat: 4, interval_ms: 150}
+      - {action: key_up, key: W}
+      - {action: mouse_hold, key: LMB, duration_ms: 750}
+      - {action: key_tap, key: E}
+      - {action: wait, duration_ms: 350}
+      - {action: key_tap, key: SPACE}
+      - {action: mouse_click, key: LMB, repeat: 3, interval_ms: 150}

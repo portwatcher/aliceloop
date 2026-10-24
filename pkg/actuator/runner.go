@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
@@ -19,6 +20,24 @@ type Runner struct {
 }
 
 func (r *Runner) Execute(ctx context.Context, c recipe.Choice) error {
+	var held []string
+	heldSet := map[string]bool{}
+	defer func() {
+		if len(held) == 0 {
+			return
+		}
+		kt, ok := r.Driver.(bridge.KeyToggle)
+		if !ok {
+			return
+		}
+		releaseCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		for _, k := range held {
+			if heldSet[k] {
+				_ = kt.KeyUp(releaseCtx, k)
+			}
+		}
+	}()
 	for i, s := range c.Steps {
 		if i > 0 && r.BeforeStep != nil {
 			if e := r.BeforeStep(ctx, i, s); e != nil {
@@ -27,6 +46,16 @@ func (r *Runner) Execute(ctx context.Context, c recipe.Choice) error {
 		}
 		if e := r.Step(ctx, s); e != nil {
 			return fmt.Errorf("%s/%s: %w", c.ID, s.Action, e)
+		}
+		switch s.Action {
+		case "key_down":
+			k := strings.ToUpper(s.Key)
+			if !heldSet[k] {
+				held = append(held, k)
+				heldSet[k] = true
+			}
+		case "key_up":
+			heldSet[strings.ToUpper(s.Key)] = false
 		}
 	}
 	return nil
@@ -79,13 +108,17 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 		return nil
 	case "swipe":
 		return r.Driver.Swipe(ctx, s.X1, s.Y1, s.X2, s.Y2, max(1, int(duration.Milliseconds())))
-	case "key_tap":
+	case "key_tap", "mouse_click":
+		key := s.Key
+		if key == "" {
+			key = "LMB"
+		}
 		n := s.Repeat
 		if n == 0 {
 			n = 1
 		}
 		for i := 0; i < n; i++ {
-			if e := r.Driver.KeyTap(ctx, s.Key); e != nil {
+			if e := r.Driver.KeyTap(ctx, key); e != nil {
 				return e
 			}
 			if i < n-1 {
@@ -95,8 +128,22 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 			}
 		}
 		return nil
-	case "key_hold":
-		return r.Driver.KeyHold(ctx, s.Key, max(1, int(duration.Milliseconds())))
+	case "key_hold", "mouse_hold":
+		key := s.Key
+		if key == "" {
+			key = "LMB"
+		}
+		return r.Driver.KeyHold(ctx, key, max(1, int(duration.Milliseconds())))
+	case "key_down":
+		if kt, ok := r.Driver.(bridge.KeyToggle); ok {
+			return kt.KeyDown(ctx, s.Key)
+		}
+		return fmt.Errorf("%s does not support key_down", r.Driver.Name())
+	case "key_up":
+		if kt, ok := r.Driver.(bridge.KeyToggle); ok {
+			return kt.KeyUp(ctx, s.Key)
+		}
+		return fmt.Errorf("%s does not support key_up", r.Driver.Name())
 	case "mouse_move_rel":
 		n := max(2, int(duration.Milliseconds()/15)+1)
 		points := h.Curve(Point{}, Point{float64(s.DX), float64(s.DY)}, n)

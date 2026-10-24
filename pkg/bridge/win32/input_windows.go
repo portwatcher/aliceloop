@@ -51,9 +51,60 @@ func sendSystemInput(in *systemInput) error {
 	return nil
 }
 
+func isMouseButtonVK(vk int) bool {
+	return vk == 1 || vk == 2 || vk == 4
+}
+
+func mouseButtonFlag(vk int, up bool) uint32 {
+	switch vk {
+	case 1:
+		if up {
+			return 0x0004
+		}
+		return 0x0002
+	case 2:
+		if up {
+			return 0x0010
+		}
+		return 0x0008
+	case 4:
+		if up {
+			return 0x0040
+		}
+		return 0x0020
+	default:
+		return 0
+	}
+}
+
 func sendKeyboardInput(key keyboardInput) error {
+	if isMouseButtonVK(int(key.VK)) {
+		in := systemInput{Type: 0, Data: mouseInput{Flags: mouseButtonFlag(int(key.VK), key.Flags&keyUp != 0)}}
+		return sendSystemInput(&in)
+	}
 	in := keyboardEvent(key)
 	return sendSystemInput(&in)
+}
+
+type point struct{ X, Y int32 }
+
+func sendForegroundClick(hwnd uintptr, x, y int) error {
+	if err := focusInputWindow(hwnd); err != nil {
+		return err
+	}
+	pt := point{X: int32(x), Y: int32(y)}
+	if ok, _, err := user.NewProc("ClientToScreen").Call(hwnd, uintptr(unsafe.Pointer(&pt))); ok == 0 {
+		return fmt.Errorf("ClientToScreen: %w", err)
+	}
+	if ok, _, err := user.NewProc("SetCursorPos").Call(uintptr(pt.X), uintptr(pt.Y)); ok == 0 {
+		return fmt.Errorf("SetCursorPos: %w", err)
+	}
+	down := systemInput{Type: 0, Data: mouseInput{Flags: 0x0002}}
+	if err := sendSystemInput(&down); err != nil {
+		return err
+	}
+	up := systemInput{Type: 0, Data: mouseInput{Flags: 0x0004}}
+	return sendSystemInput(&up)
 }
 
 func inputWindowForeground(hwnd uintptr) bool {
@@ -75,6 +126,9 @@ func focusInputWindow(hwnd uintptr) error {
 }
 
 func keyboardScanCode(vk int) (keyboardInput, error) {
+	if isMouseButtonVK(vk) {
+		return keyboardInput{VK: uint16(vk)}, nil
+	}
 	scan, _, _ := user.NewProc("MapVirtualKeyW").Call(uintptr(vk), mapVKToScanCode)
 	if scan == 0 {
 		return keyboardInput{}, fmt.Errorf("no Windows scan code for key %d", vk)

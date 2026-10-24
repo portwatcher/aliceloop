@@ -9,6 +9,7 @@ import (
 	"image/draw"
 	"image/png"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
@@ -117,4 +118,76 @@ func abs(v int) float64 {
 		v = -v
 	}
 	return float64(v)
+}
+
+func parseColor(spec string) (int, int, int, float64, error) {
+	switch strings.ToLower(strings.TrimSpace(spec)) {
+	case "gold_flash", "yellow_flash":
+		return 255 * 257, 224 * 257, 64 * 257, 0.20, nil
+	case "red_flash":
+		return 255 * 257, 48 * 257, 48 * 257, 0.20, nil
+	case "blue_flash":
+		return 64 * 257, 180 * 257, 255 * 257, 0.20, nil
+	}
+	hex := strings.TrimPrefix(strings.TrimSpace(spec), "#")
+	if len(hex) != 6 {
+		return 0, 0, 0, 0, fmt.Errorf("invalid color %q", spec)
+	}
+	v, err := strconv.ParseUint(hex, 16, 32)
+	if err != nil {
+		return 0, 0, 0, 0, fmt.Errorf("invalid color %q: %w", spec, err)
+	}
+	r := int((v>>16)&0xff) * 257
+	g := int((v>>8)&0xff) * 257
+	b := int(v&0xff) * 257
+	return r, g, b, 0.18, nil
+}
+
+// MatchColor computes the fraction of pixels in region within tolerance of spec
+// and returns the bounding box centered on the matching centroid.
+func MatchColor(img image.Image, region image.Rectangle, spec string, tolerance float64) (float64, image.Rectangle, error) {
+	region = region.Intersect(img.Bounds())
+	if region.Empty() {
+		return 0, image.Rectangle{}, fmt.Errorf("color ROI is empty")
+	}
+	tr, tg, tb, defTol, err := parseColor(spec)
+	if err != nil {
+		return 0, image.Rectangle{}, err
+	}
+	if tolerance <= 0 {
+		tolerance = defTol
+	}
+	step := 1
+	if region.Dx()*region.Dy() > 16384 {
+		step = 2
+	}
+	total, matched := 0, 0
+	minX, minY := region.Max.X, region.Max.Y
+	maxX, maxY := region.Min.X, region.Min.Y
+	for y := region.Min.Y; y < region.Max.Y; y += step {
+		for x := region.Min.X; x < region.Max.X; x += step {
+			total++
+			r, g, b, _ := img.At(x, y).RGBA()
+			diff := (abs(int(r)-tr) + abs(int(g)-tg) + abs(int(b)-tb)) / (3 * 65535)
+			if diff <= tolerance {
+				matched++
+				if x < minX {
+					minX = x
+				}
+				if y < minY {
+					minY = y
+				}
+				if x+step > maxX {
+					maxX = x + step
+				}
+				if y+step > maxY {
+					maxY = y + step
+				}
+			}
+		}
+	}
+	if total == 0 || matched == 0 {
+		return 0, image.Rectangle{}, nil
+	}
+	return float64(matched) / float64(total), image.Rect(minX, minY, maxX, maxY), nil
 }

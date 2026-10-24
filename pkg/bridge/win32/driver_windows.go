@@ -157,10 +157,17 @@ func (d *Driver) post(msg, w, l uintptr) error {
 func packed(x, y int) uintptr { return uintptr(uint32(uint16(x)) | uint32(uint16(y))<<16) }
 func (d *Driver) Tap(ctx context.Context, x, y int) error {
 	if d.remote != nil {
+		if ec, ok := d.remote.(*elevatedController); ok && d.InputMethod == 1 {
+			_, err := ec.call(ctx, controllerRequest{Operation: "tap", X: x, Y: y, Milliseconds: 1})
+			return err
+		}
 		return d.remote.Tap(ctx, x, y)
 	}
 	if e := ctx.Err(); e != nil {
 		return e
+	}
+	if d.InputMethod == 1 {
+		return sendForegroundClick(d.hwnd, x, y)
 	}
 	if e := d.post(0x201, 1, packed(x, y)); e != nil {
 		return e
@@ -200,6 +207,57 @@ func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
 	}
 	return keyboard.hold(ctx, key, ms)
 }
+func (d *Driver) KeyDown(ctx context.Context, key string) error {
+	if d.remote != nil {
+		if kt, ok := d.remote.(bridge.KeyToggle); ok {
+			return kt.KeyDown(ctx, key)
+		}
+	}
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	vk, err := KeyCode(key)
+	if err != nil {
+		return err
+	}
+	in, err := keyboardScanCode(vk)
+	if err != nil {
+		return err
+	}
+	if err = focusInputWindow(d.hwnd); err != nil {
+		return err
+	}
+	if err = sendKeyboardInput(in); err != nil {
+		return err
+	}
+	d.mu.Lock()
+	if d.held == nil {
+		d.held = map[string]int{}
+	}
+	d.held[strings.ToUpper(key)] = vk
+	d.mu.Unlock()
+	return nil
+}
+func (d *Driver) KeyUp(ctx context.Context, key string) error {
+	if d.remote != nil {
+		if kt, ok := d.remote.(bridge.KeyToggle); ok {
+			return kt.KeyUp(ctx, key)
+		}
+	}
+	vk, err := KeyCode(key)
+	if err != nil {
+		return err
+	}
+	in, err := keyboardScanCode(vk)
+	if err != nil {
+		return err
+	}
+	in.Flags |= keyUp
+	d.mu.Lock()
+	delete(d.held, strings.ToUpper(key))
+	d.mu.Unlock()
+	return sendKeyboardInput(in)
+}
 func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
 	if d.remote != nil {
 		return d.remote.MouseMoveRel(ctx, dx, dy)
@@ -214,6 +272,16 @@ func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
 	return sendSystemInput(&in)
 }
 func (d *Driver) Close() error {
+	d.mu.Lock()
+	held := d.held
+	d.held = nil
+	d.mu.Unlock()
+	for _, vk := range held {
+		if in, err := keyboardScanCode(vk); err == nil {
+			in.Flags |= keyUp
+			_ = sendKeyboardInput(in)
+		}
+	}
 	d.hwnd = 0
 	if d.remote != nil {
 		err := d.remote.Close()

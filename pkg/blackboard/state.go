@@ -253,6 +253,19 @@ func BuildTacticalStateJSON(s WorldState) string {
 			readings[k] = clip(v, 48)
 		}
 	}
+	keys := make([]string, 0, len(s.ROIReadings))
+	for k := range s.ROIReadings {
+		if _, ok := readings[k]; !ok {
+			keys = append(keys, k)
+		}
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		if len(readings) >= 16 {
+			break
+		}
+		readings[clip(k, 32)] = clip(s.ROIReadings[k], 48)
+	}
 	s.Position = recipe.Point{X: round(s.Position.X), Y: round(s.Position.Y), Z: round(s.Position.Z)}
 	m := map[string]any{"tick": s.Tick, "position": s.Position, "remaining_waypoints": s.RemainingWaypoints, "distance_to_waypoint": round(s.DistanceToWaypoint), "elevation_diff_z": round(s.ElevationDiffZ), "heading_known": s.HeadingKnown, "angle_error_deg": round(s.AngleErrorDeg), "is_stuck": s.IsStuck, "roi_readings": readings, "last_action": clip(s.LastAction, 40), "arrival_radius": s.ArrivalRadius}
 	if s.NextTask != "" {

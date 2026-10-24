@@ -42,46 +42,78 @@ func (RuleHeuristicDecider) RankChoices(ctx context.Context, state, rules string
 	gauge, e := strconv.ParseFloat(strings.TrimRight(strings.TrimSpace(s.ROIReadings["flight_gauge"]), "%"), 64)
 	zThreshold := math.Max(4, s.ArrivalRadius)
 	winner := -1
-	switch {
-	case s.NextTask != "":
-		desired = s.NextTask
-		reason = "next ordered task"
-		confidence = .99
-	case strings.Contains(prompt, "open") || strings.Contains(prompt, "gather") || strings.Contains(prompt, "[f]"):
-		desired = "interact_"
-		reason = "interaction prompt"
-		confidence = .95
-	case s.IsStuck:
-		desired = "unstuck_"
-		reason = "movement blocked"
-		confidence = .92
-	case e == nil && gauge < 30:
-		desired = "use_flight_potion"
-		reason = "low flight gauge"
-		confidence = .95
-	case !s.HeadingKnown:
-	case s.DistanceToWaypoint <= s.ArrivalRadius:
-		desired = "spiral_search_"
-		reason = "search near waypoint"
-	case s.ElevationDiffZ > zThreshold && matchChoice(choices, "ascend_", "fly_up") >= 0:
-		winner = matchChoice(choices, "ascend_", "fly_up")
-		reason = "positive elevation difference"
-		confidence = .86
-	case s.ElevationDiffZ < -zThreshold && matchChoice(choices, "descend_", "fly_down") >= 0:
-		winner = matchChoice(choices, "descend_", "fly_down")
-		reason = "negative elevation difference"
-		confidence = .86
-	case s.AngleErrorDeg > 20:
-		desired = "turn_right"
-		reason = "positive heading error"
-	case s.AngleErrorDeg < -20:
-		desired = "turn_left"
-		reason = "negative heading error"
-	default:
-		reason = "advance toward waypoint"
+	if s.NextTask == "" {
+		for i, c := range choices {
+			if c.Reflex && c.When != nil && c.When.Match(s.ROIReadings, s.LastAction) {
+				winner = i
+				reason = "reflex trigger"
+				confidence = .98
+				break
+			}
+		}
+		if winner < 0 {
+			for i, c := range choices {
+				if c.When != nil && c.When.Match(s.ROIReadings, s.LastAction) {
+					winner = i
+					reason = "matched when condition"
+					confidence = .96
+					break
+				}
+			}
+		}
+	}
+	if winner < 0 {
+		switch {
+		case s.NextTask != "":
+			desired = s.NextTask
+			reason = "next ordered task"
+			confidence = .99
+		case strings.Contains(prompt, "open") || strings.Contains(prompt, "gather") || strings.Contains(prompt, "[f]"):
+			desired = "interact_"
+			reason = "interaction prompt"
+			confidence = .95
+		case s.IsStuck:
+			desired = "unstuck_"
+			reason = "movement blocked"
+			confidence = .92
+		case e == nil && gauge < 30:
+			desired = "use_flight_potion"
+			reason = "low flight gauge"
+			confidence = .95
+		case !s.HeadingKnown:
+		case s.DistanceToWaypoint <= s.ArrivalRadius:
+			desired = "spiral_search_"
+			reason = "search near waypoint"
+		case s.ElevationDiffZ > zThreshold && matchChoice(choices, "ascend_", "fly_up") >= 0:
+			winner = matchChoice(choices, "ascend_", "fly_up")
+			reason = "positive elevation difference"
+			confidence = .86
+		case s.ElevationDiffZ < -zThreshold && matchChoice(choices, "descend_", "fly_down") >= 0:
+			winner = matchChoice(choices, "descend_", "fly_down")
+			reason = "negative elevation difference"
+			confidence = .86
+		case s.AngleErrorDeg > 20:
+			desired = "turn_right"
+			reason = "positive heading error"
+		case s.AngleErrorDeg < -20:
+			desired = "turn_left"
+			reason = "negative heading error"
+		default:
+			reason = "advance toward waypoint"
+		}
 	}
 	if winner < 0 {
 		winner = matchChoice(choices, desired)
+	}
+	if winner < 0 {
+		for i, c := range choices {
+			if c.Fallback {
+				winner = i
+				reason = "fallback action"
+				confidence = .85
+				break
+			}
+		}
 	}
 	if winner < 0 {
 		return nil, fmt.Errorf("offline rules need choice %q; configure a tactical model for custom choices", desired)

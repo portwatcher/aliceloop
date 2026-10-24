@@ -23,6 +23,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/loop"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/sandbox"
 )
 
 var version = "0.1.0"
@@ -36,7 +37,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  compile -i PROMPT_FILE -o RECIPE_YAML\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  serve [--port 7788] [--no-browser]\n  selftest")
+	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  serve [--port 7788] [--no-browser]\n  selftest")
 }
 func execute(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -77,10 +78,13 @@ func execute(ctx context.Context, args []string) error {
 			fmt.Println("MaaFramework installed:", path)
 		}
 		return e
+	case "sandbox":
+		return runSandbox(ctx, args[1:], c)
 	case "compile":
 		fs := flag.NewFlagSet("compile", flag.ContinueOnError)
 		input := fs.String("i", "", "prompt file")
 		output := fs.String("o", "", "output recipe")
+		imgPath := fs.String("image", "", "optional reference screenshot PNG")
 		if e = fs.Parse(args[1:]); e != nil {
 			return e
 		}
@@ -95,7 +99,14 @@ func execute(ctx context.Context, args []string) error {
 		if e != nil {
 			return e
 		}
-		r, e := p.Compile(ctx, string(b))
+		var png []byte
+		if *imgPath != "" {
+			png, e = os.ReadFile(*imgPath)
+			if e != nil {
+				return e
+			}
+		}
+		r, e := p.CompileWithImage(ctx, string(b), png)
 		if e != nil {
 			return e
 		}
@@ -312,6 +323,60 @@ func doctor(ctx context.Context, c config.Config) error {
 		jev += "; API key configured"
 	}
 	fmt.Fprintln(w, "Jev\tINFO\t", jev)
+	sb := sandbox.Spec{ADBPath: c.ADBPath}
+	sb.Defaults(c.RuntimeDir)
+	if st, e := sb.Inspect(ctx); e == nil {
+		state := "OPTIONAL"
+		if st.Running {
+			state = "OK"
+		}
+		fmt.Fprintf(w, "Sandbox\t%s\t%s (%s)\n", state, st.Name, st.Detail)
+	}
 	fmt.Fprintln(w, "Simulator\tOK\taliceloop selftest")
 	return nil
+}
+func runSandbox(ctx context.Context, args []string, c config.Config) error {
+	action := "status"
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		action = args[0]
+		args = args[1:]
+	}
+	var s sandbox.Spec
+	s.ADBPath = c.ADBPath
+	s.Defaults(c.RuntimeDir)
+	fs := flag.NewFlagSet("sandbox", flag.ContinueOnError)
+	fs.StringVar(&s.Name, "name", s.Name, "container name")
+	fs.StringVar(&s.Image, "image", s.Image, "Redroid container image")
+	fs.IntVar(&s.Port, "port", s.Port, "local ADB port")
+	fs.IntVar(&s.Width, "width", s.Width, "screen width")
+	fs.IntVar(&s.Height, "height", s.Height, "screen height")
+	fs.IntVar(&s.DPI, "dpi", s.DPI, "screen DPI")
+	fs.StringVar(&s.DataDir, "data-dir", s.DataDir, "persistent /data host directory")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	switch action {
+	case "status":
+		st, err := s.Inspect(ctx)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%s: %s (image=%s)\n", st.Name, st.Detail, st.Image)
+		return nil
+	case "up":
+		st, err := s.Up(ctx)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%s: %s\n", st.Name, st.Detail)
+		return nil
+	case "down":
+		if err := s.Down(ctx); err != nil {
+			return err
+		}
+		fmt.Printf("%s: stopped\n", s.Name)
+		return nil
+	default:
+		return fmt.Errorf("usage: aliceloop sandbox [status|up|down] [--name NAME] [--port 5555]")
+	}
 }

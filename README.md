@@ -24,7 +24,8 @@ The deterministic self-test collects three targets, encounters terrain collision
 | `version` | Version, platform, and supported drivers |
 | `doctor` | ADB devices, runtime availability, and configuration status; never prints keys |
 | `runtime install [--dir PATH] [--no-ocr]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, and install the `MaaCommonAssets` OCR bundle unless `--no-ocr` is set |
-| `compile -i task.txt -o task.alice.yaml` | Compile a natural-language description and coordinates through the configured planner; validate before writing |
+| `sandbox [status\|up\|down] [--name NAME] [--port 5555]` | Inspect, start, or stop a containerized Redroid Android target via Docker and connect ADB |
+| `compile -i task.txt -o task.alice.yaml [--image screen.png]` | Compile a natural-language description (and optional reference screenshot) through the configured planner; validate before writing |
 | `run task.alice.yaml [--ui] [--max-ticks N] [--driver sim]` | Run until completion, cancellation, or a tick limit |
 | `run task.alice.yaml --resume` | Resume the adjacent checkpoint; only an identical recipe can reuse it |
 | `serve [--port 7788] [--no-browser]` | Standalone console with recipe loading and run/stop controls |
@@ -87,6 +88,8 @@ approve elevation, and approval does not guarantee a game accepts simulated inpu
 
 [The 3D patrol example](examples/aion2_gathering.alice.yaml) demonstrates coordinate OCR, prompt interaction, flight gauge handling, and recovery from stuck movement. Its world coordinates and ROIs are samples and must match the target.
 
+[The Zenless Zone Zero daily battery example](examples/zzz_daily_battery.alice.yaml) demonstrates coordinate-free dynamic loop execution (`when` triggers, `complete: true` battery depletion exit, `reflex: true` mid-combo Gold/Red Flash parries, `LMB`/`RMB` mouse actions, and `key_down`/`key_up` movement chords).
+
 ### MaaFramework and OCR
 
 ```sh
@@ -142,11 +145,12 @@ The logprobs adapter supports up to 26 candidates (A–Z), normalizes returned v
 
 [docs/discussion.md](docs/discussion.md) records the initial architectural discussion, and [docs/design.md](docs/design.md) describes the resulting specification and patrol recipe. YAML and JSON use the same strict version `1.0` schema; unknown fields, duplicate IDs, unsupported primitives, nonfinite coordinates, and invalid timing limits are rejected.
 
-- ROI types: `ocr_coords`, `ocr_text`, `ocr_number`, and `template`. Rectangles are `[x,y,width,height]`; all values ≤1 select normalized coordinates, otherwise pixels. Template paths in file-loaded recipes resolve relative to the recipe. `threshold` defaults to 0.9. Detected OCR and template bounding boxes (`TextBlock`) are recorded on the Blackboard.
-- Inputs: `tap`, `tap_text` (`tap_ocr_text`), `swipe`, `key_tap`, `key_hold`, `mouse_move_rel`, `wait`, and optional driver-supported `text`. `tap_text` locates the highest-confidence bounding box matching `text` (optionally scoped to `roi`) and taps its center with humanized click jitter, refreshing perception on demand if needed. Relative mouse movements use randomized cubic Bézier trajectories, with bounded timing and click jitter.
+- ROI types: `ocr_coords`, `ocr_text`, `ocr_number`, `template`, `color` (hex `#RRGGBB` or presets `gold_flash`, `red_flash`, `blue_flash`), and `yolo` (MaaFramework `NeuralNetworkDetect`). Rectangles are `[x,y,width,height]`; all values ≤1 select normalized coordinates, otherwise pixels. Template paths in file-loaded recipes resolve relative to the recipe. `threshold` defaults to 0.9 for templates and 0.02 for color ROIs. Detected OCR, template, color, and YOLO bounding boxes (`TextBlock`) and up to 16 bounded ROI readings are recorded on the Blackboard.
+- Inputs: `tap`, `tap_text` (`tap_ocr_text`), `swipe`, `key_tap`, `key_hold`, `key_down`, `key_up`, `mouse_click`, `mouse_hold`, `mouse_move_rel`, `wait`, and optional driver-supported `text`. On Windows, `key_tap`/`key_hold`/`key_down`/`key_up` and `mouse_click`/`mouse_hold` support `LMB`, `RMB`, and `MMB` via `SendInput`, and setting `target.input_method: 1` switches `tap(x,y)` from `PostMessageW` to foreground `SendInput` cursor clicks. Any keys pressed with `key_down` are automatically released when the macro finishes or is interrupted.
 - Navigation uses a 3D KD-tree (with optional `cluster` stickiness for spawn-group patrol), forward-probe heading estimation, Z-axis elevation rules (`ascend_*`/`fly_up` and `descend_*`/`fly_down`), chirality correction, stuck detection, and isolated OCR spike rejection. Only the nearest unvisited waypoint, bounded HUD readings, and compact UI element centers enter tactical context, not the full route.
 - `mark_waypoint_visited` applies after a successful macro only when the observed position is inside the arrival radius. This is recipe-defined completion, not a claim that a real game's inventory changed. The simulator separately verifies actual collection.
-- Coordinate-free tasks may specify `tasks: [choice_a, choice_b]`. Each macro executes once in order, checkpointed after success. There is no inferred screen-state success criterion for these ordered tasks.
+- Coordinate-free tasks may specify `tasks: [choice_a, choice_b]` (each macro executes once in order, checkpointed after success) or run dynamically using `goal` conditions, per-choice `when` predicates (`contains`, `not_contains`, `equals`, `empty`, `not_empty`, `min`, `max`, `last_action`, `all`, `any`), `complete: true` terminal choices, and `fallback: true` default choices.
+- Choices marked `reflex: true` (with a `when` condition) are checked between steps of multi-step macros so time-critical combat events (such as ZZZ Gold/Red Flash prompts) immediately preempt an ongoing attack combo.
 - A nonempty `exception` ROI (checked each tick and between steps of multi-step macros), a captcha prompt, or repeated failed unstuck attempts invokes the optional slow planner. Recovery is limited to three attempts per run, eight validated steps per response, and short actions. A `needs_user` response stops with a reason.
 - Checkpoints are atomic. Cancellation during a macro does not record that macro as completed; resuming may repeat it.
 

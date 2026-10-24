@@ -122,6 +122,14 @@ func (d *elevatedController) KeyHold(ctx context.Context, key string, ms int) er
 	_, err := d.call(ctx, controllerRequest{Operation: "key", Key: key, Milliseconds: ms})
 	return err
 }
+func (d *elevatedController) KeyDown(ctx context.Context, key string) error {
+	_, err := d.call(ctx, controllerRequest{Operation: "key_down", Key: key})
+	return err
+}
+func (d *elevatedController) KeyUp(ctx context.Context, key string) error {
+	_, err := d.call(ctx, controllerRequest{Operation: "key_up", Key: key})
+	return err
+}
 func (d *elevatedController) MouseMoveRel(ctx context.Context, x, y int) error {
 	_, err := d.call(ctx, controllerRequest{Operation: "mouse", X: x, Y: y})
 	return err
@@ -147,11 +155,24 @@ func controllerOperation(ctx context.Context, driver bridge.TargetDriver, r cont
 	case "capture":
 		_, response.PNG, err = driver.Screencap(ctx)
 	case "tap":
+		if w, ok := driver.(*Driver); ok && r.Milliseconds == 1 {
+			w.InputMethod = 1
+		}
 		err = driver.Tap(ctx, r.X, r.Y)
 	case "swipe":
 		err = driver.Swipe(ctx, r.X, r.Y, r.X2, r.Y2, r.Milliseconds)
 	case "key":
 		err = driver.KeyHold(ctx, r.Key, r.Milliseconds)
+	case "key_down":
+		if kt, ok := driver.(bridge.KeyToggle); ok {
+			err = kt.KeyDown(ctx, r.Key)
+		} else {
+			err = driver.KeyTap(ctx, r.Key)
+		}
+	case "key_up":
+		if kt, ok := driver.(bridge.KeyToggle); ok {
+			err = kt.KeyUp(ctx, r.Key)
+		}
 	case "mouse":
 		err = driver.MouseMoveRel(ctx, r.X, r.Y)
 	default:

@@ -2,6 +2,7 @@ package planner
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"net/http"
 	"strings"
@@ -37,8 +38,8 @@ choices:
     description: interact and collect nearby target
     mark_waypoint_visited: true
     steps: [{action: key_tap, key: F}]
-Each choice needs id, description, steps. Allowed actions: tap(x,y), tap_text(text,roi), swipe(x1,y1,x2,y2,duration_ms), key_tap(key,repeat,interval_ms), key_hold(key,duration_ms), mouse_move_rel(dx,dy,duration_ms), wait(duration_ms), text(text).
-Use tasks: [choice_id,...] for ordered UI tasks without waypoints; these complete in order after successful execution. Do not invent coordinates or target details absent from the request. Waypoints may include cluster for spawn-group patrol. For navigation include move_forward_probe, turn_left, turn_right, unstuck_jump_fly, spiral_search_f, interact_f, use_flight_potion. Android camera movement must use swipe rather than mouse_move_rel. Parse every supplied coordinate, preserving signs and elevation. ROI rectangles may be normalized or pixels. Drivers: auto, maa_adb, maa_win32, adb, win32, sim. Platforms: android, windows.`
+Each choice needs id, description, steps, and optional when/reflex/complete/fallback/mark_waypoint_visited. Allowed ROI types: ocr_coords, ocr_text, ocr_number, template, color (with color: "#RRGGBB" or gold_flash/red_flash/blue_flash), yolo. Allowed actions: tap(x,y), tap_text(text,roi), swipe(x1,y1,x2,y2,duration_ms), key_tap(key,repeat,interval_ms), key_hold(key,duration_ms), key_down(key), key_up(key), mouse_click(key,repeat,interval_ms), mouse_hold(key,duration_ms), mouse_move_rel(dx,dy,duration_ms), wait(duration_ms), text(text). Mouse button keys on Windows: LMB, RMB, MMB.
+Use tasks: [choice_id,...] for one-shot ordered UI tasks, or goal/complete/when/fallback for dynamic state-driven loops (such as clearing daily stamina/battery and reactive 3D combat). Do not invent coordinates or target details absent from the request. Waypoints may include cluster for spawn-group patrol. For 3D navigation include move_forward_probe, turn_left, turn_right, unstuck_jump_fly, spiral_search_f, interact_f, use_flight_potion. Android camera movement must use swipe rather than mouse_move_rel. Parse every supplied coordinate, preserving signs and elevation. ROI rectangles may be normalized or pixels. Drivers: auto, maa_adb, maa_win32, adb, win32, sim. Platforms: android, windows.`
 
 func (p Planner) chat(ctx context.Context, messages []any, maxTokens int) (string, error) {
 	in := map[string]any{"model": p.Model, "messages": messages, "temperature": 0, "max_tokens": maxTokens}
@@ -68,10 +69,21 @@ func clean(text string) string {
 	return strings.TrimSpace(text)
 }
 func (p Planner) Compile(ctx context.Context, prompt string) (*recipe.Recipe, error) {
+	return p.CompileWithImage(ctx, prompt, nil)
+}
+
+func (p Planner) CompileWithImage(ctx context.Context, prompt string, png []byte) (*recipe.Recipe, error) {
 	if strings.TrimSpace(prompt) == "" {
 		return nil, fmt.Errorf("prompt is empty")
 	}
-	text, e := p.chat(ctx, []any{map[string]string{"role": "system", "content": "You compile task descriptions to executable AliceLoop recipes. " + schemaGuide}, map[string]string{"role": "user", "content": prompt}}, 8192)
+	var userContent any = prompt
+	if len(png) > 0 {
+		userContent = []any{
+			map[string]string{"type": "text", "text": prompt},
+			map[string]any{"type": "image_url", "image_url": map[string]string{"url": "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)}},
+		}
+	}
+	text, e := p.chat(ctx, []any{map[string]string{"role": "system", "content": "You compile task descriptions to executable AliceLoop recipes. " + schemaGuide}, map[string]any{"role": "user", "content": userContent}}, 8192)
 	if e != nil {
 		return nil, e
 	}

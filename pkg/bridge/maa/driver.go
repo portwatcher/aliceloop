@@ -107,7 +107,7 @@ func (d *Driver) Connect(ctx context.Context) error {
 			keyMethod = 4
 		}
 		d.ctrl = a.MaaWin32ControllerCreate(hwnd, capMethod, mouseMethod, keyMethod)
-		d.camera = &win32.Driver{Title: d.Target.WindowTitle}
+		d.camera = &win32.Driver{Title: d.Target.WindowTitle, InputMethod: d.Target.InputMethod}
 		if e = d.camera.Connect(ctx); e != nil {
 			d.Close()
 			return e
@@ -193,7 +193,7 @@ func (d *Driver) RecognizeROI(ctx context.Context, img image.Image, r [4]float64
 		return d.Fallback.RecognizeROI(ctx, img, r, kind)
 	}
 	if d.task != 0 {
-		t, b, e := d.recognize(ctx, img, r)
+		t, b, e := d.recognize(ctx, img, r, kind)
 		if e == nil {
 			return t, b, nil
 		}
@@ -206,7 +206,7 @@ func (d *Driver) RecognizeROI(ctx context.Context, img image.Image, r [4]float64
 	}
 	return "", nil, fmt.Errorf("set ALICELOOP_MAA_RESOURCE_PATH to a Maa resource bundle containing model/ocr, or configure vision OCR")
 }
-func (d *Driver) recognize(ctx context.Context, img image.Image, r [4]float64) (string, []bridge.TextBlock, error) {
+func (d *Driver) recognize(ctx context.Context, img image.Image, r [4]float64, kind string) (string, []bridge.TextBlock, error) {
 	rect, e := bridge.PixelRect(img, r)
 	if e != nil {
 		return "", nil, e
@@ -224,8 +224,12 @@ func (d *Driver) recognize(ctx context.Context, img image.Image, r [4]float64) (
 	if a.MaaImageBufferSetEncoded(buf, encoded.Bytes(), uint64(encoded.Len())) == 0 {
 		return "", nil, fmt.Errorf("Maa image decode failed")
 	}
+	recoType := "OCR"
+	if kind == "yolo" {
+		recoType = "NeuralNetworkDetect"
+	}
 	params, _ := json.Marshal(map[string]any{"roi": []int{rect.Min.X, rect.Min.Y, rect.Dx(), rect.Dy()}})
-	id := a.MaaTaskerPostRecognition(d.task, "OCR", string(params), buf)
+	id := a.MaaTaskerPostRecognition(d.task, recoType, string(params), buf)
 	if e = d.wait(ctx, d.task, id, a.MaaTaskerStatus); e != nil {
 		return "", nil, e
 	}
@@ -252,6 +256,7 @@ func (d *Driver) recognize(ctx context.Context, img image.Image, r [4]float64) (
 	var data struct {
 		All []struct {
 			Text  string  `json:"text"`
+			Label string  `json:"label"`
 			Score float64 `json:"score"`
 			Box   [4]int  `json:"box"`
 		} `json:"all"`
@@ -262,8 +267,12 @@ func (d *Driver) recognize(ctx context.Context, img image.Image, r [4]float64) (
 	blocks := []bridge.TextBlock{}
 	texts := []string{}
 	for _, item := range data.All {
-		texts = append(texts, item.Text)
-		blocks = append(blocks, bridge.TextBlock{Text: item.Text, Confidence: item.Score, X: item.Box[0], Y: item.Box[1], W: item.Box[2], H: item.Box[3]})
+		txt := item.Text
+		if txt == "" {
+			txt = item.Label
+		}
+		texts = append(texts, txt)
+		blocks = append(blocks, bridge.TextBlock{Text: txt, Confidence: item.Score, X: item.Box[0], Y: item.Box[1], W: item.Box[2], H: item.Box[3]})
 	}
 	return strings.Join(texts, " "), blocks, nil
 }
@@ -293,6 +302,9 @@ func (d *Driver) KeyTap(ctx context.Context, key string) error {
 	if e != nil {
 		return e
 	}
+	if d.camera != nil && (n == 1 || n == 2 || n == 4) {
+		return d.camera.KeyTap(ctx, key)
+	}
 	return d.wait(ctx, d.ctrl, d.a.MaaControllerPostClickKey(d.ctrl, int32(n)), d.a.MaaControllerStatus)
 }
 func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
@@ -306,6 +318,9 @@ func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
 	if e != nil {
 		return e
 	}
+	if d.camera != nil && (n == 1 || n == 2 || n == 4) {
+		return d.camera.KeyHold(ctx, key, ms)
+	}
 	downErr := d.wait(ctx, d.ctrl, d.a.MaaControllerPostKeyDown(d.ctrl, int32(n)), d.a.MaaControllerStatus)
 	if downErr == nil {
 		downErr = bridge.Wait(ctx, time.Duration(ms)*time.Millisecond)
@@ -318,6 +333,38 @@ func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
 		return downErr
 	}
 	return upErr
+}
+func (d *Driver) KeyDown(ctx context.Context, key string) error {
+	if d.fallback {
+		if kt, ok := d.Fallback.(bridge.KeyToggle); ok {
+			return kt.KeyDown(ctx, key)
+		}
+		return d.Fallback.KeyTap(ctx, key)
+	}
+	n, e := d.keyCode(key)
+	if e != nil {
+		return e
+	}
+	if d.camera != nil && (n == 1 || n == 2 || n == 4) {
+		return d.camera.KeyDown(ctx, key)
+	}
+	return d.wait(ctx, d.ctrl, d.a.MaaControllerPostKeyDown(d.ctrl, int32(n)), d.a.MaaControllerStatus)
+}
+func (d *Driver) KeyUp(ctx context.Context, key string) error {
+	if d.fallback {
+		if kt, ok := d.Fallback.(bridge.KeyToggle); ok {
+			return kt.KeyUp(ctx, key)
+		}
+		return nil
+	}
+	n, e := d.keyCode(key)
+	if e != nil {
+		return e
+	}
+	if d.camera != nil && (n == 1 || n == 2 || n == 4) {
+		return d.camera.KeyUp(ctx, key)
+	}
+	return d.wait(ctx, d.ctrl, d.a.MaaControllerPostKeyUp(d.ctrl, int32(n)), d.a.MaaControllerStatus)
 }
 func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
 	if d.fallback {
