@@ -1,6 +1,7 @@
 version: "1.0"
 name: zzz_daily_battery
-# Zenless Zone Zero (Windows PC 1920x1080 client area) daily battery clear recipe.
+# Zenless Zone Zero (Windows PC, 16:9 client area) daily battery clear recipe.
+# Pixel steps use a 1920x1080 reference and scale to the captured client size.
 # Adjust window_title ("ZenlessZoneZero" on global clients or "绝区零" on CN clients)
 # and install MaaFramework OCR (`aliceloop runtime install`) before running.
 description: Clear daily Battery Charge in Zenless Zone Zero HIA Combat Simulation with reactive Gold/Red Flash parries and macro combat rotations.
@@ -15,16 +16,35 @@ perception:
   tick_interval_ms: 180
   rois:
     battery_charge:
-      rect: [0.76, 0.02, 0.14, 0.06]
+      # Remaining/cost indicator on the Combat Simulation card setup screen.
+      rect: [0.75, 0.925, 0.10, 0.065]
       type: ocr_number
+    combat_hp:
+      rect: [0.12, 0.07, 0.10, 0.04]
+      type: ocr_text
+    results_battery:
+      rect: [0.565, 0.93, 0.065, 0.065]
+      type: ocr_number
+    stage_cost:
+      rect: [0.814, 0.93, 0.026, 0.05]
+      type: ocr_number
+    editor_cost:
+      rect: [0.776, 0.93, 0.027, 0.05]
+      type: ocr_number
+    world_hud:
+      rect: [0.0, 0.88, 0.20, 0.12]
+      type: ocr_text
+    handbook_tabs:
+      rect: [0.36, 0.12, 0.50, 0.10]
+      type: ocr_text
     menu_text:
-      rect: [0.08, 0.12, 0.84, 0.78]
+      rect: [0.08, 0.0, 0.90, 1.0]
       type: ocr_text
     interact_prompt:
       rect: [0.52, 0.42, 0.28, 0.16]
       type: ocr_text
     results_screen:
-      rect: [0.20, 0.75, 0.65, 0.20]
+      rect: [0.53, 0.91, 0.45, 0.08]
       type: ocr_text
     ult_ready:
       rect: [0.80, 0.78, 0.16, 0.16]
@@ -47,14 +67,11 @@ perception:
       color: blue_flash
       tolerance: 0.18
       threshold: 0.03
-    exception:
-      rect: [0.25, 0.25, 0.50, 0.45]
-      type: ocr_text
 knowledge:
   game_rules: |
     1. Immediately interrupt combat combos with `defensive_assist_parry` on `gold_flash` or `evasive_dodge_counter` on `red_flash`.
     2. Trigger `trigger_chain_attack` whenever `chain_attack` is active.
-    3. On the stage results screen, choose `play_again_stage` while `battery_charge` >= 60, or `finish_daily_battery` once `battery_charge` < 60.
+    3. Only finish with an observed remaining Battery Charge below the 20-point minimum stage cost. Never refill Battery Charge or spend automatic-battle items.
     4. Navigate the F2 handbook and HIA VR console menus (`open_interknot_handbook`, `teleport_combat_simulation`, `interact_vr_console`, `next_stage_setup`, `deploy_squad`) to enter combat.
     5. In combat, cast `cast_ultimate` at 3000 Decibels and default to `combat_rotation_macro`.
 navigation:
@@ -63,12 +80,21 @@ navigation:
   stuck_ticks: 4
   waypoints: []
 choices:
+  - id: cancel_battery_refill
+    description: Dismiss battery refills without consuming reserve charge, Ether Batteries, or Polychrome
+    when: {roi: menu_text, contains: "恢复电量"}
+    steps:
+      - {action: key_tap, key: ESC}
+      - {action: wait, duration_ms: 500}
+
   - id: defensive_assist_parry
     description: Press SPACE on Gold Flash for Defensive Assist and follow up with Assist Assault
     reflex: true
     when:
-      roi: gold_flash
-      not_empty: true
+      all:
+        - roi: gold_flash
+          not_empty: true
+        - &combat_context {roi: combat_hp, contains: "/"}
     steps:
       - {action: key_tap, key: SPACE}
       - {action: wait, duration_ms: 120}
@@ -78,8 +104,9 @@ choices:
     description: Press RMB on Red Flash for Perfect Dodge and follow up with Dodge Counter
     reflex: true
     when:
-      roi: red_flash
-      not_empty: true
+      all:
+        - {roi: red_flash, not_empty: true}
+        - *combat_context
     steps:
       - {action: mouse_click, key: RMB}
       - {action: wait, duration_ms: 100}
@@ -89,58 +116,194 @@ choices:
     description: Trigger left agent Chain Attack when the Chain Attack bar is active
     reflex: true
     when:
-      roi: chain_attack
-      not_empty: true
+      all:
+        - {roi: chain_attack, not_empty: true}
+        - *combat_context
     steps:
       - {action: key_tap, key: Q}
       - {action: wait, duration_ms: 900}
 
   - id: finish_daily_battery
-    description: Exit stage results and finish run once remaining Battery Charge is below 60
+    description: Finish only when observed remaining Battery Charge is below the 20-point minimum stage cost
     complete: true
     when:
       all:
-        - {roi: battery_charge, max: 59}
+        - {roi: results_battery, max: 19}
+        - {roi: results_screen, contains: "完成"}
+    steps:
+      - {action: tap_text, text: "完成", roi: results_screen}
+      - {action: wait, duration_ms: 1000}
+
+  - id: finish_from_stage_setup
+    description: Finish from the card setup screen when fewer than 20 Battery Charge remain
+    complete: true
+    when:
+      all:
+        - {roi: battery_charge, max: 19}
         - any:
-            - {roi: results_screen, contains: "完成"}
-            - {roi: results_screen, contains: "Confirm"}
-            - {roi: menu_text, contains: "实战模拟"}
-            - {roi: menu_text, contains: "Combat Simulation"}
+            - {roi: menu_text, contains: "下一步"}
+            - {roi: menu_text, contains: "Next"}
     steps:
       - {action: key_tap, key: ESC}
       - {action: wait, duration_ms: 500}
 
   - id: play_again_stage
-    description: Repeat the stage immediately while Battery Charge is at least 60
+    description: Repeat a full 100-point stage only with an observed balance of at least 100
     when:
       all:
-        - {roi: battery_charge, min: 60}
+        - {roi: results_battery, min: 100}
         - any:
             - {roi: results_screen, contains: "再来一次"}
             - {roi: results_screen, contains: "Play Again"}
     steps:
-      - {action: tap, x: 1380, y: 960}
+      - {action: tap_text, text: "再来一次", roi: results_screen}
       - {action: wait, duration_ms: 1500}
+
+  - id: return_to_stage_setup
+    description: Leave results to select an affordable stage for the remaining battery
+    when:
+      all:
+        - {roi: results_battery, min: 20, max: 99}
+        - {roi: results_screen, contains: "完成"}
+    steps:
+      - {action: tap_text, text: "完成", roi: results_screen}
+      - {action: wait, duration_ms: 2000}
+
+  - id: open_partial_stage_editor
+    description: Edit the selected enemy cards when the stage costs more than the remaining battery
+    when:
+      all:
+        - {roi: menu_text, contains: "下一步"}
+        - any:
+            - all: [{roi: battery_charge, min: 20, max: 99}, {roi: stage_cost, min: 100}]
+            - all: [{roi: battery_charge, min: 20, max: 79}, {roi: stage_cost, min: 80}]
+            - all: [{roi: battery_charge, min: 20, max: 59}, {roi: stage_cost, min: 60}]
+            - all: [{roi: battery_charge, min: 20, max: 39}, {roi: stage_cost, min: 40}]
+    steps:
+      - {action: tap, x: 280, y: 435}
+      - {action: wait, duration_ms: 500}
+
+  - id: remove_fifth_card
+    description: Reduce a 100-point selection to 80 when it is unaffordable
+    when:
+      all:
+        - {roi: menu_text, contains: "保存方案"}
+        - {roi: battery_charge, min: 20, max: 99}
+        - {roi: editor_cost, min: 100}
+    steps:
+      - {action: tap, x: 352, y: 810}
+      - {action: wait, duration_ms: 300}
+
+  - id: remove_fourth_card
+    description: Reduce an 80-point selection to 60 when it is unaffordable
+    when:
+      all:
+        - {roi: menu_text, contains: "保存方案"}
+        - {roi: battery_charge, min: 20, max: 79}
+        - {roi: editor_cost, min: 80, max: 99}
+    steps:
+      - {action: tap, x: 352, y: 657}
+      - {action: wait, duration_ms: 300}
+
+  - id: remove_third_card
+    description: Reduce a 60-point selection to 40 when it is unaffordable
+    when:
+      all:
+        - {roi: menu_text, contains: "保存方案"}
+        - {roi: battery_charge, min: 20, max: 59}
+        - {roi: editor_cost, min: 60, max: 79}
+    steps:
+      - {action: tap, x: 352, y: 502}
+      - {action: wait, duration_ms: 300}
+
+  - id: remove_second_card
+    description: Reduce a 40-point selection to 20 when it is unaffordable
+    when:
+      all:
+        - {roi: menu_text, contains: "保存方案"}
+        - {roi: battery_charge, min: 20, max: 39}
+        - {roi: editor_cost, min: 40, max: 59}
+    steps:
+      - {action: tap, x: 352, y: 345}
+      - {action: wait, duration_ms: 300}
+
+  - id: save_partial_stage
+    description: Save an affordable selection of one to five enemy cards
+    when:
+      all:
+        - {roi: menu_text, contains: "保存方案"}
+        - any:
+            - all: [{roi: battery_charge, min: 100}, {roi: editor_cost, min: 100, max: 100}]
+            - all: [{roi: battery_charge, min: 80}, {roi: editor_cost, min: 80, max: 80}]
+            - all: [{roi: battery_charge, min: 60}, {roi: editor_cost, min: 60, max: 60}]
+            - all: [{roi: battery_charge, min: 40}, {roi: editor_cost, min: 40, max: 40}]
+            - all: [{roi: battery_charge, min: 20}, {roi: editor_cost, min: 20, max: 20}]
+    steps:
+      - {action: tap_text, text: "保存方案", roi: menu_text}
+      - {action: wait, duration_ms: 500}
 
   - id: deploy_squad
     description: Click Deploy to enter the combat arena
     when:
-      any:
-        - {roi: menu_text, contains: "出战"}
-        - {roi: menu_text, contains: "Deploy"}
+      roi: menu_text
+      contains: "出战"
     steps:
-      - {action: tap, x: 1680, y: 980}
+      - {action: tap_text, text: "出战", roi: menu_text}
+      - {action: wait, duration_ms: 2000}
+
+  - id: deploy_squad_en
+    description: Deploy the selected squad on an English client
+    when: {roi: menu_text, contains: "Deploy"}
+    steps:
+      - {action: tap_text, text: "Deploy", roi: menu_text}
       - {action: wait, duration_ms: 2000}
 
   - id: next_stage_setup
     description: Click Next on the enemy card selection screen
     when:
-      any:
-        - {roi: menu_text, contains: "下一步"}
-        - {roi: menu_text, contains: "Next"}
+      roi: menu_text
+      contains: "下一步"
     steps:
-      - {action: tap, x: 1680, y: 980}
+      - {action: tap_text, text: "下一步", roi: menu_text}
       - {action: wait, duration_ms: 1000}
+
+  - id: next_stage_setup_en
+    description: Continue from the enemy card selection screen on an English client
+    when: {roi: menu_text, contains: "Next"}
+    steps:
+      - {action: tap_text, text: "Next", roi: menu_text}
+      - {action: wait, duration_ms: 1000}
+
+  - id: confirm_teleport
+    description: Confirm the handbook's HIA teleport dialog
+    when: {roi: menu_text, contains: "是否立即传送"}
+    steps:
+      - {action: tap_text, text: "确认", roi: menu_text}
+      - {action: wait, duration_ms: 5000}
+
+  - id: select_handbook_training
+    description: Switch from the daily errands page to training
+    when: {roi: menu_text, contains: "今日最大活跃度"}
+    steps:
+      - {action: tap_text, text: "训练", roi: handbook_tabs}
+      - {action: wait, duration_ms: 800}
+
+  - id: select_basic_materials
+    description: Open Basic Materials from the HIA category selection screen
+    when:
+      all:
+        - {roi: menu_text, contains: "基础材料"}
+        - {roi: menu_text, contains: "自定义模板"}
+    steps:
+      - {action: tap_text, text: "基础材料", roi: menu_text}
+      - {action: wait, duration_ms: 800}
+
+  - id: select_combat_simulation
+    description: Select Combat Simulation from the training categories
+    when: {roi: menu_text, contains: "请选择特训目标"}
+    steps:
+      - {action: tap_text, text: "实战模拟室", roi: menu_text}
+      - {action: wait, duration_ms: 800}
 
   - id: teleport_combat_simulation
     description: Select Combat Simulation in the Inter-Knot Handbook and teleport
@@ -149,7 +312,8 @@ choices:
         - {roi: menu_text, contains: "实战模拟"}
         - {roi: menu_text, contains: "Combat Simulation"}
     steps:
-      - {action: tap, x: 1620, y: 920}
+      # Go to Basic Materials, the first row in Combat Simulation.
+      - {action: tap, x: 1474, y: 477}
       - {action: wait, duration_ms: 1500}
 
   - id: interact_vr_console
@@ -166,12 +330,15 @@ choices:
   - id: open_interknot_handbook
     description: Press F2 from the overworld to open the Inter-Knot Handbook
     when:
-      all:
-        - {roi: battery_charge, min: 60}
-        - {roi: menu_text, empty: true}
-        - {roi: results_screen, empty: true}
-        - {roi: interact_prompt, empty: true}
-        - {last_action: "none"}
+      any:
+        - {roi: world_hud, contains: "快捷轮盘"}
+        - {roi: world_hud, contains: "Quick"}
+        - all:
+            - {roi: battery_charge, min: 20}
+            - {roi: menu_text, empty: true}
+            - {roi: results_screen, empty: true}
+            - {roi: interact_prompt, empty: true}
+            - {last_action: "none"}
     steps:
       - {action: key_tap, key: F2}
       - {action: wait, duration_ms: 1200}
@@ -188,7 +355,7 @@ choices:
 
   - id: combat_rotation_macro
     description: Advance toward target, execute basic combo + heavy branch attack, cast EX Special, and Quick Assist switch
-    fallback: true
+    when: *combat_context
     steps:
       - {action: key_down, key: W}
       - {action: mouse_click, key: LMB, repeat: 4, interval_ms: 150}
@@ -198,3 +365,9 @@ choices:
       - {action: wait, duration_ms: 350}
       - {action: key_tap, key: SPACE}
       - {action: mouse_click, key: LMB, repeat: 3, interval_ms: 150}
+
+  - id: wait_for_screen
+    description: Wait for a recognized screen before sending input
+    fallback: true
+    steps:
+      - {action: wait, duration_ms: 500}

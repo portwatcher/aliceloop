@@ -95,6 +95,8 @@ already running at the game's privilege level, no helper elevation is needed.
 [The 3D patrol example](examples/aion2_gathering.alice.yaml) demonstrates coordinate OCR, prompt interaction, flight gauge handling, and recovery from stuck movement. Its world coordinates and ROIs are samples and must match the target.
 
 [The Zenless Zone Zero daily battery example](examples/zzz_daily_battery.alice.yaml) demonstrates coordinate-free dynamic loop execution (`when` triggers, `complete: true` battery depletion exit, `reflex: true` mid-combo Gold/Red Flash parries, `LMB`/`RMB` mouse actions, and `key_down`/`key_up` movement chords).
+See [ZZZ setup and completion behavior](docs/zzz_daily_battery.md) for the verified
+Chinese PC workflow, partial-battery card selection, and runtime prerequisites.
 
 ### MaaFramework and OCR
 
