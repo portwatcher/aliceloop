@@ -140,7 +140,7 @@ The logprobs adapter supports up to 26 candidates (A–Z), normalizes returned v
 
 ## Recipes and execution
 
-[docs/design.md](docs/design.md) describes the architecture and full patrol recipe. YAML and JSON use the same strict version `1.0` schema; unknown fields, duplicate IDs, unsupported primitives, nonfinite coordinates, and invalid timing limits are rejected.
+[docs/discussion.md](docs/discussion.md) records the initial architectural discussion, and [docs/design.md](docs/design.md) describes the resulting specification and patrol recipe. YAML and JSON use the same strict version `1.0` schema; unknown fields, duplicate IDs, unsupported primitives, nonfinite coordinates, and invalid timing limits are rejected.
 
 - ROI types: `ocr_coords`, `ocr_text`, `ocr_number`, and `template`. Rectangles are `[x,y,width,height]`; all values ≤1 select normalized coordinates, otherwise pixels. Template paths in file-loaded recipes resolve relative to the recipe. `threshold` defaults to 0.9. Detected OCR and template bounding boxes (`TextBlock`) are recorded on the Blackboard.
 - Inputs: `tap`, `tap_text` (`tap_ocr_text`), `swipe`, `key_tap`, `key_hold`, `mouse_move_rel`, `wait`, and optional driver-supported `text`. `tap_text` locates the highest-confidence bounding box matching `text` (optionally scoped to `roi`) and taps its center with humanized click jitter, refreshing perception on demand if needed. Relative mouse movements use randomized cubic Bézier trajectories, with bounded timing and click jitter.
