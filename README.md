@@ -86,6 +86,12 @@ Stopping while UAC is pending prevents input even if permission is approved
 afterward; dismiss the Windows prompt to close it. Windows still requires you to
 approve elevation, and approval does not guarantee a game accepts simulated input.
 
+With Maa installed, a higher-privilege Windows target uses the same helper for
+capture and input while Maa performs local OCR on the returned images. Foreground
+Windows recipes (`input_method: 1`) also use native capture and scan-code input
+when no explicit Maa capture or keyboard method is selected. If AliceLoop is
+already running at the game's privilege level, no helper elevation is needed.
+
 [The 3D patrol example](examples/aion2_gathering.alice.yaml) demonstrates coordinate OCR, prompt interaction, flight gauge handling, and recovery from stuck movement. Its world coordinates and ROIs are samples and must match the target.
 
 [The Zenless Zone Zero daily battery example](examples/zzz_daily_battery.alice.yaml) demonstrates coordinate-free dynamic loop execution (`when` triggers, `complete: true` battery depletion exit, `reflex: true` mid-combo Gold/Red Flash parries, `LMB`/`RMB` mouse actions, and `key_down`/`key_up` movement chords).
@@ -110,7 +116,7 @@ resource/
   model/ocr/keys.txt
 ```
 
-The `maa` driver automatically loads `~/.aliceloop/runtime/resource` when present, or you can point `ALICELOOP_MAA_RESOURCE_PATH` to a custom [Maa resource bundle](https://github.com/MaaXYZ/MaaFramework/blob/main/docs/en_us/1.1-QuickStarted.md). Alternatively, configure a vision-capable OpenAI-compatible endpoint. The vision recognizer sends only each cropped ROI to that endpoint. Slow recovery sends the screenshot and compact state. Native drivers without an OCR provider fail clearly when an OCR recipe is requested. `sim` remains fully offline.
+The `maa` driver automatically loads `~/.aliceloop/runtime/resource` when present, or you can point `ALICELOOP_MAA_RESOURCE_PATH` to a custom [Maa resource bundle](https://github.com/MaaXYZ/MaaFramework/blob/main/docs/en_us/1.1-QuickStarted.md). Alternatively, configure a vision-capable OpenAI-compatible endpoint. The vision recognizer sends only each cropped ROI to that endpoint. Slow recovery sends the screenshot and compact state. Missing OCR prerequisites are reported before connecting to a target or requesting Windows elevation. Explicit native drivers need a vision OCR endpoint; use `auto` for Maa OCR. `sim` remains fully offline.
 
 ## Configuration
 
@@ -147,9 +153,11 @@ The logprobs adapter supports up to 26 candidates (A–Z), normalizes returned v
 
 - ROI types: `ocr_coords`, `ocr_text`, `ocr_number`, `template`, `color` (hex `#RRGGBB` or presets `gold_flash`, `red_flash`, `blue_flash`), and `yolo` (MaaFramework `NeuralNetworkDetect`). Rectangles are `[x,y,width,height]`; all values ≤1 select normalized coordinates, otherwise pixels. Template paths in file-loaded recipes resolve relative to the recipe. `threshold` defaults to 0.9 for templates and 0.02 for color ROIs. Detected OCR, template, color, and YOLO bounding boxes (`TextBlock`) and up to 16 bounded ROI readings are recorded on the Blackboard.
 - Inputs: `tap`, `tap_text` (`tap_ocr_text`), `swipe`, `key_tap`, `key_hold`, `key_down`, `key_up`, `mouse_click`, `mouse_hold`, `mouse_move_rel`, `wait`, and optional driver-supported `text`. On Windows, `key_tap`/`key_hold`/`key_down`/`key_up` and `mouse_click`/`mouse_hold` support `LMB`, `RMB`, and `MMB` via `SendInput`, and setting `target.input_method: 1` switches `tap(x,y)` from `PostMessageW` to foreground `SendInput` cursor clicks. Any keys pressed with `key_down` are automatically released when the macro finishes or is interrupted.
+- Pixel `tap` and `swipe` coordinates scale from `target.screen_width`/`screen_height` to the captured client size. Keep the same aspect ratio as the recipe. OCR text clicks already use captured coordinates; relative mouse movement is unchanged. Omit the reference dimensions to use raw pixels.
 - Navigation uses a 3D KD-tree (with optional `cluster` stickiness for spawn-group patrol), forward-probe heading estimation, Z-axis elevation rules (`ascend_*`/`fly_up` and `descend_*`/`fly_down`), chirality correction, stuck detection, and isolated OCR spike rejection. Only the nearest unvisited waypoint, bounded HUD readings, and compact UI element centers enter tactical context, not the full route.
 - `mark_waypoint_visited` applies after a successful macro only when the observed position is inside the arrival radius. This is recipe-defined completion, not a claim that a real game's inventory changed. The simulator separately verifies actual collection.
 - Coordinate-free tasks may specify `tasks: [choice_a, choice_b]` (each macro executes once in order, checkpointed after success) or run dynamically using `goal` conditions, per-choice `when` predicates (`contains`, `not_contains`, `equals`, `empty`, `not_empty`, `min`, `max`, `last_action`, `all`, `any`), `complete: true` terminal choices, and `fallback: true` default choices.
+- Dynamic `when` triggers use complete current-frame ROI readings before tactical context is shortened. The first matching reflex wins, otherwise the first matching guarded choice runs in recipe order. If no trigger matches, only unguarded choices reach the tactical decider. Ordered tasks execute their listed choices directly.
 - Choices marked `reflex: true` (with a `when` condition) are checked between steps of multi-step macros so time-critical combat events (such as ZZZ Gold/Red Flash prompts) immediately preempt an ongoing attack combo.
 - A nonempty `exception` ROI (checked each tick and between steps of multi-step macros), a captcha prompt, or repeated failed unstuck attempts invokes the optional slow planner. Recovery is limited to three attempts per run, eight validated steps per response, and short actions. A `needs_user` response stops with a reason.
 - Checkpoints are atomic. Cancellation during a macro does not record that macro as completed; resuming may repeat it.

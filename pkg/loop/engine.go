@@ -131,6 +131,9 @@ func (e *Engine) perceive(ctx context.Context, names []string, templates map[str
 		return nil, nil, nil, err
 	}
 	r := e.Recipe
+	if e.Runner != nil {
+		e.Runner.FrameSize = img.Bounds().Size()
+	}
 	readings := make(map[string]string, len(names))
 	byROI := make(map[string][]bridge.TextBlock, len(names))
 	var position *recipe.Point
@@ -207,6 +210,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 	if e.Runner == nil {
 		e.Runner = &actuator.Runner{Driver: e.Driver, Humanizer: actuator.NewHumanizer(time.Now().UnixNano()), Realtime: e.Realtime}
 	}
+	e.Runner.ReferenceSize = image.Pt(r.Target.ScreenWidth, r.Target.ScreenHeight)
 	names := make([]string, 0, len(r.Perception.ROIs))
 	for n := range r.Perception.ROIs {
 		names = append(names, n)
@@ -386,7 +390,20 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 				}
 			}
 		}
-		scores, x := e.Decider.RankChoices(ctx, tactical, r.Knowledge.GameRules, choices)
+		// Conditions are deterministic guards over the complete observation.
+		// Tactical JSON deliberately truncates OCR and cannot evaluate these.
+		if state.NextTask == "" {
+			choices = eligibleChoices(choices, state)
+		}
+		if len(choices) == 0 {
+			return result, fmt.Errorf("no choice matches the current observation")
+		}
+		var scores []decider.ScoredChoice
+		if len(choices) == 1 && choices[0].When != nil && state.NextTask == "" {
+			scores = []decider.ScoredChoice{{ChoiceID: choices[0].ID, Probability: 1, Reason: "matched when condition"}}
+		} else {
+			scores, x = e.Decider.RankChoices(ctx, tactical, r.Knowledge.GameRules, choices)
+		}
 		if x != nil {
 			return result, x
 		}

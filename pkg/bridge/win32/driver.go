@@ -21,6 +21,9 @@ type Driver struct {
 	held             map[string]int
 }
 
+// Elevated reports whether capture and input use the permission-scoped helper.
+func (d *Driver) Elevated() bool { return d.remote != nil }
+
 func (d *Driver) Name() string {
 	if d.remote != nil {
 		return "win32 (Windows permission approved)"

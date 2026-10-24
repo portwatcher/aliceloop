@@ -275,7 +275,7 @@ Provide **three implementations**:
    - If the backend does not return `logprobs`, falls back cleanly to parsing the returned single letter and assigning probability `0.95` to the matched choice.
 3. **`RuleHeuristicDecider` (`heuristic.go`):**
    - Deterministic, ultra-fast (under 1ms) rule evaluator used when no API key is configured or as an emergency fallback on network timeout:
-     - Evaluates choice `when` conditions (prioritizing `reflex: true` combat interrupts) against bounded `roi_readings` and `last_action`.
+     - The engine evaluates `when` guards against complete current-frame ROI readings before building bounded tactical context. The first matching reflex wins, otherwise the first matching guarded choice runs in recipe order. Only unguarded choices reach the decider when no trigger matches. Ordered tasks retain their explicit sequence.
      - Checks `roi_readings["center_prompt"]` for interaction keywords $\to$ boosts `interact_*` to `0.95`.
      - Checks `is_stuck == true` $\to$ boosts `unstuck_*` to `0.92`.
      - Evaluates `distance_to_waypoint` and `angle_error_deg` to score `turn_left`, `turn_right`, `move_forward_probe`, and `spiral_search_*`, or selects a `fallback: true` choice for coordinate-free loops.
@@ -322,6 +322,7 @@ type TargetDriver interface {
 - **MaaFramework Driver (`pkg/bridge/maa`):**
   - Uses `purego` (`darwin`/`linux`) and `syscall.NewLazyDLL` (`windows`) to dynamically bind `MaaFramework` C API symbols (`MaaVersion`, `MaaAdbControllerCreate`, `MaaWin32ControllerCreate`, `MaaControllerPostConnection`, `MaaControllerPostScreencap`, `MaaControllerPostClick`, `MaaControllerPostSwipe`, `MaaResourceCreate`, `MaaTaskerCreate`) when `MaaFramework` shared library exists inside `~/.aliceloop/runtime/` or `ALICELOOP_MAA_LIB_PATH`.
   - If `MaaFramework` library is not installed on disk, automatically delegates to `adb.Driver` (on Android targets) or `win32.Driver` (on Windows targets) so `aliceloop` never crashes due to missing C++ binaries.
+  - OCR recipes without a vision endpoint check for the Maa library and OCR resource bundle before target connection. Higher-privilege Windows targets use the native permission-scoped helper for capture and input, with controller-free Maa OCR in the original process. Foreground Windows recipes use native capture and scan codes by default unless explicit Maa capture/keyboard methods are selected. OCR crops retain their original frame coordinates, and completed recognition caches are cleared.
 - **ADB Driver (`pkg/bridge/adb`):**
   - Connects to USB device or LAN IP (`adb connect HOST:PORT`).
   - Captures screen via `adb -s SERIAL exec-out screencap -p` and decodes PNG in memory.

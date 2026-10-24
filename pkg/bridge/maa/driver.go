@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"image"
+	"image/draw"
 	"image/png"
 	"os/exec"
 	"path/filepath"
@@ -30,9 +31,13 @@ type Driver struct {
 	ctrl, res, task                                uintptr
 	fallback                                       bool
 	camera                                         *win32.Driver
+	nativeControl                                  bool
 }
 
 func (d *Driver) Name() string {
+	if d.nativeControl {
+		return "maa OCR + " + d.camera.Name()
+	}
 	if d.fallback && d.Fallback != nil {
 		return "maa → " + d.Fallback.Name()
 	}
@@ -106,24 +111,31 @@ func (d *Driver) Connect(ctx context.Context) error {
 		if keyMethod == 0 {
 			keyMethod = 4
 		}
-		d.ctrl = a.MaaWin32ControllerCreate(hwnd, capMethod, mouseMethod, keyMethod)
-		d.camera = &win32.Driver{Title: d.Target.WindowTitle, InputMethod: d.Target.InputMethod}
+		d.camera = &win32.Driver{Title: d.Target.WindowTitle, InputMethod: d.Target.InputMethod, PermissionNotice: d.Warning}
 		if e = d.camera.Connect(ctx); e != nil {
 			d.Close()
 			return e
 		}
+		// Maa runs in the unelevated console and cannot capture or control a
+		// higher-integrity game. Keep OCR here; only window I/O uses the helper.
+		d.nativeControl = d.camera.Elevated() || (d.Target.InputMethod == 1 && d.Target.ScreencapMethod == 0 && d.Target.KeyboardMethod == 0)
+		if !d.nativeControl {
+			d.ctrl = a.MaaWin32ControllerCreate(hwnd, capMethod, mouseMethod, keyMethod)
+		}
 	}
-	if d.ctrl == 0 {
+	if d.ctrl == 0 && !d.nativeControl {
 		d.Close()
 		return fmt.Errorf("Maa controller creation failed")
 	}
-	if e = d.wait(ctx, d.ctrl, a.MaaControllerPostConnection(d.ctrl), a.MaaControllerStatus); e != nil {
-		d.Close()
-		return e
+	if !d.nativeControl {
+		if e = d.wait(ctx, d.ctrl, a.MaaControllerPostConnection(d.ctrl), a.MaaControllerStatus); e != nil {
+			d.Close()
+			return e
+		}
+		// Preserve native resolution so recipes and native fallback use identical pixel coordinates.
+		raw := uint8(1)
+		a.MaaControllerSetOption(d.ctrl, 3, unsafe.Pointer(&raw), 1)
 	}
-	// Preserve native resolution so recipes and native fallback use identical pixel coordinates.
-	raw := uint8(1)
-	a.MaaControllerSetOption(d.ctrl, 3, unsafe.Pointer(&raw), 1)
 	if resPath := FindResource(d.RuntimeDir, d.ResourcePath); resPath != "" {
 		d.res = a.MaaResourceCreate()
 		if d.res == 0 {
@@ -135,7 +147,7 @@ func (d *Driver) Connect(ctx context.Context) error {
 			return e
 		}
 		d.task = a.MaaTaskerCreate()
-		if d.task == 0 || a.MaaTaskerBindResource(d.task, d.res) == 0 || a.MaaTaskerBindController(d.task, d.ctrl) == 0 {
+		if d.task == 0 || a.MaaTaskerBindResource(d.task, d.res) == 0 || (d.ctrl != 0 && a.MaaTaskerBindController(d.task, d.ctrl) == 0) {
 			d.Close()
 			return fmt.Errorf("Maa tasker initialization failed")
 		}
@@ -161,6 +173,9 @@ func (d *Driver) wait(ctx context.Context, handle uintptr, id int64, status func
 	}
 }
 func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
+	if d.nativeControl {
+		return d.camera.Screencap(ctx)
+	}
 	if d.fallback {
 		return d.Fallback.Screencap(ctx)
 	}
@@ -212,7 +227,11 @@ func (d *Driver) recognize(ctx context.Context, img image.Image, r [4]float64, k
 		return "", nil, e
 	}
 	var encoded bytes.Buffer
-	if e = png.Encode(&encoded, img); e != nil {
+	// OCR consumes only this ROI. Encoding the entire frame for every region
+	// multiplied both inference cost and Maa's retained image-cache memory.
+	crop := image.NewRGBA(image.Rect(0, 0, rect.Dx(), rect.Dy()))
+	draw.Draw(crop, crop.Bounds(), img, rect.Min, draw.Src)
+	if e = png.Encode(&encoded, crop); e != nil {
 		return "", nil, e
 	}
 	a := d.a
@@ -228,11 +247,12 @@ func (d *Driver) recognize(ctx context.Context, img image.Image, r [4]float64, k
 	if kind == "yolo" {
 		recoType = "NeuralNetworkDetect"
 	}
-	params, _ := json.Marshal(map[string]any{"roi": []int{rect.Min.X, rect.Min.Y, rect.Dx(), rect.Dy()}})
+	params, _ := json.Marshal(map[string]any{"roi": []int{0, 0, rect.Dx(), rect.Dy()}})
 	id := a.MaaTaskerPostRecognition(d.task, recoType, string(params), buf)
 	if e = d.wait(ctx, d.task, id, a.MaaTaskerStatus); e != nil {
 		return "", nil, e
 	}
+	defer a.MaaTaskerClearCache(d.task)
 	nodes := make([]int64, 16)
 	count := uint64(len(nodes))
 	var status int32
@@ -272,17 +292,23 @@ func (d *Driver) recognize(ctx context.Context, img image.Image, r [4]float64, k
 			txt = item.Label
 		}
 		texts = append(texts, txt)
-		blocks = append(blocks, bridge.TextBlock{Text: txt, Confidence: item.Score, X: item.Box[0], Y: item.Box[1], W: item.Box[2], H: item.Box[3]})
+		blocks = append(blocks, bridge.TextBlock{Text: txt, Confidence: item.Score, X: rect.Min.X + item.Box[0], Y: rect.Min.Y + item.Box[1], W: item.Box[2], H: item.Box[3]})
 	}
 	return strings.Join(texts, " "), blocks, nil
 }
 func (d *Driver) Tap(ctx context.Context, x, y int) error {
+	if d.nativeControl {
+		return d.camera.Tap(ctx, x, y)
+	}
 	if d.fallback {
 		return d.Fallback.Tap(ctx, x, y)
 	}
 	return d.wait(ctx, d.ctrl, d.a.MaaControllerPostClick(d.ctrl, int32(x), int32(y)), d.a.MaaControllerStatus)
 }
 func (d *Driver) Swipe(ctx context.Context, x1, y1, x2, y2, ms int) error {
+	if d.nativeControl {
+		return d.camera.Swipe(ctx, x1, y1, x2, y2, ms)
+	}
 	if d.fallback {
 		return d.Fallback.Swipe(ctx, x1, y1, x2, y2, ms)
 	}
@@ -295,6 +321,9 @@ func (d *Driver) keyCode(key string) (int, error) {
 	return win32.KeyCode(key)
 }
 func (d *Driver) KeyTap(ctx context.Context, key string) error {
+	if d.nativeControl {
+		return d.camera.KeyTap(ctx, key)
+	}
 	if d.fallback {
 		return d.Fallback.KeyTap(ctx, key)
 	}
@@ -308,6 +337,9 @@ func (d *Driver) KeyTap(ctx context.Context, key string) error {
 	return d.wait(ctx, d.ctrl, d.a.MaaControllerPostClickKey(d.ctrl, int32(n)), d.a.MaaControllerStatus)
 }
 func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
+	if d.nativeControl {
+		return d.camera.KeyHold(ctx, key, ms)
+	}
 	if d.fallback {
 		return d.Fallback.KeyHold(ctx, key, ms)
 	}
@@ -335,6 +367,9 @@ func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
 	return upErr
 }
 func (d *Driver) KeyDown(ctx context.Context, key string) error {
+	if d.nativeControl {
+		return d.camera.KeyDown(ctx, key)
+	}
 	if d.fallback {
 		if kt, ok := d.Fallback.(bridge.KeyToggle); ok {
 			return kt.KeyDown(ctx, key)
@@ -351,6 +386,9 @@ func (d *Driver) KeyDown(ctx context.Context, key string) error {
 	return d.wait(ctx, d.ctrl, d.a.MaaControllerPostKeyDown(d.ctrl, int32(n)), d.a.MaaControllerStatus)
 }
 func (d *Driver) KeyUp(ctx context.Context, key string) error {
+	if d.nativeControl {
+		return d.camera.KeyUp(ctx, key)
+	}
 	if d.fallback {
 		if kt, ok := d.Fallback.(bridge.KeyToggle); ok {
 			return kt.KeyUp(ctx, key)
@@ -376,6 +414,9 @@ func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
 	return fmt.Errorf("Android camera control requires a swipe")
 }
 func (d *Driver) InputText(ctx context.Context, text string) error {
+	if d.nativeControl {
+		return fmt.Errorf("native Windows driver does not support text input")
+	}
 	if d.fallback {
 		if f, ok := d.Fallback.(bridge.TextInput); ok {
 			return f.InputText(ctx, text)

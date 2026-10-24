@@ -3,6 +3,7 @@ package actuator
 import (
 	"context"
 	"fmt"
+	"image"
 	"math"
 	"strings"
 	"time"
@@ -17,6 +18,20 @@ type Runner struct {
 	Realtime   bool
 	LocateText func(ctx context.Context, text, roi string) (bridge.TextBlock, error)
 	BeforeStep func(ctx context.Context, index int, step recipe.Step) error
+	// Pixel steps use the recipe's reference resolution. OCR boxes are already
+	// in captured pixels and must not be scaled a second time.
+	ReferenceSize image.Point
+	FrameSize     image.Point
+}
+
+func (r *Runner) pixel(x, y int) (int, int) {
+	if r.ReferenceSize.X > 0 && r.FrameSize.X > 0 {
+		x = int(math.Round(float64(x) * float64(r.FrameSize.X) / float64(r.ReferenceSize.X)))
+	}
+	if r.ReferenceSize.Y > 0 && r.FrameSize.Y > 0 {
+		y = int(math.Round(float64(y) * float64(r.FrameSize.Y) / float64(r.ReferenceSize.Y)))
+	}
+	return x, y
 }
 
 func (r *Runner) Execute(ctx context.Context, c recipe.Choice) error {
@@ -80,7 +95,8 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 	duration := h.Duration(s.DurationMS)
 	switch s.Action {
 	case "tap":
-		x, y := h.Click(s.X, s.Y)
+		x, y := r.pixel(s.X, s.Y)
+		x, y = h.Click(x, y)
 		return r.Driver.Tap(ctx, max(0, x), max(0, y))
 	case "tap_text", "tap_ocr_text":
 		if r.LocateText == nil {
@@ -107,7 +123,9 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 		}
 		return nil
 	case "swipe":
-		return r.Driver.Swipe(ctx, s.X1, s.Y1, s.X2, s.Y2, max(1, int(duration.Milliseconds())))
+		x1, y1 := r.pixel(s.X1, s.Y1)
+		x2, y2 := r.pixel(s.X2, s.Y2)
+		return r.Driver.Swipe(ctx, x1, y1, x2, y2, max(1, int(duration.Milliseconds())))
 	case "key_tap", "mouse_click":
 		key := s.Key
 		if key == "" {

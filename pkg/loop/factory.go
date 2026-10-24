@@ -26,6 +26,9 @@ func NewDriver(r *recipe.Recipe, c config.Config, warn func(string)) (bridge.Tar
 	if t.Driver == "sim" {
 		return sim.New(r.Navigation.Waypoints, r.Navigation.ArrivalRadius), nil
 	}
+	if err := preflightOCR(r, c); err != nil {
+		return nil, err
+	}
 	var recognizer bridge.OCRRecognizer = bridge.NoOCR{}
 	if HasLLM(c) {
 		recognizer = ocr.Vision{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, Client: &http.Client{Timeout: c.Timeout()}}
@@ -54,6 +57,31 @@ func NewDriver(r *recipe.Recipe, c config.Config, warn func(string)) (bridge.Tar
 		return &maa.Driver{Target: t, RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath, ADBPath: c.ADBPath, Fallback: native, OCR: recognizer, Warning: warn}, nil
 	}
 	return nil, fmt.Errorf("unsupported driver %q", t.Driver)
+}
+
+// Reject missing OCR prerequisites before connecting, focusing a game, or
+// opening its Windows permission prompt.
+func preflightOCR(r *recipe.Recipe, c config.Config) error {
+	needsOCR := false
+	for _, roi := range r.Perception.ROIs {
+		if roi.Type == "ocr_text" || roi.Type == "ocr_number" || roi.Type == "ocr_coords" {
+			needsOCR = true
+			break
+		}
+	}
+	if !needsOCR || HasLLM(c) {
+		return nil
+	}
+	if r.Target.Driver == "adb" || r.Target.Driver == "win32" {
+		return fmt.Errorf("recipe requires OCR: use driver auto with `aliceloop runtime install`, or configure a vision OCR endpoint")
+	}
+	if _, err := maa.FindLibrary(c.RuntimeDir, c.MAALibPath); err != nil {
+		return fmt.Errorf("recipe requires OCR: run `aliceloop runtime install` before connecting: %w", err)
+	}
+	if maa.FindResource(c.RuntimeDir, c.MAAResourcePath) == "" {
+		return fmt.Errorf("recipe requires OCR models: run `aliceloop runtime install` without --no-ocr, or set ALICELOOP_MAA_RESOURCE_PATH")
+	}
+	return nil
 }
 func NewDecider(c config.Config, warn func(error)) decider.Decider {
 	var primary decider.Decider

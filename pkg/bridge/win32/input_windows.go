@@ -6,8 +6,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"runtime"
 	"time"
 	"unsafe"
+
+	"golang.org/x/sys/windows"
 )
 
 const (
@@ -117,7 +120,24 @@ func focusInputWindow(hwnd uintptr) error {
 		return fmt.Errorf("window is not connected")
 	}
 	if !inputWindowForeground(hwnd) {
+		// The permission prompt can leave the console in the foreground. Join
+		// its input queue briefly so the controller can activate its bound target.
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		current := uintptr(windows.GetCurrentThreadId())
+		foreground, _, _ := user.NewProc("GetForegroundWindow").Call()
+		thread, _, _ := user.NewProc("GetWindowThreadProcessId").Call(foreground, 0)
+		if thread != 0 && thread != current {
+			if ok, _, _ := user.NewProc("AttachThreadInput").Call(current, thread, 1); ok != 0 {
+				defer user.NewProc("AttachThreadInput").Call(current, thread, 0)
+			}
+		}
 		user.NewProc("SetForegroundWindow").Call(hwnd)
+		// Activation can be delivered asynchronously to another input queue.
+		// Give the target a bounded opportunity to process it before checking.
+		for deadline := time.Now().Add(300 * time.Millisecond); !inputWindowForeground(hwnd) && time.Now().Before(deadline); {
+			time.Sleep(10 * time.Millisecond)
+		}
 		if !inputWindowForeground(hwnd) {
 			return fmt.Errorf("focus the target window before keyboard or relative camera input")
 		}

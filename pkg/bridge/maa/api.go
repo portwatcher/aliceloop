@@ -40,6 +40,7 @@ type api struct {
 	MaaTaskerStatus               func(uintptr, int64) int32
 	MaaTaskerWait                 func(uintptr, int64) int32
 	MaaTaskerPostStop             func(uintptr) int64
+	MaaTaskerClearCache           func(uintptr) uint8
 	MaaTaskerGetTaskDetail        func(uintptr, int64, uintptr, []int64, *uint64, *int32) uint8
 	MaaTaskerGetNodeDetail        func(uintptr, int64, uintptr, *int64, *int64, *uint8) uint8
 	MaaTaskerGetRecognitionDetail func(uintptr, int64, uintptr, uintptr, *uint8, uintptr, uintptr, uintptr, uintptr) uint8
