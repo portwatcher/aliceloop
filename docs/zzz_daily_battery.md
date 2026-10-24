@@ -19,8 +19,9 @@ input requires a visible character HP reading; unrecognized screens wait. Color
 reflexes also require that combat HUD, so menu colors cannot start a parry.
 
 Results use their own battery and button regions. A remaining balance of at least
-100 can repeat the stage directly. With less, the run returns to setup, opens the
-enemy card editor, and removes cards until the selected cost fits the balance.
+100 can repeat the stage directly. With less, the run returns to setup, disables
+randomized full-stage mode, opens the enemy card editor, and removes cards until
+the selected cost fits the balance.
 Each card costs 20 battery. The existing material type is retained; an edited
 preset keeps the smaller card count for subsequent runs.
 

@@ -31,6 +31,9 @@ perception:
     editor_cost:
       rect: [0.776, 0.93, 0.027, 0.05]
       type: ocr_number
+    random_toggle:
+      rect: [0.18, 0.925, 0.15, 0.065]
+      type: ocr_text
     world_hud:
       rect: [0.0, 0.88, 0.20, 0.12]
       type: ocr_text
@@ -168,6 +171,17 @@ choices:
     steps:
       - {action: tap_text, text: "完成", roi: results_screen}
       - {action: wait, duration_ms: 2000}
+
+  - id: disable_random_fill
+    description: Disable the randomized full-stage mode before selecting a smaller affordable stage
+    when:
+      all:
+        - {roi: battery_charge, min: 20, max: 99}
+        - {roi: menu_text, contains: "下一步"}
+        - {roi: random_toggle, contains: "ON"}
+    steps:
+      - {action: tap, x: 555, y: 1029}
+      - {action: wait, duration_ms: 500}
 
   - id: open_partial_stage_editor
     description: Edit the selected enemy cards when the stage costs more than the remaining battery

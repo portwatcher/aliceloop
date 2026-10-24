@@ -23,6 +23,7 @@ type zzzSimDriver struct {
 	phase     string
 	battery   int
 	stageCost int
+	random    bool
 	removed   int
 	deployed  int
 	taps      int
@@ -68,6 +69,13 @@ func (z *zzzSimDriver) RecognizeROI(_ context.Context, _ image.Image, r [4]float
 	}
 	// Distinguish ROIs by their normalized coordinates in zzz_daily_battery.alice.yaml.
 	switch {
+	case r[0] == 0.18: // random_toggle
+		if z.phase == "cards" {
+			if z.random {
+				return "随机敌人 ON", nil, nil
+			}
+			return "随机敌人 OFF", nil, nil
+		}
 	case r[0] == 0.12: // combat_hp
 		if strings.HasPrefix(z.phase, "combat_") {
 			return "11715/11715", nil, nil
@@ -158,7 +166,12 @@ func (z *zzzSimDriver) Tap(_ context.Context, x, y int) error {
 	case "handbook":
 		z.phase = "console"
 	case "cards":
-		if x < 500 {
+		if x >= 550 && x <= 560 && y > 1000 {
+			z.random = !z.random
+		} else if x < 500 {
+			if z.random {
+				return errors.New("randomized full-stage mode must be disabled before editing the final stage")
+			}
 			z.phase = "edit"
 		} else if z.battery >= z.stageCost {
 			z.phase = "deploy"
@@ -200,7 +213,7 @@ func TestZZZDailyBatteryLoopAndMidComboReflex(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	drv := &zzzSimDriver{Driver: sim.New(nil, 4), phase: "overworld", battery: 240, stageCost: 100}
+	drv := &zzzSimDriver{Driver: sim.New(nil, 4), phase: "overworld", battery: 240, stageCost: 100, random: true}
 	eng := &Engine{
 		Recipe:   rec,
 		Driver:   drv,
@@ -260,7 +273,7 @@ func TestZZZFinalStageUsesOnlyAffordableCards(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			drv := &zzzSimDriver{Driver: sim.New(nil, 4), phase: "cards", battery: battery, stageCost: 100}
+			drv := &zzzSimDriver{Driver: sim.New(nil, 4), phase: "cards", battery: battery, stageCost: 100, random: true}
 			eng := &Engine{Recipe: rec, Driver: drv, Decider: decider.RuleHeuristicDecider{}, MaxTicks: 30}
 			result, err := eng.Run(context.Background())
 			cost := battery / 20 * 20
