@@ -93,10 +93,4 @@ func TestValidateMouseButtonAndWheelSteps(t *testing.T) {
 	if (Step{Action: "mouse_up"}).PressedKey() != "LMB" || (Step{Action: "key_up", Key: "lmb"}).PressedKey() != "LMB" {
 		t.Fatal("mouse steps must default to LMB and keys compare in upper case")
 	}
-	if StepDurationMS(Step{Action: "wheel", DY: -3, IntervalMS: 100}) != 200 || StepDurationMS(Step{Action: "wheel", DY: 1, IntervalMS: 100}) != 0 {
-		t.Fatal("wheel duration on the tape timeline")
-	}
-	if err := ValidateTapeSteps([]Step{{Action: "wheel", DY: 2, IntervalMS: 40, Timing: "exact"}, {Action: "mouse_down", Timing: "exact"}, {Action: "mouse_up", Timing: "exact"}}); err != nil {
-		t.Fatalf("recorded wheel and mouse steps: %v", err)
-	}
 }

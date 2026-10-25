@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/clarify"
@@ -27,7 +26,6 @@ func compile(ctx context.Context, args []string, c config.Config) error {
 	output := fs.String("o", "", "output recipe")
 	imgPath := fs.String("image", "", "optional reference screenshot PNG")
 	basePath := fs.String("base", "", "optional existing recipe to adapt from the natural-language instructions")
-	tapePath := fs.String("tape", "", "reference tape whose checkpoints and segments become the recipe's stages")
 	answersPath := fs.String("answers", "", "JSON answers to planner questions: an array of answers, or an object keyed by question id")
 	noInteractive := fs.Bool("no-interactive", false, "never prompt; unanswered planner questions fail the compilation")
 	if e := fs.Parse(args); e != nil {
@@ -54,20 +52,6 @@ func compile(ctx context.Context, args []string, c config.Config) error {
 		if options.BaseRecipe, e = recipe.Load(*basePath); e != nil {
 			return e
 		}
-	}
-	if *tapePath != "" {
-		if *basePath != "" {
-			return fmt.Errorf("--tape compiles a complete recipe and cannot be combined with --base")
-		}
-		tape, e := recipe.LoadTape(*tapePath)
-		if e != nil {
-			return e
-		}
-		outDir := filepath.Dir(*output)
-		framesDir := recipe.FramesDir(*tapePath)
-		options.Tape = &planner.TapeCompile{Tape: tape, Dir: framesDir, Path: relativeTo(outDir, *tapePath), FrameRef: func(file string) string {
-			return relativeTo(outDir, filepath.Join(framesDir, file))
-		}}
 	}
 	switch {
 	case *answersPath != "":
@@ -105,19 +89,6 @@ func compile(ctx context.Context, args []string, c config.Config) error {
 	fmt.Println("Validated recipe written to", *output)
 	printPlan(os.Stdout, r.TrackPlan(0, 0, false))
 	return nil
-}
-
-// relativeTo stores tape paths relative to the recipe so the pair can move
-// together; an unrelated location falls back to an absolute path.
-func relativeTo(base, target string) string {
-	if rel, err := filepath.Rel(base, target); err == nil {
-		return filepath.ToSlash(rel)
-	}
-	abs, err := filepath.Abs(target)
-	if err != nil {
-		return filepath.ToSlash(target)
-	}
-	return filepath.ToSlash(abs)
 }
 
 // formatNeedsInput lays out the planner's reason and each missing item on its

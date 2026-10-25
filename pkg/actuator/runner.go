@@ -26,9 +26,6 @@ type Runner struct {
 	// in captured pixels and must not be scaled a second time.
 	ReferenceSize image.Point
 	FrameSize     image.Point
-	// Trace receives each executed input with its realized exact timing, so an
-	// exploratory run can be kept as a tape.
-	Trace func(recipe.Step)
 }
 
 func (r *Runner) pixel(x, y int) (int, int) {
@@ -124,7 +121,7 @@ func (r *Runner) wait(ctx context.Context, d time.Duration) error {
 		}
 	}
 }
-func (r *Runner) Step(ctx context.Context, s recipe.Step) (err error) {
+func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 	if e := s.Validate(); e != nil {
 		return e
 	}
@@ -140,13 +137,6 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) (err error) {
 		durationFor = func(ms int) time.Duration { return time.Duration(ms) * time.Millisecond }
 	}
 	duration := durationFor(s.DurationMS)
-	if r.Trace != nil && traceable(s.Action) {
-		defer func() {
-			if err == nil {
-				r.Trace(tracedStep(s, duration))
-			}
-		}()
-	}
 	switch s.Action {
 	case "tap":
 		x, y := r.pixel(s.X, s.Y)

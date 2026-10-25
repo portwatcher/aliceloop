@@ -36,8 +36,6 @@ type Stage struct {
 	Until    *Condition    `yaml:"until,omitempty" json:"until,omitempty"`
 	Navigate *NavigateGoal `yaml:"navigate,omitempty" json:"navigate,omitempty"`
 	UI       *UIGoal       `yaml:"ui,omitempty" json:"ui,omitempty"`
-	// Reference points at the tape frame that showed this stage's checkpoint.
-	Reference *Reference `yaml:"reference,omitempty" json:"reference,omitempty"`
 }
 type Target struct {
 	Driver          string `yaml:"driver" json:"driver"`
@@ -330,9 +328,6 @@ func (r Recipe) Validate() error {
 			return fmt.Errorf("invalid or duplicate stage ID %q", stage.ID)
 		}
 		stageIDs[stage.ID] = true
-		if err := stage.Reference.Validate(); err != nil {
-			return fmt.Errorf("stage %s: %w", stage.ID, err)
-		}
 		if err := r.validateUI(stage); err != nil {
 			return fmt.Errorf("stage %s: %w", stage.ID, err)
 		}

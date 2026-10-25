@@ -10,7 +10,6 @@ import (
 	"image/png"
 	"io"
 	"net"
-	"strings"
 	"sync"
 	"time"
 
@@ -30,12 +29,8 @@ type controllerRequest struct {
 }
 
 type controllerResponse struct {
-	Error            string              `json:"error,omitempty"`
-	PNG              []byte              `json:"png,omitempty"`
-	Events           []bridge.InputEvent `json:"events,omitempty"`
-	RecordingDone    bool                `json:"recording_done,omitempty"`
-	RecordingError   string              `json:"recording_error,omitempty"`
-	RecordingStarted time.Time           `json:"recording_started,omitempty"`
+	Error string `json:"error,omitempty"`
+	PNG   []byte `json:"png,omitempty"`
 }
 
 func writePacket(w io.Writer, v any) error {
@@ -216,8 +211,6 @@ func serveController(ctx context.Context, connection net.Conn, driver bridge.Tar
 	defer cancel()
 	defer driver.Close()
 	defer connection.Close()
-	var recording controllerRecording
-	defer recording.stop()
 	stop := context.AfterFunc(ctx, func() { connection.Close() })
 	defer stop()
 	requests := make(chan controllerRequest)
@@ -244,12 +237,7 @@ func serveController(ctx context.Context, connection net.Conn, driver bridge.Tar
 			if err := validate(); err != nil {
 				return err
 			}
-			var response controllerResponse
-			if strings.HasPrefix(request.Operation, "record_") {
-				response = recording.operation(ctx, driver, request)
-			} else {
-				response = controllerOperation(ctx, driver, request)
-			}
+			response := controllerOperation(ctx, driver, request)
 			connection.SetWriteDeadline(time.Now().Add(10 * time.Second))
 			if err := writePacket(connection, response); err != nil {
 				return err

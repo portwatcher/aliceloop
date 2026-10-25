@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -43,5 +44,20 @@ func TestCompilerValidatesModelOutputAndRecovery(t *testing.T) {
 	response = `{"reason":"execute script","needs_user":false,"steps":[{"action":"shell"}]}`
 	if _, e = p.Recover(context.Background(), `{}`, nil, "popup"); e == nil {
 		t.Fatal("unsafe recovery action accepted")
+	}
+}
+
+// TestSchemaGuideDeclaresNavigationNotRecordings keeps the planner pointed
+// at navigation and UI legs: locomotion is declared, never recorded.
+func TestSchemaGuideDeclaresNavigationNotRecordings(t *testing.T) {
+	for _, want := range []string{"navigate: {target: map_poi", "target: hud_marker", "free_6dof", "screen_text", "ui: {goal:", "navigation.map"} {
+		if !strings.Contains(schemaGuide, want) {
+			t.Errorf("schema guide lacks %q", want)
+		}
+	}
+	for _, gone := range []string{"tape", "TAPE", "reference:", "recorded route"} {
+		if strings.Contains(schemaGuide+clarifyGuide(false), gone) {
+			t.Errorf("schema guide still mentions %q", gone)
+		}
 	}
 }

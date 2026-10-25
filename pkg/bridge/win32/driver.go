@@ -24,21 +24,6 @@ type Driver struct {
 // Elevated reports whether capture and input use the permission-scoped helper.
 func (d *Driver) Elevated() bool { return d.remote != nil }
 
-// RecordInput uses the same integrity level as capture and control. A local
-// Raw Input sink cannot observe input consumed by an elevated foreground game.
-func (d *Driver) RecordInput(ctx context.Context, stopKey string, emit func(bridge.InputEvent)) error {
-	if d.remote != nil {
-		if recorder, ok := d.remote.(bridge.InputRecorder); ok {
-			return recorder.RecordInput(ctx, stopKey, emit)
-		}
-		return fmt.Errorf("Windows controller does not support input recording")
-	}
-	if d.hwnd == 0 {
-		return fmt.Errorf("window is not connected")
-	}
-	return RecordInput(ctx, stopKey, d.hwnd, emit)
-}
-
 func (d *Driver) Name() string {
 	if d.remote != nil {
 		return "win32 (Windows permission approved)"
@@ -61,18 +46,4 @@ func KeyCode(key string) (int, error) {
 		return n, nil
 	}
 	return 0, fmt.Errorf("unsupported Windows key %q", key)
-}
-
-// KeyName maps a Windows virtual-key code back to the recipe key name that
-// KeyCode accepts, so recordings replay through the same driver vocabulary.
-func KeyName(vk int) (string, bool) {
-	if (vk >= 'A' && vk <= 'Z') || (vk >= '0' && vk <= '9') {
-		return string(rune(vk)), true
-	}
-	for _, name := range []string{"LMB", "RMB", "MMB", "SPACE", "ENTER", "ESC", "TAB", "SHIFT", "CTRL", "ALT", "UP", "DOWN", "LEFT", "RIGHT", "BACKSPACE", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"} {
-		if n, _ := KeyCode(name); n == vk {
-			return name, true
-		}
-	}
-	return "", false
 }

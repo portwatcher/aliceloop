@@ -35,29 +35,6 @@ type TextInput interface {
 	InputText(context.Context, string) error
 }
 
-// InputEvent is one captured human input, timed from the start of a recording.
-// Kind is "down" or "up" with a Key name the drivers accept (W, SPACE, LMB),
-// "move" with a relative mouse delta, or "wheel" with DY in notches (positive
-// scrolls down, toward the user). Pointer is set when the cursor was visible,
-// with X and Y as its position in the target window's client pixels; a hidden
-// cursor means the game had captured the mouse for camera or combat input.
-type InputEvent struct {
-	At      time.Duration `json:"at"`
-	Kind    string        `json:"kind"`
-	Key     string        `json:"key,omitempty"`
-	DX      int           `json:"dx,omitempty"`
-	DY      int           `json:"dy,omitempty"`
-	X       int           `json:"x,omitempty"`
-	Y       int           `json:"y,omitempty"`
-	Pointer bool          `json:"pointer,omitempty"`
-}
-
-// InputRecorder observes human input while its connected target has focus.
-// It never injects input. Event times are relative to the call's start.
-type InputRecorder interface {
-	RecordInput(context.Context, string, func(InputEvent)) error
-}
-
 // KeyToggle presses and releases keys separately. Mouse buttons (LMB, RMB,
 // MMB) are keys here, so a press can last until an observed condition.
 type KeyToggle interface {

@@ -118,21 +118,14 @@ func TestWheelChecksInterruptsBetweenNotches(t *testing.T) {
 	}
 }
 
-func TestTraceKeepsMouseButtonsAndWheel(t *testing.T) {
+func TestWheelWhileHoldingAMouseButton(t *testing.T) {
 	d := &wheelDriver{inputLog: &inputLog{}}
-	var traced []recipe.Step
-	r := Runner{Driver: d, Humanizer: NewHumanizer(5), Trace: func(s recipe.Step) { traced = append(traced, s) }}
+	r := Runner{Driver: d, Humanizer: NewHumanizer(5)}
 	err := r.Execute(context.Background(), recipe.Choice{ID: "mixed", Steps: []recipe.Step{{Action: "mouse_down", Key: "RMB"}, {Action: "wheel", DY: -2, IntervalMS: 30}, {Action: "mouse_up", Key: "RMB"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(traced) != 3 || traced[1].Action != "wheel" || traced[1].DY != -2 || traced[1].Timing != "exact" {
-		t.Fatalf("traced=%+v", traced)
-	}
-	if strings.Join(d.calls, "|") != "down RMB|up RMB" {
-		t.Fatalf("calls=%v", d.calls)
-	}
-	if err := recipe.ValidateTapeSteps(traced); err != nil {
-		t.Fatal(err)
+	if strings.Join(d.calls, "|") != "down RMB|up RMB" || len(d.wheels) != 2 {
+		t.Fatalf("calls=%v wheels=%v", d.calls, d.wheels)
 	}
 }

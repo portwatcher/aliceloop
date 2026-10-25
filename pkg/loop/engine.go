@@ -59,11 +59,7 @@ type Engine struct {
 	Resume     bool
 	// Templates supplies template images by ROI name instead of reading the
 	// recipe's files, as the simulator's scenarios do.
-	Templates map[string]image.Image
-	// Trace receives each executed input and TraceFrame each tick's frame and
-	// readings, so a run can be kept as a tape.
-	Trace           func(recipe.Step)
-	TraceFrame      func(png []byte, readings map[string]string)
+	Templates       map[string]image.Image
 	taskIndex       int
 	stageIndex      int
 	hash            string
@@ -215,9 +211,6 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			return bridge.TextBlock{}, fmt.Errorf("UI text %q not found on screen", text)
 		}
 	}
-	if e.Runner.Trace == nil {
-		e.Runner.Trace = e.Trace
-	}
 	e.motionFrames = map[string]image.Image{}
 	e.resetEscalation()
 	e.configureInterrupts(e.templates)
@@ -242,9 +235,6 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			return result, x
 		}
 		png, readings := obs.png, obs.readings
-		if e.TraceFrame != nil {
-			e.TraceFrame(png, readings)
-		}
 		// Simulation actions use virtual time; the same speed filter still validates their observations.
 		now := time.Now()
 		if !e.Realtime {

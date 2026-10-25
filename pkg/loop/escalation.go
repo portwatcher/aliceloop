@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"os"
 	"sort"
 	"strings"
 	"time"
@@ -184,8 +183,7 @@ func (e *Engine) escalate(ctx context.Context, problem string, needsUser bool, t
 	}
 	detail := fmt.Sprintf("%s | stage: %s | recent actions: %s", problem, s.stageKey, strings.Join(e.recent, ", "))
 	e.emit("log", "escalation: "+detail, &state, nil, png)
-	reference, expected := e.stageReference()
-	recovery, err := e.Planner.RecoverWithReference(ctx, tactical, png, reference, expected, detail)
+	recovery, err := e.Planner.Recover(ctx, tactical, png, detail)
 	if err != nil {
 		return false, err
 	}
@@ -208,25 +206,4 @@ func (e *Engine) escalate(ctx context.Context, problem string, needsUser bool, t
 	e.Blackboard.SetLastAction("recovery")
 	e.emit("log", "recovery: "+recovery.Reason, &state, nil, png)
 	return true, nil
-}
-
-// stageReference loads the current stage's tape frame and expected readings,
-// so the planner compares the screen against what the recording showed
-// instead of guessing from the problem text alone.
-func (e *Engine) stageReference() ([]byte, string) {
-	r := e.Recipe
-	if len(r.Stages) == 0 || e.stageIndex >= len(r.Stages) || r.Stages[e.stageIndex].Reference == nil {
-		return nil, ""
-	}
-	ref := r.Stages[e.stageIndex].Reference
-	var frame []byte
-	if ref.Frame != "" {
-		b, err := os.ReadFile(ref.Frame)
-		if err != nil {
-			e.emit("log", "reference frame unavailable: "+err.Error(), nil, nil, nil)
-		} else {
-			frame = b
-		}
-	}
-	return frame, ref.Expected()
 }

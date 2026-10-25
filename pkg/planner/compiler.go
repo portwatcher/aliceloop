@@ -34,9 +34,6 @@ func (p Planner) searches() bool { return p.WebSearch && p.API == "responses" }
 type CompileOptions struct {
 	BaseRecipe *recipe.Recipe
 	Image      []byte
-	// Tape attaches a reference recording; the result is a complete recipe
-	// whose stages are checkpoints observed along the tape.
-	Tape *TapeCompile
 	// Clarifier lets the model ask the user before it compiles. Without one, a
 	// clarification request ends compilation with CompilationNeedsInputError.
 	Clarifier clarify.Clarifier
@@ -125,18 +122,6 @@ func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options 
 	system := "You compile task descriptions to executable AliceLoop recipes. " + schemaGuide + playstyleGuide
 	messages := []any{nil}
 	maxTokens := 8192
-	if options.Tape != nil {
-		if options.BaseRecipe != nil {
-			return nil, fmt.Errorf("a tape compiles into a complete recipe and cannot be combined with a base recipe")
-		}
-		tapeParts, _, err := tapeContent(*options.Tape)
-		if err != nil {
-			return nil, err
-		}
-		parts = append(parts, tapeParts...)
-		system += tapeGuide
-		maxTokens = 16384
-	}
 	var userContent any = prompt
 	if len(parts) > 1 {
 		userContent = parts
@@ -207,13 +192,6 @@ func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options 
 		}
 		if options.BaseRecipe != nil {
 			return recipe.ApplyPatch(options.BaseRecipe, []byte(body))
-		}
-		if options.Tape != nil {
-			expanded, err := expandTape(body, *options.Tape)
-			if err != nil {
-				return nil, fmt.Errorf("planner produced an invalid tape recipe: %w", err)
-			}
-			body = expanded
 		}
 		r, e := recipe.Parse([]byte(body))
 		if e != nil {
