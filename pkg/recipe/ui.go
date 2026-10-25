@@ -12,7 +12,9 @@ import (
 // knowledge rules, and the chosen block is tapped until the stage's until is
 // observed. Path lists the labels of a known menu chain in order: when one of
 // them is visible the furthest one is tapped locally, without a decision
-// request. Labels containing an Avoid entry are never candidates.
+// request. When no path label is visible, the engine waits and observes again;
+// it never ranks unrelated text or unguarded choices. Unchanged waits share
+// the UI no-progress limit. Labels containing an Avoid entry are never candidates.
 type UIGoal struct {
 	Goal     string      `yaml:"goal" json:"goal"`
 	Path     []string    `yaml:"path,omitempty" json:"path,omitempty"`

@@ -34,6 +34,11 @@ func (e *Engine) observeUIProgress(blocks []bridge.TextBlock) {
 	}
 	next := stableUIScreen(blocks, size)
 	if len(e.ui.screen) == 0 {
+		if len(next) > 0 {
+			// The first trustworthy page after a blank loading frame supplies
+			// new evidence; don't stop before trying its now-visible path.
+			e.ui.repeats = 0
+		}
 		e.ui.screen = next
 		return
 	}
@@ -118,9 +123,14 @@ func uiAnchorsNear(a, b uiAnchor) bool {
 }
 
 func sameUIScreen(before, after uiScreen) bool {
+	// A first trustworthy page after a blank frame is new evidence, including
+	// for generic escalation, which runs before UI action selection.
+	if len(before) == 0 {
+		return len(after) == 0
+	}
 	// An OCR dropout cannot prove progress. Retain the stop count while it is
 	// unreliable; a later trustworthy page can still demonstrate a transition.
-	if len(before) == 0 || len(after) == 0 {
+	if len(after) == 0 {
 		return true
 	}
 	matched := make([]bool, len(after))

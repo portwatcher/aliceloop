@@ -17,7 +17,7 @@ import (
 // accepts (logprobs letters A–Z) next to a few recipe choices.
 const maxUICandidates = 20
 
-// uiProgress counts taps across labels on one observed menu page. Noisy OCR
+// uiProgress counts taps and path waits on one observed menu page. Noisy OCR
 // strings and choosing another label are not evidence that the page advanced.
 type uiProgress struct {
 	stage     int
@@ -104,11 +104,9 @@ func (e *Engine) planItem() string {
 	return ""
 }
 
-// uiAction picks the next tap of a UI leg. A visible path label is tapped
-// locally; otherwise every text block on the screen, next to the stage's
-// unguarded choices, is ranked by the decider against the goal, the plan
-// item and the knowledge rules. No candidate, or the same tap repeated on an
-// unchanged screen, is a problem for escalation.
+// uiAction taps a visible path label locally, or waits for that explicit path
+// to appear. Only goals without a path rank other text and unguarded choices.
+// An unchanged screen eventually escalates, including while waiting.
 func (e *Engine) uiAction(ctx context.Context, state blackboard.WorldState, unguarded []recipe.Choice, png []byte) (*action, string, error) {
 	r := e.Recipe
 	stage := r.Stages[e.stageIndex]
@@ -126,7 +124,7 @@ func (e *Engine) uiAction(ctx context.Context, state blackboard.WorldState, ungu
 	}
 	e.observeUIProgress(e.Blackboard.Blocks(roi))
 	if e.ui.repeats >= limit {
-		return nil, fmt.Sprintf("no progress after %d UI taps on the same screen in stage %s (last label %q)", e.ui.repeats, stage.ID, e.ui.label), nil
+		return nil, fmt.Sprintf("no progress after %d UI actions on the same screen in stage %s (last label %q)", e.ui.repeats, stage.ID, e.ui.label), nil
 	}
 	if g.Selector != nil {
 		return e.uiSelectorAction(ctx, state, g, roi, png)
@@ -134,6 +132,14 @@ func (e *Engine) uiAction(ctx context.Context, state blackboard.WorldState, ungu
 	candidates := uiCandidates(e.Blackboard.Blocks(roi), g.Avoid)
 	if c, ok := pathCandidate(candidates, g.Path); ok {
 		return uiTap(c, 1, "path label"), "", nil
+	}
+	if len(g.Path) > 0 {
+		// Missing labels can be a transient page or OCR dropout. An explicit
+		// path is a selection boundary, not permission to tap unrelated text or
+		// invoke an unguarded fallback. The outer loop supplies the tick interval.
+		choice := recipe.Choice{ID: "ui_wait:path", Description: "Wait for a visible UI path label",
+			Steps: []recipe.Step{{Action: "wait", DurationMS: 1, Timing: "exact"}}}
+		return &action{choice: choice, uiWait: true, scores: only(choice.ID, "no visible path label; observe again")}, "", nil
 	}
 	// Known labels must be searched over the full frame: inventory text can
 	// otherwise consume the ranking budget before a footer button is seen.

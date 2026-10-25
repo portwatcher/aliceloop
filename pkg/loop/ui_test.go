@@ -38,7 +38,7 @@ func TestUIGoalWithoutPath(t *testing.T) {
 }
 
 // TestUIDecisionsRanksScreenText sends the candidates to OpenAI Decisions
-// when no path label is visible. The fake model reads the candidate
+// when no path is declared. The fake model reads the candidate
 // descriptions and the goal in the state, as a real one would.
 func TestUIDecisionsRanksScreenText(t *testing.T) {
 	chain := []string{"角色", "圣遗物", "圣遗物推荐", "来源", "传送"}
@@ -95,7 +95,9 @@ func TestUIWithoutCandidatesEscalatesWithTheScreenshot(t *testing.T) {
 	}))
 	defer s.Close()
 	m := sim.NewMenu(map[string][]sim.MenuButton{"loading": {{Text: "补充树脂", X: 40, Y: 40, To: "spent"}}}, "loading")
-	_, err := runMenu(t, MenuChainRecipe(), m, 5, func(e *Engine) { e.Planner = &planner.Planner{BaseURL: s.URL, Model: "local"} })
+	r := MenuChainRecipe()
+	r.Stages[0].UI.Path = nil
+	_, err := runMenu(t, r, m, 5, func(e *Engine) { e.Planner = &planner.Planner{BaseURL: s.URL, Model: "local"} })
 	if err == nil || !strings.Contains(err.Error(), "user action required") || !sawImage {
 		t.Fatalf("err=%v planner saw screenshot=%t", err, sawImage)
 	}
@@ -113,7 +115,7 @@ func TestUIRepeatedTapWithoutChangeEscalates(t *testing.T) {
 		want := "no observable change after 3 executions of ui_tap:传送"
 		if !configured {
 			r.Escalation = nil
-			want = `no progress after 3 UI taps on the same screen`
+			want = `no progress after 3 UI actions on the same screen`
 		}
 		m := sim.NewMenu(map[string][]sim.MenuButton{"source": {{Text: "来源", X: 40, Y: 20}, {Text: "传送", X: 300, Y: 200}}}, "source")
 		_, err := runMenu(t, r, m, 10, nil)

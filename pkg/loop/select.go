@@ -19,6 +19,7 @@ type action struct {
 	scores  []decider.ScoredChoice
 	command *nav.Command
 	block   *bridge.TextBlock
+	uiWait  bool
 }
 
 // errStaleDecision skips a tick whose ranked guard no longer holds.
@@ -112,6 +113,10 @@ func (e *Engine) perform(ctx context.Context, a *action) error {
 	if b := a.block; b != nil {
 		e.noteUITap(b.Text)
 		return e.Runner.TapCaptured(ctx, b.X+b.W/2, b.Y+b.H/2)
+	}
+	if a.uiWait {
+		e.ui.label = "waiting for path"
+		e.ui.repeats++
 	}
 	return e.Runner.Execute(ctx, a.choice)
 }

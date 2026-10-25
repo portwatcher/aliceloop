@@ -65,7 +65,7 @@ func TestUICapturedPageStopsAcrossLabelsAndOCRNoise(t *testing.T) {
 			t.Fatal(err)
 		}
 		if i == 3 {
-			if a != nil || !strings.Contains(problem, "3 UI taps on the same screen") || d.calls != 3 {
+			if a != nil || !strings.Contains(problem, "3 UI actions on the same screen") || d.calls != 3 {
 				t.Fatalf("did not stop before fourth choice: action=%v problem=%s calls=%d", a, problem, d.calls)
 			}
 			break
