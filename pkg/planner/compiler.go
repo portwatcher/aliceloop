@@ -154,7 +154,13 @@ func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options 
 			}
 			// The exchange stays in the same conversation, like a tool call
 			// and its result, so the final recipe reflects every answer.
-			messages = append(messages, map[string]string{"role": "assistant", "content": body}, map[string]string{"role": "user", "content": clarify.FormatAnswers(ask, answers)})
+			reply := clarify.FormatAnswers(ask, answers)
+			if remaining := rounds - round; remaining > 0 {
+				reply += fmt.Sprintf("\nRounds remaining: %d. Ask again if the user could still fill a gap from memory.", remaining)
+			} else {
+				reply += "\nNo rounds remain: return the recipe YAML (or patch) or the needs_user JSON."
+			}
+			messages = append(messages, map[string]string{"role": "assistant", "content": body}, map[string]string{"role": "user", "content": reply})
 			continue
 		}
 		var clarification struct {

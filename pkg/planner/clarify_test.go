@@ -63,8 +63,11 @@ func TestCompileAsksThenContinuesWithAnswers(t *testing.T) {
 		t.Fatalf("conversation did not retain the question: %+v", second)
 	}
 	answers := second[3]["content"].(string)
-	if !strings.Contains(answers, `"selected":["RMB"]`) || !strings.Contains(answers, `"id":"team","skipped":true`) {
+	if !strings.Contains(answers, `"selected":["RMB"]`) || !strings.Contains(answers, `"id":"team","skipped":true`) || !strings.Contains(answers, "Rounds remaining: 2.") {
 		t.Fatalf("answers message: %s", answers)
+	}
+	if !strings.Contains(system, "up to 3 question rounds") || !strings.Contains(system, "one fact per question") {
+		t.Fatal("guide does not state the round budget and one-fact rule")
 	}
 }
 
@@ -85,6 +88,9 @@ func TestCompileWithoutClarifierReportsQuestions(t *testing.T) {
 	_, e = p.CompileWithOptions(context.Background(), "Daily task", CompileOptions{Clarifier: clarify.Scripted{}, MaxRounds: 1})
 	if !errors.As(e, &needs) || len(fake.requests) != 3 {
 		t.Fatalf("round cap: error=%v requests=%d", e, len(fake.requests))
+	}
+	if last, _ := fake.requests[2][3]["content"].(string); !strings.Contains(last, "No rounds remain") {
+		t.Fatalf("final round was not announced: %s", last)
 	}
 	fake.replies = []string{`{"ask_user":{"reason":"empty","questions":[]}}`}
 	if _, e = p.CompileWithOptions(context.Background(), "Daily task", CompileOptions{Clarifier: clarify.Scripted{}}); e == nil || errors.As(e, &needs) {

@@ -1,5 +1,11 @@
 package planner
 
+import (
+	"strconv"
+
+	"github.com/portwatcher/aliceloop/pkg/clarify"
+)
+
 const schemaGuide = `AliceLoop recipe schema (examples illustrate fields, not task defaults):
 version: "1.0"
 name: short_name
@@ -34,8 +40,11 @@ A yellow/gold signal can require a dodge-counter for one character and an assist
 When a base recipe is supplied, retain calibrated target details, observations, daily stages and unrelated choices unless explicitly changed by the request. Return the complete updated recipe, not a fragment. Do not turn a dynamic combat routine into a one-shot tasks list. Do not insert an unconditional defensive rule that overrides the user's character-specific rules.
 If required observations or bindings are missing, return only JSON {"needs_user":true,"reason":"what cannot be compiled yet","missing":["specific required information"]}. Otherwise return only complete valid YAML, without fences. Do not silently replace missing observations with guessed coordinates or optimistic waits.`
 
-const clarifyGuide = `
-An interactive user is available for this compilation. When the request leaves out information only the user can supply (key bindings, visible cues, team or rotation details, numeric thresholds, or which of several plausible interpretations is intended), return ONLY JSON {"ask_user":{"reason":"one sentence","questions":[{"id":"snake_case","header":"<=12 chars","question":"one specific question","options":[{"label":"short","description":"optional"}],"multi_select":false}]}} with 1–4 questions per round and 0–6 options each; free text is always accepted, so options are suggestions. Do not ask what the request, a screenshot, or a base recipe already states. The answers arrive as the next user message. A skipped question was declined: do not ask it again, and use needs_user only if compilation is impossible without it. After the final round, return the recipe YAML (or patch) or the needs_user JSON.`
+// clarifyGuide is appended only when a user can answer. It separates what to
+// ask now from what needs work outside the conversation, so the model keeps
+// asking for details the user knows instead of stopping after one round.
+var clarifyGuide = `
+An interactive user is available for this compilation, for up to ` + strconv.Itoa(clarify.MaxRounds) + ` question rounds. When the request leaves out information only the user can supply (key bindings, visible cues, team or rotation details, numeric thresholds, or which of several plausible interpretations is intended), return ONLY JSON {"ask_user":{"reason":"one sentence","questions":[{"id":"snake_case","header":"<=12 chars","question":"one specific question","options":[{"label":"short","description":"optional"}],"multi_select":false}]}} with 1–4 questions per round and 0–6 options each; free text is always accepted, so options are suggestions. Ask one fact per question: a duration, a threshold, a key, a name, or a choice between interpretations. Spread a broad topic such as a combat rotation over several questions or rounds instead of one compound question. Do not ask what the request, a screenshot, or a base recipe already states. The answers arrive as the next user message together with the number of rounds remaining. While rounds remain and the answers leave gaps the user could fill from memory, ask another round rather than giving up. A skipped question was declined: do not ask it again. Return the needs_user JSON only for items that require work outside this conversation (screenshots or calibration on the device, recorded routes, engine capabilities the schema lacks) or that the user declined, and list each such item in missing. When no rounds remain, return the recipe YAML (or patch) or the needs_user JSON.`
 
 const patchGuide = `
 For this BASE ADAPTATION only, override the full-recipe output rule: return a YAML PATCH, without fences, using ONLY these optional top-level fields:
