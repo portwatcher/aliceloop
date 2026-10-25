@@ -65,10 +65,10 @@ rather than computing it.
 
 | ID | Spec step | What the spec supplies | What the engine has | What is missing | Kind |
 | --- | --- | --- | --- | --- | --- |
-| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | fixed teleport landing, acceptance text (合成 / 凯瑟琳 prompt), the map key | The navigation loop ([design.md §5.1](design.md)) supplies `map_marker`, `map_poi`, `ground` steering and displacement checks. Full-frame matching now searches coarse-to-fine and checks its context; small searches remain exhaustive | **Recognition latency and cancellation closed at `fdf44d2`:** the saved real 1600×900 map's player search at 36 orientations plus two facility searches took 393 ms total; a 1 ms cancellation returned in 24 ms. Repeatable zoom reset, other headings/backgrounds and live walking remain unverified. A new capture attempt stopped before connection because Windows elevation was declined | data and live verification |
+| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | fixed teleport landing, acceptance text (合成 / 凯瑟琳 prompt), the map key | The navigation loop ([design.md §5.1](design.md)) supplies `map_marker`, `map_poi`, `ground` steering and displacement checks. Full-frame matching now searches coarse-to-fine and checks its context; small searches remain exhaustive | **Recognition latency and cancellation closed at `fdf44d2`:** saved-frame matching took 393 ms total; a 1 ms cancellation returned in 24 ms. After elevation was approved, current native 1600×900 map observations took 1.826 s initially and about 0.923/0.932 s subsequently, including OCR and capture; all three assets matched at 1.000. Repeatable zoom reset, other headings/backgrounds and live walking remain unverified | data and live verification |
 | G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Closed:** displacement between map fixes and the `motion` ROI both feed `is_stuck`; the synthesized `unstuck_jump` (or the recipe's `unstuck_*`) runs when a walk does not move the marker; sampled between the steps of a moving macro as well | a calibrated world motion ROI if the map fixes alone are too slow to notice a blocked walk | data |
 | G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | **Closed for the map:** the open macro resets the zoom, and `map_poi` works in map pixels relative to the POI, so no pan search or calibrated pixel is needed while the POI is on the reset view. `wheel` steps and conditional holds `mouse_down` → `wait_until` → `mouse_up` cover the interaction wheel and the charged attack ([design.md §5.3](design.md)) | a reset zoom at which both the landing waypoint and the target show; the highlight and charge-bar ROIs | data |
-| G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds | calibrated Genshin cues: active character, skill ready, challenge end. ZZZ flash reflexes do not transfer | data, on device |
+| G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds | **Stage 1 stopped on HUD recognition reliability:** existing active-character keycap templates pass the saved-frame scaling checks but all miss on the current night-world frame at threshold 0.93. HP visibly reads 19178/19178; local OCR returns 9178 or 178715 across two numeric crops. Stable HP and active-character recognition, skill readiness and the remaining combat cues are still required | perception reliability and live verification |
 | G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user`; the live test requires every failure to stop without a recovery request | Local triggers, `needs_user` anomalies and bounded planner recovery exist ([design.md §5.6](design.md)); `escalation.stop_only: true`, `run --no-recovery`, and the console's "Stop on escalation" option make every trigger stop the run while tactical decisions stay enabled | **Closed:** the staged live test runs with `--no-recovery`, so a timeout, a missing marker, or a UI leg without candidates ends the run with its reason and no planner request; `max_total` still means the planner cap when recovery is allowed | data |
 | G6 | 4.4 craft count k; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the arithmetic and the re-read rule | `min`/`max` conditions on current readings; repetition through guards | `k = min(a÷b, c÷d, 5−e)` has no expression form; a reading cannot be carried into the next stage. Mitigation: re-read on every loop, which the spec already requires | partial |
 
@@ -223,3 +223,37 @@ live capture. Total paid model cost remains $0.
 
 Evidence and the updated local task book's backup/diff are in
 `.research/genshin-live/resume-fdf44d2/`. No engine implementation was changed.
+
+### Approved elevation and current native frames, 2026-10-26
+
+The user requested one more elevation attempt. It was approved and the same
+controller connection was retained for subsequent observations. The first
+attempt stopped at tick 0 with `window has invalid dimensions`; Computer Use
+reported that the game was minimized. No game input had been sent. Restoring
+the existing window allowed stage-1 observation to proceed without another
+UAC prompt. The failure remains in the event journal.
+
+Three input-free native map observations at 1600×900 matched the player,
+alchemy and guild assets at 1.000, with resin 192/200 and condensed resin 3
+on all three. Event times from the connected/previous-action-complete event
+to each tick give 1.826 s initially and 0.923/0.932 s subsequently. These are
+complete observation timings, unlike the 393 ms saved-frame matcher total.
+Map zoom, player position and heading had not been changed for these samples.
+
+One ESC was sent to close the map; a subsequent native screenshot confirms
+the world HUD. Input-free HUD samples then exposed two reliability failures:
+all four existing keycap templates miss at 0.93 (the visible active slot 1
+scores 0.829), and an HP crop returns `9178` although the screenshot reads
+`19178/19178`. A tighter allowed HP crop returns `178715` on all three samples.
+Saved-pixel checks of smaller keycap crops and a visible active-slot indicator
+also fail to establish reliable recognition; those candidates were not adopted.
+No threshold was lowered or replacement sample set collected to claim success.
+
+Stage 1 stops at the perception boundary: the numeric OCR and active-character
+template interfaces exist, but their current HUD readings cannot safely drive
+combat. This is separate from the now-verified map latency and the resolved
+Windows permission issue. Materials, commission and combat-signal assets remain
+incomplete. No walking, crafting, combat, reward, paid compile or stage-3 run
+was started. This retry sent one game key tap and no model requests; cumulative
+paid model cost remains $0. Native screenshots, events, observation recipes and
+the task-book update are retained in the same local evidence directory.
