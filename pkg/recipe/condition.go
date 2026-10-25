@@ -16,17 +16,18 @@ const StuckReading = "is_stuck"
 
 // Condition evaluates deterministic triggers against current ROI readings and action history.
 type Condition struct {
-	ROI         string      `yaml:"roi,omitempty" json:"roi,omitempty"`
-	Contains    string      `yaml:"contains,omitempty" json:"contains,omitempty"`
-	NotContains string      `yaml:"not_contains,omitempty" json:"not_contains,omitempty"`
-	Equals      string      `yaml:"equals,omitempty" json:"equals,omitempty"`
-	NotEmpty    bool        `yaml:"not_empty,omitempty" json:"not_empty,omitempty"`
-	Empty       bool        `yaml:"empty,omitempty" json:"empty,omitempty"`
-	Min         *float64    `yaml:"min,omitempty" json:"min,omitempty"`
-	Max         *float64    `yaml:"max,omitempty" json:"max,omitempty"`
-	LastAction  string      `yaml:"last_action,omitempty" json:"last_action,omitempty"`
-	All         []Condition `yaml:"all,omitempty" json:"all,omitempty"`
-	Any         []Condition `yaml:"any,omitempty" json:"any,omitempty"`
+	ROI         string          `yaml:"roi,omitempty" json:"roi,omitempty"`
+	Contains    string          `yaml:"contains,omitempty" json:"contains,omitempty"`
+	NotContains string          `yaml:"not_contains,omitempty" json:"not_contains,omitempty"`
+	Equals      string          `yaml:"equals,omitempty" json:"equals,omitempty"`
+	NotEmpty    bool            `yaml:"not_empty,omitempty" json:"not_empty,omitempty"`
+	Empty       bool            `yaml:"empty,omitempty" json:"empty,omitempty"`
+	Min         *float64        `yaml:"min,omitempty" json:"min,omitempty"`
+	Max         *float64        `yaml:"max,omitempty" json:"max,omitempty"`
+	LastAction  string          `yaml:"last_action,omitempty" json:"last_action,omitempty"`
+	Compare     *NumericCompare `yaml:"compare,omitempty" json:"compare,omitempty"`
+	All         []Condition     `yaml:"all,omitempty" json:"all,omitempty"`
+	Any         []Condition     `yaml:"any,omitempty" json:"any,omitempty"`
 }
 
 func (c Condition) Validate(rois map[string]ROI) error {
@@ -62,7 +63,12 @@ func (c Condition) validateDepth(rois map[string]ROI, depth int) error {
 			return fmt.Errorf("condition on ROI %q has min > max", c.ROI)
 		}
 	}
-	if !hasROI && strings.TrimSpace(c.LastAction) == "" && len(c.All) == 0 && len(c.Any) == 0 {
+	if c.Compare != nil {
+		if err := c.Compare.validate(rois); err != nil {
+			return err
+		}
+	}
+	if !hasROI && c.Compare == nil && strings.TrimSpace(c.LastAction) == "" && len(c.All) == 0 && len(c.Any) == 0 {
 		return fmt.Errorf("empty condition")
 	}
 	for i := range c.All {
@@ -121,6 +127,9 @@ func (c Condition) Match(readings map[string]string, lastAction string) bool {
 			}
 		}
 	}
+	if c.Compare != nil && !c.Compare.match(readings) {
+		return false
+	}
 	for i := range c.All {
 		if !c.All[i].Match(readings, lastAction) {
 			return false
@@ -147,9 +156,15 @@ func (c Condition) ROIs() []string {
 	var out []string
 	var walk func(Condition)
 	walk = func(cur Condition) {
-		if cur.ROI != "" && !seen[cur.ROI] {
-			seen[cur.ROI] = true
-			out = append(out, cur.ROI)
+		names := []string{cur.ROI}
+		if cur.Compare != nil {
+			names = append(names, cur.Compare.LeftROI, cur.Compare.RightROI)
+		}
+		for _, name := range names {
+			if name != "" && !seen[name] {
+				seen[name] = true
+				out = append(out, name)
+			}
 		}
 		for _, sub := range cur.All {
 			walk(sub)

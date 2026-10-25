@@ -124,15 +124,15 @@ func (e *Engine) configureInterrupts(templates map[string]image.Image) {
 // Evaluate lazily, keeping all guards on the same frame. Put cheap color guards
 // first in the recipe so absent flashes do not incur an OCR round trip.
 func matchLiveCondition(c recipe.Condition, readings map[string]string, lastAction string, read func(string) (string, error)) (bool, error) {
-	if c.ROI != "" {
-		text, err := read(c.ROI)
+	local := c
+	local.All, local.Any = nil, nil
+	for _, name := range local.ROIs() {
+		text, err := read(name)
 		if err != nil {
 			return false, err
 		}
-		readings[c.ROI] = text
+		readings[name] = text
 	}
-	local := c
-	local.All, local.Any = nil, nil
 	if !local.Match(readings, lastAction) {
 		return false, nil
 	}

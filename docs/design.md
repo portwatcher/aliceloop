@@ -426,6 +426,31 @@ numeric/rank types reject `threshold`. Colors, rectangles and rank geometry
 belong in the game's assets. The engine has no character or game-specific
 selection logic.
 
+Conditions can compare two current-frame numeric observations directly:
+
+~~~yaml
+when:
+  all:
+    - compare: {left_roi: available, right_roi: required, op: gte}
+    - compare: {left_roi: held_count, right_roi: capacity, op: lt}
+~~~
+
+`compare` supports `eq`, `ne`, `lt`, `lte`, `gt`, and `gte`; both operands must
+name declared `ocr_number` ROIs. It works in `when`, stage `until`, `goal`,
+`wait_until`, and anomalies, including nested `all`/`any`. Validation and
+stage-completion scope checks include both references. Fresh conditional and
+reflex observations read both operands from the same captured frame and keep
+the usual lazy prerequisite checks.
+
+After trimming surrounding whitespace, each reading must match the complete
+ASCII signed integer/decimal format `[+-]?[0-9]+(\.[0-9]+)?`, with at most 128
+characters. Signs and negative values are valid; commas, units, ratios,
+exponents, Unicode lookalikes and missing readings fail closed, including for
+`ne`. Bounded exact decimal comparison avoids float rounding of large counts.
+Existing `min`/`max` retain their first-number behavior; `compare` does not
+extract numbers from text. Use one quantity per calibrated numeric ROI.
+There is no arithmetic, expression evaluator, prior-frame snapshot or delta.
+
 ### 5.3 Humanized Actuator (`pkg/actuator`)
 
 To prevent server-side behavioral entropy detection in games like *Aion 2*:

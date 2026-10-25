@@ -50,6 +50,15 @@ search, a public fact a step depends on goes into the `needs_user` missing
 items as a value to look up or calibrate. Setup, bounds, and costs are in
 [OpenAI Decisions and Astra](openai.md#web-search-during-compilation).
 
+Changing balances and required quantities are runtime observations. When
+calibrated `ocr_number` ROIs are available, the planner can use
+`compare: {left_roi: available, right_roi: required, op: gte}` in a condition
+instead of asking the user for a transient amount or writing a sample value
+into a guard. Both readings must be complete signed decimal numbers; missing
+or ambiguous readings do not satisfy the comparison. Missing calibration is
+still a `needs_user` item. This comparison does not add arithmetic or remembered
+before/after values; see [numeric conditions](design.md#52-tactical-decider-pkgdecider).
+
 Without a reachable user (no terminal, `--no-interactive`, or an answers file
 that lacks the question), a question round ends compilation with the
 `compile needs input` error, which lists every question by ID so the answers
