@@ -1,0 +1,1204 @@
+version: "1.0"
+name: zzz_daily
+description: Complete coffee, one free daily lottery, video-store management, claim activity rewards through 400, then clear available HIA battery. Chinese PC interface.
+target:
+  driver: auto
+  platform: windows
+  window_title: ZenlessZoneZero
+  input_method: 1
+  screen_width: 1920
+  screen_height: 1080
+perception:
+  tick_interval_ms: 180
+  max_plausible_speed: 100
+  rois:
+    activity_100_claimed:
+      rect: [0.39609375, 0.26805555555555555, 0.00234375, 0.004166666666666667]
+      type: color
+      color: '#3dc216'
+      tolerance: 0.045
+      threshold: 0.55
+      stages:
+        - rewards
+    activity_200_claimed:
+      rect: [0.53828125, 0.26805555555555555, 0.00234375, 0.004166666666666667]
+      type: color
+      color: '#3dc216'
+      tolerance: 0.045
+      threshold: 0.55
+      stages:
+        - rewards
+    activity_300_claimed:
+      rect: [0.68046875, 0.26805555555555555, 0.00234375, 0.004166666666666667]
+      type: color
+      color: '#3dc216'
+      tolerance: 0.045
+      threshold: 0.55
+      stages:
+        - rewards
+    activity_400_claimed:
+      rect: [0.82265625, 0.26805555555555555, 0.00234375, 0.004166666666666667]
+      type: color
+      color: '#3dc216'
+      tolerance: 0.045
+      threshold: 0.55
+      stages:
+        - rewards
+    battery_charge:
+      rect: [0.75, 0.925, 0.1, 0.065]
+      type: ocr_number
+      stages:
+        - battery
+      text_pattern: \d+\s*/\s*\d+
+    chain_attack:
+      rect: [0.3, 0.72, 0.4, 0.16]
+      type: color
+      color: blue_flash
+      tolerance: 0.18
+      threshold: 0.03
+      stages:
+        - battery
+    coffee_card:
+      rect: [0.18, 0.38, 0.7, 0.47]
+      type: ocr_text
+      anchor_text: 咖啡
+      anchor_tolerance: 0.06
+      stages:
+        - coffee_find
+        - coffee
+    combat_hp:
+      rect: [0.12, 0.07, 0.1, 0.04]
+      type: ocr_text
+      stages:
+        - battery
+    editor_cost:
+      rect: [0.776, 0.93, 0.027, 0.05]
+      type: ocr_number
+      stages:
+        - battery
+    gold_flash:
+      rect: [0.25, 0.2, 0.5, 0.55]
+      type: color
+      color: gold_flash
+      tolerance: 0.18
+      threshold: 0.025
+      stages:
+        - battery
+      min_increase: 0.006
+    handbook_tabs:
+      rect: [0.36, 0.12, 0.5, 0.1]
+      type: ocr_text
+    interact_prompt:
+      rect: [0.52, 0.42, 0.28, 0.16]
+      type: ocr_text
+      stages:
+        - battery
+    lottery_card:
+      rect: [0.18, 0.38, 0.7, 0.47]
+      type: ocr_text
+      anchor_text: 刮刮乐
+      anchor_tolerance: 0.06
+      stages:
+        - lottery_find
+        - lottery
+    menu_text:
+      rect: [0.08, 0, 0.9, 1]
+      type: ocr_text
+    random_toggle:
+      rect: [0.18, 0.925, 0.15, 0.065]
+      type: ocr_text
+      stages:
+        - battery
+    red_flash:
+      rect: [0.25, 0.2, 0.5, 0.55]
+      type: color
+      color: red_flash
+      tolerance: 0.18
+      threshold: 0.025
+      stages:
+        - battery
+      min_increase: 0.006
+    results_battery:
+      rect: [0.565, 0.93, 0.065, 0.065]
+      type: ocr_number
+      stages:
+        - battery
+      text_pattern: \d+\s*/\s*\d+
+    results_screen:
+      rect: [0.53, 0.91, 0.45, 0.08]
+      type: ocr_text
+      stages:
+        - battery
+    stage_cost:
+      rect: [0.814, 0.93, 0.026, 0.05]
+      type: ocr_number
+      stages:
+        - battery
+    ult_ready:
+      rect: [0.8, 0.78, 0.16, 0.16]
+      type: ocr_text
+      stages:
+        - battery
+    video_card:
+      rect: [0.18, 0.38, 0.7, 0.47]
+      type: ocr_text
+      anchor_text: 录像店
+      anchor_tolerance: 0.06
+      stages:
+        - video_find
+        - video
+    video_theme_1:
+      rect: [0.42, 0.145, 0.025, 0.05]
+      type: color
+      color: blue_flash
+      tolerance: 0.25
+      threshold: 0.25
+      stages:
+        - video
+    video_theme_2:
+      rect: [0.483, 0.145, 0.025, 0.05]
+      type: color
+      color: blue_flash
+      tolerance: 0.25
+      threshold: 0.25
+      stages:
+        - video
+    video_theme_3:
+      rect: [0.545, 0.145, 0.025, 0.05]
+      type: color
+      color: blue_flash
+      tolerance: 0.25
+      threshold: 0.25
+      stages:
+        - video
+    world_hud:
+      rect: [0, 0.88, 0.2, 0.12]
+      type: ocr_text
+knowledge:
+  game_rules: |
+    1. Immediately interrupt combat combos with `defensive_assist_parry` on `gold_flash` or `evasive_dodge_counter` on `red_flash`.
+    2. Trigger `trigger_chain_attack` whenever `chain_attack` is active.
+    3. Only finish with an observed remaining Battery Charge below the 20-point minimum stage cost. Never refill Battery Charge or spend automatic-battle items.
+    4. Navigate the F2 handbook and HIA VR console menus (`open_interknot_handbook`, `teleport_combat_simulation`, `interact_vr_console`, `next_stage_setup`, `deploy_squad`) to enter combat.
+    5. In combat, cast `cast_ultimate` at 3000 Decibels and default to `combat_rotation_macro`.
+navigation:
+  arrival_radius: 4
+  stuck_threshold_dist: 0.6
+  stuck_ticks: 4
+  waypoints: []
+choices:
+  - id: acknowledge_video_opened
+    description: 确认录像店营业成功
+    when:
+      roi: menu_text
+      contains: 丁尼广进
+    steps:
+      - {action: tap_text, text: 确认, roi: menu_text}
+      - {action: wait, duration_ms: 1000}
+  - id: confirm_video_business
+    description: 确认开始今日营业
+    when:
+      roi: menu_text
+      contains: 是否准备营业
+    steps:
+      - {action: tap_text, text: 确认, roi: menu_text}
+      - {action: wait, duration_ms: 1700}
+  - id: confirm_daily_reward
+    description: 领取已获得的奖励
+    when:
+      all:
+        - roi: menu_text
+          contains: 获得
+        - roi: menu_text
+          contains: 确认
+    steps:
+      - {action: tap_text, text: 确认, roi: menu_text}
+      - {action: wait, duration_ms: 900}
+  - id: confirm_daily_teleport
+    description: 确认前往日常地点
+    when:
+      roi: menu_text
+      contains: 是否立即传送
+    steps:
+      - {action: tap_text, text: 确认, roi: menu_text}
+      - {action: wait, duration_ms: 6000}
+  - id: close_login_event
+    description: 关闭登录活动介绍
+    when:
+      roi: menu_text
+      contains: 全新放送
+    steps:
+      - {action: tap, x: 114, "y": 53}
+      - {action: wait, duration_ms: 1500}
+  - id: close_monthly_reward
+    description: 领取月卡今日奖励
+    when:
+      roi: menu_text
+      contains: 今日到账
+    steps:
+      - {action: tap, x: 1377, "y": 829}
+      - {action: wait, duration_ms: 1500}
+  - id: coffee_choose_drink
+    stage: coffee
+    description: 购买今日汀曼特调
+    when:
+      roi: menu_text
+      contains: 汀曼特调
+    steps:
+      - {action: tap_text, text: 汀曼特调, roi: menu_text}
+      - {action: wait, duration_ms: 1500}
+  - id: coffee_advance_dialogue
+    stage: coffee
+    description: 继续咖啡店对话
+    when:
+      roi: menu_text
+      contains: 想喝点什么
+    steps:
+      - {action: tap, x: 960, "y": 930}
+      - {action: wait, duration_ms: 900}
+  - id: lottery_choose_box
+    stage: lottery
+    description: 领取每日免费零食盲盒
+    when:
+      roi: menu_text
+      contains: 每日可领取一次零食盲盒
+    steps:
+      - {action: tap, x: 1389, "y": 500}
+      - {action: wait, duration_ms: 1800}
+  - id: lottery_open_box
+    stage: lottery
+    description: 打开今日盲盒
+    when:
+      roi: menu_text
+      contains: 点击盲盒
+    steps:
+      - {action: tap, x: 960, "y": 540}
+      - {action: wait, duration_ms: 2500}
+  - id: video_view_management
+    stage: video
+    description: 查看录像店经营状况
+    when:
+      roi: menu_text
+      contains: 查看经营状况
+    steps:
+      - {action: tap_text, text: 查看经营状况, roi: menu_text}
+      - {action: wait, duration_ms: 1500}
+  - id: video_advance_dialogue
+    stage: video
+    description: 继续录像店对话
+    when:
+      roi: menu_text
+      contains: 要看看今日的经营
+    steps:
+      - {action: tap, x: 960, "y": 930}
+      - {action: wait, duration_ms: 900}
+  - id: video_close_yesterday_ledger
+    stage: video
+    description: 收起昨日账本
+    when:
+      roi: menu_text
+      contains: 昨日账本
+    steps:
+      - {action: tap, x: 1365, "y": 234}
+      - {action: wait, duration_ms: 1000}
+  - id: video_recommend_tapes
+    stage: video
+    description: 按推荐一次上架三部录像带
+    when:
+      roi: menu_text
+      contains: 推荐上架
+    steps:
+      - {action: tap_text, text: 推荐上架, roi: menu_text}
+      - {action: wait, duration_ms: 1000}
+  - id: video_confirm_promoter
+    stage: video
+    description: 确认录像店宣传员
+    when:
+      all:
+        - roi: menu_text
+          contains: 目标客流量
+        - roi: menu_text
+          contains: 确定
+    steps:
+      - {action: tap_text, text: 确定, roi: menu_text}
+      - {action: wait, duration_ms: 900}
+  - id: video_choose_promoter
+    stage: video
+    description: 补齐空缺的宣传员
+    when:
+      all:
+        - roi: menu_text
+          contains: 选择宣传员
+        - roi: menu_text
+          contains: EMPTY
+    steps:
+      - {action: tap, x: 900, "y": 760}
+      - {action: wait, duration_ms: 900}
+  - id: video_begin_business
+    stage: video
+    description: 确认题材和宣传员齐全后营业
+    when:
+      all:
+        - roi: menu_text
+          contains: 开始营业
+        - roi: menu_text
+          contains: 额外奖励
+        - roi: video_theme_1
+          not_empty: true
+        - roi: video_theme_2
+          not_empty: true
+        - roi: video_theme_3
+          not_empty: true
+    steps:
+      - {action: tap_text, text: 开始营业, roi: menu_text}
+      - {action: wait, duration_ms: 1800}
+  - id: video_open_tape_catalog
+    stage: video
+    description: 打开录像带目录
+    when:
+      all:
+        - roi: menu_text
+          contains: 开始营业
+        - roi: menu_text
+          contains: 额外奖励
+    steps:
+      - {action: tap, x: 1188, "y": 758}
+      - {action: wait, duration_ms: 900}
+  - id: rewards_leave_video
+    stage: rewards
+    description: 离开已开业的录像店
+    when:
+      any:
+        - roi: menu_text
+          contains: 营业中
+        - roi: menu_text
+          contains: 经营中
+    steps:
+      - {action: tap, x: 114, "y": 53}
+      - {action: wait, duration_ms: 1500}
+  - id: claim_daily_activity
+    stage: rewards
+    description: 领取400活跃度奖励
+    when:
+      roi: menu_text
+      contains: 今日最大活跃度
+    steps:
+      - {action: tap, x: 1570, "y": 300}
+      - {action: wait, duration_ms: 1300}
+  - id: coffee_go
+    stage: coffee
+    description: 查找并前往当前日常任务
+    when:
+      all:
+        - roi: menu_text
+          contains: 今日最大活跃度
+        - roi: coffee_card
+          contains: 0/1
+        - roi: coffee_card
+          contains: 前往
+    steps:
+      - {action: tap_text, text: 前往, roi: coffee_card}
+      - {action: wait, duration_ms: 2500}
+  - id: coffee_interact
+    stage: coffee
+    description: 查找并前往当前日常任务
+    when:
+      roi: world_hud
+      contains: 快捷轮盘
+    steps:
+      - {action: key_tap, key: F}
+      - {action: wait, duration_ms: 1300}
+  - id: lottery_go
+    stage: lottery
+    description: 查找并前往当前日常任务
+    when:
+      all:
+        - roi: menu_text
+          contains: 今日最大活跃度
+        - roi: lottery_card
+          contains: 0/1
+        - roi: lottery_card
+          contains: 前往
+    steps:
+      - {action: tap_text, text: 前往, roi: lottery_card}
+      - {action: wait, duration_ms: 2500}
+  - id: lottery_interact
+    stage: lottery
+    description: 查找并前往当前日常任务
+    when:
+      roi: world_hud
+      contains: 快捷轮盘
+    steps:
+      - {action: key_tap, key: F}
+      - {action: wait, duration_ms: 1300}
+  - id: video_go
+    stage: video
+    description: 查找并前往当前日常任务
+    when:
+      all:
+        - roi: menu_text
+          contains: 今日最大活跃度
+        - roi: video_card
+          contains: 0/1
+        - roi: video_card
+          contains: 前往
+    steps:
+      - {action: tap_text, text: 前往, roi: video_card}
+      - {action: wait, duration_ms: 2500}
+  - id: video_interact
+    stage: video
+    description: 查找并前往当前日常任务
+    when:
+      roi: world_hud
+      contains: 快捷轮盘
+    steps:
+      - {action: key_tap, key: F}
+      - {action: wait, duration_ms: 1300}
+  - id: coffee_find_open_handbook
+    stage: coffee_find
+    description: 查找并前往当前日常任务
+    when:
+      roi: world_hud
+      contains: 快捷轮盘
+    steps:
+      - {action: key_tap, key: F2}
+      - {action: wait, duration_ms: 1500}
+  - id: coffee_find_leave_lottery
+    stage: coffee_find
+    description: 查找并前往当前日常任务
+    when:
+      any:
+        - roi: menu_text
+          contains: 集卡兑换
+        - roi: menu_text
+          contains: SOLD OUT
+    steps:
+      - {action: tap, x: 114, "y": 53}
+      - {action: wait, duration_ms: 1300}
+  - id: lottery_find_open_handbook
+    stage: lottery_find
+    description: 查找并前往当前日常任务
+    when:
+      roi: world_hud
+      contains: 快捷轮盘
+    steps:
+      - {action: key_tap, key: F2}
+      - {action: wait, duration_ms: 1500}
+  - id: lottery_find_leave_lottery
+    stage: lottery_find
+    description: 查找并前往当前日常任务
+    when:
+      any:
+        - roi: menu_text
+          contains: 集卡兑换
+        - roi: menu_text
+          contains: SOLD OUT
+    steps:
+      - {action: tap, x: 114, "y": 53}
+      - {action: wait, duration_ms: 1300}
+  - id: video_find_open_handbook
+    stage: video_find
+    description: 查找并前往当前日常任务
+    when:
+      roi: world_hud
+      contains: 快捷轮盘
+    steps:
+      - {action: key_tap, key: F2}
+      - {action: wait, duration_ms: 1500}
+  - id: video_find_leave_lottery
+    stage: video_find
+    description: 查找并前往当前日常任务
+    when:
+      any:
+        - roi: menu_text
+          contains: 集卡兑换
+        - roi: menu_text
+          contains: SOLD OUT
+    steps:
+      - {action: tap, x: 114, "y": 53}
+      - {action: wait, duration_ms: 1300}
+  - id: rewards_open_handbook
+    stage: rewards
+    description: 查找并前往当前日常任务
+    when:
+      roi: world_hud
+      contains: 快捷轮盘
+    steps:
+      - {action: key_tap, key: F2}
+      - {action: wait, duration_ms: 1500}
+  - id: rewards_leave_lottery
+    stage: rewards
+    description: 查找并前往当前日常任务
+    when:
+      any:
+        - roi: menu_text
+          contains: 集卡兑换
+        - roi: menu_text
+          contains: SOLD OUT
+    steps:
+      - {action: tap, x: 114, "y": 53}
+      - {action: wait, duration_ms: 1300}
+  - id: coffee_find_scan
+    stage: coffee_find
+    description: 查找并前往当前日常任务
+    when:
+      roi: menu_text
+      contains: 今日最大活跃度
+    steps: &daily_card_scan
+      - {action: tap, x: 1500, "y": 625}
+      - {action: key_down, key: LMB}
+      - {action: mouse_move_rel, dx: -700, duration_ms: 650}
+      - {action: key_up, key: LMB}
+      - {action: wait, duration_ms: 350}
+      - {action: tap, x: 1500, "y": 625}
+      - {action: key_down, key: LMB}
+      - {action: mouse_move_rel, dx: -700, duration_ms: 650}
+      - {action: key_up, key: LMB}
+      - {action: wait, duration_ms: 350}
+      - {action: tap, x: 1500, "y": 625}
+      - {action: key_down, key: LMB}
+      - {action: mouse_move_rel, dx: -700, duration_ms: 650}
+      - {action: key_up, key: LMB}
+      - {action: wait, duration_ms: 350}
+      - {action: tap, x: 525, "y": 625}
+      - {action: key_down, key: LMB}
+      - {action: mouse_move_rel, dx: 700, duration_ms: 650}
+      - {action: key_up, key: LMB}
+      - {action: wait, duration_ms: 350}
+      - {action: tap, x: 525, "y": 625}
+      - {action: key_down, key: LMB}
+      - {action: mouse_move_rel, dx: 700, duration_ms: 650}
+      - {action: key_up, key: LMB}
+      - {action: wait, duration_ms: 350}
+      - {action: tap, x: 525, "y": 625}
+      - {action: key_down, key: LMB}
+      - {action: mouse_move_rel, dx: 700, duration_ms: 650}
+      - {action: key_up, key: LMB}
+      - {action: wait, duration_ms: 350}
+  - id: lottery_find_scan
+    stage: lottery_find
+    description: 查找并前往当前日常任务
+    when:
+      roi: menu_text
+      contains: 今日最大活跃度
+    steps: *daily_card_scan
+  - id: video_find_scan
+    stage: video_find
+    description: 查找并前往当前日常任务
+    when:
+      roi: menu_text
+      contains: 今日最大活跃度
+    steps: *daily_card_scan
+  - id: leave_existing_video_management
+    description: 离开已打开的经营页面
+    when:
+      all:
+        - roi: menu_text
+          contains: 经营状况
+        - any:
+            - roi: menu_text
+              contains: 开始营业
+            - roi: menu_text
+              contains: 营业中
+            - roi: menu_text
+              contains: 经营中
+    steps:
+      - {action: tap, x: 114, "y": 53}
+      - {action: wait, duration_ms: 1400}
+  - id: leave_existing_video_dialogue
+    description: 结束录像店对话
+    when:
+      all:
+        - roi: menu_text
+          contains: 查看经营状况
+        - roi: menu_text
+          contains: 暂时不用
+    steps:
+      - {action: tap_text, text: 暂时不用, roi: menu_text}
+      - {action: wait, duration_ms: 1000}
+  - id: advance_existing_video_dialogue
+    description: 继续已打开的录像店对话
+    when:
+      roi: menu_text
+      contains: 要看看今日的经营
+    steps:
+      - {action: tap, x: 960, "y": 930}
+      - {action: wait, duration_ms: 900}
+  - id: leave_existing_coffee_dialogue
+    description: 结束已有咖啡店对话
+    when:
+      roi: menu_text
+      contains: 不喝了
+    steps:
+      - {action: tap_text, text: 不喝了, roi: menu_text}
+      - {action: wait, duration_ms: 1000}
+  - id: cancel_battery_refill
+    stage: battery
+    description: Dismiss battery refills without consuming reserve charge, Ether Batteries, or Polychrome
+    when:
+      roi: menu_text
+      contains: 恢复电量
+    steps:
+      - {action: key_tap, key: ESC}
+      - {action: wait, duration_ms: 500}
+  - id: defensive_assist_parry
+    stage: battery
+    description: Press SPACE on Gold Flash for Defensive Assist and follow up with Assist Assault
+    when:
+      all:
+        - roi: gold_flash
+          not_empty: true
+        - roi: combat_hp
+          contains: /
+    reflex: true
+    cooldown_ms: 650
+    steps:
+      - {action: key_tap, key: SPACE}
+      - {action: wait, duration_ms: 120}
+      - {action: mouse_click, key: LMB, repeat: 3, interval_ms: 140}
+  - id: evasive_dodge_counter
+    stage: battery
+    description: Press RMB on Red Flash for Perfect Dodge and follow up with Dodge Counter
+    when:
+      all:
+        - roi: red_flash
+          not_empty: true
+        - roi: combat_hp
+          contains: /
+    reflex: true
+    cooldown_ms: 450
+    steps:
+      - {action: mouse_click, key: RMB}
+      - {action: wait, duration_ms: 100}
+      - {action: mouse_click, key: LMB, repeat: 2, interval_ms: 140}
+  - id: trigger_chain_attack
+    stage: battery
+    description: Trigger left agent Chain Attack when the Chain Attack bar is active
+    when:
+      all:
+        - roi: chain_attack
+          not_empty: true
+        - roi: combat_hp
+          contains: /
+    reflex: true
+    cooldown_ms: 1000
+    steps:
+      - {action: key_tap, key: Q}
+      - {action: wait, duration_ms: 900}
+  - id: finish_daily_battery
+    stage: battery
+    description: Finish only when observed remaining Battery Charge is below the 20-point minimum stage cost
+    when:
+      all:
+        - roi: results_battery
+          max: 19
+        - roi: results_screen
+          contains: 完成
+    complete: true
+    steps:
+      - {action: tap_text, text: 完成, roi: results_screen}
+      - {action: wait, duration_ms: 1000}
+  - id: finish_from_stage_setup
+    stage: battery
+    description: Finish from the card setup screen when fewer than 20 Battery Charge remain
+    when:
+      all:
+        - roi: battery_charge
+          max: 19
+        - any:
+            - roi: menu_text
+              contains: 下一步
+            - roi: menu_text
+              contains: Next
+    complete: true
+    steps:
+      - {action: key_tap, key: ESC}
+      - {action: wait, duration_ms: 500}
+  - id: play_again_stage
+    stage: battery
+    description: Repeat a full 100-point stage only with an observed balance of at least 100
+    when:
+      all:
+        - roi: results_battery
+          min: 100
+        - any:
+            - roi: results_screen
+              contains: 再来一次
+            - roi: results_screen
+              contains: Play Again
+    steps:
+      - {action: tap_text, text: 再来一次, roi: results_screen}
+      - {action: wait, duration_ms: 1500}
+  - id: return_to_stage_setup
+    stage: battery
+    description: Return to setup to verify the balance and select an affordable stage, including unreadable result balances
+    when:
+      roi: results_screen
+      contains: 完成
+    steps:
+      - {action: tap_text, text: 完成, roi: results_screen}
+      - {action: wait, duration_ms: 2000}
+  - id: disable_random_fill
+    stage: battery
+    description: Disable the randomized full-stage mode before selecting a smaller affordable stage
+    when:
+      all:
+        - roi: battery_charge
+          min: 20
+          max: 99
+        - roi: menu_text
+          contains: 下一步
+        - roi: random_toggle
+          contains: "ON"
+    steps:
+      - {action: tap, x: 555, "y": 1029}
+      - {action: wait, duration_ms: 500}
+  - id: open_partial_stage_editor
+    stage: battery
+    description: Edit the selected enemy cards when the stage costs more than the remaining battery
+    when:
+      all:
+        - roi: menu_text
+          contains: 下一步
+        - any:
+            - all:
+                - roi: battery_charge
+                  min: 20
+                  max: 99
+                - roi: stage_cost
+                  min: 100
+            - all:
+                - roi: battery_charge
+                  min: 20
+                  max: 79
+                - roi: stage_cost
+                  min: 80
+            - all:
+                - roi: battery_charge
+                  min: 20
+                  max: 59
+                - roi: stage_cost
+                  min: 60
+            - all:
+                - roi: battery_charge
+                  min: 20
+                  max: 39
+                - roi: stage_cost
+                  min: 40
+    steps:
+      - {action: tap, x: 280, "y": 435}
+      - {action: wait, duration_ms: 500}
+  - id: remove_fifth_card
+    stage: battery
+    description: Reduce a 100-point selection to 80 when it is unaffordable
+    when:
+      all:
+        - roi: menu_text
+          contains: 保存方案
+        - roi: battery_charge
+          min: 20
+          max: 99
+        - roi: editor_cost
+          min: 100
+    steps:
+      - {action: tap, x: 352, "y": 810}
+      - {action: wait, duration_ms: 300}
+  - id: remove_fourth_card
+    stage: battery
+    description: Reduce an 80-point selection to 60 when it is unaffordable
+    when:
+      all:
+        - roi: menu_text
+          contains: 保存方案
+        - roi: battery_charge
+          min: 20
+          max: 79
+        - roi: editor_cost
+          min: 80
+          max: 99
+    steps:
+      - {action: tap, x: 352, "y": 657}
+      - {action: wait, duration_ms: 300}
+  - id: remove_third_card
+    stage: battery
+    description: Reduce a 60-point selection to 40 when it is unaffordable
+    when:
+      all:
+        - roi: menu_text
+          contains: 保存方案
+        - roi: battery_charge
+          min: 20
+          max: 59
+        - roi: editor_cost
+          min: 60
+          max: 79
+    steps:
+      - {action: tap, x: 352, "y": 502}
+      - {action: wait, duration_ms: 300}
+  - id: remove_second_card
+    stage: battery
+    description: Reduce a 40-point selection to 20 when it is unaffordable
+    when:
+      all:
+        - roi: menu_text
+          contains: 保存方案
+        - roi: battery_charge
+          min: 20
+          max: 39
+        - roi: editor_cost
+          min: 40
+          max: 59
+    steps:
+      - {action: tap, x: 352, "y": 345}
+      - {action: wait, duration_ms: 300}
+  - id: save_partial_stage
+    stage: battery
+    description: Save an affordable selection of one to five enemy cards
+    when:
+      all:
+        - roi: menu_text
+          contains: 保存方案
+        - any:
+            - all:
+                - roi: battery_charge
+                  min: 100
+                - roi: editor_cost
+                  min: 100
+                  max: 100
+            - all:
+                - roi: battery_charge
+                  min: 80
+                - roi: editor_cost
+                  min: 80
+                  max: 80
+            - all:
+                - roi: battery_charge
+                  min: 60
+                - roi: editor_cost
+                  min: 60
+                  max: 60
+            - all:
+                - roi: battery_charge
+                  min: 40
+                - roi: editor_cost
+                  min: 40
+                  max: 40
+            - all:
+                - roi: battery_charge
+                  min: 20
+                - roi: editor_cost
+                  min: 20
+                  max: 20
+    steps:
+      - {action: tap_text, text: 保存方案, roi: menu_text}
+      - {action: wait, duration_ms: 500}
+  - id: deploy_squad
+    stage: battery
+    description: Click Deploy to enter the combat arena
+    when:
+      roi: menu_text
+      contains: 出战
+    steps:
+      - {action: tap_text, text: 出战, roi: menu_text}
+      - {action: wait, duration_ms: 2000}
+  - id: deploy_squad_en
+    stage: battery
+    description: Deploy the selected squad on an English client
+    when:
+      roi: menu_text
+      contains: Deploy
+    steps:
+      - {action: tap_text, text: Deploy, roi: menu_text}
+      - {action: wait, duration_ms: 2000}
+  - id: next_stage_setup
+    stage: battery
+    description: Click Next on the enemy card selection screen
+    when:
+      all:
+        - roi: menu_text
+          contains: 下一步
+        - any:
+            - all:
+                - roi: battery_charge
+                  min: 100
+                - roi: stage_cost
+                  min: 100
+                  max: 100
+            - all:
+                - roi: battery_charge
+                  min: 80
+                - roi: stage_cost
+                  min: 80
+                  max: 80
+            - all:
+                - roi: battery_charge
+                  min: 60
+                - roi: stage_cost
+                  min: 60
+                  max: 60
+            - all:
+                - roi: battery_charge
+                  min: 40
+                - roi: stage_cost
+                  min: 40
+                  max: 40
+            - all:
+                - roi: battery_charge
+                  min: 20
+                - roi: stage_cost
+                  min: 20
+                  max: 20
+    steps:
+      - {action: tap_text, text: 下一步, roi: menu_text}
+      - {action: wait, duration_ms: 1000}
+  - id: next_stage_setup_en
+    stage: battery
+    description: Continue from the enemy card selection screen on an English client
+    when:
+      all:
+        - roi: menu_text
+          contains: Next
+        - any:
+            - all:
+                - roi: battery_charge
+                  min: 100
+                - roi: stage_cost
+                  min: 100
+                  max: 100
+            - all:
+                - roi: battery_charge
+                  min: 80
+                - roi: stage_cost
+                  min: 80
+                  max: 80
+            - all:
+                - roi: battery_charge
+                  min: 60
+                - roi: stage_cost
+                  min: 60
+                  max: 60
+            - all:
+                - roi: battery_charge
+                  min: 40
+                - roi: stage_cost
+                  min: 40
+                  max: 40
+            - all:
+                - roi: battery_charge
+                  min: 20
+                - roi: stage_cost
+                  min: 20
+                  max: 20
+    steps:
+      - {action: tap_text, text: Next, roi: menu_text}
+      - {action: wait, duration_ms: 1000}
+  - id: confirm_teleport
+    stage: battery
+    description: Confirm the handbook's HIA teleport dialog
+    when:
+      roi: menu_text
+      contains: 是否立即传送
+    steps:
+      - {action: tap_text, text: 确认, roi: menu_text}
+      - {action: wait, duration_ms: 5000}
+  - id: select_handbook_training
+    stage: battery
+    description: Switch from the daily errands page to training
+    when:
+      roi: menu_text
+      contains: 今日最大活跃度
+    steps:
+      - {action: tap_text, text: 训练, roi: handbook_tabs}
+      - {action: wait, duration_ms: 800}
+  - id: select_basic_materials
+    stage: battery
+    description: Open Basic Materials from the HIA category selection screen
+    when:
+      all:
+        - roi: menu_text
+          contains: 基础材料
+        - roi: menu_text
+          contains: 自定义模板
+    steps:
+      - {action: tap_text, text: 基础材料, roi: menu_text}
+      - {action: wait, duration_ms: 800}
+  - id: select_combat_simulation
+    stage: battery
+    description: Select Combat Simulation from the training categories
+    when:
+      roi: menu_text
+      contains: 请选择特训目标
+    steps:
+      - {action: tap_text, text: 实战模拟室, roi: menu_text}
+      - {action: wait, duration_ms: 800}
+  - id: teleport_combat_simulation
+    stage: battery
+    description: Select Combat Simulation in the Inter-Knot Handbook and teleport
+    when:
+      any:
+        - roi: menu_text
+          contains: 实战模拟
+        - roi: menu_text
+          contains: Combat Simulation
+    steps:
+      - {action: tap, x: 1474, "y": 477}
+      - {action: wait, duration_ms: 1500}
+  - id: interact_vr_console
+    stage: battery
+    description: Press F at the HIA Club VR console
+    when:
+      any:
+        - roi: interact_prompt
+          contains: F
+        - roi: interact_prompt
+          contains: 模拟
+        - roi: interact_prompt
+          contains: VR
+    steps:
+      - {action: key_tap, key: F}
+      - {action: wait, duration_ms: 1200}
+  - id: open_interknot_handbook
+    stage: battery
+    description: Press F2 from the overworld to open the Inter-Knot Handbook
+    when:
+      any:
+        - roi: world_hud
+          contains: 快捷轮盘
+        - roi: world_hud
+          contains: Quick
+        - all:
+            - roi: battery_charge
+              min: 20
+            - roi: menu_text
+              empty: true
+            - roi: results_screen
+              empty: true
+            - roi: interact_prompt
+              empty: true
+            - last_action: none
+    steps:
+      - {action: key_tap, key: F2}
+      - {action: wait, duration_ms: 1200}
+  - id: cast_ultimate
+    stage: battery
+    description: Cast Ultimate when Decibel rating reaches 3000
+    when:
+      any:
+        - roi: ult_ready
+          contains: "3000"
+        - roi: ult_ready
+          contains: MAX
+    steps:
+      - {action: key_tap, key: Q}
+      - {action: wait, duration_ms: 2200}
+  - id: combat_rotation_macro
+    stage: battery
+    description: Advance toward target, execute basic combo + heavy branch attack, cast EX Special, and Quick Assist switch
+    when:
+      roi: combat_hp
+      contains: /
+    steps:
+      - {action: key_down, key: W}
+      - {action: mouse_click, key: LMB, repeat: 4, interval_ms: 150}
+      - {action: key_up, key: W}
+      - {action: mouse_hold, key: LMB, duration_ms: 750}
+      - {action: key_tap, key: E}
+      - {action: wait, duration_ms: 350}
+      - {action: key_tap, key: SPACE}
+      - {action: mouse_click, key: LMB, repeat: 3, interval_ms: 150}
+  - id: wait_for_screen
+    description: Wait for a recognized screen before sending input
+    fallback: true
+    steps:
+      - {action: wait, duration_ms: 500}
+stages:
+  - id: coffee_find
+    until:
+      all:
+        - roi: menu_text
+          contains: 今日最大活跃度
+        - any:
+            - roi: coffee_card
+              contains: 前往
+            - roi: coffee_card
+              contains: 1/1
+  - id: coffee
+    until:
+      any:
+        - all:
+            - roi: menu_text
+              contains: 今日最大活跃度
+            - roi: coffee_card
+              contains: 1/1
+        - all:
+            - roi: menu_text
+              contains: 获得
+            - roi: menu_text
+              contains: 电量
+  - id: lottery_find
+    until:
+      all:
+        - roi: menu_text
+          contains: 今日最大活跃度
+        - any:
+            - roi: lottery_card
+              contains: 前往
+            - roi: lottery_card
+              contains: 1/1
+  - id: lottery
+    until:
+      any:
+        - all:
+            - roi: menu_text
+              contains: 今日最大活跃度
+            - roi: lottery_card
+              contains: 1/1
+        - roi: menu_text
+          contains: 今日已领取同类型奖励
+        - all:
+            - roi: menu_text
+              contains: 获得
+            - any:
+                - roi: menu_text
+                  contains: 丁尼
+                - roi: menu_text
+                  contains: 菲林
+  - id: video_find
+    until:
+      all:
+        - roi: menu_text
+          contains: 今日最大活跃度
+        - any:
+            - roi: video_card
+              contains: 前往
+            - roi: video_card
+              contains: 1/1
+  - id: video
+    until:
+      any:
+        - all:
+            - roi: menu_text
+              contains: 今日最大活跃度
+            - roi: video_card
+              contains: 1/1
+        - any:
+            - roi: menu_text
+              contains: 营业中
+            - roi: menu_text
+              contains: 经营中
+            - roi: menu_text
+              contains: 丁尼广进
+  - id: rewards
+    until:
+      all:
+        - roi: menu_text
+          contains: 今日最大活跃度
+        - roi: activity_100_claimed
+          not_empty: true
+        - roi: activity_200_claimed
+          not_empty: true
+        - roi: activity_300_claimed
+          not_empty: true
+        - roi: activity_400_claimed
+          not_empty: true
+  - id: battery

@@ -33,12 +33,13 @@ type Event struct {
 	Frame   []byte                 `json:"-"`
 }
 type Result struct {
-	Ticks          int      `json:"ticks"`
-	Visited        []string `json:"visited"`
-	TasksCompleted int      `json:"tasks_completed"`
-	Completed      bool     `json:"completed"`
-	Recoveries     int      `json:"recoveries"`
-	Reflexes       int      `json:"reflexes,omitempty"`
+	Ticks           int      `json:"ticks"`
+	Visited         []string `json:"visited"`
+	TasksCompleted  int      `json:"tasks_completed"`
+	StagesCompleted int      `json:"stages_completed,omitempty"`
+	Completed       bool     `json:"completed"`
+	Recoveries      int      `json:"recoveries"`
+	Reflexes        int      `json:"reflexes,omitempty"`
 }
 type Engine struct {
 	Recipe          *recipe.Recipe
@@ -53,12 +54,16 @@ type Engine struct {
 	StatePath       string
 	Resume          bool
 	taskIndex       int
+	stageIndex      int
 	hash            string
 	recoveries      int
 	reflexes        int
 	inInterrupt     bool
 	pendingReflex   *recipe.Choice
 	completedChoice bool
+	colorScores     map[string]float64
+	lastFired       map[string]time.Time
+	tickTime        time.Time
 }
 
 func (e *Engine) emit(kind, message string, s *blackboard.WorldState, scores []decider.ScoredChoice, frame []byte) {
@@ -70,12 +75,13 @@ func (e *Engine) checkpoint() error {
 	if e.StatePath == "" {
 		return nil
 	}
-	return recipe.SaveProgress(e.StatePath, recipe.Progress{RecipeHash: e.hash, Visited: e.Blackboard.Visited(), TaskIndex: e.taskIndex})
+	return recipe.SaveProgress(e.StatePath, recipe.Progress{RecipeHash: e.hash, Visited: e.Blackboard.Visited(), TaskIndex: e.taskIndex, StageIndex: e.stageIndex})
 }
 
 var (
 	errMacroInterrupted = errors.New("macro interrupted by exception")
 	errReflexTriggered  = errors.New("macro interrupted by reflex")
+	errStageSatisfied   = errors.New("macro interrupted by observed stage completion")
 )
 
 func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string, roi recipe.ROI, templates map[string]image.Image) (string, []bridge.TextBlock, error) {
@@ -107,6 +113,16 @@ func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string,
 		if err != nil {
 			return "", nil, err
 		}
+		if roi.MinIncrease > 0 {
+			if e.colorScores == nil {
+				e.colorScores = map[string]float64{}
+			}
+			previous, seen := e.colorScores[name]
+			e.colorScores[name] = score
+			if !seen || score-previous < roi.MinIncrease {
+				return "", nil, nil
+			}
+		}
 		threshold := roi.Threshold
 		if threshold == 0 {
 			threshold = .02
@@ -120,6 +136,18 @@ func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string,
 		text, blocks, err := e.Driver.RecognizeROI(ctx, img, roi.Rect, roi.Type)
 		if err != nil {
 			return "", nil, fmt.Errorf("ROI %s: %w", name, err)
+		}
+		if roi.AnchorText != "" {
+			text, blocks = anchoredColumn(blocks, roi.AnchorText, roi.AnchorTolerance, img.Bounds().Dx())
+		}
+		if roi.TextPattern != "" {
+			text, err = extractOCRText(text, roi.TextPattern)
+			if err != nil {
+				return "", nil, err
+			}
+			if text == "" {
+				blocks = nil
+			}
 		}
 		return text, blocks, nil
 	}
@@ -139,6 +167,10 @@ func (e *Engine) perceive(ctx context.Context, names []string, templates map[str
 	var position *recipe.Point
 	for _, name := range names {
 		roi := r.Perception.ROIs[name]
+		if !roiInStage(roi, r.Stages, e.stageIndex) {
+			readings[name] = ""
+			continue
+		}
 		text, blocks, err := e.recognizeROI(ctx, img, name, roi, templates)
 		if err != nil {
 			return nil, nil, nil, err
@@ -164,6 +196,8 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		return result, err
 	}
 	r := e.Recipe
+	e.colorScores = map[string]float64{}
+	e.lastFired = map[string]time.Time{}
 	e.Blackboard = blackboard.New(r.Navigation, r.Perception.MaxPlausibleSpeed)
 	data, _ := json.Marshal(r)
 	digest := sha256.Sum256(data)
@@ -180,6 +214,10 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			if p.TaskIndex < 0 || p.TaskIndex > len(r.Tasks) {
 				return result, fmt.Errorf("invalid checkpoint task index")
 			}
+			if p.StageIndex < 0 || p.StageIndex > len(r.Stages) {
+				return result, fmt.Errorf("invalid checkpoint stage index")
+			}
+			e.stageIndex = p.StageIndex
 			for _, id := range p.Visited {
 				e.Blackboard.MarkVisited(id)
 			}
@@ -203,6 +241,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		}
 		result.Visited = e.Blackboard.Visited()
 		result.TasksCompleted = e.taskIndex
+		result.StagesCompleted = e.stageIndex
 		result.Recoveries = e.recoveries
 		result.Reflexes = e.reflexes
 		e.emit("finished", fmt.Sprintf("completed=%t ticks=%d", result.Completed, result.Ticks), &finalState, nil, finalFrame)
@@ -245,61 +284,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			return bridge.TextBlock{}, fmt.Errorf("UI text %q not found on screen", text)
 		}
 	}
-	var reflexChoices []recipe.Choice
-	reflexROISet := map[string]bool{}
-	var reflexROIs []string
-	for _, c := range r.Choices {
-		if c.Reflex && c.When != nil {
-			reflexChoices = append(reflexChoices, c)
-			for _, rn := range c.When.ROIs() {
-				if !reflexROISet[rn] {
-					reflexROISet[rn] = true
-					reflexROIs = append(reflexROIs, rn)
-				}
-			}
-		}
-	}
-	_, hasExceptionROI := r.Perception.ROIs["exception"]
-	if (hasExceptionROI || len(reflexChoices) > 0) && e.Runner.BeforeStep == nil {
-		e.Runner.BeforeStep = func(ctx context.Context, _ int, _ recipe.Step) error {
-			if e.inInterrupt {
-				return nil
-			}
-			img, _, err := e.Driver.Screencap(ctx)
-			if err != nil {
-				return err
-			}
-			if hasExceptionROI {
-				roi := r.Perception.ROIs["exception"]
-				text, _, err := e.recognizeROI(ctx, img, "exception", roi, templates)
-				if err != nil {
-					return err
-				}
-				if strings.TrimSpace(text) != "" {
-					return fmt.Errorf("%w: %s", errMacroInterrupted, strings.TrimSpace(text))
-				}
-			}
-			if len(reflexChoices) > 0 {
-				snap := e.Blackboard.Snapshot()
-				for _, rn := range reflexROIs {
-					roi := r.Perception.ROIs[rn]
-					text, _, err := e.recognizeROI(ctx, img, rn, roi, templates)
-					if err != nil {
-						return err
-					}
-					snap.ROIReadings[rn] = text
-				}
-				for i := range reflexChoices {
-					if reflexChoices[i].When.Match(snap.ROIReadings, snap.LastAction) {
-						rc := reflexChoices[i]
-						e.pendingReflex = &rc
-						return errReflexTriggered
-					}
-				}
-			}
-			return nil
-		}
-	}
+	e.configureInterrupts(templates)
 	e.emit("log", "connected to "+e.Driver.Name()+"; decider="+e.Decider.Name(), nil, nil, nil)
 	lastRecovery := -20
 	consecutiveUnstuck := 0
@@ -326,7 +311,26 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			now = time.Unix(0, 0).Add(time.Duration(tick+1) * time.Second)
 		}
 		state := e.Blackboard.Observe(position, readings, now)
+		e.tickTime = now
 		result.Ticks = tick + 1
+		stageBeforeObservation := e.stageIndex
+		if e.stageIndex < len(r.Stages) {
+			stage := r.Stages[e.stageIndex]
+			if stage.Until != nil && stage.Until.Match(readings, state.LastAction) {
+				e.emit("log", "stage verified: "+stage.ID, &state, nil, png)
+				e.stageIndex++
+				if x = e.checkpoint(); x != nil {
+					return result, x
+				}
+			}
+		}
+		if len(r.Stages) > 0 && e.stageIndex == len(r.Stages) {
+			result.Completed = true
+			return result, e.checkpoint()
+		}
+		if e.stageIndex != stageBeforeObservation {
+			continue
+		}
 		if r.Goal != nil && routesDone() && r.Goal.Match(state.ROIReadings, state.LastAction) {
 			e.emit("log", "goal condition satisfied", &state, nil, png)
 			result.Completed = true
@@ -381,6 +385,9 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			continue
 		}
 		choices := r.Choices
+		if len(r.Stages) > 0 {
+			choices = choicesForStage(choices, r.Stages[e.stageIndex].ID)
+		}
 		if state.NextTask != "" {
 			choices = nil
 			for _, c := range r.Choices {
@@ -393,7 +400,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		// Conditions are deterministic guards over the complete observation.
 		// Tactical JSON deliberately truncates OCR and cannot evaluate these.
 		if state.NextTask == "" {
-			choices = eligibleChoices(choices, state)
+			choices = eligibleChoices(e.readyChoices(choices), state)
 		}
 		if len(choices) == 0 {
 			return result, fmt.Errorf("no choice matches the current observation")
@@ -419,11 +426,19 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			}
 		}
 		e.emit("tick", chosen.ID, &state, scores, png)
-		if x = e.Runner.Execute(ctx, chosen); x != nil {
+		e.markFired(chosen)
+		e.inInterrupt = chosen.Reflex
+		x = e.Runner.Execute(ctx, chosen)
+		e.inInterrupt = false
+		if x != nil {
+			if errors.Is(x, errStageSatisfied) {
+				continue
+			}
 			if errors.Is(x, errReflexTriggered) && e.pendingReflex != nil {
 				rc := *e.pendingReflex
 				e.pendingReflex = nil
 				e.inInterrupt = true
+				e.markFired(rc)
 				rxErr := e.Runner.Execute(ctx, rc)
 				e.inInterrupt = false
 				if rxErr != nil {
@@ -431,8 +446,9 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 				}
 				e.reflexes++
 				e.Blackboard.SetLastAction(rc.ID)
-				e.emit("log", "reflex: "+rc.ID, &state, nil, png)
+				e.emit("log", "reflex input attempted: "+rc.ID, &state, nil, png)
 				if rc.Complete {
+					e.stageIndex = len(r.Stages)
 					e.completedChoice = true
 					result.Completed = true
 					return result, e.checkpoint()
@@ -446,6 +462,10 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			return result, x
 		}
 		e.Blackboard.SetLastAction(chosen.ID)
+		if chosen.Reflex {
+			e.reflexes++
+			e.emit("log", "reflex input attempted: "+chosen.ID, &state, nil, png)
+		}
 		if strings.HasPrefix(chosen.ID, "unstuck_") {
 			consecutiveUnstuck++
 		} else if state.LastAction == "move_forward_probe" && !state.IsStuck {
@@ -464,6 +484,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			e.Blackboard.SetNextTask("")
 		}
 		if chosen.Complete {
+			e.stageIndex = len(r.Stages)
 			e.completedChoice = true
 			result.Completed = true
 			e.emit("log", "completed via "+chosen.ID, &state, nil, png)

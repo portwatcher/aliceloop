@@ -82,6 +82,7 @@ type Progress struct {
 	RecipeHash string   `json:"recipe_hash"`
 	Visited    []string `json:"visited"`
 	TaskIndex  int      `json:"task_index"`
+	StageIndex int      `json:"stage_index,omitempty"`
 }
 
 func SaveProgress(path string, p Progress) error {

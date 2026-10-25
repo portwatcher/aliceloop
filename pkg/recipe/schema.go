@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"regexp"
 	"strings"
 )
 
@@ -19,7 +20,15 @@ type Recipe struct {
 	Goal        *Condition `yaml:"goal,omitempty" json:"goal,omitempty"`
 	Choices     []Choice   `yaml:"choices" json:"choices"`
 	// Tasks without coordinates finish after these choices have executed once, in order.
-	Tasks []string `yaml:"tasks,omitempty" json:"tasks,omitempty"`
+	Tasks  []string `yaml:"tasks,omitempty" json:"tasks,omitempty"`
+	Stages []Stage  `yaml:"stages,omitempty" json:"stages,omitempty"`
+}
+
+// Stages keep multi-screen routines ordered and advance only after observing
+// their completion condition. A final stage may end with a complete choice.
+type Stage struct {
+	ID    string     `yaml:"id" json:"id"`
+	Until *Condition `yaml:"until,omitempty" json:"until,omitempty"`
 }
 type Target struct {
 	Driver          string `yaml:"driver" json:"driver"`
@@ -46,6 +55,14 @@ type ROI struct {
 	Tolerance float64    `yaml:"tolerance,omitempty" json:"tolerance,omitempty"`
 	Model     string     `yaml:"model,omitempty" json:"model,omitempty"`
 	Threshold float64    `yaml:"threshold,omitempty" json:"threshold,omitempty"`
+	// AnchorText selects an OCR column by its label, useful for moving UI cards.
+	AnchorText      string   `yaml:"anchor_text,omitempty" json:"anchor_text,omitempty"`
+	AnchorTolerance float64  `yaml:"anchor_tolerance,omitempty" json:"anchor_tolerance,omitempty"`
+	Stages          []string `yaml:"stages,omitempty" json:"stages,omitempty"`
+	MinIncrease     float64  `yaml:"min_increase,omitempty" json:"min_increase,omitempty"`
+	// TextPattern keeps a single matching substring and rejects missing or
+	// ambiguous OCR matches, e.g. a balance/cost pair beside a noisy icon.
+	TextPattern string `yaml:"text_pattern,omitempty" json:"text_pattern,omitempty"`
 }
 type Knowledge struct {
 	GameRules string `yaml:"game_rules" json:"game_rules"`
@@ -74,9 +91,11 @@ func (w Waypoint) Point() Point { return Point{w.X, w.Y, w.Z} }
 
 type Choice struct {
 	ID                  string     `yaml:"id" json:"id"`
+	Stage               string     `yaml:"stage,omitempty" json:"stage,omitempty"`
 	Description         string     `yaml:"description" json:"description"`
 	When                *Condition `yaml:"when,omitempty" json:"when,omitempty"`
 	Reflex              bool       `yaml:"reflex,omitempty" json:"reflex,omitempty"`
+	CooldownMS          int        `yaml:"cooldown_ms,omitempty" json:"cooldown_ms,omitempty"`
 	Complete            bool       `yaml:"complete,omitempty" json:"complete,omitempty"`
 	Fallback            bool       `yaml:"fallback,omitempty" json:"fallback,omitempty"`
 	MarkWaypointVisited bool       `yaml:"mark_waypoint_visited,omitempty" json:"mark_waypoint_visited,omitempty"`
@@ -174,6 +193,23 @@ func (r Recipe) Validate() error {
 	}
 	coords := false
 	for name, roi := range r.Perception.ROIs {
+		if roi.TextPattern != "" {
+			if roi.Type != "ocr_text" && roi.Type != "ocr_number" {
+				return fmt.Errorf("ROI %s: text_pattern requires OCR text or number", name)
+			}
+			if _, err := regexp.Compile(roi.TextPattern); err != nil {
+				return fmt.Errorf("ROI %s: text_pattern: %w", name, err)
+			}
+		}
+		if !finite(roi.MinIncrease) || roi.MinIncrease < 0 || roi.MinIncrease > 1 || (roi.MinIncrease > 0 && roi.Type != "color") {
+			return fmt.Errorf("ROI %s: min_increase requires color and a fraction in 0–1", name)
+		}
+		if roi.AnchorText != "" && roi.Type != "ocr_text" {
+			return fmt.Errorf("ROI %s: anchor_text requires ocr_text", name)
+		}
+		if !finite(roi.AnchorTolerance) || roi.AnchorTolerance < 0 || roi.AnchorTolerance > 1 {
+			return fmt.Errorf("ROI %s: anchor_tolerance must be 0–1", name)
+		}
 		if len(name) > 64 {
 			return fmt.Errorf("ROI name too long")
 		}
@@ -224,11 +260,67 @@ func (r Recipe) Validate() error {
 		}
 	}
 	ids = map[string]bool{}
+	stageIDs := map[string]bool{}
+	if len(r.Stages) > 0 && len(r.Tasks) > 0 {
+		return fmt.Errorf("stages and ordered tasks cannot be combined")
+	}
+	if len(r.Stages) > 0 && (len(r.Navigation.Waypoints) > 0 || r.Goal != nil) {
+		return fmt.Errorf("stages use their own completion conditions and cannot be combined with waypoints or a global goal")
+	}
+	for i, stage := range r.Stages {
+		if stage.ID == "" || len(stage.ID) > 64 || stageIDs[stage.ID] {
+			return fmt.Errorf("invalid or duplicate stage ID %q", stage.ID)
+		}
+		stageIDs[stage.ID] = true
+		if stage.Until == nil {
+			if i != len(r.Stages)-1 {
+				return fmt.Errorf("stage %s needs an until condition", stage.ID)
+			}
+		} else if err := stage.Until.Validate(r.Perception.ROIs); err != nil {
+			return fmt.Errorf("stage %s: %w", stage.ID, err)
+		}
+	}
+	for name, roi := range r.Perception.ROIs {
+		for _, stage := range roi.Stages {
+			if !stageIDs[stage] {
+				return fmt.Errorf("ROI %s refers to unknown stage %q", name, stage)
+			}
+		}
+	}
+	for _, stage := range r.Stages {
+		if stage.Until == nil {
+			continue
+		}
+		for _, name := range stage.Until.ROIs() {
+			allowed := r.Perception.ROIs[name].Stages
+			if len(allowed) == 0 {
+				continue
+			}
+			found := false
+			for _, id := range allowed {
+				if id == stage.ID {
+					found = true
+				}
+			}
+			if !found {
+				return fmt.Errorf("stage %s completion uses ROI %s outside its active stages", stage.ID, name)
+			}
+		}
+	}
 	if len(r.Choices) == 0 {
 		return fmt.Errorf("at least one choice is required")
 	}
 	hasCompleteChoice := false
 	for _, c := range r.Choices {
+		if c.CooldownMS < 0 || c.CooldownMS > 60000 {
+			return fmt.Errorf("choice %s: cooldown_ms must be 0–60000", c.ID)
+		}
+		if c.Stage != "" && !stageIDs[c.Stage] {
+			return fmt.Errorf("choice %s refers to unknown stage %q", c.ID, c.Stage)
+		}
+		if c.Complete && len(r.Stages) > 0 && c.Stage != r.Stages[len(r.Stages)-1].ID {
+			return fmt.Errorf("complete choice %s must belong to the final stage", c.ID)
+		}
 		if c.ID == "" || len(c.ID) > 64 || ids[c.ID] {
 			return fmt.Errorf("invalid or duplicate choice ID %q", c.ID)
 		}
@@ -258,7 +350,10 @@ func (r Recipe) Validate() error {
 			return fmt.Errorf("task refers to unknown choice %q", id)
 		}
 	}
-	if len(r.Tasks) == 0 && len(r.Navigation.Waypoints) == 0 && r.Goal == nil && !hasCompleteChoice {
+	if len(r.Stages) > 0 && r.Stages[len(r.Stages)-1].Until == nil && !hasCompleteChoice {
+		return fmt.Errorf("final stage needs an until condition or a complete choice")
+	}
+	if len(r.Tasks) == 0 && len(r.Stages) == 0 && len(r.Navigation.Waypoints) == 0 && r.Goal == nil && !hasCompleteChoice {
 		return fmt.Errorf("recipe needs waypoints, an ordered tasks list, a goal condition, or a complete choice")
 	}
 	return nil

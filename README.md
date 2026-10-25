@@ -15,6 +15,12 @@ CGO_ENABLED=0 go build -o aliceloop ./cmd/aliceloop
 
 The console opens at **http://127.0.0.1:7788**. Select **Try simulation**, then **Start run**. It shows screenshots, 3D coordinates, heading, waypoints, choice probabilities, and actor logs. Load your own YAML/JSON recipe with the file picker or editor. Stop releases pending input and cancels the run. The server accepts only loopback, same-origin requests.
 
+For ZZZ's full daily routine, use `aliceloop run examples/zzz_daily.alice.yaml --ui`.
+It handles coffee, the free daily lottery, video-store recommendations, activity
+rewards through 400, then available battery. See [ZZZ daily setup](docs/zzz_daily.md)
+for the verified client and starting screen. `zzz_daily_battery.alice.yaml` remains
+the battery-only routine.
+
 The deterministic self-test collects three targets, encounters terrain collision on tick 3, detects the blockage, jumps free, and completes within 40 ticks. SimOCR reads the text metadata of the immutable synthetic HUD frame; it is not a substitute for optical recognition on a device. The optional native integration test exercises actual MaaFramework image capture and OCR.
 
 ## Commands
@@ -28,7 +34,7 @@ The deterministic self-test collects three targets, encounters terrain collision
 | `compile -i task.txt -o task.alice.yaml [--image screen.png]` | Compile a natural-language description (and optional reference screenshot) through the configured planner; validate before writing |
 | `run task.alice.yaml [--ui] [--max-ticks N] [--driver sim]` | Run until completion, cancellation, or a tick limit |
 | `run task.alice.yaml --resume` | Resume the adjacent checkpoint; only an identical recipe can reuse it |
-| `serve [--port 7788] [--no-browser]` | Standalone console with recipe loading and run/stop controls |
+| `serve [--port 7788] [--no-browser] [--keep-connected]` | Standalone console with recipe loading and run/stop controls |
 | `selftest` | Offline closed-loop acceptance test, nonzero exit on failure |
 
 `run` supports `--state PATH` for an alternative checkpoint and `--no-browser` with `--ui`. A CLI run's dashboard is read-only; stop that run with Ctrl+C. `--max-ticks 0` means no tick limit. An incomplete run that hits a positive limit exits nonzero and preserves progress.
@@ -81,10 +87,16 @@ at the same privilege level do not request elevation.
 Only a controller helper for that target window is elevated. The web console,
 recipes, OCR/model requests, and credentials stay in the original process. The
 helper uses a local named pipe restricted to the current user and administrators,
-verifies both process identities, and exits when the run ends or is stopped.
+verifies both process identities, and normally exits when the run ends or is stopped.
 Stopping while UAC is pending prevents input even if permission is approved
 afterward; dismiss the Windows prompt to close it. Windows still requires you to
 approve elevation, and approval does not guarantee a game accepts simulated input.
+
+An opt-in `aliceloop serve --keep-connected` console retains one Windows target
+connection between runs, so repeated tests against that same window can reuse
+the approved helper. Held keys are released after each run. Changing the target,
+losing the original window, or exiting the console closes the retained connection;
+it never silently attaches to a replacement window. The console remains unelevated.
 
 With Maa installed, a higher-privilege Windows target uses the same helper for
 capture and input while Maa performs local OCR on the returned images. Foreground
@@ -160,7 +172,12 @@ The logprobs adapter supports up to 26 candidates (A–Z), normalizes returned v
 - `mark_waypoint_visited` applies after a successful macro only when the observed position is inside the arrival radius. This is recipe-defined completion, not a claim that a real game's inventory changed. The simulator separately verifies actual collection.
 - Coordinate-free tasks may specify `tasks: [choice_a, choice_b]` (each macro executes once in order, checkpointed after success) or run dynamically using `goal` conditions, per-choice `when` predicates (`contains`, `not_contains`, `equals`, `empty`, `not_empty`, `min`, `max`, `last_action`, `all`, `any`), `complete: true` terminal choices, and `fallback: true` default choices.
 - Dynamic `when` triggers use complete current-frame ROI readings before tactical context is shortened. The first matching reflex wins, otherwise the first matching guarded choice runs in recipe order. If no trigger matches, only unguarded choices reach the tactical decider. Ordered tasks execute their listed choices directly.
-- Choices marked `reflex: true` (with a `when` condition) are checked between steps of multi-step macros so time-critical combat events (such as ZZZ Gold/Red Flash prompts) immediately preempt an ongoing attack combo.
+- Choices marked `reflex: true` are checked between macro steps and during waits, repeated-click intervals, and holds on drivers supporting key toggles. The default wait polling interval is 50ms; capture, recognition, and input add latency, and other blocking driver calls can still delay checks. Reflex macros do not interrupt themselves. Put cheap color predicates before OCR guards in `all` conditions so absent flashes skip OCR. A selected parry macro records an input attempt, not a game-confirmed parry.
+- A color ROI can set `min_increase` to require both its absolute threshold and an increase in matching pixel fraction since its previous sample. The first sample establishes a baseline; a static color remains inactive. Choices can set `cooldown_ms` (0–60000) to limit repeated inputs, including mid-macro reflexes. These filters reduce static-background triggers but do not identify attacks or measure parry success.
+- OCR ROIs may set `text_pattern` to a regular expression. Exactly one matching substring becomes the reading; missing or multiple matches become empty. The ZZZ battery indicator uses a balance/cost pattern so a battery icon misread as a separate number cannot end the run early. Numeric conditions still read the first number of the resulting text.
+- Multi-screen routines can use ordered `stages: [{id: coffee, until: {roi: coffee_status, contains: "1/1"}}, ...]`. A choice's `stage` restricts it to that stage; choices without a stage are shared. Stages advance only after observing `until`, and their index is checkpointed. Only the final stage may omit `until` and finish with a stage-scoped `complete: true` choice. Stages cannot be combined with `tasks`.
+- Stages define a coordinate-free routine's completion and cannot be combined with navigation waypoints or a global `goal`. Start a new run for a new daily cycle; `--resume` intentionally keeps verified stages from the interrupted run.
+- An ROI's optional `stages` list limits recognition to those stages, keeping daily-menu OCR out of combat. A stage transition always takes a fresh observation. For moving cards, an `ocr_text` ROI may set `anchor_text` to its title: only OCR blocks aligned with that title's left edge are returned. `anchor_tolerance` is a fraction of captured frame width (default `0.06`); keep it smaller than card spacing and bound the ROI vertically to the card row.
 - A nonempty `exception` ROI (checked each tick and between steps of multi-step macros), a captcha prompt, or repeated failed unstuck attempts invokes the optional slow planner. Recovery is limited to three attempts per run, eight validated steps per response, and short actions. A `needs_user` response stops with a reason.
 - Checkpoints are atomic. Cancellation during a macro does not record that macro as completed; resuming may repeat it.
 

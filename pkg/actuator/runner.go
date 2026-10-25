@@ -18,6 +18,10 @@ type Runner struct {
 	Realtime   bool
 	LocateText func(ctx context.Context, text, roi string) (bridge.TextBlock, error)
 	BeforeStep func(ctx context.Context, index int, step recipe.Step) error
+	// DuringStep checks for urgent input while waiting or holding a key. Checks
+	// run synchronously so capture and input never race the target driver.
+	DuringStep   func(ctx context.Context) error
+	PollInterval time.Duration
 	// Pixel steps use the recipe's reference resolution. OCR boxes are already
 	// in captured pixels and must not be scaled a second time.
 	ReferenceSize image.Point
@@ -79,7 +83,26 @@ func (r *Runner) wait(ctx context.Context, d time.Duration) error {
 	if !r.Realtime {
 		return ctx.Err()
 	}
-	return bridge.Wait(ctx, d)
+	if r.DuringStep == nil {
+		return bridge.Wait(ctx, d)
+	}
+	interval := r.PollInterval
+	if interval <= 0 {
+		interval = 50 * time.Millisecond
+	}
+	deadline := time.Now().Add(d)
+	for {
+		remaining := time.Until(deadline)
+		if remaining <= interval {
+			return bridge.Wait(ctx, remaining)
+		}
+		if err := bridge.Wait(ctx, interval); err != nil {
+			return err
+		}
+		if err := r.DuringStep(ctx); err != nil {
+			return err
+		}
+	}
 }
 func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 	if e := s.Validate(); e != nil {
@@ -150,6 +173,19 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 		key := s.Key
 		if key == "" {
 			key = "LMB"
+		}
+		if kt, ok := r.Driver.(bridge.KeyToggle); ok && r.DuringStep != nil && r.Realtime {
+			if err := kt.KeyDown(ctx, key); err != nil {
+				return err
+			}
+			err := r.wait(ctx, duration)
+			releaseCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			releaseErr := kt.KeyUp(releaseCtx, key)
+			if err != nil {
+				return err
+			}
+			return releaseErr
 		}
 		return r.Driver.KeyHold(ctx, key, max(1, int(duration.Milliseconds())))
 	case "key_down":

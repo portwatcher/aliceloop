@@ -290,6 +290,7 @@ To prevent server-side behavioral entropy detection in games like *Aion 2*:
    - Add small Gaussian noise $\mathcal{N}(0, \sigma^2)$ to click coordinates and $\pm 8\%$ timing jitter to `duration_ms` and `interval_ms`.
 2. **Primitive Execution (`runner.go`):**
    - Supports `tap` (x, y), `tap_text` (text, roi), `swipe` (x1, y1, x2, y2, duration_ms), `key_tap` (key, repeat, interval_ms), `key_hold` (key, duration_ms), `key_down` (key), `key_up` (key), `mouse_click` (key, repeat, interval_ms), `mouse_hold` (key, duration_ms), `mouse_move_rel` (dx, dy, duration_ms), `wait` (duration_ms), and `text` (text). Keys pressed via `key_down` are automatically released on macro completion or interruption.
+   - Synchronous interrupt checks run between steps and inside waits, repeated-click intervals, and toggle-capable holds. A 50ms wait polling interval excludes capture/OCR latency. Reflex macros cannot interrupt themselves; lazy conditions can reject absent color events before OCR. Optional color increases and choice cooldowns reduce repeated background triggers. Input telemetry does not establish game-confirmed parries.
 
 ### 5.4 Target Drivers (`pkg/bridge`)
 
@@ -349,8 +350,8 @@ Implement the following subcommands in `cmd/aliceloop/main.go`:
 5. `aliceloop run RECIPE_YAML [--ui] [--max-ticks N] [--driver auto|maa|adb|win32|sim]` — Starts the Actor loop:
    - Initializes Blackboard, TargetDriver, TacticalDecider, and Actuator.
    - Optionally launches the embedded Web UI on `http://127.0.0.1:7788` when `--ui` is passed.
-   - Runs perception $\to$ spatial differential update $\to$ decider probability ranking $\to$ humanized actuation until all waypoints/tasks are completed or interrupted.
-6. `aliceloop serve [--port 7788]` — Starts the standalone Web Console allowing users to load recipes, inspect live WebSocket telemetry, and trigger runs from the browser.
+   - Runs perception $\to$ spatial differential update $\to$ decider probability ranking $\to$ humanized actuation until the recipe's completion condition or interruption. Coordinate-free `stages` advance only after observed `until` conditions, with checkpointed stage indexes and a fresh observation at each transition. Stage-scoped ROIs and title-anchored OCR support moving daily-task cards. `text_pattern` can reject ambiguous numeric OCR before conditions are evaluated.
+6. `aliceloop serve [--port 7788] [--keep-connected]` — Starts the standalone Web Console allowing users to load recipes, inspect live WebSocket telemetry, and trigger runs from the browser. The optional flag retains one Windows controller bound to the same target window across runs; each run releases held input, and console shutdown closes the controller. The web server itself does not request elevation.
 7. `aliceloop selftest` — Runs an end-to-end automated closed-loop simulation using `sim.Driver`:
    - Spawns a simulated 3D environment with 3 waypoints (`cube_altamia_01`, `cube_altamia_02`, `ore_mithril_01`), an obstacle that triggers `is_stuck` on tick 3, and synthetic HUD images containing rendered coordinate text `(X, Y, Z)` and `[F] Open` prompts.
    - Runs the full Actor pipeline (Perception $\to$ OCR Coordinate Parser $\to$ Differential Heading Calculation $\to$ Obstacle Unstuck $\to$ Decider Probability Ranking $\to$ Bézier Actuator) until all 3 waypoints are visited and collected.

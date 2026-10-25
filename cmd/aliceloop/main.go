@@ -37,7 +37,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  serve [--port 7788] [--no-browser]\n  selftest")
+	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
 }
 func execute(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -120,10 +120,12 @@ func execute(ctx context.Context, args []string) error {
 		fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 		port := fs.Int("port", 7788, "local port")
 		noBrowser := fs.Bool("no-browser", false, "do not open a browser")
+		keepConnected := fs.Bool("keep-connected", false, "retain one Windows target connection between runs until the console exits")
 		if e = fs.Parse(args[1:]); e != nil {
 			return e
 		}
 		s := webui.New(ctx, c)
+		s.KeepConnected = *keepConnected
 		defer s.Close()
 		stop, errs, e := serve(s, *port, !*noBrowser)
 		if e != nil {

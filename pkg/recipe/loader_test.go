@@ -8,7 +8,7 @@ import (
 )
 
 func TestExamplesAndRoundTrip(t *testing.T) {
-	for _, name := range []string{"aion2_gathering", "gacha_daily", "zzz_daily_battery"} {
+	for _, name := range []string{"aion2_gathering", "gacha_daily", "zzz_daily_battery", "zzz_daily"} {
 		t.Run(name, func(t *testing.T) {
 			r, e := Load(filepath.Join("../../examples", name+".alice.yaml"))
 			if e != nil {

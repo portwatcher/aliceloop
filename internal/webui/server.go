@@ -26,19 +26,21 @@ import (
 var assets embed.FS
 
 type Server struct {
-	ReadOnly     bool
-	Config       config.Config
-	Events       *actor.Bus[loop.Event]
-	mu           sync.RWMutex
-	recipe       *recipe.Recipe
-	frame        []byte
-	latest       loop.Event
-	running      bool
-	cancel       context.CancelFunc
-	done         chan struct{}
-	ctx          context.Context
-	stop         context.CancelFunc
-	observerDone chan struct{}
+	ReadOnly      bool
+	KeepConnected bool
+	Config        config.Config
+	Events        *actor.Bus[loop.Event]
+	mu            sync.RWMutex
+	recipe        *recipe.Recipe
+	frame         []byte
+	latest        loop.Event
+	running       bool
+	cancel        context.CancelFunc
+	done          chan struct{}
+	ctx           context.Context
+	stop          context.CancelFunc
+	observerDone  chan struct{}
+	connection    *consoleConnection
 }
 
 func New(ctx context.Context, c config.Config) *Server {
@@ -78,6 +80,9 @@ func (s *Server) Close() {
 	s.mu.Unlock()
 	if done != nil {
 		<-done
+	}
+	if s.connection != nil {
+		_ = s.connection.disconnect()
 	}
 	s.stop()
 	<-s.observerDone
@@ -200,7 +205,7 @@ func (s *Server) run(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "load a recipe first", 400)
 		return
 	}
-	d, e := loop.NewDriver(s.recipe, s.Config, s.PublishLog)
+	d, e := s.driverForRun()
 	if e != nil {
 		http.Error(w, e.Error(), 400)
 		return

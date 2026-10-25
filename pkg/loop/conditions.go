@@ -5,6 +5,16 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
+func choicesForStage(choices []recipe.Choice, stage string) []recipe.Choice {
+	var out []recipe.Choice
+	for _, c := range choices {
+		if c.Stage == "" || c.Stage == stage {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 // Matching triggers run in recipe order, with reflexes first. Only unguarded
 // choices reach the tactical model when no trigger matches.
 func eligibleChoices(choices []recipe.Choice, state blackboard.WorldState) []recipe.Choice {
