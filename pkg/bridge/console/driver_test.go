@@ -23,19 +23,30 @@ import (
 )
 
 type fakeConsole struct {
-	mu           sync.Mutex
-	loaded       recipe.Recipe
-	runs         []recipe.Recipe
-	running      bool
-	block        bool
-	dropStart    bool
-	pendingStart bool
-	stops        int
-	started      chan struct{}
-	latest       map[string]any
-	sockets      map[*websocket.Conn]bool
-	failure      string
-	failureDelay time.Duration
+	mu              sync.Mutex
+	loaded          recipe.Recipe
+	runs            []recipe.Recipe
+	running         bool
+	block           bool
+	dropStart       bool
+	pendingStart    bool
+	stops           int
+	started         chan struct{}
+	latest          map[string]any
+	sockets         map[*websocket.Conn]bool
+	failure         string
+	failureDelay    time.Duration
+	releaseFailure  string
+	terminalGate    <-chan struct{}
+	noTerminal      bool
+	noTick          bool
+	wrongTick       bool
+	wrongFinished   bool
+	frame           []byte
+	frameRequests   int
+	changeOnFrame   bool
+	dropDiagnostics bool
+	earlyTerminal   bool
 }
 
 func (f *fakeConsole) handler(w http.ResponseWriter, r *http.Request) {
@@ -80,8 +91,24 @@ func (f *fakeConsole) handler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		f.runs = append(f.runs, f.loaded)
+		if f.earlyTerminal {
+			f.publish("status", "run complete=true, ticks=1")
+		}
 		f.running = f.block
 		previous := f.latest
+		id := f.loaded.Tasks[0]
+		if !f.noTick {
+			tickID := id
+			if f.wrongTick {
+				tickID = "another_run"
+			}
+			f.publishEvent(map[string]any{"kind": "tick", "message": tickID, "time": time.Now().UTC()})
+			img := image.NewRGBA(image.Rect(0, 0, 100, 50))
+			img.SetRGBA(0, 0, color.RGBA{R: uint8(len(f.runs)), A: 255})
+			var encoded bytes.Buffer
+			png.Encode(&encoded, img)
+			f.frame = encoded.Bytes()
+		}
 		f.latest = map[string]any{"kind": "finished", "message": "completed=true ticks=1", "time": time.Now().UTC()}
 		if f.block {
 			f.latest["kind"] = "tick"
@@ -89,6 +116,19 @@ func (f *fakeConsole) handler(w http.ResponseWriter, r *http.Request) {
 		}
 		if f.pendingStart {
 			f.latest = previous
+		}
+		if !f.block {
+			finishedID := id
+			if f.wrongFinished {
+				finishedID = "another_run"
+			}
+			f.latest["state"] = map[string]string{"last_action": finishedID}
+			f.publishEvent(f.latest)
+			if f.dropDiagnostics {
+				for connection := range f.sockets {
+					connection.Close()
+				}
+			}
 		}
 		if f.failure != "" {
 			f.latest = map[string]any{"kind": "finished", "message": "completed=false ticks=1", "time": time.Now().UTC()}
@@ -99,8 +139,24 @@ func (f *fakeConsole) handler(w http.ResponseWriter, r *http.Request) {
 				f.publish("log", f.failure)
 				f.publish("status", "Run stopped: "+f.failure)
 			}()
-		} else if !f.block {
-			f.publish("status", "run complete=true, ticks=1")
+		} else if !f.block && !f.noTerminal {
+			finish := func() {
+				if f.releaseFailure != "" {
+					f.publish("status", "Run stopped: "+f.releaseFailure)
+				} else {
+					f.publish("status", "run complete=true, ticks=1")
+				}
+			}
+			if f.terminalGate != nil {
+				go func() {
+					<-f.terminalGate
+					f.mu.Lock()
+					defer f.mu.Unlock()
+					finish()
+				}()
+			} else {
+				finish()
+			}
 		}
 		if f.started != nil {
 			close(f.started)
@@ -119,9 +175,11 @@ func (f *fakeConsole) handler(w http.ResponseWriter, r *http.Request) {
 		f.running = false
 		f.publish("status", "Run stopped: context canceled")
 	case "/frame.png":
-		img := image.NewRGBA(image.Rect(0, 0, 100, 50))
-		img.SetRGBA(0, 0, color.RGBA{R: uint8(len(f.runs)), A: 255})
-		png.Encode(w, img)
+		f.frameRequests++
+		w.Write(f.frame)
+		if f.changeOnFrame {
+			f.latest = map[string]any{"kind": "finished", "message": "completed=true ticks=1", "time": time.Now().UTC(), "state": map[string]string{"last_action": "other_run"}}
+		}
 	default:
 		http.NotFound(w, r)
 	}
@@ -129,8 +187,12 @@ func (f *fakeConsole) handler(w http.ResponseWriter, r *http.Request) {
 
 // Caller holds f.mu so event writes remain serialized.
 func (f *fakeConsole) publish(kind, message string) {
+	f.publishEvent(map[string]any{"kind": kind, "message": message, "time": time.Now().UTC()})
+}
+
+func (f *fakeConsole) publishEvent(event map[string]any) {
 	for connection := range f.sockets {
-		_ = connection.WriteJSON(map[string]string{"kind": kind, "message": message})
+		_ = connection.WriteJSON(event)
 	}
 }
 

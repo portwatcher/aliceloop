@@ -135,6 +135,9 @@ the new process, without a paid vision fallback.
 
 The console adapter captures each requested screenshot through a fresh,
 input-free wait task. Use that next screenshot to verify a preceding input.
+Every primitive waits for the server's final cleanup result; an earlier
+completion marker cannot hide a key-release error. Screenshots also require
+the current task's observed capture and matching finished identity.
 It supports finite taps, holds, swipes, wheel, and camera movements, with extra
 HTTP and capture latency. A timed relative movement or wheel sequence uses one
 remote primitive: the retained controller generates the curve or sends each

@@ -32,8 +32,8 @@ func TestTimedPrimitivesPreserveRemoteTimingAndTarget(t *testing.T) {
 	}
 	fake.mu.Lock()
 	defer fake.mu.Unlock()
-	if len(fake.runs) != 3 {
-		t.Fatalf("one run per bounded primitive expected: %d", len(fake.runs))
+	if len(fake.runs) != 4 {
+		t.Fatalf("three inputs and one fresh coordinate calibration expected: %d", len(fake.runs))
 	}
 	for _, run := range fake.runs {
 		if run.Target != target || len(run.Choices) != 1 || len(run.Choices[0].Steps) != 1 || run.Choices[0].Steps[0].Timing != "exact" {
@@ -44,11 +44,14 @@ func TestTimedPrimitivesPreserveRemoteTimingAndTarget(t *testing.T) {
 	if move.Action != "mouse_move_rel" || move.DX != 91 || move.DY != -37 || move.DurationMS != 180 {
 		t.Fatalf("movement changed: %+v", move)
 	}
-	wheel := fake.runs[1].Choices[0].Steps[0]
+	if capture := fake.runs[1].Choices[0].Steps[0]; capture.Action != "wait" {
+		t.Fatalf("coordinate calibration issued input: %+v", capture)
+	}
+	wheel := fake.runs[2].Choices[0].Steps[0]
 	if wheel.Action != "wheel" || wheel.X != 100 || wheel.Y != 50 || wheel.DY != -3 || wheel.IntervalMS != 40 {
 		t.Fatalf("captured position or interval changed: %+v", wheel)
 	}
-	cursor := fake.runs[2].Choices[0].Steps[0]
+	cursor := fake.runs[3].Choices[0].Steps[0]
 	if cursor.WheelAt() || cursor.DY != 2 || cursor.IntervalMS != 50 {
 		t.Fatalf("nil cursor position changed: %+v", cursor)
 	}

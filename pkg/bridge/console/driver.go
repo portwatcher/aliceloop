@@ -54,6 +54,9 @@ type status struct {
 		Time    time.Time `json:"time"`
 		Kind    string    `json:"kind"`
 		Message string    `json:"message"`
+		State   struct {
+			LastAction string `json:"last_action"`
+		} `json:"state"`
 	} `json:"latest"`
 }
 
@@ -221,7 +224,7 @@ func (d *Driver) run(ctx context.Context, step recipe.Step) (_ image.Image, _ []
 	if err = r.Validate(); err != nil {
 		return nil, nil, fmt.Errorf("console primitive: %w", err)
 	}
-	observation, err := d.observe(ctx)
+	observation, err := d.observe(ctx, id)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -283,6 +286,18 @@ func (d *Driver) run(ctx context.Context, step recipe.Step) (_ image.Image, _ []
 			return nil, nil, err
 		}
 	}
+	finished, err := observation.success(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if step.Action != "wait" {
+		// Action-run caches may precede the input if its optional final capture
+		// failed. Only an explicit Screencap run returns image evidence.
+		return nil, nil, nil
+	}
+	if err := d.confirmFinished(ctx, finished); err != nil {
+		return nil, nil, err
+	}
 	data, err := d.request(ctx, http.MethodGet, "/frame.png", nil, 32<<20)
 	if err != nil {
 		return nil, nil, err
@@ -291,8 +306,27 @@ func (d *Driver) run(ctx context.Context, step recipe.Step) (_ image.Image, _ []
 	if err != nil {
 		return nil, nil, fmt.Errorf("decode controller screenshot: %w", err)
 	}
+	if err := d.confirmFinished(ctx, finished); err != nil {
+		return nil, nil, err
+	}
 	d.size = img.Bounds().Size()
 	return img, data, nil
+}
+
+// The old native drivers return an encoded PNG on every successful capture.
+// The console processes its tick frame before its finished snapshot. Together
+// with the WS task identity, this proves the cache came from this no-input run
+// even if its optional final capture failed. Never apply that inference to an
+// action run, whose tick frame was captured before the action.
+func (d *Driver) confirmFinished(ctx context.Context, finished finishReceipt) error {
+	var current status
+	if err := d.json(ctx, http.MethodGet, "/api/status", nil, &current); err != nil {
+		return err
+	}
+	if current.Running || current.ReadOnly || current.Latest.Kind != "finished" || !current.Latest.Time.Equal(finished.Time) || current.Latest.Message != finished.Message || current.Latest.State.LastAction != finished.LastAction {
+		return fmt.Errorf("controller screenshot no longer belongs to the completed capture run")
+	}
+	return nil
 }
 
 func (d *Driver) stopIdentifiedRun(id string, previous time.Time) error {

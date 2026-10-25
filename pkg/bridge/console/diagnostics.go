@@ -22,16 +22,26 @@ type diagnostics struct {
 	lines      []string
 	failure    string
 	readErr    error
+	id         string
+	tickTime   time.Time
+	finished   finishReceipt
+	outcome    string
 }
 
-func (d *Driver) observe(ctx context.Context) (*diagnostics, error) {
+type finishReceipt struct {
+	Time       time.Time
+	Message    string
+	LastAction string
+}
+
+func (d *Driver) observe(ctx context.Context, id string) (*diagnostics, error) {
 	dialer := websocket.Dialer{HandshakeTimeout: 5 * time.Second}
 	connection, _, err := dialer.DialContext(ctx, "ws"+strings.TrimPrefix(d.base, "http")+"/ws", nil)
 	if err != nil {
 		return nil, fmt.Errorf("subscribe to controller diagnostics: %w", err)
 	}
 	connection.SetReadLimit(2 << 20)
-	o := &diagnostics{connection: connection, done: make(chan struct{}), terminal: make(chan struct{})}
+	o := &diagnostics{connection: connection, done: make(chan struct{}), terminal: make(chan struct{}), id: id}
 	go o.read()
 	return o, nil
 }
@@ -41,14 +51,30 @@ func (o *diagnostics) read() {
 	var terminal sync.Once
 	for {
 		var event struct {
-			Kind    string `json:"kind"`
-			Message string `json:"message"`
+			Time    time.Time `json:"time"`
+			Kind    string    `json:"kind"`
+			Message string    `json:"message"`
+			State   struct {
+				LastAction string `json:"last_action"`
+			} `json:"state"`
 		}
 		if err := o.connection.ReadJSON(&event); err != nil {
 			o.mu.Lock()
 			o.readErr = err
 			o.mu.Unlock()
 			return
+		}
+		if event.Kind == "tick" && event.Message == o.id {
+			o.mu.Lock()
+			o.tickTime = event.Time
+			o.mu.Unlock()
+			continue
+		}
+		if event.Kind == "finished" {
+			o.mu.Lock()
+			o.finished = finishReceipt{event.Time, event.Message, event.State.LastAction}
+			o.mu.Unlock()
+			continue
 		}
 		if event.Kind != "log" && event.Kind != "status" {
 			continue
@@ -65,14 +91,61 @@ func (o *diagnostics) read() {
 		if len(o.lines) > 16 {
 			o.lines = o.lines[len(o.lines)-16:]
 		}
+		terminalEvent := false
 		if event.Kind == "status" && strings.HasPrefix(message, "Run stopped:") {
 			o.failure = strings.TrimSpace(strings.TrimPrefix(message, "Run stopped:"))
+			o.outcome = message
+			terminalEvent = true
+		} else if event.Kind == "status" && strings.HasPrefix(message, "run complete=") && o.validFinish() && !event.Time.IsZero() && !event.Time.Before(o.finished.Time) {
+			// A previously completed run may publish its terminal status just
+			// after the console becomes idle. It cannot acknowledge this run
+			// before this run's own tick and finished events have arrived.
+			o.outcome = message
+			terminalEvent = true
 		}
 		o.mu.Unlock()
-		if event.Kind == "status" && (strings.HasPrefix(message, "Run stopped:") || strings.HasPrefix(message, "run complete=")) {
+		if terminalEvent {
 			terminal.Do(func() { close(o.terminal) })
 		}
 	}
+}
+
+// success waits for the server's terminal result, which follows Driver.Close.
+// A completed=true engine event alone can precede a key-release failure.
+// The old protocol omits PNG bytes, so bind success to this task's observed
+// tick and finished state; callers may use that capture proof only for a
+// no-input screenshot run.
+func (o *diagnostics) success(ctx context.Context) (finishReceipt, error) {
+	if err := ctx.Err(); err != nil {
+		return finishReceipt{}, err
+	}
+	select {
+	case <-o.terminal:
+	case <-o.done:
+		return finishReceipt{}, fmt.Errorf("controller diagnostic stream ended before a terminal result")
+	case <-ctx.Done():
+		return finishReceipt{}, fmt.Errorf("await controller terminal result: %w", ctx.Err())
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return finishReceipt{}, err
+	}
+	if o.failure != "" {
+		return finishReceipt{}, fmt.Errorf("controller terminal failure: %s", o.failure)
+	}
+	if !strings.HasPrefix(o.outcome, "run complete=true,") {
+		return finishReceipt{}, fmt.Errorf("controller did not confirm successful cleanup: %s", o.outcome)
+	}
+	if !o.validFinish() {
+		return finishReceipt{}, fmt.Errorf("controller completion lacks this run's observed tick and finished identity")
+	}
+	return o.finished, nil
+}
+
+// Caller holds mu.
+func (o *diagnostics) validFinish() bool {
+	return !o.tickTime.IsZero() && !o.finished.Time.IsZero() && !o.finished.Time.Before(o.tickTime) && o.finished.LastAction == o.id && strings.HasPrefix(o.finished.Message, "completed=true ")
 }
 
 func (o *diagnostics) close() {
