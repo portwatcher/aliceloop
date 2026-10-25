@@ -34,6 +34,11 @@ func RefineVisibleTemplate(ctx context.Context, scene, target image.Image, predi
 	common := make([]int, 0, len(t.mask))
 	total := 0
 	for i, supported := range t.mask {
+		if i%max(1, t.w) == 0 {
+			if err := ctx.Err(); err != nil {
+				return VisibleTemplateMatch{}, false, err
+			}
+		}
 		if !supported {
 			continue
 		}
