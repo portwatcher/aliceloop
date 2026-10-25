@@ -33,6 +33,7 @@ func TestCircleSelectorLiveFixtures(t *testing.T) {
 		{"stage-b-city-return-live-01", "000005-log.png", true},
 		{"stage-b-city-return-live-01", "000007-log.png", true},
 		{"stage-b-city-return-live-01", "000009-tick.png", true},
+		{"stage-e-after-c-inspect-live-01", "000013-finished.png", true},
 		{"stage-a-source-live-01", "000003-tick.png", false},
 		{"stage-a-prefix-live-03", "000003-tick.png", false},
 		{"hud-live-01", "000003-tick.png", false},

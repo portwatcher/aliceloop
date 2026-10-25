@@ -77,7 +77,7 @@ that a reward has been claimed.
 | G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | Map reset and fresh key-hint/row focus are implemented; the actual crafting row was selected and activated. `wheel` and native conditional holds exist ([design.md §5.3](design.md)); the retained console adapter supports finite holds but cannot observe while a button remains down | Charge completion remains unverified. The retained older server does not export a condition-trigger frame, so a released-button screenshot cannot prove a full charge | transport and data |
 | G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, bounded input batches, generic color coverage, relative slot ranking and unique HSV components | Four slots and 3E shield/cooldown have observations. The first real IV challenge stopped early on low health and later failed; the complete rotation, victory and rewards remain unverified. Health coverage is approximate; burst availability and charge completion remain unresolved | perception reliability and live verification |
 | G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user`; the live test requires every failure to stop without a recovery request | Local triggers, `needs_user` anomalies and bounded planner recovery exist ([design.md §5.6](design.md)); `escalation.stop_only: true`, `run --no-recovery`, and the console's "Stop on escalation" option make every trigger stop the run while tactical decisions stay enabled | **Closed:** the staged live test runs with `--no-recovery`, so a timeout, a missing marker, or a UI leg without candidates ends the run with its reason and no planner request; `max_total` still means the planner cap when recovery is allowed | data |
-| G6 | 4.4 craft one item while affordable; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the current-cost and re-read rules | Strict current numeric comparisons, bounded observed stage-group repetition, persisted stage snapshots and exact before/after deltas with captured cost and quantity operands | Two actual crafting inputs produced receipts. The first has exact offline reconciliation; the second visibly reached inventory five, but the narrow inventory ROI failed after a dynamic header shift and its strict delta remains pending. The complete automatic crafting loop, domain rewards and commission claims remain unverified | live verification |
+| G6 | 4.4 craft one item while affordable; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the current-cost and re-read rules | Strict current numeric comparisons, bounded observed stage-group repetition, persisted stage snapshots and exact before/after deltas with captured cost and quantity operands | Both actual single-item crafts have exact reconciliation against their original baselines. A fresh run positively skipped crafting at inventory five and completed. Continuous execution from inventory three, domain rewards and commission claims remain unverified | live verification |
 
 Not gaps: text-menu navigation (sections 5, 9, 10.3) through `screen_text` UI
 legs, where every label on the screen is a candidate and the chain
@@ -669,3 +669,36 @@ against both header layouts and the original second baseline. No new baseline
 may replace it, and the complete recipe loop has still not succeeded. Domain
 victory and reward consumption, commission claims, Katheryne and the final
 whole-recipe rerun also remain unverified.
+
+### Second reconciliation and full-inventory skip at 08:10 JST
+
+A revised single inventory-number ROI covered both observed header positions.
+With the unchanged complete-integer pattern, all ten numeric fields passed on
+four saved frames at three sizes: 120 checks. This establishes the observed
+three-digit to two-digit resin-header reflow only; unobserved currency widths
+or other layouts still need evidence. See
+`overnight-perception/condensed-roi-v3-audit.md`.
+
+Using that asset, read-only production recognition of the second result frame
+was checked against its original recipe and untouched second baseline. All four
+exact deltas passed: condensed 4 → 5, crystals 123 → 122, resin 141 → 81 and
+mora 3,535,684 → 3,535,584. The original checkpoint's before/after hashes match;
+the audit made no input or model calls. Evidence is
+`overnight-perception/crafting-second-delta-reconciliation.json`. Together with
+the first reconciliation, this proves two actual single-item crafts reached the
+user's inventory target, with each observed cost verified separately.
+
+The updated crafting recipe was then run afresh from the current material panel.
+It observed inventory five and quantity one, emitted `group_skipped` from current
+positive full-inventory evidence, and separately verified `finished_panel`.
+The result was `completed=true ticks=3`, with the plan showing 6/6 complete.
+There were no action ticks, and `last_action` stayed empty: skipped stages are
+not claims of new consumption or re-executed delta checks. The skip evidence and
+final screenshot are
+`overnight/stage-c-full-skip-live-01/000005-group_skipped.png` and
+`000010-finished.png`.
+
+This passes the already-at-target branch. It does not establish an uninterrupted
+full crafting loop from inventory three; the two earlier runs needed receipt or
+numeric-asset repairs and separate reconciliation. The post-crafting commission
+inspection is a separate run, and no claim or guild reward is established here.

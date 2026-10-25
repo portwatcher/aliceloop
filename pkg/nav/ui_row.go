@@ -14,7 +14,8 @@ import (
 
 // TextControlRow requires one complete, equally sized, aligned and nearly
 // equally spaced row inside a section identified by current screen text.
-// Components include every related circle, never just the leftmost N items.
+// A row must end at both sides: a similarly spaced extra circle prevents a
+// shorter subset from qualifying. Distant controls can form separate groups.
 // Missing, additional, ambiguous or malformed observations fail closed.
 func TextControlRow(blocks []bridge.TextBlock, circles, squares []image.Rectangle, s recipe.UISelector, indexText string) (bridge.TextBlock, error) {
 	if err := s.Validate(); err != nil {
@@ -109,24 +110,55 @@ func circleRows(boxes []image.Rectangle, count int) [][]image.Rectangle {
 				}
 			}
 		}
-		if len(group) != count {
+		if len(group) < count {
 			continue
 		}
 		sort.Slice(group, func(i, j int) bool { return group[i].Min.X < group[j].Min.X })
-		minR, maxR, minY, maxY := math.Inf(1), 0., math.Inf(1), math.Inf(-1)
-		minGap, maxGap := math.Inf(1), 0.
-		for i, b := range group {
-			r, y := radius(b), centerY(b)
-			minR, maxR, minY, maxY = math.Min(minR, r), math.Max(maxR, r), math.Min(minY, y), math.Max(maxY, y)
-			if i > 0 {
-				prev := group[i-1]
-				gap := float64(b.Min.X+b.Max.X-prev.Min.X-prev.Max.X) / 2
-				minGap, maxGap = math.Min(minGap, gap), math.Max(maxGap, gap)
+		// Duplicate or overlapping detections are ambiguous evidence, including
+		// when they sit just outside a candidate window. Never discard them to
+		// manufacture the expected number of controls.
+		overlap := false
+		for j := 1; j < len(group); j++ {
+			if !group[j-1].Intersect(group[j]).Empty() {
+				overlap = true
+				break
 			}
 		}
-		if maxR/minR <= 1.2 && maxY-minY <= .5*minR && minGap > 2.1*maxR && maxGap/minGap <= 1.25 {
-			rows = append(rows, group)
+		if overlap {
+			continue
+		}
+		for start := 0; start+count <= len(group); start++ {
+			end := start + count
+			window := group[start:end]
+			if !regularCircleRow(window) {
+				continue
+			}
+			// Check the complete untruncated component, using the same spacing
+			// tolerance as the window. Five equally spaced items cannot yield
+			// either four-item subset; a remote item need not invalidate a row.
+			if start > 0 && regularCircleRow(group[start-1:end]) || end < len(group) && regularCircleRow(group[start:end+1]) {
+				continue
+			}
+			rows = append(rows, window)
 		}
 	}
 	return rows
+}
+
+func regularCircleRow(group []image.Rectangle) bool {
+	if len(group) < 2 {
+		return false
+	}
+	minR, maxR, minY, maxY := math.Inf(1), 0., math.Inf(1), math.Inf(-1)
+	minGap, maxGap := math.Inf(1), 0.
+	for i, b := range group {
+		r, y := float64(b.Dx()+b.Dy())/4, float64(b.Min.Y+b.Max.Y)/2
+		minR, maxR, minY, maxY = math.Min(minR, r), math.Max(maxR, r), math.Min(minY, y), math.Max(maxY, y)
+		if i > 0 {
+			prev := group[i-1]
+			gap := float64(b.Min.X+b.Max.X-prev.Min.X-prev.Max.X) / 2
+			minGap, maxGap = math.Min(minGap, gap), math.Max(maxGap, gap)
+		}
+	}
+	return maxR/minR <= 1.2 && maxY-minY <= .5*minR && minGap > 2.1*maxR && maxGap/minGap <= 1.25
 }

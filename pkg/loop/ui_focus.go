@@ -118,6 +118,9 @@ func (e *Engine) performUIFocus(ctx context.Context) (result error) {
 	if e.Recipe.Stages[e.stageIndex].Until.Match(obs.readings, state.LastAction) {
 		return errStageSatisfied
 	}
+	if err := e.checkUIRequirement(*g, obs.readings); err != nil {
+		return err
+	}
 	f, err := e.detectUIFocus(ctx, obs.img, obs.blocks[roi], *g.Focus)
 	if err != nil {
 		return err

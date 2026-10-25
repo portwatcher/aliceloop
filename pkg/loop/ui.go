@@ -116,6 +116,15 @@ func (e *Engine) uiAction(ctx context.Context, state blackboard.WorldState, ungu
 	if err != nil {
 		return nil, "", err
 	}
+	if g.Require != nil {
+		if err := e.checkUIRequirement(g, state.ROIReadings); err != nil {
+			e.emitInputGuard(err.Error(), state.ROIReadings, png)
+			return nil, "", err
+		}
+		if len(g.Path) == 0 && g.Selector == nil && g.Focus == nil && len(unguarded) > 0 {
+			return nil, "", fmt.Errorf("ui.require cannot authorize unguarded UI fallback macros")
+		}
+	}
 	if e.ui.stage != e.stageIndex {
 		e.ui = uiProgress{stage: e.stageIndex}
 	}

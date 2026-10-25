@@ -115,6 +115,11 @@ func (e *Engine) perform(ctx context.Context, a *action) error {
 		return e.performUIFocus(ctx)
 	}
 	if b := a.block; b != nil {
+		if e.stageIndex < len(e.Recipe.Stages) {
+			if g := e.Recipe.Stages[e.stageIndex].UI; g != nil && g.Require != nil {
+				return e.performRequiredUITap(ctx, a, *g)
+			}
+		}
 		e.noteUITap(b.Text)
 		return e.Runner.TapCaptured(ctx, b.X+b.W/2, b.Y+b.H/2)
 	}

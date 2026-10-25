@@ -427,6 +427,8 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			}
 			return result, x
 		}
+		// A guarded UI action may be relocated from a newer authorized frame.
+		chosen = act.choice
 		e.Blackboard.SetLastAction(chosen.ID)
 		e.noteExecuted(chosen, true)
 		e.nav.executed(chosen, act.command)

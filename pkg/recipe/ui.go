@@ -22,6 +22,7 @@ type UIGoal struct {
 	Avoid    []string    `yaml:"avoid,omitempty" json:"avoid,omitempty"`
 	Selector *UISelector `yaml:"selector,omitempty" json:"selector,omitempty"`
 	Focus    *UIFocus    `yaml:"focus,omitempty" json:"focus,omitempty"`
+	Require  *Condition  `yaml:"require,omitempty" json:"require,omitempty"`
 }
 
 const (
@@ -114,6 +115,9 @@ func (r Recipe) validateUI(s Stage) error {
 		return fmt.Errorf("ui.selector requires full-frame screen_text, without a page-specific ROI")
 	}
 	if err := r.validateUIFocus(s, roi); err != nil {
+		return err
+	}
+	if err := r.validateUIRequire(s, roi); err != nil {
 		return err
 	}
 	if s.Until == nil {
