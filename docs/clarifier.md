@@ -1,0 +1,125 @@
+# Planner questions and the macro task tracker
+
+`aliceloop compile` turns a task description into a recipe. Before it writes
+YAML, the planner can ask the user for what it cannot infer, the way
+interactive coding agents request input, and the compiled recipe carries a
+`plan`: the macro tasks whose status the engine tracks during a run. Both the
+CLI and the web console present the questions and the tracker.
+
+## How a question round works
+
+The planner's system prompt describes one extra answer shape when a user is
+reachable. Instead of recipe YAML or the `needs_user` JSON, the model may return:
+
+```json
+{"ask_user": {"reason": "The sprint binding is missing.",
+  "questions": [
+    {"id": "sprint", "header": "Sprint", "question": "Which key sprints?",
+     "options": [{"label": "Shift"}, {"label": "RMB", "description": "right mouse button"}]},
+    {"id": "team", "question": "Who is in the team, in slot order?", "multi_select": true}
+  ]}}
+```
+
+AliceLoop validates the round (1–4 questions, at most 6 options each, unique
+IDs), presents it, and appends the model's request and the user's answers to
+the same conversation before asking the model again, as a tool call and its
+result would be. Free text is always accepted, so options are suggestions. An
+empty answer is a skip; the model is told a skipped question was declined and
+must not ask it again. At most three rounds run per compilation
+(`clarify.MaxRounds`); afterwards the model must return the recipe or
+`needs_user`. `needs_user` remains the terminal answer for information nobody
+present can supply.
+
+Without a reachable user (no terminal, `--no-interactive`, or an answers file
+that lacks the question), a question round ends compilation with the
+`compile needs input` error, which lists every question by ID so the answers
+can be prepared.
+
+## CLI
+
+```powershell
+.\aliceloop.exe compile -i task.txt -o task.alice.yaml
+```
+
+On a terminal the questions appear inline. Type a number to pick an option,
+several numbers separated by commas for a multi-select question, free text for
+anything else, or press Enter to skip. Ctrl+C cancels the compilation.
+
+For automation, prepare the answers once:
+
+```json
+{"sprint": "Shift", "team": ["Sandrone", "Bennett"], "route": {"skipped": true}}
+```
+
+```powershell
+.\aliceloop.exe compile -i task.txt -o task.alice.yaml --answers answers.json
+```
+
+A value may be a string (free text), a list of option labels, or an answer
+object; an array of `{"id", "selected", "text", "skipped"}` objects is also
+accepted. `--no-interactive` never prompts and fails on an unanswered question,
+which keeps CI from blocking. After a successful compilation the CLI prints the
+macro tasks; `run` prints the same list when the run ends and logs
+`plan n/m complete; now: …` lines as progress moves.
+
+## Web console
+
+The console's **Compile from text** panel takes the task description. **Adapt
+the loaded recipe** sends the recipe in the editor as the base, which is the
+`--base` patch workflow. When the planner asks, the **Clarification** panel
+shows the round with radio buttons, checkboxes, and a free-text field per
+question; **Submit answers** continues, **Skip all** declines the round. The
+compiled recipe lands in the recipe editor for review and **Load recipe**. The
+**Task tracker** panel lists the macro tasks after a load or compile and
+updates during a run.
+
+Endpoints, all loopback and same-origin like the rest of the console:
+
+| Call | Behavior |
+| --- | --- |
+| `POST /api/compile` `{"prompt", "use_base"}` | Start a compilation; 400 without a configured planner, 409 while one runs |
+| `GET /api/compile` | `running`, the pending `question`, and the finished `recipe`, `name`, `plan`, or `error` |
+| `POST /api/answer` `{"round", "answers"}` | Deliver answers; a stale round is rejected with 409 |
+| `POST /api/compile/cancel` | Cancel the running compilation |
+
+The event stream carries `question` events (`clarify` holds the round),
+`compiled` events, and `plan` events; `/api/status` and `/api/recipe` include
+the current plan so a reloaded page shows it.
+
+## The `plan` section
+
+```yaml
+plan:
+  - id: resin
+    title: 合成浓缩树脂
+    detail: Craft while resin, cores, and the five-item cap allow.
+    stages: [bench, craft]
+    evidence: Material counts before and after the craft.
+  - id: farm
+    title: 刷圣遗物
+    stages: [domain]
+```
+
+Items reference stage IDs in a `stages` recipe or choice IDs in an ordered
+`tasks` recipe, in execution order, up to 32 items. Validation rejects unknown
+references and duplicate IDs. When the planner omits `plan`, the engine
+derives one item per stage, one per distinct ordered task (titled by the
+choice description), or a single item for waypoint and goal recipes. Base
+adaptation patches retain the base plan.
+
+An item is `completed` when every referenced stage or task has finished (or
+the run completed), `in_progress` while any reference is current or only some
+have finished, and `pending` otherwise. The engine publishes the tracker when
+the run starts, whenever a stage is verified or an ordered task finishes, and
+when the run ends; the final list is part of the run result.
+
+## Verification
+
+Tests cover request validation and normalization, the terminal prompt's
+number, text, skip, re-prompt, closed-input, and cancellation paths, the web
+broker's round matching, the compile loop (guide injection, conversation
+retention, the round cap, invalid question payloads, missing clarifier),
+plan validation and status derivation, engine plan events across stages, and
+the console's compile, question, answer, cancel, and status endpoints against
+a local fake model. No live model was called; model question quality is not
+measured by these tests.

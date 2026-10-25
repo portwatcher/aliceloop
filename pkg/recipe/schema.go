@@ -27,6 +27,8 @@ type Recipe struct {
 	// recipe stops making progress.
 	Routes     map[string]Route `yaml:"routes,omitempty" json:"routes,omitempty"`
 	Escalation *Escalation      `yaml:"escalation,omitempty" json:"escalation,omitempty"`
+	// Plan is the macro task tracker; see plan.go.
+	Plan []PlanItem `yaml:"plan,omitempty" json:"plan,omitempty"`
 }
 
 // Stages keep multi-screen routines ordered and advance only after observing
@@ -398,6 +400,9 @@ func (r Recipe) Validate() error {
 		if !ids[id] {
 			return fmt.Errorf("task refers to unknown choice %q", id)
 		}
+	}
+	if err := r.validatePlan(stageIDs); err != nil {
+		return err
 	}
 	if len(r.Stages) > 0 && r.Stages[len(r.Stages)-1].Until == nil && !hasCompleteChoice {
 		return fmt.Errorf("final stage needs an until condition or a complete choice")

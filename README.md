@@ -38,7 +38,7 @@ The deterministic self-test collects three targets, encounters terrain collision
 | `doctor` | ADB devices, runtime availability, and configuration status; never prints keys |
 | `runtime install [--dir PATH] [--no-ocr]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, and install the `MaaCommonAssets` OCR bundle unless `--no-ocr` is set |
 | `sandbox [status\|up\|down] [--name NAME] [--port 5555]` | Inspect, start, or stop a containerized Redroid Android target via Docker and connect ADB |
-| `compile -i task.txt -o task.alice.yaml [--image screen.png] [--base existing.alice.yaml]` | Compile natural language, or adapt an existing recipe through a validated action/observation patch |
+| `compile -i task.txt -o task.alice.yaml [--image screen.png] [--base existing.alice.yaml] [--answers answers.json] [--no-interactive]` | Compile natural language, or adapt an existing recipe through a validated action/observation patch; on a terminal the planner can ask questions first, and the result prints its macro task tracker |
 | `run task.alice.yaml [--ui] [--max-ticks N] [--driver sim]` | Run until completion, cancellation, or a tick limit |
 | `run task.alice.yaml --resume` | Resume the adjacent checkpoint; only an identical recipe can reuse it |
 | `run task.alice.yaml --trace-route out.route.json` | Also save every executed input with its realized timing as a route file, so an exploratory run that reached its target can be replayed |
@@ -214,6 +214,15 @@ imply a particular defensive input. With a base, the model returns a small patch
 the merger preserves the target, route, stages, completion conditions and
 unmentioned choices. Missing cues or bindings can produce a specific
 `compile needs input` error instead of a guessed executable configuration.
+
+Before that error, the planner can ask. On a terminal `compile` shows the
+planner's questions inline (numbers pick options, text answers freely, Enter
+skips); `--answers answers.json` scripts them and `--no-interactive` fails
+instead of waiting. The console's **Compile from text** panel offers the same
+exchange in the page. A compiled recipe carries an optional `plan` of macro
+tasks tied to its stages or ordered tasks; the CLI prints it, the console's
+**Task tracker** follows it during runs, and `plan` events report progress. See
+[planner questions and the tracker](docs/clarifier.md).
 
 ## Verification
 

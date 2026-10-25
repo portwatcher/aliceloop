@@ -290,6 +290,95 @@ textarea[aria-invalid="true"] {
 textarea[readonly] {
   cursor: default;
 }
+#task {
+  height: 140px;
+  font-family: var(--font-body);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: var(--text-control);
+}
+#clarify-form fieldset {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 14px 14px;
+  margin: 0 0 12px;
+}
+#clarify-form legend {
+  font-size: var(--text-control);
+  font-weight: 650;
+  padding: 0 6px;
+}
+#clarify-form .option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 10px;
+  align-items: center;
+  padding: 6px 0;
+  font-size: var(--text-control);
+}
+#clarify-form .option small {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+#clarify-form .free-text {
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid var(--control-line);
+  border-radius: 7px;
+  background: var(--editor);
+  color: var(--editor-text);
+  padding: 8px 10px;
+  font: var(--text-control)/1.5 var(--font-body);
+}
+#tracker {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#tracker .task {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: var(--text-control);
+}
+#tracker .task p {
+  grid-column: 2;
+  margin: 0;
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+#tracker .status {
+  font-size: var(--text-small);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  padding: 2px 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+#tracker .in_progress .status {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+#tracker .completed .status {
+  color: var(--green);
+  border-color: var(--green);
+}
+#tracker .completed strong {
+  color: var(--muted);
+}
+#compile-notice,
 #notice {
   font-size: var(--text-small);
   color: var(--muted);
@@ -297,6 +386,7 @@ textarea[readonly] {
   min-height: 1lh;
   overflow-wrap: anywhere;
 }
+#compile-notice.error,
 #notice.error {
   color: var(--danger);
 }

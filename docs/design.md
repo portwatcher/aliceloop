@@ -71,6 +71,10 @@ portwatcher/aliceloop/
 │   │   │   └── recognizer.go        # Pluggable OCR: MaaOCR -> OpenAI Vision OCR -> Regex SimOCR
 │   │   └── sim/
 │   │       └── driver.go            # Built-in 3D coordinate & UI simulator for selftest
+│   ├── clarify/
+│   │   ├── clarify.go               # Planner question/answer types, scripted answers
+│   │   ├── console.go               # Terminal prompt for compile
+│   │   └── broker.go                # Blocking hand-off to the web console
 │   ├── decider/
 │   │   ├── decider.go               # TacticalDecider interface & ScoredChoice types
 │   │   ├── jev_cloud.go             # TypeSafe Jev API client (State + Choices -> Probabilities)
@@ -100,7 +104,7 @@ portwatcher/aliceloop/
 
 ## 4. Recipe Specification (`.alice.yaml`)
 
-AliceLoop tasks are defined declaratively in `.alice.yaml`. A user can write this file manually or generate it from natural language using `aliceloop compile`.
+AliceLoop tasks are defined declaratively in `.alice.yaml`. A user can write this file manually or generate it from natural language using `aliceloop compile`. An optional `plan` section lists the macro tasks (each referencing stage IDs or ordered task IDs) that the engine tracks and the console displays; see [planner questions and the tracker](clarifier.md).
 
 ~~~yaml
 version: "1.0"
@@ -409,11 +413,12 @@ Implement the following subcommands in `cmd/aliceloop/main.go`:
 3. `aliceloop runtime install` — Resolves the latest `MaaXYZ/MaaFramework` GitHub release for the host OS/Arch (`MAA-macos-arm64`, `MAA-win-x86_64`, `MAA-linux-x86_64`) and downloads/extracts the dynamic libraries into `~/.aliceloop/runtime/`.
 4. `aliceloop compile -i PROMPT_FILE -o OUTPUT_RECIPE_YAML` — Uses the Slow LLM Planner (`pkg/planner/compiler.go`) to convert a natural language task description + coordinate list into a validated `.alice.yaml` recipe.
    - `--base RECIPE_YAML` compiles only an action/observation patch, then merges it into the calibrated workflow before validation. Missing observations/bindings can be reported explicitly. Character-specific conditions, long holds, signal responses and follow-up confirmations belong in recipe data; the engine has no ZZZ-specific team policy. See [playstyle compilation](playstyles.md).
+   - When a user is reachable (a terminal, or the web console), the planner may first return an `ask_user` question round; answers rejoin the same conversation for at most three rounds. `--answers FILE` scripts the answers and `--no-interactive` fails instead of prompting. The compiled recipe's `plan` is printed as the macro task tracker. See [planner questions](clarifier.md).
 5. `aliceloop run RECIPE_YAML [--ui] [--max-ticks N] [--driver auto|maa|adb|win32|sim] [--trace-route ROUTE_JSON]` — Starts the Actor loop:
    - Initializes Blackboard, TargetDriver, TacticalDecider, and Actuator.
    - Optionally launches the embedded Web UI on `http://127.0.0.1:7788` when `--ui` is passed.
    - Runs perception $\to$ spatial differential update $\to$ decider probability ranking $\to$ humanized actuation until the recipe's completion condition or interruption. Coordinate-free `stages` advance only after observed `until` conditions, with checkpointed stage indexes and a fresh observation at each transition. Stage-scoped ROIs and title-anchored OCR support moving daily-task cards. `text_pattern` can reject ambiguous numeric OCR before conditions are evaluated.
-6. `aliceloop serve [--port 7788] [--keep-connected]` — Starts the standalone Web Console allowing users to load recipes, inspect live WebSocket telemetry, and trigger runs from the browser. The optional flag retains one Windows controller bound to the same target window across runs; each run releases held input, and console shutdown closes the controller. The web server itself does not request elevation.
+6. `aliceloop serve [--port 7788] [--keep-connected]` — Starts the standalone Web Console allowing users to compile task descriptions (answering the planner's questions in the page), load recipes, follow the macro task tracker, inspect live WebSocket telemetry, and trigger runs from the browser. The optional flag retains one Windows controller bound to the same target window across runs; each run releases held input, and console shutdown closes the controller. The web server itself does not request elevation.
 7. `aliceloop selftest` — Runs an end-to-end automated closed-loop simulation using `sim.Driver`:
    - Spawns a simulated 3D environment with 3 waypoints (`cube_altamia_01`, `cube_altamia_02`, `ore_mithril_01`), an obstacle that triggers `is_stuck` on tick 3, and synthetic HUD images containing rendered coordinate text `(X, Y, Z)` and `[F] Open` prompts.
    - Runs the full Actor pipeline (Perception $\to$ OCR Coordinate Parser $\to$ Differential Heading Calculation $\to$ Obstacle Unstuck $\to$ Decider Probability Ranking $\to$ Bézier Actuator) until all 3 waypoints are visited and collected.

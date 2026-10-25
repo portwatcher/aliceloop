@@ -23,7 +23,6 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/loop"
-	"github.com/portwatcher/aliceloop/pkg/planner"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/sandbox"
 )
@@ -39,7 +38,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume] [--trace-route ROUTE_JSON]\n  record -o ROUTE_JSON [--name NAME] [--anchor TEXT] [--stop-key F12] [--max-seconds 600]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
+	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML] [--answers ANSWERS_JSON] [--no-interactive]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume] [--trace-route ROUTE_JSON]\n  record -o ROUTE_JSON [--name NAME] [--anchor TEXT] [--stop-key F12] [--max-seconds 600]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
 }
 func execute(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -83,47 +82,7 @@ func execute(ctx context.Context, args []string) error {
 	case "sandbox":
 		return runSandbox(ctx, args[1:], c)
 	case "compile":
-		fs := flag.NewFlagSet("compile", flag.ContinueOnError)
-		input := fs.String("i", "", "prompt file")
-		output := fs.String("o", "", "output recipe")
-		imgPath := fs.String("image", "", "optional reference screenshot PNG")
-		basePath := fs.String("base", "", "optional existing recipe to adapt from the natural-language instructions")
-		if e = fs.Parse(args[1:]); e != nil {
-			return e
-		}
-		if *input == "" || *output == "" {
-			return fmt.Errorf("compile requires -i and -o")
-		}
-		p := loop.NewPlanner(c)
-		if p == nil {
-			return fmt.Errorf("configure ALICELOOP_API_KEY or ALICELOOP_BASE_URL to compile tasks")
-		}
-		b, e := os.ReadFile(*input)
-		if e != nil {
-			return e
-		}
-		var png []byte
-		if *imgPath != "" {
-			png, e = os.ReadFile(*imgPath)
-			if e != nil {
-				return e
-			}
-		}
-		options := planner.CompileOptions{Image: png}
-		if *basePath != "" {
-			options.BaseRecipe, e = recipe.Load(*basePath)
-			if e != nil {
-				return e
-			}
-		}
-		r, e := p.CompileWithOptions(ctx, string(b), options)
-		if e != nil {
-			return e
-		}
-		if e = recipe.Save(*output, r); e == nil {
-			fmt.Println("Validated recipe written to", *output)
-		}
-		return e
+		return compile(ctx, args[1:], c)
 	case "run":
 		return run(ctx, args[1:], c)
 	case "record":
@@ -247,6 +206,7 @@ func run(ctx context.Context, args []string, c config.Config) error {
 	var result loop.Result
 	e = actor.Supervise(ctx, actor.Func(func(ctx context.Context) error { var err error; result, err = engine.Run(ctx); return err }))
 	fmt.Printf("Completed: %t; ticks: %d; visited: %d; tasks: %d\n", result.Completed, result.Ticks, len(result.Visited), result.TasksCompleted)
+	printPlan(os.Stdout, result.Plan)
 	if *traceRoute != "" {
 		if te := trace.save(*traceRoute, *traceName); te != nil {
 			fmt.Fprintln(os.Stderr, "trace-route:", te)
