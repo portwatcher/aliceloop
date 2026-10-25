@@ -51,7 +51,7 @@ func TestMapTargetPhaseUsesFullSupportWithoutInventingOcclusion(t *testing.T) {
 		t.Fatalf("full-support phase rejected: %s %v", problem, err)
 	}
 	reading := current.Readings["target"]
-	if !strings.HasPrefix(reading, "tracked ") || !strings.Contains(reading, "verification full_support_phase") || !strings.Contains(reading, "phase 0.5,0.5") || !strings.Contains(reading, "occluded_min 0.0000") {
+	if !strings.HasPrefix(reading, "tracked ") || !strings.Contains(reading, "verification full_support_phase") || !strings.Contains(reading, "phase 0.50,0.50") || !strings.Contains(reading, "occluded_min 0.0000") {
 		t.Fatalf("phase evidence hidden: %s", reading)
 	}
 	if w.e.nav.mapAnchor != anchor || anchor.image != direct.Image || anchor.tracked != 1 {
@@ -103,5 +103,29 @@ func TestMapTargetPhaseKeepsLifetimeLimitsAndRejectsChangedPixels(t *testing.T) 
 				t.Fatal("invalid phase published a target or changed the anchor")
 			}
 		})
+	}
+}
+
+func TestMapTargetVisiblePhasePublishesItsFractionalEvidence(t *testing.T) {
+	w, tile := phaseWorld()
+	direct := w.frame(image.Point{}, image.Pt(250, 240), true)
+	if problem, err := w.e.trackMapTarget(context.Background(), &direct, w.goal, w.at); err != nil || problem != "" {
+		t.Fatalf("anchor: %s %v", problem, err)
+	}
+	anchor := w.e.nav.mapAnchor
+	playerAt := w.box.Min.Add(image.Pt(-24, 0))
+	current := w.frame(image.Point{}, playerAt, false)
+	im := current.Image.(draw.Image)
+	draw.Draw(im, tile.Bounds().Add(w.box.Min), tile, image.Point{}, draw.Src)
+	draw.Draw(im, w.player.Bounds().Add(playerAt), w.player, image.Point{}, draw.Over)
+	problem, err := w.e.trackMapTarget(context.Background(), &current, w.goal, w.at.Add(time.Second))
+	if err != nil || problem != "" || len(current.Blocks["target"]) != 1 {
+		t.Fatalf("visible phase rejected: %s %v", problem, err)
+	}
+	if reading := current.Readings["target"]; !strings.Contains(reading, "verification occluded_phase phase 0.50,0.50") {
+		t.Fatalf("fractional visible evidence hidden: %s", reading)
+	}
+	if w.e.nav.mapAnchor != anchor || anchor.image != direct.Image || anchor.tracked != 1 {
+		t.Fatal("visible phase replaced the direct anchor or skipped its fix limit")
 	}
 }

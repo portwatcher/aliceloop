@@ -147,6 +147,10 @@ func (e *Engine) trackMapTarget(ctx context.Context, frame *mapObservation, goal
 		}
 		predicted, visibleScore, visible = refined.Box, refined.Score, refined.Visible
 		commonScore, commonSupport = refined.CommonScore, refined.Common
+		phaseX, phaseY = refined.PhaseX, refined.PhaseY
+		if phaseX != 0 || phaseY != 0 {
+			verification = "occluded_phase"
+		}
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err
@@ -161,7 +165,7 @@ func (e *Engine) trackMapTarget(ctx context.Context, frame *mapObservation, goal
 	}
 	anchor.tracked++
 	frame.trackingDeadline = anchor.at.Add(time.Duration(policy.MaxAgeMS) * time.Millisecond)
-	reading := fmt.Sprintf("tracked anchor_capture %d anchor_at %s age_ms %d fix %d/%d translation %d,%d support %d/%d score %.4f residual_px %.2f occluded_min %.4f uncertainty_px %d visible %d/%d visible_score %.4f registered_box %v chosen_box %v refinement %d,%d common %d common_score %.4f verification %s phase %.1f,%.1f",
+	reading := fmt.Sprintf("tracked anchor_capture %d anchor_at %s age_ms %d fix %d/%d translation %d,%d support %d/%d score %.4f residual_px %.2f occluded_min %.4f uncertainty_px %d visible %d/%d visible_score %.4f registered_box %v chosen_box %v refinement %d,%d common %d common_score %.4f verification %s phase %.2f,%.2f",
 		anchor.capture, anchor.at.UTC().Format(time.RFC3339Nano), age.Milliseconds(), anchor.tracked, policy.MaxFixes,
 		registration.Delta.X, registration.Delta.Y, registration.Support, registration.Candidates,
 		registration.MeanScore, registration.ResidualPx, covered, uncertainty, visible, total, visibleScore, registered, predicted, predicted.Min.X-registered.Min.X, predicted.Min.Y-registered.Min.Y, commonSupport, commonScore, verification, phaseX, phaseY)
