@@ -26,9 +26,16 @@ the same conversation before asking the model again, as a tool call and its
 result would be. Free text is always accepted, so options are suggestions. An
 empty answer is a skip; the model is told a skipped question was declined and
 must not ask it again. At most three rounds run per compilation
-(`clarify.MaxRounds`); afterwards the model must return the recipe or
-`needs_user`. `needs_user` remains the terminal answer for information nobody
-present can supply.
+(`clarify.MaxRounds`); the model is told the budget up front and how many
+rounds remain with each set of answers.
+
+The guide asks for one fact per question (a duration, a threshold, a key, a
+name) and tells the model to spread a broad topic such as a combat rotation over
+several questions rather than one compound question. While rounds remain and
+the answers leave gaps the user could fill from memory, the model is to ask
+again. `needs_user` is reserved for work outside the conversation: screenshots
+or calibration on the device, recorded routes, engine capabilities the schema
+lacks, and items the user declined. Each such item is listed in `missing`.
 
 Without a reachable user (no terminal, `--no-interactive`, or an answers file
 that lacks the question), a question round ends compilation with the
@@ -58,8 +65,9 @@ For automation, prepare the answers once:
 A value may be a string (free text), a list of option labels, or an answer
 object; an array of `{"id", "selected", "text", "skipped"}` objects is also
 accepted. `--no-interactive` never prompts and fails on an unanswered question,
-which keeps CI from blocking. After a successful compilation the CLI prints the
-macro tasks; `run` prints the same list when the run ends and logs
+which keeps CI from blocking. A `needs_user` result prints the planner's reason
+and each missing item on its own line before the error. After a successful
+compilation the CLI prints the macro tasks; `run` prints the same list when the run ends and logs
 `plan n/m complete; now: …` lines as progress moves.
 
 ## Web console

@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/clarify"
 	"github.com/portwatcher/aliceloop/pkg/config"
@@ -84,8 +85,9 @@ func compile(ctx context.Context, args []string, c config.Config) error {
 	r, e := p.CompileWithOptions(ctx, string(b), options)
 	if e != nil {
 		var needs *planner.CompilationNeedsInputError
-		if errors.As(e, &needs) && len(needs.Questions) > 0 {
-			return fmt.Errorf("%w\nanswer with --answers FILE (a JSON object keyed by question id), or run compile in a terminal to be asked", e)
+		if errors.As(e, &needs) {
+			fmt.Fprint(os.Stderr, formatNeedsInput(needs))
+			return fmt.Errorf("compile needs input")
 		}
 		return e
 	}
@@ -108,6 +110,25 @@ func relativeTo(base, target string) string {
 		return filepath.ToSlash(target)
 	}
 	return filepath.ToSlash(abs)
+}
+
+// formatNeedsInput lays out the planner's reason and each missing item on its
+// own line, since the model's lists run long.
+func formatNeedsInput(needs *planner.CompilationNeedsInputError) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "\nCompile needs input: %s\n", strings.TrimSpace(needs.Reason))
+	if len(needs.Missing) > 0 {
+		b.WriteString("Missing:\n")
+		for _, item := range needs.Missing {
+			fmt.Fprintf(&b, "  - %s\n", strings.TrimSpace(item))
+		}
+	}
+	if len(needs.Questions) > 0 {
+		b.WriteString("Answer with --answers FILE (a JSON object keyed by question id), or run compile in a terminal to be asked.\n")
+	} else {
+		b.WriteString("Add the listed items to the task description, then compile again.\n")
+	}
+	return b.String()
 }
 
 // printPlan shows the macro task tracker after compilation and after a run.
