@@ -67,12 +67,12 @@ rather than computing it.
 
 | ID | Spec step | What the spec supplies | What the engine has | What is missing | Kind |
 | --- | --- | --- | --- | --- | --- |
-| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | acceptance text (合成 / 凯瑟琳 prompt), the map key and icon assets | The navigation loop supplies `map_marker`, `map_poi`, `ground` steering and displacement checks. Transparent templates retain their support during matching and scaling; `map.heading: displacement` avoids treating a symmetric marker's rotation as a heading | Live zoom reset and walking now have evidence: a later run reduced the bench distance from 53 to 30 map pixels, including one verified occluded-target fix. The next frame rejected the visible remainder and stopped; its one-pixel registration alignment is under offline repair. Domain-door arrival passed with a visible interaction prompt. Bench and guild arrival remain unverified | perception and live verification |
+| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | acceptance text (合成 / 凯瑟琳 prompt), the map key and icon assets | The navigation loop supplies `map_marker`, `map_poi`, `ground` steering and displacement checks. Transparent support, displacement heading, registered occlusion and bounded raster-phase verification are implemented | Bench navigation has reached 30 map pixels, but the interaction prompt and material rows remain unverified. New partial-occlusion plus subpixel-phase evidence passed offline common-support checks; its next live run is pending. Domain-door arrival has passed twice with a visible interaction prompt. Guild arrival remains unverified | perception and live verification |
 | G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Closed:** displacement between map fixes and the `motion` ROI both feed `is_stuck`; the synthesized `unstuck_jump` (or the recipe's `unstuck_*`) runs when a walk does not move the marker; sampled between the steps of a moving macro as well | a calibrated world motion ROI if the map fixes alone are too slow to notice a blocked walk | data |
-| G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | **Closed for the map:** the open macro resets the zoom, and `map_poi` works in map pixels relative to the POI, so no pan search or calibrated pixel is needed while the POI is on the reset view. `wheel` steps and conditional holds `mouse_down` → `wait_until` → `mouse_up` cover the interaction wheel and the charged attack ([design.md §5.3](design.md)) | a reset zoom at which both the landing waypoint and the target show; the highlight and charge-bar ROIs | data |
-| G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds; generic color coverage and relative slot ranking | All four active slots were verified on the live world HUD by switching 4 → 3 → 2 → 1. Health-bar coverage is a proxy, not an exact HP percentage. Skill readiness, charge cues, challenge navigation and combat remain unverified | perception reliability and live verification |
+| G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | **Closed for the map:** the open macro resets zoom and `map_poi` uses relative map pixels. `wheel` and native conditional holds exist ([design.md §5.3](design.md)); the retained console adapter supports finite holds but cannot observe while a button remains down | interaction-highlight and charge cues remain unverified. The retained older server does not export a condition-trigger frame, so a released-button screenshot cannot prove a full charge | transport and data |
+| G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds, generic color coverage, relative slot ranking and unique HSV components | Four slots and 3E shield/cooldown are verified; 1E produces a different action HUD rather than that cooldown signal. Health coverage is approximate. Burst availability, charged attacks and combat remain unverified. The indoor beacon color passed one saved scene but failed at a new live distance/lighting state | perception reliability and live verification |
 | G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user`; the live test requires every failure to stop without a recovery request | Local triggers, `needs_user` anomalies and bounded planner recovery exist ([design.md §5.6](design.md)); `escalation.stop_only: true`, `run --no-recovery`, and the console's "Stop on escalation" option make every trigger stop the run while tactical decisions stay enabled | **Closed:** the staged live test runs with `--no-recovery`, so a timeout, a missing marker, or a UI leg without candidates ends the run with its reason and no planner request; `max_total` still means the planner cap when recovery is allowed | data |
-| G6 | 4.4 craft count k; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the arithmetic and the re-read rule | `min`/`max` conditions, strict `compare` between two current numeric ROIs, and bounded observed stage-group repetition with checkpointed iteration counts | `k = min(a÷b, c÷d, 5−e)` still has no expression form or before/after delta; a reading cannot be carried into the next stage. Current observed quantities can be compared without hardcoding historical balances. Re-read on every loop, as the spec requires | partial |
+| G6 | 4.4 craft count k; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the arithmetic and the re-read rule | Strict current numeric comparisons, bounded observed stage-group repetition, persisted stage snapshots and exact before/after deltas with captured cost and quantity operands | There is no general `min`/division expression language. Incremental crafting can compare observed requirements and verify actual deductions without historical constants, but the real material fields, quantity controls and consumption loop still need live validation | live verification and optional arithmetic |
 
 Not gaps: text-menu navigation (sections 5, 9, 10.3) through `screen_text` UI
 legs, where every label on the screen is a candidate and the chain
@@ -453,3 +453,40 @@ requests and $4.988193. CI `40225281193` passed for the changes through
 `3d8f137`. Material rows, crafting, combat, both daily reward stages and the
 complete-recipe rerun remain unverified; see the live overnight report for
 later outcomes.
+
+### Login and combat-signal evidence through 05:35 JST
+
+The daily moon-blessing popup appeared during a bounded skill inspection.
+The run stopped before the skill input. A separately compiled text-menu chain
+claimed the visible reward of 90 primogems and closed its receipt. A subsequent
+three-stage run from the world completed without input, positively recognizing
+that this login reward was already handled. This is a login-only rerun, not
+acceptance of the complete daily recipe. Evidence is in
+`overnight/login-daily-reward-live-01/`, `login-daily-reward-live-02/` and
+`login-daily-reward-world-skip-01/`.
+
+A bounded slot-3 E hold of 1200 ms produced the shield and an observed 12.9
+second cooldown, then returned to slot 1. The cooldown ROI also read 11.8 in a
+later frame and passed offline checks at three sizes. Slot-1 E instead changed
+the action HUD and raised the character; the shared numeric cooldown did not
+become valid, so that observation recipe stopped without repeating the skill.
+No charged attack or challenge has yet been verified. Evidence is in
+`overnight/combat-e-calibrate-live-01/`, `combat-one-e-live-02/` and
+`overnight/combat-one-e-after-native.png`.
+
+The next full recommendation-to-domain entry run passed the menu chain,
+teleport, entrance navigation, highest unlocked IV selection and current-party
+entry. After closing the explanation, the original beacon color component was
+absent in the new animation and lighting state. The run stopped before indoor
+walking or challenge activation. A single earlier positive frame was therefore
+insufficient; additional saved positives and negatives are being checked with
+a generic fragmented-component grouping signal. Evidence is
+`overnight/stage-d-to-beacon-live-01/000053-log.png`.
+
+The bench retry again reached 30 map pixels and rejected the partial target.
+Fixed common-support quarter-phase refinement subsequently passed offline
+positives and unrelated-scene negatives without lowering the original score
+threshold; live arrival remains outstanding. Snapshot/delta verification and
+bounded stage repetition are available, but material rows, actual crafting,
+combat, resource rewards and Katheryne are still unverified. At this cutoff
+48 requests are settled for $6.933471, with no outstanding reservations.
