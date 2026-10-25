@@ -9,19 +9,24 @@ import (
 	"image/draw"
 	"image/png"
 	"io"
+	"math"
 	"strings"
 	"testing"
 
+	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 type mapEvidenceDriver struct {
 	*sim.MapWorld
-	frames   [][]byte
-	omitPNG  bool
-	reusePNG bool
-	buffer   []byte
+	frames     [][]byte
+	omitPNG    bool
+	reusePNG   bool
+	buffer     []byte
+	reuseImage bool
+	pixels     *image.RGBA
+	source     image.Image
 }
 
 func (d *mapEvidenceDriver) Screencap(ctx context.Context) (image.Image, []byte, error) {
@@ -38,6 +43,15 @@ func (d *mapEvidenceDriver) Screencap(ctx context.Context) (image.Image, []byte,
 	}
 	encoded = buf.Bytes()
 	d.frames = append(d.frames, append([]byte(nil), encoded...))
+	if d.reuseImage {
+		// Model capture drivers that retain one pixel buffer for all frames.
+		d.source = img
+		if d.pixels == nil || d.pixels.Bounds() != img.Bounds() {
+			d.pixels = image.NewRGBA(img.Bounds())
+		}
+		draw.Draw(d.pixels, d.pixels.Bounds(), img, img.Bounds().Min, draw.Src)
+		img = d.pixels
+	}
 	if d.reusePNG {
 		d.buffer = append(d.buffer[:0], encoded...)
 		encoded = d.buffer
@@ -48,29 +62,44 @@ func (d *mapEvidenceDriver) Screencap(ctx context.Context) (image.Image, []byte,
 	return img, encoded, err
 }
 
+func (d *mapEvidenceDriver) RecognizeROI(ctx context.Context, img image.Image, rect [4]float64, kind string) (string, []bridge.TextBlock, error) {
+	if pixels, ok := img.(*image.RGBA); ok && pixels == d.pixels {
+		// Preserve the simulator's text metadata for the current capture;
+		// no previous capture's pixels or text are recovered here.
+		img = d.source
+	}
+	return d.MapWorld.RecognizeROI(ctx, img, rect, kind)
+}
+
 func TestMapEvidenceUsesRecognitionFrameWithoutExtraCapture(t *testing.T) {
 	for _, tc := range []struct {
-		name, missing     string
-		omitPNG, reusePNG bool
+		name, missing                 string
+		omitPNG, reusePNG, reuseImage bool
 	}{
-		{"success", "", false, false},
-		{"image-only driver", "", true, false},
-		{"reused driver buffer", "", false, true},
-		{"missing player", "map_player", false, false},
-		{"missing target", "bench_icon", false, false},
+		{"success", "", false, false, false},
+		{"image-only driver", "", true, false, false},
+		{"reused driver buffer", "", false, true, false},
+		{"reused image pixels", "", false, false, true},
+		{"reused image without PNG", "", true, false, true},
+		{"reused pixels and PNG", "", false, true, true},
+		{"missing player", "map_player", false, false, false},
+		{"missing target", "bench_icon", false, false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			run := func(publish bool) (*mapEvidenceDriver, []Event) {
 				r := MapWalkRecipe()
 				r.Escalation = &recipe.Escalation{StopOnly: true}
 				world, templates := NewMapWalkWorld()
+				world.Heading = 73
 				if tc.missing != "" {
 					wrong := image.NewRGBA(templates[tc.missing].Bounds())
 					draw.Draw(wrong, wrong.Bounds(), &image.Uniform{color.RGBA{255, 0, 255, 255}}, image.Point{}, draw.Src)
 					templates[tc.missing] = wrong
 				}
-				d := &mapEvidenceDriver{MapWorld: world, omitPNG: tc.omitPNG, reusePNG: tc.reusePNG}
+				d := &mapEvidenceDriver{MapWorld: world, omitPNG: tc.omitPNG, reusePNG: tc.reusePNG, reuseImage: tc.reuseImage}
+				var engine *Engine
 				_, events, err := runScenario(context.Background(), io.Discard, tc.name, r, d, 1, func(e *Engine) {
+					engine = e
 					e.Templates = templates
 					if !publish {
 						e.Bus = nil
@@ -78,6 +107,10 @@ func TestMapEvidenceUsesRecognitionFrameWithoutExtraCapture(t *testing.T) {
 				}, nil)
 				if tc.missing == "" && !errors.Is(err, ErrTickLimit) || tc.missing != "" && (err == nil || !strings.Contains(err.Error(), "not found on the map")) {
 					t.Fatalf("unexpected navigation result: %v", err)
+				}
+				state := engine.Blackboard.Snapshot()
+				if tc.missing == "" && (!state.HeadingKnown || math.Abs(state.Heading-73) > 1) {
+					t.Fatalf("map cone heading changed after the map-close capture: known=%t heading=%f", state.HeadingKnown, state.Heading)
 				}
 				return d, events
 			}
@@ -116,7 +149,7 @@ func TestMapEvidenceUsesRecognitionFrameWithoutExtraCapture(t *testing.T) {
 				t.Fatal("missing navigation diagnostic status")
 			}
 			if tc.missing == "" {
-				if evidence.Kind != "map_fix" || !evidence.State.PositionKnown || evidence.State.Navigation.Fixes != 1 || len(evidence.State.TextBlocks) != 2 {
+				if evidence.Kind != "map_fix" || !evidence.State.PositionKnown || !evidence.State.HeadingKnown || evidence.State.Navigation.Fixes != 1 || len(evidence.State.TextBlocks) != 2 {
 					t.Fatalf("invalid success evidence: %+v", evidence)
 				}
 			} else if evidence.Kind != "map_fix_error" || evidence.State.PositionKnown || evidence.State.HeadingKnown || evidence.State.Navigation.Arrived {

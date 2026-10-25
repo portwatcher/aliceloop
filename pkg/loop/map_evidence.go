@@ -3,10 +3,22 @@ package loop
 import (
 	"bytes"
 	"fmt"
+	"image"
+	"image/draw"
 	"image/png"
 
 	"github.com/portwatcher/aliceloop/pkg/blackboard"
 )
+
+// freezeImage retains the pixels used by the localizer after the map is
+// closed. A driver may reuse its image on the next condition capture, even
+// when it supplies an independent PNG. This is needed without an event bus.
+func (frame *mapObservation) freezeImage() {
+	bounds := frame.Image.Bounds()
+	pixels := image.NewRGBA(bounds)
+	draw.Draw(pixels, bounds, frame.Image, bounds.Min, draw.Src)
+	frame.Image = pixels
+}
 
 func (frame *mapObservation) freezePNG() error {
 	if len(frame.png) != 0 {

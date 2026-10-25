@@ -59,6 +59,11 @@ func (e *Engine) observeMap(ctx context.Context, goal *recipe.NavigateGoal) (map
 		}
 		frame.Readings[name], frame.Blocks[name] = text, blocks
 	}
+	// OCR may require metadata on the driver's original image. Once its
+	// readings are complete, freeze the pixels before closing the map: the
+	// close-condition capture can otherwise replace the view cone with world
+	// pixels before observeMapFrame reads it.
+	frame.freezeImage()
 	if err := e.Runner.Execute(ctx, recipe.Choice{ID: "map_close", Steps: m.Close}); err != nil {
 		return frame, "", err
 	}
