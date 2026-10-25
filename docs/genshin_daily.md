@@ -37,23 +37,24 @@ Escalation to the slow planner is triggered by local, deterministic conditions
 
 Markers inside the spec:
 
-- `【待填写】` account-owner data: team, rotation, recorded routes, resin
-  allocation. The compiler must return `needs_user` for these.
+- `【待填写】` account-owner data: team, rotation, recorded routes. The
+  compiler must return `needs_user` for these.
 - `【待实机确认】` UI labels and list orders written from memory; calibrate on a
   screenshot at the window size that will be used.
 - `【缺口 Gn】` a step the engine cannot execute today, listed below.
 
-## A resource decision the owner must make first
+## Resin accounting
 
-Converting 长效历练点 into a claimable commission reward costs 30 原粹树脂 per
-reward ([BWIKI 委托](https://wiki.biligame.com/ys/委托) and
-[萌娘百科](https://mzh.moegirl.org.cn/冒险家协会) agree on the 4.8 rule). Four
-rewards cost 120 resin. Crafting one Condensed Resin costs 40 原粹树脂 plus one
-晶核 and 100 摩拉, capped at five held
-([BWIKI 浓缩树脂](https://wiki.biligame.com/ys/浓缩树脂)). Both draw from the same
-pool. The spec follows the owner's stated order (craft first) and says so in
-section 9; the alternative is to move section 9 ahead of section 3. This is not
-something a planner should decide at run time.
+Every 30 原粹树脂 spent during the day lets one 长效历练点 conversion claim a
+commission reward ([BWIKI 委托](https://wiki.biligame.com/ys/委托) and
+[萌娘百科](https://mzh.moegirl.org.cn/冒险家协会) record the 4.8 rule). The
+owner confirmed that the 40 原粹树脂 spent crafting a Condensed Resin
+([BWIKI 浓缩树脂](https://wiki.biligame.com/ys/浓缩树脂): 40 resin, one 晶核,
+100 摩拉, five held at most) counts toward that total. Crafting first therefore
+builds the conversion allowance that section 9 spends; the two sections do not
+compete for resin. Condensed Resin used in the domain is an item and does not
+count. The spec reads the available conversion count from the commission page
+rather than computing it.
 
 ## Gaps
 
