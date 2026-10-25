@@ -21,6 +21,9 @@ type Runner struct {
 	LocateText  func(ctx context.Context, text, roi string) (bridge.TextBlock, error)
 	LocateMatch func(context.Context, recipe.Step) (bridge.TextBlock, error)
 	BeforeStep  func(ctx context.Context, index int, step recipe.Step) error
+	// CheckAfterWait keeps the before-step observer after a successful
+	// wait_until when it must also inspect signals outside that wait's cue.
+	CheckAfterWait bool
 	// DuringStep checks for urgent input while waiting or holding a key. Checks
 	// run synchronously so capture and input never race the target driver.
 	DuringStep        func(ctx context.Context) error
@@ -89,9 +92,9 @@ func (r *Runner) Execute(ctx context.Context, c recipe.Choice) (err error) {
 				continue
 			}
 		}
-		// A successful wait_until already supplied a fresh observation. Avoid
-		// delaying its follow-up input with a second capture/OCR round trip.
-		if i > 0 && r.BeforeStep != nil && steps[i-1].Action != "wait_until" {
+		// A successful wait_until supplied its own cue. Recheck separately when
+		// the observer also watches reflexes outside that cue.
+		if i > 0 && r.BeforeStep != nil && (steps[i-1].Action != "wait_until" || r.CheckAfterWait) {
 			if e := r.BeforeStep(ctx, i, s); e != nil {
 				return e
 			}

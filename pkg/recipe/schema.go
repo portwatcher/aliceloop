@@ -134,6 +134,8 @@ type Choice struct {
 	Description         string     `yaml:"description" json:"description"`
 	When                *Condition `yaml:"when,omitempty" json:"when,omitempty"`
 	Reflex              bool       `yaml:"reflex,omitempty" json:"reflex,omitempty"`
+	StopAfter           bool       `yaml:"stop_after,omitempty" json:"stop_after,omitempty"`
+	StopTimeoutMS       int        `yaml:"stop_timeout_ms,omitempty" json:"stop_timeout_ms,omitempty"`
 	CooldownMS          int        `yaml:"cooldown_ms,omitempty" json:"cooldown_ms,omitempty"`
 	Complete            bool       `yaml:"complete,omitempty" json:"complete,omitempty"`
 	Fallback            bool       `yaml:"fallback,omitempty" json:"fallback,omitempty"`
@@ -407,6 +409,19 @@ func (r Recipe) Validate() error {
 	}
 	hasCompleteChoice := false
 	for _, c := range r.Choices {
+		if c.StopAfter && (!c.Reflex || c.Complete || c.StopTimeoutMS < 1 || c.StopTimeoutMS > 30000) {
+			return fmt.Errorf("choice %s: stop_after requires reflex, stop_timeout_ms in 1–30000, and cannot combine with complete", c.ID)
+		}
+		if !c.StopAfter && c.StopTimeoutMS != 0 {
+			return fmt.Errorf("choice %s: stop_timeout_ms requires stop_after", c.ID)
+		}
+		if c.StopAfter {
+			for _, task := range r.Tasks {
+				if task == c.ID {
+					return fmt.Errorf("choice %s: stop_after must be triggered by its observed guard, not an ordered task", c.ID)
+				}
+			}
+		}
 		if c.CooldownMS < 0 || c.CooldownMS > 60000 {
 			return fmt.Errorf("choice %s: cooldown_ms must be 0–60000", c.ID)
 		}

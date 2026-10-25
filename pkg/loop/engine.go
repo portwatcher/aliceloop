@@ -202,8 +202,12 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		err = stageContextResult(ctx, err)
 		finalState := e.Blackboard.Snapshot()
 		var finalFrame []byte
-		if result.Completed && ctx.Err() == nil {
-			captureCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		captureParent := ctx
+		if errors.Is(err, ErrReflexStopped) {
+			captureParent = runCtx
+		}
+		if (result.Completed || errors.Is(err, ErrReflexStopped)) && captureParent.Err() == nil {
+			captureCtx, cancel := context.WithTimeout(captureParent, 2*time.Second)
 			_, finalFrame, _ = e.Driver.Screencap(captureCtx)
 			cancel()
 		}
@@ -380,6 +384,9 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			continue
 		}
 		chosen := act.choice
+		if chosen.StopAfter {
+			return result, e.runStopReflex(runCtx, chosen)
+		}
 		if x = e.stageContextError(ctx); x != nil {
 			return result, x
 		}
@@ -394,6 +401,11 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		}
 		if x != nil {
 			e.nav.executed(chosen, nil)
+			if errors.Is(x, errReflexTriggered) && !errors.Is(x, actuator.ErrInputRelease) && e.pendingReflex != nil && e.pendingReflex.StopAfter {
+				rc := *e.pendingReflex
+				e.pendingReflex = nil
+				return result, errors.Join(x, e.runStopReflex(runCtx, rc))
+			}
 			if errors.Is(x, context.DeadlineExceeded) || errors.Is(x, context.Canceled) || errors.Is(x, actuator.ErrInputRelease) {
 				return result, x
 			}

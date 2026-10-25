@@ -64,6 +64,11 @@ func (e *Engine) configureInterrupts(templates map[string]image.Image) {
 			choices = append(choices, c)
 		}
 	}
+	// A successful conditional wait only proves its own cue. A reflex may
+	// have become eligible on that frame or before the following input.
+	if len(choices) > 0 {
+		e.Runner.CheckAfterWait = true
+	}
 	hasSafety := e.hasScreenChecks()
 	if !hasSafety && len(choices) == 0 && len(e.Recipe.Stages) == 0 {
 		return

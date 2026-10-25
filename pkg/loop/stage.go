@@ -3,6 +3,7 @@ package loop
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/portwatcher/aliceloop/pkg/actuator"
 	"github.com/portwatcher/aliceloop/pkg/blackboard"
@@ -49,6 +50,9 @@ func (e *Engine) finishedStages() bool {
 func (e *Engine) runPendingReflex(ctx context.Context, state blackboard.WorldState, png []byte) (bool, error) {
 	rc := *e.pendingReflex
 	e.pendingReflex = nil
+	if rc.StopAfter {
+		return false, fmt.Errorf("%w: terminal reflex requires the run cleanup context", ErrReflexStopped)
+	}
 	e.inInterrupt = true
 	e.markFired(rc)
 	err := e.Runner.Execute(ctx, rc)
