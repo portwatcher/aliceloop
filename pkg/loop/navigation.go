@@ -194,7 +194,7 @@ func (n *navLoop) observeMapFrame(f nav.Frame, last string, now time.Time) strin
 	if w := n.r.Target.ScreenWidth; w > 0 && f.Image != nil {
 		scale = float64(f.Image.Bounds().Dx()) / float64(w)
 	}
-	loc := nav.MapMarker{ROI: m.Player, Cone: m.Cone, Scale: scale}
+	loc := nav.MapMarker{ROI: m.Player, Cone: m.Cone, Heading: m.Heading, Scale: scale}
 	fix, goal, err := nav.LocateMap(loc, nav.MapPOI{ROI: n.goal.POI, Text: n.goal.Text}, f)
 	if err != nil {
 		return err.Error()

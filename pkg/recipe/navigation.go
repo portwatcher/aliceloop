@@ -21,6 +21,9 @@ const (
 
 	SteeringGround   = "ground"
 	SteeringFree6DOF = "free_6dof"
+
+	MapHeadingTemplate     = "template"
+	MapHeadingDisplacement = "displacement"
 )
 
 // MapView opens the game's full map at a reset zoom, where a template marks
@@ -35,9 +38,13 @@ type MapView struct {
 	Close     []Step     `yaml:"close" json:"close"`
 	Closed    *Condition `yaml:"closed,omitempty" json:"closed,omitempty"`
 	TimeoutMS int        `yaml:"timeout_ms,omitempty" json:"timeout_ms,omitempty"`
-	// Player names the template ROI of the player marker. With rotations on
-	// that ROI, the best orientation is the heading (template drawn pointing up).
+	// Player names the template ROI of the player marker.
 	Player string `yaml:"player" json:"player"`
+	// Heading defaults to template: rotations provide heading, with a valid
+	// cone taking precedence. Displacement ignores visual heading and learns
+	// it from the position change after a forward probe; rotations still locate
+	// the marker. It cannot be combined with Cone or Navigation.HeadingROI.
+	Heading string `yaml:"heading,omitempty" json:"heading,omitempty"`
 	// Cone reads the heading from the view cone some games draw at the marker.
 	Cone *ViewCone `yaml:"cone,omitempty" json:"cone,omitempty"`
 }
@@ -291,6 +298,15 @@ func (r Recipe) validateMapView() error {
 	}
 	if roi, ok := r.Perception.ROIs[m.Player]; !ok || roi.Type != "template" {
 		return fmt.Errorf("navigation.map.player must name a template ROI")
+	}
+	switch m.Heading {
+	case "", MapHeadingTemplate:
+	case MapHeadingDisplacement:
+		if m.Cone != nil || r.Navigation.HeadingROI != "" {
+			return fmt.Errorf("navigation.map.heading displacement cannot be combined with cone or navigation.heading_roi")
+		}
+	default:
+		return fmt.Errorf("navigation.map.heading must be template or displacement")
 	}
 	if c := m.Cone; c != nil {
 		if !validColorSpec(c.Color) || !finite(c.Tolerance) || c.Tolerance < 0 || c.Tolerance > 1 {

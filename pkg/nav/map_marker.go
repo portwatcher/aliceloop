@@ -17,8 +17,9 @@ import (
 // at the marker, or, when the game shows neither, from the displacement
 // after a forward probe.
 type MapMarker struct {
-	ROI  string
-	Cone *recipe.ViewCone
+	ROI     string
+	Cone    *recipe.ViewCone
+	Heading string
 	// Scale converts the cone radii from reference pixels to frame pixels.
 	Scale float64
 }
@@ -31,6 +32,11 @@ func (m MapMarker) Locate(f Frame) (Fix, bool, error) {
 		return Fix{}, false, nil
 	}
 	fix := Fix{Position: center(blocks[0])}
+	// Symmetric markers can locate reliably while their rotation is
+	// ambiguous. Keep the position, but leave heading to the tracker probe.
+	if m.Heading == recipe.MapHeadingDisplacement {
+		return fix, true, nil
+	}
 	if deg, ok := RotationReading(f.Readings[m.ROI]); ok {
 		fix.Heading, fix.HeadingKnown = NormalizeDegrees(deg-90), true
 	}
