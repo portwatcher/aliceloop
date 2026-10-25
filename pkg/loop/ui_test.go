@@ -3,6 +3,7 @@ package loop
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -141,5 +142,32 @@ func TestUIValidation(t *testing.T) {
 	r.Stages = append(r.Stages, recipe.Stage{ID: "plain"})
 	if r.Validate() == nil {
 		t.Error("a recipe with an ordinary stage and no choices accepted")
+	}
+}
+
+// Dense inventories may expose dozens of item counts before a footer action.
+// The local known path sees every OCR block even though model ranking is capped.
+func TestUIPathBeyondRankingLimitStillHonorsAvoid(t *testing.T) {
+	var buttons []sim.MenuButton
+	for i := 0; i < maxUICandidates+5; i++ {
+		buttons = append(buttons, sim.MenuButton{Text: fmt.Sprintf("item %d", i), X: 20 + i%5*110, Y: 20 + i/5*30})
+	}
+	buttons = append(buttons,
+		sim.MenuButton{Text: "传送", X: 400, Y: 300, To: "teleported"},
+		sim.MenuButton{Text: "补充树脂", X: 20, Y: 300, To: "spent"},
+	)
+	m := sim.NewMenu(map[string][]sim.MenuButton{
+		"source":     buttons,
+		"teleported": {{Text: "秘境门前", X: 280, Y: 160}},
+		"spent":      {{Text: "原石已消耗", X: 280, Y: 160}},
+	}, "source")
+	r := MenuChainRecipe()
+	// The forbidden item is later in the path and would win if avoid were
+	// applied only after local path selection.
+	r.Stages[0].UI.Path = []string{"传送", "补充树脂"}
+	result, err := runMenu(t, r, m, 4, nil)
+	visits, taps := m.Visits()
+	if err != nil || !result.Completed || taps != 1 || strings.Join(visits, ",") != "source,teleported" {
+		t.Fatalf("result=%+v err=%v taps=%d pages=%v", result, err, taps, visits)
 	}
 }

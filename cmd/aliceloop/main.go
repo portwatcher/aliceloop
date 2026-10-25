@@ -127,6 +127,7 @@ func run(ctx context.Context, args []string, c config.Config) error {
 	noRecovery := fs.Bool("no-recovery", false, "stop on every escalation trigger instead of asking the planner; tactical decisions stay enabled")
 	state := fs.String("state", "", "checkpoint path (default: recipe.state.json)")
 	noBrowser := fs.Bool("no-browser", false, "do not open a browser")
+	evidenceDir := fs.String("evidence-dir", "", "new local directory for per-tick screenshots and observation events")
 	spendFlags(fs, &c)
 	path := ""
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
@@ -193,10 +194,22 @@ func run(ctx context.Context, args []string, c config.Config) error {
 	}
 	events, unsub := bus.Subscribe(128)
 	defer unsub()
+	evidence, err := openEvidence(*evidenceDir)
+	if err != nil {
+		return err
+	}
+	defer evidence.close()
 	done := make(chan struct{})
+	var evidenceError error
 	go func() {
 		defer close(done)
 		for event := range events {
+			if evidenceError == nil {
+				if err := evidence.write(event); err != nil {
+					evidenceError = err
+					cancel()
+				}
+			}
 			if event.Message != "" {
 				fmt.Printf("%s %s\n", event.Time.Format("15:04:05"), event.Message)
 			}
@@ -211,6 +224,11 @@ func run(ctx context.Context, args []string, c config.Config) error {
 	engine := &loop.Engine{Recipe: r, Driver: d, Decider: loop.NewDecider(c, func(e error) { warn("fallback: " + e.Error()) }), Planner: loop.NewPlanner(c), NoRecovery: *noRecovery, Bus: bus, MaxTicks: *maxTicks, Realtime: true, StatePath: *state, Resume: *resume}
 	var result loop.Result
 	e = actor.Supervise(ctx, actor.Func(func(ctx context.Context) error { var err error; result, err = engine.Run(ctx); return err }))
+	unsub()
+	<-done
+	if evidenceError != nil {
+		return fmt.Errorf("save run evidence: %w", evidenceError)
+	}
 	fmt.Printf("Completed: %t; ticks: %d; visited: %d; tasks: %d\n", result.Completed, result.Ticks, len(result.Visited), result.TasksCompleted)
 	printPlan(os.Stdout, result.Plan)
 	return e

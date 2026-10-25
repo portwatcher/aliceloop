@@ -365,6 +365,28 @@ Provide **four implementations**:
      - Checks `is_stuck == true` $\to$ boosts `unstuck_*` to `0.92`.
      - Evaluates `distance_to_waypoint` and `angle_error_deg` to score `turn_left`, `turn_right`, `move_forward_probe`, and `spiral_search_*`, or selects a `fallback: true` choice for coordinate-free loops.
 
+#### Local color measurements (`pkg/bridge/ocr`, `pkg/loop`)
+
+HUD meters and repeated selection indicators can use local color measurements
+instead of OCR or a template for every character. `color_fraction` reads the
+matching pixel fraction as a number, including zero. Optional
+`color_axis: horizontal` (columns) or `vertical` (rows) counts slices with at
+least `min_coverage` matching pixels (default `0.1`), reducing interference from
+numbers over a meter. The result is colored coverage, not a claim of an exact
+resource percentage. A low-meter action must also require an independent
+current-frame HUD presence signal; a hidden meter also has zero coverage.
+
+`color_rank` compares equal slices of one ROI and returns the one-based distinct
+slice index. For example, `rank: {parts: 4, axis: vertical, order: min,
+min_gap: 0.08, reference_min: 0.12}` selects a slice with less matching color
+than every neighbor. Every other slice must meet the reference bound, and the
+winner must differ from the runner-up by `min_gap`; ties, absent indicators and
+missing reference slices return an empty reading. `order: max` requires
+`reference_max` instead. Both use the ordinary `color` and `tolerance` fields;
+numeric/rank types reject `threshold`. Colors, rectangles and rank geometry
+belong in the game's assets. The engine has no character or game-specific
+selection logic.
+
 ### 5.3 Humanized Actuator (`pkg/actuator`)
 
 To prevent server-side behavioral entropy detection in games like *Aion 2*:
@@ -412,6 +434,12 @@ type TargetDriver interface {
   - Uses `purego` (`darwin`/`linux`) and `syscall.NewLazyDLL` (`windows`) to dynamically bind `MaaFramework` C API symbols (`MaaVersion`, `MaaAdbControllerCreate`, `MaaWin32ControllerCreate`, `MaaControllerPostConnection`, `MaaControllerPostScreencap`, `MaaControllerPostClick`, `MaaControllerPostSwipe`, `MaaResourceCreate`, `MaaTaskerCreate`) when `MaaFramework` shared library exists inside `~/.aliceloop/runtime/` or `ALICELOOP_MAA_LIB_PATH`.
   - If `MaaFramework` library is not installed on disk, automatically delegates to `adb.Driver` (on Android targets) or `win32.Driver` (on Windows targets) so `aliceloop` never crashes due to missing C++ binaries.
   - OCR recipes without a vision endpoint check for the Maa library and OCR resource bundle before target connection. Higher-privilege Windows targets use the native permission-scoped helper for capture and input, with controller-free Maa OCR in the original process. Foreground Windows recipes use native capture and scan codes by default unless explicit Maa capture/keyboard methods are selected. OCR crops retain their original frame coordinates, and completed recognition caches are cleared.
+- **Existing console adapter (`pkg/bridge/console`):**
+  - A Windows target may add `controller_url` pointing to a plain HTTP loopback IP origin. The factory removes only that field from the target sent to the retained console; every other target field must match the original connection exactly. The console must be dedicated exclusively to this adapter while connected, because its public API has no transactional run ownership protocol.
+  - Every input becomes one bounded ordered task through `/api/recipe` and `/api/run`, with no ROIs, one task, `stop_only`, `no_recovery: true`, and two maximum ticks. That remote task cannot invoke a tactical model or planner. The new engine keeps perception, navigation, decision ranking, and spending guards. Controller-free `maa.LocalOCR` recognizes the captured frames locally and has no vision API fallback.
+  - `Screencap` starts an input-free 1 ms wait task and waits for its new finished event before reading `/frame.png`, ensuring the cached image comes from a fresh capture run. Input methods discard their internal frame; the next explicit `Screencap` supplies post-action evidence. Captured-pixel coordinates are converted back into the unchanged target's reference dimensions before the old runner scales them.
+  - The adapter supports finite taps, holds, swipes, wheel, and relative camera movement. It does not implement `bridge.KeyToggle`: held keys are released at every remote macro boundary and the old console does not publish intermediate capture frames during a hold. Finite holds therefore have no perception interrupt until they return; cancellation still stops the owned remote run and waits until it is idle. Separate down/up primitives fail explicitly. Each primitive also incurs HTTP/capture latency and the retained console's normal input humanization.
+  - Failed or cancelled accepted runs are stopped and joined before returning. A lost start response is checked against a unique task ID, or the unchanged pre-start event while the exclusive console is still connecting; uncertain release is reported as an error. Closing this adapter releases its local OCR resources while preserving the original console's approved controller.
 - **ADB Driver (`pkg/bridge/adb`):**
   - Connects to USB device or LAN IP (`adb connect HOST:PORT`).
   - Captures screen via `adb -s SERIAL exec-out screencap -p` and decodes PNG in memory.
@@ -441,7 +469,7 @@ stages:
 ~~~
 
 - A `screen_text` ROI asks the driver for OCR over its rect and keeps all blocks with their boxes; its reading is their joined text, so ordinary conditions (`contains`) read the whole screen. Maa OCR returns per-block boxes; a vision OCR endpoint returns one block per ROI and is unsuitable for this ROI type.
-- A stage with `ui: {goal, path, avoid, roi}` turns each tick's blocks into candidates in reading order (at most 20), dropping blocks that contain an `avoid` entry; resource rules such as "never buy resin" are enforced here, not by the ranker.
+- A stage with `ui: {goal, path, avoid, roi}` turns each tick's blocks into candidates in reading order, dropping blocks that contain an `avoid` entry; resource rules such as "never buy resin" are enforced here, not by the ranker. Local path matching searches all remaining blocks so dense inventories cannot hide a footer action; only the subsequent model ranking list is capped at 20.
 - With a `path`, the visible candidate for the **furthest** path label is tapped locally, without a decision request: a page that already shows a later step skips ahead, and an exact label beats a longer one containing it, so a page header "圣遗物" loses to the button "圣遗物推荐". Without a visible path label, the candidates, next to the stage's unguarded choices, go to the decider with a `ui` block in the tactical state: the goal, the plan item in progress, the path, the labels already tapped in the stage, and each candidate's ID, text, and center. OpenAI Decisions sees each candidate as `Tap the on-screen text "…" at x,y` and may receive the screenshot. The offline heuristic scores the overlap of a label's words (or CJK characters) with the goal and plan item, favors labels matching more of the goal, and discounts labels already tapped, so a header repeating the last button does not win; when nothing relates it takes a `fallback: true` choice or reports the problem.
 - The chosen block is tapped at its center in captured pixels (humanized, never rescaled). The stage completes on its observed `until`.
 - No candidate on screen, a ranking that finds nothing related, or the same label tapped on an unchanged screen `no_change_repeats` times (default 3 for UI legs) is a problem for escalation (§5.6), which receives the screenshot.

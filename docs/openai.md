@@ -138,8 +138,10 @@ prints the cumulative ledger summary on exit, including failed runs.
 Budget mode fails closed on unreadable or malformed ledgers and unsupported
 models or request formats, including custom providers whose prices are unknown.
 The current price table supports `gpt-6-astra` and `gpt-6-luna`; Decisions
-requires `gpt-6-luna`. Hosted search reserves its possible additional context
-turns as well as search fees, so it may exceed a small budget before sending.
+requires `gpt-6-luna`. Budget mode allows the official HTTPS API origin and
+loopback services; unpriced external gateways are refused. Images reserve a
+full context window, and hosted search reserves its possible additional context
+turns as well as search fees. Either may exceed a small budget before sending.
 Prices are conservative estimates maintained in `pkg/spend`, not a provider
 invoice; cached input gets no discount. A request may be refused while some
 budget remains because its full reservation must fit. `--no-recovery` prevents

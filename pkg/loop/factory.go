@@ -8,6 +8,7 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/adb"
+	"github.com/portwatcher/aliceloop/pkg/bridge/console"
 	"github.com/portwatcher/aliceloop/pkg/bridge/maa"
 	"github.com/portwatcher/aliceloop/pkg/bridge/ocr"
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
@@ -23,6 +24,15 @@ func HasLLM(c config.Config) bool {
 }
 func NewDriver(r *recipe.Recipe, c config.Config, warn func(string)) (bridge.TargetDriver, error) {
 	t := r.Target
+	if t.ControllerURL != "" {
+		if err := r.Validate(); err != nil {
+			return nil, err
+		}
+		endpoint := t.ControllerURL
+		t.ControllerURL = ""
+		local := &maa.LocalOCR{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}
+		return &console.Driver{URL: endpoint, Target: t, OCR: local}, nil
+	}
 	if t.Driver == "sim" {
 		return sim.New(r.Navigation.Waypoints, r.Navigation.ArrivalRadius), nil
 	}

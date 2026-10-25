@@ -1,0 +1,358 @@
+// Package console reuses an already connected local AliceLoop console through
+// its public API. The console must be reserved for this driver while connected.
+package console
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"image"
+	_ "image/png"
+	"io"
+	"math"
+	"net"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
+)
+
+// Driver executes one bounded ordered task for each primitive. It deliberately
+// does not implement KeyToggle: the console releases keys at every run boundary
+// and cannot publish fresh frames during a continuous held input.
+// Target must exactly match the retained console's original target, including
+// reference dimensions, or the console will reconnect to a different target.
+type Driver struct {
+	URL    string
+	Target recipe.Target
+	OCR    bridge.OCRRecognizer
+	Client *http.Client
+
+	opMu   sync.Mutex
+	mu     sync.Mutex
+	ctx    context.Context
+	cancel context.CancelFunc
+	client *http.Client
+	base   string
+	size   image.Point
+}
+
+type status struct {
+	Running  bool `json:"running"`
+	ReadOnly bool `json:"read_only"`
+	Latest   struct {
+		Time    time.Time `json:"time"`
+		Kind    string    `json:"kind"`
+		Message string    `json:"message"`
+	} `json:"latest"`
+}
+
+func (d *Driver) Name() string { return "local console controller" }
+
+func (d *Driver) Connect(ctx context.Context) error {
+	d.opMu.Lock()
+	defer d.opMu.Unlock()
+	u, err := url.Parse(d.URL)
+	if err != nil || u.Scheme != "http" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
+		return fmt.Errorf("controller URL must be a plain HTTP loopback origin")
+	}
+	ip := net.ParseIP(u.Hostname())
+	if ip == nil || !ip.IsLoopback() {
+		return fmt.Errorf("controller URL must use a loopback IP address")
+	}
+	d.base = strings.TrimSuffix(d.URL, "/")
+	d.client = &http.Client{Timeout: 10 * time.Second}
+	if d.Client != nil {
+		copy := *d.Client
+		d.client = &copy
+	}
+	d.client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	var current status
+	if err := d.json(ctx, http.MethodGet, "/api/status", nil, &current); err != nil {
+		return err
+	}
+	if current.ReadOnly || current.Running {
+		return fmt.Errorf("controller console must be idle and writable")
+	}
+	if o, ok := d.OCR.(interface{ Connect(context.Context) error }); ok {
+		if err := o.Connect(ctx); err != nil {
+			return err
+		}
+	}
+	d.mu.Lock()
+	if d.cancel != nil {
+		d.cancel()
+	}
+	d.ctx, d.cancel = context.WithCancel(ctx)
+	d.mu.Unlock()
+	return nil
+}
+
+func (d *Driver) Close() error {
+	d.mu.Lock()
+	if d.cancel != nil {
+		d.cancel()
+		d.cancel = nil
+	}
+	d.mu.Unlock()
+	d.opMu.Lock()
+	defer d.opMu.Unlock()
+	// The remote console owns the retained controller. Closing this adapter
+	// joins its last operation but never disconnects that shared controller.
+	if o, ok := d.OCR.(interface{ Close() error }); ok {
+		return o.Close()
+	}
+	return nil
+}
+
+func (d *Driver) RecognizeROI(ctx context.Context, img image.Image, rect [4]float64, kind string) (string, []bridge.TextBlock, error) {
+	if d.OCR == nil {
+		return "", nil, fmt.Errorf("console controller requires a local OCR recognizer")
+	}
+	return d.OCR.RecognizeROI(ctx, img, rect, kind)
+}
+
+func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
+	return d.execute(ctx, recipe.Step{Action: "wait", DurationMS: 1}, false)
+}
+func (d *Driver) Tap(ctx context.Context, x, y int) error {
+	_, _, err := d.execute(ctx, recipe.Step{Action: "tap", X: x, Y: y}, true)
+	return err
+}
+func (d *Driver) Swipe(ctx context.Context, x1, y1, x2, y2, ms int) error {
+	_, _, err := d.execute(ctx, recipe.Step{Action: "swipe", X1: x1, Y1: y1, X2: x2, Y2: y2, DurationMS: ms}, true)
+	return err
+}
+func (d *Driver) KeyTap(ctx context.Context, key string) error {
+	_, _, err := d.execute(ctx, recipe.Step{Action: "key_tap", Key: key}, false)
+	return err
+}
+func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
+	_, _, err := d.execute(ctx, recipe.Step{Action: "key_hold", Key: key, DurationMS: ms}, false)
+	return err
+}
+func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
+	_, _, err := d.execute(ctx, recipe.Step{Action: "mouse_move_rel", DX: dx, DY: dy, DurationMS: 1}, false)
+	return err
+}
+func (d *Driver) Wheel(ctx context.Context, at *image.Point, notches int) error {
+	step := recipe.Step{Action: "wheel", DY: notches}
+	if at != nil {
+		step.X, step.Y = at.X, at.Y
+	}
+	_, _, err := d.execute(ctx, step, at != nil)
+	return err
+}
+func (d *Driver) InputText(ctx context.Context, text string) error {
+	_, _, err := d.execute(ctx, recipe.Step{Action: "text", Text: text}, false)
+	return err
+}
+
+func (d *Driver) execute(ctx context.Context, step recipe.Step, capturedPixels bool) (image.Image, []byte, error) {
+	d.opMu.Lock()
+	defer d.opMu.Unlock()
+	d.mu.Lock()
+	lifetime, connected := d.ctx, d.cancel != nil
+	d.mu.Unlock()
+	if !connected {
+		return nil, nil, fmt.Errorf("console controller is not connected")
+	}
+	ctx, cancel := context.WithTimeout(ctx, time.Duration(step.DurationMS)*time.Millisecond+15*time.Second)
+	defer cancel()
+	stop := context.AfterFunc(lifetime, cancel)
+	defer stop()
+	if capturedPixels && d.size.X == 0 {
+		if _, _, err := d.run(ctx, recipe.Step{Action: "wait", DurationMS: 1, Timing: "exact"}); err != nil {
+			return nil, nil, err
+		}
+	}
+	if capturedPixels {
+		x := func(v int) int {
+			if d.Target.ScreenWidth > 0 {
+				return int(math.Round(float64(v*d.Target.ScreenWidth) / float64(d.size.X)))
+			}
+			return v
+		}
+		y := func(v int) int {
+			if d.Target.ScreenHeight > 0 {
+				return int(math.Round(float64(v*d.Target.ScreenHeight) / float64(d.size.Y)))
+			}
+			return v
+		}
+		step.X, step.Y = x(step.X), y(step.Y)
+		step.X1, step.Y1, step.X2, step.Y2 = x(step.X1), y(step.Y1), x(step.X2), y(step.Y2)
+	}
+	step.Timing = "exact"
+	return d.run(ctx, step)
+}
+
+func (d *Driver) run(ctx context.Context, step recipe.Step) (_ image.Image, _ []byte, err error) {
+	var before status
+	if err = d.json(ctx, http.MethodGet, "/api/status", nil, &before); err != nil {
+		return nil, nil, err
+	}
+	if before.Running || before.ReadOnly {
+		return nil, nil, fmt.Errorf("controller console is busy; refusing to replace another run")
+	}
+	var nonce [8]byte
+	if _, err = rand.Read(nonce[:]); err != nil {
+		return nil, nil, err
+	}
+	id := "console_" + hex.EncodeToString(nonce[:])
+	r := recipe.Recipe{Version: "1.0", Name: id, Target: d.Target,
+		Perception: recipe.Perception{TickIntervalMS: 10, ROIs: map[string]recipe.ROI{}},
+		Tasks:      []string{id}, Choices: []recipe.Choice{{ID: id, Description: "Execute one controller primitive", Steps: []recipe.Step{step}}},
+		Escalation: &recipe.Escalation{StopOnly: true}}
+	r.Defaults()
+	r.Target = d.Target // Never change the retained connection's identity.
+	if err = r.Validate(); err != nil {
+		return nil, nil, fmt.Errorf("console primitive: %w", err)
+	}
+	if err = d.json(ctx, http.MethodPost, "/api/recipe", r, nil); err != nil {
+		return nil, nil, err
+	}
+	if err = d.json(ctx, http.MethodPost, "/api/run", map[string]any{"max_ticks": 2, "no_recovery": true}, nil); err != nil {
+		// The console can accept a request whose response is lost on timeout or
+		// cancellation. Stop only if its current tick identifies our unique task.
+		var responseErr *httpError
+		if !errors.As(err, &responseErr) {
+			if stopErr := d.stopIdentifiedRun(id, before.Latest.Time); stopErr != nil {
+				err = fmt.Errorf("%w; verify controller release: %v", err, stopErr)
+			}
+		}
+		return nil, nil, err
+	}
+	defer func() {
+		if err != nil {
+			if stopErr := d.stopRun(); stopErr != nil {
+				err = fmt.Errorf("%w; release controller input: %v", err, stopErr)
+			}
+		}
+	}()
+	for {
+		var current status
+		if err = d.json(ctx, http.MethodGet, "/api/status", nil, &current); err != nil {
+			return nil, nil, err
+		}
+		if !current.Running && current.Latest.Kind == "finished" && !current.Latest.Time.Equal(before.Latest.Time) {
+			if !strings.Contains(current.Latest.Message, "completed=true") {
+				return nil, nil, fmt.Errorf("console primitive failed: %s", current.Latest.Message)
+			}
+			break
+		}
+		if err = bridge.Wait(ctx, 10*time.Millisecond); err != nil {
+			return nil, nil, err
+		}
+	}
+	data, err := d.request(ctx, http.MethodGet, "/frame.png", nil, 32<<20)
+	if err != nil {
+		return nil, nil, err
+	}
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, nil, fmt.Errorf("decode controller screenshot: %w", err)
+	}
+	d.size = img.Bounds().Size()
+	return img, data, nil
+}
+
+func (d *Driver) stopIdentifiedRun(id string, previous time.Time) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	for {
+		var current status
+		if err := d.json(ctx, http.MethodGet, "/api/status", nil, &current); err != nil {
+			return err
+		}
+		if !current.Running {
+			return nil
+		}
+		// Before its first tick the accepted run can be connecting or capturing.
+		// The unchanged previous event identifies that pending start under this
+		// adapter's required exclusive-console contract; cancel before it inputs.
+		if (current.Latest.Kind == "tick" && current.Latest.Message == id) || current.Latest.Time.Equal(previous) {
+			return d.stopRun()
+		}
+		if err := bridge.Wait(ctx, 10*time.Millisecond); err != nil {
+			return fmt.Errorf("cannot identify ownership of active console run: %w", err)
+		}
+	}
+}
+
+func (d *Driver) stopRun() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := d.json(ctx, http.MethodPost, "/api/stop", map[string]any{}, nil); err != nil {
+		return err
+	}
+	for {
+		var current status
+		if err := d.json(ctx, http.MethodGet, "/api/status", nil, &current); err != nil {
+			return err
+		}
+		if !current.Running {
+			return nil
+		}
+		if err := bridge.Wait(ctx, 10*time.Millisecond); err != nil {
+			return err
+		}
+	}
+}
+
+func (d *Driver) json(ctx context.Context, method, path string, in, out any) error {
+	var body []byte
+	var err error
+	if in != nil {
+		body, err = json.Marshal(in)
+		if err != nil {
+			return err
+		}
+	}
+	data, err := d.request(ctx, method, path, body, 1<<20)
+	if err != nil || out == nil {
+		return err
+	}
+	return json.Unmarshal(data, out)
+}
+
+func (d *Driver) request(ctx context.Context, method, path string, body []byte, limit int64) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, method, d.base+path, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := d.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("console response exceeds size limit")
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, &httpError{path, resp.StatusCode, strings.TrimSpace(string(data))}
+	}
+	return data, nil
+}
+
+type httpError struct {
+	path string
+	code int
+	body string
+}
+
+func (e *httpError) Error() string {
+	return fmt.Sprintf("console %s: HTTP %d: %.512s", e.path, e.code, e.body)
+}

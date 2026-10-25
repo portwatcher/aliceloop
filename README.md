@@ -47,6 +47,11 @@ The deterministic self-test runs four offline scenarios: a coordinate patrol tha
 
 `run` supports `--state PATH` for an alternative checkpoint and `--no-browser` with `--ui`. A CLI run's dashboard is read-only; stop that run with Ctrl+C. `--max-ticks 0` means no tick limit. An incomplete run that hits a positive limit exits nonzero and preserves progress.
 
+`run --evidence-dir PATH` creates a new local directory containing PNG frames
+and `events.jsonl` observations from the run. Existing directories are refused
+so previous evidence is preserved. A write failure cancels the run and reports
+the error. Screenshots can contain account information; keep this output private.
+
 `compile`, `run`, and `serve` accept `--budget-usd 18` to enforce a persistent
 cumulative API spending cap across processes. The default ledger is
 `~/.aliceloop/spend.json`; `--spend-ledger PATH` selects another ledger. Requests
@@ -114,6 +119,25 @@ connection between runs, so repeated tests against that same window can reuse
 the approved helper. Held keys are released after each run. Changing the target,
 losing the original window, or exiting the console closes the retained connection;
 it never silently attaches to a replacement window. The console remains unelevated.
+
+A newer process can reuse that connected console by adding
+`controller_url: http://127.0.0.1:7793` to the recipe's `target` (use the actual
+console port). Keep every other target field identical to the original,
+including `driver`, input methods, and reference dimensions; a changed target
+causes the console to reconnect. Reserve this console exclusively for the new
+process until its run finishes. The adapter serializes one bounded ordered
+primitive per console run, disables remote recovery, and sends no perception
+ROIs or model choices to the retained console. OCR runs locally through Maa in
+the new process, without a paid vision fallback.
+
+The console adapter captures each requested screenshot through a fresh,
+input-free wait task. Use that next screenshot to verify a preceding input.
+It supports finite taps, holds, swipes, wheel, and camera movements, with extra
+HTTP and capture latency. Separate `key_down`/`key_up` and
+`mouse_down`/`mouse_up` are unsupported because the old console releases held
+input at every run boundary. A finite hold completes before the next perception
+check; cancellation stops the owned console run and waits for release. Closing
+the adapter keeps the original console and approved connection available.
 
 With Maa installed, a higher-privilege Windows target uses the same helper for
 capture and input while Maa performs local OCR on the returned images. Foreground
@@ -199,7 +223,8 @@ The logprobs adapter supports up to 26 candidates (A–Z), normalizes returned v
 
 [docs/discussion.md](docs/discussion.md) records the initial architectural discussion, and [docs/design.md](docs/design.md) describes the resulting specification and patrol recipe. YAML and JSON use the same strict version `1.0` schema; unknown fields, duplicate IDs, unsupported primitives, nonfinite coordinates, and invalid timing limits are rejected.
 
-- ROI types: `ocr_coords`, `ocr_text`, `ocr_number`, `screen_text` (every text block on the frame with its box, for UI navigation), `template` (optional `rotations: N` matches a marker drawn pointing up at N orientations and reads `rot DEG`), `color` (hex `#RRGGBB` or presets `gold_flash`, `red_flash`, `blue_flash`), and `yolo` (MaaFramework `NeuralNetworkDetect`). Rectangles are `[x,y,width,height]`; all values ≤1 select normalized coordinates, otherwise pixels. Template paths in file-loaded recipes resolve relative to the recipe. `threshold` defaults to 0.9 for templates and 0.02 for color ROIs. Detected OCR, template, color, and YOLO bounding boxes (`TextBlock`) and up to 16 bounded ROI readings are recorded on the Blackboard.
+- ROI types: `ocr_coords`, `ocr_text`, `ocr_number`, `screen_text` (every text block on the frame with its box, for UI navigation), `template` (optional `rotations: N` matches a marker drawn pointing up at N orientations and reads `rot DEG`), `color` (hex `#RRGGBB` or presets `gold_flash`, `red_flash`, `blue_flash`), `color_fraction` (numeric coverage), `color_rank` (relative selection among repeated indicators), and `yolo` (MaaFramework `NeuralNetworkDetect`). Rectangles are `[x,y,width,height]`; all values ≤1 select normalized coordinates, otherwise pixels. Template paths in file-loaded recipes resolve relative to the recipe. `threshold` defaults to 0.9 for templates and 0.02 for color ROIs. Detected OCR, template, color, and YOLO bounding boxes (`TextBlock`) and up to 16 bounded ROI readings are recorded on the Blackboard.
+- `color_fraction` always reads 0–1, including zero; optional `color_axis: horizontal` or `vertical` counts columns or rows with at least `min_coverage` matching pixels (default `0.1`). This tolerates text drawn over a meter, but reads colored coverage rather than an exact resource percentage. Require an independent current-frame HUD presence signal before acting on low coverage. `color_rank` uses, for example, `rank: {parts: 4, axis: vertical, order: min, min_gap: 0.08, reference_min: 0.12}` to identify one distinct slice by its one-based index; all other slices must meet the reference bound. `order: max` requires `reference_max` instead. Ties, missing references and absent UI return empty. Both types use `color`/`tolerance` and reject `threshold`.
 - Inputs: `tap`, `tap_text` (`tap_ocr_text`), `swipe`, `key_tap`, `key_hold`, `key_down`, `key_up`, `mouse_click`, `mouse_hold`, `mouse_down`, `mouse_up`, `mouse_move_rel`, `wheel`, `wait`, and optional driver-supported `text`. On Windows, `key_tap`/`key_hold`/`key_down`/`key_up` and the `mouse_*` steps support `LMB`, `RMB`, and `MMB` via `SendInput` (`mouse_*` steps default to `LMB`), and setting `target.input_method: 1` switches `tap(x,y)` from `PostMessageW` to foreground `SendInput` cursor clicks. Any keys or buttons pressed with `key_down`/`mouse_down` are automatically released when the macro finishes, times out, or is interrupted, and when the driver closes.
 - A press can last until an observation instead of a fixed time: `mouse_down`, then `wait_until` on the cue, then `mouse_up`. A charged attack held until its charge bar fills reads `[{action: mouse_down, key: LMB}, {action: wait_until, until: {roi: charge_bar_top, not_empty: true}, timeout_ms: 3000}, {action: mouse_up, key: LMB}]`; on timeout the button is released and the follow-up skipped.
 - `wheel` turns the mouse wheel `dy` notches, positive scrolling down (toward the user), one notch per `SendInput` `MOUSEEVENTF_WHEEL` event with `interval_ms` between notches. Without `x`/`y` it scrolls wherever the cursor is; with them the cursor moves to that point first (pixel coordinates scale like `tap`). On Android (ADB or Maa ADB) each notch becomes a 120-pixel swipe from `x`,`y`, which validation then requires. To scroll until something is highlighted, repeat a guarded choice such as `when: {roi: interact_highlight, not_contains: 合成}` with `steps: [{action: wheel, dy: 1}]`.

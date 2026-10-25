@@ -137,19 +137,9 @@ func (d *Driver) Connect(ctx context.Context) error {
 		a.MaaControllerSetOption(d.ctrl, 3, unsafe.Pointer(&raw), 1)
 	}
 	if resPath := FindResource(d.RuntimeDir, d.ResourcePath); resPath != "" {
-		d.res = a.MaaResourceCreate()
-		if d.res == 0 {
-			d.Close()
-			return fmt.Errorf("Maa resource creation failed")
-		}
-		if e = d.wait(ctx, d.res, a.MaaResourcePostBundle(d.res, resPath), a.MaaResourceStatus); e != nil {
+		if e = d.bindResource(ctx, resPath); e != nil {
 			d.Close()
 			return e
-		}
-		d.task = a.MaaTaskerCreate()
-		if d.task == 0 || a.MaaTaskerBindResource(d.task, d.res) == 0 || (d.ctrl != 0 && a.MaaTaskerBindController(d.task, d.ctrl) == 0) {
-			d.Close()
-			return fmt.Errorf("Maa tasker initialization failed")
 		}
 	}
 	return nil

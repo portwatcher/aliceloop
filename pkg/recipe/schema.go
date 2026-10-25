@@ -38,11 +38,14 @@ type Stage struct {
 	UI       *UIGoal       `yaml:"ui,omitempty" json:"ui,omitempty"`
 }
 type Target struct {
-	Driver          string `yaml:"driver" json:"driver"`
-	Platform        string `yaml:"platform" json:"platform"`
-	ADBSerial       string `yaml:"adb_serial,omitempty" json:"adb_serial,omitempty"`
-	ADBConfig       string `yaml:"adb_config,omitempty" json:"adb_config,omitempty"`
-	WindowTitle     string `yaml:"window_title,omitempty" json:"window_title,omitempty"`
+	Driver      string `yaml:"driver" json:"driver"`
+	Platform    string `yaml:"platform" json:"platform"`
+	ADBSerial   string `yaml:"adb_serial,omitempty" json:"adb_serial,omitempty"`
+	ADBConfig   string `yaml:"adb_config,omitempty" json:"adb_config,omitempty"`
+	WindowTitle string `yaml:"window_title,omitempty" json:"window_title,omitempty"`
+	// ControllerURL reuses a dedicated, already connected local console for
+	// bounded target I/O while perception and decisions run in this process.
+	ControllerURL   string `yaml:"controller_url,omitempty" json:"controller_url,omitempty"`
 	ScreencapMethod uint64 `yaml:"screencap_method,omitempty" json:"screencap_method,omitempty"`
 	InputMethod     uint64 `yaml:"input_method,omitempty" json:"input_method,omitempty"`
 	KeyboardMethod  uint64 `yaml:"keyboard_method,omitempty" json:"keyboard_method,omitempty"`
@@ -62,6 +65,10 @@ type ROI struct {
 	Tolerance float64    `yaml:"tolerance,omitempty" json:"tolerance,omitempty"`
 	Model     string     `yaml:"model,omitempty" json:"model,omitempty"`
 	Threshold float64    `yaml:"threshold,omitempty" json:"threshold,omitempty"`
+	// ColorAxis projects numeric color coverage onto columns or rows.
+	ColorAxis   string     `yaml:"color_axis,omitempty" json:"color_axis,omitempty"`
+	MinCoverage float64    `yaml:"min_coverage,omitempty" json:"min_coverage,omitempty"`
+	Rank        *ColorRank `yaml:"rank,omitempty" json:"rank,omitempty"`
 	// Rotations matches a template at this many evenly spaced orientations
 	// (template drawn pointing up); the reading reports the best angle.
 	Rotations int `yaml:"rotations,omitempty" json:"rotations,omitempty"`
@@ -193,6 +200,9 @@ func validColorSpec(s string) bool {
 	return true
 }
 func (r Recipe) Validate() error {
+	if err := r.Target.validateControllerURL(); err != nil {
+		return err
+	}
 	if r.Version != "1.0" {
 		return fmt.Errorf("unsupported recipe version %q (expected 1.0)", r.Version)
 	}
@@ -227,6 +237,9 @@ func (r Recipe) Validate() error {
 	}
 	coords := false
 	for name, roi := range r.Perception.ROIs {
+		if err := roi.validateColorMeasure(); err != nil {
+			return fmt.Errorf("ROI %s: %w", name, err)
+		}
 		if roi.TextPattern != "" {
 			if roi.Type != "ocr_text" && roi.Type != "ocr_number" {
 				return fmt.Errorf("ROI %s: text_pattern requires OCR text or number", name)
@@ -267,7 +280,7 @@ func (r Recipe) Validate() error {
 				return fmt.Errorf("ROI %s needs a template", name)
 			}
 		case "screen_text":
-		case "color":
+		case "color", "color_fraction", "color_rank":
 			if !validColorSpec(roi.Color) {
 				return fmt.Errorf("ROI %s needs a valid #RRGGBB color or preset (gold_flash, red_flash, blue_flash)", name)
 			}

@@ -20,23 +20,14 @@ func TestInstalledRuntimeOCROnly(t *testing.T) {
 	if path == "" || resource == "" {
 		t.Skip("set ALICELOOP_MAA_TEST_LIB and ALICELOOP_MAA_TEST_RESOURCE for native OCR")
 	}
-	l, err := openLibrary(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	a, err := loadAPI(l)
-	if err != nil {
-		t.Fatal(err)
-	}
-	d := &Driver{a: a, lib: l, res: a.MaaResourceCreate()}
+	d := &LocalOCR{LibraryPath: path, ResourcePath: resource}
 	defer d.Close()
 	ctx := context.Background()
-	if err = d.wait(ctx, d.res, a.MaaResourcePostBundle(d.res, resource), a.MaaResourceStatus); err != nil {
+	if err := d.Connect(ctx); err != nil {
 		t.Fatal(err)
 	}
-	d.task = a.MaaTaskerCreate()
-	if d.task == 0 || a.MaaTaskerBindResource(d.task, d.res) == 0 {
-		t.Fatal("OCR resource binding failed")
+	if d.d.ctrl != 0 || d.d.camera != nil {
+		t.Fatal("image-only OCR connected a target controller")
 	}
 	small := image.NewRGBA(image.Rect(0, 0, 130, 30))
 	draw.Draw(small, small.Bounds(), image.White, image.Point{}, draw.Src)

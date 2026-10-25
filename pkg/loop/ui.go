@@ -53,9 +53,6 @@ func uiCandidates(blocks []bridge.TextBlock, avoid []string) []uiCandidate {
 		}
 		seen[key] = true
 		out = append(out, uiCandidate{id: fmt.Sprintf("ui_tap_%d", len(out)+1), block: b})
-		if len(out) == maxUICandidates {
-			break
-		}
 	}
 	return out
 }
@@ -133,6 +130,12 @@ func (e *Engine) uiAction(ctx context.Context, state blackboard.WorldState, ungu
 	candidates := uiCandidates(e.Blackboard.Blocks(roi), g.Avoid)
 	if c, ok := pathCandidate(candidates, g.Path); ok {
 		return uiTap(c, 1, "path label"), "", nil
+	}
+	// Known labels must be searched over the full frame: inventory text can
+	// otherwise consume the ranking budget before a footer button is seen.
+	// Bound only the candidates sent to a model, after local path matching.
+	if len(candidates) > maxUICandidates {
+		candidates = candidates[:maxUICandidates]
 	}
 	if len(candidates) == 0 && len(unguarded) == 0 {
 		return nil, fmt.Sprintf("no UI candidate on screen for goal %q in stage %s", g.Goal, stage.ID), nil
