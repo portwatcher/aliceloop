@@ -19,35 +19,12 @@ func TextAdjacentControl(blocks []bridge.TextBlock, controls []image.Rectangle, 
 	if err := s.Validate(); err != nil {
 		return bridge.TextBlock{}, err
 	}
-	boundary := func(label string) (bridge.TextBlock, error) {
-		var matches []bridge.TextBlock
-		for _, b := range blocks {
-			if b.Confidence >= .6 && b.W > 0 && b.H > 0 && strings.Contains(strings.ToLower(b.Text), strings.ToLower(label)) {
-				matches = append(matches, b)
-			}
-		}
-		if len(matches) != 1 {
-			return bridge.TextBlock{}, fmt.Errorf("boundary %q needs one visible text match; found %d", label, len(matches))
-		}
-		return matches[0], nil
+	if s.Shape != "square" {
+		return bridge.TextBlock{}, fmt.Errorf("text adjacency requires a square selector")
 	}
-	low, high := math.Inf(-1), math.Inf(1)
-	if s.Below != "" {
-		b, err := boundary(s.Below)
-		if err != nil {
-			return bridge.TextBlock{}, err
-		}
-		low = float64(b.Y + b.H)
-	}
-	if s.Above != "" {
-		b, err := boundary(s.Above)
-		if err != nil {
-			return bridge.TextBlock{}, err
-		}
-		high = float64(b.Y)
-	}
-	if low >= high {
-		return bridge.TextBlock{}, fmt.Errorf("text section boundaries are reversed")
+	low, high, err := textControlSection(blocks, s)
+	if err != nil {
+		return bridge.TextBlock{}, err
 	}
 	pattern := regexp.MustCompile(s.AnchorPattern)
 	var anchors []bridge.TextBlock
@@ -95,18 +72,7 @@ func TextAdjacentControl(blocks []bridge.TextBlock, controls []image.Rectangle, 
 		}
 		// A glyph can have four straight edges too. Reject boxes mostly
 		// explained by recognized text; a small badge inside a card is fine.
-		isText := false
-		for _, text := range blocks {
-			if text.Confidence < .6 {
-				continue
-			}
-			overlap := b.Intersect(image.Rect(text.X, text.Y, text.X+text.W, text.Y+text.H))
-			if float64(overlap.Dx()*overlap.Dy()) > .6*float64(b.Dx()*b.Dy()) {
-				isText = true
-				break
-			}
-		}
-		if isText {
+		if controlIsText(b, blocks) {
 			continue
 		}
 		gap := a.X - b.Max.X

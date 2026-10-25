@@ -14,7 +14,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
-func (e *Engine) uiSelectorAction(ctx context.Context, _ blackboard.WorldState, g recipe.UIGoal, roi string, frame []byte) (*action, string, error) {
+func (e *Engine) uiSelectorAction(ctx context.Context, state blackboard.WorldState, g recipe.UIGoal, roi string, frame []byte) (*action, string, error) {
 	img, err := png.Decode(bytes.NewReader(frame))
 	if err != nil {
 		return nil, "", fmt.Errorf("UI selector needs the current captured frame: %w", err)
@@ -30,7 +30,17 @@ func (e *Engine) uiSelectorAction(ctx context.Context, _ blackboard.WorldState, 
 			blocks = append(blocks, b)
 		}
 	}
-	b, err := nav.TextAdjacentControl(blocks, controls, *g.Selector)
+	var b bridge.TextBlock
+	if g.Selector.Shape == "circle" {
+		circles, detectErr := ocr.ClosedCircles(ctx, img)
+		if detectErr != nil {
+			return nil, "", detectErr
+		}
+		b, err = nav.TextControlRow(blocks, circles, controls, *g.Selector, state.ROIReadings[g.Selector.IndexROI])
+		controls = circles
+	} else {
+		b, err = nav.TextAdjacentControl(blocks, controls, *g.Selector)
+	}
 	if err != nil {
 		return nil, "UI selector: " + err.Error(), nil
 	}

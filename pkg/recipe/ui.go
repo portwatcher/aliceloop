@@ -79,6 +79,21 @@ func (r Recipe) validateUI(s Stage) error {
 		if len(g.Path) != 0 {
 			return fmt.Errorf("ui.selector and ui.path are alternative selection methods")
 		}
+		if name := g.Selector.IndexROI; name != "" {
+			roi, ok := r.Perception.ROIs[name]
+			if !ok || roi.Type != "ocr_number" {
+				return fmt.Errorf("ui.selector.index_roi must name an ocr_number ROI")
+			}
+			if len(roi.Stages) > 0 {
+				active := false
+				for _, id := range roi.Stages {
+					active = active || id == s.ID
+				}
+				if !active {
+					return fmt.Errorf("ui.selector.index_roi %q is inactive in stage %q", name, s.ID)
+				}
+			}
+		}
 	}
 	if len(g.Path) > maxUIPath || len(g.Avoid) > maxUIAvoid {
 		return fmt.Errorf("ui allows %d path labels and %d avoid entries", maxUIPath, maxUIAvoid)
