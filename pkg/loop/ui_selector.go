@@ -36,7 +36,11 @@ func (e *Engine) uiSelectorAction(ctx context.Context, state blackboard.WorldSta
 		if detectErr != nil {
 			return nil, "", detectErr
 		}
-		b, err = nav.TextControlRow(blocks, circles, controls, *g.Selector, state.ROIReadings[g.Selector.IndexROI])
+		if g.Selector.Order == "rightmost" {
+			b, err = nav.TextRightmostControl(blocks, circles, controls, *g.Selector)
+		} else {
+			b, err = nav.TextControlRow(blocks, circles, controls, *g.Selector, state.ROIReadings[g.Selector.IndexROI])
+		}
 		controls = circles
 	} else {
 		b, err = nav.TextAdjacentControl(blocks, controls, *g.Selector)

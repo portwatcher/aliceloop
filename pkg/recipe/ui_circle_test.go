@@ -17,6 +17,7 @@ func TestUICircleSelectorValidation(t *testing.T) {
 		func(s *UISelector) { s.AnchorPattern = "4" },
 		func(s *UISelector) { s.Adjacent = "left" },
 		func(s *UISelector) { s.IndexROI = " " },
+		func(s *UISelector) { s.Group = "aligned_peers" },
 	} {
 		s := base
 		edit(&s)
@@ -58,5 +59,45 @@ func TestUICircleSelectorValidation(t *testing.T) {
 	square.ExpectedCount, square.IndexROI = 0, "claimed"
 	if err := square.Validate(); err == nil {
 		t.Fatal("square silently ignored index_roi")
+	}
+}
+
+func TestUIRightmostCircleSelectorValidation(t *testing.T) {
+	base := UISelector{Shape: "circle", Below: "Rewards", Above: "Balance", Order: "rightmost", Group: "aligned_peers", ExpectedCount: 5}
+	if err := base.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for _, edit := range []func(*UISelector){
+		func(s *UISelector) { s.ExpectedCount = 1 },
+		func(s *UISelector) { s.ExpectedCount = 0 },
+		func(s *UISelector) { s.ExpectedCount = 33 },
+		func(s *UISelector) { s.ExpectedCount = -1 },
+		func(s *UISelector) { s.Group = "" },
+		func(s *UISelector) { s.Group = "row" },
+		func(s *UISelector) { s.IndexROI = "claimed" },
+		func(s *UISelector) { s.IndexROI = " " },
+		func(s *UISelector) { s.Below = "" },
+		func(s *UISelector) { s.Above = "" },
+		func(s *UISelector) { s.Order = "" },
+		func(s *UISelector) { s.Order = "leftmost" },
+		func(s *UISelector) { s.AnchorPattern = "4" },
+		func(s *UISelector) { s.Adjacent = "right" },
+	} {
+		s := base
+		edit(&s)
+		if err := s.Validate(); err == nil {
+			t.Fatalf("accepted invalid extreme selector %+v", s)
+		}
+	}
+	for n := 2; n <= 32; n++ {
+		s := base
+		s.ExpectedCount = n
+		if err := s.Validate(); err != nil {
+			t.Fatalf("rejected valid peer count %d: %v", n, err)
+		}
+	}
+	square := UISelector{Shape: "square", AnchorPattern: "4", Adjacent: "left", Group: "aligned_peers"}
+	if err := square.Validate(); err == nil {
+		t.Fatal("square silently ignored group")
 	}
 }

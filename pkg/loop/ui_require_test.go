@@ -72,8 +72,12 @@ func (d *uiRequireDecider) RankChoices(_ context.Context, _, _ string, choices [
 }
 
 func TestUIRequireUsesFinalFrameForGuardAndTarget(t *testing.T) {
-	for _, method := range []string{"path", "rank", "circle"} {
-		for _, mode := range []string{"shifted", "initial false", "fresh false", "fresh missing", "fresh malformed", "fresh hazard", "fresh complete", "fresh target missing"} {
+	for _, method := range []string{"path", "rank", "circle", "rightmost"} {
+		modes := []string{"shifted", "initial false", "fresh false", "fresh missing", "fresh malformed", "fresh hazard", "fresh complete", "fresh target missing"}
+		if method == "circle" || method == "rightmost" {
+			modes = append(modes, "fresh missing peer", "fresh extra peer", "fresh forbidden endpoint")
+		}
+		for _, mode := range modes {
 			t.Run(method+"/"+mode, func(t *testing.T) {
 				g := &recipe.UIGoal{Goal: "Go", Require: &recipe.Condition{ROI: "eligible", Equals: "1"}}
 				r := &recipe.Recipe{Version: "1.0", Name: "guarded-ui", Target: recipe.Target{Driver: "sim"}, Perception: recipe.Perception{ROIs: map[string]recipe.ROI{
@@ -83,7 +87,7 @@ func TestUIRequireUsesFinalFrameForGuardAndTarget(t *testing.T) {
 				for i := 0; i < 2; i++ {
 					im := image.NewRGBA(image.Rect(0, 0, 800, 450))
 					blocks := []bridge.TextBlock{{Text: "Go", X: 50 + 200*i, Y: 100, W: 80, H: 20, Confidence: 1}, {Text: "Other", X: 400, Y: 100, W: 80, H: 20, Confidence: 1}}
-					if method == "circle" {
+					if method == "circle" || method == "rightmost" {
 						base, err := png.Decode(bytes.NewReader(circleSelectorFrame(t, 4)))
 						if err != nil {
 							t.Fatal(err)
@@ -103,6 +107,9 @@ func TestUIRequireUsesFinalFrameForGuardAndTarget(t *testing.T) {
 					g.Selector = &recipe.UISelector{Shape: "circle", Below: "Rewards", Above: "Balance", Order: "leftmost", ExpectedCount: 4, IndexROI: "claimed"}
 					r.Perception.ROIs["claimed"] = recipe.ROI{Type: "ocr_number", Rect: [4]float64{.1, 0, .1, .1}}
 				}
+				if method == "rightmost" {
+					g.Selector = &recipe.UISelector{Shape: "circle", Below: "Rewards", Above: "Balance", Order: "rightmost", Group: "aligned_peers", ExpectedCount: 4}
+				}
 				switch mode {
 				case "initial false":
 					d.values[0] = "0"
@@ -119,6 +126,25 @@ func TestUIRequireUsesFinalFrameForGuardAndTarget(t *testing.T) {
 					d.values[1] = ""
 				case "fresh target missing":
 					d.blocks[1] = nil
+				case "fresh missing peer", "fresh extra peer":
+					count := 3
+					if mode == "fresh extra peer" {
+						count = 5
+					}
+					changed, decodeErr := png.Decode(bytes.NewReader(circleSelectorFrame(t, count)))
+					if decodeErr != nil {
+						t.Fatal(decodeErr)
+					}
+					im := d.frames[1].(*image.RGBA)
+					draw.Draw(im, im.Bounds(), changed, image.Pt(0, 0), draw.Src)
+					im.SetRGBA(0, 0, color.RGBA{2, 0, 0, 255})
+				case "fresh forbidden endpoint":
+					g.Avoid = []string{"Purchase"}
+					x := 300
+					if method == "rightmost" {
+						x = 400
+					}
+					d.blocks[1] = append(d.blocks[1], bridge.TextBlock{Text: "Purchase", X: x, Y: 145, W: 40, H: 12, Confidence: 1})
 				}
 				r.Defaults()
 				model := &uiRequireDecider{}
@@ -133,6 +159,9 @@ func TestUIRequireUsesFinalFrameForGuardAndTarget(t *testing.T) {
 					if method == "circle" {
 						want = image.Pt(320, 150)
 					}
+					if method == "rightmost" {
+						want = image.Pt(420, 150)
+					}
 					if abs(d.taps[0].X-want.X) > 4 || abs(d.taps[0].Y-want.Y) > 4 || d.tapFrames[0] != 2 {
 						t.Fatalf("stale/mixed frame tap=%v at capture%v want=%v", d.taps, d.tapFrames, want)
 					}
@@ -141,6 +170,9 @@ func TestUIRequireUsesFinalFrameForGuardAndTarget(t *testing.T) {
 					}
 					if method == "rank" && e.Blackboard.Snapshot().LastAction != "ui_tap:Go" {
 						t.Fatalf("ranked intent changed spelling: %q", e.Blackboard.Snapshot().LastAction)
+					}
+					if method == "rightmost" && e.Blackboard.Snapshot().LastAction != "ui_tap:rightmost circle" {
+						t.Fatalf("wrong extreme history ID: %q", e.Blackboard.Snapshot().LastAction)
 					}
 				}
 				wantComplete := mode == "shifted" || mode == "fresh complete"
