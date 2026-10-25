@@ -86,3 +86,48 @@ func TestADBDeviceAndInputProtocol(t *testing.T) {
 		t.Fatalf("ADB protocol mismatch\ngot %q\nwant %q", calls, want)
 	}
 }
+
+func TestWheelBecomesSwipeFromPosition(t *testing.T) {
+	for _, tc := range []struct {
+		notches  int
+		at       image.Point
+		to       image.Point
+		duration int
+	}{
+		{2, image.Pt(500, 800), image.Pt(500, 560), 600},
+		{-1, image.Pt(500, 800), image.Pt(500, 920), 300},
+		{3, image.Pt(40, 100), image.Pt(40, 0), 900},
+	} {
+		from, to, ms, err := WheelSwipe(&tc.at, tc.notches)
+		if err != nil || from != tc.at || to != tc.to || ms != tc.duration {
+			t.Fatalf("%d notches: %v→%v %dms %v", tc.notches, from, to, ms, err)
+		}
+	}
+	if _, _, _, err := WheelSwipe(nil, 1); err == nil || !strings.Contains(err.Error(), "needs x and y") {
+		t.Fatalf("cursor wheel on a touch screen: %v", err)
+	}
+	if _, _, _, err := WheelSwipe(&image.Point{}, 0); err == nil {
+		t.Fatal("zero notches accepted")
+	}
+	binary, e := os.Executable()
+	if e != nil {
+		t.Fatal(e)
+	}
+	path := filepath.Join(t.TempDir(), "calls.jsonl")
+	t.Setenv("ALICELOOP_TEST_ADB_LOG", path)
+	d := &Driver{Path: binary, Serial: "emulator-5554"}
+	if e = d.Wheel(context.Background(), &image.Point{X: 500, Y: 800}, 1); e != nil {
+		t.Fatal(e)
+	}
+	b, e := os.ReadFile(path)
+	if e != nil {
+		t.Fatal(e)
+	}
+	var args []string
+	if e = json.Unmarshal(b, &args); e != nil {
+		t.Fatal(e)
+	}
+	if want := []string{"-s", "emulator-5554", "shell", "input", "swipe", "500", "800", "500", "680", "300"}; !reflect.DeepEqual(args, want) {
+		t.Fatalf("wheel swipe=%q want %q", args, want)
+	}
+}

@@ -37,7 +37,8 @@ type TextInput interface {
 
 // InputEvent is one captured human input, timed from the start of a recording.
 // Kind is "down" or "up" with a Key name the drivers accept (W, SPACE, LMB),
-// "move" with a relative mouse delta, or "wheel" with DY in notches.
+// "move" with a relative mouse delta, or "wheel" with DY in notches (positive
+// scrolls down, toward the user).
 type InputEvent struct {
 	At   time.Duration `json:"at"`
 	Kind string        `json:"kind"`
@@ -45,9 +46,20 @@ type InputEvent struct {
 	DX   int           `json:"dx,omitempty"`
 	DY   int           `json:"dy,omitempty"`
 }
+
+// KeyToggle presses and releases keys separately. Mouse buttons (LMB, RMB,
+// MMB) are keys here, so a press can last until an observed condition.
 type KeyToggle interface {
 	KeyDown(context.Context, string) error
 	KeyUp(context.Context, string) error
+}
+
+// WheelInput turns the mouse wheel by notches; positive scrolls down, toward
+// the user, as on a web page. With at nil the wheel turns wherever the cursor
+// is; otherwise at is a client pixel. Touch drivers map notches to a swipe
+// from at, which they require.
+type WheelInput interface {
+	Wheel(ctx context.Context, at *image.Point, notches int) error
 }
 
 func Wait(ctx context.Context, d time.Duration) error {

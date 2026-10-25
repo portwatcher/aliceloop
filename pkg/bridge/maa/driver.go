@@ -413,6 +413,23 @@ func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
 	}
 	return fmt.Errorf("Android camera control requires a swipe")
 }
+func (d *Driver) Wheel(ctx context.Context, at *image.Point, notches int) error {
+	if d.camera != nil {
+		return d.camera.Wheel(ctx, at, notches)
+	}
+	if d.fallback {
+		if w, ok := d.Fallback.(bridge.WheelInput); ok {
+			return w.Wheel(ctx, at, notches)
+		}
+		return fmt.Errorf("%s does not support wheel", d.Fallback.Name())
+	}
+	// Maa's Android controller scrolls the way the ADB driver does: by swipe.
+	from, to, ms, err := adb.WheelSwipe(at, notches)
+	if err != nil {
+		return err
+	}
+	return d.Swipe(ctx, from.X, from.Y, to.X, to.Y, ms)
+}
 func (d *Driver) InputText(ctx context.Context, text string) error {
 	if d.nativeControl {
 		return fmt.Errorf("native Windows driver does not support text input")

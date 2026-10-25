@@ -3,6 +3,7 @@ package webui
 import (
 	"context"
 	"fmt"
+	"image"
 	"strings"
 	"time"
 
@@ -64,6 +65,13 @@ func (c *consoleConnection) KeyUp(ctx context.Context, key string) error {
 	}
 	delete(c.held, key)
 	return nil
+}
+func (c *consoleConnection) Wheel(ctx context.Context, at *image.Point, notches int) error {
+	d, ok := c.TargetDriver.(bridge.WheelInput)
+	if !ok {
+		return fmt.Errorf("%s does not support wheel", c.Name())
+	}
+	return d.Wheel(ctx, at, notches)
 }
 func (c *consoleConnection) InputText(ctx context.Context, text string) error {
 	d, ok := c.TargetDriver.(bridge.TextInput)

@@ -34,6 +34,7 @@ type Driver struct {
 	connected    bool
 	collected    map[string]bool
 	taps         []image.Point
+	wheel        int
 	jumps        int
 	collisions   int
 	gauge        int
@@ -212,7 +213,20 @@ func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
 	d.Heading = blackboard.NormalizeDegrees(d.Heading + float64(dx)/6*sign)
 	return nil
 }
-func (d *Driver) Close() error { d.mu.Lock(); defer d.mu.Unlock(); d.connected = false; return nil }
+
+// Wheel has no effect on the simulated world; Scrolled reports the net
+// notches for tests.
+func (d *Driver) Wheel(ctx context.Context, _ *image.Point, notches int) error {
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.wheel += notches
+	return nil
+}
+func (d *Driver) Scrolled() int { d.mu.Lock(); defer d.mu.Unlock(); return d.wheel }
+func (d *Driver) Close() error  { d.mu.Lock(); defer d.mu.Unlock(); d.connected = false; return nil }
 func (d *Driver) Report() (collected, jumps, collisions int) {
 	d.mu.Lock()
 	defer d.mu.Unlock()

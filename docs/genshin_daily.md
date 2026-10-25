@@ -63,13 +63,13 @@ rather than computing it.
 | --- | --- | --- | --- | --- | --- |
 | G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | fixed teleport landing, fixed camera, acceptance text (合成 / 凯瑟琳 prompt) | **Implemented:** tapes (`aliceloop record` with frames and readings, or `run --trace`) compiled by `compile --tape` into stages with observed checkpoints and `reference` frames ([design.md §5.5](design.md)); a tape is reference material, never replayed blind | the two tapes themselves, recorded once at each waypoint, and the prompt and minimap ROIs their checkpoints read | data |
 | G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Implemented:** `motion` ROI, `navigation.motion_roi`, the `is_stuck` reading for reflex guards, sampled between the steps of a moving macro as well as per tick | a calibrated world ROI and threshold for this client, and the jump/strafe reflex choices | data |
-| G3 | 3.3 pan the map until the bench icon matches | region reset, template match as the stop condition | `template` ROI, `swipe`, guarded repeat | a direction for the 2D search. Mitigation in the spec: reset to the region view at a fixed zoom so the icon position becomes a calibrated pixel, which turns this into data | partial |
+| G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | `template` ROI, `swipe`, guarded repeat. **Implemented:** `wheel` steps for map zoom, the interaction wheel and lists, kept in recorded tapes; conditional holds `mouse_down` → `wait_until` → `mouse_up` that release on timeout or interrupt ([design.md §5.3](design.md)) | a direction for the 2D pan search. Mitigation in the spec: reset to the region view at a fixed zoom (a fixed number of wheel notches) so the icon position becomes a calibrated pixel, which turns this into data; the highlight and charge-bar ROIs | partial |
 | G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds | calibrated Genshin cues: active character, skill ready, challenge end. ZZZ flash reflexes do not transfer | data, on device |
 | G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user` | **Implemented:** `escalation` block with stage timeout, no-change repeats, unknown-screen timer, anomalies, per-stage and per-run caps; captcha prompts stop for the user; the planner sees the stage's tape reference frame ([design.md §5.6](design.md)) | the anomaly conditions for this client's captcha, network-error and login screens | data |
 | G6 | 4.4 craft count k; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the arithmetic and the re-read rule | `min`/`max` conditions on current readings; repetition through guards | `k = min(a÷b, c÷d, 5−e)` has no expression form; a reading cannot be carried into the next stage. Mitigation: re-read on every loop, which the spec already requires | partial |
 
 Not gaps: text-menu navigation through `tap_text`, scroll-until through a
-guarded choice that repeats while the target text is absent, ordered `stages`
+guarded choice that repeats a one-notch `wheel` while the target text is absent, ordered `stages`
 with observed `until`, popup handling through reflexes, resin counts through
 `ocr_number` with `text_pattern`, and the cost gate, which belongs at the
 platform level (a dedicated prepaid API key) with the in-process budget as the
@@ -95,6 +95,9 @@ The engine mechanisms are covered by offline tests: tape validation and round
 trips, key-frame selection, tape-to-recipe expansion through a stub planner,
 reference frames reaching the recovery request, motion scoring, stuck detection
 driving an `is_stuck` reflex during a hold, and each escalation trigger with a
-stub planner. The Raw Input recorder was smoke-tested on Windows with injected
-keystrokes. No Genshin recipe has been compiled, no tape has been recorded in
+stub planner, and a fixture game in which a guarded `wheel` choice scrolls the
+interaction wheel to 合成 and a `mouse_down` → `wait_until` → `mouse_up` macro
+holds LMB until a rendered charge bar fills, releasing it when the bar never
+does. The Raw Input recorder was smoke-tested on Windows with injected
+keystrokes; its wheel path is covered by unit tests only. No Genshin recipe has been compiled, no tape has been recorded in
 the game, and no game action or paid model call has been made.

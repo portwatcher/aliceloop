@@ -150,6 +150,36 @@ func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
 	}
 	return e
 }
+
+// A wheel notch becomes a slow swipe of this many pixels. Slow swipes keep
+// lists from flinging past the target.
+const (
+	wheelSwipePixels = 120
+	wheelSwipeMS     = 300
+)
+
+// WheelSwipe maps wheel notches to a touch swipe starting at the given
+// pixel. Scrolling down (positive notches) drags the content up, so the
+// finger moves up the screen. A touch screen has no cursor to scroll at.
+func WheelSwipe(at *image.Point, notches int) (from, to image.Point, ms int, err error) {
+	if at == nil {
+		return from, to, 0, fmt.Errorf("a wheel step on Android needs x and y, where the swipe starts")
+	}
+	if notches == 0 || notches < -100 || notches > 100 {
+		return from, to, 0, fmt.Errorf("invalid wheel notches: %d", notches)
+	}
+	n := max(notches, -notches)
+	from = *at
+	to = image.Pt(at.X, max(0, at.Y-notches*wheelSwipePixels))
+	return from, to, n * wheelSwipeMS, nil
+}
+func (d *Driver) Wheel(ctx context.Context, at *image.Point, notches int) error {
+	from, to, ms, err := WheelSwipe(at, notches)
+	if err != nil {
+		return err
+	}
+	return d.Swipe(ctx, from.X, from.Y, to.X, to.Y, ms)
+}
 func (d *Driver) MouseMoveRel(context.Context, int, int) error {
 	return fmt.Errorf("ADB has no relative mouse primitive; use a swipe for camera control")
 }

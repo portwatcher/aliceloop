@@ -23,6 +23,9 @@ type controllerRequest struct {
 	X, Y, X2, Y2 int
 	Milliseconds int
 	Key          string
+	// Notches turns the wheel; At places the cursor at X, Y first.
+	Notches int  `json:",omitempty"`
+	At      bool `json:",omitempty"`
 }
 
 type controllerResponse struct {
@@ -134,6 +137,14 @@ func (d *elevatedController) MouseMoveRel(ctx context.Context, x, y int) error {
 	_, err := d.call(ctx, controllerRequest{Operation: "mouse", X: x, Y: y})
 	return err
 }
+func (d *elevatedController) Wheel(ctx context.Context, at *image.Point, notches int) error {
+	request := controllerRequest{Operation: "wheel", Notches: notches}
+	if at != nil {
+		request.X, request.Y, request.At = at.X, at.Y, true
+	}
+	_, err := d.call(ctx, request)
+	return err
+}
 func (d *elevatedController) Close() error {
 	d.once.Do(func() {
 		d.connection.Close()
@@ -147,7 +158,7 @@ func (d *elevatedController) Close() error {
 func controllerOperation(ctx context.Context, driver bridge.TargetDriver, r controllerRequest) controllerResponse {
 	var response controllerResponse
 	var err error
-	if r.Milliseconds < 0 || r.Milliseconds > 360000 || len(r.Key) > 16 {
+	if r.Milliseconds < 0 || r.Milliseconds > 360000 || len(r.Key) > 16 || r.Notches < -maxWheelNotches || r.Notches > maxWheelNotches {
 		return controllerResponse{Error: "invalid controller input"}
 	}
 	switch r.Operation {
@@ -175,6 +186,17 @@ func controllerOperation(ctx context.Context, driver bridge.TargetDriver, r cont
 		}
 	case "mouse":
 		err = driver.MouseMoveRel(ctx, r.X, r.Y)
+	case "wheel":
+		w, ok := driver.(bridge.WheelInput)
+		if !ok {
+			err = fmt.Errorf("controller does not support wheel")
+			break
+		}
+		var at *image.Point
+		if r.At {
+			at = &image.Point{X: r.X, Y: r.Y}
+		}
+		err = w.Wheel(ctx, at, r.Notches)
 	default:
 		err = fmt.Errorf("unknown controller operation %q", r.Operation)
 	}

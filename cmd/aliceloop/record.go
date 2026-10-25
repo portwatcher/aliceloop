@@ -122,7 +122,7 @@ func record(ctx context.Context, args []string, c config.Config) error {
 	}
 	fmt.Printf("Tape written to %s: %d events, %d steps, %d frames", *out, len(events), len(steps), len(frames))
 	if dropped > 0 {
-		fmt.Printf("; %d wheel events dropped (no wheel primitive)", dropped)
+		fmt.Printf("; %d events of unknown kind dropped", dropped)
 	}
 	if captureErrors > 0 {
 		fmt.Printf("; %d frame captures failed", captureErrors)

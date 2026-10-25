@@ -8,7 +8,7 @@ import (
 
 func traceable(action string) bool {
 	switch action {
-	case "tap", "swipe", "key_tap", "key_hold", "key_down", "key_up", "mouse_click", "mouse_hold", "mouse_move_rel", "wait":
+	case "tap", "swipe", "key_tap", "key_hold", "key_down", "key_up", "mouse_click", "mouse_hold", "mouse_down", "mouse_up", "mouse_move_rel", "wheel", "wait":
 		return true
 	}
 	return false

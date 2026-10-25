@@ -64,6 +64,7 @@ func TestCompileInputsPreservesChordsAndCollapsesTaps(t *testing.T) {
 		{At: ms(600), Kind: "down", Key: "F"},
 		{At: ms(650), Kind: "up", Key: "F"},
 		{At: ms(660), Kind: "wheel", DY: 1},
+		{At: ms(680), Kind: "hwheel", DX: 1}, // no primitive: dropped
 		{At: ms(700), Kind: "down", Key: "LMB"},
 		{At: ms(10), Kind: "down", Key: "W"}, // autorepeat arrives out of order and is ignored
 	}
@@ -75,9 +76,37 @@ func TestCompileInputsPreservesChordsAndCollapsesTaps(t *testing.T) {
 		}
 		got = append(got, describe(s))
 	}
-	want := []string{"key_down W", "wait 100", "mouse_move_rel 20,-2 20", "wait 380", "key_up W", "wait 100", "key_tap F", "wait 50", "key_down LMB", "key_up LMB"}
+	want := []string{"key_down W", "wait 100", "mouse_move_rel 20,-2 20", "wait 380", "key_up W", "wait 100", "key_tap F", "wheel 1/0", "wait 40", "key_down LMB", "key_up LMB"}
 	if dropped != 1 || strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("dropped=%d steps=%v", dropped, got)
+	}
+	if err := recipe.ValidateTapeSteps(steps); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCompileInputsGroupsWheelNotches(t *testing.T) {
+	ms := func(n int) time.Duration { return time.Duration(n) * time.Millisecond }
+	events := []bridge.InputEvent{
+		{At: ms(0), Kind: "wheel", DY: 1},
+		{At: ms(90), Kind: "wheel", DY: 1},
+		{At: ms(180), Kind: "wheel", DY: 1},
+		{At: ms(200), Kind: "wheel", DY: -1}, // reversal starts a new step
+		{At: ms(800), Kind: "wheel", DY: -2}, // a pause starts a new step
+		{At: ms(900), Kind: "move", DX: 4},
+		{At: ms(920), Kind: "wheel", DY: 250}, // bounded per step
+	}
+	steps, dropped := CompileInputs(events, RecordOptions{})
+	var got []string
+	for _, s := range steps {
+		got = append(got, describe(s))
+	}
+	want := []string{"wheel 3/90", "wait 20", "wheel -1/0", "wait 600", "wheel -2/0", "wait 100", "mouse_move_rel 4,0 15", "wheel 100/0"}
+	if dropped != 0 || strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("dropped=%d steps=%v", dropped, got)
+	}
+	if starts := recipe.StepStartsMS(steps); starts[1] != 180 || starts[2] != 200 {
+		t.Fatalf("tape timeline lost the scroll span: %v", starts)
 	}
 	if err := recipe.ValidateTapeSteps(steps); err != nil {
 		t.Fatal(err)
@@ -90,6 +119,8 @@ func describe(s recipe.Step) string {
 		return fmt.Sprintf("wait %d", s.DurationMS)
 	case "mouse_move_rel":
 		return fmt.Sprintf("mouse_move_rel %d,%d %d", s.DX, s.DY, s.DurationMS)
+	case "wheel":
+		return fmt.Sprintf("wheel %d/%d", s.DY, s.IntervalMS)
 	}
 	return s.Action + " " + s.Key
 }

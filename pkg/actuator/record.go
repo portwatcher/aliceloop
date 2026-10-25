@@ -17,6 +17,9 @@ type RecordOptions struct {
 	TapMax time.Duration
 	// MinWait drops idle gaps shorter than this (default 20ms).
 	MinWait time.Duration
+	// WheelWindow groups wheel notches in one direction into one wheel step
+	// while each follows the previous within this gap (default 250ms).
+	WheelWindow time.Duration
 }
 
 func (o RecordOptions) withDefaults() RecordOptions {
@@ -29,14 +32,18 @@ func (o RecordOptions) withDefaults() RecordOptions {
 	if o.MinWait <= 0 {
 		o.MinWait = 20 * time.Millisecond
 	}
+	if o.WheelWindow <= 0 {
+		o.WheelWindow = 250 * time.Millisecond
+	}
 	return o
 }
 
 // CompileInputs turns timed input events into exact-timing tape steps.
 // Presses become key_down/key_up pairs so chords such as holding W while
-// turning the camera survive; short presses collapse to key_tap. Wheel events
-// have no input primitive and are counted in dropped. Keys still held at the
-// end are released.
+// turning the camera survive; short presses collapse to key_tap. A run of
+// wheel notches in one direction becomes one wheel step whose interval_ms
+// spreads the notches over the recorded span. Events of an unknown kind are
+// counted in dropped. Keys still held at the end are released.
 func CompileInputs(events []bridge.InputEvent, o RecordOptions) (steps []recipe.Step, dropped int) {
 	o = o.withDefaults()
 	sorted := append([]bridge.InputEvent(nil), events...)
@@ -44,6 +51,8 @@ func CompileInputs(events []bridge.InputEvent, o RecordOptions) (steps []recipe.
 	var cursor time.Duration
 	var motionStart, motionLast time.Duration
 	dx, dy := 0, 0
+	var wheelStart, wheelLast time.Duration
+	wheel := 0
 	held := map[string]time.Duration{}
 	lastDown := -1
 	ms := func(d time.Duration) int {
@@ -75,8 +84,40 @@ func CompileInputs(events []bridge.InputEvent, o RecordOptions) (steps []recipe.
 		dx, dy = 0, 0
 		lastDown = -1
 	}
+	flushWheel := func() {
+		if wheel == 0 {
+			return
+		}
+		gap(wheelStart)
+		n := abs(wheel)
+		step := recipe.Step{Action: "wheel", DY: wheel, Timing: "exact"}
+		if n > 1 {
+			step.IntervalMS = ms(wheelLast-wheelStart) / (n - 1)
+		}
+		steps = append(steps, step)
+		cursor = wheelStart + time.Duration(step.IntervalMS*(n-1))*time.Millisecond
+		wheel = 0
+		lastDown = -1
+	}
 	for _, ev := range sorted {
+		if ev.Kind != "wheel" {
+			flushWheel()
+		}
 		switch ev.Kind {
+		case "wheel":
+			flushMotion()
+			notches := max(-recipe.MaxWheelNotches, min(recipe.MaxWheelNotches, ev.DY))
+			if notches == 0 {
+				continue
+			}
+			if wheel != 0 && ((wheel > 0) != (notches > 0) || ev.At-wheelLast > o.WheelWindow || abs(wheel+notches) > recipe.MaxWheelNotches) {
+				flushWheel()
+			}
+			if wheel == 0 {
+				wheelStart = ev.At
+			}
+			wheel += notches
+			wheelLast = ev.At
 		case "move":
 			if dx == 0 && dy == 0 {
 				motionStart = ev.At
@@ -119,6 +160,7 @@ func CompileInputs(events []bridge.InputEvent, o RecordOptions) (steps []recipe.
 		}
 	}
 	flushMotion()
+	flushWheel()
 	names := make([]string, 0, len(held))
 	for key := range held {
 		names = append(names, key)
@@ -128,4 +170,11 @@ func CompileInputs(events []bridge.InputEvent, o RecordOptions) (steps []recipe.
 		steps = append(steps, recipe.Step{Action: "key_up", Key: key, Timing: "exact"})
 	}
 	return steps, dropped
+}
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
 }

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"image"
 	"math"
-	"strings"
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
@@ -74,14 +73,14 @@ func (r *Runner) Execute(ctx context.Context, c recipe.Choice) error {
 			return fmt.Errorf("%s/%s: %w", id, s.Action, e)
 		}
 		switch s.Action {
-		case "key_down":
-			k := strings.ToUpper(s.Key)
+		case "key_down", "mouse_down":
+			k := s.PressedKey()
 			if !heldSet[k] {
 				held = append(held, k)
 				heldSet[k] = true
 			}
-		case "key_up":
-			heldSet[strings.ToUpper(s.Key)] = false
+		case "key_up", "mouse_up":
+			heldSet[s.PressedKey()] = false
 		}
 	}
 	return nil
@@ -206,16 +205,18 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) (err error) {
 			return releaseErr
 		}
 		return r.Driver.KeyHold(ctx, key, max(1, int(duration.Milliseconds())))
-	case "key_down":
+	case "key_down", "mouse_down":
 		if kt, ok := r.Driver.(bridge.KeyToggle); ok {
-			return kt.KeyDown(ctx, s.Key)
+			return kt.KeyDown(ctx, s.PressedKey())
 		}
-		return fmt.Errorf("%s does not support key_down", r.Driver.Name())
-	case "key_up":
+		return fmt.Errorf("%s does not support %s", r.Driver.Name(), s.Action)
+	case "key_up", "mouse_up":
 		if kt, ok := r.Driver.(bridge.KeyToggle); ok {
-			return kt.KeyUp(ctx, s.Key)
+			return kt.KeyUp(ctx, s.PressedKey())
 		}
-		return fmt.Errorf("%s does not support key_up", r.Driver.Name())
+		return fmt.Errorf("%s does not support %s", r.Driver.Name(), s.Action)
+	case "wheel":
+		return r.wheel(ctx, s, durationFor)
 	case "mouse_move_rel":
 		n := max(2, int(duration.Milliseconds()/15)+1)
 		points := h.Curve(Point{}, Point{float64(s.DX), float64(s.DY)}, n)
@@ -242,4 +243,34 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) (err error) {
 		return fmt.Errorf("%s does not support text input", r.Driver.Name())
 	}
 	return fmt.Errorf("unknown primitive %s", s.Action)
+}
+
+// wheel turns one notch at a time so interrupt checks and humanized intervals
+// apply between notches, as they do between repeated clicks.
+func (r *Runner) wheel(ctx context.Context, s recipe.Step, durationFor func(int) time.Duration) error {
+	w, ok := r.Driver.(bridge.WheelInput)
+	if !ok {
+		return fmt.Errorf("%s does not support wheel", r.Driver.Name())
+	}
+	var at *image.Point
+	if s.WheelAt() {
+		x, y := r.pixel(s.X, s.Y)
+		x, y = r.Humanizer.Click(x, y)
+		at = &image.Point{X: max(0, x), Y: max(0, y)}
+	}
+	notch, n := 1, s.DY
+	if n < 0 {
+		notch, n = -1, -n
+	}
+	for i := 0; i < n; i++ {
+		if e := w.Wheel(ctx, at, notch); e != nil {
+			return e
+		}
+		if i < n-1 {
+			if e := r.wait(ctx, durationFor(s.IntervalMS)); e != nil {
+				return e
+			}
+		}
+	}
+	return nil
 }

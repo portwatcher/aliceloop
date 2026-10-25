@@ -91,16 +91,24 @@ func sendKeyboardInput(key keyboardInput) error {
 
 type point struct{ X, Y int32 }
 
-func sendForegroundClick(hwnd uintptr, x, y int) error {
-	if err := focusInputWindow(hwnd); err != nil {
-		return err
-	}
+// moveCursorToClient places the system cursor at a client pixel of hwnd.
+func moveCursorToClient(hwnd uintptr, x, y int) error {
 	pt := point{X: int32(x), Y: int32(y)}
 	if ok, _, err := user.NewProc("ClientToScreen").Call(hwnd, uintptr(unsafe.Pointer(&pt))); ok == 0 {
 		return fmt.Errorf("ClientToScreen: %w", err)
 	}
 	if ok, _, err := user.NewProc("SetCursorPos").Call(uintptr(pt.X), uintptr(pt.Y)); ok == 0 {
 		return fmt.Errorf("SetCursorPos: %w", err)
+	}
+	return nil
+}
+
+func sendForegroundClick(hwnd uintptr, x, y int) error {
+	if err := focusInputWindow(hwnd); err != nil {
+		return err
+	}
+	if err := moveCursorToClient(hwnd, x, y); err != nil {
+		return err
 	}
 	down := systemInput{Type: 0, Data: mouseInput{Flags: 0x0002}}
 	if err := sendSystemInput(&down); err != nil {

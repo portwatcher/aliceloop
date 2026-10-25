@@ -71,6 +71,9 @@ func tapeContent(tc TapeCompile) ([]any, []int, error) {
 		if s.Action == "mouse_move_rel" {
 			fmt.Fprintf(&b, " dx=%d dy=%d", s.DX, s.DY)
 		}
+		if s.Action == "wheel" {
+			fmt.Fprintf(&b, " dy=%d", s.DY)
+		}
 		if s.Action == "tap" {
 			fmt.Fprintf(&b, " x=%d y=%d", s.X, s.Y)
 		}

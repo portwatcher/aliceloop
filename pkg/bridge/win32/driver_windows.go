@@ -271,6 +271,23 @@ func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
 	in := systemInput{Data: mouseInput{DX: int32(dx), DY: int32(dy), Flags: 1}}
 	return sendSystemInput(&in)
 }
+func (d *Driver) Wheel(ctx context.Context, at *image.Point, notches int) error {
+	if d.remote != nil {
+		if w, ok := d.remote.(bridge.WheelInput); ok {
+			return w.Wheel(ctx, at, notches)
+		}
+		return fmt.Errorf("%s does not support wheel", d.remote.Name())
+	}
+	wheel := mouseWheel{
+		focus: func() error { return focusInputWindow(d.hwnd) },
+		move:  func(x, y int) error { return moveCursorToClient(d.hwnd, x, y) },
+		send: func(data uint32) error {
+			in := systemInput{Data: mouseInput{MouseData: data, Flags: mouseEventWheel}}
+			return sendSystemInput(&in)
+		},
+	}
+	return wheel.turn(ctx, at, notches)
+}
 func (d *Driver) Close() error {
 	d.mu.Lock()
 	held := d.held

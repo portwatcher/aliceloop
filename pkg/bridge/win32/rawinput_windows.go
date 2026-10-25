@@ -29,6 +29,7 @@ const (
 	rimTypeMouse       = 0
 	rimTypeKeyboard    = 1
 	riKeyBreak         = 0x0001
+	riMouseWheel       = 0x0400
 	mouseMoveAbsolute  = 0x0001
 	rawInputHeaderSize = 24
 	hwndMessage        = ^uintptr(2)
@@ -65,6 +66,7 @@ type rawRecorder struct {
 	pressed map[string]bool
 	emit    func(bridge.InputEvent)
 	hwnd    uintptr
+	wheel   wheelNotches
 }
 
 var (
@@ -158,8 +160,10 @@ func (r *rawRecorder) handle(handle uintptr) {
 				r.key(b.name, false, at)
 			}
 		}
-		if buttons&0x0400 != 0 && wheel != 0 {
-			r.emit(bridge.InputEvent{At: at, Kind: "wheel", DY: int(wheel) / 120})
+		if buttons&riMouseWheel != 0 {
+			if notches := r.wheel.add(wheel); notches != 0 {
+				r.emit(bridge.InputEvent{At: at, Kind: "wheel", DY: notches})
+			}
 		}
 	}
 }

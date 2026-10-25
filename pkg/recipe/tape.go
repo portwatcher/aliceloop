@@ -144,6 +144,15 @@ func StepDurationMS(s Step) int {
 			n = 1
 		}
 		return (n - 1) * s.IntervalMS
+	case "wheel":
+		n := s.DY
+		if n < 0 {
+			n = -n
+		}
+		if n < 1 {
+			n = 1
+		}
+		return (n - 1) * s.IntervalMS
 	}
 	return 0
 }

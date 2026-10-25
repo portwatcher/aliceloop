@@ -381,6 +381,9 @@ func (r Recipe) Validate() error {
 			if err := s.Validate(); err != nil {
 				return fmt.Errorf("choice %s: %w", c.ID, err)
 			}
+			if err := r.validateStepTarget(s); err != nil {
+				return fmt.Errorf("choice %s: %w", c.ID, err)
+			}
 			if s.Until != nil {
 				if err := s.Until.Validate(r.Perception.ROIs); err != nil {
 					return fmt.Errorf("choice %s wait_until: %w", c.ID, err)
@@ -425,6 +428,12 @@ func (s Step) Validate() error {
 		// Validate structure here; the containing recipe checks declared ROIs.
 		return s.Until.validateDepth(nil, 0)
 	case "tap", "mouse_move_rel", "wait", "mouse_click":
+	case "mouse_down", "mouse_up":
+		if s.Key != "" && !IsMouseButton(s.Key) {
+			return fmt.Errorf("%s key must be LMB, RMB, or MMB", s.Action)
+		}
+	case "wheel":
+		return s.validateWheel()
 	case "mouse_hold":
 		if s.DurationMS < 1 {
 			return fmt.Errorf("mouse_hold needs duration_ms")
