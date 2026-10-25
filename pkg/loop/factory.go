@@ -31,7 +31,7 @@ func NewDriver(r *recipe.Recipe, c config.Config, warn func(string)) (bridge.Tar
 		endpoint := t.ControllerURL
 		t.ControllerURL = ""
 		local := &maa.LocalOCR{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}
-		return &console.Driver{URL: endpoint, Target: t, OCR: local}, nil
+		return &console.Driver{URL: endpoint, Target: t, OCR: local, OnLog: warn}, nil
 	}
 	if t.Driver == "sim" {
 		return sim.New(r.Navigation.Waypoints, r.Navigation.ArrivalRadius), nil

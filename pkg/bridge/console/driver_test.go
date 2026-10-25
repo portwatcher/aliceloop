@@ -9,10 +9,12 @@ import (
 	"image/png"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/gorilla/websocket"
 	"github.com/portwatcher/aliceloop/internal/webui"
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/console"
@@ -31,9 +33,30 @@ type fakeConsole struct {
 	stops        int
 	started      chan struct{}
 	latest       map[string]any
+	sockets      map[*websocket.Conn]bool
+	failure      string
+	failureDelay time.Duration
 }
 
 func (f *fakeConsole) handler(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/ws" {
+		connection, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		f.mu.Lock()
+		if f.sockets == nil {
+			f.sockets = map[*websocket.Conn]bool{}
+		}
+		f.sockets[connection] = true
+		f.mu.Unlock()
+		defer func() { f.mu.Lock(); delete(f.sockets, connection); f.mu.Unlock(); connection.Close() }()
+		for {
+			if _, _, err := connection.ReadMessage(); err != nil {
+				return
+			}
+		}
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	switch r.URL.Path {
@@ -64,6 +87,18 @@ func (f *fakeConsole) handler(w http.ResponseWriter, r *http.Request) {
 		if f.pendingStart {
 			f.latest = previous
 		}
+		if f.failure != "" {
+			f.latest = map[string]any{"kind": "finished", "message": "completed=false ticks=1", "time": time.Now().UTC()}
+			go func() {
+				time.Sleep(f.failureDelay)
+				f.mu.Lock()
+				defer f.mu.Unlock()
+				f.publish("log", f.failure)
+				f.publish("status", "Run stopped: "+f.failure)
+			}()
+		} else if !f.block {
+			f.publish("status", "run complete=true, ticks=1")
+		}
 		if f.started != nil {
 			close(f.started)
 			f.started = nil
@@ -79,12 +114,52 @@ func (f *fakeConsole) handler(w http.ResponseWriter, r *http.Request) {
 	case "/api/stop":
 		f.stops++
 		f.running = false
+		f.publish("status", "Run stopped: context canceled")
 	case "/frame.png":
 		img := image.NewRGBA(image.Rect(0, 0, 100, 50))
 		img.SetRGBA(0, 0, color.RGBA{R: uint8(len(f.runs)), A: 255})
 		png.Encode(w, img)
 	default:
 		http.NotFound(w, r)
+	}
+}
+
+// Caller holds f.mu so event writes remain serialized.
+func (f *fakeConsole) publish(kind, message string) {
+	for connection := range f.sockets {
+		_ = connection.WriteJSON(map[string]string{"kind": kind, "message": message})
+	}
+}
+
+func TestPrimitiveFailureIncludesDelayedWebSocketCause(t *testing.T) {
+	fake := &fakeConsole{failure: "cannot focus target window", failureDelay: 40 * time.Millisecond}
+	server := httptest.NewServer(http.HandlerFunc(fake.handler))
+	defer server.Close()
+	var logs []string
+	d := &console.Driver{URL: server.URL, Target: recipe.Target{Driver: "sim"}, OnLog: func(message string) { logs = append(logs, message) }}
+	if err := d.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	err := d.KeyTap(context.Background(), "C")
+	if err == nil || !strings.Contains(err.Error(), "controller cause: cannot focus target window") {
+		t.Fatalf("lost original input failure: %v", err)
+	}
+	if !strings.Contains(strings.Join(logs, "\n"), "cannot focus target window") {
+		t.Fatalf("evidence logs omit cause: %v", logs)
+	}
+	deadline := time.Now().Add(time.Second)
+	for {
+		fake.mu.Lock()
+		open := len(fake.sockets)
+		fake.mu.Unlock()
+		if open == 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("diagnostic websocket leaked")
+		}
+		time.Sleep(time.Millisecond)
 	}
 }
 

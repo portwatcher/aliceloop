@@ -35,6 +35,8 @@ type Driver struct {
 	Target recipe.Target
 	OCR    bridge.OCRRecognizer
 	Client *http.Client
+	// OnLog forwards remote failure diagnostics to the caller's evidence log.
+	OnLog func(string)
 
 	opMu   sync.Mutex
 	mu     sync.Mutex
@@ -216,6 +218,27 @@ func (d *Driver) run(ctx context.Context, step recipe.Step) (_ image.Image, _ []
 	if err = r.Validate(); err != nil {
 		return nil, nil, fmt.Errorf("console primitive: %w", err)
 	}
+	observation, err := d.observe(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer observation.close()
+	defer func() {
+		if err == nil {
+			return
+		}
+		failure, lines := observation.result(true)
+		if d.OnLog != nil {
+			for _, line := range lines {
+				d.OnLog("controller " + id + ": " + line)
+			}
+		}
+		if failure != "" {
+			err = fmt.Errorf("%w; controller cause: %s", err, failure)
+		} else if len(lines) > 0 {
+			err = fmt.Errorf("%w; controller log: %s", err, strings.Join(lines, "; "))
+		}
+	}()
 	if err = d.json(ctx, http.MethodPost, "/api/recipe", r, nil); err != nil {
 		return nil, nil, err
 	}
@@ -247,6 +270,11 @@ func (d *Driver) run(ctx context.Context, step recipe.Step) (_ image.Image, _ []
 				return nil, nil, fmt.Errorf("console primitive failed: %s", current.Latest.Message)
 			}
 			break
+		}
+		if !current.Running {
+			if failure, _ := observation.result(false); failure != "" {
+				return nil, nil, fmt.Errorf("console primitive failed before its first frame")
+			}
 		}
 		if err = bridge.Wait(ctx, 10*time.Millisecond); err != nil {
 			return nil, nil, err
@@ -290,6 +318,10 @@ func (d *Driver) stopIdentifiedRun(id string, previous time.Time) error {
 func (d *Driver) stopRun() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
+	var before status
+	if err := d.json(ctx, http.MethodGet, "/api/status", nil, &before); err == nil && !before.Running {
+		return nil
+	}
 	if err := d.json(ctx, http.MethodPost, "/api/stop", map[string]any{}, nil); err != nil {
 		return err
 	}
