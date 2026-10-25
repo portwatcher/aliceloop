@@ -69,7 +69,7 @@ rather than computing it.
 | G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Closed:** displacement between map fixes and the `motion` ROI both feed `is_stuck`; the synthesized `unstuck_jump` (or the recipe's `unstuck_*`) runs when a walk does not move the marker; sampled between the steps of a moving macro as well | a calibrated world motion ROI if the map fixes alone are too slow to notice a blocked walk | data |
 | G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | **Closed for the map:** the open macro resets the zoom, and `map_poi` works in map pixels relative to the POI, so no pan search or calibrated pixel is needed while the POI is on the reset view. `wheel` steps and conditional holds `mouse_down` → `wait_until` → `mouse_up` cover the interaction wheel and the charged attack ([design.md §5.3](design.md)) | a reset zoom at which both the landing waypoint and the target show; the highlight and charge-bar ROIs | data |
 | G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds | calibrated Genshin cues: active character, skill ready, challenge end. ZZZ flash reflexes do not transfer | data, on device |
-| G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user` | **Implemented:** `escalation` block with stage timeout, no-change repeats, unknown-screen timer, anomalies, per-stage and per-run caps; captcha prompts stop for the user; map, marker and UI-candidate failures escalate with the screenshot ([design.md §5.6](design.md)) | the anomaly conditions for this client's captcha, network-error and login screens | data |
+| G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user`; the live test requires every failure to stop without a recovery request | Local triggers, `needs_user` anomalies and bounded planner recovery exist ([design.md §5.6](design.md)); an engine constructed with no planner stops on a trigger | **Runtime policy missing:** CLI and console cannot independently disable recovery while keeping paid tactical decisions. Both construct a planner from the same model configuration; `max_total: 0` means the default three requests, not zero. Anomaly labels can use `screen_text`, but cannot replace this policy for timeouts, missing markers or UI failures | partial, engine blocker |
 | G6 | 4.4 craft count k; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the arithmetic and the re-read rule | `min`/`max` conditions on current readings; repetition through guards | `k = min(a÷b, c÷d, 5−e)` has no expression form; a reading cannot be carried into the next stage. Mitigation: re-read on every loop, which the spec already requires | partial |
 
 Not gaps: text-menu navigation (sections 5, 9, 10.3) through `screen_text` UI
@@ -78,23 +78,29 @@ legs, where every label on the screen is a candidate and the chain
 ([design.md §5.5](design.md)); scroll-until through a guarded choice that
 repeats a one-notch `wheel` while the target text is absent; ordered `stages`
 with observed `until`; popup handling through reflexes; resin counts through
-`ocr_number` with `text_pattern`; and the cost gate, which belongs at the
-platform level (a dedicated prepaid API key) with the in-process budget as the
-second line.
+`ocr_number` with `text_pattern`. Spending limits must be established before
+paid requests: usage reporting and `--max-ticks` do not enforce a dollar cap.
+The current configuration has no dollar-budget field; a platform spending
+limit must be verified separately, rather than assumed from a configured key.
 
 ## Before any paid run
 
 1. Fill every `【待填写】`.
-2. Calibrate every `【待实机确认】` label and ROI on screenshots at the fixed
-   window size, and cut the three map templates from one map screenshot; the
-   compiler must not invent them.
-3. G1, G2, G3 (map) and G5 are engine mechanisms now; what they need from this
-   game is data: the map templates, the cone color, a world motion ROI, and the
-   anomaly conditions. G4 and G6 are absorbed by data and re-reads.
-4. Compile offline, read the recipe, run it with `--max-ticks` and no planner
-   configured against the text-menu sections (5, 9) first.
-5. Then one stage with a hard budget, then the next. A "complete daily" run is
-   the last step, not the first.
+2. Reuse existing screenshots for the player marker, alchemy and guild icons,
+   four active-character templates, numeric ROIs and combat cues. Menus and
+   anomaly text use full-screen `screen_text`; do not add per-page ROIs or
+   collect a page-by-page calibration set. A resolution change must not require
+   repeating this work. If an interface cannot meet that constraint, report it.
+3. Verify G5's runtime policy before starting paid tactical decisions. Stop
+   the test if recovery cannot be disabled independently; collecting more
+   screenshots does not close this engine gap. G1–G4 remain unverified on the
+   client, and G6's arithmetic and state limitations remain explicit.
+4. Obtain approval for the exact compile command and expected cost, compile,
+   then review the plan, observed stage completion, navigation/UI legs and
+   escalation policy. Compilation is a model request, not an offline check.
+5. Obtain separate approval for each live stage, with a verified spending cap
+   and `--max-ticks`. A failed stage stops without an automatic retry. A
+   "complete daily" run is the last step, not the first.
 
 ## Verification status
 
@@ -112,6 +118,31 @@ and escalate a screen without candidates and a label that does nothing. A
 fixture game scrolls the interaction wheel to 合成 and holds a charged attack
 until a rendered charge bar fills. The recorded-tape approach of 2026-10-25 is
 retired: no route is recorded and no page-by-page calibration session is run;
-the on-device data is a few screenshots for templates and fixed ROIs. G1–G6 remain
-unverified on this client. No Genshin recipe has been compiled and no
-automated Genshin input or paid model call has been made.
+the on-device data is a few screenshots for templates and fixed ROIs. The
+offline scenarios do not establish that G1–G6 work on this client.
+
+### Second live-test preflight, 2026-10-26
+
+Starting at `origin/main` commit `7c89966`, a CGO-free build, all four selftest
+scenarios and the focused loop, navigation, recipe, Maa bridge, configuration
+and CLI tests passed. Window inspection showed the Chinese client at
+1920×1080 exclusive fullscreen, on the graphics-settings resolution menu;
+this was a visual observation, with no game input sent. MaaFramework 5.14.3
+and its OCR bundle were reported ready by `doctor`; native OCR on the current
+frame was not exercised before the stop.
+
+Preflight stopped at G5: `cmd/aliceloop/main.go` and
+`internal/webui/server.go` both supply `loop.NewPlanner(config)` to a run;
+`pkg/loop/factory.go` creates that planner when model credentials or a custom
+endpoint are configured. `pkg/recipe/escalation.go` replaces zero limits with
+defaults, while `pkg/loop/escalation.go` invokes the planner on ordinary
+failures. There is no independent runtime stop-without-recovery policy in
+the CLI, console configuration or recipe schema. No engine change was made.
+
+This attempt made zero paid requests, cost $0 and sent zero game inputs.
+Assets, compilation and live stages a–e were not started; no recipe or live
+navigation/menu result is claimed. The local evidence is in
+`.research/genshin-live/second/` (build, doctor, selftest, focused tests,
+source audit and preflight report). Existing `.research/genshin-compile/task.txt`
+still contains superseded navigation and per-page ROI instructions; it must
+be reconciled with the current task constraints before any compilation.
