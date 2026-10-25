@@ -116,6 +116,47 @@ func movement(id string) bool {
 	return id == "move_forward_probe" || id == "turn_left" || id == "turn_right"
 }
 
+// MovementAction reports whether a choice ID is one of the documented
+// coordinate-navigation movements.
+func MovementAction(id string) bool { return movement(id) }
+
+// syncStuckReading exposes the stuck flag as a synthetic observation so recipe
+// conditions can guard on it. Callers hold the lock.
+func (b *Blackboard) syncStuckReading() {
+	if b.state.IsStuck {
+		b.state.ROIReadings[recipe.StuckReading] = "stuck"
+	} else {
+		delete(b.state.ROIReadings, recipe.StuckReading)
+	}
+}
+
+// ObserveMotion updates stuck detection from a motion ROI when no coordinate
+// HUD exists. Only stillness following a moving choice counts; a static menu
+// after a tap is not an obstacle.
+func (b *Blackboard) ObserveMotion(moving, still bool) WorldState {
+	b.mu.Lock()
+	if moving {
+		if still {
+			b.stuck++
+		} else {
+			b.stuck = 0
+		}
+		b.state.IsStuck = b.stuck >= b.nav.StuckTicks
+	}
+	b.syncStuckReading()
+	b.mu.Unlock()
+	return b.Snapshot()
+}
+
+// ClearStuck resets the detector after an explicit unstuck response executed.
+func (b *Blackboard) ClearStuck() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.stuck = 0
+	b.state.IsStuck = false
+	b.syncStuckReading()
+}
+
 // Observe updates heading only following a forward probe; strafes must not rotate the camera estimate.
 func (b *Blackboard) Observe(p *recipe.Point, readings map[string]string, now time.Time) WorldState {
 	b.mu.Lock()
@@ -175,6 +216,7 @@ func (b *Blackboard) Observe(p *recipe.Point, readings map[string]string, now ti
 		}
 	}
 	b.selectWaypoint()
+	b.syncStuckReading()
 	b.mu.Unlock()
 	return b.Snapshot()
 }
@@ -212,6 +254,7 @@ func (b *Blackboard) SetLastAction(id string) {
 	if strings.HasPrefix(id, "unstuck_") {
 		b.stuck = 0
 		b.state.IsStuck = false
+		b.syncStuckReading()
 	}
 }
 func (b *Blackboard) SetNextTask(id string) { b.mu.Lock(); defer b.mu.Unlock(); b.state.NextTask = id }

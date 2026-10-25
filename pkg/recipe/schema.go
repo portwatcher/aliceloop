@@ -22,6 +22,11 @@ type Recipe struct {
 	// Tasks without coordinates finish after these choices have executed once, in order.
 	Tasks  []string `yaml:"tasks,omitempty" json:"tasks,omitempty"`
 	Stages []Stage  `yaml:"stages,omitempty" json:"stages,omitempty"`
+	// Routes are recorded input sequences replayed from a reset point and
+	// accepted only by observation. Escalation bounds what happens when the
+	// recipe stops making progress.
+	Routes     map[string]Route `yaml:"routes,omitempty" json:"routes,omitempty"`
+	Escalation *Escalation      `yaml:"escalation,omitempty" json:"escalation,omitempty"`
 }
 
 // Stages keep multi-screen routines ordered and advance only after observing
@@ -72,6 +77,11 @@ type Navigation struct {
 	StuckThresholdDist float64    `yaml:"stuck_threshold_dist" json:"stuck_threshold_dist"`
 	StuckTicks         int        `yaml:"stuck_ticks" json:"stuck_ticks"`
 	Waypoints          []Waypoint `yaml:"waypoints" json:"waypoints"`
+	// MotionROI names a motion ROI whose stillness after a moving choice marks
+	// the actor stuck when no coordinate HUD exists. The threshold is a
+	// 0–1 luminance change (default 0.01).
+	MotionROI            string  `yaml:"motion_roi,omitempty" json:"motion_roi,omitempty"`
+	MotionStuckThreshold float64 `yaml:"motion_stuck_threshold,omitempty" json:"motion_stuck_threshold,omitempty"`
 }
 type Point struct {
 	X float64 `yaml:"x" json:"x"`
@@ -99,7 +109,10 @@ type Choice struct {
 	Complete            bool       `yaml:"complete,omitempty" json:"complete,omitempty"`
 	Fallback            bool       `yaml:"fallback,omitempty" json:"fallback,omitempty"`
 	MarkWaypointVisited bool       `yaml:"mark_waypoint_visited,omitempty" json:"mark_waypoint_visited,omitempty"`
-	Steps               []Step     `yaml:"steps" json:"steps"`
+	// Moves marks a choice expected to displace the view; motion stuck
+	// detection only counts stillness after such choices.
+	Moves bool   `yaml:"moves,omitempty" json:"moves,omitempty"`
+	Steps []Step `yaml:"steps" json:"steps"`
 }
 type Step struct {
 	Action     string     `yaml:"action" json:"action"`
@@ -120,6 +133,8 @@ type Step struct {
 	Until      *Condition `yaml:"until,omitempty" json:"until,omitempty"`
 	TimeoutMS  int        `yaml:"timeout_ms,omitempty" json:"timeout_ms,omitempty"`
 	Timing     string     `yaml:"timing,omitempty" json:"timing,omitempty"`
+	// Route names a recipe route for the replay action.
+	Route string `yaml:"route,omitempty" json:"route,omitempty"`
 }
 
 func (r *Recipe) Defaults() {
@@ -140,6 +155,9 @@ func (r *Recipe) Defaults() {
 	}
 	if r.Navigation.StuckTicks == 0 {
 		r.Navigation.StuckTicks = 4
+	}
+	if r.Navigation.MotionStuckThreshold == 0 {
+		r.Navigation.MotionStuckThreshold = .01
 	}
 }
 func finite(n float64) bool { return !math.IsNaN(n) && !math.IsInf(n, 0) }
@@ -240,12 +258,30 @@ func (r Recipe) Validate() error {
 				return fmt.Errorf("ROI %s has invalid color tolerance", name)
 			}
 		case "yolo":
+		case "motion":
+			if roi.Threshold != 0 || roi.Template != "" || roi.Color != "" || roi.Model != "" {
+				return fmt.Errorf("ROI %s: motion ROIs read a numeric change score; use min/max conditions instead of threshold", name)
+			}
 		default:
 			return fmt.Errorf("unknown ROI type %q", roi.Type)
 		}
 	}
 	if len(r.Navigation.Waypoints) > 0 && !coords {
 		return fmt.Errorf("navigation requires an ocr_coords ROI")
+	}
+	if r.Navigation.MotionROI != "" {
+		if roi, ok := r.Perception.ROIs[r.Navigation.MotionROI]; !ok || roi.Type != "motion" {
+			return fmt.Errorf("navigation.motion_roi must name a motion ROI")
+		}
+	}
+	if !finite(r.Navigation.MotionStuckThreshold) || r.Navigation.MotionStuckThreshold < 0 || r.Navigation.MotionStuckThreshold > 1 {
+		return fmt.Errorf("navigation.motion_stuck_threshold must be 0–1")
+	}
+	if err := r.validateRoutes(); err != nil {
+		return err
+	}
+	if err := r.validateEscalation(); err != nil {
+		return err
 	}
 	if r.Goal != nil {
 		if err := r.Goal.Validate(r.Perception.ROIs); err != nil {
@@ -351,6 +387,11 @@ func (r Recipe) Validate() error {
 					return fmt.Errorf("choice %s wait_until: %w", c.ID, err)
 				}
 			}
+			if s.Action == "replay" {
+				if _, ok := r.Routes[s.Route]; !ok {
+					return fmt.Errorf("choice %s replays unknown route %q", c.ID, s.Route)
+				}
+			}
 		}
 	}
 	for _, id := range r.Tasks {
@@ -373,6 +414,9 @@ func (s Step) Validate() error {
 	if s.Action != "wait_until" && (s.Until != nil || s.TimeoutMS != 0) {
 		return fmt.Errorf("until and timeout_ms require wait_until")
 	}
+	if s.Action != "replay" && s.Route != "" {
+		return fmt.Errorf("route requires the replay action")
+	}
 	if s.DurationMS < 0 || s.DurationMS > 300000 || s.IntervalMS < 0 || s.IntervalMS > 60000 || s.Repeat < 0 || s.Repeat > 100 {
 		return fmt.Errorf("invalid duration, interval, or repeat")
 	}
@@ -387,6 +431,13 @@ func (s Step) Validate() error {
 		// Validate structure here; the containing recipe checks declared ROIs.
 		return s.Until.validateDepth(nil, 0)
 	case "tap", "mouse_move_rel", "wait", "mouse_click":
+	case "replay":
+		if strings.TrimSpace(s.Route) == "" {
+			return fmt.Errorf("replay needs a route")
+		}
+		if s.DurationMS != 0 || s.IntervalMS != 0 || s.Repeat != 0 || s.Key != "" || s.Text != "" {
+			return fmt.Errorf("replay takes only a route")
+		}
 	case "mouse_hold":
 		if s.DurationMS < 1 {
 			return fmt.Errorf("mouse_hold needs duration_ms")

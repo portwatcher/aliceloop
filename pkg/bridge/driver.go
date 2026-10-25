@@ -34,6 +34,17 @@ type TargetDriver interface {
 type TextInput interface {
 	InputText(context.Context, string) error
 }
+
+// InputEvent is one captured human input, timed from the start of a recording.
+// Kind is "down" or "up" with a Key name the drivers accept (W, SPACE, LMB),
+// "move" with a relative mouse delta, or "wheel" with DY in notches.
+type InputEvent struct {
+	At   time.Duration `json:"at"`
+	Kind string        `json:"kind"`
+	Key  string        `json:"key,omitempty"`
+	DX   int           `json:"dx,omitempty"`
+	DY   int           `json:"dy,omitempty"`
+}
 type KeyToggle interface {
 	KeyDown(context.Context, string) error
 	KeyUp(context.Context, string) error

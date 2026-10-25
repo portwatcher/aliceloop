@@ -9,6 +9,11 @@ import (
 
 var firstNumberPattern = regexp.MustCompile(`[-+]?\d+(?:\.\d+)?`)
 
+// StuckReading is a synthetic observation name. It reads "stuck" while the
+// blackboard's stuck detector is active and is empty otherwise, so reflexes
+// can guard on it without declaring an ROI.
+const StuckReading = "is_stuck"
+
 // Condition evaluates deterministic triggers against current ROI readings and action history.
 type Condition struct {
 	ROI         string      `yaml:"roi,omitempty" json:"roi,omitempty"`
@@ -41,7 +46,7 @@ func (c Condition) validateDepth(rois map[string]ROI, depth int) error {
 		return fmt.Errorf("condition predicate requires roi")
 	}
 	if hasROI {
-		if _, ok := rois[c.ROI]; rois != nil && !ok {
+		if _, ok := rois[c.ROI]; rois != nil && !ok && c.ROI != StuckReading {
 			return fmt.Errorf("condition refers to unknown ROI %q", c.ROI)
 		}
 		if !hasPred {

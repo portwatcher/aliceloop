@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"syscall"
@@ -38,7 +39,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
+	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume] [--trace-route ROUTE_JSON]\n  record -o ROUTE_JSON [--name NAME] [--anchor TEXT] [--stop-key F12] [--max-seconds 600]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
 }
 func execute(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -125,6 +126,8 @@ func execute(ctx context.Context, args []string) error {
 		return e
 	case "run":
 		return run(ctx, args[1:], c)
+	case "record":
+		return record(ctx, args[1:])
 	case "serve":
 		fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 		port := fs.Int("port", 7788, "local port")
@@ -159,6 +162,8 @@ func run(ctx context.Context, args []string, c config.Config) error {
 	resume := fs.Bool("resume", false, "resume adjacent checkpoint")
 	state := fs.String("state", "", "checkpoint path (default: recipe.state.json)")
 	noBrowser := fs.Bool("no-browser", false, "do not open a browser")
+	traceRoute := fs.String("trace-route", "", "save every executed input as a route file when the run ends")
+	traceName := fs.String("trace-name", "", "route name for --trace-route (default: output file name)")
 	path := ""
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		path = args[0]
@@ -234,10 +239,21 @@ func run(ctx context.Context, args []string, c config.Config) error {
 	if e != nil {
 		return e
 	}
-	engine := &loop.Engine{Recipe: r, Driver: d, Decider: loop.NewDecider(c, func(e error) { warn("fallback: " + e.Error()) }), Planner: loop.NewPlanner(c), Bus: bus, MaxTicks: *maxTicks, Realtime: true, StatePath: *state, Resume: *resume}
+	engine := &loop.Engine{Recipe: r, Driver: d, Decider: loop.NewDecider(c, func(e error) { warn("fallback: " + e.Error()) }), Planner: loop.NewPlanner(c), Bus: bus, MaxTicks: *maxTicks, Realtime: true, StatePath: *state, Resume: *resume, RouteDir: filepath.Dir(path)}
+	trace := &routeTrace{}
+	if *traceRoute != "" {
+		engine.Trace = trace.add
+	}
 	var result loop.Result
 	e = actor.Supervise(ctx, actor.Func(func(ctx context.Context) error { var err error; result, err = engine.Run(ctx); return err }))
 	fmt.Printf("Completed: %t; ticks: %d; visited: %d; tasks: %d\n", result.Completed, result.Ticks, len(result.Visited), result.TasksCompleted)
+	if *traceRoute != "" {
+		if te := trace.save(*traceRoute, *traceName); te != nil {
+			fmt.Fprintln(os.Stderr, "trace-route:", te)
+		} else {
+			fmt.Printf("Executed inputs saved as route %s (%d steps); trim it and add an accept observation before replaying\n", *traceRoute, trace.count())
+		}
+	}
 	return e
 }
 func serve(s *webui.Server, port int, launch bool) (func(), <-chan error, error) {

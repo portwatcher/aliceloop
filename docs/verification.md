@@ -23,3 +23,7 @@ The native ABI verification exposed an asynchronous Maa tasker shutdown hazard; 
 No physical Android device or Windows window was available. Native Windows behavior is cross-compiled, not hardware-tested. No paid/model-service requests were made. Real hardware, game-specific capture/input support, and configured model quality remain deployment checks. Sample game recipes require target-specific coordinates and controls.
 
 Temporary release archives, OCR models, verification logs, cross-build outputs, and preview servers are removed after verification.
+
+## 2026-10-25: recorded routes, motion stuck detection, escalation
+
+Verified on Windows 11 amd64 with Go 1.27.0: `CGO_ENABLED=0 go test ./...`, `go vet`, `go test -race ./...`, the CGO-free build, `selftest` (3/3 targets in 14/40 ticks), `doctor`, and the four cross-compilation targets all passed. Offline tests cover route validation and file round trips, replay acceptance and drift abort, motion scoring, `is_stuck` reflexes, and every escalation trigger against a stub planner. `aliceloop record` was smoke-tested on the host by injecting `W`, `SPACE`, and the `F12` stop key while it captured: the route file held the two taps with their timings. No game window was driven and no model request was made; replaying a recording inside a real game remains a deployment check.

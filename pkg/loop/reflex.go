@@ -24,6 +24,9 @@ func (e *Engine) configureInterrupts(templates map[string]image.Image) {
 				if text, ok := readings[name]; ok {
 					return text, nil
 				}
+				if name == recipe.StuckReading {
+					return e.Blackboard.Snapshot().ROIReadings[name], nil
+				}
 				roi := e.Recipe.Perception.ROIs[name]
 				if !roiInStage(roi, e.Recipe.Stages, e.stageIndex) {
 					return "", nil
@@ -61,6 +64,9 @@ func (e *Engine) configureInterrupts(templates map[string]image.Image) {
 		read := func(name string) (string, error) {
 			if text, ok := readings[name]; ok {
 				return text, nil
+			}
+			if name == recipe.StuckReading {
+				return e.Blackboard.Snapshot().ROIReadings[name], nil
 			}
 			roi := e.Recipe.Perception.ROIs[name]
 			if !roiInStage(roi, e.Recipe.Stages, e.stageIndex) {

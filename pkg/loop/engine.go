@@ -64,6 +64,14 @@ type Engine struct {
 	colorScores     map[string]float64
 	lastFired       map[string]time.Time
 	tickTime        time.Time
+	// RouteDir resolves relative route files; Trace receives executed inputs.
+	RouteDir      string
+	Trace         func(recipe.Step)
+	motionFrames  map[string]image.Image
+	lastMoves     bool
+	routeFailures int
+	recent        []string
+	esc           escalationState
 }
 
 func (e *Engine) emit(kind, message string, s *blackboard.WorldState, scores []decider.ScoredChoice, frame []byte) {
@@ -132,6 +140,8 @@ func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string,
 			return text, []bridge.TextBlock{{Text: name, Confidence: score, X: box.Min.X, Y: box.Min.Y, W: box.Dx(), H: box.Dy()}}, nil
 		}
 		return "", nil, nil
+	case "motion":
+		return e.motionReading(img, name, roi)
 	default:
 		text, blocks, err := e.Driver.RecognizeROI(ctx, img, roi.Rect, roi.Type)
 		if err != nil {
@@ -284,9 +294,23 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			return bridge.TextBlock{}, fmt.Errorf("UI text %q not found on screen", text)
 		}
 	}
+	routes, routeErr := recipe.ResolveRoutes(r, e.RouteDir)
+	if routeErr != nil {
+		return result, routeErr
+	}
+	e.Runner.Routes = routes
+	e.Runner.DefaultMotionROI = r.Navigation.MotionROI
+	e.Runner.MotionThreshold = r.Navigation.MotionStuckThreshold
+	if e.Runner.MotionProbe == nil {
+		e.Runner.MotionProbe = e.motionProbe
+	}
+	if e.Runner.Trace == nil {
+		e.Runner.Trace = e.Trace
+	}
+	e.motionFrames = map[string]image.Image{}
+	e.resetEscalation()
 	e.configureInterrupts(templates)
 	e.emit("log", "connected to "+e.Driver.Name()+"; decider="+e.Decider.Name(), nil, nil, nil)
-	lastRecovery := -20
 	consecutiveUnstuck := 0
 	hasFixedRoute := len(r.Navigation.Waypoints) > 0 || len(r.Tasks) > 0
 	routesDone := func() bool {
@@ -311,6 +335,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			now = time.Unix(0, 0).Add(time.Duration(tick+1) * time.Second)
 		}
 		state := e.Blackboard.Observe(position, readings, now)
+		state = e.observeMotion(state, readings)
 		e.tickTime = now
 		result.Ticks = tick + 1
 		stageBeforeObservation := e.stageIndex
@@ -350,43 +375,20 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			continue
 		}
 		tactical := blackboard.BuildTacticalStateJSON(state)
-		problem := readings["exception"]
-		if strings.Contains(strings.ToLower(readings["center_prompt"]), "captcha") {
-			problem = "captcha"
-		}
-		if consecutiveUnstuck >= 3 {
-			problem = "repeated obstacle recovery without progress"
-		}
-		if problem != "" && tick-lastRecovery >= 10 {
-			if e.Planner == nil {
-				return result, fmt.Errorf("recovery needs a configured planner: %s", problem)
-			}
-			if e.recoveries >= 3 {
-				return result, fmt.Errorf("recovery limit reached")
-			}
-			recovery, x := e.Planner.Recover(ctx, tactical, png, problem)
-			if x != nil {
-				return result, x
-			}
-			if recovery.NeedsUser {
-				return result, fmt.Errorf("user action required: %s", recovery.Reason)
-			}
-			e.inInterrupt = true
-			x = e.Runner.Execute(ctx, recipe.Choice{ID: "recovery", Steps: recovery.Steps})
-			e.inInterrupt = false
-			if x != nil {
-				return result, x
-			}
-			e.recoveries++
-			lastRecovery = tick
-			consecutiveUnstuck = 0
-			e.Blackboard.SetLastAction("recovery")
-			e.emit("log", "recovery: "+recovery.Reason, &state, nil, png)
-			continue
-		}
 		choices := r.Choices
 		if len(r.Stages) > 0 {
 			choices = choicesForStage(choices, r.Stages[e.stageIndex].ID)
+		}
+		problem, needsUser := e.detectProblem(state, readings, now, consecutiveUnstuck, choices)
+		if problem != "" {
+			handled, x := e.escalate(ctx, problem, needsUser, tactical, png, state, tick)
+			if x != nil {
+				return result, x
+			}
+			if handled {
+				consecutiveUnstuck = 0
+				continue
+			}
 		}
 		if state.NextTask != "" {
 			choices = nil
@@ -445,6 +447,15 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		x = e.Runner.Execute(ctx, chosen)
 		e.inInterrupt = false
 		if x != nil {
+			// A failed route wraps its acceptance timeout; count it before the
+			// generic timeout path so repeated failures can escalate.
+			if errors.Is(x, actuator.ErrRouteFailed) {
+				e.routeFailures++
+				e.Blackboard.SetLastAction(chosen.ID)
+				e.noteExecuted(chosen, false)
+				e.emit("log", x.Error(), &state, nil, png)
+				continue
+			}
 			if errors.Is(x, actuator.ErrConditionTimeout) {
 				e.emit("log", "observation timeout; skipped remaining steps: "+chosen.ID, &state, nil, png)
 				continue
@@ -468,6 +479,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 				}
 				e.reflexes++
 				e.Blackboard.SetLastAction(rc.ID)
+				e.noteExecuted(rc, true)
 				e.emit("log", "reflex input attempted: "+rc.ID, &state, nil, png)
 				if rc.Complete {
 					e.stageIndex = len(r.Stages)
@@ -484,6 +496,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			return result, x
 		}
 		e.Blackboard.SetLastAction(chosen.ID)
+		e.noteExecuted(chosen, true)
 		if chosen.Reflex {
 			e.reflexes++
 			e.emit("log", "reflex input attempted: "+chosen.ID, &state, nil, png)

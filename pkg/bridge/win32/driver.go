@@ -47,3 +47,17 @@ func KeyCode(key string) (int, error) {
 	}
 	return 0, fmt.Errorf("unsupported Windows key %q", key)
 }
+
+// KeyName maps a Windows virtual-key code back to the recipe key name that
+// KeyCode accepts, so recordings replay through the same driver vocabulary.
+func KeyName(vk int) (string, bool) {
+	if (vk >= 'A' && vk <= 'Z') || (vk >= '0' && vk <= '9') {
+		return string(rune(vk)), true
+	}
+	for _, name := range []string{"LMB", "RMB", "MMB", "SPACE", "ENTER", "ESC", "TAB", "SHIFT", "CTRL", "ALT", "UP", "DOWN", "LEFT", "RIGHT", "BACKSPACE", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"} {
+		if n, _ := KeyCode(name); n == vk {
+			return name, true
+		}
+	}
+	return "", false
+}

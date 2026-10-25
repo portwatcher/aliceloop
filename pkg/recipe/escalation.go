@@ -1,0 +1,90 @@
+package recipe
+
+import "fmt"
+
+// Escalation defines the local, deterministic triggers that stop a stage and
+// hand one bounded request to the slow planner. No model decides whether the
+// run is stuck; the triggers do, and the planner only answers.
+type Escalation struct {
+	// StageTimeoutMS limits one stage, ordered task, or goal run by its tick clock.
+	StageTimeoutMS int `yaml:"stage_timeout_ms,omitempty" json:"stage_timeout_ms,omitempty"`
+	// NoChangeRepeats triggers after this many consecutive executions of the
+	// same choice with an identical observation before each one.
+	NoChangeRepeats int `yaml:"no_change_repeats,omitempty" json:"no_change_repeats,omitempty"`
+	// UnknownScreenMS triggers when no guarded choice, stage condition, or
+	// anomaly has matched for this long.
+	UnknownScreenMS int `yaml:"unknown_screen_ms,omitempty" json:"unknown_screen_ms,omitempty"`
+	// RouteFailures triggers after this many consecutive failed replays (default 2).
+	RouteFailures int `yaml:"route_failures,omitempty" json:"route_failures,omitempty"`
+	// MaxPerStage caps planner requests per stage (default 2); the next trigger stops the run.
+	MaxPerStage int `yaml:"max_per_stage,omitempty" json:"max_per_stage,omitempty"`
+	// MaxTotal caps planner requests per run (default 3).
+	MaxTotal  int       `yaml:"max_total,omitempty" json:"max_total,omitempty"`
+	Anomalies []Anomaly `yaml:"anomalies,omitempty" json:"anomalies,omitempty"`
+}
+
+// Anomaly names an observed screen that the recipe cannot handle. NeedsUser
+// stops immediately without a planner request; captchas belong here.
+type Anomaly struct {
+	ID        string    `yaml:"id" json:"id"`
+	When      Condition `yaml:"when" json:"when"`
+	NeedsUser bool      `yaml:"needs_user,omitempty" json:"needs_user,omitempty"`
+}
+
+const (
+	DefaultRouteFailures      = 2
+	DefaultEscalationPerStage = 2
+	DefaultEscalationTotal    = 3
+)
+
+// Effective returns the configured limits with defaults applied. A nil
+// escalation keeps the legacy behavior: three planner requests per run and no
+// per-stage cap or timing triggers.
+func (e *Escalation) Effective() Escalation {
+	var out Escalation
+	if e != nil {
+		out = *e
+	}
+	if out.RouteFailures == 0 {
+		out.RouteFailures = DefaultRouteFailures
+	}
+	if out.MaxTotal == 0 {
+		out.MaxTotal = DefaultEscalationTotal
+	}
+	if out.MaxPerStage == 0 {
+		if e == nil {
+			out.MaxPerStage = out.MaxTotal
+		} else {
+			out.MaxPerStage = DefaultEscalationPerStage
+		}
+	}
+	return out
+}
+
+func (r Recipe) validateEscalation() error {
+	e := r.Escalation
+	if e == nil {
+		return nil
+	}
+	for name, v := range map[string]int{"stage_timeout_ms": e.StageTimeoutMS, "unknown_screen_ms": e.UnknownScreenMS} {
+		if v < 0 || v > 3600000 {
+			return fmt.Errorf("escalation.%s must be 0–3600000", name)
+		}
+	}
+	for name, v := range map[string]int{"no_change_repeats": e.NoChangeRepeats, "route_failures": e.RouteFailures, "max_per_stage": e.MaxPerStage, "max_total": e.MaxTotal} {
+		if v < 0 || v > 100 {
+			return fmt.Errorf("escalation.%s must be 0–100", name)
+		}
+	}
+	ids := map[string]bool{}
+	for _, a := range e.Anomalies {
+		if a.ID == "" || len(a.ID) > 64 || ids[a.ID] {
+			return fmt.Errorf("invalid or duplicate anomaly ID %q", a.ID)
+		}
+		ids[a.ID] = true
+		if err := a.When.Validate(r.Perception.ROIs); err != nil {
+			return fmt.Errorf("anomaly %s: %w", a.ID, err)
+		}
+	}
+	return nil
+}
