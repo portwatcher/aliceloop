@@ -196,7 +196,8 @@ func (s *Server) run(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		MaxTicks int `json:"max_ticks"`
+		MaxTicks   int  `json:"max_ticks"`
+		NoRecovery bool `json:"no_recovery"`
 	}
 	if r.ContentLength != 0 {
 		if e := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&in); e != nil {
@@ -227,7 +228,7 @@ func (s *Server) run(w http.ResponseWriter, r *http.Request) {
 	s.cancel = cancel
 	s.done = make(chan struct{})
 	s.running = true
-	engine := &loop.Engine{Recipe: s.recipe, Driver: d, Decider: loop.NewDecider(s.Config, func(e error) { s.PublishLog("tactical fallback: " + e.Error()) }), Planner: loop.NewPlanner(s.Config), Bus: s.Events, MaxTicks: in.MaxTicks, Realtime: true}
+	engine := &loop.Engine{Recipe: s.recipe, Driver: d, Decider: loop.NewDecider(s.Config, func(e error) { s.PublishLog("tactical fallback: " + e.Error()) }), Planner: loop.NewPlanner(s.Config), NoRecovery: in.NoRecovery, Bus: s.Events, MaxTicks: in.MaxTicks, Realtime: true}
 	go func(done chan struct{}) {
 		defer close(done)
 		var result loop.Result

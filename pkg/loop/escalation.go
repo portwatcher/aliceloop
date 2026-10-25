@@ -34,7 +34,11 @@ func (e *Engine) resetEscalation() {
 	if !e.Realtime {
 		start = time.Unix(0, 0)
 	}
-	e.esc = escalationState{cfg: e.Recipe.Escalation.Effective(), stageStart: start, lastKnown: start, perStage: map[string]int{}, lastRecovery: -20}
+	cfg := e.Recipe.Escalation.Effective()
+	if e.NoRecovery {
+		cfg.StopOnly = true
+	}
+	e.esc = escalationState{cfg: cfg, stageStart: start, lastKnown: start, perStage: map[string]int{}, lastRecovery: -20}
 	e.recent = nil
 }
 
@@ -168,6 +172,10 @@ func (e *Engine) escalate(ctx context.Context, problem string, needsUser bool, t
 	if needsUser {
 		e.emit("log", "stopped for user: "+problem, &state, nil, png)
 		return false, fmt.Errorf("user action required: %s", problem)
+	}
+	if s.cfg.StopOnly {
+		e.emit("log", "stopped without recovery: "+problem, &state, nil, png)
+		return false, fmt.Errorf("stopped without recovery (stop_only): %s", problem)
 	}
 	if tick-s.lastRecovery < 10 {
 		return false, nil

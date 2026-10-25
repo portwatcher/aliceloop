@@ -461,7 +461,7 @@ No model decides whether the run is stuck. Deterministic local triggers do, and 
 | navigation | the map did not open or close in time, or its frame lacks the player marker or the leg's POI; three unstuck attempts in a row without progress |
 | UI | no screen text candidate, nothing related to the goal, or one label tapped on an unchanged screen |
 
-On a trigger the engine stops input, then calls the planner once with the problem, the stage, the last five actions, the tactical state, and the current screenshot. The accepted answers are a validated macro of at most eight short steps or `needs_user`. `max_per_stage` and `max_total` cap requests; the next trigger ends the run with its reason and the checkpoint intact. Without a configured planner the trigger ends the run with its reason. Motion scores and the stuck flag are excluded from the observation fingerprint, so a scrolling view is not mistaken for progress.
+On a trigger the engine stops input, then calls the planner once with the problem, the stage, the last five actions, the tactical state, and the current screenshot. The accepted answers are a validated macro of at most eight short steps or `needs_user`. `max_per_stage` and `max_total` cap requests; the next trigger ends the run with its reason and the checkpoint intact. Without a configured planner the trigger ends the run with its reason; `stop_only: true` in the recipe, `run --no-recovery`, or the console's run option does the same while a configured decider keeps ranking actions, which is the policy for staged live tests. Motion scores and the stuck flag are excluded from the observation fingerprint, so a scrolling view is not mistaken for progress.
 
 ---
 

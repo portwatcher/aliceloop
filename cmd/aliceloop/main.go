@@ -117,6 +117,7 @@ func run(ctx context.Context, args []string, c config.Config) error {
 	maxTicks := fs.Int("max-ticks", 0, "maximum ticks (0 means until complete)")
 	driver := fs.String("driver", "", "override recipe driver")
 	resume := fs.Bool("resume", false, "resume adjacent checkpoint")
+	noRecovery := fs.Bool("no-recovery", false, "stop on every escalation trigger instead of asking the planner; tactical decisions stay enabled")
 	state := fs.String("state", "", "checkpoint path (default: recipe.state.json)")
 	noBrowser := fs.Bool("no-browser", false, "do not open a browser")
 	path := ""
@@ -194,7 +195,7 @@ func run(ctx context.Context, args []string, c config.Config) error {
 	if e != nil {
 		return e
 	}
-	engine := &loop.Engine{Recipe: r, Driver: d, Decider: loop.NewDecider(c, func(e error) { warn("fallback: " + e.Error()) }), Planner: loop.NewPlanner(c), Bus: bus, MaxTicks: *maxTicks, Realtime: true, StatePath: *state, Resume: *resume}
+	engine := &loop.Engine{Recipe: r, Driver: d, Decider: loop.NewDecider(c, func(e error) { warn("fallback: " + e.Error()) }), Planner: loop.NewPlanner(c), NoRecovery: *noRecovery, Bus: bus, MaxTicks: *maxTicks, Realtime: true, StatePath: *state, Resume: *resume}
 	var result loop.Result
 	e = actor.Supervise(ctx, actor.Func(func(ctx context.Context) error { var err error; result, err = engine.Run(ctx); return err }))
 	fmt.Printf("Completed: %t; ticks: %d; visited: %d; tasks: %d\n", result.Completed, result.Ticks, len(result.Visited), result.TasksCompleted)

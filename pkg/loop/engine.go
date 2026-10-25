@@ -46,10 +46,13 @@ type Result struct {
 	Plan            []recipe.PlanStatus `json:"plan,omitempty"`
 }
 type Engine struct {
-	Recipe     *recipe.Recipe
-	Driver     bridge.TargetDriver
-	Decider    decider.Decider
-	Planner    *planner.Planner
+	Recipe  *recipe.Recipe
+	Driver  bridge.TargetDriver
+	Decider decider.Decider
+	Planner *planner.Planner
+	// NoRecovery stops on every escalation trigger instead of asking the
+	// planner, whatever the recipe's escalation block says.
+	NoRecovery bool
 	Bus        *actor.Bus[Event]
 	Blackboard *blackboard.Blackboard
 	Runner     *actuator.Runner

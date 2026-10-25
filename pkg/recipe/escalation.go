@@ -17,7 +17,11 @@ type Escalation struct {
 	// MaxPerStage caps planner requests per stage (default 2); the next trigger stops the run.
 	MaxPerStage int `yaml:"max_per_stage,omitempty" json:"max_per_stage,omitempty"`
 	// MaxTotal caps planner requests per run (default 3).
-	MaxTotal  int       `yaml:"max_total,omitempty" json:"max_total,omitempty"`
+	MaxTotal int `yaml:"max_total,omitempty" json:"max_total,omitempty"`
+	// StopOnly makes every trigger stop the run for the user instead of asking
+	// the planner, while tactical decisions stay enabled. `run --no-recovery`
+	// forces the same policy from the command line.
+	StopOnly  bool      `yaml:"stop_only,omitempty" json:"stop_only,omitempty"`
 	Anomalies []Anomaly `yaml:"anomalies,omitempty" json:"anomalies,omitempty"`
 }
 

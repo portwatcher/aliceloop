@@ -131,7 +131,10 @@ $("run").onclick = () =>
     "run",
     "Starting run…",
     async () => {
-      await api("/api/run", "{}");
+      await api(
+        "/api/run",
+        JSON.stringify({ no_recovery: $("no-recovery").checked }),
+      );
       running = true;
       stopping = false;
       notice("Run started. Stop releases input and ends this run.");
