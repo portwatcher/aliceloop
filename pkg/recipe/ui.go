@@ -3,6 +3,7 @@ package recipe
 import (
 	"fmt"
 	"strings"
+	"unicode/utf8"
 )
 
 // UIGoal makes a stage a UI navigation leg without per-page ROIs. Each tick a
@@ -65,7 +66,7 @@ func (r Recipe) validateUI(s Stage) error {
 	if g == nil {
 		return nil
 	}
-	if strings.TrimSpace(g.Goal) == "" || len(g.Goal) > 300 {
+	if strings.TrimSpace(g.Goal) == "" || utf8.RuneCountInString(g.Goal) > 300 {
 		return fmt.Errorf("ui.goal needs 1–300 characters")
 	}
 	if len(g.Path) > maxUIPath || len(g.Avoid) > maxUIAvoid {
@@ -73,7 +74,7 @@ func (r Recipe) validateUI(s Stage) error {
 	}
 	for _, list := range [][]string{g.Path, g.Avoid} {
 		for _, label := range list {
-			if strings.TrimSpace(label) == "" || len(label) > 64 {
+			if strings.TrimSpace(label) == "" || utf8.RuneCountInString(label) > 64 {
 				return fmt.Errorf("ui labels need 1–64 characters")
 			}
 		}
