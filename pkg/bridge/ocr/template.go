@@ -1,9 +1,11 @@
 package ocr
 
 import (
+	"context"
 	"fmt"
 	"image"
 	"math"
+	"sort"
 )
 
 // rgbPlane holds 16-bit RGB samples, and for templates a mask of the pixels
@@ -29,21 +31,152 @@ func toPlane(img image.Image, r image.Rectangle) rgbPlane {
 
 // MatchTemplate returns the best normalized RGB similarity within a region:
 // one minus the mean absolute channel difference, sampled every second
-// pixel for large templates. A position stops accumulating once it cannot
-// beat the best so far, which keeps full-frame searches such as a map
-// marker affordable without changing the result.
+// pixel for large templates. Small searches are exhaustive; a full-frame
+// search such as a map marker runs coarse-to-fine (see search).
 func MatchTemplate(img, template image.Image, region image.Rectangle) (float64, image.Rectangle, error) {
+	return MatchTemplateContext(context.Background(), img, template, region)
+}
+
+// MatchTemplateContext is MatchTemplate with cancellation between rows.
+func MatchTemplateContext(ctx context.Context, img, template image.Image, region image.Rectangle) (float64, image.Rectangle, error) {
 	region = region.Intersect(img.Bounds())
 	tb := template.Bounds()
 	if tb.Empty() || tb.Dx() > region.Dx() || tb.Dy() > region.Dy() {
 		return 0, image.Rectangle{}, fmt.Errorf("template does not fit ROI")
 	}
-	score, at := matchPlanes(toPlane(img, region), toPlane(template, tb))
+	score, at, _, err := search(ctx, toPlane(img, region), []rgbPlane{toPlane(template, tb)})
+	if err != nil {
+		return 0, image.Rectangle{}, err
+	}
 	min := region.Min.Add(at)
 	return score, image.Rectangle{Min: min, Max: min.Add(tb.Size())}, nil
 }
 
-func matchPlanes(src, tmpl rgbPlane) (float64, image.Point) {
+// MatchTemplateRotated matches a template drawn pointing up at n evenly
+// spaced orientations and returns the best score, box, and the clockwise
+// angle in degrees from up (screen north) that matched.
+func MatchTemplateRotated(img, template image.Image, region image.Rectangle, n int) (float64, image.Rectangle, float64, error) {
+	return MatchTemplateRotatedContext(context.Background(), img, template, region, n)
+}
+
+// MatchTemplateRotatedContext is MatchTemplateRotated with cancellation.
+func MatchTemplateRotatedContext(ctx context.Context, img, template image.Image, region image.Rectangle, n int) (float64, image.Rectangle, float64, error) {
+	region = region.Intersect(img.Bounds())
+	tb := template.Bounds()
+	if n < 1 || tb.Empty() || tb.Dx() > region.Dx() || tb.Dy() > region.Dy() {
+		return 0, image.Rectangle{}, 0, fmt.Errorf("template does not fit ROI")
+	}
+	tmpls := make([]rgbPlane, n)
+	for k := range tmpls {
+		tmpls[k] = rotatedPlane(template, float64(k)*360/float64(n))
+	}
+	score, at, k, err := search(ctx, toPlane(img, region), tmpls)
+	if err != nil {
+		return 0, image.Rectangle{}, 0, err
+	}
+	min := region.Min.Add(at)
+	return score, image.Rectangle{Min: min, Max: min.Add(tb.Size())}, float64(k) * 360 / float64(n), nil
+}
+
+// exhaustiveBudget is the number of pixel comparisons a search runs in full.
+// Above it, a coarse pass on shrunken planes ranks candidate positions and
+// orientations, and only the strongest few are rescored at full resolution
+// in a small window. A 1920×1080 frame against a 40-pixel marker at 36
+// orientations drops from minutes to well under a second this way.
+const exhaustiveBudget = 3e8
+
+// search finds the best of several same-sized templates (one per
+// orientation) in src and returns its score, position, and index.
+func search(ctx context.Context, src rgbPlane, tmpls []rgbPlane) (float64, image.Point, int, error) {
+	if len(tmpls) == 0 {
+		return 0, image.Point{}, 0, fmt.Errorf("no template")
+	}
+	tw, th := tmpls[0].w, tmpls[0].h
+	side := tw
+	if th < side {
+		side = th
+	}
+	f := 1
+	if side >= 16 {
+		f = side / 8
+		if f > 4 {
+			f = 4
+		}
+	}
+	cost := float64(src.w*src.h) * float64(tw*th) * float64(len(tmpls))
+	if f < 2 || cost <= exhaustiveBudget {
+		return exhaustive(ctx, src, tmpls)
+	}
+	coarse := shrink(src, f)
+	type candidate struct {
+		score float64
+		at    image.Point
+		k     int
+	}
+	var cands []candidate
+	for k, t := range tmpls {
+		ct := shrink(t, f)
+		if ct.w < 2 || ct.h < 2 || ct.w > coarse.w || ct.h > coarse.h {
+			return exhaustive(ctx, src, tmpls)
+		}
+		s, p := matchPlanes(ctx, coarse, ct)
+		if err := ctx.Err(); err != nil {
+			return 0, image.Point{}, 0, err
+		}
+		cands = append(cands, candidate{s, p, k})
+	}
+	sort.Slice(cands, func(i, j int) bool { return cands[i].score > cands[j].score })
+	if len(cands) > 4 {
+		cands = cands[:4]
+	}
+	neighbors := []int{0}
+	if len(tmpls) > 1 {
+		neighbors = []int{-1, 0, 1}
+	}
+	best, bestK := -1.0, 0
+	var bestAt image.Point
+	for _, c := range cands {
+		win := image.Rect(c.at.X*f-f-1, c.at.Y*f-f-1, c.at.X*f+tw+f+1, c.at.Y*f+th+f+1).Intersect(image.Rect(0, 0, src.w, src.h))
+		if win.Dx() < tw || win.Dy() < th {
+			continue
+		}
+		window := crop(src, win)
+		for _, dk := range neighbors {
+			k := (c.k + dk + len(tmpls)) % len(tmpls)
+			s, p := matchPlanes(ctx, window, tmpls[k])
+			if err := ctx.Err(); err != nil {
+				return 0, image.Point{}, 0, err
+			}
+			if s > best {
+				best, bestAt, bestK = s, p.Add(win.Min), k
+			}
+		}
+	}
+	if best < 0 {
+		return exhaustive(ctx, src, tmpls)
+	}
+	return best, bestAt, bestK, nil
+}
+
+func exhaustive(ctx context.Context, src rgbPlane, tmpls []rgbPlane) (float64, image.Point, int, error) {
+	best, bestK := -1.0, 0
+	var at image.Point
+	for k, t := range tmpls {
+		s, p := matchPlanes(ctx, src, t)
+		if err := ctx.Err(); err != nil {
+			return 0, image.Point{}, 0, err
+		}
+		if s > best {
+			best, at, bestK = s, p, k
+		}
+	}
+	return best, at, bestK, nil
+}
+
+// matchPlanes scans every position of tmpl inside src. A position stops
+// accumulating once it cannot beat the best so far, and cancellation is
+// checked once per row.
+func matchPlanes(ctx context.Context, src, tmpl rgbPlane) (float64, image.Point) {
 	sample := 1
 	if tmpl.w*tmpl.h > 4096 {
 		sample = 2
@@ -67,7 +200,13 @@ func matchPlanes(src, tmpl rgbPlane) (float64, image.Point) {
 	n := int64(len(offsets)) * 3 * 65535
 	bestSum := int64(math.MaxInt64)
 	var best image.Point
+	done := ctx.Done()
 	for y := 0; y <= src.h-tmpl.h; y++ {
+		select {
+		case <-done:
+			return 0, best
+		default:
+		}
 		for x := 0; x <= src.w-tmpl.w; x++ {
 			base := 3 * (y*src.w + x)
 			var sum int64
@@ -85,6 +224,54 @@ func matchPlanes(src, tmpl rgbPlane) (float64, image.Point) {
 		}
 	}
 	return 1 - float64(bestSum)/float64(n), best
+}
+
+// shrink averages f×f blocks. A masked template keeps a block when at least
+// half of its pixels take part in matching.
+func shrink(p rgbPlane, f int) rgbPlane {
+	w, h := p.w/f, p.h/f
+	out := rgbPlane{w: w, h: h, px: make([]int32, 3*w*h)}
+	if p.mask != nil {
+		out.mask = make([]bool, w*h)
+	}
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			var r, g, b int64
+			count, used := 0, 0
+			for j := 0; j < f; j++ {
+				for i := 0; i < f; i++ {
+					k := (y*f+j)*p.w + x*f + i
+					if p.mask != nil && !p.mask[k] {
+						continue
+					}
+					r += int64(p.px[3*k])
+					g += int64(p.px[3*k+1])
+					b += int64(p.px[3*k+2])
+					used++
+				}
+			}
+			count = f * f
+			o := y*w + x
+			if used == 0 {
+				continue
+			}
+			out.px[3*o], out.px[3*o+1], out.px[3*o+2] = int32(r/int64(used)), int32(g/int64(used)), int32(b/int64(used))
+			if out.mask != nil {
+				out.mask[o] = used*2 >= count
+			}
+		}
+	}
+	return out
+}
+
+// crop copies a window of a plane so matchPlanes can scan it alone.
+func crop(p rgbPlane, r image.Rectangle) rgbPlane {
+	out := rgbPlane{w: r.Dx(), h: r.Dy(), px: make([]int32, 3*r.Dx()*r.Dy())}
+	for y := 0; y < out.h; y++ {
+		src := 3 * ((r.Min.Y+y)*p.w + r.Min.X)
+		copy(out.px[3*y*out.w:3*(y+1)*out.w], p.px[src:src+3*out.w])
+	}
+	return out
 }
 
 func abs32(v int32) int64 {
@@ -121,29 +308,6 @@ func rotatedPlane(template image.Image, deg float64) rgbPlane {
 		}
 	}
 	return out
-}
-
-// MatchTemplateRotated matches a template drawn pointing up at n evenly
-// spaced orientations and returns the best score, box, and the clockwise
-// angle in degrees from up (screen north) that matched.
-func MatchTemplateRotated(img, template image.Image, region image.Rectangle, n int) (float64, image.Rectangle, float64, error) {
-	region = region.Intersect(img.Bounds())
-	tb := template.Bounds()
-	if n < 1 || tb.Empty() || tb.Dx() > region.Dx() || tb.Dy() > region.Dy() {
-		return 0, image.Rectangle{}, 0, fmt.Errorf("template does not fit ROI")
-	}
-	src := toPlane(img, region)
-	best, angle := -1.0, 0.0
-	var at image.Point
-	for k := 0; k < n; k++ {
-		deg := float64(k) * 360 / float64(n)
-		score, p := matchPlanes(src, rotatedPlane(template, deg))
-		if score > best {
-			best, at, angle = score, p, deg
-		}
-	}
-	min := region.Min.Add(at)
-	return best, image.Rectangle{Min: min, Max: min.Add(tb.Size())}, angle, nil
 }
 
 // ColorDirection finds pixels of a color between inner and outer pixels from

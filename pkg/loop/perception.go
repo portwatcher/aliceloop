@@ -61,9 +61,9 @@ func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string,
 		var score, angle float64
 		var box image.Rectangle
 		if roi.Rotations > 0 {
-			score, box, angle, err = ocr.MatchTemplateRotated(img, tmpl, rect, roi.Rotations)
+			score, box, angle, err = ocr.MatchTemplateRotatedContext(ctx, img, tmpl, rect, roi.Rotations)
 		} else {
-			score, box, err = ocr.MatchTemplate(img, tmpl, rect)
+			score, box, err = ocr.MatchTemplateContext(ctx, img, tmpl, rect)
 		}
 		if err != nil {
 			return "", nil, err

@@ -180,6 +180,15 @@ loop nor its pixel search checks cancellation. Stop-only escalation controls
 what happens after a trigger is detected; it does not interrupt this work.
 The diagnostic establishes delayed cancellation, not a failed real walk.
 
+Resolved after that report: `MatchTemplateRotated` and `MatchTemplate` now
+run coarse-to-fine above a fixed comparison budget (a shrunken pass ranks
+positions and orientations, the strongest few are rescored at full
+resolution in a small window with their neighboring orientations), and the
+perception loop passes its context so both searches stop between rows on
+cancellation. A synthetic 1920×1080 frame with a 40-pixel marker at 36
+orientations now resolves in well under a second in the offline test; the
+measured figure on the live frames is still to be reported.
+
 Asset work stopped at this finding. The helper exited gracefully, leaving
 the game on the map. Craft-material, HP, commission and combat-signal
 validation, repeatable zoom reset and other marker headings remain pending.
