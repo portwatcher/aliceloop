@@ -11,6 +11,7 @@ type ColorComponent struct {
 	MinValue      float64    `yaml:"min_value" json:"min_value"`
 	MinArea       float64    `yaml:"min_area" json:"min_area"`
 	MaxArea       float64    `yaml:"max_area" json:"max_area"`
+	ConnectRadius float64    `yaml:"connect_radius,omitempty" json:"connect_radius,omitempty"`
 }
 
 func (c ColorComponent) Validate() error {
@@ -29,6 +30,9 @@ func (c ColorComponent) Validate() error {
 	}
 	if !finite(c.MinArea) || !finite(c.MaxArea) || c.MinArea <= 0 || c.MaxArea < c.MinArea || c.MaxArea > 1 {
 		return fmt.Errorf("component area bounds need 0 < min_area <= max_area <= 1")
+	}
+	if !finite(c.ConnectRadius) || c.ConnectRadius < 0 || c.ConnectRadius > .05 {
+		return fmt.Errorf("component.connect_radius must be 0–0.05 of the ROI shorter side")
 	}
 	return nil
 }

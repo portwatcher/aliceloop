@@ -26,6 +26,10 @@ func TestColorComponentSchemaRequiresBoundedSignal(t *testing.T) {
 		{"zero area", func(r *ROI) { r.Component.MinArea = 0 }},
 		{"area range", func(r *ROI) { r.Component.MaxArea = .0001 }},
 		{"infinite area", func(r *ROI) { r.Component.MaxArea = math.Inf(1) }},
+		{"negative radius", func(r *ROI) { r.Component.ConnectRadius = -.01 }},
+		{"large radius", func(r *ROI) { r.Component.ConnectRadius = .05001 }},
+		{"infinite radius", func(r *ROI) { r.Component.ConnectRadius = math.Inf(1) }},
+		{"NaN radius", func(r *ROI) { r.Component.ConnectRadius = math.NaN() }},
 		{"threshold", func(r *ROI) { r.Threshold = .1 }},
 		{"template", func(r *ROI) { r.Template = "scene.png" }},
 		{"wrong type", func(r *ROI) { r.Type = "color" }},
@@ -37,6 +41,13 @@ func TestColorComponentSchemaRequiresBoundedSignal(t *testing.T) {
 				t.Fatal("invalid component accepted")
 			}
 		})
+	}
+	for _, radius := range []float64{0, .01, .02, .05} {
+		spec := validComponent()
+		spec.ConnectRadius = radius
+		if err := spec.Validate(); err != nil {
+			t.Fatalf("valid radius %v rejected: %v", radius, err)
+		}
 	}
 	r, err := Load("../../examples/zzz_daily.alice.yaml")
 	if err != nil {

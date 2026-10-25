@@ -9,8 +9,8 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
-// ColorComponent is one eight-connected visible color signal. Pixels counts
-// matching pixels rather than the surrounding box's area.
+// ColorComponent is one visible color signal or a connected group of fragments.
+// Pixels counts original matching pixels rather than the surrounding box's area.
 type ColorComponent struct {
 	Box      image.Rectangle
 	Pixels   int
@@ -53,6 +53,17 @@ func UniqueColorComponent(ctx context.Context, img image.Image, region image.Rec
 			mask[y*w+x] = a != 0 && inHue && saturation >= spec.MinSaturation && value >= spec.MinValue
 		}
 	}
+	// Expanded support only associates nearby fragments. It must never add to
+	// the reported area or bounds, which always describe original HSV matches.
+	original := mask
+	if spec.ConnectRadius > 0 {
+		radius := int(math.Ceil(spec.ConnectRadius * float64(min(w, h))))
+		var err error
+		mask, err = expandColorSupport(ctx, original, w, h, radius)
+		if err != nil {
+			return ColorComponent{}, false, err
+		}
+	}
 	var result ColorComponent
 	found := false
 	queue := make([]int, 0, 1024)
@@ -67,7 +78,8 @@ func UniqueColorComponent(ctx context.Context, img image.Image, region image.Rec
 		}
 		mask[index] = false
 		queue = append(queue[:0], index)
-		box := image.Rect(index%w, index/w, index%w+1, index/w+1)
+		box := image.Rectangle{}
+		pixels := 0
 		for head := 0; head < len(queue); head++ {
 			if head%4096 == 0 {
 				if err := ctx.Err(); err != nil {
@@ -76,7 +88,10 @@ func UniqueColorComponent(ctx context.Context, img image.Image, region image.Rec
 			}
 			at := queue[head]
 			x, y := at%w, at/w
-			box = box.Union(image.Rect(x, y, x+1, y+1))
+			if spec.ConnectRadius == 0 || original[at] {
+				pixels++
+				box = box.Union(image.Rect(x, y, x+1, y+1))
+			}
 			for dy := -1; dy <= 1; dy++ {
 				for dx := -1; dx <= 1; dx++ {
 					nx, ny := x+dx, y+dy
@@ -91,7 +106,7 @@ func UniqueColorComponent(ctx context.Context, img image.Image, region image.Rec
 				}
 			}
 		}
-		fraction := float64(len(queue)) / float64(len(mask))
+		fraction := float64(pixels) / float64(len(mask))
 		if fraction < spec.MinArea || fraction > spec.MaxArea {
 			continue
 		}
@@ -99,7 +114,7 @@ func UniqueColorComponent(ctx context.Context, img image.Image, region image.Rec
 			return ColorComponent{}, false, fmt.Errorf("color component signal is ambiguous: multiple components meet its bounds")
 		}
 		found = true
-		result = ColorComponent{Box: box.Add(region.Min), Pixels: len(queue), Fraction: fraction}
+		result = ColorComponent{Box: box.Add(region.Min), Pixels: pixels, Fraction: fraction}
 	}
 	if err := ctx.Err(); err != nil {
 		return ColorComponent{}, false, err
