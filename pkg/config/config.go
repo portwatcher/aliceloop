@@ -19,6 +19,7 @@ type Config struct {
 	Model             string `yaml:"model"`
 	LLMAPI            string `yaml:"llm_api"`
 	ReasoningEffort   string `yaml:"reasoning_effort"`
+	PlannerWebSearch  bool   `yaml:"planner_web_search"`
 	DecisionProvider  string `yaml:"decision_provider"`
 	DecisionModel     string `yaml:"decision_model"`
 	DecisionImages    bool   `yaml:"decision_images"`
@@ -80,6 +81,9 @@ func Load() (Config, error) {
 	}
 	if c.LLMAPI != "" && c.LLMAPI != "chat_completions" && c.LLMAPI != "responses" {
 		return c, fmt.Errorf("llm_api must be responses or chat_completions")
+	}
+	if c.PlannerWebSearch && c.LLMAPI != "responses" {
+		return c, fmt.Errorf("planner_web_search requires llm_api responses")
 	}
 	if c.DecisionProvider != "" && c.DecisionProvider != "openai_decisions" {
 		return c, fmt.Errorf("decision_provider must be openai_decisions or empty for legacy selection")

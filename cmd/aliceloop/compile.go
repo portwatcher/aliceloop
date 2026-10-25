@@ -15,6 +15,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/loop"
 	"github.com/portwatcher/aliceloop/pkg/planner"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/transport"
 )
 
 // compile turns a task description into a validated recipe. On a terminal the
@@ -82,7 +83,14 @@ func compile(ctx context.Context, args []string, c config.Config) error {
 	case !*noInteractive && clarify.IsTerminal(os.Stdin):
 		options.Clarifier = &clarify.Console{In: os.Stdin, Out: os.Stdout}
 	}
+	// Report what the compilation spent, failed or not; Chat Completions
+	// reports no usage, so nothing is printed for it.
+	var usage transport.UsageTotal
+	p.OnUsage = usage.Add
 	r, e := p.CompileWithOptions(ctx, string(b), options)
+	if usage.Requests > 0 {
+		fmt.Println("Planner usage:", usage)
+	}
 	if e != nil {
 		var needs *planner.CompilationNeedsInputError
 		if errors.As(e, &needs) {

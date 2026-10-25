@@ -9,6 +9,8 @@ import (
 )
 
 // Usage counts returned by the API, including reasoning in output tokens.
+// WebSearchCalls counts the response's web_search_call items, which are billed
+// per call apart from tokens.
 type Usage struct {
 	InputTokens  int `json:"input_tokens"`
 	OutputTokens int `json:"output_tokens"`
@@ -16,6 +18,27 @@ type Usage struct {
 		CachedTokens     int `json:"cached_tokens"`
 		CacheWriteTokens int `json:"cache_write_tokens"`
 	} `json:"input_tokens_details"`
+	WebSearchCalls int `json:"-"`
+}
+
+// UsageTotal sums Usage over the requests of one job, such as a compilation
+// with question rounds, so the caller can report what the job spent.
+type UsageTotal struct {
+	Requests int
+	Usage
+}
+
+func (t *UsageTotal) Add(u Usage) {
+	t.Requests++
+	t.InputTokens += u.InputTokens
+	t.OutputTokens += u.OutputTokens
+	t.InputDetails.CachedTokens += u.InputDetails.CachedTokens
+	t.InputDetails.CacheWriteTokens += u.InputDetails.CacheWriteTokens
+	t.WebSearchCalls += u.WebSearchCalls
+}
+
+func (t UsageTotal) String() string {
+	return fmt.Sprintf("requests %d, input tokens %d (cached %d), output tokens %d, web searches %d", t.Requests, t.InputTokens, t.InputDetails.CachedTokens, t.OutputTokens, t.WebSearchCalls)
 }
 
 func EndpointURL(base, endpoint string) string {
@@ -29,7 +52,10 @@ func EndpointURL(base, endpoint string) string {
 // ResponsesText converts the text/image chat messages used by the planner and
 // OCR recognizer to Responses input. It deliberately omits sampling/logprob
 // parameters, which reasoning models such as Astra do not accept.
-func ResponsesText(ctx context.Context, client *http.Client, base, key, model, effort string, messages []any, maxTokens int, usage func(Usage)) (string, error) {
+// webSearchCalls above zero attaches the hosted web_search tool and caps the
+// built-in tool calls of the response at that number; the API ignores further
+// attempts. Zero sends no tools.
+func ResponsesText(ctx context.Context, client *http.Client, base, key, model, effort string, messages []any, maxTokens, webSearchCalls int, usage func(Usage)) (string, error) {
 	b, err := json.Marshal(messages)
 	if err != nil {
 		return "", err
@@ -77,6 +103,10 @@ func ResponsesText(ctx context.Context, client *http.Client, base, key, model, e
 	if effort != "" {
 		in["reasoning"] = map[string]string{"effort": effort}
 	}
+	if webSearchCalls > 0 {
+		in["tools"] = []any{map[string]string{"type": "web_search"}}
+		in["max_tool_calls"] = webSearchCalls
+	}
 	var out struct {
 		Status string `json:"status"`
 		Usage  Usage  `json:"usage"`
@@ -91,12 +121,18 @@ func ResponsesText(ctx context.Context, client *http.Client, base, key, model, e
 	if err = Post(ctx, client, EndpointURL(base, "responses"), key, in, &out); err != nil {
 		return "", err
 	}
+	for _, item := range out.Output {
+		if item.Type == "web_search_call" {
+			out.Usage.WebSearchCalls++
+		}
+	}
 	if usage != nil {
 		usage(out.Usage)
 	}
 	if out.Status != "completed" {
 		return "", fmt.Errorf("Responses output did not complete (status=%s)", out.Status)
 	}
+	// Search calls and reasoning precede the message; only message text counts.
 	var text strings.Builder
 	for _, item := range out.Output {
 		if item.Type != "message" {

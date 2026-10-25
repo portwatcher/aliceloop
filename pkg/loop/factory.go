@@ -99,5 +99,5 @@ func NewPlanner(c config.Config) *planner.Planner {
 	if !HasLLM(c) {
 		return nil
 	}
-	return &planner.Planner{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, API: c.LLMAPI, ReasoningEffort: c.ReasoningEffort, Client: &http.Client{Timeout: c.Timeout()}}
+	return &planner.Planner{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, API: c.LLMAPI, ReasoningEffort: c.ReasoningEffort, WebSearch: c.PlannerWebSearch, Client: &http.Client{Timeout: c.Timeout()}}
 }

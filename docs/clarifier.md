@@ -37,6 +37,19 @@ again. `needs_user` is reserved for work outside the conversation: screenshots
 or calibration on the device, recorded routes, engine capabilities the schema
 lacks, and items the user declined. Each such item is listed in `missing`.
 
+Questions are only for account-specific facts: key bindings, the team and
+rotation the user plays, characters and items they own, cues their own screen
+shows, thresholds they choose, and which interpretation they intend. Public game
+facts that are the same for every player (skill hold or charge durations, UI
+labels, recommended artifact sets, crafting costs) are never asked, since the
+user would have to look them up. With `planner_web_search: true` (Responses
+only, off by default) the planner searches for them, at most three searches per
+request, and records each one in `knowledge.game_rules` as
+`UNVERIFIED (web search, <source site>): …; calibrate on the device`. Without
+search, a public fact a step depends on goes into the `needs_user` missing
+items as a value to look up or calibrate. Setup, bounds, and costs are in
+[OpenAI Decisions and Astra](openai.md#web-search-during-compilation).
+
 Without a reachable user (no terminal, `--no-interactive`, or an answers file
 that lacks the question), a question round ends compilation with the
 `compile needs input` error, which lists every question by ID so the answers
@@ -68,7 +81,9 @@ accepted. `--no-interactive` never prompts and fails on an unanswered question,
 which keeps CI from blocking. A `needs_user` result prints the planner's reason
 and each missing item on its own line before the error. After a successful
 compilation the CLI prints the macro tasks; `run` prints the same list when the run ends and logs
-`plan n/m complete; now: …` lines as progress moves.
+`plan n/m complete; now: …` lines as progress moves. A Responses compilation
+also prints `Planner usage:` with requests, tokens, and web searches, whether it
+succeeded or not.
 
 ## Web console
 
@@ -129,5 +144,8 @@ broker's round matching, the compile loop (guide injection, conversation
 retention, the round cap, invalid question payloads, missing clarifier),
 plan validation and status derivation, engine plan events across stages, and
 the console's compile, question, answer, cancel, and status endpoints against
-a local fake model. No live model was called; model question quality is not
-measured by these tests.
+a local fake model. A Responses fixture compiles with a question round and web
+search on, checking that both requests carry the bounded tool, that the guide
+states the account-specific and unverified-fact rules, and that searches are
+counted. No live model was called; model question quality and search quality
+are not measured by these tests.

@@ -22,6 +22,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/loop"
+	"github.com/portwatcher/aliceloop/pkg/planner"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/sandbox"
 )
@@ -303,6 +304,9 @@ func doctor(ctx context.Context, c config.Config) error {
 	llm := "Not configured; heuristic decisions only"
 	if loop.HasLLM(c) {
 		llm = fmt.Sprintf("Configured: %s (%s; credentials hidden)", c.Model, c.LLMAPI)
+		if c.PlannerWebSearch {
+			llm += fmt.Sprintf("; compile web search on, at most %d searches per request", planner.MaxWebSearchCalls)
+		}
 	}
 	fmt.Fprintln(w, "LLM\tINFO\t", llm)
 	jev := "Not configured"

@@ -72,6 +72,8 @@ func TestLiveOpenAIDecisionsAndAstra(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := NewPlanner(c)
+	// The smoke check keeps its documented request count; searches are not part of it.
+	p.WebSearch = false
 	var usage transport.Usage
 	p.OnUsage = func(u transport.Usage) { usage = u }
 	start := time.Now()
