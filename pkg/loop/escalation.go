@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -35,7 +36,6 @@ func (e *Engine) resetEscalation() {
 		start = time.Unix(0, 0)
 	}
 	e.esc = escalationState{cfg: e.Recipe.Escalation.Effective(), stageStart: start, lastKnown: start, perStage: map[string]int{}, lastRecovery: -20}
-	e.routeFailures = 0
 	e.recent = nil
 }
 
@@ -112,9 +112,6 @@ func (e *Engine) detectProblem(state blackboard.WorldState, readings map[string]
 	if consecutiveUnstuck >= 3 {
 		return "repeated obstacle recovery without progress", false
 	}
-	if cfg.RouteFailures > 0 && e.routeFailures >= cfg.RouteFailures {
-		return fmt.Sprintf("route replay failed %d times in a row", e.routeFailures), false
-	}
 	if anyGuardMatches(choices, state) {
 		s.lastKnown = now
 	}
@@ -154,13 +151,7 @@ func (e *Engine) noteExecuted(c recipe.Choice, succeeded bool) {
 		}
 	}
 	id := c.ID
-	if succeeded {
-		for _, step := range c.Steps {
-			if step.Action == "replay" {
-				e.routeFailures = 0
-			}
-		}
-	} else {
+	if !succeeded {
 		id += " (failed)"
 	}
 	e.recent = append(e.recent, id)
@@ -192,7 +183,8 @@ func (e *Engine) escalate(ctx context.Context, problem string, needsUser bool, t
 	}
 	detail := fmt.Sprintf("%s | stage: %s | recent actions: %s", problem, s.stageKey, strings.Join(e.recent, ", "))
 	e.emit("log", "escalation: "+detail, &state, nil, png)
-	recovery, err := e.Planner.Recover(ctx, tactical, png, detail)
+	reference, expected := e.stageReference()
+	recovery, err := e.Planner.RecoverWithReference(ctx, tactical, png, reference, expected, detail)
 	if err != nil {
 		return false, err
 	}
@@ -212,8 +204,28 @@ func (e *Engine) escalate(ctx context.Context, problem string, needsUser bool, t
 	s.lastKnown = e.tickTime
 	s.noChange = 0
 	s.lastExecChoice = ""
-	e.routeFailures = 0
 	e.Blackboard.SetLastAction("recovery")
 	e.emit("log", "recovery: "+recovery.Reason, &state, nil, png)
 	return true, nil
+}
+
+// stageReference loads the current stage's tape frame and expected readings,
+// so the planner compares the screen against what the recording showed
+// instead of guessing from the problem text alone.
+func (e *Engine) stageReference() ([]byte, string) {
+	r := e.Recipe
+	if len(r.Stages) == 0 || e.stageIndex >= len(r.Stages) || r.Stages[e.stageIndex].Reference == nil {
+		return nil, ""
+	}
+	ref := r.Stages[e.stageIndex].Reference
+	var frame []byte
+	if ref.Frame != "" {
+		b, err := os.ReadFile(ref.Frame)
+		if err != nil {
+			e.emit("log", "reference frame unavailable: "+err.Error(), nil, nil, nil)
+		} else {
+			frame = b
+		}
+	}
+	return frame, ref.Expected()
 }

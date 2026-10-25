@@ -9,7 +9,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
-// RecordOptions tunes how captured input becomes route steps.
+// RecordOptions tunes how captured input becomes tape steps.
 type RecordOptions struct {
 	// MotionWindow groups mouse deltas into one relative move (default 50ms).
 	MotionWindow time.Duration
@@ -32,12 +32,12 @@ func (o RecordOptions) withDefaults() RecordOptions {
 	return o
 }
 
-// CompileRoute turns timed input events into exact-timing steps the runner
-// can replay. Presses become key_down/key_up pairs so chords such as holding W
-// while turning the camera survive; short presses collapse to key_tap. Wheel
-// events have no input primitive and are counted in dropped. Keys still held
-// at the end are released.
-func CompileRoute(events []bridge.InputEvent, o RecordOptions) (steps []recipe.Step, dropped int) {
+// CompileInputs turns timed input events into exact-timing tape steps.
+// Presses become key_down/key_up pairs so chords such as holding W while
+// turning the camera survive; short presses collapse to key_tap. Wheel events
+// have no input primitive and are counted in dropped. Keys still held at the
+// end are released.
+func CompileInputs(events []bridge.InputEvent, o RecordOptions) (steps []recipe.Step, dropped int) {
 	o = o.withDefaults()
 	sorted := append([]bridge.InputEvent(nil), events...)
 	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].At < sorted[j].At })

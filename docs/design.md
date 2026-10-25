@@ -343,38 +343,37 @@ type TargetDriver interface {
   - Sends keyboard scan codes and relative camera movement via `SendInput`, using the complete Windows `INPUT` union layout. Keyboard and camera actions require foreground focus. Key holds release on cancellation or focus loss, including through the elevated controller. Pointer clicks/swipes use `PostMessageW` (`WM_LBUTTONDOWN`/`WM_LBUTTONUP`/`WM_MOUSEMOVE`).
   - On non-Windows (`//go:build !windows`), compiles cleanly and returns a descriptive error if invoked directly.
 
-### 5.5 Recorded Routes & Coordinate-Free Stuck Detection (`pkg/actuator/replay.go`, `pkg/loop/motion.go`)
+### 5.5 Tapes, Checkpoints & Coordinate-Free Stuck Detection (`pkg/recipe/tape.go`, `pkg/planner/tape.go`, `pkg/loop/motion.go`)
 
-Games such as Genshin Impact show no `(X, Y, Z)` HUD, so the differential navigation of §5.1 has no position to work from. The engine does not try to invent locomotion there. It relies on two facts: a teleport landing is a deterministic reset point, and a recorded input sequence from that point reaches the same place again. The route is data; who produced it is irrelevant to the engine:
+Games such as Genshin Impact show no `(X, Y, Z)` HUD, so the differential navigation of §5.1 has no position to work from. The engine does not try to invent locomotion there, and it does not replay a recording blind either; a macro recorder would do that. It uses a **tape** as reference material:
 
-- `aliceloop record` captures a human walking the route once through Windows Raw Input (keyboard, mouse buttons, relative mouse motion even while the cursor is captured) and compiles it into exact-timing steps. Presses become `key_down`/`key_up` pairs so chords survive; presses under 80ms collapse to `key_tap`.
-- `aliceloop run --trace-route` saves every input an exploratory run executed, with its realized timing, in the same format. A budgeted exploration that succeeded once becomes a zero-cost replay afterwards.
+- A tape is what a person (through `aliceloop record`, Windows Raw Input) or an earlier run (`run --trace`) did once, as an exact-timing input timeline, together with frames of the screen captured along the way and the readings the recipe's ROIs gave on each frame. Presses are kept as `key_down`/`key_up` pairs so chords survive; presses under 80ms collapse to `key_tap`. Frames are stored downscaled beside the tape file.
+- `aliceloop compile --tape` gives the planner the step timeline and up to twelve key frames (the first frame, the frame after each input, and the last, thinned by unchanged readings and low motion). The planner returns ordinary `stages`: each `until` is a **checkpoint**, an observation grounded in a key frame; each stage's one choice references a **segment** of the tape as `{action: tape, from: I, to: J}`, which the compiler expands into the recorded steps; each stage names the frame that showed its checkpoint, stored as `reference: {tape, frame, readings}`.
+- The engine then runs a staged recipe it already understands. Arrival is the observed checkpoint, never elapsed time. A missed checkpoint is caught at that stage by escalation (§5.6), which shows the planner the reference frame next to the current screen.
 
 ~~~yaml
 perception:
   rois:
     center_prompt: {rect: [0.40, 0.45, 0.25, 0.15], type: ocr_text}
+    minimap:       {rect: [0.02, 0.02, 0.14, 0.22], type: ocr_text}
     world:         {rect: [0.10, 0.20, 0.80, 0.60], type: motion}
 navigation:
   motion_roi: world
   motion_stuck_threshold: 0.01
-routes:
-  gate_to_bench:
-    file: routes/mondstadt_bench.route.json   # or inline steps
-    accept: {roi: center_prompt, contains: "合成"}
-    accept_timeout_ms: 3000
-escalation:
-  stage_timeout_ms: 120000
-  no_change_repeats: 3
-  unknown_screen_ms: 10000
-  max_per_stage: 2
-  anomalies:
-    - {id: captcha, when: {roi: center_prompt, contains: "验证"}, needs_user: true}
+stages:
+  - id: to_fountain
+    until: {roi: minimap, contains: "喷泉"}
+    reference: {tape: tapes/mondstadt_bench.tape.json, frame: tapes/mondstadt_bench.tape.frames/000007.png, readings: {minimap: "喷泉广场"}}
+  - id: to_bench
+    until: {roi: center_prompt, contains: "合成"}
+    reference: {tape: tapes/mondstadt_bench.tape.json, frame: tapes/mondstadt_bench.tape.frames/000013.png, readings: {center_prompt: "F 合成"}}
+escalation: {stage_timeout_ms: 20000, no_change_repeats: 3, unknown_screen_ms: 10000, max_per_stage: 2}
 choices:
-  - id: walk_to_bench
-    description: Replay the recorded route from the gate waypoint
+  - id: walk_to_fountain
+    stage: to_fountain
+    description: Segment 0–11 of the tape, from the gate waypoint
     moves: true
-    steps: [{action: replay, route: gate_to_bench}]
+    steps: [{action: key_down, key: W, timing: exact}, {action: wait, duration_ms: 2300, timing: exact}, {action: mouse_move_rel, dx: -140, duration_ms: 160, timing: exact}, {action: key_up, key: W, timing: exact}]
   - id: unstuck_jump
     description: Jump when the view stops changing while walking
     reflex: true
@@ -382,7 +381,7 @@ choices:
     steps: [{action: key_tap, key: SPACE}]
 ~~~
 
-`replay` executes the recording with exact timing and the ordinary interrupt checks, then confirms `accept` on fresh frames within `accept_timeout_ms`. Elapsed time is never evidence of arrival. A `motion` ROI scores the mean luminance change inside its rectangle between consecutive observations; a recorded movement of 300ms or more that produces less change than `motion_stuck_threshold` aborts the replay as drift. The same score drives stuck detection without coordinates: stillness after a choice marked `moves: true` for `stuck_ticks` observations sets `is_stuck`, exposed as a synthetic reading so reflexes can guard on it. A failed replay returns the loop to observation; consecutive failures escalate (§5.6).
+A `motion` ROI scores the mean luminance change inside its rectangle between consecutive observations. Stillness after a choice marked `moves: true`, for `stuck_ticks` observations, sets `is_stuck`, exposed as a synthetic reading so reflexes can guard on it. The same sample is taken between the steps of a moving macro, at most once per tick interval, so a blocked walk interrupts the hold rather than being noticed after it. Motion scores and the stuck flag are excluded from escalation's observation fingerprint.
 
 ### 5.6 Escalation (`pkg/loop/escalation.go`)
 
@@ -395,9 +394,8 @@ No model decides whether the run is stuck. Deterministic local triggers do, and 
 | no change | the same choice executed `no_change_repeats` times with an identical observation before each |
 | stage timeout | a stage, ordered task, or goal run exceeds `stage_timeout_ms` on the tick clock |
 | unknown screen | no guarded choice or anomaly matched for `unknown_screen_ms` |
-| route failures | `route_failures` consecutive failed replays |
 
-On a trigger the engine stops input, then calls `Planner.Recover` once with the problem, the stage, and the last five actions. The accepted answers are a validated macro of at most eight short steps or `needs_user`. `max_per_stage` and `max_total` cap requests; the next trigger ends the run with its reason and the checkpoint intact. Motion scores and the stuck flag are excluded from the observation fingerprint, so a scrolling view is not mistaken for progress.
+On a trigger the engine stops input, then calls the planner once with the problem, the stage, the last five actions, and, when the stage carries a `reference`, the tape frame and readings that showed its checkpoint, so the answer explains the difference rather than guessing. The accepted answers are a validated macro of at most eight short steps or `needs_user`. `max_per_stage` and `max_total` cap requests; the next trigger ends the run with its reason and the checkpoint intact. Motion scores and the stuck flag are excluded from the observation fingerprint, so a scrolling view is not mistaken for progress.
 
 ---
 
@@ -413,8 +411,9 @@ Implement the following subcommands in `cmd/aliceloop/main.go`:
 3. `aliceloop runtime install` — Resolves the latest `MaaXYZ/MaaFramework` GitHub release for the host OS/Arch (`MAA-macos-arm64`, `MAA-win-x86_64`, `MAA-linux-x86_64`) and downloads/extracts the dynamic libraries into `~/.aliceloop/runtime/`.
 4. `aliceloop compile -i PROMPT_FILE -o OUTPUT_RECIPE_YAML` — Uses the Slow LLM Planner (`pkg/planner/compiler.go`) to convert a natural language task description + coordinate list into a validated `.alice.yaml` recipe.
    - `--base RECIPE_YAML` compiles only an action/observation patch, then merges it into the calibrated workflow before validation. Missing observations/bindings can be reported explicitly. Character-specific conditions, long holds, signal responses and follow-up confirmations belong in recipe data; the engine has no ZZZ-specific team policy. See [playstyle compilation](playstyles.md).
+   - `--tape TAPE_JSON` attaches a reference recording (§5.5). The model receives the step timeline and key frames and returns stages whose checkpoints are observed; `{action: tape, from, to}` steps and integer `reference: {frame}` entries are expanded by the compiler. A tape cannot be combined with `--base`.
    - When a user is reachable (a terminal, or the web console), the planner may first return an `ask_user` question round; answers rejoin the same conversation for at most three rounds. `--answers FILE` scripts the answers and `--no-interactive` fails instead of prompting. The compiled recipe's `plan` is printed as the macro task tracker. See [planner questions](clarifier.md).
-5. `aliceloop run RECIPE_YAML [--ui] [--max-ticks N] [--driver auto|maa|adb|win32|sim] [--trace-route ROUTE_JSON]` — Starts the Actor loop:
+5. `aliceloop run RECIPE_YAML [--ui] [--max-ticks N] [--driver auto|maa|adb|win32|sim] [--trace TAPE_JSON]` — Starts the Actor loop (`--trace` keeps the executed inputs and every observed frame with its readings as a tape):
    - Initializes Blackboard, TargetDriver, TacticalDecider, and Actuator.
    - Optionally launches the embedded Web UI on `http://127.0.0.1:7788` when `--ui` is passed.
    - Runs perception $\to$ spatial differential update $\to$ decider probability ranking $\to$ humanized actuation until the recipe's completion condition or interruption. Coordinate-free `stages` advance only after observed `until` conditions, with checkpointed stage indexes and a fresh observation at each transition. Stage-scoped ROIs and title-anchored OCR support moving daily-task cards. `text_pattern` can reject ambiguous numeric OCR before conditions are evaluated.
@@ -423,7 +422,7 @@ Implement the following subcommands in `cmd/aliceloop/main.go`:
    - Spawns a simulated 3D environment with 3 waypoints (`cube_altamia_01`, `cube_altamia_02`, `ore_mithril_01`), an obstacle that triggers `is_stuck` on tick 3, and synthetic HUD images containing rendered coordinate text `(X, Y, Z)` and `[F] Open` prompts.
    - Runs the full Actor pipeline (Perception $\to$ OCR Coordinate Parser $\to$ Differential Heading Calculation $\to$ Obstacle Unstuck $\to$ Decider Probability Ranking $\to$ Bézier Actuator) until all 3 waypoints are visited and collected.
    - Exits with code `0` and prints a detailed execution report if all waypoints are cleared within 40 ticks.
-8. `aliceloop record -o ROUTE_JSON [--name NAME] [--anchor TEXT] [--stop-key F12] [--max-seconds 600]` — Windows only. Captures system-wide keyboard and mouse input through Raw Input from a deterministic reset point until the stop key, and writes a route file for `routes.*.file` (§5.5). The recording never injects input; acceptance belongs to the recipe.
+8. `aliceloop record -o TAPE_JSON --window TITLE [--recipe RECIPE_YAML] [--name NAME] [--anchor TEXT] [--stop-key F12] [--frame-ms 500] [--max-seconds 600]` — Windows only. Captures system-wide keyboard and mouse input through Raw Input while frames of the target window are stored every `--frame-ms` and after each input, with the recipe's ROI readings when one is given, until the stop key. The result is a tape for `compile --tape` (§5.5); the recording never injects input and is never executed as a whole.
 
 ---
 

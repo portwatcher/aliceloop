@@ -60,6 +60,9 @@ func (e *Engine) configureInterrupts(templates map[string]image.Image) {
 		if err != nil {
 			return err
 		}
+		if err := e.sampleMotion(img); err != nil {
+			return err
+		}
 		readings := map[string]string{}
 		read := func(name string) (string, error) {
 			if text, ok := readings[name]; ok {

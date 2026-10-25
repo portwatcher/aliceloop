@@ -1,11 +1,11 @@
 package loop
 
 import (
-	"context"
 	"fmt"
 	"image"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/blackboard"
 	"github.com/portwatcher/aliceloop/pkg/bridge"
@@ -55,21 +55,24 @@ func (e *Engine) observeMotion(state blackboard.WorldState, readings map[string]
 	return e.Blackboard.ObserveMotion(e.lastMoves && ok, score < nav.MotionStuckThreshold)
 }
 
-// motionProbe captures a fresh frame for replay drift checks and returns the
-// change since the previous probe or tick observation of the same ROI.
-func (e *Engine) motionProbe(ctx context.Context, name string) (float64, bool, error) {
-	roi, ok := e.Recipe.Perception.ROIs[name]
-	if !ok || roi.Type != "motion" {
-		return 0, false, fmt.Errorf("motion probe needs a motion ROI, got %q", name)
+// sampleMotion feeds stuck detection between the steps of a moving macro, at
+// most once per tick interval, so a blocked walk is noticed while the hold is
+// still in progress rather than after the macro ends.
+func (e *Engine) sampleMotion(img image.Image) error {
+	nav := e.Recipe.Navigation
+	if nav.MotionROI == "" || !e.lastMoves {
+		return nil
 	}
-	img, _, err := e.Driver.Screencap(ctx)
+	if time.Since(e.lastMotionCheck) < time.Duration(e.Recipe.Perception.TickIntervalMS)*time.Millisecond {
+		return nil
+	}
+	e.lastMotionCheck = time.Now()
+	text, _, err := e.motionReading(img, nav.MotionROI, e.Recipe.Perception.ROIs[nav.MotionROI])
 	if err != nil {
-		return 0, false, err
+		return err
 	}
-	text, _, err := e.motionReading(img, name, roi)
-	if err != nil {
-		return 0, false, err
+	if score, ok := parseMotion(text); ok {
+		e.Blackboard.ObserveMotion(true, score < nav.MotionStuckThreshold)
 	}
-	score, ok := parseMotion(text)
-	return score, ok, nil
+	return nil
 }

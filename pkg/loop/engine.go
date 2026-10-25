@@ -70,14 +70,15 @@ type Engine struct {
 	colorScores     map[string]float64
 	lastFired       map[string]time.Time
 	tickTime        time.Time
-	// RouteDir resolves relative route files; Trace receives executed inputs.
-	RouteDir      string
-	Trace         func(recipe.Step)
-	motionFrames  map[string]image.Image
-	lastMoves     bool
-	routeFailures int
-	recent        []string
-	esc           escalationState
+	// Trace receives each executed input and TraceFrame each tick's frame and
+	// readings, so a run can be kept as a tape.
+	Trace           func(recipe.Step)
+	TraceFrame      func(png []byte, readings map[string]string)
+	motionFrames    map[string]image.Image
+	lastMoves       bool
+	lastMotionCheck time.Time
+	recent          []string
+	esc             escalationState
 }
 
 func (e *Engine) emit(kind, message string, s *blackboard.WorldState, scores []decider.ScoredChoice, frame []byte) {
@@ -325,16 +326,6 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			return bridge.TextBlock{}, fmt.Errorf("UI text %q not found on screen", text)
 		}
 	}
-	routes, routeErr := recipe.ResolveRoutes(r, e.RouteDir)
-	if routeErr != nil {
-		return result, routeErr
-	}
-	e.Runner.Routes = routes
-	e.Runner.DefaultMotionROI = r.Navigation.MotionROI
-	e.Runner.MotionThreshold = r.Navigation.MotionStuckThreshold
-	if e.Runner.MotionProbe == nil {
-		e.Runner.MotionProbe = e.motionProbe
-	}
 	if e.Runner.Trace == nil {
 		e.Runner.Trace = e.Trace
 	}
@@ -360,6 +351,9 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		png, readings, position, x := e.perceive(ctx, names, templates)
 		if x != nil {
 			return result, x
+		}
+		if e.TraceFrame != nil {
+			e.TraceFrame(png, readings)
 		}
 		// Simulation actions use virtual time; the same speed filter still validates their observations.
 		now := time.Now()
@@ -477,18 +471,10 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		e.emit("tick", chosen.ID, &state, scores, png)
 		e.markFired(chosen)
 		e.inInterrupt = chosen.Reflex
+		e.lastMoves = chosen.Moves || blackboard.MovementAction(chosen.ID)
 		x = e.Runner.Execute(ctx, chosen)
 		e.inInterrupt = false
 		if x != nil {
-			// A failed route wraps its acceptance timeout; count it before the
-			// generic timeout path so repeated failures can escalate.
-			if errors.Is(x, actuator.ErrRouteFailed) {
-				e.routeFailures++
-				e.Blackboard.SetLastAction(chosen.ID)
-				e.noteExecuted(chosen, false)
-				e.emit("log", x.Error(), &state, nil, png)
-				continue
-			}
 			if errors.Is(x, actuator.ErrConditionTimeout) {
 				e.emit("log", "observation timeout; skipped remaining steps: "+chosen.ID, &state, nil, png)
 				continue

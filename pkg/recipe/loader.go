@@ -41,6 +41,16 @@ func Load(path string) (*Recipe, error) {
 				r.Perception.ROIs[key] = roi
 			}
 		}
+		for _, stage := range r.Stages {
+			if ref := stage.Reference; ref != nil {
+				if ref.Frame != "" && !filepath.IsAbs(ref.Frame) {
+					ref.Frame = filepath.Join(filepath.Dir(path), ref.Frame)
+				}
+				if ref.Tape != "" && !filepath.IsAbs(ref.Tape) {
+					ref.Tape = filepath.Join(filepath.Dir(path), ref.Tape)
+				}
+			}
+		}
 	}
 	return r, e
 }

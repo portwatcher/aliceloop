@@ -14,8 +14,6 @@ type Escalation struct {
 	// UnknownScreenMS triggers when no guarded choice, stage condition, or
 	// anomaly has matched for this long.
 	UnknownScreenMS int `yaml:"unknown_screen_ms,omitempty" json:"unknown_screen_ms,omitempty"`
-	// RouteFailures triggers after this many consecutive failed replays (default 2).
-	RouteFailures int `yaml:"route_failures,omitempty" json:"route_failures,omitempty"`
 	// MaxPerStage caps planner requests per stage (default 2); the next trigger stops the run.
 	MaxPerStage int `yaml:"max_per_stage,omitempty" json:"max_per_stage,omitempty"`
 	// MaxTotal caps planner requests per run (default 3).
@@ -32,7 +30,6 @@ type Anomaly struct {
 }
 
 const (
-	DefaultRouteFailures      = 2
 	DefaultEscalationPerStage = 2
 	DefaultEscalationTotal    = 3
 )
@@ -44,9 +41,6 @@ func (e *Escalation) Effective() Escalation {
 	var out Escalation
 	if e != nil {
 		out = *e
-	}
-	if out.RouteFailures == 0 {
-		out.RouteFailures = DefaultRouteFailures
 	}
 	if out.MaxTotal == 0 {
 		out.MaxTotal = DefaultEscalationTotal
@@ -71,7 +65,7 @@ func (r Recipe) validateEscalation() error {
 			return fmt.Errorf("escalation.%s must be 0–3600000", name)
 		}
 	}
-	for name, v := range map[string]int{"no_change_repeats": e.NoChangeRepeats, "route_failures": e.RouteFailures, "max_per_stage": e.MaxPerStage, "max_total": e.MaxTotal} {
+	for name, v := range map[string]int{"no_change_repeats": e.NoChangeRepeats, "max_per_stage": e.MaxPerStage, "max_total": e.MaxTotal} {
 		if v < 0 || v > 100 {
 			return fmt.Errorf("escalation.%s must be 0–100", name)
 		}

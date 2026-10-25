@@ -27,16 +27,8 @@ type Runner struct {
 	// in captured pixels and must not be scaled a second time.
 	ReferenceSize image.Point
 	FrameSize     image.Point
-	// Routes are resolved recorded sequences for the replay action.
-	Routes map[string]recipe.Route
-	// MotionProbe returns the view change since its previous call for a motion
-	// ROI; ok is false until two frames exist. Replays abort when a recorded
-	// movement produces less change than MotionThreshold.
-	MotionProbe      func(ctx context.Context, roi string) (score float64, ok bool, err error)
-	MotionThreshold  float64
-	DefaultMotionROI string
 	// Trace receives each executed input with its realized exact timing, so an
-	// exploratory run can be saved as a route.
+	// exploratory run can be kept as a tape.
 	Trace func(recipe.Step)
 }
 
@@ -51,13 +43,7 @@ func (r *Runner) pixel(x, y int) (int, int) {
 }
 
 func (r *Runner) Execute(ctx context.Context, c recipe.Choice) error {
-	return r.executeSteps(ctx, c.ID, c.Steps, false, nil)
-}
-
-// executeSteps runs a macro with interrupt checks before each step. exact
-// disables timing jitter for recorded routes; after runs following each step
-// and may abort the macro.
-func (r *Runner) executeSteps(ctx context.Context, id string, steps []recipe.Step, exact bool, after func(context.Context, recipe.Step) error) error {
+	id, steps := c.ID, c.Steps
 	var held []string
 	heldSet := map[string]bool{}
 	defer func() {
@@ -77,9 +63,6 @@ func (r *Runner) executeSteps(ctx context.Context, id string, steps []recipe.Ste
 		}
 	}()
 	for i, s := range steps {
-		if exact {
-			s.Timing = "exact"
-		}
 		// A successful wait_until already supplied a fresh observation. Avoid
 		// delaying its follow-up input with a second capture/OCR round trip.
 		if i > 0 && r.BeforeStep != nil && steps[i-1].Action != "wait_until" {
@@ -99,11 +82,6 @@ func (r *Runner) executeSteps(ctx context.Context, id string, steps []recipe.Ste
 			}
 		case "key_up":
 			heldSet[strings.ToUpper(s.Key)] = false
-		}
-		if after != nil {
-			if e := after(ctx, s); e != nil {
-				return e
-			}
 		}
 	}
 	return nil
@@ -257,8 +235,6 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) (err error) {
 		return r.wait(ctx, duration)
 	case "wait_until":
 		return r.waitUntil(ctx, *s.Until, time.Duration(s.TimeoutMS)*time.Millisecond)
-	case "replay":
-		return r.replay(ctx, s.Route)
 	case "text":
 		if d, ok := r.Driver.(bridge.TextInput); ok {
 			return d.InputText(ctx, s.Text)

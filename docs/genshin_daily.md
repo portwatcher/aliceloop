@@ -37,7 +37,7 @@ Escalation to the slow planner is triggered by local, deterministic conditions
 
 Markers inside the spec:
 
-- `【待填写】` account-owner data: team, rotation, recorded routes. The
+- `【待填写】` account-owner data: team, rotation, recorded tapes. The
   compiler asks for these when a user is present ([clarifier.md](clarifier.md))
   and must return `needs_user` otherwise.
 - `【待实机确认】` UI labels and list orders written from memory; calibrate on a
@@ -61,11 +61,11 @@ rather than computing it.
 
 | ID | Spec step | What the spec supplies | What the engine has | What is missing | Kind |
 | --- | --- | --- | --- | --- | --- |
-| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | fixed teleport landing, fixed camera, acceptance text (合成 / 凯瑟琳 prompt) | **Implemented:** `routes` with a required `accept` observation, the `replay` step, `aliceloop record` (Windows Raw Input) and `run --trace-route` producing the same route file ([design.md §5.5](design.md)) | the two recordings themselves, made once at each waypoint, and the calibrated prompt ROI | data |
-| G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Implemented:** `motion` ROI, `navigation.motion_roi`, the `is_stuck` reading for reflex guards, and replay drift abort | a calibrated world ROI and threshold for this client, and the jump/strafe reflex choices | data |
+| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | fixed teleport landing, fixed camera, acceptance text (合成 / 凯瑟琳 prompt) | **Implemented:** tapes (`aliceloop record` with frames and readings, or `run --trace`) compiled by `compile --tape` into stages with observed checkpoints and `reference` frames ([design.md §5.5](design.md)); a tape is reference material, never replayed blind | the two tapes themselves, recorded once at each waypoint, and the prompt and minimap ROIs their checkpoints read | data |
+| G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Implemented:** `motion` ROI, `navigation.motion_roi`, the `is_stuck` reading for reflex guards, sampled between the steps of a moving macro as well as per tick | a calibrated world ROI and threshold for this client, and the jump/strafe reflex choices | data |
 | G3 | 3.3 pan the map until the bench icon matches | region reset, template match as the stop condition | `template` ROI, `swipe`, guarded repeat | a direction for the 2D search. Mitigation in the spec: reset to the region view at a fixed zoom so the icon position becomes a calibrated pixel, which turns this into data | partial |
 | G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds | calibrated Genshin cues: active character, skill ready, challenge end. ZZZ flash reflexes do not transfer | data, on device |
-| G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user` | **Implemented:** `escalation` block with stage timeout, no-change repeats, unknown-screen timer, anomalies, route-failure count, per-stage and per-run caps; captcha prompts stop for the user ([design.md §5.6](design.md)) | the anomaly conditions for this client's captcha, network-error and login screens | data |
+| G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user` | **Implemented:** `escalation` block with stage timeout, no-change repeats, unknown-screen timer, anomalies, per-stage and per-run caps; captcha prompts stop for the user; the planner sees the stage's tape reference frame ([design.md §5.6](design.md)) | the anomaly conditions for this client's captcha, network-error and login screens | data |
 | G6 | 4.4 craft count k; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the arithmetic and the re-read rule | `min`/`max` conditions on current readings; repetition through guards | `k = min(a÷b, c÷d, 5−e)` has no expression form; a reading cannot be carried into the next stage. Mitigation: re-read on every loop, which the spec already requires | partial |
 
 Not gaps: text-menu navigation through `tap_text`, scroll-until through a
@@ -77,12 +77,13 @@ second line.
 
 ## Before any paid run
 
-1. Fill every `【待填写】`; record the two walking routes once G1 exists.
+1. Fill every `【待填写】`; record the two walking tapes at their waypoints and
+   compile them with `compile --tape`.
 2. Calibrate every `【待实机确认】` label and ROI on screenshots at the fixed
    window size; the compiler must not invent them.
 3. G1, G2 and G5 now exist in the engine; what they need from this game is
-   data: two recordings, a world motion ROI, and the anomaly conditions. G3,
-   G4 and G6 are absorbed by data and re-reads.
+   data: two tapes, a world motion ROI, and the anomaly conditions. G3, G4 and
+   G6 are absorbed by data and re-reads.
 4. Compile offline, read the recipe, run it with `--max-ticks` and no planner
    configured against the text-menu sections (5, 9) first.
 5. Then one stage with a hard budget, then the next. A "complete daily" run is
@@ -90,9 +91,10 @@ second line.
 
 ## Verification status
 
-The engine mechanisms are covered by offline tests: route validation and file
-round trips, replay acceptance and drift abort, motion scoring, stuck detection
-driving an `is_stuck` reflex, and each escalation trigger with a stub planner.
-The Raw Input recorder was smoke-tested on Windows with injected keystrokes.
-No Genshin recipe has been compiled, no route has been recorded in the game,
-and no game action or paid model call has been made.
+The engine mechanisms are covered by offline tests: tape validation and round
+trips, key-frame selection, tape-to-recipe expansion through a stub planner,
+reference frames reaching the recovery request, motion scoring, stuck detection
+driving an `is_stuck` reflex during a hold, and each escalation trigger with a
+stub planner. The Raw Input recorder was smoke-tested on Windows with injected
+keystrokes. No Genshin recipe has been compiled, no tape has been recorded in
+the game, and no game action or paid model call has been made.

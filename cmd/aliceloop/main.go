@@ -10,7 +10,6 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"syscall"
@@ -38,7 +37,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML] [--answers ANSWERS_JSON] [--no-interactive]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume] [--trace-route ROUTE_JSON]\n  record -o ROUTE_JSON [--name NAME] [--anchor TEXT] [--stop-key F12] [--max-seconds 600]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
+	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML] [--tape TAPE_JSON] [--answers ANSWERS_JSON] [--no-interactive]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume] [--trace TAPE_JSON]\n  record -o TAPE_JSON --window TITLE [--recipe RECIPE_YAML] [--name NAME] [--anchor TEXT] [--stop-key F12] [--frame-ms 500] [--max-seconds 600]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
 }
 func execute(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -86,7 +85,7 @@ func execute(ctx context.Context, args []string) error {
 	case "run":
 		return run(ctx, args[1:], c)
 	case "record":
-		return record(ctx, args[1:])
+		return record(ctx, args[1:], c)
 	case "serve":
 		fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 		port := fs.Int("port", 7788, "local port")
@@ -121,8 +120,8 @@ func run(ctx context.Context, args []string, c config.Config) error {
 	resume := fs.Bool("resume", false, "resume adjacent checkpoint")
 	state := fs.String("state", "", "checkpoint path (default: recipe.state.json)")
 	noBrowser := fs.Bool("no-browser", false, "do not open a browser")
-	traceRoute := fs.String("trace-route", "", "save every executed input as a route file when the run ends")
-	traceName := fs.String("trace-name", "", "route name for --trace-route (default: output file name)")
+	tracePath := fs.String("trace", "", "save the run's executed inputs and observed frames as a tape when it ends")
+	traceName := fs.String("trace-name", "", "tape name for --trace (default: output file name)")
 	path := ""
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		path = args[0]
@@ -198,20 +197,24 @@ func run(ctx context.Context, args []string, c config.Config) error {
 	if e != nil {
 		return e
 	}
-	engine := &loop.Engine{Recipe: r, Driver: d, Decider: loop.NewDecider(c, func(e error) { warn("fallback: " + e.Error()) }), Planner: loop.NewPlanner(c), Bus: bus, MaxTicks: *maxTicks, Realtime: true, StatePath: *state, Resume: *resume, RouteDir: filepath.Dir(path)}
-	trace := &routeTrace{}
-	if *traceRoute != "" {
-		engine.Trace = trace.add
+	engine := &loop.Engine{Recipe: r, Driver: d, Decider: loop.NewDecider(c, func(e error) { warn("fallback: " + e.Error()) }), Planner: loop.NewPlanner(c), Bus: bus, MaxTicks: *maxTicks, Realtime: true, StatePath: *state, Resume: *resume}
+	var trace *tapeTrace
+	if *tracePath != "" {
+		if trace, e = newTapeTrace(*tracePath); e != nil {
+			return e
+		}
+		engine.Trace = trace.step
+		engine.TraceFrame = trace.frame
 	}
 	var result loop.Result
 	e = actor.Supervise(ctx, actor.Func(func(ctx context.Context) error { var err error; result, err = engine.Run(ctx); return err }))
 	fmt.Printf("Completed: %t; ticks: %d; visited: %d; tasks: %d\n", result.Completed, result.Ticks, len(result.Visited), result.TasksCompleted)
 	printPlan(os.Stdout, result.Plan)
-	if *traceRoute != "" {
-		if te := trace.save(*traceRoute, *traceName); te != nil {
-			fmt.Fprintln(os.Stderr, "trace-route:", te)
+	if trace != nil {
+		if tape, te := trace.save(*traceName, r.Target.WindowTitle); te != nil {
+			fmt.Fprintln(os.Stderr, "trace:", te)
 		} else {
-			fmt.Printf("Executed inputs saved as route %s (%d steps); trim it and add an accept observation before replaying\n", *traceRoute, trace.count())
+			fmt.Printf("Run saved as tape %s (%d steps, %d frames); compile it with `aliceloop compile --tape`\n", *tracePath, len(tape.Steps), len(tape.Frames))
 		}
 	}
 	return e

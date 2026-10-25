@@ -22,11 +22,8 @@ type Recipe struct {
 	// Tasks without coordinates finish after these choices have executed once, in order.
 	Tasks  []string `yaml:"tasks,omitempty" json:"tasks,omitempty"`
 	Stages []Stage  `yaml:"stages,omitempty" json:"stages,omitempty"`
-	// Routes are recorded input sequences replayed from a reset point and
-	// accepted only by observation. Escalation bounds what happens when the
-	// recipe stops making progress.
-	Routes     map[string]Route `yaml:"routes,omitempty" json:"routes,omitempty"`
-	Escalation *Escalation      `yaml:"escalation,omitempty" json:"escalation,omitempty"`
+	// Escalation bounds what happens when the recipe stops making progress.
+	Escalation *Escalation `yaml:"escalation,omitempty" json:"escalation,omitempty"`
 	// Plan is the macro task tracker; see plan.go.
 	Plan []PlanItem `yaml:"plan,omitempty" json:"plan,omitempty"`
 }
@@ -36,6 +33,8 @@ type Recipe struct {
 type Stage struct {
 	ID    string     `yaml:"id" json:"id"`
 	Until *Condition `yaml:"until,omitempty" json:"until,omitempty"`
+	// Reference points at the tape frame that showed this stage's checkpoint.
+	Reference *Reference `yaml:"reference,omitempty" json:"reference,omitempty"`
 }
 type Target struct {
 	Driver          string `yaml:"driver" json:"driver"`
@@ -135,8 +134,6 @@ type Step struct {
 	Until      *Condition `yaml:"until,omitempty" json:"until,omitempty"`
 	TimeoutMS  int        `yaml:"timeout_ms,omitempty" json:"timeout_ms,omitempty"`
 	Timing     string     `yaml:"timing,omitempty" json:"timing,omitempty"`
-	// Route names a recipe route for the replay action.
-	Route string `yaml:"route,omitempty" json:"route,omitempty"`
 }
 
 func (r *Recipe) Defaults() {
@@ -279,9 +276,6 @@ func (r Recipe) Validate() error {
 	if !finite(r.Navigation.MotionStuckThreshold) || r.Navigation.MotionStuckThreshold < 0 || r.Navigation.MotionStuckThreshold > 1 {
 		return fmt.Errorf("navigation.motion_stuck_threshold must be 0–1")
 	}
-	if err := r.validateRoutes(); err != nil {
-		return err
-	}
 	if err := r.validateEscalation(); err != nil {
 		return err
 	}
@@ -313,6 +307,9 @@ func (r Recipe) Validate() error {
 			return fmt.Errorf("invalid or duplicate stage ID %q", stage.ID)
 		}
 		stageIDs[stage.ID] = true
+		if err := stage.Reference.Validate(); err != nil {
+			return fmt.Errorf("stage %s: %w", stage.ID, err)
+		}
 		if stage.Until == nil {
 			if i != len(r.Stages)-1 {
 				return fmt.Errorf("stage %s needs an until condition", stage.ID)
@@ -389,11 +386,6 @@ func (r Recipe) Validate() error {
 					return fmt.Errorf("choice %s wait_until: %w", c.ID, err)
 				}
 			}
-			if s.Action == "replay" {
-				if _, ok := r.Routes[s.Route]; !ok {
-					return fmt.Errorf("choice %s replays unknown route %q", c.ID, s.Route)
-				}
-			}
 		}
 	}
 	for _, id := range r.Tasks {
@@ -419,9 +411,6 @@ func (s Step) Validate() error {
 	if s.Action != "wait_until" && (s.Until != nil || s.TimeoutMS != 0) {
 		return fmt.Errorf("until and timeout_ms require wait_until")
 	}
-	if s.Action != "replay" && s.Route != "" {
-		return fmt.Errorf("route requires the replay action")
-	}
 	if s.DurationMS < 0 || s.DurationMS > 300000 || s.IntervalMS < 0 || s.IntervalMS > 60000 || s.Repeat < 0 || s.Repeat > 100 {
 		return fmt.Errorf("invalid duration, interval, or repeat")
 	}
@@ -436,13 +425,6 @@ func (s Step) Validate() error {
 		// Validate structure here; the containing recipe checks declared ROIs.
 		return s.Until.validateDepth(nil, 0)
 	case "tap", "mouse_move_rel", "wait", "mouse_click":
-	case "replay":
-		if strings.TrimSpace(s.Route) == "" {
-			return fmt.Errorf("replay needs a route")
-		}
-		if s.DurationMS != 0 || s.IntervalMS != 0 || s.Repeat != 0 || s.Key != "" || s.Text != "" {
-			return fmt.Errorf("replay takes only a route")
-		}
 	case "mouse_hold":
 		if s.DurationMS < 1 {
 			return fmt.Errorf("mouse_hold needs duration_ms")
