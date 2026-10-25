@@ -3,10 +3,12 @@
 [examples/genshin_daily.txt](../examples/genshin_daily.txt) is a natural-language
 task specification for `aliceloop compile`, written in Chinese because the
 target is the Chinese PC client and every observation is a Chinese UI label. It
-is a draft: it has not been compiled, no recipe exists, and nothing in it has
-been verified against the game. Its purpose is to state the whole routine at the
-granularity the engine needs, so that what is missing is visible before anyone
-pays for a planner call.
+remains a draft of the full routine. Partial stage recipes have now been
+compiled and some menu and perception steps verified against the client; the
+complete daily routine has not passed. Its purpose is to state the whole
+routine at the granularity the engine needs and separate implemented
+mechanisms from live evidence. The dated verification records below describe
+what each attempt established.
 
 The routine: dismiss login popups, craft Condensed Resin at a crafting bench,
 farm the artifact domain the game itself recommends for 桑多涅, spend all
@@ -68,7 +70,7 @@ rather than computing it.
 | G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | fixed teleport landing, acceptance text (合成 / 凯瑟琳 prompt), the map key | The navigation loop ([design.md §5.1](design.md)) supplies `map_marker`, `map_poi`, `ground` steering and displacement checks. Full-frame matching now searches coarse-to-fine and checks its context; small searches remain exhaustive | **Recognition latency and cancellation closed at `fdf44d2`:** saved-frame matching took 393 ms total; a 1 ms cancellation returned in 24 ms. After elevation was approved, current native 1600×900 map observations took 1.826 s initially and about 0.923/0.932 s subsequently, including OCR and capture; all three assets matched at 1.000. Repeatable zoom reset, other headings/backgrounds and live walking remain unverified | data and live verification |
 | G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Closed:** displacement between map fixes and the `motion` ROI both feed `is_stuck`; the synthesized `unstuck_jump` (or the recipe's `unstuck_*`) runs when a walk does not move the marker; sampled between the steps of a moving macro as well | a calibrated world motion ROI if the map fixes alone are too slow to notice a blocked walk | data |
 | G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | **Closed for the map:** the open macro resets the zoom, and `map_poi` works in map pixels relative to the POI, so no pan search or calibrated pixel is needed while the POI is on the reset view. `wheel` steps and conditional holds `mouse_down` → `wait_until` → `mouse_up` cover the interaction wheel and the charged attack ([design.md §5.3](design.md)) | a reset zoom at which both the landing waypoint and the target show; the highlight and charge-bar ROIs | data |
-| G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds | **Stage 1 stopped on HUD recognition reliability:** existing active-character keycap templates pass the saved-frame scaling checks but all miss on the current night-world frame at threshold 0.93. HP visibly reads 19178/19178; local OCR returns 9178 or 178715 across two numeric crops. Stable HP and active-character recognition, skill readiness and the remaining combat cues are still required | perception reliability and live verification |
+| G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds; generic color coverage and relative slot ranking | **HUD observation improved at `f5d6536`:** after keycap templates and numeric HP OCR failed, three native world frames consistently read active slot 1 and HP color coverage 0.9555. Saved-frame checks cover 39 positive and 54 menu/map negative cases. These are limited observation tests, not verified combat: other active slots in this live session, skill readiness and remaining combat cues still need evidence | perception reliability and live verification |
 | G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user`; the live test requires every failure to stop without a recovery request | Local triggers, `needs_user` anomalies and bounded planner recovery exist ([design.md §5.6](design.md)); `escalation.stop_only: true`, `run --no-recovery`, and the console's "Stop on escalation" option make every trigger stop the run while tactical decisions stay enabled | **Closed:** the staged live test runs with `--no-recovery`, so a timeout, a missing marker, or a UI leg without candidates ends the run with its reason and no planner request; `max_total` still means the planner cap when recovery is allowed | data |
 | G6 | 4.4 craft count k; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the arithmetic and the re-read rule | `min`/`max` conditions on current readings; repetition through guards | `k = min(a÷b, c÷d, 5−e)` has no expression form; a reading cannot be carried into the next stage. Mitigation: re-read on every loop, which the spec already requires | partial |
 
@@ -80,14 +82,20 @@ repeats a one-notch `wheel` while the target text is absent; ordered `stages`
 with observed `until`; popup handling through reflexes; resin counts through
 `ocr_number` with `text_pattern`. Spending limits must be established before
 paid requests: usage reporting and `--max-ticks` do not enforce a dollar cap.
-The current configuration has no dollar-budget field; a platform spending
-limit must be verified separately, rather than assumed from a configured key.
+The persistent request guard added at `a376878` is enabled with
+`--budget-usd`; it reserves a conservative upper bound before sending each
+supported paid request and shares one durable ledger across processes.
+Timeouts, cancellations and responses without valid usage retain the reserve.
+The overnight run uses one ledger and `--budget-usd 18`, below the user's
+absolute $20 limit. Omitting the budget does not enable this guard.
 
 ## Before any paid run
 
 1. Fill every `【待填写】`.
 2. Reuse existing screenshots for the player marker, alchemy and guild icons,
-   four active-character templates, numeric ROIs and combat cues. Menus and
+   character recognition, numeric ROIs and combat cues. Prefer verified
+   relative slot and color-bar signals over unreliable character templates or
+   numeric HP OCR. Menus and
    anomaly text use full-screen `screen_text`; do not add per-page ROIs or
    collect a page-by-page calibration set. A resolution change must not require
    repeating this work. If an interface cannot meet that constraint, report it.
@@ -95,12 +103,16 @@ limit must be verified separately, rather than assumed from a configured key.
    the test if recovery cannot be disabled independently; collecting more
    screenshots does not close this engine gap. G1–G4 remain unverified on the
    client, and G6's arithmetic and state limitations remain explicit.
-4. Obtain approval for the exact compile command and expected cost, compile,
+4. Establish the user's authorization, budget and retry policy before compile,
    then review the plan, observed stage completion, navigation/UI legs and
    escalation policy. Compilation is a model request, not an offline check.
-5. Obtain separate approval for each live stage, with a verified spending cap
-   and `--max-ticks`. A failed stage stops without an automatic retry. A
-   "complete daily" run is the last step, not the first.
+5. Run each authorized stage with the verified spending cap, `--no-recovery`
+   and `--max-ticks`, keeping evidence of the result. For the 2026-10-26
+   overnight continuation, the user explicitly preauthorized stage retries
+   without questions, with at most five repair retries before moving to an
+   independent stage. Each failed run stops before diagnosis and repair. A
+   complete daily run, including correct already-completed skips, is the last
+   step, not the first.
 
 ## Verification status
 
@@ -257,3 +269,99 @@ incomplete. No walking, crafting, combat, reward, paid compile or stage-3 run
 was started. This retry sent one game key tap and no model requests; cumulative
 paid model cost remains $0. Native screenshots, events, observation recipes and
 the task-book update are retained in the same local evidence directory.
+
+### Unattended continuation through 03:09 JST, 2026-10-26
+
+The user explicitly authorized unattended development and bounded live
+retries, with a $20 absolute paid-API ceiling and all further paid work to
+stop at $18. Before the first paid request, `a376878` added a persistent
+pre-request spending guard and reached remote `main` with successful CI
+`40216785103`. The same ledger is used by compilation and tactical decisions;
+live runs use `--no-recovery`, with decision images disabled.
+
+The already elevated controller was retained. A generic console adapter
+allows a newly built engine to use that connection and its native captures
+without restarting it or requesting another UAC prompt. `f5d6536` integrated
+this adapter, local OCR, color coverage and relative slot ranking, plus
+evidence output; CI `40217906754` passed. Three input-free native world
+observations read active slot 1 and HP coverage 0.9555. The saved-frame
+perception audit passed 39 positive and 54 menu/map negative cases. This does
+not establish complete combat recognition or performance with a different
+party or HUD layout.
+
+The menu prefix passed on the client: C → 桑多涅 → 圣遗物 → 替换
+(opening the inventory only) → 圣遗物推荐. Four observed sub-stages finished
+in eight ticks; no artifact was equipped or changed. Two earlier launches
+stopped at the foreground-window guard before their first C input. The
+successful screenshots and events are in
+`.research/genshin-live/overnight/stage-a-prefix-live-03/`.
+
+The next source-menu attempt failed. Tapping a set title, percentage and
+item count did not activate the adjacent icon; five taps remained on the
+recommendation page. The old repeat check compared the selected label and
+exact OCR output, so alternating labels and OCR noise bypassed the intended
+three-action limit. A separate survey run also spent ten ticks waiting
+because its broad ordinary wait guard competed with productive guards in
+Decisions. After correcting that recipe's guard exclusivity, the survey
+closed the menus and opened the map in six ticks. Native readings were
+Original Resin 199/200, Condensed Resin 3, and player/bench icon scores 1.000.
+These are captured readings, never constants for future decisions. The
+three crafting-material rows were not yet observed.
+
+`6ff15be` clarified compiler/schema contracts and Unicode UI limits;
+`74a808a` retained remote input failure diagnostics in evidence. Their CI
+`40218582425` passed. `ed7fdc7` adds same-frame multi-match map icon selection;
+`7df2f63` adds text-associated square controls and stable menu progress
+checks across labels and ordinary wait macros. Saved OCR fixtures reproduce
+both stalled menus and successful transitions: three unchanged executions
+stop, while true transitions and reliable numeric progress reset the count.
+The selector requires observed borders and unambiguous text relations,
+rejects controls containing avoided text, and calls no model. Offline tests
+do not establish that the new selector has succeeded on the live menu.
+
+The first navigation-to-bench run ended after five ticks. Two accepted map
+fixes put the bench about 66/67 map pixels away, but the guardless navigation
+leg was incorrectly classified as an unknown screen after ten seconds.
+It did not reach the interaction prompt. This run also used a binary built
+from the older primary checkout, so remote wheel and camera subdivisions
+incurred extra capture latency. `a98a649` moves bounded input sequences of
+at most one second into the retained controller; longer sequences preserve
+local subdivision. Bounded delegation has no intermediate visual checks,
+and cancellation stops and joins the owned run. The navigation known-screen
+failure still requires an engine fix and a new live test.
+
+At the 03:09:41 JST cutoff, `ed7fdc7`, `7df2f63` and `a98a649` were on
+remote `main`, with CI `40219841893` awaiting its final result. A full
+selector-based menu recipe had compiled successfully but its new live
+result was not yet recorded. The ledger held 24 settled requests (9 Responses
+compile/patch requests and 15 Decisions), $1.751234 charged conservatively,
+and no pending/unknown reservations. No resin had been spent. Crafting,
+domain combat, daily rewards and the final complete-recipe rerun were still
+unverified. The continuously updated source of later results is
+`.research/genshin-live/overnight-report.md`; this dated section must not be
+read as a claim that later stages succeeded.
+
+### Recommendation/source/teleport stage passed at 03:10 JST
+
+The new selector recipe completed all eight sub-stages in 19 ticks with
+`--no-recovery --max-ticks 24 --budget-usd 18`. The generic detector found
+118 closed controls, selected the left-hand square on the first complete
+four-piece-set row, and opened a panel whose captured text included
+影中沉凝的幻灭, 圣遗物套装, 来源 and 祝圣秘境：花筵. The run then
+teleported and observed the world HUD outside the domain. It did not enter a
+challenge, spend resin or change equipment. Evidence is under
+`.research/genshin-live/overnight/stage-a-selector-live-01/`:
+`000017-ui_control.png`, `000019-log.png`, `000032-finished.png` and
+`events.jsonl`.
+
+The same run exposed a separate engine defect. During a transition after
+the source click, one frame contained only the UID label. No declared
+`ui.path` label matched, so the old fallback clicked that unrelated label
+once. There was no resource change, but successful teleportation does not
+justify the extra click. Explicit-path stages need to wait locally for fresh
+observations when no path label is present, without tapping arbitrary text
+or making a paid ranking request, and retain the three-unchanged-observation
+stop bound. That correction and a repeat test were still pending at this
+record. The first navigation-to-bench failure above remains unresolved on
+the client; crafting, domain combat, rewards and the complete daily rerun
+are not established by stage a passing.
