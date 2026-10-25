@@ -5,7 +5,7 @@ import (
 	"image"
 	"math"
 
-	xdraw "golang.org/x/image/draw"
+	"github.com/portwatcher/aliceloop/pkg/bridge/ocr"
 )
 
 // scaledTemplate resizes a template captured at the recipe's reference size
@@ -29,8 +29,7 @@ func (e *Engine) scaledTemplate(name string, tmpl image.Image, frame image.Recta
 	if w < 1 || h < 1 {
 		return tmpl
 	}
-	dst := image.NewRGBA(image.Rect(0, 0, w, h))
-	xdraw.CatmullRom.Scale(dst, dst.Bounds(), tmpl, b, xdraw.Src, nil)
+	dst := ocr.ResizeTemplate(tmpl, image.Pt(w, h))
 	if e.templateCache == nil {
 		e.templateCache = map[string]image.Image{}
 	}

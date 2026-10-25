@@ -30,23 +30,45 @@ func toPlane(img image.Image, r image.Rectangle) rgbPlane {
 }
 
 // MatchTemplate returns the best normalized RGB similarity within a region:
-// one minus the mean absolute channel difference, sampled every second
-// pixel for large templates. Small searches are exhaustive; a full-frame
-// search such as a map marker runs coarse-to-fine (see search).
+// one minus the mean absolute channel difference. Large opaque templates
+// sample every second pixel and use coarse-to-fine search. Masked templates
+// evaluate all visible pixels, using conservative bounds to speed up the
+// exhaustive search without discarding a possible match.
 func MatchTemplate(img, template image.Image, region image.Rectangle) (float64, image.Rectangle, error) {
 	return MatchTemplateContext(context.Background(), img, template, region)
 }
 
 // MatchTemplateContext is MatchTemplate with cancellation between rows.
 func MatchTemplateContext(ctx context.Context, img, template image.Image, region image.Rectangle) (float64, image.Rectangle, error) {
+	return matchTemplateContext(ctx, img, template, region, -1)
+}
+
+// MatchTemplateAboveContext finds the best match at or above minimum, or
+// returns a zero score and empty box. The bound avoids expensive ranking of
+// irrelevant low-scoring candidates on frames where the target is absent.
+func MatchTemplateAboveContext(ctx context.Context, img, template image.Image, region image.Rectangle, minimum float64) (float64, image.Rectangle, error) {
+	if math.IsNaN(minimum) || minimum < 0 || minimum > 1 {
+		return 0, image.Rectangle{}, fmt.Errorf("template minimum must be between 0 and 1")
+	}
+	return matchTemplateContext(ctx, img, template, region, minimum)
+}
+
+func matchTemplateContext(ctx context.Context, img, template image.Image, region image.Rectangle, minimum float64) (float64, image.Rectangle, error) {
 	region = region.Intersect(img.Bounds())
 	tb := template.Bounds()
 	if tb.Empty() || tb.Dx() > region.Dx() || tb.Dy() > region.Dy() {
 		return 0, image.Rectangle{}, fmt.Errorf("template does not fit ROI")
 	}
-	score, at, _, err := search(ctx, toPlane(img, region), []rgbPlane{toPlane(template, tb)})
+	tmpl := rotatedPlane(template, 0)
+	if !hasOpaqueSamples(tmpl) {
+		return 0, image.Rectangle{}, fmt.Errorf("template has no opaque pixels")
+	}
+	score, at, _, err := searchAbove(ctx, toPlane(img, region), []rgbPlane{tmpl}, minimum)
 	if err != nil {
 		return 0, image.Rectangle{}, err
+	}
+	if score < minimum {
+		return 0, image.Rectangle{}, nil
 	}
 	min := region.Min.Add(at)
 	return score, image.Rectangle{Min: min, Max: min.Add(tb.Size())}, nil
@@ -61,6 +83,19 @@ func MatchTemplateRotated(img, template image.Image, region image.Rectangle, n i
 
 // MatchTemplateRotatedContext is MatchTemplateRotated with cancellation.
 func MatchTemplateRotatedContext(ctx context.Context, img, template image.Image, region image.Rectangle, n int) (float64, image.Rectangle, float64, error) {
+	return matchTemplateRotatedContext(ctx, img, template, region, n, -1)
+}
+
+// MatchTemplateRotatedAboveContext is the rotated form of
+// MatchTemplateAboveContext, with the same inclusive minimum score.
+func MatchTemplateRotatedAboveContext(ctx context.Context, img, template image.Image, region image.Rectangle, n int, minimum float64) (float64, image.Rectangle, float64, error) {
+	if math.IsNaN(minimum) || minimum < 0 || minimum > 1 {
+		return 0, image.Rectangle{}, 0, fmt.Errorf("template minimum must be between 0 and 1")
+	}
+	return matchTemplateRotatedContext(ctx, img, template, region, n, minimum)
+}
+
+func matchTemplateRotatedContext(ctx context.Context, img, template image.Image, region image.Rectangle, n int, minimum float64) (float64, image.Rectangle, float64, error) {
 	region = region.Intersect(img.Bounds())
 	tb := template.Bounds()
 	if n < 1 || tb.Empty() || tb.Dx() > region.Dx() || tb.Dy() > region.Dy() {
@@ -70,12 +105,30 @@ func MatchTemplateRotatedContext(ctx context.Context, img, template image.Image,
 	for k := range tmpls {
 		tmpls[k] = rotatedPlane(template, float64(k)*360/float64(n))
 	}
-	score, at, k, err := search(ctx, toPlane(img, region), tmpls)
+	if !hasOpaqueSamples(tmpls[0]) {
+		return 0, image.Rectangle{}, 0, fmt.Errorf("template has no opaque pixels")
+	}
+	score, at, k, err := searchAbove(ctx, toPlane(img, region), tmpls, minimum)
 	if err != nil {
 		return 0, image.Rectangle{}, 0, err
 	}
+	if score < minimum {
+		return 0, image.Rectangle{}, 0, nil
+	}
 	min := region.Min.Add(at)
 	return score, image.Rectangle{Min: min, Max: min.Add(tb.Size())}, float64(k) * 360 / float64(n), nil
+}
+
+func hasOpaqueSamples(p rgbPlane) bool {
+	if p.mask == nil {
+		return p.w > 0 && p.h > 0
+	}
+	for _, opaque := range p.mask {
+		if opaque {
+			return true
+		}
+	}
+	return false
 }
 
 // exhaustiveBudget is the number of pixel comparisons a search runs in full.
@@ -88,9 +141,30 @@ const exhaustiveBudget = 3e8
 // search finds the best of several same-sized templates (one per
 // orientation) in src and returns its score, position, and index.
 func search(ctx context.Context, src rgbPlane, tmpls []rgbPlane) (float64, image.Point, int, error) {
+	return searchAbove(ctx, src, tmpls, -1)
+}
+
+func searchAbove(ctx context.Context, src rgbPlane, tmpls []rgbPlane, minimum float64) (float64, image.Point, int, error) {
 	if len(tmpls) == 0 {
 		return 0, image.Point{}, 0, fmt.Errorf("no template")
 	}
+	if transparentPlane(tmpls[0]) {
+		// Coarse averaging is not a safe rejection test for alpha masks:
+		// scene blocks include background pixels absent from the template.
+		// It supplies only a starting score for the exact masked scan.
+		s, p, k, err := coarseSearch(ctx, src, tmpls)
+		if err != nil {
+			return 0, image.Point{}, 0, err
+		}
+		if s < minimum {
+			s, p, k = math.Nextafter(minimum, math.Inf(-1)), image.Point{}, 0
+		}
+		return maskedSearch(ctx, src, tmpls, s, p, k)
+	}
+	return coarseSearch(ctx, src, tmpls)
+}
+
+func coarseSearch(ctx context.Context, src rgbPlane, tmpls []rgbPlane) (float64, image.Point, int, error) {
 	tw, th := tmpls[0].w, tmpls[0].h
 	side := tw
 	if th < side {
@@ -178,7 +252,7 @@ func exhaustive(ctx context.Context, src rgbPlane, tmpls []rgbPlane) (float64, i
 // checked once per row.
 func matchPlanes(ctx context.Context, src, tmpl rgbPlane) (float64, image.Point) {
 	sample := 1
-	if tmpl.w*tmpl.h > 4096 {
+	if tmpl.w*tmpl.h > 4096 && !transparentPlane(tmpl) {
 		sample = 2
 	}
 	// Offsets of the sampled template pixels and the total channel range.

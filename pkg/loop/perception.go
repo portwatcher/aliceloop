@@ -63,17 +63,17 @@ func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string,
 		tmpl := e.scaledTemplate(name, templates[name], img.Bounds())
 		var score, angle float64
 		var box image.Rectangle
-		if roi.Rotations > 0 {
-			score, box, angle, err = ocr.MatchTemplateRotatedContext(ctx, img, tmpl, rect, roi.Rotations)
-		} else {
-			score, box, err = ocr.MatchTemplateContext(ctx, img, tmpl, rect)
-		}
-		if err != nil {
-			return "", nil, err
-		}
 		threshold := roi.Threshold
 		if threshold == 0 {
 			threshold = .9
+		}
+		if roi.Rotations > 0 {
+			score, box, angle, err = ocr.MatchTemplateRotatedAboveContext(ctx, img, tmpl, rect, roi.Rotations, threshold)
+		} else {
+			score, box, err = ocr.MatchTemplateAboveContext(ctx, img, tmpl, rect, threshold)
+		}
+		if err != nil {
+			return "", nil, err
 		}
 		if score >= threshold {
 			text := fmt.Sprintf("match %.3f at %d,%d", score, box.Min.X, box.Min.Y)
