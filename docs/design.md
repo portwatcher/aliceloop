@@ -577,6 +577,19 @@ No model decides whether the run is stuck. Deterministic local triggers do, and 
 | navigation | the map did not open or close in time, or its frame lacks the player marker or the leg's POI; three unstuck attempts in a row without progress |
 | UI | no candidate for a goal without a path, nothing related to the goal, ambiguous text-associated control, or repeated taps/path waits on a stable screen |
 
+Explicit screen anomalies and legacy exception/captcha cues are checked on a
+fresh tick before stage/goal completion, noisy-coordinate rejection, navigation
+map input, or decisions. A matching `needs_user` anomaly takes precedence over
+recoverable anomalies regardless of declaration order. The same checks precede
+condition success and subsequent input on fresh macro, map and target-locator
+frames; terminal checks remain active during map macros, reflexes and recovery.
+Custom runner callbacks are composed with safety checks, not allowed to disable
+them. `needs_user` and `stop_only` stop on that observation without a recovery
+request, retain its screenshot/readings, and release held inputs. Safety polling
+has the driver's existing limits: a delegated bounded input with no intermediate
+capture does not provide continuous visual monitoring. No matching explicit
+screen condition means no safety stop is inferred.
+
 Known-screen age uses the screenshot return time recorded before recognition
 for the matching world observation or fresh accepted navigation fix, not the
 end of expensive recognition. Drivers do not expose hardware capture time. Cached,

@@ -98,7 +98,15 @@ func TestDelayedFirstObservationStillCountsAgainstStageLimit(t *testing.T) {
 
 type timestampMapDriver struct {
 	*sim.MapWorld
-	captures []time.Time
+	captures   []time.Time
+	mapCapture int
+}
+
+func (d *timestampMapDriver) KeyTap(ctx context.Context, key string) error {
+	if key == "ESC" {
+		d.mapCapture = len(d.captures) - 1
+	}
+	return d.MapWorld.KeyTap(ctx, key)
 }
 
 func (d *timestampMapDriver) Screencap(ctx context.Context) (image.Image, []byte, error) {
@@ -126,7 +134,7 @@ func TestNavigationTimestampComesFromMapCaptureNotWorldOrClose(t *testing.T) {
 	if _, problem, err := e.observeNavigation(ctx, obs, obs.capturedAt); err != nil || problem != "" {
 		t.Fatalf("problem=%s err=%v", problem, err)
 	}
-	if len(d.captures) != 4 || !e.nav.observed || e.nav.observedAt.Before(d.captures[2]) || !e.nav.observedAt.Before(d.captures[3]) || !e.nav.observedAt.After(obs.capturedAt) {
+	if d.mapCapture < 2 || len(d.captures) <= d.mapCapture+1 || !e.nav.observed || e.nav.observedAt.Before(d.captures[d.mapCapture]) || !e.nav.observedAt.Before(d.captures[d.mapCapture+1]) || !e.nav.observedAt.After(obs.capturedAt) {
 		t.Fatalf("timestamp=%s captures=%v observed=%t", e.nav.observedAt, d.captures, e.nav.observed)
 	}
 	if _, problem, err := e.observeNavigation(ctx, obs, time.Now()); err != nil || problem != "" || e.nav.observed || !e.nav.observedAt.IsZero() {

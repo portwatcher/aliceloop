@@ -2,9 +2,7 @@ package loop
 
 import (
 	"context"
-	"fmt"
 	"image"
-	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
@@ -13,13 +11,16 @@ import (
 func (e *Engine) configureInterrupts(templates map[string]image.Image) {
 	if e.Runner.EvaluateCondition == nil {
 		e.Runner.EvaluateCondition = func(ctx context.Context, condition recipe.Condition) (bool, error) {
-			img, _, err := e.Driver.Screencap(ctx)
+			img, png, err := e.Driver.Screencap(ctx)
 			if err != nil {
 				return false, err
 			}
 			e.Runner.FrameSize = img.Bounds().Size()
 			readings := map[string]string{}
 			blocks := map[string][]bridge.TextBlock{}
+			if err := e.checkScreenFrame(ctx, img, png, readings, blocks); err != nil {
+				return false, err
+			}
 			matched, err := matchLiveCondition(condition, readings, e.Blackboard.Snapshot().LastAction, func(name string) (string, error) {
 				if text, ok := readings[name]; ok {
 					return text, nil
@@ -38,6 +39,24 @@ func (e *Engine) configureInterrupts(templates map[string]image.Image) {
 			e.Blackboard.SetBlocks(blocks)
 			return matched, err
 		}
+	} else if e.hasScreenChecks() {
+		// An extension may capture or wait internally. Check a new frame after
+		// it returns, before a successful wait can authorize the next input.
+		evaluate := e.Runner.EvaluateCondition
+		e.Runner.EvaluateCondition = func(ctx context.Context, condition recipe.Condition) (bool, error) {
+			matched, err := evaluate(ctx, condition)
+			if err != nil {
+				return false, err
+			}
+			img, png, err := e.Driver.Screencap(ctx)
+			if err != nil {
+				return false, err
+			}
+			if err := e.checkScreenFrame(ctx, img, png, nil, nil); err != nil {
+				return false, err
+			}
+			return matched, nil
+		}
 	}
 	var choices []recipe.Choice
 	for _, c := range e.Recipe.Choices {
@@ -45,25 +64,31 @@ func (e *Engine) configureInterrupts(templates map[string]image.Image) {
 			choices = append(choices, c)
 		}
 	}
-	_, hasException := e.Recipe.Perception.ROIs["exception"]
-	if (!hasException && len(choices) == 0 && len(e.Recipe.Stages) == 0) || e.Runner.BeforeStep != nil {
+	hasSafety := e.hasScreenChecks()
+	if !hasSafety && len(choices) == 0 && len(e.Recipe.Stages) == 0 {
 		return
 	}
 	check := func(ctx context.Context) error {
-		if e.inInterrupt {
+		if e.inInterrupt && !hasSafety {
 			return nil
 		}
-		if !hasException && len(choices) == 0 && (e.stageIndex >= len(e.Recipe.Stages) || e.Recipe.Stages[e.stageIndex].Until == nil) {
+		if !hasSafety && len(choices) == 0 && (e.stageIndex >= len(e.Recipe.Stages) || e.Recipe.Stages[e.stageIndex].Until == nil) {
 			return nil
 		}
-		img, _, err := e.Driver.Screencap(ctx)
+		img, png, err := e.Driver.Screencap(ctx)
 		if err != nil {
 			return err
+		}
+		readings := map[string]string{}
+		if err := e.checkScreenFrame(ctx, img, png, readings, nil); err != nil {
+			return err
+		}
+		if e.inInterrupt {
+			return nil
 		}
 		if err := e.sampleMotion(img); err != nil {
 			return err
 		}
-		readings := map[string]string{}
 		read := func(name string) (string, error) {
 			if text, ok := readings[name]; ok {
 				return text, nil
@@ -79,15 +104,6 @@ func (e *Engine) configureInterrupts(templates map[string]image.Image) {
 			text, _, err := e.recognizeROI(ctx, img, name, roi, templates)
 			readings[name] = text
 			return text, err
-		}
-		if hasException {
-			text, err := read("exception")
-			if err != nil {
-				return err
-			}
-			if strings.TrimSpace(text) != "" {
-				return fmt.Errorf("%w: %s", errMacroInterrupted, strings.TrimSpace(text))
-			}
 		}
 		lastAction := e.Blackboard.Snapshot().LastAction
 		if e.stageIndex < len(e.Recipe.Stages) && e.Recipe.Stages[e.stageIndex].Until != nil {
@@ -117,8 +133,25 @@ func (e *Engine) configureInterrupts(templates map[string]image.Image) {
 		}
 		return nil
 	}
-	e.Runner.BeforeStep = func(ctx context.Context, _ int, _ recipe.Step) error { return check(ctx) }
-	e.Runner.DuringStep = check
+	before, during := e.Runner.BeforeStep, e.Runner.DuringStep
+	e.Runner.BeforeStep = func(ctx context.Context, index int, step recipe.Step) error {
+		if err := check(ctx); err != nil {
+			return err
+		}
+		if before != nil {
+			return before(ctx, index, step)
+		}
+		return nil
+	}
+	e.Runner.DuringStep = func(ctx context.Context) error {
+		if err := check(ctx); err != nil {
+			return err
+		}
+		if during != nil {
+			return during(ctx)
+		}
+		return nil
+	}
 }
 
 // Evaluate lazily, keeping all guards on the same frame. Put cheap color guards

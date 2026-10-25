@@ -47,6 +47,9 @@ func (e *Engine) locateMatch(ctx context.Context, step recipe.Step) (bridge.Text
 	if err != nil {
 		return bridge.TextBlock{}, err
 	}
+	if err := e.checkScreenFrame(ctx, img, png, nil, nil); err != nil {
+		return bridge.TextBlock{}, err
+	}
 	e.Runner.FrameSize = img.Bounds().Size()
 	read := func(name string, anchor bool) ([]bridge.TextBlock, error) {
 		roi, ok := e.Recipe.Perception.ROIs[name]

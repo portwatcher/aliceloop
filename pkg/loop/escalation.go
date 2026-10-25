@@ -98,9 +98,8 @@ func (e *Engine) detectProblem(state blackboard.WorldState, readings map[string]
 	return e.detectProblemAfterNavigation(state, readings, now, consecutiveUnstuck, choices, "")
 }
 
-func (e *Engine) detectProblemAfterNavigation(state blackboard.WorldState, readings map[string]string, now time.Time, consecutiveUnstuck int, choices []recipe.Choice, navigationProblem string) (string, bool) {
+func (e *Engine) beginEscalationStage(now time.Time) {
 	s := &e.esc
-	cfg := s.cfg
 	if key := e.currentStageKey(); key != s.stageKey {
 		s.stageKey = key
 		s.stageStart = now
@@ -114,17 +113,14 @@ func (e *Engine) detectProblemAfterNavigation(state blackboard.WorldState, readi
 		s.lastUsedScreen = false
 		s.lastExecNavigation = navigationProgress{}
 	}
-	for _, a := range cfg.Anomalies {
-		if a.When.Match(state.ROIReadings, state.LastAction) {
-			s.lastKnown = now
-			return "anomaly " + a.ID, a.NeedsUser
-		}
-	}
-	if text := strings.TrimSpace(readings["exception"]); text != "" {
-		return "exception: " + text, false
-	}
-	if strings.Contains(strings.ToLower(readings["center_prompt"]), "captcha") {
-		return "captcha", true
+}
+
+func (e *Engine) detectProblemAfterNavigation(state blackboard.WorldState, readings map[string]string, now time.Time, consecutiveUnstuck int, choices []recipe.Choice, navigationProblem string) (string, bool) {
+	e.beginEscalationStage(now)
+	s := &e.esc
+	cfg := s.cfg
+	if problem, needsUser := e.screenProblem(readings, state.LastAction); problem != "" {
+		return problem, needsUser
 	}
 	if consecutiveUnstuck >= 3 {
 		return "repeated obstacle recovery without progress", false

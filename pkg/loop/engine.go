@@ -219,7 +219,11 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			if tb, ok := e.Blackboard.FindTextBlock(text, roi); ok {
 				return tb, nil
 			}
-			if _, err := e.perceive(ctx); err != nil {
+			obs, err := e.perceive(ctx)
+			if err != nil {
+				return bridge.TextBlock{}, err
+			}
+			if err := e.checkScreenFrame(ctx, obs.img, obs.png, obs.readings, obs.blocks); err != nil {
 				return bridge.TextBlock{}, err
 			}
 			if tb, ok := e.Blackboard.FindTextBlock(text, roi); ok {
@@ -266,6 +270,19 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			e.worldObservedAt = obs.capturedAt
 		}
 		result.Ticks = tick + 1
+		// Explicit screen hazards precede stage success, goal success, noisy
+		// coordinate rejection, navigation map input and tactical decisions.
+		if problem, needsUser := e.screenProblem(readings, state.LastAction); problem != "" {
+			e.beginEscalationStage(now)
+			if needsUser || e.esc.cfg.StopOnly {
+				return result, e.observedScreenError(problem, needsUser, readings, png, state)
+			}
+			_, x := e.escalate(ctx, problem, needsUser, blackboard.BuildTacticalStateJSON(state), png, state, tick)
+			if x != nil {
+				return result, x
+			}
+			continue
+		}
 		if changed, x := e.verifyStage(state, readings, png, false); x != nil || changed {
 			if x != nil || e.finishedStages() {
 				result.Completed = x == nil

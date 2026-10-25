@@ -46,6 +46,9 @@ func (e *Engine) observeMap(ctx context.Context, goal *recipe.NavigateGoal) (map
 		return mapObservation{}, "", err
 	}
 	capturedAt := time.Now()
+	if err := e.checkScreenFrame(ctx, img, png, nil, nil); err != nil {
+		return mapObservation{}, "", err
+	}
 	e.Runner.FrameSize = img.Bounds().Size()
 	frame := mapObservation{Frame: nav.Frame{Image: img, Readings: map[string]string{}, Blocks: map[string][]bridge.TextBlock{}}, png: png, capturedAt: capturedAt}
 	if e.Bus != nil {

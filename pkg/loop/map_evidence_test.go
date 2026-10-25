@@ -27,6 +27,14 @@ type mapEvidenceDriver struct {
 	reuseImage bool
 	pixels     *image.RGBA
 	source     image.Image
+	mapCapture int
+}
+
+func (d *mapEvidenceDriver) KeyTap(ctx context.Context, key string) error {
+	if key == "ESC" {
+		d.mapCapture = len(d.frames) - 1
+	}
+	return d.MapWorld.KeyTap(ctx, key)
 }
 
 func (d *mapEvidenceDriver) Screencap(ctx context.Context) (image.Image, []byte, error) {
@@ -131,9 +139,9 @@ func TestMapEvidenceUsesRecognitionFrameWithoutExtraCapture(t *testing.T) {
 			if evidence == nil || evidence.State == nil || len(evidence.Frame) == 0 {
 				t.Fatal("missing map image/readings")
 			}
-			// The first capture is the world, then the map-open condition,
-			// then the exact frame recognized for the fix, then map-close.
-			if len(d.frames) < 4 || !bytes.Equal(evidence.Frame, d.frames[2]) || bytes.Equal(evidence.Frame, d.frames[0]) || bytes.Equal(evidence.Frame, d.frames[3]) {
+			// Safety observations may occur between opening/zooming steps.
+			// The fix still uses the last frame before closing the map.
+			if d.mapCapture < 2 || len(d.frames) <= d.mapCapture+1 || !bytes.Equal(evidence.Frame, d.frames[d.mapCapture]) || bytes.Equal(evidence.Frame, d.frames[0]) || bytes.Equal(evidence.Frame, d.frames[d.mapCapture+1]) {
 				t.Fatal("evidence is not the map recognition frame")
 			}
 			if _, err := png.Decode(bytes.NewReader(evidence.Frame)); err != nil {
