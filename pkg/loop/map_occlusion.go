@@ -1,0 +1,166 @@
+package loop
+
+import (
+	"context"
+	"fmt"
+	"image"
+	"math"
+	"strings"
+	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"github.com/portwatcher/aliceloop/pkg/bridge/ocr"
+	"github.com/portwatcher/aliceloop/pkg/nav"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
+)
+
+type mapTargetAnchor struct {
+	image       image.Image
+	box, player image.Rectangle
+	name        string
+	at          time.Time
+	capture     int
+	tracked     int
+}
+
+func textBlockBox(b bridge.TextBlock) image.Rectangle {
+	return image.Rect(b.X, b.Y, b.X+b.W, b.Y+b.H)
+}
+
+func templateThreshold(roi recipe.ROI) float64 {
+	if roi.Threshold == 0 {
+		return .9
+	}
+	return roi.Threshold
+}
+
+// trackMapTarget uses only this run's frozen, directly observed map anchor.
+// Registration is always against that anchor; inferred frames never replace
+// it. A tracked target is explicitly marked and cannot complete a stage on
+// arrival alone (the opt-in schema requires a world-observed until).
+func (e *Engine) trackMapTarget(ctx context.Context, frame *mapObservation, goal *recipe.NavigateGoal, now time.Time) (string, error) {
+	started := time.Now()
+	m := e.Recipe.Navigation.Map
+	if m.TargetOcclusion == nil || goal == nil || goal.Target != recipe.TargetMapPOI {
+		return "", nil
+	}
+	n := e.nav
+	n.mapSequence++
+	frame.Readings["map_capture"] = fmt.Sprintf("capture %d at %s", n.mapSequence, now.UTC().Format(time.RFC3339Nano))
+	players := frame.Blocks[m.Player]
+	if len(players) != 1 || !strings.HasPrefix(frame.Readings[m.Player], "match ") || players[0].Confidence < templateThreshold(e.Recipe.Perception.ROIs[m.Player]) {
+		return "target tracking requires a fresh player match", nil
+	}
+	playerBox := textBlockBox(players[0])
+	if !playerBox.In(frame.Image.Bounds()) || playerBox.Empty() {
+		return "target tracking player bounds are invalid", nil
+	}
+	roi := e.Recipe.Perception.ROIs[goal.POI]
+	target := e.scaledTemplate(goal.POI, e.templates[goal.POI], frame.Image.Bounds())
+	region, err := bridge.PixelRect(frame.Image, roi.Rect)
+	if err != nil {
+		return "", err
+	}
+	if len(frame.Blocks[goal.POI]) != 0 {
+		if !strings.HasPrefix(frame.Readings[goal.POI], "match ") {
+			return "only a direct target match may replace the map anchor", nil
+		}
+		// A single-best detection is insufficient as a permanent anchor.
+		// Verify there is exactly one distinct target in the same capture.
+		matches, err := ocr.MatchTemplatesContext(ctx, frame.Image, target, region, templateThreshold(roi), 2)
+		if err != nil {
+			return "", err
+		}
+		if len(matches) != 1 || len(frame.Blocks[goal.POI]) != 1 || matches[0].Box != textBlockBox(frame.Blocks[goal.POI][0]) {
+			return "target tracking requires one unambiguous direct target", nil
+		}
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		n.mapAnchor = &mapTargetAnchor{image: frame.Image, box: matches[0].Box, player: playerBox, name: goal.POI, at: now, capture: n.mapSequence}
+		frame.Readings[goal.POI] += fmt.Sprintf(" direct_anchor %d", n.mapSequence)
+		return "", nil
+	}
+	anchor := n.mapAnchor
+	if anchor == nil || anchor.name != goal.POI {
+		return "target not found; no directly observed map anchor", nil
+	}
+	policy := m.TargetOcclusion.Effective()
+	age := now.Sub(anchor.at)
+	if age < 0 || age > time.Duration(policy.MaxAgeMS)*time.Millisecond || anchor.tracked >= policy.MaxFixes {
+		return "target occlusion tracking expired; a new direct target is required", nil
+	}
+	registration, err := nav.RegisterMapTranslation(ctx, anchor.image, frame.Image, anchor.box,
+		[]image.Rectangle{anchor.player}, []image.Rectangle{playerBox})
+	if err != nil {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		return "target occlusion registration rejected: " + err.Error(), nil
+	}
+	predicted := anchor.box.Add(registration.Delta)
+	if !predicted.In(region) || predicted.Empty() {
+		return "tracked target leaves the declared map region", nil
+	}
+	player := e.scaledTemplate(m.Player, e.templates[m.Player], frame.Image.Bounds())
+	angle := 0.0
+	if e.Recipe.Perception.ROIs[m.Player].Rotations > 0 {
+		var ok bool
+		angle, ok = nav.RotationReading(frame.Readings[m.Player])
+		if !ok {
+			return "target tracking has no fresh player orientation for its alpha support", nil
+		}
+	}
+	uncertainty := int(math.Ceil(math.Max(1, registration.ResidualPx)))
+	covered, err := minimumTargetOcclusion(target, predicted, player, playerBox, angle, uncertainty)
+	if err != nil {
+		return "target occlusion support rejected: " + err.Error(), nil
+	}
+	if covered < .01 {
+		return "missing target is not covered by the observed player alpha support", nil
+	}
+	visibleScore, visible, total, err := ocr.TemplateVisibleScore(frame.Image, target, predicted, player, playerBox, angle)
+	if err != nil {
+		return "target visibility rejected: " + err.Error(), nil
+	}
+	if visible >= max(8, int(math.Ceil(float64(total)*.1))) && visibleScore < templateThreshold(roi) {
+		return "uncovered target pixels do not match the directly observed target", nil
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	processing := time.Since(started)
+	if !frame.capturedAt.IsZero() {
+		processing = time.Since(frame.capturedAt)
+	}
+	age += processing
+	if age > time.Duration(policy.MaxAgeMS)*time.Millisecond {
+		return "target occlusion tracking expired during registration", nil
+	}
+	anchor.tracked++
+	frame.trackingDeadline = anchor.at.Add(time.Duration(policy.MaxAgeMS) * time.Millisecond)
+	reading := fmt.Sprintf("tracked anchor_capture %d anchor_at %s age_ms %d fix %d/%d translation %d,%d support %d/%d score %.4f residual_px %.2f occluded_min %.4f uncertainty_px %d visible %d/%d visible_score %.4f",
+		anchor.capture, anchor.at.UTC().Format(time.RFC3339Nano), age.Milliseconds(), anchor.tracked, policy.MaxFixes,
+		registration.Delta.X, registration.Delta.Y, registration.Support, registration.Candidates,
+		registration.MeanScore, registration.ResidualPx, covered, uncertainty, visible, total, visibleScore)
+	frame.Readings[goal.POI] = reading
+	frame.Blocks[goal.POI] = []bridge.TextBlock{{Text: goal.POI, Confidence: registration.MeanScore,
+		X: predicted.Min.X, Y: predicted.Min.Y, W: predicted.Dx(), H: predicted.Dy()}}
+	return "", nil
+}
+
+// Require overlap throughout the registration's pixel uncertainty, not just
+// at one estimated edge that could disappear with a one-pixel shift.
+func minimumTargetOcclusion(target image.Image, box image.Rectangle, player image.Image, playerBox image.Rectangle, angle float64, radius int) (float64, error) {
+	minimum := 1.0
+	for y := -radius; y <= radius; y++ {
+		for x := -radius; x <= radius; x++ {
+			fraction, err := ocr.TemplateOcclusion(target, box.Add(image.Pt(x, y)), player, playerBox, angle)
+			if err != nil {
+				return 0, err
+			}
+			minimum = math.Min(minimum, fraction)
+		}
+	}
+	return minimum, nil
+}

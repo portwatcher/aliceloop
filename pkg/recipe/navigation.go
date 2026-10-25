@@ -47,6 +47,9 @@ type MapView struct {
 	Heading string `yaml:"heading,omitempty" json:"heading,omitempty"`
 	// Cone reads the heading from the view cone some games draw at the marker.
 	Cone *ViewCone `yaml:"cone,omitempty" json:"cone,omitempty"`
+	// TargetOcclusion permits bounded registration back to a directly
+	// observed target while the newly observed player marker covers it.
+	TargetOcclusion *MapTargetOcclusion `yaml:"target_occlusion,omitempty" json:"target_occlusion,omitempty"`
 }
 
 // ViewCone is the colored wedge drawn in front of the player marker. Pixels
@@ -268,6 +271,9 @@ func (r Recipe) validateMapView() error {
 	m := r.Navigation.Map
 	if m == nil {
 		return fmt.Errorf("the map_marker localizer needs navigation.map")
+	}
+	if err := r.validateMapTargetOcclusion(); err != nil {
+		return err
 	}
 	if len(m.Open) == 0 || len(m.Close) == 0 || len(m.Open) > 16 || len(m.Close) > 16 {
 		return fmt.Errorf("navigation.map needs 1–16 open and close steps")

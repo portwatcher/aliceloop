@@ -38,7 +38,9 @@ type navLoop struct {
 	fixes            int
 	// observed is true only after this tick accepted a fresh navigation fix.
 	// A cached view must not keep an unrecognized screen alive indefinitely.
-	observed bool
+	observed    bool
+	mapAnchor   *mapTargetAnchor
+	mapSequence int
 }
 
 func newNavLoop(r *recipe.Recipe) (*navLoop, error) {
@@ -111,6 +113,7 @@ func (n *navLoop) startLeg(key string, goal *recipe.NavigateGoal) {
 	n.progress = nav.Progress{Threshold: n.trackerConfig(goal).StuckThreshold, Ticks: n.r.Navigation.StuckTicks}
 	n.view = nav.View{}
 	n.lastKnown, n.lastCmd = false, nil
+	n.mapAnchor, n.mapSequence = nil, 0
 }
 
 func (n *navLoop) status(arrived bool) nav.Status {

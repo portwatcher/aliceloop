@@ -14,7 +14,9 @@ const defaultMapTimeout = 5 * time.Second
 
 type mapObservation struct {
 	nav.Frame
-	png []byte
+	png              []byte
+	capturedAt       time.Time
+	trackingDeadline time.Time
 }
 
 // observeMap opens the game's full map with the recipe's macro, waits for
@@ -43,8 +45,9 @@ func (e *Engine) observeMap(ctx context.Context, goal *recipe.NavigateGoal) (map
 	if err != nil {
 		return mapObservation{}, "", err
 	}
+	capturedAt := time.Now()
 	e.Runner.FrameSize = img.Bounds().Size()
-	frame := mapObservation{Frame: nav.Frame{Image: img, Readings: map[string]string{}, Blocks: map[string][]bridge.TextBlock{}}, png: png}
+	frame := mapObservation{Frame: nav.Frame{Image: img, Readings: map[string]string{}, Blocks: map[string][]bridge.TextBlock{}}, png: png, capturedAt: capturedAt}
 	if e.Bus != nil {
 		// Freeze before closing the map: another capture may reuse the
 		// driver's image or encoded buffer.
@@ -64,6 +67,10 @@ func (e *Engine) observeMap(ctx context.Context, goal *recipe.NavigateGoal) (map
 	// close-condition capture can otherwise replace the view cone with world
 	// pixels before observeMapFrame reads it.
 	frame.freezeImage()
+	trackingProblem, err := e.trackMapTarget(ctx, &frame, goal, capturedAt)
+	if err != nil {
+		return frame, "", err
+	}
 	if err := e.Runner.Execute(ctx, recipe.Choice{ID: "map_close", Steps: m.Close}); err != nil {
 		return frame, "", err
 	}
@@ -78,7 +85,12 @@ func (e *Engine) observeMap(ctx context.Context, goal *recipe.NavigateGoal) (map
 	if !ok {
 		return frame, fmt.Sprintf("the map did not close within %dms", timeout.Milliseconds()), nil
 	}
-	return frame, "", nil
+	if !frame.trackingDeadline.IsZero() && time.Now().After(frame.trackingDeadline) {
+		delete(frame.Blocks, goal.POI)
+		frame.Readings[goal.POI] += " expired before map closed"
+		return frame, "target occlusion tracking expired before the map closed", nil
+	}
+	return frame, trackingProblem, nil
 }
 
 // waitCondition polls fresh frames until the condition's match equals want.
