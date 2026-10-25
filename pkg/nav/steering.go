@@ -155,7 +155,12 @@ func (g Ground) Next(s Situation) (Command, bool) {
 // not appeared yet: yaw a little and step forward.
 func (g Ground) Search(s Situation) Command {
 	c := g.Controls
-	return commandAs(s, "spiral_search_", "spiral_search_nav", "Look around near the target for its prompt", look(s.Yaw.Input(45), 0), hold(c.Forward, max(100, c.ProbeMS/2)))
+	turn, walk := look(s.Yaw.Input(45), 0), hold(c.Forward, max(100, c.ProbeMS/2))
+	cmd := commandAs(s, "spiral_search_", "spiral_search_nav", "Look around near the target for its prompt", turn, walk)
+	if cmd.Synthesized {
+		cmd.YawPx, cmd.WalkMS = float64(turn.DX), walk.DurationMS
+	}
+	return cmd
 }
 
 // Free6DOF flies by servoing the HUD marker toward the screen center with

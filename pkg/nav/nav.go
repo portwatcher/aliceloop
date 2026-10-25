@@ -144,7 +144,7 @@ func BearingError(p recipe.Point, heading, chirality float64, target recipe.Poin
 // next fix measures displacement and heading. Turns walk after rotating.
 func Translates(id string) bool {
 	switch id {
-	case "move_forward_probe", "turn_left", "turn_right", "thrust_forward":
+	case "move_forward_probe", "turn_left", "turn_right", "thrust_forward", "spiral_search_nav":
 		return true
 	}
 	return false
