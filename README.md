@@ -39,7 +39,7 @@ The deterministic self-test runs four offline scenarios: a coordinate patrol tha
 | `doctor` | ADB devices, runtime availability, and configuration status; never prints keys |
 | `runtime install [--dir PATH] [--no-ocr]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, and install the `MaaCommonAssets` OCR bundle unless `--no-ocr` is set |
 | `sandbox [status\|up\|down] [--name NAME] [--port 5555]` | Inspect, start, or stop a containerized Redroid Android target via Docker and connect ADB |
-| `compile -i task.txt -o task.alice.yaml [--image screen.png] [--base existing.alice.yaml] [--answers answers.json] [--no-interactive]` | Compile natural language, or adapt an existing recipe through a validated action/observation patch; on a terminal the planner can ask questions first, and the result prints its macro task tracker |
+| `compile -i task.txt -o task.alice.yaml [--image screen.png] [--base existing.alice.yaml] [--answers answers.json] [--no-interactive] [--max-output-tokens N]` | Compile natural language, or adapt an existing recipe through a validated action/observation patch; on a terminal the planner can ask questions first, and the result prints its macro task tracker |
 | `run task.alice.yaml [--ui] [--max-ticks N] [--driver sim] [--no-recovery]` | Run until completion, cancellation, or a tick limit; `--no-recovery` stops on every escalation trigger instead of asking the planner |
 | `run task.alice.yaml --resume` | Resume the adjacent checkpoint; only an identical recipe can reuse it |
 | `serve [--port 7788] [--no-browser] [--keep-connected]` | Standalone console with recipe loading and run/stop controls |
@@ -63,6 +63,13 @@ their reservation. Use the same ledger for every command in a bounded job.
 Restarting a command does not reset its spend, and a later larger cap does not
 raise an existing ledger's cap. [Budget behavior and limits](docs/openai.md#persistent-api-budget)
 describe accounting, blocked requests, and supported providers.
+
+`compile --max-output-tokens N` sets the response limit for every compile request,
+including clarification rounds (1–131072; default 8192). It is sent as
+`max_output_tokens` for Responses or `max_tokens` for Chat Completions. The spend
+guard reserves against that actual limit; the ledger and spending cap are
+unchanged. A smaller limit may truncate the output, which fails compilation
+without saving a recipe. This option does not change runtime decisions or recovery.
 
 ## Connect a target
 

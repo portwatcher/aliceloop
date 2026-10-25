@@ -29,6 +29,11 @@ type Planner struct {
 // with question rounds makes one request per round.
 const MaxWebSearchCalls = 3
 
+const (
+	DefaultCompileMaxOutputTokens = 8192
+	MaxCompileOutputTokens        = 131072
+)
+
 func (p Planner) searches() bool { return p.WebSearch && p.API == "responses" }
 
 type CompileOptions struct {
@@ -39,6 +44,9 @@ type CompileOptions struct {
 	Clarifier clarify.Clarifier
 	// MaxRounds bounds question rounds per compilation; zero means clarify.MaxRounds.
 	MaxRounds int
+	// MaxOutputTokens caps each API response, including clarification rounds.
+	// Zero preserves the default; other values must be in 1..MaxCompileOutputTokens.
+	MaxOutputTokens int
 }
 
 type CompilationNeedsInputError struct {
@@ -112,6 +120,13 @@ func (p Planner) CompileWithImage(ctx context.Context, prompt string, png []byte
 }
 
 func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options CompileOptions) (*recipe.Recipe, error) {
+	maxTokens := options.MaxOutputTokens
+	if maxTokens == 0 {
+		maxTokens = DefaultCompileMaxOutputTokens
+	}
+	if maxTokens < 1 || maxTokens > MaxCompileOutputTokens {
+		return nil, fmt.Errorf("compile max output tokens must be in 1..%d", MaxCompileOutputTokens)
+	}
 	if strings.TrimSpace(prompt) == "" {
 		return nil, fmt.Errorf("prompt is empty")
 	}
@@ -121,7 +136,6 @@ func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options 
 	}
 	system := "You compile task descriptions to executable AliceLoop recipes. " + schemaGuide + playstyleGuide
 	messages := []any{nil}
-	maxTokens := 8192
 	var userContent any = prompt
 	if len(parts) > 1 {
 		userContent = parts
