@@ -9,4 +9,6 @@ import (
 )
 
 // RecordInput captures human input through Windows Raw Input only.
-func RecordInput(context.Context, string, func(bridge.InputEvent)) error { return unavailable() }
+func RecordInput(context.Context, string, uintptr, func(bridge.InputEvent)) error {
+	return unavailable()
+}

@@ -20,6 +20,9 @@ type RecordOptions struct {
 	// WheelWindow groups wheel notches in one direction into one wheel step
 	// while each follows the previous within this gap (default 250ms).
 	WheelWindow time.Duration
+	// DragMin is the cursor travel, in client pixels, that turns a pointer
+	// press into a swipe instead of a tap (default 8).
+	DragMin int
 }
 
 func (o RecordOptions) withDefaults() RecordOptions {
@@ -35,15 +38,31 @@ func (o RecordOptions) withDefaults() RecordOptions {
 	if o.WheelWindow <= 0 {
 		o.WheelWindow = 250 * time.Millisecond
 	}
+	if o.DragMin <= 0 {
+		o.DragMin = 8
+	}
 	return o
+}
+
+type pointerPress struct {
+	at   time.Duration
+	x, y int
 }
 
 // CompileInputs turns timed input events into exact-timing tape steps.
 // Presses become key_down/key_up pairs so chords such as holding W while
 // turning the camera survive; short presses collapse to key_tap. A run of
 // wheel notches in one direction becomes one wheel step whose interval_ms
-// spreads the notches over the recorded span. Events of an unknown kind are
-// counted in dropped. Keys still held at the end are released.
+// spreads the notches over the recorded span.
+//
+// Events carrying Pointer were made with a visible cursor, in a menu rather
+// than in the world: a left press and release becomes a tap at the press
+// position, in the recording window's client pixels, or a swipe when the
+// cursor travelled; a wheel run keeps the cursor position; cursor motion is
+// dropped, because the tap positions already say where the cursor went.
+// Positions scale with the window at run time through the recipe's reference
+// size. Events of an unknown kind are counted in dropped. Keys still held at
+// the end are released.
 func CompileInputs(events []bridge.InputEvent, o RecordOptions) (steps []recipe.Step, dropped int) {
 	o = o.withDefaults()
 	sorted := append([]bridge.InputEvent(nil), events...)
@@ -52,8 +71,11 @@ func CompileInputs(events []bridge.InputEvent, o RecordOptions) (steps []recipe.
 	var motionStart, motionLast time.Duration
 	dx, dy := 0, 0
 	var wheelStart, wheelLast time.Duration
-	wheel := 0
+	wheel, wheelX, wheelY := 0, 0, 0
+	wheelPointer := false
 	held := map[string]time.Duration{}
+	pointerHeld := map[string]bool{}
+	presses := map[string]pointerPress{}
 	lastDown := -1
 	ms := func(d time.Duration) int {
 		v := int(d / time.Millisecond)
@@ -91,6 +113,9 @@ func CompileInputs(events []bridge.InputEvent, o RecordOptions) (steps []recipe.
 		gap(wheelStart)
 		n := abs(wheel)
 		step := recipe.Step{Action: "wheel", DY: wheel, Timing: "exact"}
+		if wheelPointer {
+			step.X, step.Y = max(0, wheelX), max(0, wheelY)
+		}
 		if n > 1 {
 			step.IntervalMS = ms(wheelLast-wheelStart) / (n - 1)
 		}
@@ -110,15 +135,19 @@ func CompileInputs(events []bridge.InputEvent, o RecordOptions) (steps []recipe.
 			if notches == 0 {
 				continue
 			}
-			if wheel != 0 && ((wheel > 0) != (notches > 0) || ev.At-wheelLast > o.WheelWindow || abs(wheel+notches) > recipe.MaxWheelNotches) {
+			if wheel != 0 && ((wheel > 0) != (notches > 0) || ev.At-wheelLast > o.WheelWindow || abs(wheel+notches) > recipe.MaxWheelNotches || ev.Pointer != wheelPointer) {
 				flushWheel()
 			}
 			if wheel == 0 {
 				wheelStart = ev.At
+				wheelPointer, wheelX, wheelY = ev.Pointer, ev.X, ev.Y
 			}
 			wheel += notches
 			wheelLast = ev.At
 		case "move":
+			if ev.Pointer {
+				continue
+			}
 			if dx == 0 && dy == 0 {
 				motionStart = ev.At
 			} else if ev.At-motionLast > o.MotionWindow {
@@ -131,16 +160,54 @@ func CompileInputs(events []bridge.InputEvent, o RecordOptions) (steps []recipe.
 		case "down":
 			flushMotion()
 			key := strings.ToUpper(ev.Key)
-			if _, pressed := held[key]; pressed || key == "" {
+			if key == "" || held[key] != 0 || pointerHeld[key] {
+				continue
+			}
+			if _, pressed := presses[key]; pressed {
+				continue
+			}
+			if ev.Pointer && recipe.IsMouseButton(key) {
+				if key == "LMB" {
+					presses[key] = pointerPress{at: ev.At, x: ev.X, y: ev.Y}
+					continue
+				}
+				gap(ev.At)
+				pointerHeld[key] = true
+				steps = append(steps, recipe.Step{Action: "mouse_down", Key: key, Timing: "exact"})
+				lastDown = -1
 				continue
 			}
 			gap(ev.At)
 			held[key] = ev.At
+			if held[key] == 0 {
+				held[key] = 1
+			}
 			steps = append(steps, recipe.Step{Action: "key_down", Key: key, Timing: "exact"})
 			lastDown = len(steps) - 1
 		case "up":
 			flushMotion()
 			key := strings.ToUpper(ev.Key)
+			if press, ok := presses[key]; ok {
+				delete(presses, key)
+				gap(press.at)
+				// Some applications hide the cursor while a button is held; a
+				// release without a position is a click where it was pressed.
+				if !ev.Pointer || (abs(ev.X-press.x) < o.DragMin && abs(ev.Y-press.y) < o.DragMin) {
+					steps = append(steps, recipe.Step{Action: "tap", X: max(0, press.x), Y: max(0, press.y), Timing: "exact"})
+				} else {
+					steps = append(steps, recipe.Step{Action: "swipe", X1: max(0, press.x), Y1: max(0, press.y), X2: max(0, ev.X), Y2: max(0, ev.Y), DurationMS: max(1, ms(ev.At-press.at)), Timing: "exact"})
+				}
+				cursor = ev.At
+				lastDown = -1
+				continue
+			}
+			if pointerHeld[key] {
+				delete(pointerHeld, key)
+				gap(ev.At)
+				steps = append(steps, recipe.Step{Action: "mouse_up", Key: key, Timing: "exact"})
+				lastDown = -1
+				continue
+			}
 			downAt, pressed := held[key]
 			if !pressed {
 				continue
@@ -161,13 +228,21 @@ func CompileInputs(events []bridge.InputEvent, o RecordOptions) (steps []recipe.
 	}
 	flushMotion()
 	flushWheel()
-	names := make([]string, 0, len(held))
+	names := make([]string, 0, len(held)+len(pointerHeld))
 	for key := range held {
 		names = append(names, key)
 	}
 	sort.Strings(names)
 	for _, key := range names {
 		steps = append(steps, recipe.Step{Action: "key_up", Key: key, Timing: "exact"})
+	}
+	names = names[:0]
+	for key := range pointerHeld {
+		names = append(names, key)
+	}
+	sort.Strings(names)
+	for _, key := range names {
+		steps = append(steps, recipe.Step{Action: "mouse_up", Key: key, Timing: "exact"})
 	}
 	return steps, dropped
 }

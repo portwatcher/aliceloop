@@ -37,7 +37,8 @@ A TAPE is attached: a reference recording of a person (or an earlier run) doing 
 - Each stage gets exactly one choice. Its steps reference the recorded inputs as {action: tape, from: I, to: J}: inclusive step indices, in order, covering the tape without gaps or overlap. The compiler expands them with their exact timing; do not retype or change timings. Mark locomotion choices moves: true.
 - Give each stage reference: {frame: K} naming the key frame index that shows its checkpoint; the compiler stores the frame and its readings for recovery.
 - Add escalation (stage_timeout_ms about three times the segment's duration, no_change_repeats: 3, unknown_screen_ms: 10000) and a plan.
-- Where no frame shows a distinct state for a stretch, keep that segment under six seconds and say in the stage description that its checkpoint is weak. If the tape has no frames, return the needs_user JSON asking for a recording with frames.`
+- Where no frame shows a distinct state for a stretch, keep that segment under six seconds and say in the stage description that its checkpoint is weak. If the tape has no frames, return the needs_user JSON asking for a recording with frames.
+- Tape positions (tap, swipe, wheel x/y) are client pixels of the recording window; the compiler sets target.window_title and target.screen_width/height from the tape so they scale to the live window. Write ROI rects normalized (0–1), never in pixels, so a resized window keeps them valid.`
 
 // tapeContent renders the timeline and key frames as user message parts.
 func tapeContent(tc TapeCompile) ([]any, []int, error) {
@@ -121,6 +122,20 @@ func expandTape(body string, tc TapeCompile) (string, error) {
 	}
 	if doc == nil {
 		return "", fmt.Errorf("planner produced an empty recipe")
+	}
+	// Recorded positions are client pixels of the recording window. The tape's
+	// size becomes the recipe's reference size, so they scale to the live
+	// window instead of binding the run to the recording's size.
+	target, _ := doc["target"].(map[string]any)
+	if target == nil {
+		target = map[string]any{"driver": "auto", "platform": "windows"}
+		doc["target"] = target
+	}
+	if tc.Tape.Window != "" && target["window_title"] == nil {
+		target["window_title"] = tc.Tape.Window
+	}
+	if tc.Tape.Width > 0 && tc.Tape.Height > 0 && target["screen_width"] == nil && target["screen_height"] == nil {
+		target["screen_width"], target["screen_height"] = tc.Tape.Width, tc.Tape.Height
 	}
 	choices, _ := doc["choices"].([]any)
 	for ci, raw := range choices {

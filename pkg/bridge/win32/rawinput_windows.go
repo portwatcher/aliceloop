@@ -66,7 +66,34 @@ type rawRecorder struct {
 	pressed map[string]bool
 	emit    func(bridge.InputEvent)
 	hwnd    uintptr
+	target  uintptr
 	wheel   wheelNotches
+}
+
+// cursorInfo is CURSORINFO; flags bit 0 is CURSOR_SHOWING.
+type cursorInfo struct {
+	Size   uint32
+	Flags  uint32
+	Cursor uintptr
+	Pt     point
+}
+
+// pointer reports whether the cursor is visible and, if so, where it is in
+// the target window's client area. A game that captured the mouse hides the
+// cursor, so its clicks are combat or camera input rather than menu taps.
+func (r *rawRecorder) pointer() (x, y int, visible bool) {
+	if r.target == 0 {
+		return 0, 0, false
+	}
+	info := cursorInfo{Size: uint32(unsafe.Sizeof(cursorInfo{}))}
+	if ok, _, _ := user.NewProc("GetCursorInfo").Call(uintptr(unsafe.Pointer(&info))); ok == 0 || info.Flags&1 == 0 {
+		return 0, 0, false
+	}
+	pt := info.Pt
+	if ok, _, _ := user.NewProc("ScreenToClient").Call(r.target, uintptr(unsafe.Pointer(&pt))); ok == 0 {
+		return 0, 0, false
+	}
+	return int(pt.X), int(pt.Y), true
 }
 
 var (
@@ -107,7 +134,20 @@ func (r *rawRecorder) key(name string, down bool, at time.Duration) {
 	if down {
 		kind = "down"
 	}
-	r.emit(bridge.InputEvent{At: at, Kind: kind, Key: name})
+	ev := bridge.InputEvent{At: at, Kind: kind, Key: name}
+	if IsMouseButtonName(name) {
+		ev.X, ev.Y, ev.Pointer = r.pointer()
+	}
+	r.emit(ev)
+}
+
+// IsMouseButtonName reports whether a recipe key name is a mouse button.
+func IsMouseButtonName(name string) bool {
+	switch name {
+	case "LMB", "RMB", "MMB":
+		return true
+	}
+	return false
 }
 
 func (r *rawRecorder) handle(handle uintptr) {
@@ -147,7 +187,9 @@ func (r *rawRecorder) handle(handle uintptr) {
 		dx := int(int32(binary.LittleEndian.Uint32(data[12:16])))
 		dy := int(int32(binary.LittleEndian.Uint32(data[16:20])))
 		if mflags&mouseMoveAbsolute == 0 && (dx != 0 || dy != 0) {
-			r.emit(bridge.InputEvent{At: at, Kind: "move", DX: dx, DY: dy})
+			ev := bridge.InputEvent{At: at, Kind: "move", DX: dx, DY: dy}
+			ev.X, ev.Y, ev.Pointer = r.pointer()
+			r.emit(ev)
 		}
 		for _, b := range []struct {
 			down, up uint16
@@ -162,7 +204,9 @@ func (r *rawRecorder) handle(handle uintptr) {
 		}
 		if buttons&riMouseWheel != 0 {
 			if notches := r.wheel.add(wheel); notches != 0 {
-				r.emit(bridge.InputEvent{At: at, Kind: "wheel", DY: notches})
+				ev := bridge.InputEvent{At: at, Kind: "wheel", DY: notches}
+				ev.X, ev.Y, ev.Pointer = r.pointer()
+				r.emit(ev)
 			}
 		}
 	}
@@ -170,13 +214,15 @@ func (r *rawRecorder) handle(handle uintptr) {
 
 // RecordInput captures system-wide keyboard and mouse input until stopKey is
 // pressed, ctx ends, or the window loop fails. Events arrive on the calling
-// goroutine in time order. Only one recording may run per process.
-func RecordInput(ctx context.Context, stopKey string, emit func(bridge.InputEvent)) error {
+// goroutine in time order. target is the window whose client area positions
+// pointer events; zero records no positions. Only one recording may run per
+// process.
+func RecordInput(ctx context.Context, stopKey string, target uintptr, emit func(bridge.InputEvent)) error {
 	stopVK, err := KeyCode(stopKey)
 	if err != nil {
 		return err
 	}
-	rec := &rawRecorder{stopVK: stopVK, pressed: map[string]bool{}, emit: emit}
+	rec := &rawRecorder{stopVK: stopVK, pressed: map[string]bool{}, emit: emit, target: target}
 	recorderMu.Lock()
 	if activeRecorder != nil {
 		recorderMu.Unlock()

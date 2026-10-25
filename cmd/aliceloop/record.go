@@ -35,6 +35,9 @@ func record(ctx context.Context, args []string, c config.Config) error {
 	if e := fs.Parse(args); e != nil {
 		return e
 	}
+	if fs.NArg() > 0 {
+		return fmt.Errorf("unexpected arguments %q; quote a window title that contains spaces", fs.Args())
+	}
 	if *out == "" {
 		return fmt.Errorf("record requires -o TAPE_JSON")
 	}
@@ -98,7 +101,8 @@ func record(ctx context.Context, args []string, c config.Config) error {
 		captureDone <- captureFrames(captureCtx, driver, observer, writer, start, time.Duration(*frameMS)*time.Millisecond, poke)
 	}()
 	var events []bridge.InputEvent
-	e = win32.RecordInput(captureCtx, *stopKey, func(ev bridge.InputEvent) {
+	hwnd, _ := win32.FindWindow(*window)
+	e = win32.RecordInput(captureCtx, *stopKey, hwnd, func(ev bridge.InputEvent) {
 		events = append(events, ev)
 		if ev.Kind != "move" {
 			select {

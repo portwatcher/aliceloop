@@ -75,6 +75,7 @@ type Engine struct {
 	Trace           func(recipe.Step)
 	TraceFrame      func(png []byte, readings map[string]string)
 	motionFrames    map[string]image.Image
+	templateCache   map[string]image.Image
 	lastMoves       bool
 	lastMotionCheck time.Time
 	recent          []string
@@ -130,7 +131,7 @@ func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string,
 		if err != nil {
 			return "", nil, err
 		}
-		score, box, err := ocr.MatchTemplate(img, templates[name], rect)
+		score, box, err := ocr.MatchTemplate(img, e.scaledTemplate(name, templates[name], img.Bounds()), rect)
 		if err != nil {
 			return "", nil, err
 		}

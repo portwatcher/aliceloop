@@ -20,6 +20,7 @@ func tapeFixture(t *testing.T) (recipe.Tape, string) {
 	t.Helper()
 	dir := t.TempDir()
 	tape := recipe.NewTape("bench", "gate waypoint", "human")
+	tape.Window, tape.Width, tape.Height = "原神", 1920, 1080
 	tape.Steps = []recipe.Step{
 		{Action: "key_down", Key: "W", Timing: "exact"},
 		{Action: "wait", DurationMS: 1200, Timing: "exact"},
@@ -88,6 +89,11 @@ func TestExpandTapeStepsAndReferences(t *testing.T) {
 	ref := r.Stages[0].Reference
 	if ref == nil || ref.Tape != "bench.tape.json" || ref.Frame != "bench.tape.frames/000002.png" || ref.Readings["prompt"] != "F 合成" || ref.Note != "bench prompt visible" {
 		t.Fatalf("reference not stored: %+v", ref)
+	}
+	// The tape's window size becomes the reference size so recorded
+	// positions scale to the live window; the YAML's own target survives.
+	if r.Target.Driver != "sim" || r.Target.ScreenWidth != 1920 || r.Target.ScreenHeight != 1080 || r.Target.WindowTitle != "原神" {
+		t.Fatalf("target not taken from the tape: %+v", r.Target)
 	}
 	for name, bad := range map[string]string{
 		"range":  strings.Replace(tapeRecipeYAML, "to: 3}", "to: 9}", 1),
