@@ -23,6 +23,14 @@ choices:
 	if _, err := Parse([]byte(base)); err != nil {
 		t.Fatal(err)
 	}
+	withoutGoal := strings.Replace(base, "goal: {roi: status, equals: done}\n", "", 1)
+	if _, err := Parse([]byte(withoutGoal)); err != nil {
+		t.Fatalf("guarded stop-only recipe rejected: %v", err)
+	}
+	ordinary := strings.ReplaceAll(withoutGoal, "    stop_after: true\n    stop_timeout_ms: 1000\n", "")
+	if _, err := Parse([]byte(ordinary)); err == nil {
+		t.Fatal("ordinary reflex recipe without any endpoint was accepted")
+	}
 	for _, change := range [][2]string{
 		{"reflex: true", "reflex: false"},
 		{"stop_after: true", "stop_after: true\n    complete: true"},

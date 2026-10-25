@@ -490,3 +490,41 @@ threshold; live arrival remains outstanding. Snapshot/delta verification and
 bounded stage repetition are available, but material rows, actual crafting,
 combat, resource rewards and Katheryne are still unverified. At this cutoff
 48 requests are settled for $6.933471, with no outstanding reservations.
+
+### Failed first challenge and free-recovery checks through 06:30 JST
+
+The character reached the indoor pillar by the HUD navigation loop. The actual
+interaction label is `启动`, distinct from the party panel's `开始挑战`.
+An independent prompt preflight passed with no input. The first IV challenge then
+started on a real frame showing two enemies and a 04:59 timer. The first rotation
+stopped when slot 4's green health-bar coverage fell to .0040; the actual frame
+showed 2571/16902. It did not complete the owner's four-character rotation.
+
+The subsequent manual orchestration was too slow: about 30 seconds passed before
+ESC and another 20 seconds before confirmation. The confirmation dialog did not
+pause the challenge. Slots 1 and 4 went down, and an actual challenge-failed page
+appeared. This did not meet the user's timely-retreat requirement. It counts as
+one actual IV failure, not a successful challenge, and no resin reward was taken.
+Evidence is `overnight/stage-d-first-fight-live-01/`,
+`stage-d-fight-exit-prompt-01/` and `stage-b-from-domain-live-02/`.
+
+The second bench-navigation repair round exhausted five retries. Its final run
+reached about 22 map pixels; distributed registration was valid but the remaining
+visible target samples still scored below the unchanged .93 threshold. The stage
+stopped without an interaction or material rows. Further mask expansion or a lower
+threshold is not supported by that evidence. A separate current-frame world-text
+navigation leg is being implemented; the NPC label cannot itself prove arrival at
+the bench.
+
+Free-recovery preparation selected a native map-icon candidate relative to the
+current full-frame `风起地` label. Three resized versions located the same nearest
+candidate; the live information panel positively identified `七天神像·风`.
+Teleportation succeeded, but standing at its landing point did not heal the team:
+slot 2 remained 10378/19545 and slots 1/4 remained down. Three unchanged observations
+stopped the attempt. A bounded camera-only survey found no interaction prompt;
+no walking, item revival or setting change was substituted. Evidence is
+`overnight/healing-statue-inspect-live-01/` and
+`healing-statue-verify-live-01/`. The latest map still showed 200/200 original resin
+and three condensed resin. Crafting, challenge victory/rewards, daily claims,
+Katheryne and the complete daily rerun remain unverified. The continuously updated
+overnight report records later checks and the persistent spend ledger.

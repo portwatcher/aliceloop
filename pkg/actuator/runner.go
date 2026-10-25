@@ -191,15 +191,18 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 		if r.LocateText == nil {
 			return fmt.Errorf("text locator is not configured")
 		}
-		b, e := r.LocateText(ctx, s.Text, s.ROI)
-		if e != nil {
-			return e
-		}
 		n := s.Repeat
 		if n == 0 {
 			n = 1
 		}
 		for i := 0; i < n; i++ {
+			b, e := r.LocateText(ctx, s.Text, s.ROI)
+			if e != nil {
+				return e
+			}
+			if e := ctx.Err(); e != nil {
+				return e
+			}
 			x, y := h.Click(b.X+b.W/2, b.Y+b.H/2)
 			if e := r.Driver.Tap(ctx, max(0, x), max(0, y)); e != nil {
 				return e

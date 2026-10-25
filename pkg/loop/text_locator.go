@@ -1,0 +1,90 @@
+package loop
+
+import (
+	"context"
+	"fmt"
+	"image"
+	"strings"
+
+	"github.com/portwatcher/aliceloop/pkg/bridge"
+)
+
+// locateFreshText authorizes one tap from one new frame. Cached boxes from a
+// successful wait or a previous page never authorize another input. Only the
+// requested text ROI(s) and safety signals are read, so unrelated navigation
+// detections cannot block a text-only cleanup page.
+func (e *Engine) locateFreshText(ctx context.Context, text, roiName string) (bridge.TextBlock, error) {
+	names := sortedROINames(e.Recipe)
+	if roiName != "" {
+		names = []string{roiName}
+	}
+	var selected []string
+	for _, name := range names {
+		roi, ok := e.Recipe.Perception.ROIs[name]
+		active := ok && !e.mapOnly[name] && roiInStage(roi, e.Recipe.Stages, e.stageIndex)
+		textual := roi.Type == "screen_text" || roi.Type == "ocr_text" || roi.Type == "ocr_number" || roi.Type == "ocr_coords"
+		if !active || !textual {
+			if roiName != "" {
+				return bridge.TextBlock{}, fmt.Errorf("tap_text ROI %q is not an active text ROI", name)
+			}
+			continue
+		}
+		selected = append(selected, name)
+	}
+	if len(selected) == 0 {
+		return bridge.TextBlock{}, fmt.Errorf("tap_text needs an active text ROI")
+	}
+	img, png, err := e.Driver.Screencap(ctx)
+	if err != nil {
+		return bridge.TextBlock{}, err
+	}
+	if e.Runner != nil {
+		e.Runner.FrameSize = img.Bounds().Size()
+	}
+	readings, blocks := map[string]string{}, map[string][]bridge.TextBlock{}
+	if err := e.checkScreenFrame(ctx, img, png, readings, blocks); err != nil {
+		return bridge.TextBlock{}, err
+	}
+	var candidates []bridge.TextBlock
+	for _, name := range selected {
+		if _, seen := blocks[name]; !seen {
+			value, found, err := e.recognizeROI(ctx, img, name, e.Recipe.Perception.ROIs[name], e.templates)
+			if err != nil {
+				return bridge.TextBlock{}, err
+			}
+			readings[name], blocks[name] = value, found
+		}
+		candidates = append(candidates, blocks[name]...)
+	}
+	e.Blackboard.SetBlocks(blocks)
+	if err := ctx.Err(); err != nil {
+		return bridge.TextBlock{}, err
+	}
+	return uniqueTextBlock(text, candidates, img.Bounds())
+}
+
+func uniqueTextBlock(text string, blocks []bridge.TextBlock, bounds image.Rectangle) (bridge.TextBlock, error) {
+	needle := strings.ToLower(strings.TrimSpace(text))
+	var found bridge.TextBlock
+	count := 0
+	seen := map[bridge.TextBlock]bool{}
+	for _, b := range blocks {
+		if needle == "" || !strings.Contains(strings.ToLower(strings.TrimSpace(b.Text)), needle) {
+			continue
+		}
+		if b.W <= 0 || b.H <= 0 || b.X < bounds.Min.X || b.Y < bounds.Min.Y || b.X > bounds.Max.X || b.Y > bounds.Max.Y || b.W > bounds.Max.X-b.X || b.H > bounds.Max.Y-b.Y {
+			return bridge.TextBlock{}, fmt.Errorf("UI text %q has invalid captured bounds", text)
+		}
+		key := b
+		key.Confidence = 0 // The same box may appear in overlapping text ROIs.
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		found, count = b, count+1
+	}
+	if count != 1 {
+		return bridge.TextBlock{}, fmt.Errorf("UI text %q needs one current match, found %d", text, count)
+	}
+	return found, nil
+}

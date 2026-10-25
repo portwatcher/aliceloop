@@ -228,22 +228,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 	}
 	e.Runner.ReferenceSize = image.Pt(r.Target.ScreenWidth, r.Target.ScreenHeight)
 	if e.Runner.LocateText == nil {
-		e.Runner.LocateText = func(ctx context.Context, text, roi string) (bridge.TextBlock, error) {
-			if tb, ok := e.Blackboard.FindTextBlock(text, roi); ok {
-				return tb, nil
-			}
-			obs, err := e.perceive(ctx)
-			if err != nil {
-				return bridge.TextBlock{}, err
-			}
-			if err := e.checkScreenFrame(ctx, obs.img, obs.png, obs.readings, obs.blocks); err != nil {
-				return bridge.TextBlock{}, err
-			}
-			if tb, ok := e.Blackboard.FindTextBlock(text, roi); ok {
-				return tb, nil
-			}
-			return bridge.TextBlock{}, fmt.Errorf("UI text %q not found on screen", text)
-		}
+		e.Runner.LocateText = e.locateFreshText
 	}
 	e.configureMatchLocator()
 	e.motionFrames = map[string]image.Image{}
@@ -370,6 +355,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 				continue
 			}
 			if x != nil {
+				e.emit("log", "decision stopped: "+x.Error(), &state, nil, png)
 				return result, x
 			}
 		}

@@ -407,7 +407,7 @@ func (r Recipe) Validate() error {
 	if len(r.Choices) == 0 && !r.legsOnly() {
 		return fmt.Errorf("at least one choice is required")
 	}
-	hasCompleteChoice := false
+	hasCompleteChoice, hasTerminalReflex := false, false
 	for _, c := range r.Choices {
 		if c.StopAfter && (!c.Reflex || c.Complete || c.StopTimeoutMS < 1 || c.StopTimeoutMS > 30000) {
 			return fmt.Errorf("choice %s: stop_after requires reflex, stop_timeout_ms in 1–30000, and cannot combine with complete", c.ID)
@@ -416,6 +416,7 @@ func (r Recipe) Validate() error {
 			return fmt.Errorf("choice %s: stop_timeout_ms requires stop_after", c.ID)
 		}
 		if c.StopAfter {
+			hasTerminalReflex = true
 			for _, task := range r.Tasks {
 				if task == c.ID {
 					return fmt.Errorf("choice %s: stop_after must be triggered by its observed guard, not an ordered task", c.ID)
@@ -474,8 +475,8 @@ func (r Recipe) Validate() error {
 	if last := len(r.Stages) - 1; last >= 0 && r.Stages[last].Until == nil && r.Stages[last].Navigate == nil && !hasCompleteChoice {
 		return fmt.Errorf("final stage needs an until condition, a navigate goal, or a complete choice")
 	}
-	if len(r.Tasks) == 0 && len(r.Stages) == 0 && len(r.Navigation.Waypoints) == 0 && r.Goal == nil && !hasCompleteChoice {
-		return fmt.Errorf("recipe needs waypoints, an ordered tasks list, a goal condition, or a complete choice")
+	if len(r.Tasks) == 0 && len(r.Stages) == 0 && len(r.Navigation.Waypoints) == 0 && r.Goal == nil && !hasCompleteChoice && !hasTerminalReflex {
+		return fmt.Errorf("recipe needs waypoints, an ordered tasks list, a goal condition, a complete choice, or a guarded terminal reflex")
 	}
 	return nil
 }
