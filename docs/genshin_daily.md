@@ -32,7 +32,7 @@ layers in [design.md](design.md):
 | --- | --- | --- | --- |
 | Procedure | M → region 蒙德 → waypoint → 传送 → C → 桑多涅 → 圣遗物 → 推荐 → 来源 → 传送 | `stages` with `until` conditions; menu chains as `ui` legs over one `screen_text` ROI with the labels as `path` | once, at compile time; explicit paths wait locally when absent, while goals without a path may use ranking |
 | Locomotion | walk from the landing waypoint to the bench or to Katheryne | a `navigate` leg: `map_marker` localizer, `map_poi` target, `ground` steering | none: steering runs locally |
-| Skills | scroll the interaction wheel until 合成 is highlighted; press + until the count reads k | guarded choices with `wait_until`, repeated by the dynamic loop | tactical ranking only when several buttons match |
+| Skills | observe the interaction focus before activating 合成; set and re-read a single-item quantity | `ui.focus`, text-anchored controls and guarded choices with `wait_until` | local execution for a unique observed control |
 | Reflexes | 点击领取今日空月祝福奖励 → click; captcha → stop | `reflex: true` choices | none |
 
 Escalation to the slow planner is triggered by local, deterministic conditions
@@ -52,27 +52,32 @@ Markers inside the spec:
 
 ## Resin accounting
 
-Every 30 原粹树脂 spent during the day lets one 长效历练点 conversion claim a
-commission reward ([BWIKI 委托](https://wiki.biligame.com/ys/委托) and
-[萌娘百科](https://mzh.moegirl.org.cn/冒险家协会) record the 4.8 rule). The
-owner confirmed that the 40 原粹树脂 spent crafting a Condensed Resin
-([BWIKI 浓缩树脂](https://wiki.biligame.com/ys/浓缩树脂): 40 resin, one 晶核,
-100 摩拉, five held at most) counts toward that total. Crafting first therefore
-builds the conversion allowance that section 9 spends; the two sections do not
-compete for resin. Condensed Resin used in the domain is an item and does not
-count. The spec reads the available conversion count from the commission page
-rather than computing it.
+The owner supplied the rule that every 30 原粹树脂 spent during the day lets
+one 长效历练点 conversion claim a commission reward, including original resin
+actually spent crafting Condensed Resin. Runtime accounting must use the
+selected recipe's current displayed requirements at quantity one, then verify
+the actual deductions. A historical item price is neither an affordability
+guard nor evidence of today's allowance. The requested inventory target is
+five; this is the user's stopping point, not a claim about the current game's
+capacity limit.
+
+Crafting first builds the conversion allowance that section 9 spends. Condensed
+Resin used in the domain is an item and, under the supplied rule, does not add
+original-resin consumption. The commission page must still be read after
+crafting to establish its actual daily count, spent-resin total and long-term
+point balance; neither a computed allowance nor the weekly 已完成 label proves
+that a reward has been claimed.
 
 ## Gaps
 
 | ID | Spec step | What the spec supplies | What the engine has | What is missing | Kind |
 | --- | --- | --- | --- | --- | --- |
-| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | acceptance text (合成 / 凯瑟琳 prompt), the map key and icon assets | The navigation loop supplies `map_marker`, `map_poi`, `ground` steering and displacement checks. Transparent support, displacement heading, registered occlusion and bounded raster-phase verification are implemented | Bench navigation has reached 30 map pixels, but the interaction prompt and material rows remain unverified. New partial-occlusion plus subpixel-phase evidence passed offline common-support checks; its next live run is pending. Domain-door arrival has passed twice with a visible interaction prompt. Guild arrival remains unverified | perception and live verification |
+| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | acceptance text (合成 / 凯瑟琳 prompt), the map key and icon assets | The navigation loop supplies map localization, current text/HUD targets, ground steering and displacement checks | Combined map and exact current NPC-text navigation reached the actual bench interaction. Focused activation and the observed introduction reached the material panel. Domain-door arrival has passed; guild arrival remains unverified | live verification |
 | G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Closed:** displacement between map fixes and the `motion` ROI both feed `is_stuck`; the synthesized `unstuck_jump` (or the recipe's `unstuck_*`) runs when a walk does not move the marker; sampled between the steps of a moving macro as well | a calibrated world motion ROI if the map fixes alone are too slow to notice a blocked walk | data |
-| G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | **Closed for the map:** the open macro resets zoom and `map_poi` uses relative map pixels. `wheel` and native conditional holds exist ([design.md §5.3](design.md)); the retained console adapter supports finite holds but cannot observe while a button remains down | interaction-highlight and charge cues remain unverified. The retained older server does not export a condition-trigger frame, so a released-button screenshot cannot prove a full charge | transport and data |
-| G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds, generic color coverage, relative slot ranking and unique HSV components | Four slots and 3E shield/cooldown are verified; 1E produces a different action HUD rather than that cooldown signal. Health coverage is approximate. Burst availability, charged attacks and combat remain unverified. The indoor beacon color passed one saved scene but failed at a new live distance/lighting state | perception reliability and live verification |
+| G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | Map reset and fresh key-hint/row focus are implemented; the actual crafting row was selected and activated. `wheel` and native conditional holds exist ([design.md §5.3](design.md)); the retained console adapter supports finite holds but cannot observe while a button remains down | Charge completion remains unverified. The retained older server does not export a condition-trigger frame, so a released-button screenshot cannot prove a full charge | transport and data |
+| G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, bounded input batches, generic color coverage, relative slot ranking and unique HSV components | Four slots and 3E shield/cooldown have observations. The first real IV challenge stopped early on low health and later failed; the complete rotation, victory and rewards remain unverified. Health coverage is approximate; burst availability and charge completion remain unresolved | perception reliability and live verification |
 | G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user`; the live test requires every failure to stop without a recovery request | Local triggers, `needs_user` anomalies and bounded planner recovery exist ([design.md §5.6](design.md)); `escalation.stop_only: true`, `run --no-recovery`, and the console's "Stop on escalation" option make every trigger stop the run while tactical decisions stay enabled | **Closed:** the staged live test runs with `--no-recovery`, so a timeout, a missing marker, or a UI leg without candidates ends the run with its reason and no planner request; `max_total` still means the planner cap when recovery is allowed | data |
-| G6 | 4.4 craft count k; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the arithmetic and the re-read rule | Strict current numeric comparisons, bounded observed stage-group repetition, persisted stage snapshots and exact before/after deltas with captured cost and quantity operands | There is no general `min`/division expression language. Incremental crafting can compare observed requirements and verify actual deductions without historical constants, but the real material fields, quantity controls and consumption loop still need live validation | live verification and optional arithmetic |
+| G6 | 4.4 craft one item while affordable; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the current-cost and re-read rules | Strict current numeric comparisons, bounded observed stage-group repetition, persisted stage snapshots and exact before/after deltas with captured cost and quantity operands | Two actual crafting inputs produced receipts. The first has exact offline reconciliation; the second visibly reached inventory five, but the narrow inventory ROI failed after a dynamic header shift and its strict delta remains pending. The complete automatic crafting loop, domain rewards and commission claims remain unverified | live verification |
 
 Not gaps: text-menu navigation (sections 5, 9, 10.3) through `screen_text` UI
 legs, where every label on the screen is a candidate and the chain
@@ -395,10 +400,12 @@ world. The current page showed daily rewards 0/4, resin spent 0/120 and
 long-term encounter points 726.9. It did not show claimable rewards, and
 none were clicked. The weekly label 已完成 is not daily completion.
 Evidence: `overnight/stage-e-eligibility-live-01/000011-log.png`.
-With three condensed resin held, crafting only to the cap of five would
-spend 80 original resin under the task's 40-per-item rule, short of the
-observed 120 allowance. After freeing inventory space, the routine needs
-to re-read the allowance and, if necessary, craft and consume another item.
+An initial estimate used an assumed historical unit price and predicted that
+crafting from three to the task target of five would leave the allowance short.
+That estimate was not a measured cost and is superseded by the later material
+panel and exact-consumption evidence below. It must not drive further spending:
+re-read the commission page after actual crafting before deciding whether any
+additional resource use is necessary.
 
 At this cutoff the ledger held 32 settled requests and $3.335311, with no
 unknown reservations. CI `40223162285` passed for the changes through
@@ -589,3 +596,76 @@ and replacing only its external padding with white restored recognition without
 lowering the confidence or glyph-containment requirements. Old/new saved frames,
 three image sizes and wrong-glyph negatives passed, followed by the real F
 activation above. This preprocessing is generic and adds no per-game asset.
+
+### First single-item consumption and reconciliation through 07:51 JST
+
+The 07:48 run observed quantity one and all material fields, persisted the
+eight-value `before_one` snapshot, and sent one guarded crafting tap. The actual
+receipt showed `获得`, the product icon and quantity, and `确认`; full-screen OCR
+did not return the product name. The old receipt expectation therefore failed,
+and the confirmation anomaly stopped the run after three ticks. No second
+consumption was sent. Evidence is `overnight/stage-c-crafting-live-01/`, including
+`000006-numeric_snapshot.png`, `000010-log.png` and the original state JSON.
+Receipt text alone does not establish product identity or correct deductions.
+
+A separately compiled, fully guarded receipt-close action returned to the
+material panel. That run stopped after three unchanged observations because the
+old inventory ROI could not supply the new count. Its rectangle included the
+adjacent item icon: saved-frame OCR produced `?4` or `@4`, which the full-integer
+pattern correctly rejected. No character substitution, relaxed pattern or
+second payment was used. A single revised numeric-field crop excluding the icon
+then passed the two saved count-three panels and this count-four panel at three
+sizes, with all ten numeric fields and strict snapshots passing 90 checks. The
+same crop rejected world/book negatives. It can still read the real background
+count through the receipt overlay, so full material-page authorization remains
+mandatory. This validates saved counts three and four, not a future count five.
+See `overnight-perception/condensed-roi-v2-audit.md` and its production logs.
+These fixed-layout checks did not establish that the crop follows header
+movement when adjacent numbers change width; the next live run exposed that
+limitation below.
+
+Read-only production recognition of
+`overnight/stage-c-receipt-close-live-01/000004-log.png` was reconciled against
+the untouched original snapshot and original compiled delta contract. Condensed
+inventory changed 3 → 4, crystals 124 → 123, original resin 200 → 140, and mora
+3,535,784 → 3,535,684. All four exact deltas matched the captured one-item
+requirements. The observed cost was one crystal, 60 original resin and 100 mora;
+these are this transaction's evidence, never future price constants. The audit
+used a saved-image driver, zero input attempts and zero model calls; the original
+checkpoint hash was unchanged. The result is recorded in
+`overnight-perception/crafting-first-delta-reconciliation.json`.
+
+The interrupted checkpoint remains at the consumption stage with no successful
+action history. Resuming it after closing the receipt could authorize another
+payment, so it must not be reused as an exactly-once guarantee. A later run may
+establish a new baseline only after this reconciliation. The complete automatic
+crafting loop to the user's inventory target, the post-crafting commission
+allowance, challenge victory/rewards, daily claims, Katheryne and the final
+whole-recipe rerun remain unverified at this cutoff.
+
+### Second consumption and moving inventory field at 07:59 JST
+
+The next independently compiled recipe captured a new quantity-one baseline:
+condensed inventory four, crystals 123, original resin 141 and mora 3,535,684.
+The fresh resin reading includes natural recovery since the earlier 140 frame;
+the old balance was not substituted. This run sent one crafting tap, positively
+observed the actual receipt, and clicked its uniquely located confirmation under
+the same-frame complete receipt guard. It returned to the material panel, where
+the image and full-screen text show inventory five, resin 81/200, crystals
+122/1 and mora 3,535,584. Evidence is
+`overnight/stage-c-crafting-v2-live-01/000013-log.png` with its event stream and
+separate original state JSON.
+
+The dedicated inventory reading was empty. Reducing the adjacent resin header
+from three digits to two changed its right-aligned layout and moved the inventory
+field outside the narrow crop. The prior 90 saved-frame checks did not cover
+this layout change and must not be described as dynamic-layout stability. After
+three unchanged fresh samples, the wait stopped; `verify_one` and
+`finished_panel` did not run. No third payment or retry was sent.
+
+Five is now visually observed as the requested inventory target, but the second
+transaction's mandatory strict delta remains pending a revised asset verified
+against both header layouts and the original second baseline. No new baseline
+may replace it, and the complete recipe loop has still not succeeded. Domain
+victory and reward consumption, commission claims, Katheryne and the final
+whole-recipe rerun also remain unverified.
