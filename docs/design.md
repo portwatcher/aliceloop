@@ -291,6 +291,7 @@ To prevent server-side behavioral entropy detection in games like *Aion 2*:
 2. **Primitive Execution (`runner.go`):**
    - Supports `tap` (x, y), `tap_text` (text, roi), `swipe` (x1, y1, x2, y2, duration_ms), `key_tap` (key, repeat, interval_ms), `key_hold` (key, duration_ms), `key_down` (key), `key_up` (key), `mouse_click` (key, repeat, interval_ms), `mouse_hold` (key, duration_ms), `mouse_move_rel` (dx, dy, duration_ms), `wait` (duration_ms), and `text` (text). Keys pressed via `key_down` are automatically released on macro completion or interruption.
    - Synchronous interrupt checks run between steps and inside waits, repeated-click intervals, and toggle-capable holds. A 50ms wait polling interval excludes capture/OCR latency. Reflex macros cannot interrupt themselves; lazy conditions can reject absent color events before OCR. Optional color increases and choice cooldowns reduce repeated background triggers. Input telemetry does not establish game-confirmed parries.
+   - `wait_until` confirms a recipe condition on fresh frames before a follow-up, with a required timeout. Timeout skips the remaining macro without recording completion, and releases held inputs. `timing: exact` disables random duration/interval jitter for charge-sensitive steps; blocking capture and host latency remain.
 
 ### 5.4 Target Drivers (`pkg/bridge`)
 
@@ -347,6 +348,7 @@ Implement the following subcommands in `cmd/aliceloop/main.go`:
    - Checks configured LLM / Jev API keys (`ALICELOOP_API_KEY`, `ALICELOOP_BASE_URL`, `ALICELOOP_JEV_API_KEY`).
 3. `aliceloop runtime install` — Resolves the latest `MaaXYZ/MaaFramework` GitHub release for the host OS/Arch (`MAA-macos-arm64`, `MAA-win-x86_64`, `MAA-linux-x86_64`) and downloads/extracts the dynamic libraries into `~/.aliceloop/runtime/`.
 4. `aliceloop compile -i PROMPT_FILE -o OUTPUT_RECIPE_YAML` — Uses the Slow LLM Planner (`pkg/planner/compiler.go`) to convert a natural language task description + coordinate list into a validated `.alice.yaml` recipe.
+   - `--base RECIPE_YAML` compiles only an action/observation patch, then merges it into the calibrated workflow before validation. Missing observations/bindings can be reported explicitly. Character-specific conditions, long holds, signal responses and follow-up confirmations belong in recipe data; the engine has no ZZZ-specific team policy. See [playstyle compilation](playstyles.md).
 5. `aliceloop run RECIPE_YAML [--ui] [--max-ticks N] [--driver auto|maa|adb|win32|sim]` — Starts the Actor loop:
    - Initializes Blackboard, TargetDriver, TacticalDecider, and Actuator.
    - Optionally launches the embedded Web UI on `http://127.0.0.1:7788` when `--ui` is passed.

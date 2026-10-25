@@ -431,6 +431,10 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		x = e.Runner.Execute(ctx, chosen)
 		e.inInterrupt = false
 		if x != nil {
+			if errors.Is(x, actuator.ErrConditionTimeout) {
+				e.emit("log", "observation timeout; skipped remaining steps: "+chosen.ID, &state, nil, png)
+				continue
+			}
 			if errors.Is(x, errStageSatisfied) {
 				continue
 			}
@@ -442,6 +446,10 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 				rxErr := e.Runner.Execute(ctx, rc)
 				e.inInterrupt = false
 				if rxErr != nil {
+					if errors.Is(rxErr, actuator.ErrConditionTimeout) {
+						e.emit("log", "observation timeout; skipped remaining steps: "+rc.ID, &state, nil, png)
+						continue
+					}
 					return result, rxErr
 				}
 				e.reflexes++

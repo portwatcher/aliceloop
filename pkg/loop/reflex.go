@@ -6,10 +6,36 @@ import (
 	"image"
 	"strings"
 
+	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 func (e *Engine) configureInterrupts(templates map[string]image.Image) {
+	if e.Runner.EvaluateCondition == nil {
+		e.Runner.EvaluateCondition = func(ctx context.Context, condition recipe.Condition) (bool, error) {
+			img, _, err := e.Driver.Screencap(ctx)
+			if err != nil {
+				return false, err
+			}
+			e.Runner.FrameSize = img.Bounds().Size()
+			readings := map[string]string{}
+			blocks := map[string][]bridge.TextBlock{}
+			matched, err := matchLiveCondition(condition, readings, e.Blackboard.Snapshot().LastAction, func(name string) (string, error) {
+				if text, ok := readings[name]; ok {
+					return text, nil
+				}
+				roi := e.Recipe.Perception.ROIs[name]
+				if !roiInStage(roi, e.Recipe.Stages, e.stageIndex) {
+					return "", nil
+				}
+				text, boxes, err := e.recognizeROI(ctx, img, name, roi, templates)
+				blocks[name] = boxes
+				return text, err
+			})
+			e.Blackboard.SetBlocks(blocks)
+			return matched, err
+		}
+	}
 	var choices []recipe.Choice
 	for _, c := range e.Recipe.Choices {
 		if c.Reflex && c.When != nil {

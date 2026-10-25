@@ -102,21 +102,24 @@ type Choice struct {
 	Steps               []Step     `yaml:"steps" json:"steps"`
 }
 type Step struct {
-	Action     string `yaml:"action" json:"action"`
-	X          int    `yaml:"x,omitempty" json:"x,omitempty"`
-	Y          int    `yaml:"y,omitempty" json:"y,omitempty"`
-	X1         int    `yaml:"x1,omitempty" json:"x1,omitempty"`
-	Y1         int    `yaml:"y1,omitempty" json:"y1,omitempty"`
-	X2         int    `yaml:"x2,omitempty" json:"x2,omitempty"`
-	Y2         int    `yaml:"y2,omitempty" json:"y2,omitempty"`
-	DX         int    `yaml:"dx,omitempty" json:"dx,omitempty"`
-	DY         int    `yaml:"dy,omitempty" json:"dy,omitempty"`
-	Key        string `yaml:"key,omitempty" json:"key,omitempty"`
-	Text       string `yaml:"text,omitempty" json:"text,omitempty"`
-	ROI        string `yaml:"roi,omitempty" json:"roi,omitempty"`
-	Repeat     int    `yaml:"repeat,omitempty" json:"repeat,omitempty"`
-	DurationMS int    `yaml:"duration_ms,omitempty" json:"duration_ms,omitempty"`
-	IntervalMS int    `yaml:"interval_ms,omitempty" json:"interval_ms,omitempty"`
+	Action     string     `yaml:"action" json:"action"`
+	X          int        `yaml:"x,omitempty" json:"x,omitempty"`
+	Y          int        `yaml:"y,omitempty" json:"y,omitempty"`
+	X1         int        `yaml:"x1,omitempty" json:"x1,omitempty"`
+	Y1         int        `yaml:"y1,omitempty" json:"y1,omitempty"`
+	X2         int        `yaml:"x2,omitempty" json:"x2,omitempty"`
+	Y2         int        `yaml:"y2,omitempty" json:"y2,omitempty"`
+	DX         int        `yaml:"dx,omitempty" json:"dx,omitempty"`
+	DY         int        `yaml:"dy,omitempty" json:"dy,omitempty"`
+	Key        string     `yaml:"key,omitempty" json:"key,omitempty"`
+	Text       string     `yaml:"text,omitempty" json:"text,omitempty"`
+	ROI        string     `yaml:"roi,omitempty" json:"roi,omitempty"`
+	Repeat     int        `yaml:"repeat,omitempty" json:"repeat,omitempty"`
+	DurationMS int        `yaml:"duration_ms,omitempty" json:"duration_ms,omitempty"`
+	IntervalMS int        `yaml:"interval_ms,omitempty" json:"interval_ms,omitempty"`
+	Until      *Condition `yaml:"until,omitempty" json:"until,omitempty"`
+	TimeoutMS  int        `yaml:"timeout_ms,omitempty" json:"timeout_ms,omitempty"`
+	Timing     string     `yaml:"timing,omitempty" json:"timing,omitempty"`
 }
 
 func (r *Recipe) Defaults() {
@@ -343,6 +346,11 @@ func (r Recipe) Validate() error {
 			if err := s.Validate(); err != nil {
 				return fmt.Errorf("choice %s: %w", c.ID, err)
 			}
+			if s.Until != nil {
+				if err := s.Until.Validate(r.Perception.ROIs); err != nil {
+					return fmt.Errorf("choice %s wait_until: %w", c.ID, err)
+				}
+			}
 		}
 	}
 	for _, id := range r.Tasks {
@@ -359,10 +367,25 @@ func (r Recipe) Validate() error {
 	return nil
 }
 func (s Step) Validate() error {
+	if s.Timing != "" && s.Timing != "exact" && s.Timing != "humanized" {
+		return fmt.Errorf("timing must be exact or humanized")
+	}
+	if s.Action != "wait_until" && (s.Until != nil || s.TimeoutMS != 0) {
+		return fmt.Errorf("until and timeout_ms require wait_until")
+	}
 	if s.DurationMS < 0 || s.DurationMS > 300000 || s.IntervalMS < 0 || s.IntervalMS > 60000 || s.Repeat < 0 || s.Repeat > 100 {
 		return fmt.Errorf("invalid duration, interval, or repeat")
 	}
 	switch s.Action {
+	case "wait_until":
+		if s.Until == nil || s.TimeoutMS < 1 || s.TimeoutMS > 300000 {
+			return fmt.Errorf("wait_until needs until and timeout_ms in 1–300000")
+		}
+		if s.DurationMS != 0 || s.IntervalMS != 0 || s.Repeat != 0 {
+			return fmt.Errorf("wait_until uses timeout_ms, without duration_ms, interval_ms, or repeat")
+		}
+		// Validate structure here; the containing recipe checks declared ROIs.
+		return s.Until.validateDepth(nil, 0)
 	case "tap", "mouse_move_rel", "wait", "mouse_click":
 	case "mouse_hold":
 		if s.DurationMS < 1 {

@@ -22,6 +22,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/loop"
+	"github.com/portwatcher/aliceloop/pkg/planner"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/sandbox"
 )
@@ -37,7 +38,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
+	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
 }
 func execute(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -85,6 +86,7 @@ func execute(ctx context.Context, args []string) error {
 		input := fs.String("i", "", "prompt file")
 		output := fs.String("o", "", "output recipe")
 		imgPath := fs.String("image", "", "optional reference screenshot PNG")
+		basePath := fs.String("base", "", "optional existing recipe to adapt from the natural-language instructions")
 		if e = fs.Parse(args[1:]); e != nil {
 			return e
 		}
@@ -106,7 +108,14 @@ func execute(ctx context.Context, args []string) error {
 				return e
 			}
 		}
-		r, e := p.CompileWithImage(ctx, string(b), png)
+		options := planner.CompileOptions{Image: png}
+		if *basePath != "" {
+			options.BaseRecipe, e = recipe.Load(*basePath)
+			if e != nil {
+				return e
+			}
+		}
+		r, e := p.CompileWithOptions(ctx, string(b), options)
 		if e != nil {
 			return e
 		}

@@ -20,8 +20,9 @@ type Runner struct {
 	BeforeStep func(ctx context.Context, index int, step recipe.Step) error
 	// DuringStep checks for urgent input while waiting or holding a key. Checks
 	// run synchronously so capture and input never race the target driver.
-	DuringStep   func(ctx context.Context) error
-	PollInterval time.Duration
+	DuringStep        func(ctx context.Context) error
+	PollInterval      time.Duration
+	EvaluateCondition func(context.Context, recipe.Condition) (bool, error)
 	// Pixel steps use the recipe's reference resolution. OCR boxes are already
 	// in captured pixels and must not be scaled a second time.
 	ReferenceSize image.Point
@@ -58,7 +59,9 @@ func (r *Runner) Execute(ctx context.Context, c recipe.Choice) error {
 		}
 	}()
 	for i, s := range c.Steps {
-		if i > 0 && r.BeforeStep != nil {
+		// A successful wait_until already supplied a fresh observation. Avoid
+		// delaying its follow-up input with a second capture/OCR round trip.
+		if i > 0 && r.BeforeStep != nil && c.Steps[i-1].Action != "wait_until" {
 			if e := r.BeforeStep(ctx, i, s); e != nil {
 				return e
 			}
@@ -115,7 +118,11 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 		r.Humanizer = NewHumanizer(time.Now().UnixNano())
 	}
 	h := r.Humanizer
-	duration := h.Duration(s.DurationMS)
+	durationFor := h.Duration
+	if s.Timing == "exact" {
+		durationFor = func(ms int) time.Duration { return time.Duration(ms) * time.Millisecond }
+	}
+	duration := durationFor(s.DurationMS)
 	switch s.Action {
 	case "tap":
 		x, y := r.pixel(s.X, s.Y)
@@ -139,7 +146,7 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 				return e
 			}
 			if i < n-1 {
-				if e := r.wait(ctx, h.Duration(s.IntervalMS)); e != nil {
+				if e := r.wait(ctx, durationFor(s.IntervalMS)); e != nil {
 					return e
 				}
 			}
@@ -163,7 +170,7 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 				return e
 			}
 			if i < n-1 {
-				if e := r.wait(ctx, h.Duration(s.IntervalMS)); e != nil {
+				if e := r.wait(ctx, durationFor(s.IntervalMS)); e != nil {
 					return e
 				}
 			}
@@ -215,6 +222,8 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 		return nil
 	case "wait":
 		return r.wait(ctx, duration)
+	case "wait_until":
+		return r.waitUntil(ctx, *s.Until, time.Duration(s.TimeoutMS)*time.Millisecond)
 	case "text":
 		if d, ok := r.Driver.(bridge.TextInput); ok {
 			return d.InputText(ctx, s.Text)

@@ -32,7 +32,7 @@ func (p Planner) Recover(ctx context.Context, state string, png []byte, problem 
 		if e = s.Validate(); e != nil {
 			return r, e
 		}
-		if s.DurationMS > 10000 || s.Repeat > 5 {
+		if s.DurationMS > 10000 || s.TimeoutMS > 10000 || s.Repeat > 5 {
 			return r, fmt.Errorf("recovery step exceeds duration/repeat limit")
 		}
 	}

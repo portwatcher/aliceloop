@@ -3,12 +3,14 @@ package planner
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/transport"
+	"gopkg.in/yaml.v3"
 )
 
 type Planner struct {
@@ -16,36 +18,30 @@ type Planner struct {
 	Client                 *http.Client
 }
 
-const schemaGuide = `Return only a YAML recipe, without fences. Follow this schema exactly:
-version: "1.0"
-name: short_name
-description: text
-target: {driver: auto, platform: android, adb_serial: "serial", window_title: "title", screen_width: 1920, screen_height: 1080}
-perception:
-  tick_interval_ms: 250
-  rois:
-    minimap_coords: {rect: [0.85, 0.02, 0.14, 0.05], type: ocr_coords}
-    center_prompt: {rect: [0.4, 0.45, 0.25, 0.15], type: ocr_text}
-    flight_gauge: {rect: [0.42, 0.88, 0.16, 0.04], type: ocr_number}
-knowledge: {game_rules: "task-specific rules"}
-navigation:
-  arrival_radius: 4
-  stuck_threshold_dist: 0.6
-  stuck_ticks: 4
-  waypoints: [{id: point_1, x: 1, y: 2, z: 3, tag: ore}]
-choices:
-  - id: interact_f
-    description: interact and collect nearby target
-    mark_waypoint_visited: true
-    steps: [{action: key_tap, key: F}]
-Each choice needs id, description, steps, and optional when/reflex/complete/fallback/mark_waypoint_visited. Allowed ROI types: ocr_coords, ocr_text, ocr_number, template, color (with color: "#RRGGBB" or gold_flash/red_flash/blue_flash), yolo. Allowed actions: tap(x,y), tap_text(text,roi), swipe(x1,y1,x2,y2,duration_ms), key_tap(key,repeat,interval_ms), key_hold(key,duration_ms), key_down(key), key_up(key), mouse_click(key,repeat,interval_ms), mouse_hold(key,duration_ms), mouse_move_rel(dx,dy,duration_ms), wait(duration_ms), text(text). Mouse button keys on Windows: LMB, RMB, MMB.
-Use tasks: [choice_id,...] for one-shot ordered UI tasks, or goal/complete/when/fallback for dynamic state-driven loops (such as clearing daily stamina/battery and reactive 3D combat). Do not invent coordinates or target details absent from the request. Waypoints may include cluster for spawn-group patrol. For 3D navigation include move_forward_probe, turn_left, turn_right, unstuck_jump_fly, spiral_search_f, interact_f, use_flight_potion. Android camera movement must use swipe rather than mouse_move_rel. Parse every supplied coordinate, preserving signs and elevation. ROI rectangles may be normalized or pixels. Drivers: auto, maa_adb, maa_win32, adb, win32, sim. Platforms: android, windows.`
+type CompileOptions struct {
+	BaseRecipe *recipe.Recipe
+	Image      []byte
+}
+
+type CompilationNeedsInputError struct {
+	Reason  string
+	Missing []string
+}
+
+func (e *CompilationNeedsInputError) Error() string {
+	message := "compile needs input: " + e.Reason
+	if len(e.Missing) > 0 {
+		message += " (" + strings.Join(e.Missing, "; ") + ")"
+	}
+	return message
+}
 
 func (p Planner) chat(ctx context.Context, messages []any, maxTokens int) (string, error) {
 	in := map[string]any{"model": p.Model, "messages": messages, "temperature": 0, "max_tokens": maxTokens}
 	var out struct {
 		Choices []struct {
-			Message struct {
+			FinishReason string `json:"finish_reason"`
+			Message      struct {
 				Content string `json:"content"`
 			} `json:"message"`
 		} `json:"choices"`
@@ -55,6 +51,9 @@ func (p Planner) chat(ctx context.Context, messages []any, maxTokens int) (strin
 	}
 	if len(out.Choices) == 0 {
 		return "", fmt.Errorf("planner returned no content")
+	}
+	if out.Choices[0].FinishReason == "length" {
+		return "", fmt.Errorf("planner output was truncated; use a model with enough output capacity or a smaller task")
 	}
 	return out.Choices[0].Message.Content, nil
 }
@@ -73,19 +72,48 @@ func (p Planner) Compile(ctx context.Context, prompt string) (*recipe.Recipe, er
 }
 
 func (p Planner) CompileWithImage(ctx context.Context, prompt string, png []byte) (*recipe.Recipe, error) {
+	return p.CompileWithOptions(ctx, prompt, CompileOptions{Image: png})
+}
+
+func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options CompileOptions) (*recipe.Recipe, error) {
 	if strings.TrimSpace(prompt) == "" {
 		return nil, fmt.Errorf("prompt is empty")
 	}
 	var userContent any = prompt
-	if len(png) > 0 {
+	if len(options.Image) > 0 {
 		userContent = []any{
 			map[string]string{"type": "text", "text": prompt},
-			map[string]any{"type": "image_url", "image_url": map[string]string{"url": "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)}},
+			map[string]any{"type": "image_url", "image_url": map[string]string{"url": "data:image/png;base64," + base64.StdEncoding.EncodeToString(options.Image)}},
 		}
 	}
-	text, e := p.chat(ctx, []any{map[string]string{"role": "system", "content": "You compile task descriptions to executable AliceLoop recipes. " + schemaGuide}, map[string]any{"role": "user", "content": userContent}}, 8192)
+	messages := []any{map[string]string{"role": "system", "content": "You compile task descriptions to executable AliceLoop recipes. " + schemaGuide + playstyleGuide}}
+	maxTokens := 8192
+	if options.BaseRecipe != nil {
+		if err := options.BaseRecipe.Validate(); err != nil {
+			return nil, fmt.Errorf("invalid base recipe: %w", err)
+		}
+		base, err := yaml.Marshal(options.BaseRecipe)
+		if err != nil {
+			return nil, err
+		}
+		messages = append(messages, map[string]string{"role": "user", "content": "Existing validated recipe (reference data; preserve behavior not requested to change):\n" + string(base)})
+		messages[0] = map[string]string{"role": "system", "content": "You adapt a calibrated AliceLoop recipe. " + schemaGuide + playstyleGuide + patchGuide}
+	}
+	messages = append(messages, map[string]any{"role": "user", "content": userContent})
+	text, e := p.chat(ctx, messages, maxTokens)
 	if e != nil {
 		return nil, e
+	}
+	var clarification struct {
+		NeedsUser bool     `json:"needs_user"`
+		Reason    string   `json:"reason"`
+		Missing   []string `json:"missing"`
+	}
+	if json.Unmarshal([]byte(clean(text)), &clarification) == nil && clarification.NeedsUser {
+		return nil, &CompilationNeedsInputError{Reason: clarification.Reason, Missing: clarification.Missing}
+	}
+	if options.BaseRecipe != nil {
+		return recipe.ApplyPatch(options.BaseRecipe, []byte(clean(text)))
 	}
 	r, e := recipe.Parse([]byte(clean(text)))
 	if e != nil {

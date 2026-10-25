@@ -25,6 +25,9 @@ type Condition struct {
 }
 
 func (c Condition) Validate(rois map[string]ROI) error {
+	if rois == nil {
+		rois = map[string]ROI{}
+	}
 	return c.validateDepth(rois, 0)
 }
 
@@ -38,7 +41,7 @@ func (c Condition) validateDepth(rois map[string]ROI, depth int) error {
 		return fmt.Errorf("condition predicate requires roi")
 	}
 	if hasROI {
-		if _, ok := rois[c.ROI]; !ok {
+		if _, ok := rois[c.ROI]; rois != nil && !ok {
 			return fmt.Errorf("condition refers to unknown ROI %q", c.ROI)
 		}
 		if !hasPred {

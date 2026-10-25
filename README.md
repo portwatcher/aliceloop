@@ -31,7 +31,7 @@ The deterministic self-test collects three targets, encounters terrain collision
 | `doctor` | ADB devices, runtime availability, and configuration status; never prints keys |
 | `runtime install [--dir PATH] [--no-ocr]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, and install the `MaaCommonAssets` OCR bundle unless `--no-ocr` is set |
 | `sandbox [status\|up\|down] [--name NAME] [--port 5555]` | Inspect, start, or stop a containerized Redroid Android target via Docker and connect ADB |
-| `compile -i task.txt -o task.alice.yaml [--image screen.png]` | Compile a natural-language description (and optional reference screenshot) through the configured planner; validate before writing |
+| `compile -i task.txt -o task.alice.yaml [--image screen.png] [--base existing.alice.yaml]` | Compile natural language, or adapt an existing recipe through a validated action/observation patch |
 | `run task.alice.yaml [--ui] [--max-ticks N] [--driver sim]` | Run until completion, cancellation, or a tick limit |
 | `run task.alice.yaml --resume` | Resume the adjacent checkpoint; only an identical recipe can reuse it |
 | `serve [--port 7788] [--no-browser] [--keep-connected]` | Standalone console with recipe loading and run/stop controls |
@@ -167,6 +167,8 @@ The logprobs adapter supports up to 26 candidates (A–Z), normalizes returned v
 
 - ROI types: `ocr_coords`, `ocr_text`, `ocr_number`, `template`, `color` (hex `#RRGGBB` or presets `gold_flash`, `red_flash`, `blue_flash`), and `yolo` (MaaFramework `NeuralNetworkDetect`). Rectangles are `[x,y,width,height]`; all values ≤1 select normalized coordinates, otherwise pixels. Template paths in file-loaded recipes resolve relative to the recipe. `threshold` defaults to 0.9 for templates and 0.02 for color ROIs. Detected OCR, template, color, and YOLO bounding boxes (`TextBlock`) and up to 16 bounded ROI readings are recorded on the Blackboard.
 - Inputs: `tap`, `tap_text` (`tap_ocr_text`), `swipe`, `key_tap`, `key_hold`, `key_down`, `key_up`, `mouse_click`, `mouse_hold`, `mouse_move_rel`, `wait`, and optional driver-supported `text`. On Windows, `key_tap`/`key_hold`/`key_down`/`key_up` and `mouse_click`/`mouse_hold` support `LMB`, `RMB`, and `MMB` via `SendInput`, and setting `target.input_method: 1` switches `tap(x,y)` from `PostMessageW` to foreground `SendInput` cursor clicks. Any keys pressed with `key_down` are automatically released when the macro finishes or is interrupted.
+- `wait_until` uses `until: CONDITION` and a required `timeout_ms` (1–300000) to confirm a fresh observation before a follow-up. A timeout skips the remaining macro steps, releases held input, and returns the dynamic loop to observation; it does not mark the choice, ordered task, or completion successful. Offline mode evaluates the current synthetic observation once. Capture/OCR may overrun the timeout, but late observations do not permit the follow-up.
+- Step `timing: exact` disables random duration/interval jitter for charge thresholds; the default `humanized` timing retains it. Interrupt checks and operating-system/capture latency still apply. Holds remain holds, rather than repeated taps.
 - Pixel `tap` and `swipe` coordinates scale from `target.screen_width`/`screen_height` to the captured client size. Keep the same aspect ratio as the recipe. OCR text clicks already use captured coordinates; relative mouse movement is unchanged. Omit the reference dimensions to use raw pixels.
 - Navigation uses a 3D KD-tree (with optional `cluster` stickiness for spawn-group patrol), forward-probe heading estimation, Z-axis elevation rules (`ascend_*`/`fly_up` and `descend_*`/`fly_down`), chirality correction, stuck detection, and isolated OCR spike rejection. Only the nearest unvisited waypoint, bounded HUD readings, and compact UI element centers enter tactical context, not the full route.
 - `mark_waypoint_visited` applies after a successful macro only when the observed position is inside the arrival radius. This is recipe-defined completion, not a claim that a real game's inventory changed. The simulator separately verifies actual collection.
@@ -180,6 +182,13 @@ The logprobs adapter supports up to 26 candidates (A–Z), normalizes returned v
 - An ROI's optional `stages` list limits recognition to those stages, keeping daily-menu OCR out of combat. A stage transition always takes a fresh observation. For moving cards, an `ocr_text` ROI may set `anchor_text` to its title: only OCR blocks aligned with that title's left edge are returned. `anchor_tolerance` is a fraction of captured frame width (default `0.06`); keep it smaller than card spacing and bound the ROI vertically to the card row.
 - A nonempty `exception` ROI (checked each tick and between steps of multi-step macros), a captcha prompt, or repeated failed unstuck attempts invokes the optional slow planner. Recovery is limited to three attempts per run, eight validated steps per response, and short actions. A `needs_user` response stops with a reason.
 - Checkpoints are atomic. Cancellation during a macro does not record that macro as completed; resuming may repeat it.
+
+[Natural-language playstyles](docs/playstyles.md) explains character-specific
+rotations, observed counter windows, and `compile --base`. Color names do not
+imply a particular defensive input. With a base, the model returns a small patch;
+the merger preserves the target, route, stages, completion conditions and
+unmentioned choices. Missing cues or bindings can produce a specific
+`compile needs input` error instead of a guessed executable configuration.
 
 ## Verification
 

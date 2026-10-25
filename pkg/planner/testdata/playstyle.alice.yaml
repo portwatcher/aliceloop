@@ -1,0 +1,61 @@
+version: "1.0"
+name: observed_playstyle_fixture
+target: {driver: sim, platform: windows, window_title: Demo Arena, screen_width: 1920, screen_height: 1080}
+perception:
+  tick_interval_ms: 10
+  rois:
+    actor: {rect: [0.02, 0.02, 0.15, 0.05], type: ocr_text}
+    state: {rect: [0.02, 0.10, 0.15, 0.05], type: ocr_text}
+    counter: {rect: [0.70, 0.80, 0.20, 0.10], type: ocr_text}
+    gold: {rect: [0.30, 0.30, 0.10, 0.10], type: color, color: gold_flash, tolerance: 0.18, threshold: 0.05}
+    red: {rect: [0.50, 0.30, 0.10, 0.10], type: color, color: red_flash, tolerance: 0.18, threshold: 0.05}
+navigation: {waypoints: []}
+choices:
+  - id: red_dodge_counter
+    description: Both known actors dodge red, then counter only with observed readiness
+    reflex: true
+    cooldown_ms: 600
+    when:
+      all:
+        - {roi: red, not_empty: true}
+        - {roi: state, equals: COMBAT}
+        - any: [{roi: actor, equals: 甲}, {roi: actor, equals: 乙}]
+    steps: &dodge_counter
+      - {action: key_tap, key: RMB}
+      - {action: wait_until, until: {roi: counter, equals: READY}, timeout_ms: 500}
+      - {action: mouse_click, key: LMB}
+  - id: actor_a_gold_dodge
+    description: Actor A dodges gold instead of switching
+    reflex: true
+    cooldown_ms: 650
+    when:
+      all: [{roi: gold, not_empty: true}, {roi: actor, equals: 甲}, {roi: state, equals: COMBAT}]
+    steps: *dodge_counter
+  - id: actor_b_gold_assist
+    description: Actor B assists on gold
+    reflex: true
+    cooldown_ms: 650
+    when:
+      all: [{roi: gold, not_empty: true}, {roi: actor, equals: 乙}, {roi: state, equals: COMBAT}]
+    steps: [{action: key_tap, key: SPACE}]
+  - id: actor_a_charge
+    description: Actor A holds normal attack and skill with specified timing
+    when:
+      all: [{roi: actor, equals: 甲}, {roi: state, equals: COMBAT}]
+    steps:
+      - {action: mouse_hold, key: LMB, duration_ms: 1200, timing: exact}
+      - {action: key_hold, key: E, duration_ms: 900, timing: exact}
+  - id: actor_b_rotation
+    description: Actor B uses two normal attacks
+    when:
+      all: [{roi: actor, equals: 乙}, {roi: state, equals: COMBAT}]
+    steps: [{action: mouse_click, key: LMB, repeat: 2, interval_ms: 80, timing: exact}]
+  - id: finish
+    description: Complete only on observed outcome
+    complete: true
+    when: {roi: state, equals: DONE}
+    steps: [{action: wait, duration_ms: 1}]
+  - id: wait_for_observation
+    description: Unknown actor or recovery state waits
+    fallback: true
+    steps: [{action: wait, duration_ms: 50}]
