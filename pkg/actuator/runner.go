@@ -12,11 +12,12 @@ import (
 )
 
 type Runner struct {
-	Driver     bridge.TargetDriver
-	Humanizer  *Humanizer
-	Realtime   bool
-	LocateText func(ctx context.Context, text, roi string) (bridge.TextBlock, error)
-	BeforeStep func(ctx context.Context, index int, step recipe.Step) error
+	Driver      bridge.TargetDriver
+	Humanizer   *Humanizer
+	Realtime    bool
+	LocateText  func(ctx context.Context, text, roi string) (bridge.TextBlock, error)
+	LocateMatch func(context.Context, recipe.Step) (bridge.TextBlock, error)
+	BeforeStep  func(ctx context.Context, index int, step recipe.Step) error
 	// DuringStep checks for urgent input while waiting or holding a key. Checks
 	// run synchronously so capture and input never race the target driver.
 	DuringStep        func(ctx context.Context) error
@@ -138,6 +139,23 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 	}
 	duration := durationFor(s.DurationMS)
 	switch s.Action {
+	case "tap_match":
+		if r.LocateMatch == nil {
+			return fmt.Errorf("match locator is not configured")
+		}
+		b, err := r.LocateMatch(ctx, s)
+		if err != nil {
+			return err
+		}
+		if b.X < 0 || b.Y < 0 || b.W <= 0 || b.H <= 0 {
+			return fmt.Errorf("match locator returned invalid bounds")
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		// Detected coordinates already refer to captured pixels. Keep the tap
+		// at the center of a potentially small icon, without jitter or scaling.
+		return r.Driver.Tap(ctx, b.X+b.W/2, b.Y+b.H/2)
 	case "tap":
 		x, y := r.pixel(s.X, s.Y)
 		x, y = h.Click(x, y)

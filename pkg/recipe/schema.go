@@ -72,6 +72,9 @@ type ROI struct {
 	// Rotations matches a template at this many evenly spaced orientations
 	// (template drawn pointing up); the reading reports the best angle.
 	Rotations int `yaml:"rotations,omitempty" json:"rotations,omitempty"`
+	// MaxMatches keeps distinct template occurrences (2–64). Zero or one
+	// preserves single-best recognition; overflow is an error, not truncation.
+	MaxMatches int `yaml:"max_matches,omitempty" json:"max_matches,omitempty"`
 	// AnchorText selects an OCR column by its label, useful for moving UI cards.
 	AnchorText      string   `yaml:"anchor_text,omitempty" json:"anchor_text,omitempty"`
 	AnchorTolerance float64  `yaml:"anchor_tolerance,omitempty" json:"anchor_tolerance,omitempty"`
@@ -137,24 +140,27 @@ type Choice struct {
 	Steps []Step `yaml:"steps" json:"steps"`
 }
 type Step struct {
-	Action     string     `yaml:"action" json:"action"`
-	X          int        `yaml:"x,omitempty" json:"x,omitempty"`
-	Y          int        `yaml:"y,omitempty" json:"y,omitempty"`
-	X1         int        `yaml:"x1,omitempty" json:"x1,omitempty"`
-	Y1         int        `yaml:"y1,omitempty" json:"y1,omitempty"`
-	X2         int        `yaml:"x2,omitempty" json:"x2,omitempty"`
-	Y2         int        `yaml:"y2,omitempty" json:"y2,omitempty"`
-	DX         int        `yaml:"dx,omitempty" json:"dx,omitempty"`
-	DY         int        `yaml:"dy,omitempty" json:"dy,omitempty"`
-	Key        string     `yaml:"key,omitempty" json:"key,omitempty"`
-	Text       string     `yaml:"text,omitempty" json:"text,omitempty"`
-	ROI        string     `yaml:"roi,omitempty" json:"roi,omitempty"`
-	Repeat     int        `yaml:"repeat,omitempty" json:"repeat,omitempty"`
-	DurationMS int        `yaml:"duration_ms,omitempty" json:"duration_ms,omitempty"`
-	IntervalMS int        `yaml:"interval_ms,omitempty" json:"interval_ms,omitempty"`
-	Until      *Condition `yaml:"until,omitempty" json:"until,omitempty"`
-	TimeoutMS  int        `yaml:"timeout_ms,omitempty" json:"timeout_ms,omitempty"`
-	Timing     string     `yaml:"timing,omitempty" json:"timing,omitempty"`
+	Action      string     `yaml:"action" json:"action"`
+	X           int        `yaml:"x,omitempty" json:"x,omitempty"`
+	Y           int        `yaml:"y,omitempty" json:"y,omitempty"`
+	X1          int        `yaml:"x1,omitempty" json:"x1,omitempty"`
+	Y1          int        `yaml:"y1,omitempty" json:"y1,omitempty"`
+	X2          int        `yaml:"x2,omitempty" json:"x2,omitempty"`
+	Y2          int        `yaml:"y2,omitempty" json:"y2,omitempty"`
+	DX          int        `yaml:"dx,omitempty" json:"dx,omitempty"`
+	DY          int        `yaml:"dy,omitempty" json:"dy,omitempty"`
+	Key         string     `yaml:"key,omitempty" json:"key,omitempty"`
+	Text        string     `yaml:"text,omitempty" json:"text,omitempty"`
+	ROI         string     `yaml:"roi,omitempty" json:"roi,omitempty"`
+	NearestTo   string     `yaml:"nearest_to,omitempty" json:"nearest_to,omitempty"`
+	AnchorText  string     `yaml:"anchor_text,omitempty" json:"anchor_text,omitempty"`
+	DistanceGap float64    `yaml:"distance_gap,omitempty" json:"distance_gap,omitempty"`
+	Repeat      int        `yaml:"repeat,omitempty" json:"repeat,omitempty"`
+	DurationMS  int        `yaml:"duration_ms,omitempty" json:"duration_ms,omitempty"`
+	IntervalMS  int        `yaml:"interval_ms,omitempty" json:"interval_ms,omitempty"`
+	Until       *Condition `yaml:"until,omitempty" json:"until,omitempty"`
+	TimeoutMS   int        `yaml:"timeout_ms,omitempty" json:"timeout_ms,omitempty"`
+	Timing      string     `yaml:"timing,omitempty" json:"timing,omitempty"`
 }
 
 func (r *Recipe) Defaults() {
@@ -237,6 +243,9 @@ func (r Recipe) Validate() error {
 	}
 	coords := false
 	for name, roi := range r.Perception.ROIs {
+		if err := roi.validateMatches(); err != nil {
+			return fmt.Errorf("ROI %s: %w", name, err)
+		}
 		if err := roi.validateColorMeasure(); err != nil {
 			return fmt.Errorf("ROI %s: %w", name, err)
 		}
@@ -443,6 +452,9 @@ func (r Recipe) Validate() error {
 	return nil
 }
 func (s Step) Validate() error {
+	if err := s.validateMatch(); err != nil {
+		return err
+	}
 	if s.Timing != "" && s.Timing != "exact" && s.Timing != "humanized" {
 		return fmt.Errorf("timing must be exact or humanized")
 	}
@@ -462,7 +474,7 @@ func (s Step) Validate() error {
 		}
 		// Validate structure here; the containing recipe checks declared ROIs.
 		return s.Until.validateDepth(nil, 0)
-	case "tap", "mouse_move_rel", "wait", "mouse_click":
+	case "tap", "tap_match", "mouse_move_rel", "wait", "mouse_click":
 	case "mouse_down", "mouse_up":
 		if s.Key != "" && !IsMouseButton(s.Key) {
 			return fmt.Errorf("%s key must be LMB, RMB, or MMB", s.Action)

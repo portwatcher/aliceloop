@@ -313,6 +313,45 @@ stages:
 - **Heading** comes, in order of preference, from a rotated template match (`rotations` on the player ROI; the template is drawn pointing up and the best orientation is the heading), from the view cone (`ColorDirection`: the mean offset of cone-colored pixels between `inner` and `radius` pixels of the marker), from `heading_roi` (a north-up minimap arrow matched at rotations on every frame), or, when the game shows none of them, from the marker's displacement after one forward probe, with the chirality auto-flip. Map pixels grow downward, so a right turn increases the heading.
 - **POIs** are an icon template (`poi: bench_icon`) or a map label read by an OCR ROI (`poi: map_labels, text: 冒险家协会`), where the exact label beats a longer one containing it. Template ROIs named by `map.player` and by `map_poi` legs are matched on map frames only, never on every tick.
 
+#### Selecting a detected map icon
+
+Teleport selection is distinct from ground steering. A `template` ROI may set
+`max_matches: 32` to retain distinct occurrences instead of only the best score.
+The local matcher checks every position against the similarity threshold, stops
+bad positions early, then suppresses boxes with intersection-over-union above
+0.3. It checks cancellation between rows. The limit is 2–64; exceeding it or a
+dense candidate field returns an error rather than hiding a possibly nearer
+target. This mode does not support rotated templates.
+
+~~~yaml
+perception:
+  rois:
+    anchors: {rect: [0, 0, 1, 1], type: template, template: icons/anchor.png, threshold: 0.94, max_matches: 32}
+    workshop: {rect: [0, 0, 1, 1], type: template, template: icons/workshop.png, threshold: 0.94}
+choices:
+  - id: select_anchor
+    description: Select the map anchor nearest the workshop
+    steps: [{action: tap_match, roi: anchors, nearest_to: workshop}]
+~~~
+
+`tap_match` captures a new frame immediately before its one click and recognizes
+both ROIs on that frame. It selects the candidate nearest the anchor center,
+regardless of candidate confidence once the threshold passes. The anchor must be
+unique; template anchors are searched for a second occurrence even when their
+ordinary ROI reading uses single-best matching. A `screen_text` anchor instead
+requires `anchor_text` and one exact normalized label. No anchor, no target,
+multiple anchors, or an ambiguous nearest distance prevents input. The relative
+distance gap `(second - nearest) / second` must reach `distance_gap` (default
+0.1); exact ties always fail. Without `nearest_to`, exactly one target is required.
+
+The action taps the detected center in captured pixels without coordinate scaling
+or jitter, emits its capture and selection as a `match_target` event, and accepts
+no repeat or fixed coordinates. Ordinary choices open the map and observe their
+completion; the map localizer's open/close macros remain input-only. Use the
+existing `screen_text` UI leg for labels and menus, including a map's overlapping
+icon chooser and teleport confirmation. Asset crops locate symbols; they do not
+encode a route or menu layout.
+
 #### hud_marker: a tracked marker on screen
 
 Games that draw the goal on the HUD declare `navigation.hud_marker: {marker: ROI, distance: ROI, fov_deg: 90}` and use `navigate: {target: hud_marker}`. The marker is the first box of a template or color ROI; its offset from the screen center gives the camera-relative bearing and pitch of a pinhole camera, $\text{bearing} = \text{atan}\big((x - w/2)/f\big)$ and $\text{pitch} = \text{atan}\big((h/2 - y)/f\big)$ with $f = (w/2)/\tan(\text{fov}/2)$. A marker pinned to the screen edge, as games draw off-screen markers, gives a direction only and is excluded from gain calibration. The distance readout accepts thousands separators and converts kilometers to meters, so the progress signal stays continuous.

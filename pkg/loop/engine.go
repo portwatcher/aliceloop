@@ -214,6 +214,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			return bridge.TextBlock{}, fmt.Errorf("UI text %q not found on screen", text)
 		}
 	}
+	e.configureMatchLocator()
 	e.motionFrames = map[string]image.Image{}
 	e.resetEscalation()
 	e.configureInterrupts(e.templates)
