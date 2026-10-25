@@ -529,7 +529,7 @@ No model decides whether the run is stuck. Deterministic local triggers do, and 
 | exception | the legacy `exception` ROI reads text |
 | no change | the same choice executed `no_change_repeats` times without changed observations; screen-text menus additionally count across labels/macros using stable text/positions, while navigation retains its own checks |
 | stage timeout | a stage, ordered task, or goal run exceeds `stage_timeout_ms` on the tick clock |
-| unknown screen | no guarded choice or anomaly matched for `unknown_screen_ms` |
+| unknown screen | no guarded choice/anomaly matched and no fresh navigation fix was accepted for `unknown_screen_ms`; cached positions and rejected fixes do not refresh the timer |
 | navigation | the map did not open or close in time, or its frame lacks the player marker or the leg's POI; three unstuck attempts in a row without progress |
 | UI | no screen text candidate, nothing related to the goal, ambiguous text-associated control, or repeated taps on a stable screen |
 

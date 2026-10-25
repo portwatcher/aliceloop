@@ -120,7 +120,7 @@ func (e *Engine) detectProblem(state blackboard.WorldState, readings map[string]
 	if consecutiveUnstuck >= 3 {
 		return "repeated obstacle recovery without progress", false
 	}
-	if anyGuardMatches(choices, state) {
+	if anyGuardMatches(choices, state) || e.nav != nil && e.nav.observed {
 		s.lastKnown = now
 	}
 	s.currentHash = e.observationHash(readings)

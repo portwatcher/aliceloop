@@ -36,6 +36,9 @@ type navLoop struct {
 	lastKnown        bool
 	lastCmd          *nav.Command
 	fixes            int
+	// observed is true only after this tick accepted a fresh navigation fix.
+	// A cached view must not keep an unrecognized screen alive indefinitely.
+	observed bool
 }
 
 func newNavLoop(r *recipe.Recipe) (*navLoop, error) {
@@ -314,6 +317,8 @@ func (n *navLoop) clearStuck() {
 // escalation like any other.
 func (e *Engine) observeNavigation(ctx context.Context, obs observation, now time.Time) (blackboard.WorldState, string, error) {
 	n := e.nav
+	n.observed = false
+	fixes := n.fixes
 	key, goal, ok := n.active(e.stageIndex)
 	if !ok {
 		if n.leg != "" {
@@ -350,5 +355,6 @@ func (e *Engine) observeNavigation(ctx context.Context, obs observation, now tim
 	case recipe.TargetHUDMarker:
 		n.observeMarker(obs, last)
 	}
+	n.observed = n.fixes > fixes && !n.view.Noisy
 	return e.Blackboard.SetNavigation(n.view), "", nil
 }

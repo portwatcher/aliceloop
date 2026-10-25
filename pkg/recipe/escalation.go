@@ -12,7 +12,7 @@ type Escalation struct {
 	// same choice with an identical observation before each one.
 	NoChangeRepeats int `yaml:"no_change_repeats,omitempty" json:"no_change_repeats,omitempty"`
 	// UnknownScreenMS triggers when no guarded choice, stage condition, or
-	// anomaly has matched for this long.
+	// anomaly has matched and no fresh navigation fix was accepted for this long.
 	UnknownScreenMS int `yaml:"unknown_screen_ms,omitempty" json:"unknown_screen_ms,omitempty"`
 	// MaxPerStage caps planner requests per stage (default 2); the next trigger stops the run.
 	MaxPerStage int `yaml:"max_per_stage,omitempty" json:"max_per_stage,omitempty"`
