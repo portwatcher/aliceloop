@@ -97,7 +97,7 @@ func TestMapTargetOcclusionTracksAgainstDirectAnchorAndExpires(t *testing.T) {
 }
 
 func TestMapTargetOcclusionFailsWithoutFreshEvidence(t *testing.T) {
-	for _, kind := range []string{"no anchor", "no player", "not occluded", "expired age"} {
+	for _, kind := range []string{"no anchor", "no player", "missing uncovered target", "expired age"} {
 		t.Run(kind, func(t *testing.T) {
 			w := newOcclusionWorld()
 			if kind != "no anchor" {
@@ -107,10 +107,13 @@ func TestMapTargetOcclusionFailsWithoutFreshEvidence(t *testing.T) {
 				}
 			}
 			playerAt := image.Pt(298, 235)
-			if kind == "not occluded" {
+			if kind == "missing uncovered target" {
 				playerAt = image.Pt(250, 240)
 			}
 			current := w.frame(image.Pt(-8, -3), playerAt, false)
+			if kind == "missing uncovered target" {
+				draw.Draw(current.Image.(draw.Image), w.box.Add(image.Pt(-8, -3)), image.NewUniform(color.Black), image.Point{}, draw.Src)
+			}
 			if kind == "no player" {
 				delete(current.Blocks, "player")
 			}

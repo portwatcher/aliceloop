@@ -317,6 +317,8 @@ stages:
 
 If the projected target's remaining pixels fail their threshold, local alignment may refine its position only inside the registration's 1–2 pixel uncertainty. Every candidate is scored on the same common visible target samples, also has to pass the original threshold on its full remaining support, and must retain real alpha overlap. Distinct candidate objects fail closed; adjacent pixels of one occurrence may share a match. Evidence records the original and chosen boxes, offset and common score; the direct anchor remains unchanged.
 
+Insufficient alpha overlap does not justify occlusion. A separate full-support verification can account for raster phase by bilinearly sampling the current frame on a half-pixel grid, still limited to the existing 1–2 pixel registration uncertainty. It compares every original alpha-supported template sample for every candidate at the unchanged ROI threshold; it does not discard pixels or widen the search. Distinct candidate objects, missing support, out-of-ROI sampling and cancellation fail closed. This remains a tracked fix against the original anchor, with the same age/fix caps and world-evidence arrival requirement; `verification full_support_phase` and the fractional offset distinguish it from partial-visibility inference.
+
 #### Selecting a detected map icon
 
 Teleport selection is distinct from ground steering. A `template` ROI may set

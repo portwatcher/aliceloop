@@ -116,16 +116,28 @@ func (e *Engine) trackMapTarget(ctx context.Context, frame *mapObservation, goal
 	if err != nil {
 		return "target occlusion support rejected: " + err.Error(), nil
 	}
-	if covered < .01 {
-		return "missing target is not covered by the observed player alpha support", nil
-	}
 	visibleScore, visible, total, err := ocr.TemplateVisibleScore(frame.Image, target, predicted, player, playerBox, angle)
 	if err != nil {
 		return "target visibility rejected: " + err.Error(), nil
 	}
 	registered := predicted
 	commonScore, commonSupport := visibleScore, visible
-	if visible >= max(8, int(math.Ceil(float64(total)*.1))) && visibleScore < templateThreshold(roi) {
+	verification, phaseX, phaseY := "occluded", 0.0, 0.0
+	if covered < .01 {
+		// A raster phase change is not evidence of occlusion. It may only
+		// survive registration by verifying ALL original target samples at
+		// the unchanged threshold, within the same uncertainty window.
+		phase, found, err := ocr.RefineRegisteredTemplatePhase(ctx, frame.Image, target, predicted, region, uncertainty, templateThreshold(roi))
+		if err != nil {
+			return "", err
+		}
+		if !found {
+			return "missing target is not covered by the observed player alpha support and full-support phase verification failed", nil
+		}
+		predicted, visibleScore, visible = phase.Box, phase.Score, phase.Support
+		total, commonSupport, commonScore = phase.Support, phase.Support, phase.Score
+		verification, phaseX, phaseY = "full_support_phase", phase.PhaseX, phase.PhaseY
+	} else if visible >= max(8, int(math.Ceil(float64(total)*.1))) && visibleScore < templateThreshold(roi) {
 		refined, found, err := ocr.RefineVisibleTemplate(ctx, frame.Image, target, predicted, region, player, playerBox, angle, uncertainty, templateThreshold(roi))
 		if err != nil {
 			return "", err
@@ -149,10 +161,10 @@ func (e *Engine) trackMapTarget(ctx context.Context, frame *mapObservation, goal
 	}
 	anchor.tracked++
 	frame.trackingDeadline = anchor.at.Add(time.Duration(policy.MaxAgeMS) * time.Millisecond)
-	reading := fmt.Sprintf("tracked anchor_capture %d anchor_at %s age_ms %d fix %d/%d translation %d,%d support %d/%d score %.4f residual_px %.2f occluded_min %.4f uncertainty_px %d visible %d/%d visible_score %.4f registered_box %v chosen_box %v refinement %d,%d common %d common_score %.4f",
+	reading := fmt.Sprintf("tracked anchor_capture %d anchor_at %s age_ms %d fix %d/%d translation %d,%d support %d/%d score %.4f residual_px %.2f occluded_min %.4f uncertainty_px %d visible %d/%d visible_score %.4f registered_box %v chosen_box %v refinement %d,%d common %d common_score %.4f verification %s phase %.1f,%.1f",
 		anchor.capture, anchor.at.UTC().Format(time.RFC3339Nano), age.Milliseconds(), anchor.tracked, policy.MaxFixes,
 		registration.Delta.X, registration.Delta.Y, registration.Support, registration.Candidates,
-		registration.MeanScore, registration.ResidualPx, covered, uncertainty, visible, total, visibleScore, registered, predicted, predicted.Min.X-registered.Min.X, predicted.Min.Y-registered.Min.Y, commonSupport, commonScore)
+		registration.MeanScore, registration.ResidualPx, covered, uncertainty, visible, total, visibleScore, registered, predicted, predicted.Min.X-registered.Min.X, predicted.Min.Y-registered.Min.Y, commonSupport, commonScore, verification, phaseX, phaseY)
 	frame.Readings[goal.POI] = reading
 	frame.Blocks[goal.POI] = []bridge.TextBlock{{Text: goal.POI, Confidence: registration.MeanScore,
 		X: predicted.Min.X, Y: predicted.Min.Y, W: predicted.Dx(), H: predicted.Dy()}}
