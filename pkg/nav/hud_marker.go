@@ -1,6 +1,7 @@
 package nav
 
 import (
+	"fmt"
 	"math"
 	"regexp"
 	"strings"
@@ -28,6 +29,9 @@ func (h HUDMarker) Locate(f Frame, _ *Fix) (Goal, bool, error) {
 		g.Distance, g.DistanceKnown = v, true
 	}
 	blocks := f.Blocks[h.Marker]
+	if len(blocks) > 1 {
+		return Goal{}, false, fmt.Errorf("HUD marker requires exactly one current target; found %d", len(blocks))
+	}
 	if len(blocks) == 0 || f.Image == nil {
 		return g, g.DistanceKnown, nil
 	}

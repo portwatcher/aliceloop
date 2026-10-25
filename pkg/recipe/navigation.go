@@ -63,7 +63,7 @@ type ViewCone struct {
 }
 
 // HUDMarker is a tracked target drawn on the live screen, located by a
-// template or color ROI, with an optional OCR distance readout.
+// template, color or unique color_component ROI, with an optional OCR distance readout.
 type HUDMarker struct {
 	Marker   string `yaml:"marker" json:"marker"`
 	Distance string `yaml:"distance,omitempty" json:"distance,omitempty"`
@@ -221,8 +221,8 @@ func (r Recipe) validateNavigation() error {
 	}
 	if h := n.HUDMarker; h != nil {
 		roi, ok := r.Perception.ROIs[h.Marker]
-		if !ok || (roi.Type != "template" && roi.Type != "color") {
-			return fmt.Errorf("navigation.hud_marker.marker must name a template or color ROI")
+		if !ok || (roi.Type != "template" && roi.Type != "color" && roi.Type != "color_component") {
+			return fmt.Errorf("navigation.hud_marker.marker must name a template, color, or color_component ROI")
 		}
 		if h.Distance != "" {
 			if roi, ok := r.Perception.ROIs[h.Distance]; !ok || (roi.Type != "ocr_number" && roi.Type != "ocr_text") {
@@ -366,6 +366,9 @@ func (r Recipe) validateNavigate(s Stage, localizer, steering string) error {
 		}
 		if g.POI != "" || g.Text != "" {
 			return fmt.Errorf("hud_marker targets come from navigation.hud_marker, not poi or text")
+		}
+		if r.Navigation.HUDMarker.Distance == "" && s.Until == nil {
+			return fmt.Errorf("hud_marker without a distance readout needs an observed until condition")
 		}
 	case TargetWaypoints:
 		return fmt.Errorf("waypoints are recipe-level navigation and cannot be a stage target")

@@ -26,7 +26,9 @@ func (e *Engine) verifyStage(state blackboard.WorldState, readings map[string]st
 	default:
 		return false, nil
 	}
-	e.stageIndex++
+	if err := e.advanceStage(state, readings, png); err != nil {
+		return false, err
+	}
 	e.emitPlan(false, &state)
 	return true, e.checkpoint()
 }

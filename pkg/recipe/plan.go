@@ -104,6 +104,14 @@ func (r Recipe) TrackPlan(stageIndex, taskIndex int, completed bool) []PlanStatu
 	for i, stage := range r.Stages {
 		stagePos[stage.ID] = i
 	}
+	repeatEnd := map[int]int{}
+	for end, stage := range r.Stages {
+		if stage.Repeat != nil {
+			for pos := stagePos[stage.Repeat.From]; pos <= end; pos++ {
+				repeatEnd[pos] = end
+			}
+		}
+	}
 	items := r.EffectivePlan()
 	out := make([]PlanStatus, 0, len(items))
 	for _, item := range items {
@@ -113,7 +121,11 @@ func (r Recipe) TrackPlan(stageIndex, taskIndex int, completed bool) []PlanStatu
 			total++
 			pos := stagePos[id]
 			if pos < stageIndex {
-				done++
+				if end, repeated := repeatEnd[pos]; repeated && stageIndex <= end {
+					active = true
+				} else {
+					done++
+				}
 			} else if pos == stageIndex {
 				active = true
 			}

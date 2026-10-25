@@ -145,6 +145,15 @@ have finished, and `pending` otherwise. The engine publishes the tracker when
 the run starts, whenever a stage is verified or an ordered task finishes, and
 when the run ends; the final list is part of the run result.
 
+A bounded stage group can return from its final stage with
+`repeat: {from: work, while: {roi: remaining, min: 1}, max_iterations: 5}`.
+The upper limit includes the first pass. Its condition uses the same fresh
+observation that verified the final stage; missing or invalid observations
+stop instead of choosing the exit. Counters survive checkpoint resume, and
+the tracker keeps group steps open until the group exits. The planner should
+request a missing limit or observation asset, never a transient inventory
+count. Repetition does not infer eligibility for the first pass.
+
 ## Verification
 
 Tests cover request validation and normalization, the terminal prompt's

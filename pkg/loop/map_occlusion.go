@@ -123,8 +123,18 @@ func (e *Engine) trackMapTarget(ctx context.Context, frame *mapObservation, goal
 	if err != nil {
 		return "target visibility rejected: " + err.Error(), nil
 	}
+	registered := predicted
+	commonScore, commonSupport := visibleScore, visible
 	if visible >= max(8, int(math.Ceil(float64(total)*.1))) && visibleScore < templateThreshold(roi) {
-		return "uncovered target pixels do not match the directly observed target", nil
+		refined, found, err := ocr.RefineVisibleTemplate(ctx, frame.Image, target, predicted, region, player, playerBox, angle, uncertainty, templateThreshold(roi))
+		if err != nil {
+			return "", err
+		}
+		if !found {
+			return "uncovered target pixels do not match the directly observed target", nil
+		}
+		predicted, visibleScore, visible = refined.Box, refined.Score, refined.Visible
+		commonScore, commonSupport = refined.CommonScore, refined.Common
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err
@@ -139,10 +149,10 @@ func (e *Engine) trackMapTarget(ctx context.Context, frame *mapObservation, goal
 	}
 	anchor.tracked++
 	frame.trackingDeadline = anchor.at.Add(time.Duration(policy.MaxAgeMS) * time.Millisecond)
-	reading := fmt.Sprintf("tracked anchor_capture %d anchor_at %s age_ms %d fix %d/%d translation %d,%d support %d/%d score %.4f residual_px %.2f occluded_min %.4f uncertainty_px %d visible %d/%d visible_score %.4f",
+	reading := fmt.Sprintf("tracked anchor_capture %d anchor_at %s age_ms %d fix %d/%d translation %d,%d support %d/%d score %.4f residual_px %.2f occluded_min %.4f uncertainty_px %d visible %d/%d visible_score %.4f registered_box %v chosen_box %v refinement %d,%d common %d common_score %.4f",
 		anchor.capture, anchor.at.UTC().Format(time.RFC3339Nano), age.Milliseconds(), anchor.tracked, policy.MaxFixes,
 		registration.Delta.X, registration.Delta.Y, registration.Support, registration.Candidates,
-		registration.MeanScore, registration.ResidualPx, covered, uncertainty, visible, total, visibleScore)
+		registration.MeanScore, registration.ResidualPx, covered, uncertainty, visible, total, visibleScore, registered, predicted, predicted.Min.X-registered.Min.X, predicted.Min.Y-registered.Min.Y, commonSupport, commonScore)
 	frame.Readings[goal.POI] = reading
 	frame.Blocks[goal.POI] = []bridge.TextBlock{{Text: goal.POI, Confidence: registration.MeanScore,
 		X: predicted.Min.X, Y: predicted.Min.Y, W: predicted.Dx(), H: predicted.Dy()}}

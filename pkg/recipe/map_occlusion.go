@@ -65,7 +65,7 @@ func (r Recipe) requiresWorldObservation(c Condition, mapOnly map[string]bool, d
 		_, declared := r.Perception.ROIs[name]
 		return declared && name != StuckReading && !mapOnly[name]
 	}
-	positive := c.Contains != "" || strings.TrimSpace(c.Equals) != "" || c.NotEmpty || c.Min != nil || c.Max != nil
+	positive := c.Contains != "" || strings.TrimSpace(c.Equals) != "" || c.Matches != "" || c.NotEmpty || c.Min != nil || c.Max != nil
 	if positive && world(c.ROI) || c.Compare != nil && world(c.Compare.LeftROI) && world(c.Compare.RightROI) {
 		return true
 	}

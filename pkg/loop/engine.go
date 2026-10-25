@@ -62,29 +62,30 @@ type Engine struct {
 	Resume     bool
 	// Templates supplies template images by ROI name instead of reading the
 	// recipe's files, as the simulator's scenarios do.
-	Templates       map[string]image.Image
-	taskIndex       int
-	stageIndex      int
-	hash            string
-	recoveries      int
-	reflexes        int
-	inInterrupt     bool
-	pendingReflex   *recipe.Choice
-	completedChoice bool
-	colorScores     map[string]float64
-	lastFired       map[string]time.Time
-	tickTime        time.Time
-	names           []string
-	templates       map[string]image.Image
-	mapOnly         map[string]bool
-	motionFrames    map[string]image.Image
-	templateCache   map[string]image.Image
-	lastMoves       bool
-	lastMotionCheck time.Time
-	recent          []string
-	esc             escalationState
-	nav             *navLoop
-	ui              uiProgress
+	Templates        map[string]image.Image
+	taskIndex        int
+	stageIndex       int
+	repeatIterations map[string]int
+	hash             string
+	recoveries       int
+	reflexes         int
+	inInterrupt      bool
+	pendingReflex    *recipe.Choice
+	completedChoice  bool
+	colorScores      map[string]float64
+	lastFired        map[string]time.Time
+	tickTime         time.Time
+	names            []string
+	templates        map[string]image.Image
+	mapOnly          map[string]bool
+	motionFrames     map[string]image.Image
+	templateCache    map[string]image.Image
+	lastMoves        bool
+	lastMotionCheck  time.Time
+	recent           []string
+	esc              escalationState
+	nav              *navLoop
+	ui               uiProgress
 }
 
 func (e *Engine) emit(kind, message string, s *blackboard.WorldState, scores []decider.ScoredChoice, frame []byte) {
@@ -120,7 +121,7 @@ func (e *Engine) checkpoint() error {
 	if e.StatePath == "" {
 		return nil
 	}
-	return recipe.SaveProgress(e.StatePath, recipe.Progress{RecipeHash: e.hash, Visited: e.nav.waypoints.Visited(), TaskIndex: e.taskIndex, StageIndex: e.stageIndex})
+	return recipe.SaveProgress(e.StatePath, recipe.Progress{RecipeHash: e.hash, Visited: e.nav.waypoints.Visited(), TaskIndex: e.taskIndex, StageIndex: e.stageIndex, RepeatIterations: e.repeatIterations})
 }
 
 var (
@@ -146,6 +147,9 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 	data, _ := json.Marshal(r)
 	digest := sha256.Sum256(data)
 	e.hash = hex.EncodeToString(digest[:])
+	if err = e.restoreRepeatProgress(nil); err != nil {
+		return result, err
+	}
 	if e.Resume && e.StatePath != "" {
 		p, x := recipe.LoadProgress(e.StatePath)
 		if x != nil && !os.IsNotExist(x) {
@@ -162,6 +166,9 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 				return result, fmt.Errorf("invalid checkpoint stage index")
 			}
 			e.stageIndex = p.StageIndex
+			if err = e.restoreRepeatProgress(&p); err != nil {
+				return result, err
+			}
 			for _, id := range p.Visited {
 				e.nav.waypoints.MarkVisited(id)
 			}

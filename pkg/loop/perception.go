@@ -83,6 +83,8 @@ func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string,
 			return text, []bridge.TextBlock{{Text: name, Confidence: score, X: box.Min.X, Y: box.Min.Y, W: box.Dx(), H: box.Dy()}}, nil
 		}
 		return "", nil, nil
+	case "color_component":
+		return colorComponentReading(ctx, img, name, roi)
 	case "color":
 		rect, err := bridge.PixelRect(img, roi.Rect)
 		if err != nil {

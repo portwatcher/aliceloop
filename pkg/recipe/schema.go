@@ -36,6 +36,7 @@ type Stage struct {
 	Until    *Condition    `yaml:"until,omitempty" json:"until,omitempty"`
 	Navigate *NavigateGoal `yaml:"navigate,omitempty" json:"navigate,omitempty"`
 	UI       *UIGoal       `yaml:"ui,omitempty" json:"ui,omitempty"`
+	Repeat   *StageRepeat  `yaml:"repeat,omitempty" json:"repeat,omitempty"`
 }
 type Target struct {
 	Driver      string `yaml:"driver" json:"driver"`
@@ -66,9 +67,10 @@ type ROI struct {
 	Model     string     `yaml:"model,omitempty" json:"model,omitempty"`
 	Threshold float64    `yaml:"threshold,omitempty" json:"threshold,omitempty"`
 	// ColorAxis projects numeric color coverage onto columns or rows.
-	ColorAxis   string     `yaml:"color_axis,omitempty" json:"color_axis,omitempty"`
-	MinCoverage float64    `yaml:"min_coverage,omitempty" json:"min_coverage,omitempty"`
-	Rank        *ColorRank `yaml:"rank,omitempty" json:"rank,omitempty"`
+	ColorAxis   string          `yaml:"color_axis,omitempty" json:"color_axis,omitempty"`
+	MinCoverage float64         `yaml:"min_coverage,omitempty" json:"min_coverage,omitempty"`
+	Rank        *ColorRank      `yaml:"rank,omitempty" json:"rank,omitempty"`
+	Component   *ColorComponent `yaml:"component,omitempty" json:"component,omitempty"`
 	// Rotations matches a template at this many evenly spaced orientations
 	// (template drawn pointing up); the reading reports the best angle.
 	Rotations int `yaml:"rotations,omitempty" json:"rotations,omitempty"`
@@ -249,6 +251,9 @@ func (r Recipe) Validate() error {
 		if err := roi.validateColorMeasure(); err != nil {
 			return fmt.Errorf("ROI %s: %w", name, err)
 		}
+		if err := roi.validateColorComponent(); err != nil {
+			return fmt.Errorf("ROI %s: %w", name, err)
+		}
 		if roi.TextPattern != "" {
 			if roi.Type != "ocr_text" && roi.Type != "ocr_number" {
 				return fmt.Errorf("ROI %s: text_pattern requires OCR text or number", name)
@@ -288,7 +293,7 @@ func (r Recipe) Validate() error {
 			if roi.Template == "" {
 				return fmt.Errorf("ROI %s needs a template", name)
 			}
-		case "screen_text":
+		case "screen_text", "color_component":
 		case "color", "color_fraction", "color_rank":
 			if !validColorSpec(roi.Color) {
 				return fmt.Errorf("ROI %s needs a valid #RRGGBB color or preset (gold_flash, red_flash, blue_flash)", name)
@@ -368,6 +373,9 @@ func (r Recipe) Validate() error {
 				return fmt.Errorf("ROI %s refers to unknown stage %q", name, stage)
 			}
 		}
+	}
+	if err := r.validateStageRepeats(); err != nil {
+		return err
 	}
 	for _, stage := range r.Stages {
 		if stage.Until == nil {

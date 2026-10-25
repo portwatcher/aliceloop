@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 var firstNumberPattern = regexp.MustCompile(`[-+]?\d+(?:\.\d+)?`)
@@ -20,6 +21,7 @@ type Condition struct {
 	Contains    string          `yaml:"contains,omitempty" json:"contains,omitempty"`
 	NotContains string          `yaml:"not_contains,omitempty" json:"not_contains,omitempty"`
 	Equals      string          `yaml:"equals,omitempty" json:"equals,omitempty"`
+	Matches     string          `yaml:"matches,omitempty" json:"matches,omitempty"`
 	NotEmpty    bool            `yaml:"not_empty,omitempty" json:"not_empty,omitempty"`
 	Empty       bool            `yaml:"empty,omitempty" json:"empty,omitempty"`
 	Min         *float64        `yaml:"min,omitempty" json:"min,omitempty"`
@@ -42,9 +44,20 @@ func (c Condition) validateDepth(rois map[string]ROI, depth int) error {
 		return fmt.Errorf("condition nesting exceeds limit")
 	}
 	hasROI := strings.TrimSpace(c.ROI) != ""
-	hasPred := c.Contains != "" || c.NotContains != "" || c.Equals != "" || c.NotEmpty || c.Empty || c.Min != nil || c.Max != nil
+	hasPred := c.Contains != "" || c.NotContains != "" || c.Equals != "" || c.Matches != "" || c.NotEmpty || c.Empty || c.Min != nil || c.Max != nil
 	if hasPred && !hasROI {
 		return fmt.Errorf("condition predicate requires roi")
+	}
+	if c.Matches != "" {
+		if utf8.RuneCountInString(c.Matches) > 256 {
+			return fmt.Errorf("condition matches exceeds 256 characters")
+		}
+		if _, err := regexp.Compile(c.Matches); err != nil {
+			return fmt.Errorf("condition matches must be a valid RE2 expression: %w", err)
+		}
+		if c.Empty {
+			return fmt.Errorf("condition matches cannot require empty observations")
+		}
 	}
 	if hasROI {
 		if _, ok := rois[c.ROI]; rois != nil && !ok && c.ROI != StuckReading {
@@ -86,6 +99,19 @@ func (c Condition) validateDepth(rois map[string]ROI, depth int) error {
 
 // Match reports whether readings and lastAction satisfy the condition.
 func (c Condition) Match(readings map[string]string, lastAction string) bool {
+	if c.Matches != "" {
+		// Preserve the complete original reading, including case and spacing.
+		// An absent/blank observation never proves a regex condition, even
+		// when the expression itself could match an empty string.
+		text := readings[c.ROI]
+		if c.ROI == "" || strings.TrimSpace(text) == "" || utf8.RuneCountInString(c.Matches) > 256 {
+			return false
+		}
+		matched, err := regexp.MatchString(c.Matches, text)
+		if err != nil || !matched {
+			return false
+		}
+	}
 	if c.LastAction != "" {
 		want := strings.TrimSpace(c.LastAction)
 		if strings.EqualFold(want, "none") {

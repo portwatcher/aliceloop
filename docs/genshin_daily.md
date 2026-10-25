@@ -67,12 +67,12 @@ rather than computing it.
 
 | ID | Spec step | What the spec supplies | What the engine has | What is missing | Kind |
 | --- | --- | --- | --- | --- | --- |
-| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | acceptance text (合成 / 凯瑟琳 prompt), the map key and icon assets | The navigation loop supplies `map_marker`, `map_poi`, `ground` steering and displacement checks. Transparent templates retain their support during matching and scaling; `map.heading: displacement` avoids treating a symmetric marker's rotation as a heading | Live zoom reset and walking now have evidence: four fresh fixes reduced the bench distance from 53 to 35 map pixels. The next frame lost the target because the player glyph partially covered it, so the run stopped before arrival. Occluded targets, bench arrival and guild arrival remain unverified | perception and live verification |
+| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | acceptance text (合成 / 凯瑟琳 prompt), the map key and icon assets | The navigation loop supplies `map_marker`, `map_poi`, `ground` steering and displacement checks. Transparent templates retain their support during matching and scaling; `map.heading: displacement` avoids treating a symmetric marker's rotation as a heading | Live zoom reset and walking now have evidence: a later run reduced the bench distance from 53 to 30 map pixels, including one verified occluded-target fix. The next frame rejected the visible remainder and stopped; its one-pixel registration alignment is under offline repair. Domain-door arrival passed with a visible interaction prompt. Bench and guild arrival remain unverified | perception and live verification |
 | G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Closed:** displacement between map fixes and the `motion` ROI both feed `is_stuck`; the synthesized `unstuck_jump` (or the recipe's `unstuck_*`) runs when a walk does not move the marker; sampled between the steps of a moving macro as well | a calibrated world motion ROI if the map fixes alone are too slow to notice a blocked walk | data |
 | G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | **Closed for the map:** the open macro resets the zoom, and `map_poi` works in map pixels relative to the POI, so no pan search or calibrated pixel is needed while the POI is on the reset view. `wheel` steps and conditional holds `mouse_down` → `wait_until` → `mouse_up` cover the interaction wheel and the charged attack ([design.md §5.3](design.md)) | a reset zoom at which both the landing waypoint and the target show; the highlight and charge-bar ROIs | data |
 | G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds; generic color coverage and relative slot ranking | All four active slots were verified on the live world HUD by switching 4 → 3 → 2 → 1. Health-bar coverage is a proxy, not an exact HP percentage. Skill readiness, charge cues, challenge navigation and combat remain unverified | perception reliability and live verification |
 | G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user`; the live test requires every failure to stop without a recovery request | Local triggers, `needs_user` anomalies and bounded planner recovery exist ([design.md §5.6](design.md)); `escalation.stop_only: true`, `run --no-recovery`, and the console's "Stop on escalation" option make every trigger stop the run while tactical decisions stay enabled | **Closed:** the staged live test runs with `--no-recovery`, so a timeout, a missing marker, or a UI leg without candidates ends the run with its reason and no planner request; `max_total` still means the planner cap when recovery is allowed | data |
-| G6 | 4.4 craft count k; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the arithmetic and the re-read rule | `min`/`max` conditions and strict `compare` between two current numeric ROIs; repetition through guards | `k = min(a÷b, c÷d, 5−e)` still has no expression form or before/after delta; a reading cannot be carried into the next stage. Current observed quantities can be compared without hardcoding historical balances. Re-read on every loop, as the spec requires | partial |
+| G6 | 4.4 craft count k; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the arithmetic and the re-read rule | `min`/`max` conditions, strict `compare` between two current numeric ROIs, and bounded observed stage-group repetition with checkpointed iteration counts | `k = min(a÷b, c÷d, 5−e)` still has no expression form or before/after delta; a reading cannot be carried into the next stage. Current observed quantities can be compared without hardcoding historical balances. Re-read on every loop, as the spec requires | partial |
 
 Not gaps: text-menu navigation (sections 5, 9, 10.3) through `screen_text` UI
 legs, where every label on the screen is a candidate and the chain
@@ -405,3 +405,51 @@ unknown reservations. CI `40223162285` passed for the changes through
 `a4e1c6a`. Crafting, a domain challenge, daily claims, Katheryne's bonus and
 the final complete-recipe rerun were still not verified. Later results
 belong in the continuously updated overnight report.
+
+
+### Domain entrance and second bench attempt through 04:40 JST
+
+The domain-door navigation completed in four ticks. Fresh map distances
+were 18 and 14 pixels; the final world frame visibly showed F and
+山风的荆冕. The entrance panel then showed unlocked 花筵 IV selected,
+recommended level 90, original resin 200/200 and three condensed resin.
+The original four-character party was retained. After entering, a
+地脉异常 explanation appeared; a later compiled text path clicked
+点击任意位置关闭 and observed active slot 1 and health-bar coverage .9555.
+This established entry into the safe starting area, not challenge success.
+Evidence lives in `overnight/stage-d-door-navigation-live-01/`,
+`stage-d-level-panel-live-01/`, `stage-d-solo-panel-live-01/` and
+`stage-d-enter-confirmed-live-01/` under `.research/genshin-live/`.
+
+No world-space target text or distance was visible inside. A full-frame
+combat-signal color component on the inactive beacon passed offline unique
+recognition at three sizes and absence in five other saved scenes at each
+size. Those checks do not establish live approach, activation or combat.
+The Q readiness audit also rejected white brightness as evidence: the
+third character's unavailable burst icon appears white over bright ground.
+Element-color coverage is a candidate requiring live positive and negative
+validation. No skill was used and no encounter was started.
+
+The character left through the observed 退出秘境 confirmation and returned
+to Mondstadt through the handbook's association map link. Normal loading
+screens triggered the three-unchanged-observation stop several times with
+250 ms polling. Each run stopped and retained its exact frames; later world
+observations established the transitions. Subsequent menu compilation should
+use a measured polling interval without disabling that stop policy.
+
+The second bench navigation pass reached 53 → 48 → 43 → 35 → 30 map pixels.
+At 30 pixels, static-map registration and the fresh player alpha mask
+verified one occluded fix: 13/15 texture patches supported translation,
+and the 554 remaining target samples scored .9396 against the unchanged
+.93 threshold. The next capture rejected the visible target score and
+stopped, before an interaction prompt. Offline diagnosis found a one-pixel
+vertical registration residual; bounded visible-pixel refinement is being
+validated without lowering the threshold or adding another template.
+Evidence is `overnight/stage-b-nav-occlusion-live-01/`, especially
+`000013-map_fix.png`, `000015-map_fix_error.png` and `000016-log.png`.
+
+At this cutoff no resources were consumed. The ledger recorded 41 settled
+requests and $4.988193. CI `40225281193` passed for the changes through
+`3d8f137`. Material rows, crafting, combat, both daily reward stages and the
+complete-recipe rerun remain unverified; see the live overnight report for
+later outcomes.

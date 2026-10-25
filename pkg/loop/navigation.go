@@ -212,9 +212,14 @@ func (n *navLoop) observeMapFrame(f nav.Frame, last string, now time.Time) strin
 
 // observeMarker reads the HUD marker and its distance on the live frame,
 // calibrating the gains from what the previous command achieved.
-func (n *navLoop) observeMarker(obs observation, last string) {
+func (n *navLoop) observeMarker(obs observation, last string) string {
 	h := n.r.Navigation.HUDMarker
-	goal, _, _ := nav.HUDMarker{Marker: h.Marker, Distance: h.Distance, FOVDeg: h.FOVDeg}.Locate(nav.Frame{Image: obs.img, Readings: obs.readings, Blocks: obs.blocks}, nil)
+	goal, _, err := nav.HUDMarker{Marker: h.Marker, Distance: h.Distance, FOVDeg: h.FOVDeg}.Locate(nav.Frame{Image: obs.img, Readings: obs.readings, Blocks: obs.blocks}, nil)
+	if err != nil {
+		n.view = nav.View{Status: n.status(false)}
+		n.lastKnown = false
+		return err.Error()
+	}
 	translated := nav.Translates(last)
 	if cmd := n.lastCmd; cmd != nil && cmd.Synthesized && n.lastKnown && goal.BearingKnown && !goal.Clamped && !n.last.Clamped {
 		n.yaw.Commanded(cmd.YawPx)
@@ -246,7 +251,8 @@ func (n *navLoop) observeMarker(obs observation, last string) {
 	v := nav.View{Distance: goal.Distance, DistanceKnown: goal.DistanceKnown, AngleError: goal.Bearing, Pitch: goal.Pitch, Clamped: goal.Clamped, ArrivalRadius: radius, Stuck: n.progress.Stuck, PositionKnown: goal.BearingKnown, HeadingKnown: goal.BearingKnown, Chirality: 1}
 	v.Status = n.status(goal.DistanceKnown && goal.Distance <= radius)
 	v.Status.TargetID, v.Status.BearingKnown, v.Status.PitchErrorDeg = goal.ID, goal.BearingKnown, goal.Pitch
-	n.view, n.last, n.lastKnown = v, goal, true
+	n.view, n.last, n.lastKnown = v, goal, goal.BearingKnown
+	return ""
 }
 
 // arrived reports whether the current leg has reached its target.
@@ -368,7 +374,9 @@ func (e *Engine) observeNavigation(ctx context.Context, obs observation, now tim
 			}
 		}
 	case recipe.TargetHUDMarker:
-		n.observeMarker(obs, last)
+		if problem := n.observeMarker(obs, last); problem != "" {
+			return e.Blackboard.Snapshot(), problem, nil
+		}
 	}
 	n.observed = n.fixes > fixes && !n.view.Noisy
 	return e.Blackboard.SetNavigation(n.view), "", nil

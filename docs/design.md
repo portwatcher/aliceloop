@@ -315,6 +315,8 @@ stages:
 - **POIs** are an icon template (`poi: bench_icon`) or a map label read by an OCR ROI (`poi: map_labels, text: 冒险家协会`), where the exact label beats a longer one containing it. Template ROIs named by `map.player` and by `map_poi` legs are matched on map frames only, never on every tick.
 - **Temporary target occlusion** is opt-in with `map.target_occlusion: {max_fixes: 3, max_age_ms: 30000}` (hard caps 8 and 60000). A uniquely matched POI and fresh player on one frozen capture establish a runtime anchor, discarded when the navigation leg changes. If a later fresh player covers at least 1% of the target's actual template support with its rotated alpha mask throughout the registration uncertainty, a translation can project the hidden POI from that direct anchor. When enough target pixels remain uncovered (at least 8 and 10% of support), their RGB score must still meet the original ROI threshold; removing or replacing a partially visible target is not occlusion. Distributed, distinctive nearby texture patches must agree; changed size/zoom, repetitive or weak texture and inconsistent correspondences fail closed. Inferred frames never replace the anchor, and fix/age limits require a new direct observation. The reading explicitly says `tracked`, with anchor capture/time, age, count, translation, support, score, residual and covered fraction. This mode requires a single non-rotated target template and positive declared world observations on every satisfiable `until` path, so registration cannot prove arrival or task success. It creates no persistent map asset, learned route or fixed location.
 
+If the projected target's remaining pixels fail their threshold, local alignment may refine its position only inside the registration's 1–2 pixel uncertainty. Every candidate is scored on the same common visible target samples, also has to pass the original threshold on its full remaining support, and must retain real alpha overlap. Distinct candidate objects fail closed; adjacent pixels of one occurrence may share a match. Evidence records the original and chosen boxes, offset and common score; the direct anchor remains unchanged.
+
 #### Selecting a detected map icon
 
 Teleport selection is distinct from ground steering. A `template` ROI may set
@@ -356,7 +358,9 @@ encode a route or menu layout.
 
 #### hud_marker: a tracked marker on screen
 
-Games that draw the goal on the HUD declare `navigation.hud_marker: {marker: ROI, distance: ROI, fov_deg: 90}` and use `navigate: {target: hud_marker}`. The marker is the first box of a template or color ROI; its offset from the screen center gives the camera-relative bearing and pitch of a pinhole camera, $\text{bearing} = \text{atan}\big((x - w/2)/f\big)$ and $\text{pitch} = \text{atan}\big((h/2 - y)/f\big)$ with $f = (w/2)/\tan(\text{fov}/2)$. A marker pinned to the screen edge, as games draw off-screen markers, gives a direction only and is excluded from gain calibration. The distance readout accepts thousands separators and converts kilometers to meters, so the progress signal stays continuous.
+Games that draw the goal on the HUD declare `navigation.hud_marker: {marker: ROI, distance: ROI, fov_deg: 90}` and use `navigate: {target: hud_marker}`. The marker must be exactly one current box from a template, color, or color_component ROI; its offset from the screen center gives the camera-relative bearing and pitch of a pinhole camera, $\text{bearing} = \text{atan}\big((x - w/2)/f\big)$ and $\text{pitch} = \text{atan}\big((h/2 - y)/f\big)$ with $f = (w/2)/\tan(\text{fov}/2)$. A marker pinned to the screen edge, as games draw off-screen markers, gives a direction only and is excluded from gain calibration. The distance readout accepts thousands separators and converts kilometers to meters, so the progress signal stays continuous.
+
+A `color_component` marker uses one current connected signal selected by declared HSV and area bounds; ambiguity stops observation. With no distance readout, a HUD leg requires an observed `until` condition and cannot complete from bearing alone. The default synthesized search for a missing marker only rotates the camera; user-provided search macros retain their explicit behavior. Progress comes from current bearing, pitch or distance changes, not component area or animation.
 
 #### Steering models
 
@@ -429,6 +433,10 @@ missing reference slices return an empty reading. `order: max` requires
 numeric/rank types reject `threshold`. Colors, rectangles and rank geometry
 belong in the game's assets. The engine has no character or game-specific
 selection logic.
+
+`color_component` locates a unique eight-connected color signal using `component: {hue: [300, 330], min_saturation: 0.7, min_value: 0.7, min_area: 0.0002, max_area: 0.02}`. Hue endpoints are in [0,360) degrees, using 0 for red (a decreasing pair wraps through red); saturation/value and matching-pixel area fractions are 0–1. Area bounds apply to the complete declared ROI, including full-frame regions. No candidates yield no reading; multiple qualifying components are an error, never a largest/first-match choice. Bounds use current pixels and retain original frame coordinates. The component path checks cancellation while scanning and traversing, and discards partial results. Colors and bounds are generic signal parameters; there is no scene template, fixed target position or inferred distance.
+
+Conditions also support `matches`, a RE2 expression limited to 256 Unicode characters. It searches the complete current original ROI reading, preserving case and spacing; `(?i)` explicitly enables case-insensitivity. For example, `matches: '(?:^|\s)合成(?:\s|$)'` matches an independent interaction label and rejects `合成台`. It does not extract a numeric substring. Missing or whitespace-only readings fail even when the expression can match empty text; `matches` cannot combine with `empty: true`. Invalid/unsupported expressions fail validation. The predicate composes with `all`/`any`, guarded choices, stage completion, lazy current-frame interrupts and bounded repeats.
 
 Conditions can compare two current-frame numeric observations directly:
 
@@ -567,6 +575,41 @@ No model decides whether the run is stuck. Deterministic local triggers do, and 
 On a trigger the engine stops input, then calls the planner once with the problem, the stage, the last five actions, the tactical state, and the current screenshot. The accepted answers are a validated macro of at most eight short steps or `needs_user`. `max_per_stage` and `max_total` cap requests; the next trigger ends the run with its reason and the checkpoint intact. Without a configured planner the trigger ends the run with its reason; `stop_only: true` in the recipe, `run --no-recovery`, or the console's run option does the same while a configured decider keeps ranking actions, which is the policy for staged live tests. Motion scores and the stuck flag are excluded from the observation fingerprint, so a scrolling view is not mistaken for progress.
 
 ---
+
+### 5.7 Bounded Stage Groups (`pkg/recipe/repeat.go`, `pkg/loop/repeat.go`)
+
+A stage can finish an observed do-while group:
+
+```yaml
+stages:
+  - id: work
+    until: {roi: screen, contains: Collected}
+  - id: check_resource
+    until: {roi: screen, contains: Resource}
+    repeat:
+      from: work
+      while: {roi: remaining, min: 1}
+      max_iterations: 5
+```
+
+The endpoint must have an `until`. Only the fresh frame that satisfies it
+can choose the repeat branch; blackboard history is not consulted. Every
+ROI referenced anywhere in `while` must be declared, active in that stage,
+nonempty, and outside the map-only set. Numeric predicates require
+`ocr_number` and complete decimal readings, compared exactly; invalid or
+missing numbers cannot masquerade as a false condition. History predicates,
+synthetic stuck readings and `empty` are rejected. An observed false condition
+advances; true returns to the earlier `from` stage. Eligibility for the first
+pass must be established separately.
+
+Groups are contiguous and cannot overlap or nest. `max_iterations` is required
+and allows 1–100 total passes including the first. If the condition remains
+true at the limit, the run stops unfinished without a recovery request. A
+complete choice cannot bypass the endpoint. Repeat counters and stage index
+are saved in one atomic checkpoint before the next pass can act; resume
+rejects missing, extra or out-of-range counters. Backward transitions clear
+navigation anchors, UI progress and the stage progress baseline, retaining
+global tick and recovery limits. Plan steps remain open until the group exits.
 
 ## 6. CLI Commands & User Workflow
 
