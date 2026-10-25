@@ -15,17 +15,19 @@ import (
 // public event stream before submitting a primitive instead of guessing why
 // a completed=false snapshot was produced.
 type diagnostics struct {
-	connection *websocket.Conn
-	done       chan struct{}
-	terminal   chan struct{}
-	mu         sync.Mutex
-	lines      []string
-	failure    string
-	readErr    error
-	id         string
-	tickTime   time.Time
-	finished   finishReceipt
-	outcome    string
+	connection    *websocket.Conn
+	done          chan struct{}
+	terminal      chan struct{}
+	tick          chan struct{}
+	inputFinished chan struct{}
+	mu            sync.Mutex
+	lines         []string
+	failure       string
+	readErr       error
+	id            string
+	tickTime      time.Time
+	finished      finishReceipt
+	outcome       string
 }
 
 type finishReceipt struct {
@@ -41,14 +43,14 @@ func (d *Driver) observe(ctx context.Context, id string) (*diagnostics, error) {
 		return nil, fmt.Errorf("subscribe to controller diagnostics: %w", err)
 	}
 	connection.SetReadLimit(2 << 20)
-	o := &diagnostics{connection: connection, done: make(chan struct{}), terminal: make(chan struct{}), id: id}
+	o := &diagnostics{connection: connection, done: make(chan struct{}), terminal: make(chan struct{}), tick: make(chan struct{}), inputFinished: make(chan struct{}), id: id}
 	go o.read()
 	return o, nil
 }
 
 func (o *diagnostics) read() {
 	defer close(o.done)
-	var terminal sync.Once
+	var terminal, tick, inputFinished sync.Once
 	for {
 		var event struct {
 			Time    time.Time `json:"time"`
@@ -66,14 +68,21 @@ func (o *diagnostics) read() {
 		}
 		if event.Kind == "tick" && event.Message == o.id {
 			o.mu.Lock()
-			o.tickTime = event.Time
+			if o.tickTime.IsZero() {
+				o.tickTime = event.Time
+			}
 			o.mu.Unlock()
+			tick.Do(func() { close(o.tick) })
 			continue
 		}
 		if event.Kind == "finished" {
 			o.mu.Lock()
 			o.finished = finishReceipt{event.Time, event.Message, event.State.LastAction}
+			finished := o.validFinish()
 			o.mu.Unlock()
+			if finished {
+				inputFinished.Do(func() { close(o.inputFinished) })
+			}
 			continue
 		}
 		if event.Kind != "log" && event.Kind != "status" {

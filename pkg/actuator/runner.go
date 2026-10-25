@@ -78,7 +78,17 @@ func (r *Runner) Execute(ctx context.Context, c recipe.Choice) (err error) {
 			}
 		}
 	}()
-	for i, s := range steps {
+	for i := 0; i < len(steps); i++ {
+		s := steps[i]
+		if d, ok := r.Driver.(bridge.TimedKeyTapBatch); ok && !hasHeldKeys(heldSet) && startsKeyBatch(steps, i) {
+			if intervals, consumed := keyBatch(steps[i:]); consumed > 0 {
+				if e := r.executeKeyBatch(ctx, d, i, s, intervals); e != nil {
+					return fmt.Errorf("%s/%s: %w", id, s.Action, e)
+				}
+				i += consumed - 1
+				continue
+			}
+		}
 		// A successful wait_until already supplied a fresh observation. Avoid
 		// delaying its follow-up input with a second capture/OCR round trip.
 		if i > 0 && r.BeforeStep != nil && steps[i-1].Action != "wait_until" {
@@ -101,6 +111,15 @@ func (r *Runner) Execute(ctx context.Context, c recipe.Choice) (err error) {
 		}
 	}
 	return nil
+}
+
+func hasHeldKeys(held map[string]bool) bool {
+	for _, down := range held {
+		if down {
+			return true
+		}
+	}
+	return false
 }
 func (r *Runner) wait(ctx context.Context, d time.Duration) error {
 	if !r.Realtime {

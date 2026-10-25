@@ -129,7 +129,7 @@ console port). Keep every other target field identical to the original,
 including `driver`, input methods, and reference dimensions; a changed target
 causes the console to reconnect. Reserve this console exclusively for the new
 process until its run finishes. The adapter serializes one bounded ordered
-primitive per console run, disables remote recovery, and sends no perception
+primitive or finite key batch per console run, disables remote recovery, and sends no perception
 ROIs or model choices to the retained console. OCR runs locally through Maa in
 the new process, without a paid vision fallback.
 
@@ -149,6 +149,18 @@ cancellation still stops and joins the owned remote run. Separate `key_down`/`ke
 input at every run boundary. A finite hold completes before the next perception
 check; cancellation stops the owned console run and waits for release. Closing
 the adapter keeps the original console and approved connection available.
+
+The optional `TimedKeyTapBatch` capability combines a chain of single taps of
+the same key separated by explicit `timing: exact` waits. Every tap is a finite
+40 ms pulse; pulses plus waits must total at most 1000 ms. The runner checks fresh
+safety observations before and after each batch, including at macro end. Different
+keys, `wait_until`, holds, locators and other steps are barriers; active held keys,
+humanized waits, repeats and longer chains keep their existing execution. There
+are no visual checks inside the batch. The console also cancels execution one
+second after this run's observed start timestamp, and rejects missing start or
+cleanup evidence. Setup, final capture and cleanup add latency; cancellation and
+release are not a real-time scheduling guarantee. A failed batch is never replayed,
+and its cached action frame cannot establish completion or a held-input condition.
 
 With Maa installed, a higher-privilege Windows target uses the same helper for
 capture and input while Maa performs local OCR on the returned images. Foreground

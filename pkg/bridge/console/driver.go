@@ -203,6 +203,13 @@ func (d *Driver) execute(ctx context.Context, step recipe.Step, capturedPixels b
 }
 
 func (d *Driver) run(ctx context.Context, step recipe.Step) (_ image.Image, _ []byte, err error) {
+	return d.runSteps(ctx, []recipe.Step{step}, false)
+}
+
+func (d *Driver) runSteps(ctx context.Context, steps []recipe.Step, batch bool) (_ image.Image, _ []byte, err error) {
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	defer func() { err = batchContextError(ctx, err) }()
 	var before status
 	if err = d.json(ctx, http.MethodGet, "/api/status", nil, &before); err != nil {
 		return nil, nil, err
@@ -217,7 +224,7 @@ func (d *Driver) run(ctx context.Context, step recipe.Step) (_ image.Image, _ []
 	id := "console_" + hex.EncodeToString(nonce[:])
 	r := recipe.Recipe{Version: "1.0", Name: id, Target: d.Target,
 		Perception: recipe.Perception{TickIntervalMS: 10, ROIs: map[string]recipe.ROI{}},
-		Tasks:      []string{id}, Choices: []recipe.Choice{{ID: id, Description: "Execute one controller primitive", Steps: []recipe.Step{step}}},
+		Tasks:      []string{id}, Choices: []recipe.Choice{{ID: id, Description: "Execute bounded controller input", Steps: steps}},
 		Escalation: &recipe.Escalation{StopOnly: true}}
 	r.Defaults()
 	r.Target = d.Target // Never change the retained connection's identity.
@@ -229,6 +236,9 @@ func (d *Driver) run(ctx context.Context, step recipe.Step) (_ image.Image, _ []
 		return nil, nil, err
 	}
 	defer observation.close()
+	if batch {
+		defer observation.watchInputDeadline(ctx, cancel)()
+	}
 	defer func() {
 		if err == nil {
 			return
@@ -256,6 +266,9 @@ func (d *Driver) run(ctx context.Context, step recipe.Step) (_ image.Image, _ []
 			if stopErr := d.stopIdentifiedRun(id, before.Latest.Time); stopErr != nil {
 				err = fmt.Errorf("%w; verify controller release: %v", err, stopErr)
 			}
+			if batch {
+				err = errors.Join(err, observation.confirmBatchCleanup())
+			}
 		}
 		return nil, nil, err
 	}
@@ -263,6 +276,9 @@ func (d *Driver) run(ctx context.Context, step recipe.Step) (_ image.Image, _ []
 		if err != nil {
 			if stopErr := d.stopRun(); stopErr != nil {
 				err = fmt.Errorf("%w; release controller input: %v", err, stopErr)
+			}
+			if batch {
+				err = errors.Join(err, observation.confirmBatchCleanup())
 			}
 		}
 	}()
@@ -290,7 +306,12 @@ func (d *Driver) run(ctx context.Context, step recipe.Step) (_ image.Image, _ []
 	if err != nil {
 		return nil, nil, err
 	}
-	if step.Action != "wait" {
+	if batch {
+		if err := observation.batchInputTiming(); err != nil {
+			return nil, nil, err
+		}
+	}
+	if batch || len(steps) != 1 || steps[0].Action != "wait" {
 		// Action-run caches may precede the input if its optional final capture
 		// failed. Only an explicit Screencap run returns image evidence.
 		return nil, nil, nil
