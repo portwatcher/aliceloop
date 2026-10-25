@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/ocr"
@@ -18,10 +19,11 @@ import (
 // observation is one tick's perception: the frame, every ROI's reading and
 // boxes, and the HUD coordinates when the recipe reads them.
 type observation struct {
-	img      image.Image
-	png      []byte
-	readings map[string]string
-	blocks   map[string][]bridge.TextBlock
+	img        image.Image
+	png        []byte
+	readings   map[string]string
+	blocks     map[string][]bridge.TextBlock
+	capturedAt time.Time
 }
 
 // loadTemplates decodes the recipe's template images. Engine.Templates may
@@ -156,7 +158,7 @@ func (e *Engine) perceive(ctx context.Context) (observation, error) {
 	if e.Runner != nil {
 		e.Runner.FrameSize = img.Bounds().Size()
 	}
-	obs := observation{img: img, png: png, readings: make(map[string]string, len(e.names)), blocks: make(map[string][]bridge.TextBlock, len(e.names))}
+	obs := observation{img: img, png: png, capturedAt: time.Now(), readings: make(map[string]string, len(e.names)), blocks: make(map[string][]bridge.TextBlock, len(e.names))}
 	for _, name := range e.names {
 		roi := r.Perception.ROIs[name]
 		if e.mapOnly[name] || !roiInStage(roi, r.Stages, e.stageIndex) {

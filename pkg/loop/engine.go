@@ -76,6 +76,7 @@ type Engine struct {
 	colorScores      map[string]float64
 	lastFired        map[string]time.Time
 	tickTime         time.Time
+	worldObservedAt  time.Time
 	names            []string
 	templates        map[string]image.Image
 	mapOnly          map[string]bool
@@ -140,6 +141,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 	}
 	r := e.Recipe
 	e.colorScores = map[string]float64{}
+	e.worldObservedAt = time.Time{}
 	e.lastFired = map[string]time.Time{}
 	e.Blackboard = blackboard.New(r.Navigation)
 	if e.nav, err = newNavLoop(r); err != nil {
@@ -259,6 +261,10 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		state := e.Blackboard.Observe(readings, now)
 		state = e.observeMotion(state, readings)
 		e.tickTime = now
+		e.worldObservedAt = now
+		if e.Realtime && !obs.capturedAt.IsZero() {
+			e.worldObservedAt = obs.capturedAt
+		}
 		result.Ticks = tick + 1
 		if changed, x := e.verifyStage(state, readings, png, false); x != nil || changed {
 			if x != nil || e.finishedStages() {
@@ -303,10 +309,11 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		if len(r.Stages) > 0 {
 			choices = choicesForStage(choices, r.Stages[e.stageIndex].ID)
 		}
-		problem, needsUser := e.detectProblem(state, readings, now, consecutiveUnstuck, choices)
-		if problem == "" {
-			problem = navProblem
+		problemNow := now
+		if e.Realtime {
+			problemNow = time.Now()
 		}
+		problem, needsUser := e.detectProblemAfterNavigation(state, readings, problemNow, consecutiveUnstuck, choices, navProblem)
 		var act *action
 		if problem == "" {
 			act, problem, x = e.decide(ctx, state, choices, png)

@@ -39,6 +39,7 @@ type navLoop struct {
 	// observed is true only after this tick accepted a fresh navigation fix.
 	// A cached view must not keep an unrecognized screen alive indefinitely.
 	observed    bool
+	observedAt  time.Time
 	mapAnchor   *mapTargetAnchor
 	mapSequence int
 }
@@ -327,6 +328,11 @@ func (n *navLoop) clearStuck() {
 func (e *Engine) observeNavigation(ctx context.Context, obs observation, now time.Time) (blackboard.WorldState, string, error) {
 	n := e.nav
 	n.observed = false
+	n.observedAt = time.Time{}
+	observedAt := now
+	if e.Realtime && !obs.capturedAt.IsZero() {
+		observedAt = obs.capturedAt
+	}
 	fixes := n.fixes
 	key, goal, ok := n.active(e.stageIndex)
 	if !ok {
@@ -366,6 +372,9 @@ func (e *Engine) observeNavigation(ctx context.Context, obs observation, now tim
 				return e.Blackboard.Snapshot(), problem, err
 			}
 			problem = n.observeMapFrame(frame.Frame, last, now)
+			if e.Realtime && !frame.capturedAt.IsZero() {
+				observedAt = frame.capturedAt
+			}
 			if err = e.emitMapObservation(frame, problem); err != nil {
 				return e.Blackboard.Snapshot(), "", err
 			}
@@ -379,5 +388,8 @@ func (e *Engine) observeNavigation(ctx context.Context, obs observation, now tim
 		}
 	}
 	n.observed = n.fixes > fixes && !n.view.Noisy
+	if n.observed {
+		n.observedAt = observedAt
+	}
 	return e.Blackboard.SetNavigation(n.view), "", nil
 }

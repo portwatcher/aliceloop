@@ -95,12 +95,19 @@ func anyGuardMatches(choices []recipe.Choice, state blackboard.WorldState) bool 
 // the configured progress triggers against the current observation. It
 // returns the problem text and whether the run must stop for the user.
 func (e *Engine) detectProblem(state blackboard.WorldState, readings map[string]string, now time.Time, consecutiveUnstuck int, choices []recipe.Choice) (string, bool) {
+	return e.detectProblemAfterNavigation(state, readings, now, consecutiveUnstuck, choices, "")
+}
+
+func (e *Engine) detectProblemAfterNavigation(state blackboard.WorldState, readings map[string]string, now time.Time, consecutiveUnstuck int, choices []recipe.Choice, navigationProblem string) (string, bool) {
 	s := &e.esc
 	cfg := s.cfg
 	if key := e.currentStageKey(); key != s.stageKey {
 		s.stageKey = key
 		s.stageStart = now
-		s.lastKnown = now
+		if !e.worldObservedAt.IsZero() && !e.worldObservedAt.After(now) {
+			s.stageStart = e.worldObservedAt
+		}
+		s.lastKnown = s.stageStart
 		s.noChange = 0
 		s.lastExecChoice = ""
 		s.lastExecScreen = nil
@@ -122,8 +129,21 @@ func (e *Engine) detectProblem(state blackboard.WorldState, readings map[string]
 	if consecutiveUnstuck >= 3 {
 		return "repeated obstacle recovery without progress", false
 	}
-	if anyGuardMatches(choices, state) || e.nav != nil && e.nav.observed {
-		s.lastKnown = now
+	markKnown := func(captured time.Time) {
+		if captured.IsZero() {
+			captured = now
+		}
+		// Expensive recognition cannot make an old frame fresh again. Ignore
+		// stale/future timestamps; cached fixes never call this branch.
+		if !captured.After(now) && captured.After(s.lastKnown) {
+			s.lastKnown = captured
+		}
+	}
+	if anyGuardMatches(choices, state) {
+		markKnown(e.worldObservedAt)
+	}
+	if e.nav != nil && e.nav.observed && !e.nav.view.Noisy {
+		markKnown(e.nav.observedAt)
 	}
 	s.currentHash = e.observationHash(readings)
 	s.currentScreen, s.currentOtherHash, s.usesScreen = e.menuProgressObservation(readings)
@@ -145,6 +165,11 @@ func (e *Engine) detectProblem(state blackboard.WorldState, readings map[string]
 	}
 	if cfg.StageTimeoutMS > 0 && now.Sub(s.stageStart) > time.Duration(cfg.StageTimeoutMS)*time.Millisecond {
 		return fmt.Sprintf("stage %s exceeded %dms without completing", s.stageKey, cfg.StageTimeoutMS), false
+	}
+	// A concrete localization failure explains this stop more precisely than
+	// the generic absence timer. Safety and hard progress bounds still win.
+	if navigationProblem != "" {
+		return navigationProblem, false
 	}
 	if cfg.UnknownScreenMS > 0 && now.Sub(s.lastKnown) > time.Duration(cfg.UnknownScreenMS)*time.Millisecond {
 		return fmt.Sprintf("no known screen feature for %dms in stage %s", cfg.UnknownScreenMS, s.stageKey), false
