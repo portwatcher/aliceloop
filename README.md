@@ -133,7 +133,12 @@ the new process, without a paid vision fallback.
 The console adapter captures each requested screenshot through a fresh,
 input-free wait task. Use that next screenshot to verify a preceding input.
 It supports finite taps, holds, swipes, wheel, and camera movements, with extra
-HTTP and capture latency. Separate `key_down`/`key_up` and
+HTTP and capture latency. A timed relative movement or wheel sequence uses one
+remote primitive: the retained controller generates the curve or sends each
+notch with its interval. Delegation is limited to one second; longer operations
+retain local subdivision. Duration/interval jitter is applied once. These bounded
+operations provide no intermediate screenshots or local visual interrupt checks;
+cancellation still stops and joins the owned remote run. Separate `key_down`/`key_up` and
 `mouse_down`/`mouse_up` are unsupported because the old console releases held
 input at every run boundary. A finite hold completes before the next perception
 check; cancellation stops the owned console run and waits for release. Closing

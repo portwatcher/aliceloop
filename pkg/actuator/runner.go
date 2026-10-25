@@ -240,6 +240,10 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 	case "wheel":
 		return r.wheel(ctx, s, durationFor)
 	case "mouse_move_rel":
+		// Longer movements retain local subdivision and visual interrupts.
+		if d, ok := r.Driver.(bridge.TimedMouseMover); ok && duration <= bridge.MaxTimedInputMS*time.Millisecond {
+			return d.TimedMouseMove(ctx, s.DX, s.DY, int(duration.Milliseconds()))
+		}
 		n := max(2, int(duration.Milliseconds()/15)+1)
 		points := h.Curve(Point{}, Point{float64(s.DX), float64(s.DY)}, n)
 		x, y := 0, 0
@@ -270,14 +274,27 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 // wheel turns one notch at a time so interrupt checks and humanized intervals
 // apply between notches, as they do between repeated clicks.
 func (r *Runner) wheel(ctx context.Context, s recipe.Step, durationFor func(int) time.Duration) error {
+	var at *image.Point
+	if s.WheelAt() {
+		x, y := r.pixel(s.X, s.Y)
+		at = &image.Point{X: x, Y: y}
+	}
+	if w, ok := r.Driver.(bridge.TimedWheelInput); ok {
+		interval := durationFor(s.IntervalMS)
+		notches := s.DY
+		if notches < 0 {
+			notches = -notches
+		}
+		if interval <= 60000*time.Millisecond && time.Duration(notches-1)*interval <= bridge.MaxTimedInputMS*time.Millisecond {
+			return w.TimedWheel(ctx, at, s.DY, int(interval.Milliseconds()))
+		}
+	}
 	w, ok := r.Driver.(bridge.WheelInput)
 	if !ok {
 		return fmt.Errorf("%s does not support wheel", r.Driver.Name())
 	}
-	var at *image.Point
-	if s.WheelAt() {
-		x, y := r.pixel(s.X, s.Y)
-		x, y = r.Humanizer.Click(x, y)
+	if at != nil {
+		x, y := r.Humanizer.Click(at.X, at.Y)
 		at = &image.Point{X: max(0, x), Y: max(0, y)}
 	}
 	notch, n := 1, s.DY

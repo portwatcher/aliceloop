@@ -63,6 +63,9 @@ func (f *fakeConsole) handler(w http.ResponseWriter, r *http.Request) {
 	case "/api/status":
 		json.NewEncoder(w).Encode(map[string]any{"running": f.running, "latest": f.latest})
 	case "/api/recipe":
+		// Decode a new value: reusing the slices mutates earlier run snapshots
+		// and retains fields omitted by the next primitive's JSON body.
+		f.loaded = recipe.Recipe{}
 		if err := json.NewDecoder(r.Body).Decode(&f.loaded); err != nil {
 			http.Error(w, err.Error(), 400)
 		}

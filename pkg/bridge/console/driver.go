@@ -159,6 +159,9 @@ func (d *Driver) InputText(ctx context.Context, text string) error {
 }
 
 func (d *Driver) execute(ctx context.Context, step recipe.Step, capturedPixels bool) (image.Image, []byte, error) {
+	if err := step.Validate(); err != nil {
+		return nil, nil, err
+	}
 	d.opMu.Lock()
 	defer d.opMu.Unlock()
 	d.mu.Lock()
@@ -167,7 +170,7 @@ func (d *Driver) execute(ctx context.Context, step recipe.Step, capturedPixels b
 	if !connected {
 		return nil, nil, fmt.Errorf("console controller is not connected")
 	}
-	ctx, cancel := context.WithTimeout(ctx, time.Duration(step.DurationMS)*time.Millisecond+15*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, primitiveTimeout(step))
 	defer cancel()
 	stop := context.AfterFunc(lifetime, cancel)
 	defer stop()
