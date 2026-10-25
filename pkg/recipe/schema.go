@@ -30,11 +30,12 @@ type Recipe struct {
 
 // Stages keep multi-screen routines ordered and advance only after observing
 // their completion condition. A final stage may end with a complete choice.
-// A stage can be a navigation leg (navigate).
+// A stage can be a navigation leg (navigate) or a UI navigation leg (ui).
 type Stage struct {
 	ID       string        `yaml:"id" json:"id"`
 	Until    *Condition    `yaml:"until,omitempty" json:"until,omitempty"`
 	Navigate *NavigateGoal `yaml:"navigate,omitempty" json:"navigate,omitempty"`
+	UI       *UIGoal       `yaml:"ui,omitempty" json:"ui,omitempty"`
 	// Reference points at the tape frame that showed this stage's checkpoint.
 	Reference *Reference `yaml:"reference,omitempty" json:"reference,omitempty"`
 }
@@ -267,6 +268,7 @@ func (r Recipe) Validate() error {
 			if roi.Template == "" {
 				return fmt.Errorf("ROI %s needs a template", name)
 			}
+		case "screen_text":
 		case "color":
 			if !validColorSpec(roi.Color) {
 				return fmt.Errorf("ROI %s needs a valid #RRGGBB color or preset (gold_flash, red_flash, blue_flash)", name)
@@ -329,6 +331,9 @@ func (r Recipe) Validate() error {
 		}
 		stageIDs[stage.ID] = true
 		if err := stage.Reference.Validate(); err != nil {
+			return fmt.Errorf("stage %s: %w", stage.ID, err)
+		}
+		if err := r.validateUI(stage); err != nil {
 			return fmt.Errorf("stage %s: %w", stage.ID, err)
 		}
 		if stage.Until == nil {

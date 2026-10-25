@@ -47,4 +47,11 @@ func TestRecipeInputsFollowCapturedClientAndOCRCoordinates(t *testing.T) {
 	if d.swipe != [4]int{200, 400, 600, 200} {
 		t.Fatalf("swipe missed resized client: %v", d.swipe)
 	}
+	// A screen text box is already in captured pixels.
+	if err := r.TapCaptured(context.Background(), 640, 360); err != nil {
+		t.Fatal(err)
+	}
+	if last := d.Taps()[2]; math.Abs(float64(last.X-640)) > 3 || math.Abs(float64(last.Y-360)) > 3 {
+		t.Fatalf("captured tap was rescaled: %+v", last)
+	}
 }

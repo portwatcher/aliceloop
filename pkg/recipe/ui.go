@@ -1,0 +1,88 @@
+package recipe
+
+import (
+	"fmt"
+	"strings"
+)
+
+// UIGoal makes a stage a UI navigation leg without per-page ROIs. Each tick a
+// screen_text ROI reads every text block on the frame; the blocks become
+// candidate taps, ranked by the decider against Goal, the plan item and the
+// knowledge rules, and the chosen block is tapped until the stage's until is
+// observed. Path lists the labels of a known menu chain in order: when one of
+// them is visible the furthest one is tapped locally, without a decision
+// request. Labels containing an Avoid entry are never candidates.
+type UIGoal struct {
+	Goal  string   `yaml:"goal" json:"goal"`
+	Path  []string `yaml:"path,omitempty" json:"path,omitempty"`
+	ROI   string   `yaml:"roi,omitempty" json:"roi,omitempty"`
+	Avoid []string `yaml:"avoid,omitempty" json:"avoid,omitempty"`
+}
+
+const (
+	maxUIPath  = 16
+	maxUIAvoid = 32
+)
+
+// ScreenTextROI resolves the ROI a UI goal reads: the named one, or the
+// recipe's only screen_text ROI.
+func (r Recipe) ScreenTextROI(g UIGoal) (string, error) {
+	if g.ROI != "" {
+		if roi, ok := r.Perception.ROIs[g.ROI]; !ok || roi.Type != "screen_text" {
+			return "", fmt.Errorf("ui.roi must name a screen_text ROI")
+		}
+		return g.ROI, nil
+	}
+	found := ""
+	for name, roi := range r.Perception.ROIs {
+		if roi.Type != "screen_text" {
+			continue
+		}
+		if found != "" {
+			return "", fmt.Errorf("several screen_text ROIs exist; name one in ui.roi")
+		}
+		found = name
+	}
+	if found == "" {
+		return "", fmt.Errorf("ui needs a screen_text ROI, e.g. screen: {rect: [0, 0, 1, 1], type: screen_text}")
+	}
+	return found, nil
+}
+
+// legsOnly reports whether every stage is a navigation or UI leg, whose
+// actions the engine derives; such a recipe needs no choices of its own.
+func (r Recipe) legsOnly() bool {
+	for _, s := range r.Stages {
+		if s.Navigate == nil && s.UI == nil {
+			return false
+		}
+	}
+	return len(r.Stages) > 0
+}
+
+func (r Recipe) validateUI(s Stage) error {
+	g := s.UI
+	if g == nil {
+		return nil
+	}
+	if strings.TrimSpace(g.Goal) == "" || len(g.Goal) > 300 {
+		return fmt.Errorf("ui.goal needs 1–300 characters")
+	}
+	if len(g.Path) > maxUIPath || len(g.Avoid) > maxUIAvoid {
+		return fmt.Errorf("ui allows %d path labels and %d avoid entries", maxUIPath, maxUIAvoid)
+	}
+	for _, list := range [][]string{g.Path, g.Avoid} {
+		for _, label := range list {
+			if strings.TrimSpace(label) == "" || len(label) > 64 {
+				return fmt.Errorf("ui labels need 1–64 characters")
+			}
+		}
+	}
+	if _, err := r.ScreenTextROI(*g); err != nil {
+		return err
+	}
+	if s.Until == nil {
+		return fmt.Errorf("a ui stage needs an until condition that proves the goal was reached")
+	}
+	return nil
+}

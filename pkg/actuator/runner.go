@@ -41,6 +41,20 @@ func (r *Runner) pixel(x, y int) (int, int) {
 	return x, y
 }
 
+// TapCaptured taps a point in captured-frame pixels, such as the center of
+// a screen text block, with the humanized click offset but no reference
+// scaling.
+func (r *Runner) TapCaptured(ctx context.Context, x, y int) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if r.Humanizer == nil {
+		r.Humanizer = NewHumanizer(time.Now().UnixNano())
+	}
+	x, y = r.Humanizer.Click(x, y)
+	return r.Driver.Tap(ctx, max(0, x), max(0, y))
+}
+
 func (r *Runner) Execute(ctx context.Context, c recipe.Choice) error {
 	id, steps := c.ID, c.Steps
 	var held []string

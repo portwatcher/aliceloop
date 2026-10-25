@@ -71,16 +71,16 @@ func navLine(e Event) string {
 	return fmt.Sprintf("tick %02d  %-12s dist=%7.1f %-7s heading=%6.1f error=%6.1f stuck=%-5t %s", s.Tick, target, s.DistanceToWaypoint, units, s.Heading, s.AngleErrorDeg, s.IsStuck, e.Message)
 }
 
-// SelfTest runs three offline scenarios: coordinate patrol (hud_coords,
-// waypoints, ground), a map walk (map_marker, map_poi, ground), and a free
-// flight (hud_marker, free_6dof).
+// SelfTest runs four offline scenarios: coordinate patrol (hud_coords,
+// waypoints, ground), a map walk (map_marker, map_poi, ground), a free
+// flight (hud_marker, free_6dof), and a menu chain (screen_text).
 func SelfTest(ctx context.Context, out io.Writer) error {
-	for _, run := range []func(context.Context, io.Writer) error{patrolSelfTest, mapSelfTest, flightSelfTest} {
+	for _, run := range []func(context.Context, io.Writer) error{patrolSelfTest, mapSelfTest, flightSelfTest, menuSelfTest} {
 		if err := run(ctx, out); err != nil {
 			return err
 		}
 	}
-	fmt.Fprintln(out, "PASS: all three offline scenarios completed")
+	fmt.Fprintln(out, "PASS: all four offline scenarios completed")
 	return nil
 }
 
@@ -138,6 +138,23 @@ func flightSelfTest(ctx context.Context, out io.Writer) error {
 		return fmt.Errorf("flight invariant failed: complete=%t docked=%d rolls=%d aims=%d thrusts=%d snags=%d reverses=%d", result.Completed, rep.Docked, rep.Rolls, aims, thrusts, rep.Snags, reverses)
 	}
 	fmt.Fprintf(out, "PASS: docked %.0f m from the station in %d/60 ticks; %d rolls, %d aims, %d thrusts, %d snag recovered by reverse thrust\n", rep.Distance, result.Ticks, rep.Rolls, aims, thrusts, rep.Snags)
+	return nil
+}
+
+func menuSelfTest(ctx context.Context, out io.Writer) error {
+	m := sim.GenshinMenu()
+	result, _, err := runScenario(ctx, out, "Menu chain: screen_text", MenuChainRecipe(), m, 20, nil, func(e Event) string {
+		return fmt.Sprintf("tick %02d  %s", e.State.Tick, e.Message)
+	})
+	if err != nil {
+		return err
+	}
+	visits, taps := m.Visits()
+	want := "main,character,artifacts,recommend,source,teleported"
+	if !result.Completed || strings.Join(visits, ",") != want {
+		return fmt.Errorf("menu chain invariant failed: complete=%t pages=%v", result.Completed, visits)
+	}
+	fmt.Fprintf(out, "PASS: teleported through %d pages with %d taps; no per-page ROI, the resin purchase never tapped\n", len(visits)-1, taps)
 	return nil
 }
 

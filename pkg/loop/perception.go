@@ -110,6 +110,13 @@ func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string,
 		return "", nil, nil
 	case "motion":
 		return e.motionReading(img, name, roi)
+	case "screen_text":
+		// Every text block on the frame, with its box, for UI navigation.
+		text, blocks, err := e.Driver.RecognizeROI(ctx, img, roi.Rect, "ocr_text")
+		if err != nil {
+			return "", nil, fmt.Errorf("ROI %s: %w", name, err)
+		}
+		return text, blocks, nil
 	default:
 		text, blocks, err := e.Driver.RecognizeROI(ctx, img, roi.Rect, roi.Type)
 		if err != nil {

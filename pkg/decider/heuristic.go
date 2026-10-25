@@ -37,6 +37,17 @@ func (RuleHeuristicDecider) RankChoices(ctx context.Context, state, rules string
 	if len(choices) == 0 {
 		return nil, fmt.Errorf("no choices")
 	}
+	if s.UI != nil && len(s.UI.Candidates) > 0 {
+		if scores, ok := rankUI(*s.UI, choices); ok {
+			return Normalize(scores, choices)
+		}
+		for _, c := range choices {
+			if c.Fallback {
+				return Normalize([]ScoredChoice{{ChoiceID: c.ID, Probability: 1, Reason: "fallback action"}}, choices)
+			}
+		}
+		return nil, fmt.Errorf("no screen text relates to the UI goal %q", s.UI.Goal)
+	}
 	desired, reason, confidence := "move_forward_probe", "probe camera heading", .85
 	prompt := strings.ToLower(s.ROIReadings["center_prompt"])
 	gauge, e := strconv.ParseFloat(strings.TrimRight(strings.TrimSpace(s.ROIReadings["flight_gauge"]), "%"), 64)

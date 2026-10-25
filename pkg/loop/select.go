@@ -6,16 +6,19 @@ import (
 	"fmt"
 
 	"github.com/portwatcher/aliceloop/pkg/blackboard"
+	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
-// action is what one tick decided to do: a recipe or steering macro.
+// action is what one tick decided to do: a recipe or steering macro, or a
+// tap on a screen text block.
 type action struct {
 	choice  recipe.Choice
 	scores  []decider.ScoredChoice
 	command *nav.Command
+	block   *bridge.TextBlock
 }
 
 // errStaleDecision skips a tick whose ranked guard no longer holds.
@@ -27,7 +30,8 @@ func only(id, reason string) []decider.ScoredChoice {
 
 // decide picks the tick's action. Ordered tasks run as listed. Reflexes and
 // matching guards come first. Without a trigger, an active navigation leg
-// steers locally until it arrives, and anything else goes to the decider.
+// steers locally until it arrives, a UI leg taps the screen text that serves
+// its goal, and anything else goes to the decider.
 func (e *Engine) decide(ctx context.Context, state blackboard.WorldState, choices []recipe.Choice, png []byte) (*action, string, error) {
 	r := e.Recipe
 	if state.NextTask != "" {
@@ -51,6 +55,9 @@ func (e *Engine) decide(ctx context.Context, state blackboard.WorldState, choice
 					return &action{choice: cmd.Choice, command: &cmd, scores: only(cmd.Choice.ID, "search on arrival")}, "", nil
 				}
 			}
+		}
+		if e.stageIndex < len(r.Stages) && r.Stages[e.stageIndex].UI != nil {
+			return e.uiAction(ctx, state, eligible, png)
 		}
 	}
 	if len(eligible) == 0 {
@@ -100,7 +107,11 @@ func (e *Engine) rank(ctx context.Context, tactical string, choices []recipe.Cho
 	return decider.Normalize(scores, choices)
 }
 
-// perform executes the action's macro.
+// perform executes the action: a tap on a text block's center, or a macro.
 func (e *Engine) perform(ctx context.Context, a *action) error {
+	if b := a.block; b != nil {
+		e.noteUITap(b.Text)
+		return e.Runner.TapCaptured(ctx, b.X+b.W/2, b.Y+b.H/2)
+	}
 	return e.Runner.Execute(ctx, a.choice)
 }

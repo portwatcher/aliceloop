@@ -59,6 +59,14 @@ func TestCompactTacticalContext(t *testing.T) {
 	if m["remaining_waypoints"] != float64(3000) || m["navigation"].(map[string]any)["units"] != "map_px" {
 		t.Fatalf("navigation context lost: %s", text)
 	}
+	s.UI = &UIState{Goal: "传送到秘境", Path: []string{"来源", "传送"}}
+	for i := 0; i < 40; i++ {
+		s.UI.Candidates = append(s.UI.Candidates, UICandidate{ID: "ui_tap", Text: strings.Repeat("字", 60)})
+	}
+	text = BuildTacticalStateJSON(s)
+	if json.Unmarshal([]byte(text), &m) != nil || len(m["ui"].(map[string]any)["candidates"].([]any)) != 24 || len(text) > 4096 {
+		t.Fatalf("UI context unbounded (%d bytes)", len(text))
+	}
 }
 
 func TestTextBlockLookup(t *testing.T) {

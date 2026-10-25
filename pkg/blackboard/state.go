@@ -32,8 +32,28 @@ type WorldState struct {
 	LastAction         string             `json:"last_action"`
 	NextTask           string             `json:"next_task,omitempty"`
 	ArrivalRadius      float64            `json:"arrival_radius"`
-	// Navigation summarizes the active navigation leg.
+	// Navigation summarizes the active navigation leg; UI carries a UI
+	// navigation goal and its candidate taps while one is being ranked.
 	Navigation *nav.Status `json:"navigation,omitempty"`
+	UI         *UIState    `json:"ui,omitempty"`
+}
+
+// UIState is the context a decider ranks screen text candidates against.
+type UIState struct {
+	Goal     string   `json:"goal"`
+	PlanItem string   `json:"plan_item,omitempty"`
+	Path     []string `json:"path,omitempty"`
+	// Tapped lists labels already tapped in this stage, most recent last.
+	Tapped     []string      `json:"tapped,omitempty"`
+	Candidates []UICandidate `json:"candidates"`
+}
+
+// UICandidate is one tappable text block, by the choice ID it was offered as.
+type UICandidate struct {
+	ID   string `json:"id"`
+	Text string `json:"text"`
+	X    int    `json:"x"`
+	Y    int    `json:"y"`
 }
 
 // Blackboard stores the observed world state. Navigation conclusions arrive
@@ -277,7 +297,9 @@ func BuildTacticalStateJSON(s WorldState) string {
 		status.YawPxPerDegree = round(status.YawPxPerDegree)
 		m["navigation"] = status
 	}
-	if len(s.TextBlocks) > 0 {
+	if u := s.UI; u != nil {
+		m["ui"] = compactUI(*u)
+	} else if len(s.TextBlocks) > 0 {
 		limit := len(s.TextBlocks)
 		if limit > 6 {
 			limit = 6
@@ -292,4 +314,27 @@ func BuildTacticalStateJSON(s WorldState) string {
 	return string(data)
 }
 
+// compactUI bounds the UI goal and its candidates for the decider.
+func compactUI(u UIState) UIState {
+	out := UIState{Goal: clip(u.Goal, 160), PlanItem: clip(u.PlanItem, 80)}
+	for i, label := range u.Path {
+		if i >= 16 {
+			break
+		}
+		out.Path = append(out.Path, clip(label, 32))
+	}
+	for i, label := range u.Tapped {
+		if i >= 8 {
+			break
+		}
+		out.Tapped = append(out.Tapped, clip(label, 32))
+	}
+	for i, c := range u.Candidates {
+		if i >= 24 {
+			break
+		}
+		out.Candidates = append(out.Candidates, UICandidate{ID: c.ID, Text: clip(c.Text, 32), X: c.X, Y: c.Y})
+	}
+	return out
+}
 func (b *Blackboard) BuildTacticalStateJSON() string { return BuildTacticalStateJSON(b.Snapshot()) }

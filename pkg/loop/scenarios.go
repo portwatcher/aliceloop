@@ -85,3 +85,18 @@ func FlightRecipe() *recipe.Recipe {
 func NewFlightSpace() *sim.Space {
 	return sim.NewSpace(recipe.Point{X: -900, Y: 500, Z: -700}, recipe.Point{X: -405, Y: 225, Z: -315}, 150)
 }
+
+// MenuChainRecipe opens the artifact set recommended for a character and
+// teleports to its domain through the menu chain 角色 → 圣遗物 → 圣遗物推荐 →
+// 来源 → 传送, reading the whole screen as text: no per-page ROI exists.
+func MenuChainRecipe() *recipe.Recipe {
+	r := &recipe.Recipe{Version: "1.0", Name: "simulated_menu_chain", Target: recipe.Target{Driver: "sim", Platform: "windows", ScreenWidth: 640, ScreenHeight: 360},
+		Perception: recipe.Perception{TickIntervalMS: 100, ROIs: map[string]recipe.ROI{"screen": {Rect: [4]float64{0, 0, 1, 1}, Type: "screen_text"}}},
+		Stages: []recipe.Stage{{ID: "teleport_to_domain",
+			UI:    &recipe.UIGoal{Goal: "打开桑多涅推荐圣遗物的来源并传送到秘境", Path: []string{"角色", "圣遗物", "圣遗物推荐", "来源", "传送"}, Avoid: []string{"补充树脂"}},
+			Until: &recipe.Condition{ROI: "screen", Contains: "秘境门前"}}},
+		Escalation: &recipe.Escalation{NoChangeRepeats: 3},
+	}
+	r.Defaults()
+	return r
+}

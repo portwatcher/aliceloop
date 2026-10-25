@@ -85,6 +85,7 @@ type Engine struct {
 	recent          []string
 	esc             escalationState
 	nav             *navLoop
+	ui              uiProgress
 }
 
 func (e *Engine) emit(kind, message string, s *blackboard.WorldState, scores []decider.ScoredChoice, frame []byte) {

@@ -1,0 +1,187 @@
+package loop
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/portwatcher/aliceloop/pkg/blackboard"
+	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"github.com/portwatcher/aliceloop/pkg/decider"
+	"github.com/portwatcher/aliceloop/pkg/nav"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
+)
+
+// maxUICandidates keeps the candidate list within what every decider
+// accepts (logprobs letters A–Z) next to a few recipe choices.
+const maxUICandidates = 20
+
+// uiProgress counts taps of one label on an unchanged screen, so a button
+// that does nothing goes to escalation instead of being tapped forever, and
+// remembers the labels tapped in the current stage.
+type uiProgress struct {
+	stage   int
+	label   string
+	hash    string
+	repeats int
+	tapped  []string
+}
+
+type uiCandidate struct {
+	id    string
+	block bridge.TextBlock
+}
+
+// uiCandidates turns screen text into tappable candidates in reading order,
+// without labels the goal must avoid and without exact duplicates.
+func uiCandidates(blocks []bridge.TextBlock, avoid []string) []uiCandidate {
+	sorted := append([]bridge.TextBlock(nil), blocks...)
+	sort.SliceStable(sorted, func(i, j int) bool {
+		if abs(sorted[i].Y-sorted[j].Y) > max(sorted[i].H, sorted[j].H)/2 {
+			return sorted[i].Y < sorted[j].Y
+		}
+		return sorted[i].X < sorted[j].X
+	})
+	seen := map[string]bool{}
+	var out []uiCandidate
+	for _, b := range sorted {
+		text := strings.TrimSpace(b.Text)
+		key := fmt.Sprintf("%s@%d,%d", text, b.X, b.Y)
+		if text == "" || b.W <= 0 || b.H <= 0 || seen[key] || avoided(text, avoid) {
+			continue
+		}
+		seen[key] = true
+		out = append(out, uiCandidate{id: fmt.Sprintf("ui_tap_%d", len(out)+1), block: b})
+		if len(out) == maxUICandidates {
+			break
+		}
+	}
+	return out
+}
+
+func avoided(text string, avoid []string) bool {
+	lower := strings.ToLower(text)
+	for _, a := range avoid {
+		if strings.Contains(lower, strings.ToLower(strings.TrimSpace(a))) {
+			return true
+		}
+	}
+	return false
+}
+
+func abs(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+// pathCandidate returns the visible candidate for the furthest label of a
+// known menu chain, so a screen that already shows a later step skips ahead.
+func pathCandidate(candidates []uiCandidate, path []string) (uiCandidate, bool) {
+	blocks := make([]bridge.TextBlock, len(candidates))
+	for i, c := range candidates {
+		blocks[i] = c.block
+	}
+	for i := len(path) - 1; i >= 0; i-- {
+		b, ok := nav.BestLabel(blocks, path[i])
+		if !ok {
+			continue
+		}
+		for _, c := range candidates {
+			if c.block == b {
+				return c, true
+			}
+		}
+	}
+	return uiCandidate{}, false
+}
+
+func (e *Engine) planItem() string {
+	for _, row := range e.Recipe.TrackPlan(e.stageIndex, e.taskIndex, false) {
+		if row.Status == "in_progress" {
+			return row.Title
+		}
+	}
+	return ""
+}
+
+// uiAction picks the next tap of a UI leg. A visible path label is tapped
+// locally; otherwise every text block on the screen, next to the stage's
+// unguarded choices, is ranked by the decider against the goal, the plan
+// item and the knowledge rules. No candidate, or the same tap repeated on an
+// unchanged screen, is a problem for escalation.
+func (e *Engine) uiAction(ctx context.Context, state blackboard.WorldState, unguarded []recipe.Choice, png []byte) (*action, string, error) {
+	r := e.Recipe
+	stage := r.Stages[e.stageIndex]
+	g := *stage.UI
+	roi, err := r.ScreenTextROI(g)
+	if err != nil {
+		return nil, "", err
+	}
+	if e.ui.stage != e.stageIndex {
+		e.ui = uiProgress{stage: e.stageIndex}
+	}
+	limit := r.Escalation.Effective().NoChangeRepeats
+	if limit == 0 {
+		limit = 3
+	}
+	if e.ui.repeats >= limit && e.ui.hash == e.esc.currentHash {
+		return nil, fmt.Sprintf("no progress after tapping %q %d times in stage %s", e.ui.label, e.ui.repeats, stage.ID), nil
+	}
+	candidates := uiCandidates(e.Blackboard.Blocks(roi), g.Avoid)
+	if c, ok := pathCandidate(candidates, g.Path); ok {
+		return uiTap(c, 1, "path label"), "", nil
+	}
+	if len(candidates) == 0 && len(unguarded) == 0 {
+		return nil, fmt.Sprintf("no UI candidate on screen for goal %q in stage %s", g.Goal, stage.ID), nil
+	}
+	choices := append([]recipe.Choice(nil), unguarded...)
+	ui := &blackboard.UIState{Goal: g.Goal, PlanItem: e.planItem(), Path: g.Path, Tapped: e.ui.tapped}
+	byID := map[string]uiCandidate{}
+	for _, c := range candidates {
+		byID[c.id] = c
+		x, y := c.block.X+c.block.W/2, c.block.Y+c.block.H/2
+		choices = append(choices, recipe.Choice{ID: c.id, Description: fmt.Sprintf("Tap the on-screen text %q at %d,%d", c.block.Text, x, y)})
+		ui.Candidates = append(ui.Candidates, blackboard.UICandidate{ID: c.id, Text: c.block.Text, X: x, Y: y})
+	}
+	state.UI = ui
+	scores, err := e.rank(ctx, blackboard.BuildTacticalStateJSON(state), choices, png)
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil, "", ctx.Err()
+		}
+		return nil, fmt.Sprintf("no UI candidate matches goal %q: %v", g.Goal, err), nil
+	}
+	if c, ok := byID[scores[0].ChoiceID]; ok {
+		a := uiTap(c, scores[0].Probability, scores[0].Reason)
+		a.scores = append(a.scores, scores[1:]...)
+		return a, "", nil
+	}
+	for _, c := range unguarded {
+		if c.ID == scores[0].ChoiceID {
+			return &action{choice: c, scores: scores}, "", nil
+		}
+	}
+	return nil, "", fmt.Errorf("decider chose unknown UI action %q", scores[0].ChoiceID)
+}
+
+func uiTap(c uiCandidate, p float64, reason string) *action {
+	b := c.block
+	choice := recipe.Choice{ID: "ui_tap:" + b.Text, Description: fmt.Sprintf("Tap %q", b.Text)}
+	return &action{choice: choice, block: &b, scores: []decider.ScoredChoice{{ChoiceID: choice.ID, Probability: p, Reason: reason}}}
+}
+
+// noteUITap counts a tap of the same label on the same screen.
+func (e *Engine) noteUITap(label string) {
+	if e.ui.label == label && e.ui.hash == e.esc.currentHash {
+		e.ui.repeats++
+	} else {
+		e.ui.label, e.ui.hash, e.ui.repeats = label, e.esc.currentHash, 1
+	}
+	e.ui.tapped = append(e.ui.tapped, label)
+	if len(e.ui.tapped) > 8 {
+		e.ui.tapped = e.ui.tapped[len(e.ui.tapped)-8:]
+	}
+}

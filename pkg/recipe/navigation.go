@@ -93,7 +93,7 @@ type Controls struct {
 // distance falls under the arrival radius.
 type NavigateGoal struct {
 	Target string `yaml:"target" json:"target"`
-	// POI names a template ROI, or an ocr_text ROI with Text,
+	// POI names a template ROI, or an ocr_text/screen_text ROI with Text,
 	// located on the map frame (map_poi).
 	POI  string `yaml:"poi,omitempty" json:"poi,omitempty"`
 	Text string `yaml:"text,omitempty" json:"text,omitempty"`
@@ -179,17 +179,6 @@ func (r Recipe) MapOnlyROIs() map[string]bool {
 		}
 	}
 	return out
-}
-
-// legsOnly reports whether every stage is a navigation leg, whose actions
-// the engine derives; such a recipe needs no choices of its own.
-func (r Recipe) legsOnly() bool {
-	for _, s := range r.Stages {
-		if s.Navigate == nil {
-			return false
-		}
-	}
-	return len(r.Stages) > 0
 }
 
 func (r Recipe) validateNavigation() error {
@@ -319,6 +308,9 @@ func (r Recipe) validateNavigate(s Stage, localizer, steering string) error {
 	if g == nil {
 		return nil
 	}
+	if s.UI != nil {
+		return fmt.Errorf("a stage navigates or navigates the UI, not both")
+	}
 	if !finite(g.ArrivalRadius) || g.ArrivalRadius < 0 || !finite(g.StuckThreshold) || g.StuckThreshold < 0 {
 		return fmt.Errorf("navigate arrival_radius and stuck_threshold cannot be negative")
 	}
@@ -336,12 +328,12 @@ func (r Recipe) validateNavigate(s Stage, localizer, steering string) error {
 			if g.Text != "" {
 				return fmt.Errorf("navigate.text applies to OCR POIs, not templates")
 			}
-		case "ocr_text":
+		case "ocr_text", "screen_text":
 			if strings.TrimSpace(g.Text) == "" || len(g.Text) > 64 {
 				return fmt.Errorf("an OCR POI needs the map label as navigate.text (1–64 characters)")
 			}
 		default:
-			return fmt.Errorf("navigate.poi must be a template or ocr_text ROI")
+			return fmt.Errorf("navigate.poi must be a template, ocr_text, or screen_text ROI")
 		}
 		if steering != SteeringGround {
 			return fmt.Errorf("map_poi targets use ground steering")
