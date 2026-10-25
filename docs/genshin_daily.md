@@ -67,10 +67,10 @@ rather than computing it.
 
 | ID | Spec step | What the spec supplies | What the engine has | What is missing | Kind |
 | --- | --- | --- | --- | --- | --- |
-| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | fixed teleport landing, acceptance text (合成 / 凯瑟琳 prompt), the map key | The navigation loop ([design.md §5.1](design.md)) supplies `map_marker`, `map_poi`, `ground` steering and displacement checks. Full-frame matching now searches coarse-to-fine and checks its context; small searches remain exhaustive | **Recognition latency and cancellation closed at `fdf44d2`:** saved-frame matching took 393 ms total; a 1 ms cancellation returned in 24 ms. After elevation was approved, current native 1600×900 map observations took 1.826 s initially and about 0.923/0.932 s subsequently, including OCR and capture; all three assets matched at 1.000. Repeatable zoom reset, other headings/backgrounds and live walking remain unverified | data and live verification |
+| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | acceptance text (合成 / 凯瑟琳 prompt), the map key and icon assets | The navigation loop supplies `map_marker`, `map_poi`, `ground` steering and displacement checks. Transparent templates retain their support during matching and scaling; `map.heading: displacement` avoids treating a symmetric marker's rotation as a heading | Live zoom reset and walking now have evidence: four fresh fixes reduced the bench distance from 53 to 35 map pixels. The next frame lost the target because the player glyph partially covered it, so the run stopped before arrival. Occluded targets, bench arrival and guild arrival remain unverified | perception and live verification |
 | G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Closed:** displacement between map fixes and the `motion` ROI both feed `is_stuck`; the synthesized `unstuck_jump` (or the recipe's `unstuck_*`) runs when a walk does not move the marker; sampled between the steps of a moving macro as well | a calibrated world motion ROI if the map fixes alone are too slow to notice a blocked walk | data |
 | G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | **Closed for the map:** the open macro resets the zoom, and `map_poi` works in map pixels relative to the POI, so no pan search or calibrated pixel is needed while the POI is on the reset view. `wheel` steps and conditional holds `mouse_down` → `wait_until` → `mouse_up` cover the interaction wheel and the charged attack ([design.md §5.3](design.md)) | a reset zoom at which both the landing waypoint and the target show; the highlight and charge-bar ROIs | data |
-| G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds; generic color coverage and relative slot ranking | **HUD observation improved at `f5d6536`:** after keycap templates and numeric HP OCR failed, three native world frames consistently read active slot 1 and HP color coverage 0.9555. Saved-frame checks cover 39 positive and 54 menu/map negative cases. These are limited observation tests, not verified combat: other active slots in this live session, skill readiness and remaining combat cues still need evidence | perception reliability and live verification |
+| G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds; generic color coverage and relative slot ranking | All four active slots were verified on the live world HUD by switching 4 → 3 → 2 → 1. Health-bar coverage is a proxy, not an exact HP percentage. Skill readiness, charge cues, challenge navigation and combat remain unverified | perception reliability and live verification |
 | G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user`; the live test requires every failure to stop without a recovery request | Local triggers, `needs_user` anomalies and bounded planner recovery exist ([design.md §5.6](design.md)); `escalation.stop_only: true`, `run --no-recovery`, and the console's "Stop on escalation" option make every trigger stop the run while tactical decisions stay enabled | **Closed:** the staged live test runs with `--no-recovery`, so a timeout, a missing marker, or a UI leg without candidates ends the run with its reason and no planner request; `max_total` still means the planner cap when recovery is allowed | data |
 | G6 | 4.4 craft count k; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the arithmetic and the re-read rule | `min`/`max` conditions and strict `compare` between two current numeric ROIs; repetition through guards | `k = min(a÷b, c÷d, 5−e)` still has no expression form or before/after delta; a reading cannot be carried into the next stage. Current observed quantities can be compared without hardcoding historical balances. Re-read on every loop, as the spec requires | partial |
 
@@ -365,3 +365,43 @@ stop bound. That correction and a repeat test were still pending at this
 record. The first navigation-to-bench failure above remains unresolved on
 the client; crafting, domain combat, rewards and the complete daily rerun
 are not established by stage a passing.
+
+### Further live evidence through 04:03 JST, 2026-10-26
+
+The recommendation chain passed again in 18 ticks under the corrected
+explicit-path behavior. Its source transition emitted `ui_wait:path` and
+did not tap the UID. The map panel identified 山风的荆冕 and
+祝圣秘境：花筵 IV; the final frame showed the character outside its door.
+This was transport, not a completed challenge. Evidence:
+`.research/genshin-live/overnight/stage-d-transit-live-01/`.
+
+The HUD-only run switched slots 4, 3, 2 and 1, observing each current slot
+and health-bar coverage. It ended with slot 1 in the world, without skills
+or attacks. Evidence: `overnight/hud-slots-live-01/` under the same root.
+
+Transparent player and bench assets passed 33 saved-frame checks across
+three sizes, including twelve non-map negative cases. In the live
+displacement-heading navigation run, fresh map fixes reduced the target
+distance 53 → 48 → 43 → 35 pixels. The next target match failed where the
+player glyph covered part of the bench icon. `stop_only` stopped after six
+ticks, without interaction or crafting. Both successful map fixes and the
+failed map frame were retained in `overnight/stage-b-nav-displacement-live-01/`;
+`000013-map_fix_error.png` is the exact failed capture. This reached the
+stage's retry limit for the current pass, so work moved to independent
+domain and commission prerequisites while the occlusion issue was diagnosed.
+
+A fresh commission inspection completed in ten ticks and returned to the
+world. The current page showed daily rewards 0/4, resin spent 0/120 and
+long-term encounter points 726.9. It did not show claimable rewards, and
+none were clicked. The weekly label 已完成 is not daily completion.
+Evidence: `overnight/stage-e-eligibility-live-01/000011-log.png`.
+With three condensed resin held, crafting only to the cap of five would
+spend 80 original resin under the task's 40-per-item rule, short of the
+observed 120 allowance. After freeing inventory space, the routine needs
+to re-read the allowance and, if necessary, craft and consume another item.
+
+At this cutoff the ledger held 32 settled requests and $3.335311, with no
+unknown reservations. CI `40223162285` passed for the changes through
+`a4e1c6a`. Crafting, a domain challenge, daily claims, Katheryne's bonus and
+the final complete-recipe rerun were still not verified. Later results
+belong in the continuously updated overnight report.
