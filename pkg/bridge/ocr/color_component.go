@@ -2,6 +2,7 @@ package ocr
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"math"
@@ -16,6 +17,10 @@ type ColorComponent struct {
 	Pixels   int
 	Fraction float64
 }
+
+// ErrAmbiguousColorComponent means that several current components satisfy the
+// declared bounds; none may be selected as a navigation target.
+var ErrAmbiguousColorComponent = errors.New("color component signal is ambiguous: multiple components meet its bounds")
 
 // UniqueColorComponent finds all components that meet the declared HSV and
 // area bounds. None is an absent signal; multiple qualifying components are
@@ -111,7 +116,7 @@ func UniqueColorComponent(ctx context.Context, img image.Image, region image.Rec
 			continue
 		}
 		if found {
-			return ColorComponent{}, false, fmt.Errorf("color component signal is ambiguous: multiple components meet its bounds")
+			return ColorComponent{}, false, ErrAmbiguousColorComponent
 		}
 		found = true
 		result = ColorComponent{Box: box.Add(region.Min), Pixels: pixels, Fraction: fraction}

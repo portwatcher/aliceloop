@@ -52,6 +52,12 @@ func (e *Engine) restoreNumericProgress(p recipe.Progress) error {
 			continue
 		}
 		known[stage.ID] = true
+		if e.sourceWasSkipped(position) {
+			if _, exists := p.NumericSnapshots[stage.ID]; exists {
+				return fmt.Errorf("%w: skipped stage %s has a numeric baseline", ErrNumericEvidence, stage.ID)
+			}
+			continue
+		}
 		iteration, err := numericSnapshotIteration(e.Recipe, e.repeatIterations, stage.ID)
 		if err != nil {
 			return fmt.Errorf("%w: %v", ErrNumericEvidence, err)

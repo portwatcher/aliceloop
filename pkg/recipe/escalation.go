@@ -6,7 +6,8 @@ import "fmt"
 // hand one bounded request to the slow planner. No model decides whether the
 // run is stuck; the triggers do, and the planner only answers.
 type Escalation struct {
-	// StageTimeoutMS limits one stage, ordered task, or goal run by its tick clock.
+	// StageTimeoutMS is an absolute limit per stage, ordered task, or goal run.
+	// Live runs cancel all stage work at the wall deadline; simulations use ticks.
 	StageTimeoutMS int `yaml:"stage_timeout_ms,omitempty" json:"stage_timeout_ms,omitempty"`
 	// NoChangeRepeats triggers after this many consecutive executions of the
 	// same choice with an identical observation before each one.

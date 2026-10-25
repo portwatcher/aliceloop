@@ -2,6 +2,7 @@ package actuator
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"math"
@@ -10,6 +11,8 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
+
+var ErrInputRelease = errors.New("input release failed")
 
 type Runner struct {
 	Driver      bridge.TargetDriver
@@ -53,7 +56,7 @@ func (r *Runner) TapCaptured(ctx context.Context, x, y int) error {
 	return r.Driver.Tap(ctx, max(0, x), max(0, y))
 }
 
-func (r *Runner) Execute(ctx context.Context, c recipe.Choice) error {
+func (r *Runner) Execute(ctx context.Context, c recipe.Choice) (err error) {
 	id, steps := c.ID, c.Steps
 	var held []string
 	heldSet := map[string]bool{}
@@ -69,7 +72,9 @@ func (r *Runner) Execute(ctx context.Context, c recipe.Choice) error {
 		defer cancel()
 		for _, k := range held {
 			if heldSet[k] {
-				_ = kt.KeyUp(releaseCtx, k)
+				if releaseErr := kt.KeyUp(releaseCtx, k); releaseErr != nil {
+					err = errors.Join(err, fmt.Errorf("%w: release %s: %w", ErrInputRelease, k, releaseErr))
+				}
 			}
 		}
 	}()
@@ -221,10 +226,10 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 			releaseCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 			defer cancel()
 			releaseErr := kt.KeyUp(releaseCtx, key)
-			if err != nil {
-				return err
+			if releaseErr != nil {
+				releaseErr = fmt.Errorf("%w: release %s: %w", ErrInputRelease, key, releaseErr)
 			}
-			return releaseErr
+			return errors.Join(err, releaseErr)
 		}
 		return r.Driver.KeyHold(ctx, key, max(1, int(duration.Milliseconds())))
 	case "key_down", "mouse_down":

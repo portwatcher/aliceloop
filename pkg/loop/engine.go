@@ -66,6 +66,7 @@ type Engine struct {
 	taskIndex        int
 	stageIndex       int
 	repeatIterations map[string]int
+	groupEntries     map[string]recipe.GroupEntry
 	numbers          numericHistory
 	hash             string
 	recoveries       int
@@ -123,7 +124,7 @@ func (e *Engine) checkpoint() error {
 	if e.StatePath == "" {
 		return nil
 	}
-	return recipe.SaveProgress(e.StatePath, recipe.Progress{RecipeHash: e.hash, Visited: e.nav.waypoints.Visited(), TaskIndex: e.taskIndex, StageIndex: e.stageIndex, RepeatIterations: e.repeatIterations, NumericSnapshots: e.numbers.snapshots})
+	return recipe.SaveProgress(e.StatePath, recipe.Progress{RecipeHash: e.hash, Visited: e.nav.waypoints.Visited(), TaskIndex: e.taskIndex, StageIndex: e.stageIndex, RepeatIterations: e.repeatIterations, NumericSnapshots: e.numbers.snapshots, GroupEntries: e.groupEntries})
 }
 
 var (
@@ -133,6 +134,9 @@ var (
 )
 
 func (e *Engine) Run(ctx context.Context) (result Result, err error) {
+	runCtx := ctx
+	cancelStage := func() {}
+	defer func() { cancelStage() }()
 	if e.Recipe == nil || e.Driver == nil || e.Decider == nil {
 		return result, fmt.Errorf("recipe, driver, and decider are required")
 	}
@@ -154,6 +158,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		return result, err
 	}
 	e.numbers = numericHistory{}
+	e.groupEntries = map[string]recipe.GroupEntry{}
 	if e.Resume && e.StatePath != "" {
 		p, x := recipe.LoadProgress(e.StatePath)
 		if x != nil && !os.IsNotExist(x) {
@@ -171,6 +176,9 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			}
 			e.stageIndex = p.StageIndex
 			if err = e.restoreRepeatProgress(&p); err != nil {
+				return result, err
+			}
+			if err = e.restoreGroupEntries(p); err != nil {
 				return result, err
 			}
 			if err = e.restoreNumericProgress(p); err != nil {
@@ -191,6 +199,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		return result, err
 	}
 	defer func() {
+		err = stageContextResult(ctx, err)
 		finalState := e.Blackboard.Snapshot()
 		var finalFrame []byte
 		if result.Completed && ctx.Err() == nil {
@@ -199,8 +208,8 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			cancel()
 		}
 		closeErr := e.Driver.Close()
-		if err == nil {
-			err = closeErr
+		if closeErr != nil {
+			err = errors.Join(err, closeErr)
 		}
 		result.Visited = e.nav.waypoints.Visited()
 		result.TasksCompleted = e.taskIndex
@@ -244,7 +253,9 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		return len(e.nav.waypoints.Visited()) == len(r.Navigation.Waypoints) && e.taskIndex == len(r.Tasks)
 	}
 	for tick := 0; e.MaxTicks == 0 || tick < e.MaxTicks; tick++ {
-		if err = ctx.Err(); err != nil {
+		cancelStage()
+		ctx, cancelStage = e.stageContext(runCtx)
+		if err = e.stageContextError(ctx); err != nil {
 			return result, err
 		}
 		if e.completedChoice || e.finishedStages() || (hasFixedRoute && routesDone() && r.Goal == nil) {
@@ -252,7 +263,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			return result, e.checkpoint()
 		}
 		start := time.Now()
-		obs, x := e.perceive(ctx)
+		obs, x := e.perceiveTick(ctx)
 		if x != nil {
 			return result, x
 		}
@@ -283,6 +294,16 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			}
 			continue
 		}
+		if x = e.stageContextError(ctx); x != nil {
+			return result, x
+		}
+		if changed, x := e.observeGroupEntry(state, readings, png); x != nil || changed {
+			if x != nil || e.finishedStages() {
+				result.Completed = x == nil
+				return result, x
+			}
+			continue
+		}
 		if changed, x := e.verifyStage(state, readings, png, false); x != nil || changed {
 			if x != nil || e.finishedStages() {
 				result.Completed = x == nil
@@ -295,11 +316,18 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			result.Completed = true
 			return result, e.checkpoint()
 		}
+		if obs.navigationErr != nil {
+			e.emit("log", "navigation observation failed: "+obs.navigationErr.Error(), &state, nil, png)
+			return result, obs.navigationErr
+		}
 		if e.taskIndex < len(r.Tasks) {
 			e.Blackboard.SetNextTask(r.Tasks[e.taskIndex])
 		}
 		state, navProblem, x := e.observeNavigation(ctx, obs, now)
 		if x != nil {
+			return result, x
+		}
+		if x = e.stageContextError(ctx); x != nil {
 			return result, x
 		}
 		// A navigation leg without until completes on observed arrival.
@@ -352,14 +380,23 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			continue
 		}
 		chosen := act.choice
+		if x = e.stageContextError(ctx); x != nil {
+			return result, x
+		}
 		e.emit("tick", chosen.ID, &state, act.scores, png)
 		e.markFired(chosen)
 		e.inInterrupt = chosen.Reflex
 		e.lastMoves = chosen.Moves || blackboard.MovementAction(chosen.ID)
 		x = e.perform(ctx, act)
 		e.inInterrupt = false
+		if stop := e.stageContextError(ctx); stop != nil {
+			x = errors.Join(x, stop)
+		}
 		if x != nil {
 			e.nav.executed(chosen, nil)
+			if errors.Is(x, context.DeadlineExceeded) || errors.Is(x, context.Canceled) || errors.Is(x, actuator.ErrInputRelease) {
+				return result, x
+			}
 			if errors.Is(x, actuator.ErrConditionTimeout) {
 				e.emit("log", "observation timeout; skipped remaining steps: "+chosen.ID, &state, nil, png)
 				continue

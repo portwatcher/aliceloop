@@ -2,6 +2,7 @@ package loop
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"math"
@@ -19,11 +20,12 @@ import (
 // observation is one tick's perception: the frame, every ROI's reading and
 // boxes, and the HUD coordinates when the recipe reads them.
 type observation struct {
-	img        image.Image
-	png        []byte
-	readings   map[string]string
-	blocks     map[string][]bridge.TextBlock
-	capturedAt time.Time
+	img           image.Image
+	png           []byte
+	readings      map[string]string
+	blocks        map[string][]bridge.TextBlock
+	capturedAt    time.Time
+	navigationErr error
 }
 
 // loadTemplates decodes the recipe's template images. Engine.Templates may
@@ -150,6 +152,17 @@ func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string,
 // perceive captures a frame and recognizes every ROI active in the current
 // stage. ROIs matched only on map frames are left to the map view.
 func (e *Engine) perceive(ctx context.Context) (observation, error) {
+	return e.perceiveFrame(ctx, false)
+}
+
+// perceiveTick can retain an ambiguous navigation-only marker until the same
+// frame's independent arrival and safety predicates have been checked. Other
+// capture callers remain strict, including captures made before an input.
+func (e *Engine) perceiveTick(ctx context.Context) (observation, error) {
+	return e.perceiveFrame(ctx, true)
+}
+
+func (e *Engine) perceiveFrame(ctx context.Context, allowArrival bool) (observation, error) {
 	img, png, err := e.Driver.Screencap(ctx)
 	if err != nil {
 		return observation{}, err
@@ -167,6 +180,11 @@ func (e *Engine) perceive(ctx context.Context) (observation, error) {
 		}
 		text, blocks, err := e.recognizeROI(ctx, img, name, roi, e.templates)
 		if err != nil {
+			if allowArrival && ctx.Err() == nil && errors.Is(err, ocr.ErrAmbiguousColorComponent) && e.independentHUDMarker(name) {
+				obs.navigationErr = fmt.Errorf("ROI %s: %w", name, err)
+				obs.readings[name] = ""
+				continue
+			}
 			return observation{}, err
 		}
 		obs.readings[name] = text

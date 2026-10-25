@@ -10,9 +10,10 @@ import (
 // StageRepeat repeats one contiguous stage group after its last stage has
 // observed completion. MaxIterations includes the group's first pass.
 type StageRepeat struct {
-	From          string    `yaml:"from" json:"from"`
-	While         Condition `yaml:"while" json:"while"`
-	MaxIterations int       `yaml:"max_iterations" json:"max_iterations"`
+	From          string     `yaml:"from" json:"from"`
+	While         Condition  `yaml:"while" json:"while"`
+	MaxIterations int        `yaml:"max_iterations" json:"max_iterations"`
+	SkipWhen      *Condition `yaml:"skip_when,omitempty" json:"skip_when,omitempty"`
 }
 
 func (r Recipe) validateStageRepeats() error {
@@ -32,6 +33,9 @@ func (r Recipe) validateStageRepeats() error {
 			return fmt.Errorf("stage %s repeat.from must name an earlier stage in a non-overlapping, non-nested group", s.ID)
 		}
 		lastEnd = end
+		if err := r.validateGroupSkip(start, end); err != nil {
+			return err
+		}
 		if p.MaxIterations < 1 || p.MaxIterations > 100 {
 			return fmt.Errorf("stage %s repeat.max_iterations must be 1–100 including the first pass", s.ID)
 		}

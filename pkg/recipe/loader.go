@@ -85,6 +85,7 @@ type Progress struct {
 	StageIndex       int                        `json:"stage_index,omitempty"`
 	RepeatIterations map[string]int             `json:"repeat_iterations,omitempty"`
 	NumericSnapshots map[string]NumericSnapshot `json:"numeric_snapshots,omitempty"`
+	GroupEntries     map[string]GroupEntry      `json:"group_entries,omitempty"`
 }
 
 func SaveProgress(path string, p Progress) error {

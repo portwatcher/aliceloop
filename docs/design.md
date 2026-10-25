@@ -315,7 +315,9 @@ stages:
 - **POIs** are an icon template (`poi: bench_icon`) or a map label read by an OCR ROI (`poi: map_labels, text: 冒险家协会`), where the exact label beats a longer one containing it. Template ROIs named by `map.player` and by `map_poi` legs are matched on map frames only, never on every tick.
 - **Temporary target occlusion** is opt-in with `map.target_occlusion: {max_fixes: 3, max_age_ms: 30000}` (hard caps 8 and 60000). A uniquely matched POI and fresh player on one frozen capture establish a runtime anchor, discarded when the navigation leg changes. If a later fresh player covers at least 1% of the target's actual template support with its rotated alpha mask throughout the registration uncertainty, a translation can project the hidden POI from that direct anchor. When enough target pixels remain uncovered (at least 8 and 10% of support), their RGB score must still meet the original ROI threshold; removing or replacing a partially visible target is not occlusion. Distributed, distinctive nearby texture patches must agree; changed size/zoom, repetitive or weak texture and inconsistent correspondences fail closed. Inferred frames never replace the anchor, and fix/age limits require a new direct observation. The reading explicitly says `tracked`, with anchor capture/time, age, count, translation, support, score, residual and covered fraction. This mode requires a single non-rotated target template and positive declared world observations on every satisfiable `until` path, so registration cannot prove arrival or task success. It creates no persistent map asset, learned route or fixed location.
 
-If the projected target's remaining pixels fail their threshold, local alignment may refine its position only inside the registration's 1–2 pixel uncertainty. A fixed quarter-pixel grid accounts for simultaneous occlusion and raster phase; every nonzero bilinear neighbor must be outside the observed player alpha before a sample is considered visible. Every candidate is scored on the same common visible target samples (excluding the union of all interpolation footprints), also has to pass the original threshold on its full remaining support, and must retain real alpha overlap. Distinct candidate objects fail closed; adjacent pixels of one occurrence may share a match. Evidence records the original and chosen boxes, offset, common score and fractional phase (`occluded_phase`); the direct anchor remains unchanged.
+Coverage and visibility use different conservative support bounds. The original matching mask still proves real overlap. For visibility, the original player asset's nonzero alpha support is transformed at the same live size and observed angle, retaining every positive bilinear resampling contribution. This possible-support mask does not add a dilation radius, angle range, target-dependent trimming or registration search. It prevents partially supported transform edges from being treated as certainly visible target pixels. If the certain mask leaves enough target samples to require verification but the possible mask leaves fewer than 8 or 10%, tracking stops; uncertainty cannot invoke the deeply hidden exception. Readings distinguish `registered_certain_visible` from verified `visible` and record `visibility_support bilinear_possible`.
+
+If the projected target's remaining pixels fail their threshold, local alignment may refine its position only inside the registration's 1–2 pixel uncertainty. A fixed quarter-pixel grid accounts for simultaneous occlusion and raster phase; every nonzero bilinear neighbor must be outside the possible player support before a sample is considered visible. Every candidate is scored on the same common visible target samples (excluding the union of all interpolation footprints), also has to pass the original threshold on its full remaining support, and must retain real alpha overlap. Distinct candidate objects fail closed; adjacent pixels of one occurrence may share a match. Evidence records the original and chosen boxes, offset, common score and fractional phase (`occluded_phase`); the direct anchor remains unchanged.
 
 Insufficient alpha overlap does not justify occlusion. A separate full-support verification can account for raster phase by bilinearly sampling the current frame on a half-pixel grid, still limited to the existing 1–2 pixel registration uncertainty. It compares every original alpha-supported template sample for every candidate at the unchanged ROI threshold; it does not discard pixels or widen the search. Distinct candidate objects, missing support, out-of-ROI sampling and cancellation fail closed. This remains a tracked fix against the original anchor, with the same age/fix caps and world-evidence arrival requirement; `verification full_support_phase` and the fractional offset distinguish it from partial-visibility inference.
 
@@ -363,6 +365,16 @@ encode a route or menu layout.
 Games that draw the goal on the HUD declare `navigation.hud_marker: {marker: ROI, distance: ROI, fov_deg: 90}` and use `navigate: {target: hud_marker}`. The marker must be exactly one current box from a template, color, or color_component ROI; its offset from the screen center gives the camera-relative bearing and pitch of a pinhole camera, $\text{bearing} = \text{atan}\big((x - w/2)/f\big)$ and $\text{pitch} = \text{atan}\big((h/2 - y)/f\big)$ with $f = (w/2)/\tan(\text{fov}/2)$. A marker pinned to the screen edge, as games draw off-screen markers, gives a direction only and is excluded from gain calibration. The distance readout accepts thousands separators and converts kilometers to meters, so the progress signal stays continuous.
 
 A `color_component` marker uses one current connected signal selected by declared HSV and area bounds; ambiguity stops observation. With no distance readout, a HUD leg requires an observed `until` condition and cannot complete from bearing alone. The default synthesized search for a missing marker only rotates the camera; user-provided search macros retain their explicit behavior. Progress comes from current bearing, pitch or distance changes, not component area or animation.
+
+An independent arrival prompt can remain valid after a nearby marker splits or
+leaves its useful detection scale. On the main tick only, ambiguity of the
+current HUD navigation marker is retained until the same frame's explicit
+safety and independent completion conditions have been evaluated. A marker
+used by those conditions, numeric verification or repeat-entry/exit conditions
+is not eligible for this deferral. If arrival is not established, the original
+error and frame stop the run before navigation, decisions or input. Cancellation,
+other perception errors and captures taken before an input remain strict; no
+ambiguous marker is selected or treated as an absent-but-navigable signal.
 
 #### Steering models
 
@@ -572,10 +584,23 @@ No model decides whether the run is stuck. Deterministic local triggers do, and 
 | anomaly | a configured `when` matches; `needs_user: true` stops immediately (captchas) |
 | exception | the legacy `exception` ROI reads text |
 | no change | the same choice executed `no_change_repeats` times without changed observations; screen-text menus additionally count across labels/macros using stable text/positions, while navigation retains its own checks |
-| stage timeout | a stage, ordered task, or goal run exceeds `stage_timeout_ms` on the tick clock |
+| stage timeout | an absolute `stage_timeout_ms` per stage, ordered task, or goal run; live work shares a wall deadline from before its first capture, while simulations use the tick clock |
 | unknown screen | no guarded choice/anomaly matched and no fresh navigation fix was accepted for `unknown_screen_ms`; cached positions and rejected fixes do not refresh the timer |
 | navigation | the map did not open or close in time, or its frame lacks the player marker or the leg's POI; three unstuck attempts in a row without progress |
 | UI | no candidate for a goal without a path, nothing related to the goal, ambiguous text-associated control, or repeated taps/path waits on a stable screen |
+
+Live stage expiry is terminal, not a planner trigger. One deadline context covers
+capture, recognition, navigation, decisions and macro execution, including holds
+and waits. Ordinary ticks retain the same absolute stage start; a new stage or
+bounded repeat pass starts a new clock. Successful recovery for another trigger
+retains its existing clock-reset behavior. Expiry cancels work, skips following
+input, and releases held keys through the driver's cleanup path. Late synchronous
+results cannot authorize input or ordinary completion. Cleanup may outlast the
+deadline; release and driver-close failures are joined with the original error,
+never hidden by cancellation or normal stage/condition interrupts. Context-aware
+drivers are required for prompt interruption of blocking operations. No timeout
+configuration preserves the existing unbounded behavior, and simulations keep
+their virtual tick clock.
 
 Explicit screen anomalies and legacy exception/captcha cues are checked on a
 fresh tick before stage/goal completion, noisy-coordinate rejection, navigation
@@ -598,13 +623,33 @@ checked after navigation computation, including that elapsed time. A concrete
 navigation failure takes precedence over the generic unknown-screen message;
 anomalies, captcha handling, no-change bounds and stage timeouts still win.
 
-On a trigger the engine stops input, then calls the planner once with the problem, the stage, the last five actions, the tactical state, and the current screenshot. The accepted answers are a validated macro of at most eight short steps or `needs_user`. `max_per_stage` and `max_total` cap requests; the next trigger ends the run with its reason and the checkpoint intact. Without a configured planner the trigger ends the run with its reason; `stop_only: true` in the recipe, `run --no-recovery`, or the console's run option does the same while a configured decider keeps ranking actions, which is the policy for staged live tests. Motion scores and the stuck flag are excluded from the observation fingerprint, so a scrolling view is not mistaken for progress.
+On other recoverable triggers the engine stops input, then calls the planner once with the problem, the stage, the last five actions, the tactical state, and the current screenshot. The accepted answers are a validated macro of at most eight short steps or `needs_user`. `max_per_stage` and `max_total` cap requests; the next trigger ends the run with its reason and the checkpoint intact. Without a configured planner the trigger ends the run with its reason; `stop_only: true` in the recipe, `run --no-recovery`, or the console's run option does the same while a configured decider keeps ranking actions, which is the policy for staged live tests. Motion scores and the stuck flag are excluded from the observation fingerprint, so a scrolling view is not mistaken for progress.
 
 ---
 
 ### 5.7 Bounded Stage Groups (`pkg/recipe/repeat.go`, `pkg/loop/repeat.go`)
 
-A stage can finish an observed do-while group:
+A stage can finish an observed do-while group.
+
+An optional `repeat.skip_when` supplies a positively observed first-entry exit.
+At `from`, iteration one checks this condition after safety checks and before
+stage completion or input. True skips through the group's final stage; false
+admits the group; missing or invalid evidence stops without input. Predicates
+must use current non-map observations active at `from`, complete numeric values,
+and positive conditions rather than `empty`, `not_contains`, history or synthetic
+flags. Proofs are bounded to 16 readings and 65536 bytes per reading.
+
+Both admission and skip decisions are atomically checkpointed before input as
+`group_entries` with the source, iteration and exact readings. This includes
+false decisions: a resumed first stage may already have performed input, so a
+new "already done" reading cannot bypass its unfinished work or mandatory numeric
+delta checks. A verified skip allows only that group's snapshots to be absent;
+simultaneous skip evidence and baseline history are rejected before connecting
+the driver. Checks outside a skippable group cannot depend on its snapshots.
+`group_skipped` and `group_entered` events preserve the original frame and proof.
+Later iterations use the existing `while` rule without reconsidering the entry
+condition. Omission retains the original do-while behavior. For example, without
+an entry skip:
 
 ```yaml
 stages:
@@ -625,8 +670,8 @@ nonempty, and outside the map-only set. Numeric predicates require
 `ocr_number` and complete decimal readings, compared exactly; invalid or
 missing numbers cannot masquerade as a false condition. History predicates,
 synthetic stuck readings and `empty` are rejected. An observed false condition
-advances; true returns to the earlier `from` stage. Eligibility for the first
-pass must be established separately.
+advances; true returns to the earlier `from` stage. Without `skip_when`, eligibility
+for the first pass must be established separately.
 
 Groups are contiguous and cannot overlap or nest. `max_iterations` is required
 and allows 1–100 total passes including the first. If the condition remains

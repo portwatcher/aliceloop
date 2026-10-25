@@ -54,6 +54,9 @@ func (e *Engine) runPendingReflex(ctx context.Context, state blackboard.WorldSta
 	err := e.Runner.Execute(ctx, rc)
 	e.inInterrupt = false
 	if err != nil {
+		if errors.Is(err, actuator.ErrInputRelease) {
+			return false, err
+		}
 		if errors.Is(err, actuator.ErrConditionTimeout) {
 			e.emit("log", "observation timeout; skipped remaining steps: "+rc.ID, &state, nil, png)
 			return false, nil

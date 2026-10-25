@@ -210,6 +210,9 @@ func (e *Engine) noteExecuted(c recipe.Choice, succeeded bool) {
 // and per-run caps. The only accepted answers are a bounded macro or
 // needs_user; "keep trying" is not among them.
 func (e *Engine) escalate(ctx context.Context, problem string, needsUser bool, tactical string, png []byte, state blackboard.WorldState, tick int) (bool, error) {
+	if err := e.stageContextError(ctx); err != nil {
+		return false, err
+	}
 	s := &e.esc
 	if needsUser {
 		e.emit("log", "stopped for user: "+problem, &state, nil, png)
