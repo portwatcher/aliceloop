@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"image"
+	"image/color"
+	"image/draw"
 	"image/png"
 	"os"
 	"testing"
@@ -14,6 +16,9 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	xdraw "golang.org/x/image/draw"
+	"golang.org/x/image/font"
+	"golang.org/x/image/font/basicfont"
+	"golang.org/x/image/math/fixed"
 )
 
 type focusLocalOCR struct {
@@ -76,6 +81,34 @@ func TestUIFocusSavedFrames(t *testing.T) {
 				t.Errorf("source=%s width=%d got=%+v error=%v want=%s", tc.Path, width, got, err, tc.Selected)
 			}
 			t.Logf("source=%s width=%d selected=%s key_box=%v rows=%v error=%v", tc.Path, width, got.selected, got.keyBox, got.rows, err)
+		}
+	}
+	testNativeFocusWrongGlyphs(t, ctx, &e)
+}
+
+func testNativeFocusWrongGlyphs(t *testing.T, ctx context.Context, e *Engine) {
+	for _, label := range []string{"E", "P", "blank", "outside F"} {
+		base := image.NewRGBA(image.Rect(0, 0, 640, 360))
+		draw.Draw(base, base.Bounds(), &image.Uniform{color.Gray{Y: 90}}, image.Point{}, draw.Src)
+		cap := image.Rect(200, 100, 234, 127)
+		draw.Draw(base, cap, &image.Uniform{color.White}, image.Point{}, draw.Src)
+		if label != "blank" {
+			at, text := image.Pt(213, 120), label
+			if label == "outside F" {
+				at, text = image.Pt(234, 120), "F"
+			}
+			d := font.Drawer{Dst: base, Src: &image.Uniform{color.Black}, Face: basicfont.Face7x13, Dot: fixed.P(at.X, at.Y)}
+			d.DrawString(text)
+		}
+		for _, scale := range []float64{.75, 1, 1.25} {
+			im := image.NewRGBA(image.Rect(0, 0, int(640*scale), int(360*scale)))
+			xdraw.CatmullRom.Scale(im, im.Bounds(), base, base.Bounds(), xdraw.Src, nil)
+			blocks := []bridge.TextBlock{{Text: "Craft", Confidence: 1, X: int(280 * scale), Y: int(103 * scale), W: int(60 * scale), H: int(20 * scale)}}
+			got, err := e.detectUIFocus(ctx, im, blocks, recipe.UIFocus{KeyHint: "F", Target: "Craft"})
+			if err == nil {
+				t.Errorf("native OCR authorized %s as F at scale %.2f: %+v", label, scale, got)
+			}
+			t.Logf("native negative glyph=%s scale=%.2f error=%v", label, scale, err)
 		}
 	}
 }

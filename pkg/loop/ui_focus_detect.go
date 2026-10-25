@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"image"
+	"image/color"
 	"math"
 	"strings"
 
@@ -44,11 +45,7 @@ func (e *Engine) detectUIFocus(ctx context.Context, img image.Image, blocks []br
 		if attempts > 32 {
 			return focusObservation{}, fmt.Errorf("too many text-associated key hints")
 		}
-		pad := max(2, box.Dy()/5)
-		crop := box.Inset(-pad).Intersect(bounds)
-		scale := math.Min(4, 512/float64(max(crop.Dx(), crop.Dy())))
-		zoom := image.NewRGBA(image.Rect(0, 0, int(math.Round(float64(crop.Dx())*scale)), int(math.Round(float64(crop.Dy())*scale))))
-		xdraw.CatmullRom.Scale(zoom, zoom.Bounds(), img, crop, xdraw.Src, nil)
+		zoom, capOnZoom := isolateKeyHint(img, box)
 		_, hints, err := e.Driver.RecognizeROI(ctx, zoom, [4]float64{0, 0, 1, 1}, "ocr_text")
 		if err != nil {
 			return focusObservation{}, err
@@ -57,8 +54,6 @@ func (e *Engine) detectUIFocus(ctx context.Context, img image.Image, blocks []br
 			return focusObservation{}, err
 		}
 		matches := 0
-		zx, zy := float64(zoom.Bounds().Dx())/float64(crop.Dx()), float64(zoom.Bounds().Dy())/float64(crop.Dy())
-		capOnZoom := image.Rect(int(math.Round(float64(box.Min.X-crop.Min.X)*zx)), int(math.Round(float64(box.Min.Y-crop.Min.Y)*zy)), int(math.Round(float64(box.Max.X-crop.Min.X)*zx)), int(math.Round(float64(box.Max.Y-crop.Min.Y)*zy)))
 		for _, h := range hints {
 			if strings.TrimSpace(h.Text) == f.KeyHint && h.Confidence >= .9 && h.Confidence <= 1 && glyphOnKeyCap(h, zoom.Bounds(), capOnZoom) {
 				matches++
@@ -84,6 +79,23 @@ func (e *Engine) detectUIFocus(ctx context.Context, img image.Image, blocks []br
 		return focusObservation{}, fmt.Errorf("need one current %s key hint with a menu row; found %d", f.KeyHint, len(found))
 	}
 	return found[0], nil
+}
+
+// Keep every original pixel inside the detected cap. Replace only its external
+// context with neutral padding: adjacent pointers or scenery must not become
+// part of the OCR glyph. Neither the cap boundary nor its interior is trimmed.
+func isolateKeyHint(img image.Image, box image.Rectangle) (*image.RGBA, image.Rectangle) {
+	pad := max(2, box.Dy()/5)
+	crop := box.Inset(-pad).Intersect(img.Bounds())
+	clean := image.NewRGBA(crop)
+	xdraw.Draw(clean, crop, &image.Uniform{color.White}, image.Point{}, xdraw.Src)
+	xdraw.Draw(clean, box, img, box.Min, xdraw.Src)
+	scale := math.Min(4, 512/float64(max(crop.Dx(), crop.Dy())))
+	zoom := image.NewRGBA(image.Rect(0, 0, int(math.Round(float64(crop.Dx())*scale)), int(math.Round(float64(crop.Dy())*scale))))
+	xdraw.CatmullRom.Scale(zoom, zoom.Bounds(), clean, crop, xdraw.Src, nil)
+	zx, zy := float64(zoom.Bounds().Dx())/float64(crop.Dx()), float64(zoom.Bounds().Dy())/float64(crop.Dy())
+	capOnZoom := image.Rect(int(math.Round(float64(box.Min.X-crop.Min.X)*zx)), int(math.Round(float64(box.Min.Y-crop.Min.Y)*zy)), int(math.Round(float64(box.Max.X-crop.Min.X)*zx)), int(math.Round(float64(box.Max.Y-crop.Min.Y)*zy)))
+	return zoom, capOnZoom
 }
 
 // Padding helps OCR but cannot authorize a different nearby letter. Require
