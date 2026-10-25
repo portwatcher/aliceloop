@@ -16,6 +16,9 @@ func (r *Runner) waitUntil(ctx context.Context, condition recipe.Condition, time
 	if r.EvaluateCondition == nil {
 		return fmt.Errorf("wait_until needs a condition observer")
 	}
+	if r.BeginConditionWait != nil {
+		r.BeginConditionWait()
+	}
 	interval := r.PollInterval
 	if interval <= 0 {
 		interval = 50 * time.Millisecond

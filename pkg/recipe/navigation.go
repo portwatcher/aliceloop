@@ -276,7 +276,7 @@ func (r Recipe) validateMapView() error {
 	}
 	for _, steps := range [][]Step{m.Open, m.Close} {
 		for _, s := range steps {
-			if s.Action == "wait_until" || s.Action == "tap_text" || s.Action == "tap_ocr_text" || s.Action == "tap_match" {
+			if s.Action == "choose" || s.Action == "wait_until" || s.Action == "tap_text" || s.Action == "tap_ocr_text" || s.Action == "tap_match" {
 				return fmt.Errorf("navigation.map steps are inputs; completion is observed through opened and closed")
 			}
 			if err := s.Validate(); err != nil {

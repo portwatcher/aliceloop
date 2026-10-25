@@ -528,3 +528,34 @@ no walking, item revival or setting change was substituted. Evidence is
 and three condensed resin. Crafting, challenge victory/rewards, daily claims,
 Katheryne and the complete daily rerun remain unverified. The continuously updated
 overnight report records later checks and the persistent spend ledger.
+
+### Bench arrival and focused interaction through 06:57 JST
+
+The third bench-navigation repair round reached the actual interaction menu.
+The 06:38:11–06:39:45 run completed 21 ticks: map distance decreased from 53
+through 48, 43, 36, 32 and 22 pixels; an exact current full-frame NPC label
+then handed off to the HUD-text navigation leg. A truncated NPC OCR label did
+not authorize the handoff. The final frame displayed two interaction rows,
+with the key hint attached to the NPC row and a separate crafting row below.
+This proves arrival, not entry into crafting or material verification.
+Evidence is `overnight/stage-b-text-nav-live-01/000030-log.png`,
+`000035-log.png`, `000038-finished.png` and its event stream.
+
+A separately compiled observation recipe sent one wheel notch, without F,
+movement or resource input. The 06:46:50 final frame shows the key hint moved
+to the crafting row. Full-frame OCR still omitted the key itself. Automatic
+bright key-cap proposals, OCR on the detected shapes and association with
+full-frame text rows identified the correct selected label in both saved
+states at three image sizes. This is feedback sampling; a future activation
+must independently reobserve the current hint and cannot replay that notch
+count. Evidence is `overnight/interaction-wheel-observe-live-01/`.
+Material rows, crafting deltas and daily reward completion remain unverified.
+
+A new free-recovery hypothesis follows from the earlier map history: the map
+was deliberately zoomed out to locate the region before selecting the statue.
+The arrival observation reopened that view without resetting its zoom. A new
+attempt must first restore the already verified maximum zoom and obtain a
+fresh unique target before any walking. This may separate overlapping markers;
+it is not evidence that the statue has been reached or the party healed.
+At this cutoff the ledger has 62 settled requests, $10.485206 charged, and no
+pending reservations. CI `40236327693` is successful for main `564c0a9`.

@@ -20,6 +20,7 @@ type action struct {
 	command *nav.Command
 	block   *bridge.TextBlock
 	uiWait  bool
+	uiFocus bool
 }
 
 // errStaleDecision skips a tick whose ranked guard no longer holds.
@@ -110,6 +111,9 @@ func (e *Engine) rank(ctx context.Context, tactical string, choices []recipe.Cho
 
 // perform executes the action: a tap on a text block's center, or a macro.
 func (e *Engine) perform(ctx context.Context, a *action) error {
+	if a.uiFocus {
+		return e.performUIFocus(ctx)
+	}
 	if b := a.block; b != nil {
 		e.noteUITap(b.Text)
 		return e.Runner.TapCaptured(ctx, b.X+b.W/2, b.Y+b.H/2)

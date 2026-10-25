@@ -9,6 +9,14 @@ import (
 )
 
 func (e *Engine) configureInterrupts(templates map[string]image.Image) {
+	progress := &waitProgress{}
+	beginWait := e.Runner.BeginConditionWait
+	e.Runner.BeginConditionWait = func() {
+		progress.begin()
+		if beginWait != nil {
+			beginWait()
+		}
+	}
 	if e.Runner.EvaluateCondition == nil {
 		e.Runner.EvaluateCondition = func(ctx context.Context, condition recipe.Condition) (bool, error) {
 			img, png, err := e.Driver.Screencap(ctx)
@@ -36,10 +44,13 @@ func (e *Engine) configureInterrupts(templates map[string]image.Image) {
 				blocks[name] = boxes
 				return text, err
 			})
+			if err == nil && !matched {
+				err = e.observeWaitProgress(ctx, progress, condition, img, png, readings, blocks)
+			}
 			e.Blackboard.SetBlocks(blocks)
 			return matched, err
 		}
-	} else if e.hasScreenChecks() {
+	} else if e.hasScreenChecks() || e.screenPolicy().NoChangeRepeats > 0 {
 		// An extension may capture or wait internally. Check a new frame after
 		// it returns, before a successful wait can authorize the next input.
 		evaluate := e.Runner.EvaluateCondition
@@ -52,9 +63,16 @@ func (e *Engine) configureInterrupts(templates map[string]image.Image) {
 			if err != nil {
 				return false, err
 			}
-			if err := e.checkScreenFrame(ctx, img, png, nil, nil); err != nil {
+			readings, blocks := map[string]string{}, map[string][]bridge.TextBlock{}
+			if err := e.checkScreenFrame(ctx, img, png, readings, blocks); err != nil {
 				return false, err
 			}
+			if !matched {
+				if err := e.observeWaitProgress(ctx, progress, condition, img, png, readings, blocks); err != nil {
+					return false, err
+				}
+			}
+			e.Blackboard.SetBlocks(blocks)
 			return matched, nil
 		}
 	}

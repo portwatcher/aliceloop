@@ -9,8 +9,8 @@ type Escalation struct {
 	// StageTimeoutMS is an absolute limit per stage, ordered task, or goal run.
 	// Live runs cancel all stage work at the wall deadline; simulations use ticks.
 	StageTimeoutMS int `yaml:"stage_timeout_ms,omitempty" json:"stage_timeout_ms,omitempty"`
-	// NoChangeRepeats triggers after this many consecutive executions of the
-	// same choice with an identical observation before each one.
+	// NoChangeRepeats bounds repeated actions without observed progress and
+	// consecutive unchanged, unsatisfied wait_until samples (first sample = 1).
 	NoChangeRepeats int `yaml:"no_change_repeats,omitempty" json:"no_change_repeats,omitempty"`
 	// UnknownScreenMS triggers when no guarded choice, stage condition, or
 	// anomaly has matched and no fresh navigation fix was accepted for this long.

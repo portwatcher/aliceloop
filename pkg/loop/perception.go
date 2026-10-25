@@ -159,7 +159,11 @@ func (e *Engine) perceive(ctx context.Context) (observation, error) {
 // frame's independent arrival and safety predicates have been checked. Other
 // capture callers remain strict, including captures made before an input.
 func (e *Engine) perceiveTick(ctx context.Context) (observation, error) {
-	return e.perceiveFrame(ctx, true)
+	obs, err := e.perceiveFrame(ctx, true)
+	if err == nil {
+		err = e.annotateUIFocus(ctx, &obs)
+	}
+	return obs, err
 }
 
 func (e *Engine) perceiveFrame(ctx context.Context, allowArrival bool) (observation, error) {

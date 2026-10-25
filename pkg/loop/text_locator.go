@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // locateFreshText authorizes one tap from one new frame. Cached boxes from a
@@ -14,6 +15,10 @@ import (
 // requested text ROI(s) and safety signals are read, so unrelated navigation
 // detections cannot block a text-only cleanup page.
 func (e *Engine) locateFreshText(ctx context.Context, text, roiName string) (bridge.TextBlock, error) {
+	return e.locateRequiredText(ctx, text, roiName, nil)
+}
+
+func (e *Engine) locateRequiredText(ctx context.Context, text, roiName string, require *recipe.Condition) (bridge.TextBlock, error) {
 	names := sortedROINames(e.Recipe)
 	if roiName != "" {
 		names = []string{roiName}
@@ -44,6 +49,16 @@ func (e *Engine) locateFreshText(ctx context.Context, text, roiName string) (bri
 	readings, blocks := map[string]string{}, map[string][]bridge.TextBlock{}
 	if err := e.checkScreenFrame(ctx, img, png, readings, blocks); err != nil {
 		return bridge.TextBlock{}, err
+	}
+	if require != nil {
+		matched, err := e.evaluateInputGuard(ctx, img, *require, readings, blocks)
+		if err == nil && !matched {
+			err = fmt.Errorf("tap_text require is false on the current frame")
+		}
+		if err != nil {
+			e.emitInputGuard("tap_text authorization stopped: "+err.Error(), readings, png)
+			return bridge.TextBlock{}, err
+		}
 	}
 	var candidates []bridge.TextBlock
 	for _, name := range selected {

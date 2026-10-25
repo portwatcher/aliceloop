@@ -34,6 +34,9 @@ func (p Planner) Recover(ctx context.Context, state string, png []byte, problem 
 		return r, fmt.Errorf("recovery exceeds 8 steps")
 	}
 	for _, s := range r.Steps {
+		if s.Action == "choose" {
+			return r, fmt.Errorf("recovery requires simple input steps, not branches")
+		}
 		if e = s.Validate(); e != nil {
 			return r, e
 		}

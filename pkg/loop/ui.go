@@ -26,6 +26,7 @@ type uiProgress struct {
 	tapped    []string
 	screen    uiScreen
 	otherHash string
+	focus     *uiFocusState
 }
 
 type uiCandidate struct {
@@ -128,6 +129,9 @@ func (e *Engine) uiAction(ctx context.Context, state blackboard.WorldState, ungu
 	}
 	if g.Selector != nil {
 		return e.uiSelectorAction(ctx, state, g, roi, png)
+	}
+	if g.Focus != nil {
+		return e.uiFocusAction(g), "", nil
 	}
 	candidates := uiCandidates(e.Blackboard.Blocks(roi), g.Avoid)
 	if c, ok := pathCandidate(candidates, g.Path); ok {

@@ -15,12 +15,15 @@ import (
 var ErrInputRelease = errors.New("input release failed")
 
 type Runner struct {
-	Driver      bridge.TargetDriver
-	Humanizer   *Humanizer
-	Realtime    bool
-	LocateText  func(ctx context.Context, text, roi string) (bridge.TextBlock, error)
-	LocateMatch func(context.Context, recipe.Step) (bridge.TextBlock, error)
-	BeforeStep  func(ctx context.Context, index int, step recipe.Step) error
+	Driver     bridge.TargetDriver
+	Humanizer  *Humanizer
+	Realtime   bool
+	LocateText func(ctx context.Context, text, roi string) (bridge.TextBlock, error)
+	// LocateGuardedText must evaluate Require and locate text on one fresh frame.
+	LocateGuardedText func(context.Context, recipe.Step) (bridge.TextBlock, error)
+	ChooseCase        func(context.Context, []recipe.StepCase) (int, error)
+	LocateMatch       func(context.Context, recipe.Step) (bridge.TextBlock, error)
+	BeforeStep        func(ctx context.Context, index int, step recipe.Step) error
 	// CheckAfterWait keeps the before-step observer after a successful
 	// wait_until when it must also inspect signals outside that wait's cue.
 	CheckAfterWait bool
@@ -29,6 +32,8 @@ type Runner struct {
 	DuringStep        func(ctx context.Context) error
 	PollInterval      time.Duration
 	EvaluateCondition func(context.Context, recipe.Condition) (bool, error)
+	// BeginConditionWait resets observation progress for one bounded wait.
+	BeginConditionWait func()
 	// Pixel steps use the recipe's reference resolution. OCR boxes are already
 	// in captured pixels and must not be scaled a second time.
 	ReferenceSize image.Point
@@ -60,7 +65,10 @@ func (r *Runner) TapCaptured(ctx context.Context, x, y int) error {
 }
 
 func (r *Runner) Execute(ctx context.Context, c recipe.Choice) (err error) {
-	id, steps := c.ID, c.Steps
+	if err := recipe.ValidateSteps(c.Steps); err != nil {
+		return err
+	}
+	id, steps := c.ID, append([]recipe.Step(nil), c.Steps...)
 	var held []string
 	heldSet := map[string]bool{}
 	defer func() {
@@ -98,6 +106,33 @@ func (r *Runner) Execute(ctx context.Context, c recipe.Choice) (err error) {
 			if e := r.BeforeStep(ctx, i, s); e != nil {
 				return e
 			}
+		}
+		if s.Action == "choose" {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if r.ChooseCase == nil {
+				return fmt.Errorf("choose observer is not configured")
+			}
+			index, err := r.ChooseCase(ctx, s.Cases)
+			if err != nil {
+				return fmt.Errorf("%s/choose: %w", id, err)
+			}
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if index < 0 || index >= len(s.Cases) {
+				return fmt.Errorf("choose observer returned invalid case %d", index)
+			}
+			// Keep a single held-input owner and parent deadline. The chosen
+			// branch becomes ordinary steps after this observation barrier.
+			pending := append([]recipe.Step(nil), steps[i+1:]...)
+			steps = append(steps[:i+1], s.Cases[index].Steps...)
+			steps = append(steps, pending...)
+			if len(steps) > recipe.MaxMacroSteps {
+				return fmt.Errorf("expanded macro exceeds step limit")
+			}
+			continue
 		}
 		if e := r.Step(ctx, s); e != nil {
 			return fmt.Errorf("%s/%s: %w", id, s.Action, e)
@@ -166,6 +201,8 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 	}
 	duration := durationFor(s.DurationMS)
 	switch s.Action {
+	case "choose":
+		return r.Execute(ctx, recipe.Choice{ID: "choose", Steps: []recipe.Step{s}})
 	case "tap_match":
 		if r.LocateMatch == nil {
 			return fmt.Errorf("match locator is not configured")
@@ -188,7 +225,10 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 		x, y = h.Click(x, y)
 		return r.Driver.Tap(ctx, max(0, x), max(0, y))
 	case "tap_text", "tap_ocr_text":
-		if r.LocateText == nil {
+		if s.Require != nil && r.LocateGuardedText == nil {
+			return fmt.Errorf("guarded text locator is not configured")
+		}
+		if s.Require == nil && r.LocateText == nil {
 			return fmt.Errorf("text locator is not configured")
 		}
 		n := s.Repeat
@@ -196,7 +236,13 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 			n = 1
 		}
 		for i := 0; i < n; i++ {
-			b, e := r.LocateText(ctx, s.Text, s.ROI)
+			var b bridge.TextBlock
+			var e error
+			if s.Require != nil {
+				b, e = r.LocateGuardedText(ctx, s)
+			} else {
+				b, e = r.LocateText(ctx, s.Text, s.ROI)
+			}
 			if e != nil {
 				return e
 			}

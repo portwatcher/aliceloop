@@ -8,6 +8,8 @@ CLI and the web console present the questions and the tracker.
 
 ## How a question round works
 
+The compilation schema supports bounded observed macro alternatives through `choose.cases` and same-frame page authorization through text-step `require`. The planner should encode complete known page predicates, never infer a confirmation target from a button label alone. If multiple next pages have been observed, a bounded `wait_until` can accept either complete page before `choose` selects the one present. Missing or ambiguous evidence stops; there is no guessed default branch. These steps remain part of their original stage/task/terminal reflex and do not create a new plan milestone or successful outcome.
+
 The planner's system prompt describes one extra answer shape when a user is
 reachable. Instead of recipe YAML or the `needs_user` JSON, the model may return:
 

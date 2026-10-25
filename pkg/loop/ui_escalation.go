@@ -4,6 +4,7 @@ import (
 	"image"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // menuProgressObservation shares UI no-progress evidence with ordinary menu
@@ -21,6 +22,10 @@ func (e *Engine) menuProgressObservation(readings map[string]string) (uiScreen, 
 	var blocks []bridge.TextBlock
 	found := false
 	for name, text := range readings {
+		if name == recipe.UIFocusReading && e.ui.stage == e.stageIndex && e.ui.focus != nil {
+			other[name] = e.ui.focus.progress
+			continue
+		}
 		roi := e.Recipe.Perception.ROIs[name]
 		if roi.Type == "screen_text" && roiInStage(roi, e.Recipe.Stages, e.stageIndex) {
 			found = true

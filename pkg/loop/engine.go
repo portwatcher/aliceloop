@@ -230,6 +230,14 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 	if e.Runner.LocateText == nil {
 		e.Runner.LocateText = e.locateFreshText
 	}
+	if e.Runner.LocateGuardedText == nil {
+		e.Runner.LocateGuardedText = func(ctx context.Context, s recipe.Step) (bridge.TextBlock, error) {
+			return e.locateRequiredText(ctx, s.Text, s.ROI, s.Require)
+		}
+	}
+	if e.Runner.ChooseCase == nil {
+		e.Runner.ChooseCase = e.chooseCase
+	}
 	e.configureMatchLocator()
 	e.motionFrames = map[string]image.Image{}
 	e.resetEscalation()

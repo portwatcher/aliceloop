@@ -21,6 +21,7 @@ type UIGoal struct {
 	ROI      string      `yaml:"roi,omitempty" json:"roi,omitempty"`
 	Avoid    []string    `yaml:"avoid,omitempty" json:"avoid,omitempty"`
 	Selector *UISelector `yaml:"selector,omitempty" json:"selector,omitempty"`
+	Focus    *UIFocus    `yaml:"focus,omitempty" json:"focus,omitempty"`
 }
 
 const (
@@ -111,6 +112,9 @@ func (r Recipe) validateUI(s Stage) error {
 	}
 	if g.Selector != nil && r.Perception.ROIs[roi].Rect != [4]float64{0, 0, 1, 1} {
 		return fmt.Errorf("ui.selector requires full-frame screen_text, without a page-specific ROI")
+	}
+	if err := r.validateUIFocus(s, roi); err != nil {
+		return err
 	}
 	if s.Until == nil {
 		return fmt.Errorf("a ui stage needs an until condition that proves the goal was reached")

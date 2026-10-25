@@ -167,6 +167,8 @@ type Step struct {
 	Until       *Condition `yaml:"until,omitempty" json:"until,omitempty"`
 	TimeoutMS   int        `yaml:"timeout_ms,omitempty" json:"timeout_ms,omitempty"`
 	Timing      string     `yaml:"timing,omitempty" json:"timing,omitempty"`
+	Require     *Condition `yaml:"require,omitempty" json:"require,omitempty"`
+	Cases       []StepCase `yaml:"cases,omitempty" json:"cases,omitempty"`
 }
 
 func (r *Recipe) Defaults() {
@@ -450,18 +452,8 @@ func (r Recipe) Validate() error {
 		if len(c.Steps) == 0 {
 			return fmt.Errorf("choice %s needs steps", c.ID)
 		}
-		for _, s := range c.Steps {
-			if err := s.Validate(); err != nil {
-				return fmt.Errorf("choice %s: %w", c.ID, err)
-			}
-			if err := r.validateStepTarget(s); err != nil {
-				return fmt.Errorf("choice %s: %w", c.ID, err)
-			}
-			if s.Until != nil {
-				if err := s.Until.Validate(r.Perception.ROIs); err != nil {
-					return fmt.Errorf("choice %s wait_until: %w", c.ID, err)
-				}
-			}
+		if err := r.validateChoiceSteps(c); err != nil {
+			return fmt.Errorf("choice %s: %w", c.ID, err)
 		}
 	}
 	for _, id := range r.Tasks {
@@ -481,6 +473,10 @@ func (r Recipe) Validate() error {
 	return nil
 }
 func (s Step) Validate() error {
+	return ValidateSteps([]Step{s})
+}
+
+func (s Step) validatePrimitive() error {
 	if err := s.validateMatch(); err != nil {
 		return err
 	}

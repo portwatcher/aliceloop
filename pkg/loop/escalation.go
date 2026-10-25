@@ -138,6 +138,11 @@ func (e *Engine) detectProblemAfterNavigation(state blackboard.WorldState, readi
 	if anyGuardMatches(choices, state) {
 		markKnown(e.worldObservedAt)
 	}
+	if _, _, focus := e.focusStage(); focus && readings[recipe.UIFocusReading] != "" {
+		// This reserved reading is produced only by same-frame key OCR plus
+		// unique row association, never by the retained progress signature.
+		markKnown(e.worldObservedAt)
+	}
 	if e.nav != nil && e.nav.observed && !e.nav.view.Noisy {
 		markKnown(e.nav.observedAt)
 	}
