@@ -51,6 +51,9 @@ func (t Target) android() bool {
 
 // validateStepTarget rejects inputs the target platform cannot perform.
 func (r Recipe) validateStepTarget(s Step) error {
+	if err := r.validateTextRelationTarget(s); err != nil {
+		return err
+	}
 	if err := r.validateMatchTarget(s); err != nil {
 		return err
 	}

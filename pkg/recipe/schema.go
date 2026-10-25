@@ -87,6 +87,9 @@ type ROI struct {
 	// TextPattern keeps a single matching substring and rejects missing or
 	// ambiguous OCR matches, e.g. a balance/cost pair beside a noisy icon.
 	TextPattern string `yaml:"text_pattern,omitempty" json:"text_pattern,omitempty"`
+	// TextGroup selects a nonempty capture from the unique complete match.
+	// Zero preserves the entire-match behavior; positive groups need a pattern.
+	TextGroup int `yaml:"text_group,omitempty" json:"text_group,omitempty"`
 }
 type Knowledge struct {
 	GameRules string `yaml:"game_rules" json:"game_rules"`
@@ -146,29 +149,30 @@ type Choice struct {
 	Steps []Step `yaml:"steps" json:"steps"`
 }
 type Step struct {
-	Action      string     `yaml:"action" json:"action"`
-	X           int        `yaml:"x,omitempty" json:"x,omitempty"`
-	Y           int        `yaml:"y,omitempty" json:"y,omitempty"`
-	X1          int        `yaml:"x1,omitempty" json:"x1,omitempty"`
-	Y1          int        `yaml:"y1,omitempty" json:"y1,omitempty"`
-	X2          int        `yaml:"x2,omitempty" json:"x2,omitempty"`
-	Y2          int        `yaml:"y2,omitempty" json:"y2,omitempty"`
-	DX          int        `yaml:"dx,omitempty" json:"dx,omitempty"`
-	DY          int        `yaml:"dy,omitempty" json:"dy,omitempty"`
-	Key         string     `yaml:"key,omitempty" json:"key,omitempty"`
-	Text        string     `yaml:"text,omitempty" json:"text,omitempty"`
-	ROI         string     `yaml:"roi,omitempty" json:"roi,omitempty"`
-	NearestTo   string     `yaml:"nearest_to,omitempty" json:"nearest_to,omitempty"`
-	AnchorText  string     `yaml:"anchor_text,omitempty" json:"anchor_text,omitempty"`
-	DistanceGap float64    `yaml:"distance_gap,omitempty" json:"distance_gap,omitempty"`
-	Repeat      int        `yaml:"repeat,omitempty" json:"repeat,omitempty"`
-	DurationMS  int        `yaml:"duration_ms,omitempty" json:"duration_ms,omitempty"`
-	IntervalMS  int        `yaml:"interval_ms,omitempty" json:"interval_ms,omitempty"`
-	Until       *Condition `yaml:"until,omitempty" json:"until,omitempty"`
-	TimeoutMS   int        `yaml:"timeout_ms,omitempty" json:"timeout_ms,omitempty"`
-	Timing      string     `yaml:"timing,omitempty" json:"timing,omitempty"`
-	Require     *Condition `yaml:"require,omitempty" json:"require,omitempty"`
-	Cases       []StepCase `yaml:"cases,omitempty" json:"cases,omitempty"`
+	Action       string        `yaml:"action" json:"action"`
+	X            int           `yaml:"x,omitempty" json:"x,omitempty"`
+	Y            int           `yaml:"y,omitempty" json:"y,omitempty"`
+	X1           int           `yaml:"x1,omitempty" json:"x1,omitempty"`
+	Y1           int           `yaml:"y1,omitempty" json:"y1,omitempty"`
+	X2           int           `yaml:"x2,omitempty" json:"x2,omitempty"`
+	Y2           int           `yaml:"y2,omitempty" json:"y2,omitempty"`
+	DX           int           `yaml:"dx,omitempty" json:"dx,omitempty"`
+	DY           int           `yaml:"dy,omitempty" json:"dy,omitempty"`
+	Key          string        `yaml:"key,omitempty" json:"key,omitempty"`
+	Text         string        `yaml:"text,omitempty" json:"text,omitempty"`
+	ROI          string        `yaml:"roi,omitempty" json:"roi,omitempty"`
+	NearestTo    string        `yaml:"nearest_to,omitempty" json:"nearest_to,omitempty"`
+	AnchorText   string        `yaml:"anchor_text,omitempty" json:"anchor_text,omitempty"`
+	DistanceGap  float64       `yaml:"distance_gap,omitempty" json:"distance_gap,omitempty"`
+	Repeat       int           `yaml:"repeat,omitempty" json:"repeat,omitempty"`
+	DurationMS   int           `yaml:"duration_ms,omitempty" json:"duration_ms,omitempty"`
+	IntervalMS   int           `yaml:"interval_ms,omitempty" json:"interval_ms,omitempty"`
+	Until        *Condition    `yaml:"until,omitempty" json:"until,omitempty"`
+	TimeoutMS    int           `yaml:"timeout_ms,omitempty" json:"timeout_ms,omitempty"`
+	Timing       string        `yaml:"timing,omitempty" json:"timing,omitempty"`
+	Require      *Condition    `yaml:"require,omitempty" json:"require,omitempty"`
+	TextRelation *TextRelation `yaml:"text_relation,omitempty" json:"text_relation,omitempty"`
+	Cases        []StepCase    `yaml:"cases,omitempty" json:"cases,omitempty"`
 }
 
 func (r *Recipe) Defaults() {
@@ -260,12 +264,19 @@ func (r Recipe) Validate() error {
 		if err := roi.validateColorComponent(); err != nil {
 			return fmt.Errorf("ROI %s: %w", name, err)
 		}
+		if roi.TextGroup < 0 || roi.TextGroup > 0 && roi.TextPattern == "" {
+			return fmt.Errorf("ROI %s: text_group needs a nonnegative group and text_pattern", name)
+		}
 		if roi.TextPattern != "" {
 			if roi.Type != "ocr_text" && roi.Type != "ocr_number" {
 				return fmt.Errorf("ROI %s: text_pattern requires OCR text or number", name)
 			}
-			if _, err := regexp.Compile(roi.TextPattern); err != nil {
+			pattern, err := regexp.Compile(roi.TextPattern)
+			if err != nil {
 				return fmt.Errorf("ROI %s: text_pattern: %w", name, err)
+			}
+			if roi.TextGroup > pattern.NumSubexp() {
+				return fmt.Errorf("ROI %s: text_group exceeds the pattern's capture groups", name)
 			}
 		}
 		if !finite(roi.MinIncrease) || roi.MinIncrease < 0 || roi.MinIncrease > 1 || (roi.MinIncrease > 0 && roi.Type != "color") {
@@ -477,6 +488,9 @@ func (s Step) Validate() error {
 }
 
 func (s Step) validatePrimitive() error {
+	if err := s.validateTextRelation(); err != nil {
+		return err
+	}
 	if err := s.validateMatch(); err != nil {
 		return err
 	}

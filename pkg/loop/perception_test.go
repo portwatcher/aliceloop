@@ -32,7 +32,7 @@ func TestBatteryPatternDiscardsIconAndAmbiguousReadings(t *testing.T) {
 		{"4 39/40", "39/40"}, {"178/ 100", "178/ 100"}, {"0/40", "0/40"},
 		{"S 24", ""}, {"39", ""}, {"79/100 39/40", ""},
 	} {
-		got, err := extractOCRText(sample.raw, `\d+\s*/\s*\d+`)
+		got, err := extractOCRText(sample.raw, `\d+\s*/\s*\d+`, 0)
 		if err != nil || got != sample.want {
 			t.Fatalf("%q: got %q err=%v", sample.raw, got, err)
 		}

@@ -559,3 +559,33 @@ fresh unique target before any walking. This may separate overlapping markers;
 it is not evidence that the statue has been reached or the party healed.
 At this cutoff the ledger has 62 settled requests, $10.485206 charged, and no
 pending reservations. CI `40236327693` is successful for main `564c0a9`.
+
+### Crafting panel observed at 07:22 JST
+
+The focused interaction read the current F hint and activated the crafting row
+once. This opened an alchemy-table introduction, not the recipe panel. The
+bounded run stopped on that unrecognized page. A separately compiled follow-up
+recognized its speaker and stable full-screen dialogue text, pressed SPACE once,
+and reached the actual condensed-resin panel. Evidence is
+`overnight/stage-b-open-crafting-live-02/000004-ui_focus.png`,
+`000008-log.png` and `stage-b-bench-intro-live-01/000007-finished.png`.
+
+The panel's full-screen OCR and native image show three condensed resin,
+200/200 original resin, 3,535,784 mora, a selected count of 2, mora need 200,
+and ingredient pairs 124/1 and 200/60. These pairs are displayed as available /
+required, with mora in separate fields. A 07:33 run selected the left circle
+between the current count and material headings, then positively observed count
+1. Mora need became 100 while the two ingredient pairs remained 124/1 and 200/60;
+all owned balances remained unchanged. See
+`overnight/stage-b-quantity-one-live-02/000008-finished.png`. The current one-item
+requirements are therefore one crystal, 60 original resin and 100 mora. Both
+saved states passed production numeric extraction and strict snapshots at three
+sizes. No crafting input was sent; exact before/after consumption remains pending.
+Earlier estimates using a 40-resin price must not be reused as evidence.
+
+A newly observed interaction frame initially failed key-hint OCR at native size
+while its resized copies passed. Preserving every pixel inside the detected cap
+and replacing only its external padding with white restored recognition without
+lowering the confidence or glyph-containment requirements. Old/new saved frames,
+three image sizes and wrong-glyph negatives passed, followed by the real F
+activation above. This preprocessing is generic and adds no per-game asset.

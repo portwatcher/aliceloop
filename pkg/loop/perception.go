@@ -137,7 +137,7 @@ func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string,
 			text, blocks = anchoredColumn(blocks, roi.AnchorText, roi.AnchorTolerance, img.Bounds().Dx())
 		}
 		if roi.TextPattern != "" {
-			text, err = extractOCRText(text, roi.TextPattern)
+			text, err = extractOCRText(text, roi.TextPattern, roi.TextGroup)
 			if err != nil {
 				return "", nil, err
 			}
@@ -207,16 +207,24 @@ func sortedROINames(r *recipe.Recipe) []string {
 	return names
 }
 
-func extractOCRText(text, pattern string) (string, error) {
+func extractOCRText(text, pattern string, group int) (string, error) {
 	re, err := regexp.Compile(pattern)
 	if err != nil {
 		return "", err
 	}
-	matches := re.FindAllString(text, 2)
+	if group < 0 || group > re.NumSubexp() {
+		return "", fmt.Errorf("OCR text_group %d is not a capture in text_pattern", group)
+	}
+	matches := re.FindAllStringSubmatch(text, 2)
 	if len(matches) != 1 {
 		return "", nil
 	}
-	return matches[0], nil
+	if group == 0 {
+		return matches[0][0], nil
+	}
+	// Optional groups that did not participate and whitespace-only captures
+	// supply no reading. Never replace missing evidence with another group.
+	return strings.TrimSpace(matches[0][group]), nil
 }
 
 func roiInStage(roi recipe.ROI, stages []recipe.Stage, index int) bool {

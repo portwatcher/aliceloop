@@ -19,6 +19,20 @@ func (e *Engine) locateFreshText(ctx context.Context, text, roiName string) (bri
 }
 
 func (e *Engine) locateRequiredText(ctx context.Context, text, roiName string, require *recipe.Condition) (bridge.TextBlock, error) {
+	return e.locateStepText(ctx, recipe.Step{Action: "tap_text", Text: text, ROI: roiName, Require: require})
+}
+
+func (e *Engine) locateStepText(ctx context.Context, step recipe.Step) (bridge.TextBlock, error) {
+	text, roiName, require := step.Text, step.ROI, step.Require
+	if step.TextRelation != nil {
+		if err := step.Validate(); err != nil {
+			return bridge.TextBlock{}, err
+		}
+		roi, ok := e.Recipe.Perception.ROIs[roiName]
+		if !ok || roi.Type != "screen_text" || roi.Rect != [4]float64{0, 0, 1, 1} {
+			return bridge.TextBlock{}, fmt.Errorf("text_relation needs a full-frame screen_text ROI")
+		}
+	}
 	names := sortedROINames(e.Recipe)
 	if roiName != "" {
 		names = []string{roiName}
@@ -74,6 +88,13 @@ func (e *Engine) locateRequiredText(ctx context.Context, text, roiName string, r
 	e.Blackboard.SetBlocks(blocks)
 	if err := ctx.Err(); err != nil {
 		return bridge.TextBlock{}, err
+	}
+	if step.TextRelation != nil {
+		found, err := textBelowAnchor(text, step.TextRelation.Below, candidates, img.Bounds())
+		if err != nil {
+			e.emitInputGuard("tap_text relation stopped: "+err.Error(), readings, png)
+		}
+		return found, err
 	}
 	return uniqueTextBlock(text, candidates, img.Bounds())
 }

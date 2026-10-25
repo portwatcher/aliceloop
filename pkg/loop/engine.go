@@ -232,7 +232,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 	}
 	if e.Runner.LocateGuardedText == nil {
 		e.Runner.LocateGuardedText = func(ctx context.Context, s recipe.Step) (bridge.TextBlock, error) {
-			return e.locateRequiredText(ctx, s.Text, s.ROI, s.Require)
+			return e.locateStepText(ctx, s)
 		}
 	}
 	if e.Runner.ChooseCase == nil {

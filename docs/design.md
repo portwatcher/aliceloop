@@ -509,6 +509,8 @@ Each `wait_until` begins a separate observation counter governed by `no_change_r
 
 `tap_text.require` / `tap_ocr_text.require` authorizes a consequential text tap with a complete current page guard on the same fresh image as its unique text box. A prior wait or branch cannot substitute for this check. Both require and case guards reject history, synthetic/empty predicates and paths supported only by absent words; all referenced active non-map ROIs must be nonempty, with complete numeric readings. A failed requirement stops the macro and emits the current authorization evidence rather than skipping to another input. This supports `wait_until any(confirmation, failure)` followed by a locally observed `choose`, while each branch's click remains separately authorized against page changes.
 
+`tap_text.text_relation` / `tap_ocr_text.text_relation` optionally restricts repeated target labels with `{below: Materials}`. It requires an explicitly named full-frame `screen_text` ROI and a 1–64-character anchor. The locator identifies exactly one anchor by exact case-insensitive, whitespace-normalized text and keeps only target boxes whose top is strictly greater than that anchor's bottom. A positive gap is required, so touching or overlapping boxes are rejected. Matching target boxes retain the ordinary substring rule and must resolve uniquely; all matching bounds are checked before filtering. Only identical physical text boxes are deduplicated, with confidence differences ignored. The anchor, candidates, complete `require` guard and safety predicates share one fresh capture, including each repeated tap. Missing/ambiguous anchors or targets and cancellation cannot fall back to a cached box, first match or nearest coordinate. This is a text relationship, not a page-specific asset, and does not establish resource or page authorization by itself.
+
 ### 5.4 Target Drivers (`pkg/bridge`)
 
 Define the unified `TargetDriver` interface:
@@ -560,6 +562,8 @@ type TargetDriver interface {
   - Captures window client area into an `image.RGBA` using `GetDC` + `CreateCompatibleDC` + `CreateCompatibleBitmap` + `PrintWindow` (with `PW_RENDERFULLCONTENT = 0x00000002` so DirectX/UE5 windows can be captured) + `GetDIBits`.
   - Sends keyboard scan codes and relative camera movement via `SendInput`, using the complete Windows `INPUT` union layout. Keyboard and camera actions require foreground focus. Key holds release on cancellation or focus loss, including through the elevated controller. Pointer clicks/swipes use `PostMessageW` (`WM_LBUTTONDOWN`/`WM_LBUTTONUP`/`WM_MOUSEMOVE`).
   - On non-Windows (`//go:build !windows`), compiles cleanly and returns a descriptive error if invoked directly.
+
+Numeric/text ROI extraction accepts optional `text_group`: zero keeps the entire unique `text_pattern` match, while a positive index selects one declared capture after the whole pattern matches exactly once. For a calibrated combined quantity field, `^([0-9]+)/([0-9]+)$` with groups 1 and 2 preserves the complete pair before yielding strict numeric operands. Missing/ambiguous matches and absent or whitespace-only groups supply no reading; positive group output is trimmed. Validation rejects negative indices, missing patterns, unavailable groups and non-OCR types. This does not infer field order, units, prices or arithmetic from labels.
 
 ### 5.5 UI Navigation (`screen_text`, `pkg/loop/ui.go`, `pkg/decider/ui.go`)
 

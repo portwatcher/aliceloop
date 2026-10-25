@@ -19,7 +19,8 @@ type Runner struct {
 	Humanizer  *Humanizer
 	Realtime   bool
 	LocateText func(ctx context.Context, text, roi string) (bridge.TextBlock, error)
-	// LocateGuardedText must evaluate Require and locate text on one fresh frame.
+	// LocateGuardedText must evaluate Require and TextRelation, then locate
+	// text on one fresh frame. It must never ignore a declared restriction.
 	LocateGuardedText func(context.Context, recipe.Step) (bridge.TextBlock, error)
 	ChooseCase        func(context.Context, []recipe.StepCase) (int, error)
 	LocateMatch       func(context.Context, recipe.Step) (bridge.TextBlock, error)
@@ -225,10 +226,11 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 		x, y = h.Click(x, y)
 		return r.Driver.Tap(ctx, max(0, x), max(0, y))
 	case "tap_text", "tap_ocr_text":
-		if s.Require != nil && r.LocateGuardedText == nil {
+		guarded := s.Require != nil || s.TextRelation != nil
+		if guarded && r.LocateGuardedText == nil {
 			return fmt.Errorf("guarded text locator is not configured")
 		}
-		if s.Require == nil && r.LocateText == nil {
+		if !guarded && r.LocateText == nil {
 			return fmt.Errorf("text locator is not configured")
 		}
 		n := s.Repeat
@@ -238,7 +240,7 @@ func (r *Runner) Step(ctx context.Context, s recipe.Step) error {
 		for i := 0; i < n; i++ {
 			var b bridge.TextBlock
 			var e error
-			if s.Require != nil {
+			if guarded {
 				b, e = r.LocateGuardedText(ctx, s)
 			} else {
 				b, e = r.LocateText(ctx, s.Text, s.ROI)
