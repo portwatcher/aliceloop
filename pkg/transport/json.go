@@ -17,6 +17,10 @@ func Post(ctx context.Context, client *http.Client, url, key string, in, out any
 	if e != nil {
 		return e
 	}
+	b, e = guardServiceTier(ctx, url, b)
+	if e != nil {
+		return e
+	}
 	req, e := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(b))
 	if e != nil {
 		return e
@@ -27,6 +31,17 @@ func Post(ctx context.Context, client *http.Client, url, key string, in, out any
 	}
 	if client == nil {
 		client = &http.Client{Timeout: 30 * time.Second}
+	}
+	ticket, e := reserveRequest(ctx, url, b)
+	if e != nil {
+		return e
+	}
+	// Redirects can resend a paid request without a second reservation. Disable
+	// them on a shallow client copy so callers' shared clients stay unchanged.
+	if ticket != nil {
+		guarded := *client
+		guarded.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		client = &guarded
 	}
 	resp, e := client.Do(req)
 	if e != nil {
@@ -42,6 +57,9 @@ func Post(ctx context.Context, client *http.Client, url, key string, in, out any
 	}
 	if len(data) > 4<<20 {
 		return fmt.Errorf("API response too large")
+	}
+	if e = settleResponse(ticket, data); e != nil {
+		return e
 	}
 	return json.Unmarshal(data, out)
 }

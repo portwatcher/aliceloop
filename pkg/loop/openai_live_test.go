@@ -14,6 +14,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/planner"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/spend"
 	"github.com/portwatcher/aliceloop/pkg/transport"
 	"gopkg.in/yaml.v3"
 )
@@ -33,6 +34,27 @@ func TestLiveOpenAIDecisionsAndAstra(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
+	if c.BudgetUSD <= 0 {
+		t.Fatal("live check requires a positive budget_usd or ALICELOOP_BUDGET_USD")
+	}
+	ledger, err := c.SpendLedgerPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	guard, err := spend.Open(ledger, c.BudgetUSD)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx = transport.WithSpendGuard(ctx, guard)
+	defer func() {
+		reportCtx, stop := context.WithTimeout(context.Background(), 2*time.Second)
+		defer stop()
+		if snapshot, err := guard.Snapshot(reportCtx); err != nil {
+			t.Error(err)
+		} else {
+			t.Log(snapshot.String())
+		}
+	}()
 	// These observations differ in wording and ordering; IDs deliberately have
 	// no built-in heuristic meaning. This is a small smoke check, not a benchmark.
 	cases := []struct{ menu, rules, want string }{

@@ -39,6 +39,7 @@ func main() {
 }
 func usage() {
 	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML] [--answers ANSWERS_JSON] [--no-interactive]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
+	fmt.Println("\ncompile, run, serve: --budget-usd USD [--spend-ledger PATH] (persistent cumulative API cap)")
 }
 func execute(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -90,9 +91,15 @@ func execute(ctx context.Context, args []string) error {
 		port := fs.Int("port", 7788, "local port")
 		noBrowser := fs.Bool("no-browser", false, "do not open a browser")
 		keepConnected := fs.Bool("keep-connected", false, "retain one Windows target connection between runs until the console exits")
+		spendFlags(fs, &c)
 		if e = fs.Parse(args[1:]); e != nil {
 			return e
 		}
+		ctx, reportSpend, e := spendingContext(ctx, fs, c)
+		if e != nil {
+			return e
+		}
+		defer reportSpend()
 		s := webui.New(ctx, c)
 		s.KeepConnected = *keepConnected
 		defer s.Close()
@@ -120,6 +127,7 @@ func run(ctx context.Context, args []string, c config.Config) error {
 	noRecovery := fs.Bool("no-recovery", false, "stop on every escalation trigger instead of asking the planner; tactical decisions stay enabled")
 	state := fs.String("state", "", "checkpoint path (default: recipe.state.json)")
 	noBrowser := fs.Bool("no-browser", false, "do not open a browser")
+	spendFlags(fs, &c)
 	path := ""
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		path = args[0]
@@ -139,6 +147,11 @@ func run(ctx context.Context, args []string, c config.Config) error {
 	if *maxTicks < 0 {
 		return fmt.Errorf("max-ticks cannot be negative")
 	}
+	ctx, reportSpend, e := spendingContext(ctx, fs, c)
+	if e != nil {
+		return e
+	}
+	defer reportSpend()
 	r, e := recipe.Load(path)
 	if e != nil {
 		return e
@@ -291,6 +304,9 @@ func doctor(ctx context.Context, c config.Config) error {
 		}
 	}
 	fmt.Fprintln(w, "LLM\tINFO\t", llm)
+	if c.BudgetUSD > 0 {
+		fmt.Fprintf(w, "API budget\tINFO\tUSD %.6f cumulative cap; ledger %s (configuration only)\n", c.BudgetUSD, c.SpendLedger)
+	}
 	jev := "Not configured"
 	if c.JevEndpoint != "" {
 		jev = "Endpoint configured"

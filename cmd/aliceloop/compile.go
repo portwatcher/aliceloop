@@ -28,12 +28,18 @@ func compile(ctx context.Context, args []string, c config.Config) error {
 	basePath := fs.String("base", "", "optional existing recipe to adapt from the natural-language instructions")
 	answersPath := fs.String("answers", "", "JSON answers to planner questions: an array of answers, or an object keyed by question id")
 	noInteractive := fs.Bool("no-interactive", false, "never prompt; unanswered planner questions fail the compilation")
+	spendFlags(fs, &c)
 	if e := fs.Parse(args); e != nil {
 		return e
 	}
 	if *input == "" || *output == "" {
 		return fmt.Errorf("compile requires -i and -o")
 	}
+	ctx, reportSpend, e := spendingContext(ctx, fs, c)
+	if e != nil {
+		return e
+	}
+	defer reportSpend()
 	p := loop.NewPlanner(c)
 	if p == nil {
 		return fmt.Errorf("configure ALICELOOP_API_KEY or ALICELOOP_BASE_URL to compile tasks")

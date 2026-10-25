@@ -23,6 +23,8 @@ decision_provider: openai_decisions
 decision_model: gpt-6-luna
 decision_images: true
 decision_timeout_ms: 10000
+budget_usd: 18
+spend_ledger: ~/.aliceloop/spend.json
 ```
 
 Existing Maa runtime/device settings can remain in this file. `api_key` or
@@ -104,6 +106,52 @@ call. Earlier daily-game acceptance and later online-model checks are separate.
 
 ## Verification and costs
 
+### Persistent API budget
+
+Set a positive `budget_usd` in configuration or pass `--budget-usd` to `compile`,
+`run`, and `serve`. `ALICELOOP_BUDGET_USD` overrides configuration; command flags
+override both. For a job that must stop paid work at $18:
+
+```sh
+aliceloop compile -i task.txt -o task.alice.yaml --no-interactive --budget-usd 18
+aliceloop run task.alice.yaml --no-recovery --max-ticks 100 --budget-usd 18
+aliceloop serve --keep-connected --budget-usd 18
+```
+
+All three commands share `~/.aliceloop/spend.json` by default. `spend_ledger`,
+`ALICELOOP_SPEND_LEDGER`, or `--spend-ledger PATH` select its location; `~/` is
+expanded. Keep the same ledger throughout a bounded job. The cap is the total
+charged plus outstanding reservations in that ledger, not an allowance for each
+process or run. Opening it with a smaller cap tightens the cap; opening it with
+a larger one does not raise it. There is no automatic reset. Deleting or changing
+the ledger discards that job's accounting and must not be used to continue a
+bounded job.
+
+Before every model request, including compilation, Decisions, fallback vision
+OCR, recovery, and hosted web search, the transport durably reserves a
+conservative upper bound. Concurrent processes coordinate through the ledger.
+Requests that cannot fit are refused before any network request is sent.
+Timeouts, cancellation, HTTP failures, missing usage, or interrupted processes
+retain the reservation; verified usage can settle it downward. The command
+prints the cumulative ledger summary on exit, including failed runs.
+
+Budget mode fails closed on unreadable or malformed ledgers and unsupported
+models or request formats, including custom providers whose prices are unknown.
+The current price table supports `gpt-6-astra` and `gpt-6-luna`; Decisions
+requires `gpt-6-luna`. Hosted search reserves its possible additional context
+turns as well as search fees, so it may exceed a small budget before sending.
+Prices are conservative estimates maintained in `pkg/spend`, not a provider
+invoice; cached input gets no discount. A request may be refused while some
+budget remains because its full reservation must fit. `--no-recovery` prevents
+planner recovery calls while leaving tactical Decisions enabled. Keep
+`decision_images: false` when images are unnecessary.
+
+For backward compatibility, an omitted budget (or configuration value zero)
+leaves the guard disabled; explicitly passing `--budget-usd 0`, a negative
+value, or a nonfinite number is an error. Set the cap on every process, or in
+shared configuration, when the job has a hard spending limit. Ordinary offline
+tests and selftest do not need a budget or credentials.
+
 Ordinary `go test ./...` uses HTTP fixtures and skips paid checks. The fixtures
 verify both protocols, image conversion, invalid/refused/incomplete outputs,
 timeouts, cancellation, fallback order, selection of a second valid guarded
@@ -119,6 +167,7 @@ For an explicitly authorized live check against your own configured account:
 
 ```powershell
 $env:ALICELOOP_LIVE_OPENAI = '1'
+$env:ALICELOOP_BUDGET_USD = '18'
 go test -v -run '^TestLiveOpenAIDecisionsAndAstra$' -timeout 4m ./pkg/loop
 ```
 
@@ -126,6 +175,8 @@ This makes two bounded Decisions requests and one Astra compilation request,
 using a synthetic frame; it does not connect to or control a game. It reports
 latency and API token counts. Optional `ALICELOOP_LIVE_REPORT_DIR` saves a sanitized
 JSON report and the compiled sample recipe. Unset the live opt-in after use.
+The live check requires a positive configured budget and uses the same
+persistent ledger as the CLI.
 
 An authorized check on 2026-10-25 chose the intended stamina coffee and recommended
 shelf from two differently worded observations, and compiled exact 1200 ms LMB
@@ -140,5 +191,6 @@ lists $0.10 per million uncached input tokens and no output-token charge.
 lists $10 input and $50 output per million tokens, with separate cache pricing.
 Cache writes, images, reasoning output, retries, and regional/long-context tiers
 can affect costs. Read reported usage rather than treating the speculative
-monthly estimates in `discussion.md` as a bill or budget. No automatic monthly
-spending limit is implemented by these adapters.
+monthly estimates in `discussion.md` as a bill or budget. The persistent budget
+above is opt-in and does not implement a monthly reset or account-wide billing
+limit outside AliceLoop.

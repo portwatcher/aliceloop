@@ -47,6 +47,15 @@ The deterministic self-test runs four offline scenarios: a coordinate patrol tha
 
 `run` supports `--state PATH` for an alternative checkpoint and `--no-browser` with `--ui`. A CLI run's dashboard is read-only; stop that run with Ctrl+C. `--max-ticks 0` means no tick limit. An incomplete run that hits a positive limit exits nonzero and preserves progress.
 
+`compile`, `run`, and `serve` accept `--budget-usd 18` to enforce a persistent
+cumulative API spending cap across processes. The default ledger is
+`~/.aliceloop/spend.json`; `--spend-ledger PATH` selects another ledger. Requests
+reserve conservative costs before sending; failed or unaccounted requests keep
+their reservation. Use the same ledger for every command in a bounded job.
+Restarting a command does not reset its spend, and a later larger cap does not
+raise an existing ledger's cap. [Budget behavior and limits](docs/openai.md#persistent-api-budget)
+describe accounting, blocked requests, and supported providers.
+
 ## Connect a target
 
 ### Android (USB or LAN)
@@ -156,6 +165,8 @@ decision_provider: openai_decisions
 decision_model: gpt-6-luna
 decision_images: true
 decision_timeout_ms: 10000
+budget_usd: 18
+spend_ledger: ~/.aliceloop/spend.json
 jev_endpoint: ""
 jev_api_key: ""
 adb_path: adb
@@ -168,6 +179,7 @@ Environment variables override corresponding values:
 - `ALICELOOP_API_KEY`, `ALICELOOP_API_KEY_FILE`, `ALICELOOP_BASE_URL`, `ALICELOOP_MODEL`
 - `ALICELOOP_LLM_API`, `ALICELOOP_REASONING_EFFORT`
 - `ALICELOOP_DECISION_PROVIDER`, `ALICELOOP_DECISION_MODEL`, `ALICELOOP_DECISION_TIMEOUT_MS`
+- `ALICELOOP_BUDGET_USD`, `ALICELOOP_SPEND_LEDGER`
 - `ALICELOOP_JEV_ENDPOINT`, `ALICELOOP_JEV_API_KEY`
 - `ALICELOOP_ADB_PATH`, `ALICELOOP_MAA_LIB_PATH`, `ALICELOOP_MAA_RESOURCE_PATH`, `ALICELOOP_RUNTIME_DIR`
 

@@ -53,6 +53,7 @@ func TestRejectUnsupportedProvidersModelsAndTimeouts(t *testing.T) {
 		"model: gpt-6-astra", "model: gpt-6-astra\nllm_api: responses\nreasoning_effort: none", "reasoning_effort: unknown",
 		"decision_timeout_ms: 0", "decision_timeout_ms: 60001", "api_key_file: absent",
 		"planner_web_search: true", "planner_web_search: true\nllm_api: chat_completions",
+		"budget_usd: -1", "budget_usd: .nan", "budget_usd: .inf",
 	} {
 		t.Run(content, func(t *testing.T) {
 			isolatedConfig(t, content)
@@ -60,6 +61,47 @@ func TestRejectUnsupportedProvidersModelsAndTimeouts(t *testing.T) {
 				t.Fatal("accepted invalid config")
 			}
 		})
+	}
+}
+
+func TestBudgetDefaultsAndEnvironmentPrecedence(t *testing.T) {
+	isolatedConfig(t, "")
+	c, err := Load()
+	if err != nil || c.BudgetUSD != 0 || c.SpendLedger != "~/.aliceloop/spend.json" {
+		t.Fatalf("budget defaults: %+v %v", c, err)
+	}
+	if path, err := c.SpendLedgerPath(); err != nil || path != filepath.Join(HomeDir(), "spend.json") {
+		t.Fatalf("default budget path: %q %v", path, err)
+	}
+	if err := os.WriteFile(filepath.Join(HomeDir(), "config.yaml"), []byte("budget_usd: 18\nspend_ledger: ~/job-spend.json\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	c, err = Load()
+	if err != nil || c.BudgetUSD != 18 || c.SpendLedger != "~/job-spend.json" {
+		t.Fatalf("configured budget: %+v %v", c, err)
+	}
+	t.Setenv("ALICELOOP_BUDGET_USD", "17.5")
+	t.Setenv("ALICELOOP_SPEND_LEDGER", "alternate.json")
+	c, err = Load()
+	if err != nil || c.BudgetUSD != 17.5 || c.SpendLedger != "alternate.json" {
+		t.Fatalf("budget environment: %+v %v", c, err)
+	}
+	for _, value := range []string{"invalid", "NaN", "+Inf", "-1"} {
+		t.Setenv("ALICELOOP_BUDGET_USD", value)
+		if _, err := Load(); err == nil {
+			t.Fatalf("accepted invalid budget environment %q", value)
+		}
+	}
+}
+
+func TestSpendLedgerDoesNotFallbackWithoutHome(t *testing.T) {
+	t.Setenv("HOME", "")
+	t.Setenv("USERPROFILE", "")
+	if _, err := (Config{}).SpendLedgerPath(); err == nil {
+		t.Fatal("default ledger silently fell back without a home directory")
+	}
+	if path, err := (Config{SpendLedger: "explicit.json"}).SpendLedgerPath(); err != nil || path != "explicit.json" {
+		t.Fatalf("explicit ledger should not require a home: %q %v", path, err)
 	}
 }
 
