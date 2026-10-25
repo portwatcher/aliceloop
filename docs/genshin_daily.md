@@ -65,7 +65,7 @@ rather than computing it.
 
 | ID | Spec step | What the spec supplies | What the engine has | What is missing | Kind |
 | --- | --- | --- | --- | --- | --- |
-| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | fixed teleport landing, acceptance text (合成 / 凯瑟琳 prompt), the map key | **Closed by the navigation loop** ([design.md §5.1](design.md)): `map_marker` opens the map with a declared macro (M, then a fixed number of wheel notches to reset the zoom) and observed completion, template-matches the player marker and reads its view cone; `map_poi` finds the bench icon or the guild icon on the same frame; `ground` steering turns with mouse yaw, walks, and jumps when the map shows no displacement; the stage ends on the prompt. Exercised offline by the selftest's map walk | the player-marker and icon templates and the map-title cue, captured from one screenshot each, and the cone color | data |
+| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | fixed teleport landing, acceptance text (合成 / 凯瑟琳 prompt), the map key | The navigation loop ([design.md §5.1](design.md)) supplies `map_marker`, `map_poi`, `ground` steering and displacement checks; the offline map walk passes. Three real map templates now match the captured client frame | **Recognition latency and cancellation:** a full-map 36-orientation observation took about 78 seconds per frame at 1600×900. On the same saved pixels, a four-orientation engine run with a 250 ms cancellation returned after 8654 ms. Template matching needs bounded work and cooperative cancellation before this configuration can meet the live-test stop requirement; other heading configurations and live walking remain unverified | partial, runtime blocker |
 | G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Closed:** displacement between map fixes and the `motion` ROI both feed `is_stuck`; the synthesized `unstuck_jump` (or the recipe's `unstuck_*`) runs when a walk does not move the marker; sampled between the steps of a moving macro as well | a calibrated world motion ROI if the map fixes alone are too slow to notice a blocked walk | data |
 | G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | **Closed for the map:** the open macro resets the zoom, and `map_poi` works in map pixels relative to the POI, so no pan search or calibrated pixel is needed while the POI is on the reset view. `wheel` steps and conditional holds `mouse_down` → `wait_until` → `mouse_up` cover the interaction wheel and the charged attack ([design.md §5.3](design.md)) | a reset zoom at which both the landing waypoint and the target show; the highlight and charge-bar ROIs | data |
 | G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds | calibrated Genshin cues: active character, skill ready, challenge end. ZZZ flash reflexes do not transfer | data, on device |
@@ -143,6 +143,49 @@ This attempt made zero paid requests, cost $0 and sent zero game inputs.
 Assets, compilation and live stages a–e were not started; no recipe or live
 navigation/menu result is claimed. The local evidence is in
 `.research/genshin-live/second/` (build, doctor, selftest, focused tests,
-source audit and preflight report). Existing `.research/genshin-compile/task.txt`
-still contains superseded navigation and per-page ROI instructions; it must
-be reconciled with the current task constraints before any compilation.
+source audit and preflight report). At that stop, the local
+`.research/genshin-compile/task.txt` still contained superseded navigation and
+per-page ROI instructions that needed reconciliation before compilation.
+
+### Resumed preflight and assets at `32e57dc`, 2026-10-26
+
+A fresh CGO-free build and all four selftest scenarios passed. The stop-only
+test passed with a configured planner for both the recipe policy and the run
+override. G5's recovery policy is therefore available; every later live-stage
+command must include `--no-recovery`.
+
+The native controller captured the actual 1600×900 client. Maa returned text
+and bounding boxes from one full-screen `screen_text` ROI over three world
+frames. One M key press opened the map; two wheel macros sent 8 and 32 inward
+notches at the map viewport center. Screenshots confirmed the map and the
+zoom changes. These are asset-collection inputs, not a verified navigation or
+menu stage. No teleport, walking, crafting, combat or reward input was sent.
+
+The player, alchemy and guild templates were cut from one map screenshot.
+Three input-free observations matched each at 1.000 at the same position;
+Condensed Resin read 3 throughout, and Original Resin read 183/200, 184/200,
+184/200. These are historical sample readings, never runtime constants. The
+existing four active-character templates uniquely identified their saved HUD
+samples at 1280×720, 1600×900 and 1920×1080: 12/12 checks passed through the
+current engine's scaling path, without resizing the game window. This does
+not establish portability to another aspect ratio, account or HUD layout.
+
+The observations also exposed G1's runtime limit. Each full-map,
+36-orientation observation took about 78 seconds. A saved-pixel diagnostic
+using the same engine and a smaller four-orientation search requested
+cancellation after 250 ms but returned after 8654 ms, with zero input calls.
+`pkg/loop/perception.go` calls the synchronous functions in
+`pkg/bridge/ocr/template.go` without passing its context; neither the rotation
+loop nor its pixel search checks cancellation. Stop-only escalation controls
+what happens after a trigger is detected; it does not interrupt this work.
+The diagnostic establishes delayed cancellation, not a failed real walk.
+
+Asset work stopped at this finding. The helper exited gracefully, leaving
+the game on the map. Craft-material, HP, commission and combat-signal
+validation, repeatable zoom reset and other marker headings remain pending.
+The local task book was reconciled with current navigation and whole-screen
+text handling, retaining unverified items and recording the measured limits.
+No engine implementation was changed and no paid compilation or live stage
+was started. Total model cost remains $0. Evidence, templates, input journal
+and saved-pixel diagnostics are in
+`.research/genshin-live/resume-32e57dc/`.
