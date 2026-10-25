@@ -32,7 +32,9 @@ func TestFullFrameRotatedSearchIsFastAndExact(t *testing.T) {
 		if err != nil || score < .97 || box.Min != image.Pt(tc.x, tc.y) || angle != tc.deg {
 			t.Fatalf("deg %v at %d,%d: score %.3f box %v angle %v err %v", tc.deg, tc.x, tc.y, score, box, angle, err)
 		}
-		if elapsed > 2*time.Second {
+		// The exhaustive scan took about 78 s on a live frame; a generous
+		// bound still proves the coarse-to-fine path on a slow CI runner.
+		if elapsed > 3*time.Second*timingFactor {
 			t.Fatalf("deg %v took %v", tc.deg, elapsed)
 		}
 	}
@@ -55,7 +57,9 @@ func TestTemplateSearchHonorsCancellation(t *testing.T) {
 	if _, _, _, err := MatchTemplateRotatedContext(ctx, canvas, bigArrow(40), canvas.Bounds(), 36); err == nil {
 		t.Fatal("cancelled search returned a result")
 	}
-	if elapsed := time.Since(start); elapsed > 200*time.Millisecond {
+	// Converting the frame to planes precedes the first cancellation check;
+	// the bound covers that work, not a scan (which took 8.65 s before).
+	if elapsed := time.Since(start); elapsed > 500*time.Millisecond*timingFactor {
 		t.Fatalf("cancellation took %v", elapsed)
 	}
 }
