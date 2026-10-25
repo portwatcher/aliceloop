@@ -2,6 +2,7 @@ package loop
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"strings"
 	"time"
@@ -114,6 +115,7 @@ func (n *navLoop) startLeg(key string, goal *recipe.NavigateGoal) {
 	n.progress = nav.Progress{Threshold: n.trackerConfig(goal).StuckThreshold, Ticks: n.r.Navigation.StuckTicks}
 	n.view = nav.View{}
 	n.lastKnown, n.lastCmd = false, nil
+	n.last, n.speed = nav.Goal{}, 0
 	n.mapAnchor, n.mapSequence = nil, 0
 }
 
@@ -214,8 +216,8 @@ func (n *navLoop) observeMapFrame(f nav.Frame, last string, now time.Time) strin
 // observeMarker reads the HUD marker and its distance on the live frame,
 // calibrating the gains from what the previous command achieved.
 func (n *navLoop) observeMarker(obs observation, last string) string {
-	h := n.r.Navigation.HUDMarker
-	goal, _, err := nav.HUDMarker{Marker: h.Marker, Distance: h.Distance, FOVDeg: h.FOVDeg}.Locate(nav.Frame{Image: obs.img, Readings: obs.readings, Blocks: obs.blocks}, nil)
+	h := n.r.EffectiveHUDMarker(n.goal)
+	goal, _, err := nav.HUDMarker{Marker: h.Marker, MarkerText: h.MarkerText, Distance: h.Distance, FOVDeg: h.FOVDeg}.Locate(nav.Frame{Image: obs.img, Readings: obs.readings, Blocks: obs.blocks}, nil)
 	if err != nil {
 		n.view = nav.View{Status: n.status(false)}
 		n.lastKnown = false
@@ -262,6 +264,9 @@ func (n *navLoop) arrived() bool { return n.view.Status.Arrived }
 // command asks the steering model for the next input. Recipe choices with
 // the conventional IDs replace the synthesized macros.
 func (n *navLoop) command(choices []recipe.Choice, search bool) (nav.Command, bool) {
+	if h := n.r.EffectiveHUDMarker(n.goal); n.target() == recipe.TargetHUDMarker && h != nil && h.MarkerText != "" && !n.view.Status.BearingKnown {
+		return nav.Command{}, false
+	}
 	speed := n.tracker.Speed
 	yaw := n.tracker.Yaw
 	if n.target() == recipe.TargetHUDMarker {
@@ -384,6 +389,9 @@ func (e *Engine) observeNavigation(ctx context.Context, obs observation, now tim
 		}
 	case recipe.TargetHUDMarker:
 		if problem := n.observeMarker(obs, last); problem != "" {
+			if n.r.EffectiveHUDMarker(n.goal).MarkerText != "" {
+				return e.Blackboard.SetNavigation(n.view), "", fmt.Errorf("text navigation stopped: %s", problem)
+			}
 			return e.Blackboard.Snapshot(), problem, nil
 		}
 	}

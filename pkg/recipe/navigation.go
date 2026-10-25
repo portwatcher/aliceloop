@@ -63,10 +63,14 @@ type ViewCone struct {
 }
 
 // HUDMarker is a tracked target drawn on the live screen, located by a
-// template, color or unique color_component ROI, with an optional OCR distance readout.
+// template, color, unique color_component, or exact screen_text box, with an
+// optional OCR distance readout.
 type HUDMarker struct {
 	Marker   string `yaml:"marker" json:"marker"`
 	Distance string `yaml:"distance,omitempty" json:"distance,omitempty"`
+	// MarkerText selects one exact, case-sensitive full-frame OCR block after
+	// trimming surrounding whitespace. It is required only for screen_text.
+	MarkerText string `yaml:"marker_text,omitempty" json:"marker_text,omitempty"`
 	// FOVDeg is the horizontal field of view that converts screen offsets to
 	// angles (default 90).
 	FOVDeg float64 `yaml:"fov_deg,omitempty" json:"fov_deg,omitempty"`
@@ -103,8 +107,8 @@ type Controls struct {
 // distance falls under the arrival radius.
 type NavigateGoal struct {
 	Target string `yaml:"target" json:"target"`
-	// POI names a template ROI, or an ocr_text/screen_text ROI with Text,
-	// located on the map frame (map_poi).
+	// POI names the map_poi ROI, or overrides the stage hud_marker source.
+	// Text selects a map label or an exact full-frame HUD label respectively.
 	POI  string `yaml:"poi,omitempty" json:"poi,omitempty"`
 	Text string `yaml:"text,omitempty" json:"text,omitempty"`
 	// ArrivalRadius and StuckThreshold override the navigation defaults in
@@ -220,19 +224,11 @@ func (r Recipe) validateNavigation() error {
 		return fmt.Errorf("navigation.map requires the map_marker localizer")
 	}
 	if h := n.HUDMarker; h != nil {
-		roi, ok := r.Perception.ROIs[h.Marker]
-		if !ok || (roi.Type != "template" && roi.Type != "color" && roi.Type != "color_component") {
-			return fmt.Errorf("navigation.hud_marker.marker must name a template, color, or color_component ROI")
-		}
-		if h.Distance != "" {
-			if roi, ok := r.Perception.ROIs[h.Distance]; !ok || (roi.Type != "ocr_number" && roi.Type != "ocr_text") {
-				return fmt.Errorf("navigation.hud_marker.distance must name an ocr_number or ocr_text ROI")
-			}
-		}
-		if !finite(h.FOVDeg) || h.FOVDeg < 0 || h.FOVDeg >= 180 {
-			return fmt.Errorf("navigation.hud_marker.fov_deg must be below 180")
+		if err := r.validateHUDMarker(*h); err != nil {
+			return err
 		}
 	}
+
 	if n.HeadingROI != "" {
 		if roi, ok := r.Perception.ROIs[n.HeadingROI]; !ok || roi.Type != "template" || roi.Rotations < 4 {
 			return fmt.Errorf("navigation.heading_roi must name a template ROI with at least 4 rotations")
@@ -361,15 +357,10 @@ func (r Recipe) validateNavigate(s Stage, localizer, steering string) error {
 			return fmt.Errorf("map_poi targets use ground steering")
 		}
 	case TargetHUDMarker:
-		if r.Navigation.HUDMarker == nil {
-			return fmt.Errorf("hud_marker needs navigation.hud_marker")
+		if err := r.validateHUDStage(s); err != nil {
+			return err
 		}
-		if g.POI != "" || g.Text != "" {
-			return fmt.Errorf("hud_marker targets come from navigation.hud_marker, not poi or text")
-		}
-		if r.Navigation.HUDMarker.Distance == "" && s.Until == nil {
-			return fmt.Errorf("hud_marker without a distance readout needs an observed until condition")
-		}
+
 	case TargetWaypoints:
 		return fmt.Errorf("waypoints are recipe-level navigation and cannot be a stage target")
 	default:

@@ -7,10 +7,14 @@ import "github.com/portwatcher/aliceloop/pkg/recipe"
 // numeric baseline, hide an explicit safety check, or decide a repeat boundary.
 func (e *Engine) independentHUDMarker(name string) bool {
 	r := e.Recipe
-	if e.stageIndex >= len(r.Stages) || r.Navigation.HUDMarker == nil || r.Navigation.HUDMarker.Marker != name {
+	if e.stageIndex >= len(r.Stages) {
 		return false
 	}
 	s := r.Stages[e.stageIndex]
+	h := r.EffectiveHUDMarker(s.Navigate)
+	if h == nil || h.Marker != name {
+		return false
+	}
 	if s.Navigate == nil || s.Navigate.Target != recipe.TargetHUDMarker || s.Until == nil || conditionUsesROI(s.Until, name) || conditionUsesROI(r.Goal, name) {
 		return false
 	}
