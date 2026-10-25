@@ -107,19 +107,6 @@ func (o *diagnostics) batchInputTiming() error {
 	return nil
 }
 
-func (o *diagnostics) confirmBatchCleanup() error {
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	select {
-	case <-o.terminal:
-		return nil // Any terminal error remains attached by runSteps diagnostics.
-	case <-o.done:
-		return fmt.Errorf("key batch cleanup unconfirmed: diagnostic stream ended")
-	case <-ctx.Done():
-		return fmt.Errorf("key batch cleanup unconfirmed: %w", ctx.Err())
-	}
-}
-
 func batchContextError(ctx context.Context, err error) error {
 	if cause := context.Cause(ctx); cause != nil && !errors.Is(err, cause) {
 		return errors.Join(err, cause)

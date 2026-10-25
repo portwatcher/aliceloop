@@ -157,6 +157,23 @@ func (o *diagnostics) validFinish() bool {
 	return !o.tickTime.IsZero() && !o.finished.Time.IsZero() && !o.finished.Time.Before(o.tickTime) && o.finished.LastAction == o.id && strings.HasPrefix(o.finished.Message, "completed=true ")
 }
 
+// Idle status only proves the run stopped scheduling actions. Every accepted
+// run, including cancelled single primitives, must also observe the terminal
+// result published after controller cleanup. Keep this wait independent of the
+// cancelled caller and preserve its error if confirmation is missing.
+func (o *diagnostics) confirmCleanup() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	select {
+	case <-o.terminal:
+		return nil // A terminal failure is attached by runSteps diagnostics.
+	case <-o.done:
+		return fmt.Errorf("controller cleanup unconfirmed: diagnostic stream ended")
+	case <-ctx.Done():
+		return fmt.Errorf("controller cleanup unconfirmed: %w", ctx.Err())
+	}
+}
+
 func (o *diagnostics) close() {
 	_ = o.connection.Close()
 	<-o.done

@@ -266,9 +266,7 @@ func (d *Driver) runSteps(ctx context.Context, steps []recipe.Step, batch bool) 
 			if stopErr := d.stopIdentifiedRun(id, before.Latest.Time); stopErr != nil {
 				err = fmt.Errorf("%w; verify controller release: %v", err, stopErr)
 			}
-			if batch {
-				err = errors.Join(err, observation.confirmBatchCleanup())
-			}
+			err = errors.Join(err, observation.confirmCleanup())
 		}
 		return nil, nil, err
 	}
@@ -277,9 +275,7 @@ func (d *Driver) runSteps(ctx context.Context, steps []recipe.Step, batch bool) 
 			if stopErr := d.stopRun(); stopErr != nil {
 				err = fmt.Errorf("%w; release controller input: %v", err, stopErr)
 			}
-			if batch {
-				err = errors.Join(err, observation.confirmBatchCleanup())
-			}
+			err = errors.Join(err, observation.confirmCleanup())
 		}
 	}()
 	for {

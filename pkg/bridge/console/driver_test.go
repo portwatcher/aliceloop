@@ -23,30 +23,33 @@ import (
 )
 
 type fakeConsole struct {
-	mu              sync.Mutex
-	loaded          recipe.Recipe
-	runs            []recipe.Recipe
-	running         bool
-	block           bool
-	dropStart       bool
-	pendingStart    bool
-	stops           int
-	started         chan struct{}
-	latest          map[string]any
-	sockets         map[*websocket.Conn]bool
-	failure         string
-	failureDelay    time.Duration
-	releaseFailure  string
-	terminalGate    <-chan struct{}
-	noTerminal      bool
-	noTick          bool
-	wrongTick       bool
-	wrongFinished   bool
-	frame           []byte
-	frameRequests   int
-	changeOnFrame   bool
-	dropDiagnostics bool
-	earlyTerminal   bool
+	mu               sync.Mutex
+	loaded           recipe.Recipe
+	runs             []recipe.Recipe
+	running          bool
+	block            bool
+	dropStart        bool
+	pendingStart     bool
+	stops            int
+	started          chan struct{}
+	latest           map[string]any
+	sockets          map[*websocket.Conn]bool
+	failure          string
+	failureDelay     time.Duration
+	releaseFailure   string
+	terminalGate     <-chan struct{}
+	noTerminal       bool
+	noTick           bool
+	wrongTick        bool
+	wrongFinished    bool
+	frame            []byte
+	frameRequests    int
+	changeOnFrame    bool
+	dropDiagnostics  bool
+	earlyTerminal    bool
+	stopTerminalGate <-chan struct{}
+	noStopTerminal   bool
+	stopFailure      string
 }
 
 func (f *fakeConsole) handler(w http.ResponseWriter, r *http.Request) {
@@ -173,7 +176,25 @@ func (f *fakeConsole) handler(w http.ResponseWriter, r *http.Request) {
 	case "/api/stop":
 		f.stops++
 		f.running = false
-		f.publish("status", "Run stopped: context canceled")
+		publishStop := func() {
+			message := "context canceled"
+			if f.stopFailure != "" {
+				message += "; " + f.stopFailure
+			}
+			f.publish("status", "Run stopped: "+message)
+		}
+		if !f.noStopTerminal {
+			if f.stopTerminalGate != nil {
+				go func() {
+					<-f.stopTerminalGate
+					f.mu.Lock()
+					defer f.mu.Unlock()
+					publishStop()
+				}()
+			} else {
+				publishStop()
+			}
+		}
 	case "/frame.png":
 		f.frameRequests++
 		w.Write(f.frame)
