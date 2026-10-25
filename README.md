@@ -21,6 +21,11 @@ rewards through 400, then available battery. See [ZZZ daily setup](docs/zzz_dail
 for the verified client and starting screen. `zzz_daily_battery.alice.yaml` remains
 the battery-only routine.
 
+A Genshin Impact daily routine exists only as a natural-language specification
+draft, [examples/genshin_daily.txt](examples/genshin_daily.txt). It has not been
+compiled or run; [docs/genshin_daily.md](docs/genshin_daily.md) lists the engine
+gaps it exposes, chiefly locomotion without an on-screen coordinate HUD.
+
 The deterministic self-test collects three targets, encounters terrain collision on tick 3, detects the blockage, jumps free, and completes within 40 ticks. SimOCR reads the text metadata of the immutable synthetic HUD frame; it is not a substitute for optical recognition on a device. The optional native integration test exercises actual MaaFramework image capture and OCR.
 
 ## Commands
