@@ -11,6 +11,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/loop"
 	"github.com/portwatcher/aliceloop/pkg/planner"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/transport"
 	"gopkg.in/yaml.v3"
 )
 
@@ -83,6 +84,8 @@ func (s *Server) compile(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) runCompile(ctx context.Context, job *compileJob, p *planner.Planner, prompt string, base *recipe.Recipe) {
 	defer close(job.done)
+	var usage transport.UsageTotal
+	p.OnUsage = usage.Add
 	compiled, err := p.CompileWithOptions(ctx, prompt, planner.CompileOptions{BaseRecipe: base, Clarifier: job.broker})
 	s.mu.Lock()
 	job.running, job.cancel = false, nil
@@ -96,6 +99,9 @@ func (s *Server) runCompile(ctx context.Context, job *compileJob, p *planner.Pla
 	} else {
 		job.recipe, job.name, job.plan = string(b), compiled.Name, compiled.TrackPlan(0, 0, false)
 		message = fmt.Sprintf("Compiled %s with %d macro tasks", compiled.Name, len(job.plan))
+	}
+	if usage.Requests > 0 {
+		message += "; planner usage: " + usage.String()
 	}
 	plan := job.plan
 	s.mu.Unlock()

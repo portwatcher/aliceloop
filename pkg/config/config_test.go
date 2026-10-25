@@ -35,7 +35,7 @@ func TestPrivateKeyFileAndEnvironmentPrecedence(t *testing.T) {
 		t.Fatal(err)
 	}
 	c, err := Load()
-	if err != nil || c.APIKey != "fixture-key" || c.DecisionModel != "gpt-6-luna" {
+	if err != nil || c.APIKey != "fixture-key" || c.DecisionModel != "gpt-6-luna" || c.PlannerWebSearch {
 		t.Fatalf("file config: %v", err)
 	}
 	t.Setenv("ALICELOOP_API_KEY", "override")
@@ -52,6 +52,7 @@ func TestRejectUnsupportedProvidersModelsAndTimeouts(t *testing.T) {
 		"llm_api: unknown", "decision_provider: unknown", "decision_provider: openai_decisions\ndecision_model: gpt-6-astra",
 		"model: gpt-6-astra", "model: gpt-6-astra\nllm_api: responses\nreasoning_effort: none", "reasoning_effort: unknown",
 		"decision_timeout_ms: 0", "decision_timeout_ms: 60001", "api_key_file: absent",
+		"planner_web_search: true", "planner_web_search: true\nllm_api: chat_completions",
 	} {
 		t.Run(content, func(t *testing.T) {
 			isolatedConfig(t, content)
@@ -59,5 +60,12 @@ func TestRejectUnsupportedProvidersModelsAndTimeouts(t *testing.T) {
 				t.Fatal("accepted invalid config")
 			}
 		})
+	}
+}
+
+func TestPlannerWebSearchWithResponses(t *testing.T) {
+	isolatedConfig(t, "llm_api: responses\nplanner_web_search: true\n")
+	if c, err := Load(); err != nil || !c.PlannerWebSearch {
+		t.Fatalf("web search config: %+v %v", c, err)
 	}
 }

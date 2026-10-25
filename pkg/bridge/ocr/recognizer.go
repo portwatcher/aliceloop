@@ -45,7 +45,7 @@ func (v Vision) RecognizeROI(ctx context.Context, img image.Image, rect [4]float
 			map[string]string{"type": "text", "text": prompt},
 			map[string]any{"type": "image_url", "image_url": map[string]string{"url": "data:image/png;base64," + base64.StdEncoding.EncodeToString(b.Bytes())}},
 		}}}
-		text, err := transport.ResponsesText(ctx, v.Client, v.BaseURL, v.APIKey, v.Model, v.ReasoningEffort, messages, 2048, nil)
+		text, err := transport.ResponsesText(ctx, v.Client, v.BaseURL, v.APIKey, v.Model, v.ReasoningEffort, messages, 2048, 0, nil)
 		if err != nil {
 			return "", nil, err
 		}

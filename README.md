@@ -152,6 +152,7 @@ base_url: https://api.openai.com/v1
 model: gpt-6-astra
 llm_api: responses
 reasoning_effort: low
+planner_web_search: false
 api_key: ""
 api_key_file: ~/.aliceloop/openai_api_key
 decision_provider: openai_decisions
@@ -227,7 +228,11 @@ instead of waiting. The console's **Compile from text** panel offers the same
 exchange in the page. A compiled recipe carries an optional `plan` of macro
 tasks tied to its stages or ordered tasks; the CLI prints it, the console's
 **Task tracker** follows it during runs, and `plan` events report progress. See
-[planner questions and the tracker](docs/clarifier.md).
+[planner questions and the tracker](docs/clarifier.md). The planner asks only
+for account-specific facts; with `planner_web_search: true` (Responses only,
+off by default, at most three billed searches per request) it looks up public
+game facts such as skill hold durations itself and marks them unverified in
+`knowledge.game_rules` ([setup and costs](docs/openai.md#web-search-during-compilation)).
 
 ## Verification
 

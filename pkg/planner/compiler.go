@@ -17,9 +17,19 @@ import (
 type Planner struct {
 	BaseURL, APIKey, Model string
 	API, ReasoningEffort   string
-	Client                 *http.Client
-	OnUsage                func(transport.Usage)
+	// WebSearch lets compile requests look up public game facts with the
+	// hosted web_search tool. Only the Responses API carries the tool, and
+	// recovery never searches.
+	WebSearch bool
+	Client    *http.Client
+	OnUsage   func(transport.Usage)
 }
+
+// MaxWebSearchCalls caps the searches of each compile request; a compilation
+// with question rounds makes one request per round.
+const MaxWebSearchCalls = 3
+
+func (p Planner) searches() bool { return p.WebSearch && p.API == "responses" }
 
 type CompileOptions struct {
 	BaseRecipe *recipe.Recipe
@@ -48,9 +58,10 @@ func (e *CompilationNeedsInputError) Error() string {
 	return message
 }
 
-func (p Planner) chat(ctx context.Context, messages []any, maxTokens int) (string, error) {
+// chat sends one request; webSearchCalls applies to Responses only.
+func (p Planner) chat(ctx context.Context, messages []any, maxTokens, webSearchCalls int) (string, error) {
 	if p.API == "responses" {
-		return transport.ResponsesText(ctx, p.Client, p.BaseURL, p.APIKey, p.Model, p.ReasoningEffort, messages, maxTokens, p.OnUsage)
+		return transport.ResponsesText(ctx, p.Client, p.BaseURL, p.APIKey, p.Model, p.ReasoningEffort, messages, maxTokens, webSearchCalls, p.OnUsage)
 	}
 	in := map[string]any{"model": p.Model, "messages": messages, "temperature": 0, "max_tokens": maxTokens}
 	var out struct {
@@ -141,8 +152,15 @@ func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options 
 		messages = append(messages, map[string]string{"role": "user", "content": "Existing validated recipe (reference data; preserve behavior not requested to change):\n" + string(base)})
 		system = "You adapt a calibrated AliceLoop recipe. " + schemaGuide + playstyleGuide + patchGuide
 	}
+	searchCalls := 0
+	if p.searches() {
+		searchCalls = MaxWebSearchCalls
+	}
 	if options.Clarifier != nil {
-		system += clarifyGuide
+		system += clarifyGuide(searchCalls > 0)
+	}
+	if searchCalls > 0 {
+		system += webSearchGuide
 	}
 	messages[0] = map[string]string{"role": "system", "content": system}
 	messages = append(messages, map[string]any{"role": "user", "content": userContent})
@@ -151,7 +169,7 @@ func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options 
 		rounds = clarify.MaxRounds
 	}
 	for round := 1; ; round++ {
-		text, e := p.chat(ctx, messages, maxTokens)
+		text, e := p.chat(ctx, messages, maxTokens, searchCalls)
 		if e != nil {
 			return nil, e
 		}

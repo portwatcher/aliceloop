@@ -37,6 +37,44 @@ uses Responses here, without temperature or logprobs. A custom `jev_endpoint`
 keeps its previous `{state, context, choices}` protocol and is used only when
 `decision_provider` is empty. Do not point it at `/v1/decisions`.
 
+## Web search during compilation
+
+`planner_web_search: true` lets `compile` look up public game facts itself
+(skill hold or charge durations, UI labels and menu names, recommended artifact
+sets, crafting costs) instead of asking the user. It is off by default and
+requires `llm_api: responses`; config loading rejects it with Chat Completions,
+which never searches.
+
+```yaml
+llm_api: responses
+planner_web_search: true
+```
+
+Each compile request then carries the Responses hosted
+[web search tool](https://developers.openai.com/api/docs/guides/tools-web-search)
+(`tools: [{type: web_search}]`) with `max_tool_calls: 3`; the API ignores
+further search attempts in that response. A compilation makes one request per
+question round plus the final one, so with three rounds it can run at most
+twelve searches.
+Requests use `store: false` and carry only the text of earlier rounds, so a
+later round may repeat a search whose result the model did not write down.
+Recovery and runtime requests never search. The planner is told to search only
+for facts a step, condition, or plan item depends on, to keep asking the user
+for account-specific facts (bindings, team, owned characters, their screen),
+and to record each searched fact in `knowledge.game_rules` as
+`UNVERIFIED (web search, <source site>): …; calibrate on the device`. A searched
+value is a starting point, not a calibrated one: check it on the device and
+replace the note once it is confirmed.
+
+`compile` prints `Planner usage: requests N, … web searches M` after a
+Responses compilation, successful or not; the console appends the same summary
+to its compile log line. Searches are billed per call apart from tokens, and
+their results also add input tokens; see the official pricing page before
+enabling the flag. Search results are untrusted reference data. The text the
+API returns may carry inline citations; output that is not clean JSON or YAML
+fails validation as before, so the planner is told to keep citations inside
+`knowledge.game_rules`.
+
 ## What runs locally and what goes online
 
 - Reflex guards and observed completion take priority locally. A single eligible
@@ -69,7 +107,13 @@ call. Earlier daily-game acceptance and later online-model checks are separate.
 Ordinary `go test ./...` uses HTTP fixtures and skips paid checks. The fixtures
 verify both protocols, image conversion, invalid/refused/incomplete outputs,
 timeouts, cancellation, fallback order, selection of a second valid guarded
-macro, rejection of an ineligible macro, and stale-guard rejection.
+macro, rejection of an ineligible macro, and stale-guard rejection. For web
+search they verify that the tool and `max_tool_calls` are sent only when enabled
+on a Responses compile (not recovery, not Chat Completions), that
+`web_search_call` items are counted and skipped when the text is read, and that
+refusals, missing text, and invalid or citation-polluted output still fail. The
+live check below turns web search off even when the config enables it; no live
+search has been run.
 
 For an explicitly authorized live check against your own configured account:
 
