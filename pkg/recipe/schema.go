@@ -30,9 +30,11 @@ type Recipe struct {
 
 // Stages keep multi-screen routines ordered and advance only after observing
 // their completion condition. A final stage may end with a complete choice.
+// A stage can be a navigation leg (navigate).
 type Stage struct {
-	ID    string     `yaml:"id" json:"id"`
-	Until *Condition `yaml:"until,omitempty" json:"until,omitempty"`
+	ID       string        `yaml:"id" json:"id"`
+	Until    *Condition    `yaml:"until,omitempty" json:"until,omitempty"`
+	Navigate *NavigateGoal `yaml:"navigate,omitempty" json:"navigate,omitempty"`
 	// Reference points at the tape frame that showed this stage's checkpoint.
 	Reference *Reference `yaml:"reference,omitempty" json:"reference,omitempty"`
 }
@@ -61,6 +63,9 @@ type ROI struct {
 	Tolerance float64    `yaml:"tolerance,omitempty" json:"tolerance,omitempty"`
 	Model     string     `yaml:"model,omitempty" json:"model,omitempty"`
 	Threshold float64    `yaml:"threshold,omitempty" json:"threshold,omitempty"`
+	// Rotations matches a template at this many evenly spaced orientations
+	// (template drawn pointing up); the reading reports the best angle.
+	Rotations int `yaml:"rotations,omitempty" json:"rotations,omitempty"`
 	// AnchorText selects an OCR column by its label, useful for moving UI cards.
 	AnchorText      string   `yaml:"anchor_text,omitempty" json:"anchor_text,omitempty"`
 	AnchorTolerance float64  `yaml:"anchor_tolerance,omitempty" json:"anchor_tolerance,omitempty"`
@@ -83,6 +88,16 @@ type Navigation struct {
 	// 0–1 luminance change (default 0.01).
 	MotionROI            string  `yaml:"motion_roi,omitempty" json:"motion_roi,omitempty"`
 	MotionStuckThreshold float64 `yaml:"motion_stuck_threshold,omitempty" json:"motion_stuck_threshold,omitempty"`
+	// Localizer, Steering, and the target sources are described in
+	// navigation.go.
+	Localizer string     `yaml:"localizer,omitempty" json:"localizer,omitempty"`
+	Steering  string     `yaml:"steering,omitempty" json:"steering,omitempty"`
+	Map       *MapView   `yaml:"map,omitempty" json:"map,omitempty"`
+	HUDMarker *HUDMarker `yaml:"hud_marker,omitempty" json:"hud_marker,omitempty"`
+	// HeadingROI names a rotated template ROI, such as a north-up minimap
+	// arrow, that reads the heading on every frame.
+	HeadingROI string   `yaml:"heading_roi,omitempty" json:"heading_roi,omitempty"`
+	Controls   Controls `yaml:"controls,omitempty" json:"controls,omitempty"`
 }
 type Point struct {
 	X float64 `yaml:"x" json:"x"`
@@ -224,6 +239,9 @@ func (r Recipe) Validate() error {
 		if !finite(roi.MinIncrease) || roi.MinIncrease < 0 || roi.MinIncrease > 1 || (roi.MinIncrease > 0 && roi.Type != "color") {
 			return fmt.Errorf("ROI %s: min_increase requires color and a fraction in 0–1", name)
 		}
+		if roi.Rotations != 0 && (roi.Type != "template" || roi.Rotations < 4 || roi.Rotations > 72) {
+			return fmt.Errorf("ROI %s: rotations requires a template and 4–72 orientations", name)
+		}
 		if roi.AnchorText != "" && roi.Type != "ocr_text" {
 			return fmt.Errorf("ROI %s: anchor_text requires ocr_text", name)
 		}
@@ -279,6 +297,9 @@ func (r Recipe) Validate() error {
 	if err := r.validateEscalation(); err != nil {
 		return err
 	}
+	if err := r.validateNavigation(); err != nil {
+		return err
+	}
 	if r.Goal != nil {
 		if err := r.Goal.Validate(r.Perception.ROIs); err != nil {
 			return fmt.Errorf("goal: %w", err)
@@ -311,8 +332,9 @@ func (r Recipe) Validate() error {
 			return fmt.Errorf("stage %s: %w", stage.ID, err)
 		}
 		if stage.Until == nil {
-			if i != len(r.Stages)-1 {
-				return fmt.Errorf("stage %s needs an until condition", stage.ID)
+			// A navigation leg without until completes on observed arrival.
+			if i != len(r.Stages)-1 && stage.Navigate == nil {
+				return fmt.Errorf("stage %s needs an until condition or a navigate goal", stage.ID)
 			}
 		} else if err := stage.Until.Validate(r.Perception.ROIs); err != nil {
 			return fmt.Errorf("stage %s: %w", stage.ID, err)
@@ -345,7 +367,7 @@ func (r Recipe) Validate() error {
 			}
 		}
 	}
-	if len(r.Choices) == 0 {
+	if len(r.Choices) == 0 && !r.legsOnly() {
 		return fmt.Errorf("at least one choice is required")
 	}
 	hasCompleteChoice := false
@@ -399,8 +421,8 @@ func (r Recipe) Validate() error {
 	if err := r.validatePlan(stageIDs); err != nil {
 		return err
 	}
-	if len(r.Stages) > 0 && r.Stages[len(r.Stages)-1].Until == nil && !hasCompleteChoice {
-		return fmt.Errorf("final stage needs an until condition or a complete choice")
+	if last := len(r.Stages) - 1; last >= 0 && r.Stages[last].Until == nil && r.Stages[last].Navigate == nil && !hasCompleteChoice {
+		return fmt.Errorf("final stage needs an until condition, a navigate goal, or a complete choice")
 	}
 	if len(r.Tasks) == 0 && len(r.Stages) == 0 && len(r.Navigation.Waypoints) == 0 && r.Goal == nil && !hasCompleteChoice {
 		return fmt.Errorf("recipe needs waypoints, an ordered tasks list, a goal condition, or a complete choice")

@@ -174,9 +174,12 @@ function event(e, live = true) {
   $("heading").textContent = s.heading_known
     ? `${num(s.heading_deg)}°`
     : "Probing…";
-  $("distance").textContent = `${num(s.distance_to_waypoint)} m`;
+  // Map legs measure map pixels and HUD markers their own readout.
+  const units = { map_px: " px", readout: "" }[s.navigation?.units] ?? " m";
+  $("distance").textContent = `${num(s.distance_to_waypoint)}${units}`;
   $("remaining").textContent = s.remaining_waypoints;
-  $("waypoint").textContent = s.active_waypoint?.id || "Route complete";
+  $("waypoint").textContent =
+    s.navigation?.target_id || s.active_waypoint?.id || "Route complete";
   $("angle").textContent = `Angle error ${num(s.angle_error_deg)}°`;
   $("stuck").textContent = s.is_stuck ? "Obstacle detected" : "Moving freely";
   $("readings").replaceChildren();

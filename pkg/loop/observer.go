@@ -25,7 +25,7 @@ func NewObserver(r *recipe.Recipe, d bridge.TargetDriver) (*Observer, error) {
 	if r == nil || d == nil {
 		return nil, fmt.Errorf("observer needs a recipe and a driver")
 	}
-	o := &Observer{engine: &Engine{Recipe: r, Driver: d, Blackboard: blackboard.New(r.Navigation, r.Perception.MaxPlausibleSpeed), motionFrames: map[string]image.Image{}, colorScores: map[string]float64{}}, templates: map[string]image.Image{}}
+	o := &Observer{engine: &Engine{Recipe: r, Driver: d, Blackboard: blackboard.New(r.Navigation), motionFrames: map[string]image.Image{}, colorScores: map[string]float64{}}, templates: map[string]image.Image{}}
 	for name, roi := range r.Perception.ROIs {
 		o.names = append(o.names, name)
 		if roi.Type != "template" {

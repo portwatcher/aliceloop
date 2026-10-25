@@ -27,19 +27,20 @@ perception:
 
 knowledge:
   game_rules: |
-    1. If center_prompt contains "Open" or "Gather" or "[F]", immediately choose `interact_f` with highest priority.
-    2. If `is_stuck` is true, choose `unstuck_jump_fly` to clear terrain obstacles.
-    3. If `flight_gauge` drops below 30, choose `use_flight_potion`.
-    4. When `distance_to_waypoint` > 4.0 meters:
-       - If `angle_error_deg` > 20, choose `turn_right`.
-       - If `angle_error_deg` < -20, choose `turn_left`.
-       - Otherwise choose `move_forward_probe`.
-    5. When `distance_to_waypoint` <= 4.0 meters and no interaction prompt is visible, choose `spiral_search_f`.
+    Walking to the active waypoint is the engine's ground steering: move_forward_probe measures
+    the camera heading from the coordinate change, turns are synthesized in proportion to the
+    angle error, and unstuck_jump_fly runs when the coordinates stop changing during a walk.
+    No model is asked while walking.
+    1. When center_prompt shows "Open", "Gather" or "[F]", interact_f runs.
+    2. When flight_gauge drops below 30, use_flight_potion runs.
+    3. Within 4 meters of the waypoint without a prompt, choose spiral_search_f.
 
 navigation:
   arrival_radius: 4.0
   stuck_threshold_dist: 0.6
   stuck_ticks: 4
+  # localizer hud_coords and steering ground are the defaults with an ocr_coords ROI.
+  controls: { forward: "W", jump: "SPACE", yaw_px_per_degree: 6 }
   waypoints:
     - { id: "cube_altamia_01", x: 1240.0, y: 850.0, z: 110.0, tag: "hidden_cube", cluster: "altamia_ridge" }
     - { id: "cube_altamia_02", x: 1285.5, y: 890.0, z: 125.0, tag: "hidden_cube", cluster: "altamia_ridge" }
@@ -48,27 +49,20 @@ navigation:
 choices:
   - id: "interact_f"
     description: "Press F immediately to gather material or open Hidden Cube and mark waypoint visited"
+    when:
+      any:
+        - { roi: "center_prompt", contains: "[F]" }
+        - { roi: "center_prompt", contains: "Open" }
+        - { roi: "center_prompt", contains: "Gather" }
     mark_waypoint_visited: true
     steps:
       - { action: "key_tap", key: "F", repeat: 2, interval_ms: 120 }
       - { action: "wait", duration_ms: 2500 }
 
   - id: "move_forward_probe"
-    description: "Move forward along current camera heading for 400ms to advance and sample differential heading"
+    description: "Move forward along the camera heading for 400ms; the coordinate change is the heading"
     steps:
       - { action: "key_hold", key: "W", duration_ms: 400 }
-
-  - id: "turn_left"
-    description: "Rotate camera left toward the target waypoint"
-    steps:
-      - { action: "mouse_move_rel", dx: -180, dy: 0, duration_ms: 180 }
-      - { action: "key_hold", key: "W", duration_ms: 300 }
-
-  - id: "turn_right"
-    description: "Rotate camera right toward the target waypoint"
-    steps:
-      - { action: "mouse_move_rel", dx: 180, dy: 0, duration_ms: 180 }
-      - { action: "key_hold", key: "W", duration_ms: 300 }
 
   - id: "unstuck_jump_fly"
     description: "Jump and glide upward + strafe to escape obstacle or cliff ledge"
@@ -89,5 +83,7 @@ choices:
 
   - id: "use_flight_potion"
     description: "Press hotkey 5 to consume Super Flight Potion when flight gauge is low"
+    when: { roi: "flight_gauge", max: 30 }
+    cooldown_ms: 5000
     steps:
       - { action: "key_tap", key: "5", repeat: 1, interval_ms: 100 }

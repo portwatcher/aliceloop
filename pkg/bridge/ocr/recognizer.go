@@ -93,39 +93,6 @@ func (c Chain) RecognizeROI(ctx context.Context, img image.Image, r [4]float64, 
 	return "", nil, last
 }
 
-// MatchTemplate returns the best normalized RGB similarity within a region.
-func MatchTemplate(img, template image.Image, region image.Rectangle) (float64, image.Rectangle, error) {
-	region = region.Intersect(img.Bounds())
-	tb := template.Bounds()
-	if tb.Empty() || tb.Dx() > region.Dx() || tb.Dy() > region.Dy() {
-		return 0, image.Rectangle{}, fmt.Errorf("template does not fit ROI")
-	}
-	best := -1.0
-	var match image.Rectangle
-	sample := 1
-	if tb.Dx()*tb.Dy() > 4096 {
-		sample = 2
-	}
-	for y := region.Min.Y; y <= region.Max.Y-tb.Dy(); y++ {
-		for x := region.Min.X; x <= region.Max.X-tb.Dx(); x++ {
-			sum, n := 0.0, 0.0
-			for j := 0; j < tb.Dy(); j += sample {
-				for i := 0; i < tb.Dx(); i += sample {
-					r, g, b, _ := img.At(x+i, y+j).RGBA()
-					rr, gg, bb, _ := template.At(tb.Min.X+i, tb.Min.Y+j).RGBA()
-					sum += abs(int(r)-int(rr)) + abs(int(g)-int(gg)) + abs(int(b)-int(bb))
-					n += 3 * 65535
-				}
-			}
-			score := 1 - sum/n
-			if score > best {
-				best = score
-				match = image.Rect(x, y, x+tb.Dx(), y+tb.Dy())
-			}
-		}
-	}
-	return best, match, nil
-}
 func abs(v int) float64 {
 	if v < 0 {
 		v = -v

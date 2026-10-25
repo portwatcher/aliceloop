@@ -1,15 +1,12 @@
-package blackboard
+package nav
 
 import (
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
-
-var number = regexp.MustCompile(`[-+]?\d+(?:\.\d+)?`)
 
 // ParseCoordinates accepts labeled or parenthesized OCR tuples, never a lone HUD number.
 func ParseCoordinates(text string) (recipe.Point, error) {
@@ -32,4 +29,23 @@ func ParseCoordinates(text string) (recipe.Point, error) {
 		vals[i] = v
 	}
 	return recipe.Point{X: vals[0], Y: vals[1], Z: vals[2]}, nil
+}
+
+// HUDCoords localizes from a coordinate readout the game draws on screen,
+// such as "(1240.2, 842.0, 110.0)". Heading comes from the displacement
+// after a forward move (differential probing).
+type HUDCoords struct{ ROI string }
+
+func (HUDCoords) Name() string { return recipe.LocalizerHUDCoords }
+
+func (h HUDCoords) Locate(f Frame) (Fix, bool, error) {
+	text, ok := f.Readings[h.ROI]
+	if !ok {
+		return Fix{}, false, nil
+	}
+	p, err := ParseCoordinates(text)
+	if err != nil {
+		return Fix{}, false, fmt.Errorf("ROI %s: %w", h.ROI, err)
+	}
+	return Fix{Position: p, Absolute: true}, true, nil
 }

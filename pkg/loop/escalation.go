@@ -147,6 +147,7 @@ func (e *Engine) noteExecuted(c recipe.Choice, succeeded bool) {
 		for _, name := range c.When.ROIs() {
 			if name == recipe.StuckReading {
 				e.Blackboard.ClearStuck()
+				e.nav.clearStuck()
 			}
 		}
 	}

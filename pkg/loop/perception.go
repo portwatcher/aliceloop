@@ -1,13 +1,173 @@
 package loop
 
 import (
+	"context"
+	"fmt"
+	"image"
 	"math"
+	"os"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"github.com/portwatcher/aliceloop/pkg/bridge/ocr"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
+
+// observation is one tick's perception: the frame, every ROI's reading and
+// boxes, and the HUD coordinates when the recipe reads them.
+type observation struct {
+	img      image.Image
+	png      []byte
+	readings map[string]string
+	blocks   map[string][]bridge.TextBlock
+}
+
+// loadTemplates decodes the recipe's template images. Engine.Templates may
+// supply images by ROI name instead of files, as the simulator does.
+func (e *Engine) loadTemplates() (map[string]image.Image, error) {
+	templates := map[string]image.Image{}
+	for name, roi := range e.Recipe.Perception.ROIs {
+		if roi.Type != "template" {
+			continue
+		}
+		if img, ok := e.Templates[name]; ok {
+			templates[name] = img
+			continue
+		}
+		f, err := os.Open(roi.Template)
+		if err != nil {
+			return nil, err
+		}
+		img, _, err := image.Decode(f)
+		f.Close()
+		if err != nil {
+			return nil, fmt.Errorf("template %s: %w", name, err)
+		}
+		templates[name] = img
+	}
+	return templates, nil
+}
+
+func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string, roi recipe.ROI, templates map[string]image.Image) (string, []bridge.TextBlock, error) {
+	switch roi.Type {
+	case "template":
+		rect, err := bridge.PixelRect(img, roi.Rect)
+		if err != nil {
+			return "", nil, err
+		}
+		tmpl := e.scaledTemplate(name, templates[name], img.Bounds())
+		var score, angle float64
+		var box image.Rectangle
+		if roi.Rotations > 0 {
+			score, box, angle, err = ocr.MatchTemplateRotated(img, tmpl, rect, roi.Rotations)
+		} else {
+			score, box, err = ocr.MatchTemplate(img, tmpl, rect)
+		}
+		if err != nil {
+			return "", nil, err
+		}
+		threshold := roi.Threshold
+		if threshold == 0 {
+			threshold = .9
+		}
+		if score >= threshold {
+			text := fmt.Sprintf("match %.3f at %d,%d", score, box.Min.X, box.Min.Y)
+			if roi.Rotations > 0 {
+				text += fmt.Sprintf(" rot %.0f", angle)
+			}
+			return text, []bridge.TextBlock{{Text: name, Confidence: score, X: box.Min.X, Y: box.Min.Y, W: box.Dx(), H: box.Dy()}}, nil
+		}
+		return "", nil, nil
+	case "color":
+		rect, err := bridge.PixelRect(img, roi.Rect)
+		if err != nil {
+			return "", nil, err
+		}
+		score, box, err := ocr.MatchColor(img, rect, roi.Color, roi.Tolerance)
+		if err != nil {
+			return "", nil, err
+		}
+		if roi.MinIncrease > 0 {
+			if e.colorScores == nil {
+				e.colorScores = map[string]float64{}
+			}
+			previous, seen := e.colorScores[name]
+			e.colorScores[name] = score
+			if !seen || score-previous < roi.MinIncrease {
+				return "", nil, nil
+			}
+		}
+		threshold := roi.Threshold
+		if threshold == 0 {
+			threshold = .02
+		}
+		if score >= threshold {
+			text := fmt.Sprintf("color %.3f at %d,%d", score, box.Min.X+box.Dx()/2, box.Min.Y+box.Dy()/2)
+			return text, []bridge.TextBlock{{Text: name, Confidence: score, X: box.Min.X, Y: box.Min.Y, W: box.Dx(), H: box.Dy()}}, nil
+		}
+		return "", nil, nil
+	case "motion":
+		return e.motionReading(img, name, roi)
+	default:
+		text, blocks, err := e.Driver.RecognizeROI(ctx, img, roi.Rect, roi.Type)
+		if err != nil {
+			return "", nil, fmt.Errorf("ROI %s: %w", name, err)
+		}
+		if roi.AnchorText != "" {
+			text, blocks = anchoredColumn(blocks, roi.AnchorText, roi.AnchorTolerance, img.Bounds().Dx())
+		}
+		if roi.TextPattern != "" {
+			text, err = extractOCRText(text, roi.TextPattern)
+			if err != nil {
+				return "", nil, err
+			}
+			if text == "" {
+				blocks = nil
+			}
+		}
+		return text, blocks, nil
+	}
+}
+
+// perceive captures a frame and recognizes every ROI active in the current
+// stage. ROIs matched only on map frames are left to the map view.
+func (e *Engine) perceive(ctx context.Context) (observation, error) {
+	img, png, err := e.Driver.Screencap(ctx)
+	if err != nil {
+		return observation{}, err
+	}
+	r := e.Recipe
+	if e.Runner != nil {
+		e.Runner.FrameSize = img.Bounds().Size()
+	}
+	obs := observation{img: img, png: png, readings: make(map[string]string, len(e.names)), blocks: make(map[string][]bridge.TextBlock, len(e.names))}
+	for _, name := range e.names {
+		roi := r.Perception.ROIs[name]
+		if e.mapOnly[name] || !roiInStage(roi, r.Stages, e.stageIndex) {
+			obs.readings[name] = ""
+			continue
+		}
+		text, blocks, err := e.recognizeROI(ctx, img, name, roi, e.templates)
+		if err != nil {
+			return observation{}, err
+		}
+		obs.readings[name] = text
+		obs.blocks[name] = blocks
+	}
+	e.Blackboard.SetBlocks(obs.blocks)
+	return obs, nil
+}
+
+func sortedROINames(r *recipe.Recipe) []string {
+	names := make([]string, 0, len(r.Perception.ROIs))
+	for n := range r.Perception.ROIs {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}
 
 func extractOCRText(text, pattern string) (string, error) {
 	re, err := regexp.Compile(pattern)

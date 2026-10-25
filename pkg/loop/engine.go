@@ -10,7 +10,6 @@ import (
 	"image"
 	_ "image/jpeg"
 	"os"
-	"sort"
 	"strings"
 	"time"
 
@@ -18,7 +17,6 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/actuator"
 	"github.com/portwatcher/aliceloop/pkg/blackboard"
 	"github.com/portwatcher/aliceloop/pkg/bridge"
-	"github.com/portwatcher/aliceloop/pkg/bridge/ocr"
 	"github.com/portwatcher/aliceloop/pkg/clarify"
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/planner"
@@ -48,17 +46,24 @@ type Result struct {
 	Plan            []recipe.PlanStatus `json:"plan,omitempty"`
 }
 type Engine struct {
-	Recipe          *recipe.Recipe
-	Driver          bridge.TargetDriver
-	Decider         decider.Decider
-	Planner         *planner.Planner
-	Bus             *actor.Bus[Event]
-	Blackboard      *blackboard.Blackboard
-	Runner          *actuator.Runner
-	MaxTicks        int
-	Realtime        bool
-	StatePath       string
-	Resume          bool
+	Recipe     *recipe.Recipe
+	Driver     bridge.TargetDriver
+	Decider    decider.Decider
+	Planner    *planner.Planner
+	Bus        *actor.Bus[Event]
+	Blackboard *blackboard.Blackboard
+	Runner     *actuator.Runner
+	MaxTicks   int
+	Realtime   bool
+	StatePath  string
+	Resume     bool
+	// Templates supplies template images by ROI name instead of reading the
+	// recipe's files, as the simulator's scenarios do.
+	Templates map[string]image.Image
+	// Trace receives each executed input and TraceFrame each tick's frame and
+	// readings, so a run can be kept as a tape.
+	Trace           func(recipe.Step)
+	TraceFrame      func(png []byte, readings map[string]string)
 	taskIndex       int
 	stageIndex      int
 	hash            string
@@ -70,16 +75,16 @@ type Engine struct {
 	colorScores     map[string]float64
 	lastFired       map[string]time.Time
 	tickTime        time.Time
-	// Trace receives each executed input and TraceFrame each tick's frame and
-	// readings, so a run can be kept as a tape.
-	Trace           func(recipe.Step)
-	TraceFrame      func(png []byte, readings map[string]string)
+	names           []string
+	templates       map[string]image.Image
+	mapOnly         map[string]bool
 	motionFrames    map[string]image.Image
 	templateCache   map[string]image.Image
 	lastMoves       bool
 	lastMotionCheck time.Time
 	recent          []string
 	esc             escalationState
+	nav             *navLoop
 }
 
 func (e *Engine) emit(kind, message string, s *blackboard.WorldState, scores []decider.ScoredChoice, frame []byte) {
@@ -115,7 +120,7 @@ func (e *Engine) checkpoint() error {
 	if e.StatePath == "" {
 		return nil
 	}
-	return recipe.SaveProgress(e.StatePath, recipe.Progress{RecipeHash: e.hash, Visited: e.Blackboard.Visited(), TaskIndex: e.taskIndex, StageIndex: e.stageIndex})
+	return recipe.SaveProgress(e.StatePath, recipe.Progress{RecipeHash: e.hash, Visited: e.nav.waypoints.Visited(), TaskIndex: e.taskIndex, StageIndex: e.stageIndex})
 }
 
 var (
@@ -124,112 +129,6 @@ var (
 	errStageSatisfied   = errors.New("macro interrupted by observed stage completion")
 )
 
-func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string, roi recipe.ROI, templates map[string]image.Image) (string, []bridge.TextBlock, error) {
-	switch roi.Type {
-	case "template":
-		rect, err := bridge.PixelRect(img, roi.Rect)
-		if err != nil {
-			return "", nil, err
-		}
-		score, box, err := ocr.MatchTemplate(img, e.scaledTemplate(name, templates[name], img.Bounds()), rect)
-		if err != nil {
-			return "", nil, err
-		}
-		threshold := roi.Threshold
-		if threshold == 0 {
-			threshold = .9
-		}
-		if score >= threshold {
-			text := fmt.Sprintf("match %.3f at %d,%d", score, box.Min.X, box.Min.Y)
-			return text, []bridge.TextBlock{{Text: name, Confidence: score, X: box.Min.X, Y: box.Min.Y, W: box.Dx(), H: box.Dy()}}, nil
-		}
-		return "", nil, nil
-	case "color":
-		rect, err := bridge.PixelRect(img, roi.Rect)
-		if err != nil {
-			return "", nil, err
-		}
-		score, box, err := ocr.MatchColor(img, rect, roi.Color, roi.Tolerance)
-		if err != nil {
-			return "", nil, err
-		}
-		if roi.MinIncrease > 0 {
-			if e.colorScores == nil {
-				e.colorScores = map[string]float64{}
-			}
-			previous, seen := e.colorScores[name]
-			e.colorScores[name] = score
-			if !seen || score-previous < roi.MinIncrease {
-				return "", nil, nil
-			}
-		}
-		threshold := roi.Threshold
-		if threshold == 0 {
-			threshold = .02
-		}
-		if score >= threshold {
-			text := fmt.Sprintf("color %.3f at %d,%d", score, box.Min.X+box.Dx()/2, box.Min.Y+box.Dy()/2)
-			return text, []bridge.TextBlock{{Text: name, Confidence: score, X: box.Min.X, Y: box.Min.Y, W: box.Dx(), H: box.Dy()}}, nil
-		}
-		return "", nil, nil
-	case "motion":
-		return e.motionReading(img, name, roi)
-	default:
-		text, blocks, err := e.Driver.RecognizeROI(ctx, img, roi.Rect, roi.Type)
-		if err != nil {
-			return "", nil, fmt.Errorf("ROI %s: %w", name, err)
-		}
-		if roi.AnchorText != "" {
-			text, blocks = anchoredColumn(blocks, roi.AnchorText, roi.AnchorTolerance, img.Bounds().Dx())
-		}
-		if roi.TextPattern != "" {
-			text, err = extractOCRText(text, roi.TextPattern)
-			if err != nil {
-				return "", nil, err
-			}
-			if text == "" {
-				blocks = nil
-			}
-		}
-		return text, blocks, nil
-	}
-}
-
-func (e *Engine) perceive(ctx context.Context, names []string, templates map[string]image.Image) ([]byte, map[string]string, *recipe.Point, error) {
-	img, png, err := e.Driver.Screencap(ctx)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	r := e.Recipe
-	if e.Runner != nil {
-		e.Runner.FrameSize = img.Bounds().Size()
-	}
-	readings := make(map[string]string, len(names))
-	byROI := make(map[string][]bridge.TextBlock, len(names))
-	var position *recipe.Point
-	for _, name := range names {
-		roi := r.Perception.ROIs[name]
-		if !roiInStage(roi, r.Stages, e.stageIndex) {
-			readings[name] = ""
-			continue
-		}
-		text, blocks, err := e.recognizeROI(ctx, img, name, roi, templates)
-		if err != nil {
-			return nil, nil, nil, err
-		}
-		readings[name] = text
-		byROI[name] = blocks
-		if roi.Type == "ocr_coords" {
-			p, err := blackboard.ParseCoordinates(text)
-			if err != nil {
-				return nil, nil, nil, fmt.Errorf("ROI %s: %w", name, err)
-			}
-			position = &p
-		}
-	}
-	e.Blackboard.SetBlocks(byROI)
-	return png, readings, position, nil
-}
 func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 	if e.Recipe == nil || e.Driver == nil || e.Decider == nil {
 		return result, fmt.Errorf("recipe, driver, and decider are required")
@@ -240,7 +139,10 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 	r := e.Recipe
 	e.colorScores = map[string]float64{}
 	e.lastFired = map[string]time.Time{}
-	e.Blackboard = blackboard.New(r.Navigation, r.Perception.MaxPlausibleSpeed)
+	e.Blackboard = blackboard.New(r.Navigation)
+	if e.nav, err = newNavLoop(r); err != nil {
+		return result, err
+	}
 	data, _ := json.Marshal(r)
 	digest := sha256.Sum256(data)
 	e.hash = hex.EncodeToString(digest[:])
@@ -261,10 +163,15 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			}
 			e.stageIndex = p.StageIndex
 			for _, id := range p.Visited {
-				e.Blackboard.MarkVisited(id)
+				e.nav.waypoints.MarkVisited(id)
 			}
 			e.taskIndex = p.TaskIndex
 		}
+	}
+	e.names = sortedROINames(r)
+	e.mapOnly = r.MapOnlyROIs()
+	if e.templates, err = e.loadTemplates(); err != nil {
+		return result, err
 	}
 	if err = e.Driver.Connect(ctx); err != nil {
 		return result, err
@@ -281,7 +188,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		if err == nil {
 			err = closeErr
 		}
-		result.Visited = e.Blackboard.Visited()
+		result.Visited = e.nav.waypoints.Visited()
 		result.TasksCompleted = e.taskIndex
 		result.StagesCompleted = e.stageIndex
 		result.Recoveries = e.recoveries
@@ -293,32 +200,12 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		e.Runner = &actuator.Runner{Driver: e.Driver, Humanizer: actuator.NewHumanizer(time.Now().UnixNano()), Realtime: e.Realtime}
 	}
 	e.Runner.ReferenceSize = image.Pt(r.Target.ScreenWidth, r.Target.ScreenHeight)
-	names := make([]string, 0, len(r.Perception.ROIs))
-	for n := range r.Perception.ROIs {
-		names = append(names, n)
-	}
-	sort.Strings(names)
-	templates := map[string]image.Image{}
-	for name, roi := range r.Perception.ROIs {
-		if roi.Type == "template" {
-			f, x := os.Open(roi.Template)
-			if x != nil {
-				return result, x
-			}
-			img, _, x := image.Decode(f)
-			f.Close()
-			if x != nil {
-				return result, x
-			}
-			templates[name] = img
-		}
-	}
 	if e.Runner.LocateText == nil {
 		e.Runner.LocateText = func(ctx context.Context, text, roi string) (bridge.TextBlock, error) {
 			if tb, ok := e.Blackboard.FindTextBlock(text, roi); ok {
 				return tb, nil
 			}
-			if _, _, _, err := e.perceive(ctx, names, templates); err != nil {
+			if _, err := e.perceive(ctx); err != nil {
 				return bridge.TextBlock{}, err
 			}
 			if tb, ok := e.Blackboard.FindTextBlock(text, roi); ok {
@@ -332,27 +219,28 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 	}
 	e.motionFrames = map[string]image.Image{}
 	e.resetEscalation()
-	e.configureInterrupts(templates)
+	e.configureInterrupts(e.templates)
 	e.emit("log", "connected to "+e.Driver.Name()+"; decider="+e.Decider.Name(), nil, nil, nil)
 	e.emitPlan(false, nil)
 	consecutiveUnstuck := 0
 	hasFixedRoute := len(r.Navigation.Waypoints) > 0 || len(r.Tasks) > 0
 	routesDone := func() bool {
-		return len(e.Blackboard.Visited()) == len(r.Navigation.Waypoints) && e.taskIndex == len(r.Tasks)
+		return len(e.nav.waypoints.Visited()) == len(r.Navigation.Waypoints) && e.taskIndex == len(r.Tasks)
 	}
 	for tick := 0; e.MaxTicks == 0 || tick < e.MaxTicks; tick++ {
 		if err = ctx.Err(); err != nil {
 			return result, err
 		}
-		if e.completedChoice || (hasFixedRoute && routesDone() && r.Goal == nil) {
+		if e.completedChoice || e.finishedStages() || (hasFixedRoute && routesDone() && r.Goal == nil) {
 			result.Completed = true
 			return result, e.checkpoint()
 		}
 		start := time.Now()
-		png, readings, position, x := e.perceive(ctx, names, templates)
+		obs, x := e.perceive(ctx)
 		if x != nil {
 			return result, x
 		}
+		png, readings := obs.png, obs.readings
 		if e.TraceFrame != nil {
 			e.TraceFrame(png, readings)
 		}
@@ -361,27 +249,15 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		if !e.Realtime {
 			now = time.Unix(0, 0).Add(time.Duration(tick+1) * time.Second)
 		}
-		state := e.Blackboard.Observe(position, readings, now)
+		state := e.Blackboard.Observe(readings, now)
 		state = e.observeMotion(state, readings)
 		e.tickTime = now
 		result.Ticks = tick + 1
-		stageBeforeObservation := e.stageIndex
-		if e.stageIndex < len(r.Stages) {
-			stage := r.Stages[e.stageIndex]
-			if stage.Until != nil && stage.Until.Match(readings, state.LastAction) {
-				e.emit("log", "stage verified: "+stage.ID, &state, nil, png)
-				e.stageIndex++
-				e.emitPlan(false, &state)
-				if x = e.checkpoint(); x != nil {
-					return result, x
-				}
+		if changed, x := e.verifyStage(state, readings, png, false); x != nil || changed {
+			if x != nil || e.finishedStages() {
+				result.Completed = x == nil
+				return result, x
 			}
-		}
-		if len(r.Stages) > 0 && e.stageIndex == len(r.Stages) {
-			result.Completed = true
-			return result, e.checkpoint()
-		}
-		if e.stageIndex != stageBeforeObservation {
 			continue
 		}
 		if r.Goal != nil && routesDone() && r.Goal.Match(state.ROIReadings, state.LastAction) {
@@ -391,7 +267,20 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		}
 		if e.taskIndex < len(r.Tasks) {
 			e.Blackboard.SetNextTask(r.Tasks[e.taskIndex])
-			state = e.Blackboard.Snapshot()
+		}
+		state, navProblem, x := e.observeNavigation(ctx, obs, now)
+		if x != nil {
+			return result, x
+		}
+		// A navigation leg without until completes on observed arrival.
+		if navProblem == "" && e.nav.arrived() {
+			if changed, x := e.verifyStage(state, readings, png, true); x != nil || changed {
+				if x != nil || e.finishedStages() {
+					result.Completed = x == nil
+					return result, x
+				}
+				continue
+			}
 		}
 		if state.Noisy {
 			e.emit("log", "rejected implausible coordinate reading", &state, nil, png)
@@ -408,6 +297,19 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			choices = choicesForStage(choices, r.Stages[e.stageIndex].ID)
 		}
 		problem, needsUser := e.detectProblem(state, readings, now, consecutiveUnstuck, choices)
+		if problem == "" {
+			problem = navProblem
+		}
+		var act *action
+		if problem == "" {
+			act, problem, x = e.decide(ctx, state, choices, png)
+			if errors.Is(x, errStaleDecision) {
+				continue
+			}
+			if x != nil {
+				return result, x
+			}
+		}
 		if problem != "" {
 			handled, x := e.escalate(ctx, problem, needsUser, tactical, png, state, tick)
 			if x != nil {
@@ -415,67 +317,18 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			}
 			if handled {
 				consecutiveUnstuck = 0
-				continue
 			}
+			continue
 		}
-		if state.NextTask != "" {
-			choices = nil
-			for _, c := range r.Choices {
-				if c.ID == state.NextTask {
-					choices = []recipe.Choice{c}
-					break
-				}
-			}
-		}
-		// Conditions are deterministic guards over the complete observation.
-		// Tactical JSON deliberately truncates OCR and cannot evaluate these.
-		if state.NextTask == "" {
-			choices = e.eligibleChoices(e.readyChoices(choices), state)
-		}
-		if len(choices) == 0 {
-			return result, fmt.Errorf("no choice matches the current observation")
-		}
-		var scores []decider.ScoredChoice
-		if len(choices) == 1 {
-			scores = []decider.ScoredChoice{{ChoiceID: choices[0].ID, Probability: 1, Reason: "only eligible action"}}
-		} else if visual, ok := e.Decider.(decider.VisualDecider); ok {
-			scores, x = visual.RankVisualChoices(ctx, tactical, r.Knowledge.GameRules, choices, png)
-		} else {
-			scores, x = e.Decider.RankChoices(ctx, tactical, r.Knowledge.GameRules, choices)
-		}
-		if x != nil {
-			return result, x
-		}
-		scores, x = decider.Normalize(scores, choices)
-		if x != nil {
-			return result, x
-		}
-		var chosen recipe.Choice
-		for _, c := range choices {
-			if c.ID == scores[0].ChoiceID {
-				chosen = c
-				break
-			}
-		}
-		// Cloud ranking can outlive the observed UI. Reject a guarded action
-		// whose prerequisites changed while waiting; the next tick observes again.
-		if len(choices) > 1 && e.competeGuards() && chosen.When != nil {
-			matched, err := e.Runner.EvaluateCondition(ctx, *chosen.When)
-			if err != nil {
-				return result, err
-			}
-			if !matched {
-				e.emit("log", "discarded stale decision: "+chosen.ID, &state, nil, nil)
-				continue
-			}
-		}
-		e.emit("tick", chosen.ID, &state, scores, png)
+		chosen := act.choice
+		e.emit("tick", chosen.ID, &state, act.scores, png)
 		e.markFired(chosen)
 		e.inInterrupt = chosen.Reflex
 		e.lastMoves = chosen.Moves || blackboard.MovementAction(chosen.ID)
-		x = e.Runner.Execute(ctx, chosen)
+		x = e.perform(ctx, act)
 		e.inInterrupt = false
 		if x != nil {
+			e.nav.executed(chosen, nil)
 			if errors.Is(x, actuator.ErrConditionTimeout) {
 				e.emit("log", "observation timeout; skipped remaining steps: "+chosen.ID, &state, nil, png)
 				continue
@@ -484,26 +337,11 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 				continue
 			}
 			if errors.Is(x, errReflexTriggered) && e.pendingReflex != nil {
-				rc := *e.pendingReflex
-				e.pendingReflex = nil
-				e.inInterrupt = true
-				e.markFired(rc)
-				rxErr := e.Runner.Execute(ctx, rc)
-				e.inInterrupt = false
-				if rxErr != nil {
-					if errors.Is(rxErr, actuator.ErrConditionTimeout) {
-						e.emit("log", "observation timeout; skipped remaining steps: "+rc.ID, &state, nil, png)
-						continue
-					}
-					return result, rxErr
+				done, x := e.runPendingReflex(ctx, state, png)
+				if x != nil {
+					return result, x
 				}
-				e.reflexes++
-				e.Blackboard.SetLastAction(rc.ID)
-				e.noteExecuted(rc, true)
-				e.emit("log", "reflex input attempted: "+rc.ID, &state, nil, png)
-				if rc.Complete {
-					e.stageIndex = len(r.Stages)
-					e.completedChoice = true
+				if done {
 					result.Completed = true
 					return result, e.checkpoint()
 				}
@@ -517,18 +355,19 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		}
 		e.Blackboard.SetLastAction(chosen.ID)
 		e.noteExecuted(chosen, true)
+		e.nav.executed(chosen, act.command)
 		if chosen.Reflex {
 			e.reflexes++
 			e.emit("log", "reflex input attempted: "+chosen.ID, &state, nil, png)
 		}
 		if strings.HasPrefix(chosen.ID, "unstuck_") {
 			consecutiveUnstuck++
-		} else if state.LastAction == "move_forward_probe" && !state.IsStuck {
+		} else if blackboard.MovementAction(chosen.ID) && !state.IsStuck {
 			consecutiveUnstuck = 0
 		}
 		if chosen.MarkWaypointVisited && state.ActiveWaypoint != nil {
 			if state.DistanceToWaypoint <= r.Navigation.ArrivalRadius {
-				e.Blackboard.MarkVisited(state.ActiveWaypoint.ID)
+				e.Blackboard.SetNavigation(e.nav.markVisited(state.ActiveWaypoint.ID))
 				e.emit("log", "visited "+state.ActiveWaypoint.ID, nil, nil, nil)
 			} else {
 				e.emit("log", "interaction executed outside arrival radius; waypoint remains pending", nil, nil, nil)

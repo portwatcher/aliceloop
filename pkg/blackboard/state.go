@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
@@ -31,23 +32,25 @@ type WorldState struct {
 	LastAction         string             `json:"last_action"`
 	NextTask           string             `json:"next_task,omitempty"`
 	ArrivalRadius      float64            `json:"arrival_radius"`
-}
-type Blackboard struct {
-	mu            sync.RWMutex
-	state         WorldState
-	nav           recipe.Navigation
-	index         *SpatialIndex
-	visited       map[string]bool
-	roiBlocks     map[string][]bridge.TextBlock
-	activeCluster string
-	lastTime      time.Time
-	rejected      *recipe.Point
-	stuck         int
-	maxSpeed      float64
+	// Navigation summarizes the active navigation leg.
+	Navigation *nav.Status `json:"navigation,omitempty"`
 }
 
-func New(nav recipe.Navigation, maxSpeed float64) *Blackboard {
-	return &Blackboard{nav: nav, index: NewSpatialIndex(nav.Waypoints), visited: map[string]bool{}, roiBlocks: map[string][]bridge.TextBlock{}, maxSpeed: maxSpeed, state: WorldState{ChiralitySign: 1, RemainingWaypoints: len(nav.Waypoints), ROIReadings: map[string]string{}, ArrivalRadius: nav.ArrivalRadius}}
+// Blackboard stores the observed world state. Navigation conclusions arrive
+// from the navigation loop through SetNavigation; motion stillness feeds the
+// stuck flag for games without any localizer.
+type Blackboard struct {
+	mu          sync.RWMutex
+	state       WorldState
+	nav         recipe.Navigation
+	roiBlocks   map[string][]bridge.TextBlock
+	navStuck    bool
+	motionStuck bool
+	still       int
+}
+
+func New(n recipe.Navigation) *Blackboard {
+	return &Blackboard{nav: n, roiBlocks: map[string][]bridge.TextBlock{}, state: WorldState{ChiralitySign: 1, RemainingWaypoints: len(n.Waypoints), ROIReadings: map[string]string{}, ArrivalRadius: n.ArrivalRadius}}
 }
 func copyReadings(in map[string]string) map[string]string {
 	r := make(map[string]string, len(in))
@@ -65,6 +68,10 @@ func (b *Blackboard) Snapshot() WorldState {
 	if s.ActiveWaypoint != nil {
 		w := *s.ActiveWaypoint
 		s.ActiveWaypoint = &w
+	}
+	if s.Navigation != nil {
+		n := *s.Navigation
+		s.Navigation = &n
 	}
 	return s
 }
@@ -89,6 +96,13 @@ func (b *Blackboard) SetBlocks(byROI map[string][]bridge.TextBlock) {
 	}
 	b.state.TextBlocks = all
 }
+
+// Blocks returns the boxes one ROI found on the last observation.
+func (b *Blackboard) Blocks(roi string) []bridge.TextBlock {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	return append([]bridge.TextBlock(nil), b.roiBlocks[roi]...)
+}
 func (b *Blackboard) FindTextBlock(target, roi string) (bridge.TextBlock, bool) {
 	b.mu.RLock()
 	defer b.mu.RUnlock()
@@ -112,17 +126,15 @@ func (b *Blackboard) FindTextBlock(target, roi string) (bridge.TextBlock, bool) 
 	}
 	return best, found
 }
-func movement(id string) bool {
-	return id == "move_forward_probe" || id == "turn_left" || id == "turn_right"
-}
 
 // MovementAction reports whether a choice ID is one of the documented
-// coordinate-navigation movements.
-func MovementAction(id string) bool { return movement(id) }
+// navigation movements, which displace the actor.
+func MovementAction(id string) bool { return nav.Translates(id) }
 
-// syncStuckReading exposes the stuck flag as a synthetic observation so recipe
+// syncStuck exposes the stuck flag as a synthetic observation so recipe
 // conditions can guard on it. Callers hold the lock.
-func (b *Blackboard) syncStuckReading() {
+func (b *Blackboard) syncStuck() {
+	b.state.IsStuck = b.navStuck || b.motionStuck
 	if b.state.IsStuck {
 		b.state.ROIReadings[recipe.StuckReading] = "stuck"
 	} else {
@@ -130,157 +142,91 @@ func (b *Blackboard) syncStuckReading() {
 	}
 }
 
-// ObserveMotion updates stuck detection from a motion ROI when no coordinate
-// HUD exists. Only stillness following a moving choice counts; a static menu
-// after a tap is not an obstacle.
+// ObserveMotion updates stuck detection from a motion ROI. Only stillness
+// following a moving choice counts; a static menu after a tap is not an
+// obstacle.
 func (b *Blackboard) ObserveMotion(moving, still bool) WorldState {
 	b.mu.Lock()
 	if moving {
 		if still {
-			b.stuck++
+			b.still++
 		} else {
-			b.stuck = 0
+			b.still = 0
 		}
-		b.state.IsStuck = b.stuck >= b.nav.StuckTicks
+		b.motionStuck = b.still >= b.nav.StuckTicks
 	}
-	b.syncStuckReading()
+	b.syncStuck()
 	b.mu.Unlock()
 	return b.Snapshot()
 }
 
-// ClearStuck resets the detector after an explicit unstuck response executed.
+// ClearStuck resets motion stillness and the navigation flag after an
+// explicit unstuck response executed; the navigation loop resets its own
+// counter.
 func (b *Blackboard) ClearStuck() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.stuck = 0
-	b.state.IsStuck = false
-	b.syncStuckReading()
+	b.still = 0
+	b.motionStuck, b.navStuck = false, false
+	b.syncStuck()
 }
 
-// Observe updates heading only following a forward probe; strafes must not rotate the camera estimate.
-func (b *Blackboard) Observe(p *recipe.Point, readings map[string]string, now time.Time) WorldState {
+// Observe stores one tick's readings.
+func (b *Blackboard) Observe(readings map[string]string, _ time.Time) WorldState {
 	b.mu.Lock()
-	s := &b.state
-	s.Tick++
-	s.ROIReadings = copyReadings(readings)
-	s.Noisy = false
-	if p != nil {
-		accept := true
-		jumped := false
-		dt := now.Sub(b.lastTime).Seconds()
-		if dt <= 0 {
-			dt = .001
-		}
-		if s.PositionKnown && Distance(*p, s.Position) > b.maxSpeed*dt {
-			// A second consistent reading accepts a genuine teleport; isolated spikes cannot alter heading.
-			accept = b.rejected != nil && Distance(*p, *b.rejected) <= b.maxSpeed*dt
-			jumped = accept
-			if !accept {
-				q := *p
-				b.rejected = &q
-				s.Noisy = true
-			}
-		}
-		if accept {
-			if jumped {
-				s.HeadingKnown = false
-				s.IsStuck = false
-				b.stuck = 0
-			}
-			if s.PositionKnown && !jumped {
-				dist := Distance(*p, s.Position)
-				oldError := s.AngleErrorDeg
-				if movement(s.LastAction) {
-					if h, ok := DifferentialHeading(s.Position, *p); ok {
-						s.Heading = h
-						s.HeadingKnown = true
-					}
-					if dist < b.nav.StuckThresholdDist {
-						b.stuck++
-					} else {
-						b.stuck = 0
-					}
-					s.IsStuck = b.stuck >= b.nav.StuckTicks
-				}
-				if s.ActiveWaypoint != nil && s.HeadingKnown && strings.HasPrefix(s.LastAction, "turn_") && dist >= .15 && s.DistanceToWaypoint > b.nav.ArrivalRadius && Distance(*p, s.ActiveWaypoint.Point()) > b.nav.ArrivalRadius {
-					next := NormalizeDegrees(math.Atan2(s.ActiveWaypoint.Y-p.Y, s.ActiveWaypoint.X-p.X)*180/math.Pi-s.Heading) * s.ChiralitySign
-					if math.Abs(next) > math.Abs(oldError)+5 && math.Abs(oldError) > 20 && math.Abs(oldError) < 150 {
-						s.ChiralitySign *= -1
-					}
-				}
-			}
-			s.Position = *p
-			s.PositionKnown = true
-			b.lastTime = now
-			b.rejected = nil
-		}
-	}
-	b.selectWaypoint()
-	b.syncStuckReading()
+	b.state.Tick++
+	b.state.ROIReadings = copyReadings(readings)
+	b.state.Noisy = false
+	b.syncStuck()
 	b.mu.Unlock()
 	return b.Snapshot()
 }
-func (b *Blackboard) selectWaypoint() {
+
+// SetNavigation stores what the navigation loop concluded on this tick.
+func (b *Blackboard) SetNavigation(v nav.View) WorldState {
+	b.mu.Lock()
 	s := &b.state
-	s.RemainingWaypoints = len(b.nav.Waypoints) - len(b.visited)
-	var w recipe.Waypoint
-	var ok bool
-	if b.activeCluster != "" {
-		w, ok = b.index.NearestInCluster(s.Position, b.visited, b.activeCluster)
+	s.Position, s.PositionKnown = v.Position, v.PositionKnown
+	s.Heading, s.HeadingKnown = v.Heading, v.HeadingKnown
+	if v.Chirality != 0 {
+		s.ChiralitySign = v.Chirality
 	}
-	if !ok {
-		w, ok = b.index.Nearest(s.Position, b.visited)
+	s.ActiveWaypoint = v.Waypoint
+	s.RemainingWaypoints = v.Remaining
+	s.DistanceToWaypoint, s.ElevationDiffZ, s.AngleErrorDeg = v.Distance, v.Elevation, v.AngleError
+	if v.ArrivalRadius > 0 {
+		s.ArrivalRadius = v.ArrivalRadius
 	}
-	if !ok {
-		b.activeCluster = ""
-		s.ActiveWaypoint = nil
-		s.DistanceToWaypoint = 0
-		s.ElevationDiffZ = 0
-		s.AngleErrorDeg = 0
-		return
-	}
-	b.activeCluster = w.Cluster
-	s.ActiveWaypoint = &w
-	s.DistanceToWaypoint = Distance(s.Position, w.Point())
-	s.ElevationDiffZ = w.Z - s.Position.Z
-	if s.HeadingKnown {
-		s.AngleErrorDeg = NormalizeDegrees(math.Atan2(w.Y-s.Position.Y, w.X-s.Position.X)*180/math.Pi-s.Heading) * s.ChiralitySign
-	}
+	s.Noisy = v.Noisy
+	status := v.Status
+	s.Navigation = &status
+	b.navStuck = v.Stuck
+	b.syncStuck()
+	b.mu.Unlock()
+	return b.Snapshot()
 }
+
+// ClearNavigation removes the navigation summary when no leg is active.
+func (b *Blackboard) ClearNavigation() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.state.Navigation = nil
+	b.navStuck = false
+	b.syncStuck()
+}
+
 func (b *Blackboard) SetLastAction(id string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.state.LastAction = id
 	if strings.HasPrefix(id, "unstuck_") {
-		b.stuck = 0
-		b.state.IsStuck = false
-		b.syncStuckReading()
+		b.still = 0
+		b.motionStuck, b.navStuck = false, false
+		b.syncStuck()
 	}
 }
 func (b *Blackboard) SetNextTask(id string) { b.mu.Lock(); defer b.mu.Unlock(); b.state.NextTask = id }
-func (b *Blackboard) MarkVisited(id string) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	for _, w := range b.nav.Waypoints {
-		if w.ID == id {
-			b.visited[id] = true
-			break
-		}
-	}
-	b.selectWaypoint()
-}
-func (b *Blackboard) Visited() []string {
-	b.mu.RLock()
-	defer b.mu.RUnlock()
-	ids := []string{}
-	for _, w := range b.nav.Waypoints {
-		if b.visited[w.ID] {
-			ids = append(ids, w.ID)
-		}
-	}
-	return ids
-}
-func round(v float64) float64 { return math.Round(v*10) / 10 }
+func round(v float64) float64               { return math.Round(v*10) / 10 }
 func clip(s string, n int) string {
 	r := []rune(s)
 	if len(r) > n {
@@ -324,6 +270,13 @@ func BuildTacticalStateJSON(s WorldState) string {
 		w.Z = round(w.Z)
 		m["active_waypoint"] = w
 	}
+	if n := s.Navigation; n != nil {
+		status := *n
+		status.TargetID = clip(status.TargetID, 40)
+		status.PitchErrorDeg = round(status.PitchErrorDeg)
+		status.YawPxPerDegree = round(status.YawPxPerDegree)
+		m["navigation"] = status
+	}
 	if len(s.TextBlocks) > 0 {
 		limit := len(s.TextBlocks)
 		if limit > 6 {
@@ -338,4 +291,5 @@ func BuildTacticalStateJSON(s WorldState) string {
 	data, _ := json.Marshal(m)
 	return string(data)
 }
+
 func (b *Blackboard) BuildTacticalStateJSON() string { return BuildTacticalStateJSON(b.Snapshot()) }

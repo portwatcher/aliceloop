@@ -13,8 +13,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/portwatcher/aliceloop/pkg/blackboard"
 	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/basicfont"
@@ -72,7 +72,7 @@ func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
 	}
 	prompt := ""
 	for _, w := range d.Waypoints {
-		if !d.collected[w.ID] && blackboard.Distance(d.Position, w.Point()) <= d.Radius {
+		if !d.collected[w.ID] && nav.Distance(d.Position, w.Point()) <= d.Radius {
 			prompt = "[F] Open " + w.ID
 			break
 		}
@@ -129,7 +129,7 @@ func (d *Driver) Tap(ctx context.Context, x, y int) error {
 	defer d.mu.Unlock()
 	d.taps = append(d.taps, image.Pt(x, y))
 	for _, w := range d.Waypoints {
-		if blackboard.Distance(d.Position, w.Point()) <= d.Radius {
+		if nav.Distance(d.Position, w.Point()) <= d.Radius {
 			d.collected[w.ID] = true
 		}
 	}
@@ -157,7 +157,7 @@ func (d *Driver) KeyTap(ctx context.Context, key string) error {
 		d.gauge = 100
 	case "F":
 		for _, w := range d.Waypoints {
-			if blackboard.Distance(d.Position, w.Point()) <= d.Radius {
+			if nav.Distance(d.Position, w.Point()) <= d.Radius {
 				d.collected[w.ID] = true
 			}
 		}
@@ -210,7 +210,7 @@ func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
 	if d.ReverseTurns {
 		sign = -1
 	}
-	d.Heading = blackboard.NormalizeDegrees(d.Heading + float64(dx)/6*sign)
+	d.Heading = nav.NormalizeDegrees(d.Heading + float64(dx)/6*sign)
 	return nil
 }
 
