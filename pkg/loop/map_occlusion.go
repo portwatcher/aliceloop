@@ -121,6 +121,8 @@ func (e *Engine) trackMapTarget(ctx context.Context, frame *mapObservation, goal
 		return "target visibility rejected: " + err.Error(), nil
 	}
 	registered := predicted
+	certainVisible, certainTotal := visible, total
+	visibilitySupport := "certain"
 	commonScore, commonSupport := visibleScore, visible
 	verification, phaseX, phaseY := "occluded", 0.0, 0.0
 	if covered < .01 {
@@ -137,19 +139,38 @@ func (e *Engine) trackMapTarget(ctx context.Context, frame *mapObservation, goal
 		predicted, visibleScore, visible = phase.Box, phase.Score, phase.Support
 		total, commonSupport, commonScore = phase.Support, phase.Support, phase.Score
 		verification, phaseX, phaseY = "full_support_phase", phase.PhaseX, phase.PhaseY
-	} else if visible >= max(8, int(math.Ceil(float64(total)*.1))) && visibleScore < templateThreshold(roi) {
-		refined, found, err := ocr.RefineVisibleTemplate(ctx, frame.Image, target, predicted, region, player, playerBox, angle, uncertainty, templateThreshold(roi))
+	} else if certainVisible >= max(8, int(math.Ceil(float64(total)*.1))) {
+		// Matching intentionally drops partially supported pixels when scaling
+		// an alpha template. Those boundary pixels are uncertain, not evidence
+		// that the target behind them is visible. Derive the possible footprint
+		// from the original asset, while retaining the certain-overlap proof.
+		possible, err := ocr.OccluderPossibleSupport(ctx, e.templates[m.Player], playerBox.Size(), angle)
 		if err != nil {
 			return "", err
 		}
-		if !found {
-			return "uncovered target pixels do not match the directly observed target", nil
+		visibleScore, visible, total, err = ocr.TemplateVisibleScore(frame.Image, target, predicted, possible, playerBox, 0)
+		if err != nil {
+			return "target visibility rejected: " + err.Error(), nil
 		}
-		predicted, visibleScore, visible = refined.Box, refined.Score, refined.Visible
-		commonScore, commonSupport = refined.CommonScore, refined.Common
-		phaseX, phaseY = refined.PhaseX, refined.PhaseY
-		if phaseX != 0 || phaseY != 0 {
-			verification = "occluded_phase"
+		if visible < max(8, int(math.Ceil(float64(total)*.1))) {
+			return "possible occluder footprint leaves insufficient verified target support", nil
+		}
+		commonScore, commonSupport = visibleScore, visible
+		visibilitySupport = "bilinear_possible"
+		if visibleScore < templateThreshold(roi) {
+			refined, found, err := ocr.RefineVisibleTemplate(ctx, frame.Image, target, predicted, region, possible, playerBox, 0, uncertainty, templateThreshold(roi))
+			if err != nil {
+				return "", err
+			}
+			if !found {
+				return "uncovered target pixels do not match the directly observed target", nil
+			}
+			predicted, visibleScore, visible = refined.Box, refined.Score, refined.Visible
+			commonScore, commonSupport = refined.CommonScore, refined.Common
+			phaseX, phaseY = refined.PhaseX, refined.PhaseY
+			if phaseX != 0 || phaseY != 0 {
+				verification = "occluded_phase"
+			}
 		}
 	}
 	if err := ctx.Err(); err != nil {
@@ -169,6 +190,7 @@ func (e *Engine) trackMapTarget(ctx context.Context, frame *mapObservation, goal
 		anchor.capture, anchor.at.UTC().Format(time.RFC3339Nano), age.Milliseconds(), anchor.tracked, policy.MaxFixes,
 		registration.Delta.X, registration.Delta.Y, registration.Support, registration.Candidates,
 		registration.MeanScore, registration.ResidualPx, covered, uncertainty, visible, total, visibleScore, registered, predicted, predicted.Min.X-registered.Min.X, predicted.Min.Y-registered.Min.Y, commonSupport, commonScore, verification, phaseX, phaseY)
+	reading += fmt.Sprintf(" registered_certain_visible %d/%d visibility_support %s", certainVisible, certainTotal, visibilitySupport)
 	frame.Readings[goal.POI] = reading
 	frame.Blocks[goal.POI] = []bridge.TextBlock{{Text: goal.POI, Confidence: registration.MeanScore,
 		X: predicted.Min.X, Y: predicted.Min.Y, W: predicted.Dx(), H: predicted.Dy()}}
