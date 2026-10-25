@@ -50,7 +50,10 @@ The deterministic self-test runs four offline scenarios: a coordinate patrol tha
 `run --evidence-dir PATH` creates a new local directory containing PNG frames
 and `events.jsonl` observations from the run. Existing directories are refused
 so previous evidence is preserved. A write failure cancels the run and reports
-the error. Screenshots can contain account information; keep this output private.
+the error. `map_fix` and `map_fix_error` events include the exact map frame used
+for localization, its player/target readings, and navigation status, including
+missing-marker failures; collecting this evidence adds no capture or input.
+Screenshots can contain account information; keep this output private.
 
 `compile`, `run`, and `serve` accept `--budget-usd 18` to enforce a persistent
 cumulative API spending cap across processes. The default ledger is

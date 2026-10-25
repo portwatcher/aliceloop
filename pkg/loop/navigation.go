@@ -345,12 +345,24 @@ func (e *Engine) observeNavigation(ctx context.Context, obs observation, now tim
 		if n.stale {
 			frame, problem, err := e.observeMap(ctx, goal)
 			if err != nil || problem != "" {
+				if frame.Image != nil {
+					message := problem
+					if err != nil {
+						message = err.Error()
+					}
+					if evidenceErr := e.emitMapObservation(frame, message); evidenceErr != nil && err == nil {
+						err = evidenceErr
+					}
+				}
 				return e.Blackboard.Snapshot(), problem, err
 			}
-			if problem = n.observeMapFrame(frame, last, now); problem != "" {
+			problem = n.observeMapFrame(frame.Frame, last, now)
+			if err = e.emitMapObservation(frame, problem); err != nil {
+				return e.Blackboard.Snapshot(), "", err
+			}
+			if problem != "" {
 				return e.Blackboard.Snapshot(), problem, nil
 			}
-			e.emit("log", mapFixMessage(n.view), nil, nil, nil)
 		}
 	case recipe.TargetHUDMarker:
 		n.observeMarker(obs, last)

@@ -12,11 +12,16 @@ import (
 
 const defaultMapTimeout = 5 * time.Second
 
+type mapObservation struct {
+	nav.Frame
+	png []byte
+}
+
 // observeMap opens the game's full map with the recipe's macro, waits for
 // the observed completion, recognizes the player marker and the leg's POI on
 // that frame, and closes the map again. Interrupt checks are suspended: the
 // map hides the world cues reflexes and stage conditions read.
-func (e *Engine) observeMap(ctx context.Context, goal *recipe.NavigateGoal) (nav.Frame, string, error) {
+func (e *Engine) observeMap(ctx context.Context, goal *recipe.NavigateGoal) (mapObservation, string, error) {
 	m := e.Recipe.Navigation.Map
 	timeout := time.Duration(m.TimeoutMS) * time.Millisecond
 	if timeout <= 0 {
@@ -25,30 +30,37 @@ func (e *Engine) observeMap(ctx context.Context, goal *recipe.NavigateGoal) (nav
 	e.inInterrupt = true
 	defer func() { e.inInterrupt = false }()
 	if err := e.Runner.Execute(ctx, recipe.Choice{ID: "map_open", Steps: m.Open}); err != nil {
-		return nav.Frame{}, "", err
+		return mapObservation{}, "", err
 	}
 	opened, err := e.waitCondition(ctx, m.Opened, true, timeout)
 	if err != nil {
-		return nav.Frame{}, "", err
+		return mapObservation{}, "", err
 	}
 	if !opened {
-		return nav.Frame{}, fmt.Sprintf("the map did not open within %dms", timeout.Milliseconds()), nil
+		return mapObservation{}, fmt.Sprintf("the map did not open within %dms", timeout.Milliseconds()), nil
 	}
-	img, _, err := e.Driver.Screencap(ctx)
+	img, png, err := e.Driver.Screencap(ctx)
 	if err != nil {
-		return nav.Frame{}, "", err
+		return mapObservation{}, "", err
 	}
 	e.Runner.FrameSize = img.Bounds().Size()
-	frame := nav.Frame{Image: img, Readings: map[string]string{}, Blocks: map[string][]bridge.TextBlock{}}
+	frame := mapObservation{Frame: nav.Frame{Image: img, Readings: map[string]string{}, Blocks: map[string][]bridge.TextBlock{}}, png: png}
+	if e.Bus != nil {
+		// Freeze before closing the map: another capture may reuse the
+		// driver's image or encoded buffer.
+		if err := frame.freezePNG(); err != nil {
+			return frame, "", err
+		}
+	}
 	for _, name := range []string{m.Player, goal.POI} {
 		text, blocks, err := e.recognizeROI(ctx, img, name, e.Recipe.Perception.ROIs[name], e.templates)
 		if err != nil {
-			return nav.Frame{}, "", err
+			return frame, "", err
 		}
 		frame.Readings[name], frame.Blocks[name] = text, blocks
 	}
 	if err := e.Runner.Execute(ctx, recipe.Choice{ID: "map_close", Steps: m.Close}); err != nil {
-		return nav.Frame{}, "", err
+		return frame, "", err
 	}
 	closed, want := m.Closed, true
 	if closed == nil {
@@ -56,10 +68,10 @@ func (e *Engine) observeMap(ctx context.Context, goal *recipe.NavigateGoal) (nav
 	}
 	ok, err := e.waitCondition(ctx, *closed, want, timeout)
 	if err != nil {
-		return nav.Frame{}, "", err
+		return frame, "", err
 	}
 	if !ok {
-		return nav.Frame{}, fmt.Sprintf("the map did not close within %dms", timeout.Milliseconds()), nil
+		return frame, fmt.Sprintf("the map did not close within %dms", timeout.Milliseconds()), nil
 	}
 	return frame, "", nil
 }
