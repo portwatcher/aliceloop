@@ -65,7 +65,7 @@ rather than computing it.
 
 | ID | Spec step | What the spec supplies | What the engine has | What is missing | Kind |
 | --- | --- | --- | --- | --- | --- |
-| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | fixed teleport landing, acceptance text (合成 / 凯瑟琳 prompt), the map key | The navigation loop ([design.md §5.1](design.md)) supplies `map_marker`, `map_poi`, `ground` steering and displacement checks; the offline map walk passes. Three real map templates now match the captured client frame | **Recognition latency and cancellation:** a full-map 36-orientation observation took about 78 seconds per frame at 1600×900. On the same saved pixels, a four-orientation engine run with a 250 ms cancellation returned after 8654 ms. Template matching needs bounded work and cooperative cancellation before this configuration can meet the live-test stop requirement; other heading configurations and live walking remain unverified | partial, runtime blocker |
+| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | fixed teleport landing, acceptance text (合成 / 凯瑟琳 prompt), the map key | The navigation loop ([design.md §5.1](design.md)) supplies `map_marker`, `map_poi`, `ground` steering and displacement checks. Full-frame matching now searches coarse-to-fine and checks its context; small searches remain exhaustive | **Recognition latency and cancellation closed at `fdf44d2`:** the saved real 1600×900 map's player search at 36 orientations plus two facility searches took 393 ms total; a 1 ms cancellation returned in 24 ms. Repeatable zoom reset, other headings/backgrounds and live walking remain unverified. A new capture attempt stopped before connection because Windows elevation was declined | data and live verification |
 | G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Closed:** displacement between map fixes and the `motion` ROI both feed `is_stuck`; the synthesized `unstuck_jump` (or the recipe's `unstuck_*`) runs when a walk does not move the marker; sampled between the steps of a moving macro as well | a calibrated world motion ROI if the map fixes alone are too slow to notice a blocked walk | data |
 | G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | **Closed for the map:** the open macro resets the zoom, and `map_poi` works in map pixels relative to the POI, so no pan search or calibrated pixel is needed while the POI is on the reset view. `wheel` steps and conditional holds `mouse_down` → `wait_until` → `mouse_up` cover the interaction wheel and the charged attack ([design.md §5.3](design.md)) | a reset zoom at which both the landing waypoint and the target show; the highlight and charge-bar ROIs | data |
 | G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds | calibrated Genshin cues: active character, skill ready, challenge end. ZZZ flash reflexes do not transfer | data, on device |
@@ -198,3 +198,28 @@ No engine implementation was changed and no paid compilation or live stage
 was started. Total model cost remains $0. Evidence, templates, input journal
 and saved-pixel diagnostics are in
 `.research/genshin-live/resume-32e57dc/`.
+
+### Matcher retest at `fdf44d2`, 2026-10-26
+
+A fresh CGO-free build, all four selftest scenarios, the full-frame matcher,
+cancellation and stop-only tests passed. Reusing the previous real map frame
+and templates at 1600×900, the 36-orientation player search took 320.741 ms;
+alchemy and guild icon searches took 37.932 ms and 34.392 ms, respectively.
+All three returned the original positions with score 1.000, for 393.066 ms
+total matching time. A separate 1 ms cancellation returned in 23.709 ms with
+`context deadline exceeded`. These timings exclude image loading, OCR and
+native capture. The existing active-character scaled-frame checks still pass
+12/12. The previous four-orientation diagnostic now completes in 65 ms,
+before its 250 ms deadline; the separate 1 ms check exercises cancellation.
+
+The new native-map observation attempt did not connect: the tool process
+reported ordinary privileges, Windows requested elevation once, and the
+controller reported that administrator permission was declined. No game
+input or model request was sent, and no new AliceLoop frame was captured.
+The local helper exited gracefully without another elevation attempt.
+Therefore current-window end-to-end perception time and the remaining stage-1
+assets are pending authorization; the saved-frame benchmark is not a new
+live capture. Total paid model cost remains $0.
+
+Evidence and the updated local task book's backup/diff are in
+`.research/genshin-live/resume-fdf44d2/`. No engine implementation was changed.
