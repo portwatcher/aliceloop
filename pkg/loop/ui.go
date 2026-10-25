@@ -17,15 +17,15 @@ import (
 // accepts (logprobs letters A–Z) next to a few recipe choices.
 const maxUICandidates = 20
 
-// uiProgress counts taps of one label on an unchanged screen, so a button
-// that does nothing goes to escalation instead of being tapped forever, and
-// remembers the labels tapped in the current stage.
+// uiProgress counts taps across labels on one observed menu page. Noisy OCR
+// strings and choosing another label are not evidence that the page advanced.
 type uiProgress struct {
-	stage   int
-	label   string
-	hash    string
-	repeats int
-	tapped  []string
+	stage     int
+	label     string
+	repeats   int
+	tapped    []string
+	screen    uiScreen
+	otherHash string
 }
 
 type uiCandidate struct {
@@ -124,8 +124,12 @@ func (e *Engine) uiAction(ctx context.Context, state blackboard.WorldState, ungu
 	if limit == 0 {
 		limit = 3
 	}
-	if e.ui.repeats >= limit && e.ui.hash == e.esc.currentHash {
-		return nil, fmt.Sprintf("no progress after tapping %q %d times in stage %s", e.ui.label, e.ui.repeats, stage.ID), nil
+	e.observeUIProgress(e.Blackboard.Blocks(roi))
+	if e.ui.repeats >= limit {
+		return nil, fmt.Sprintf("no progress after %d UI taps on the same screen in stage %s (last label %q)", e.ui.repeats, stage.ID, e.ui.label), nil
+	}
+	if g.Selector != nil {
+		return e.uiSelectorAction(ctx, state, g, roi, png)
 	}
 	candidates := uiCandidates(e.Blackboard.Blocks(roi), g.Avoid)
 	if c, ok := pathCandidate(candidates, g.Path); ok {
@@ -176,13 +180,11 @@ func uiTap(c uiCandidate, p float64, reason string) *action {
 	return &action{choice: choice, block: &b, scores: []decider.ScoredChoice{{ChoiceID: choice.ID, Probability: p, Reason: reason}}}
 }
 
-// noteUITap counts a tap of the same label on the same screen.
+// noteUITap counts every attempted UI tap. observeUIProgress resets the count
+// only after a subsequent observation supplies evidence of a page transition.
 func (e *Engine) noteUITap(label string) {
-	if e.ui.label == label && e.ui.hash == e.esc.currentHash {
-		e.ui.repeats++
-	} else {
-		e.ui.label, e.ui.hash, e.ui.repeats = label, e.esc.currentHash, 1
-	}
+	e.ui.label = label
+	e.ui.repeats++
 	e.ui.tapped = append(e.ui.tapped, label)
 	if len(e.ui.tapped) > 8 {
 		e.ui.tapped = e.ui.tapped[len(e.ui.tapped)-8:]

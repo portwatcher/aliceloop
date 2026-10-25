@@ -17,16 +17,19 @@ import (
 // planner never decides whether the run is stuck; these counters do, and the
 // planner only answers a bounded number of times.
 type escalationState struct {
-	cfg            recipe.Escalation
-	stageKey       string
-	stageStart     time.Time
-	lastKnown      time.Time
-	currentHash    string
-	lastExecChoice string
-	lastExecHash   string
-	noChange       int
-	perStage       map[string]int
-	lastRecovery   int
+	cfg                                 recipe.Escalation
+	stageKey                            string
+	stageStart                          time.Time
+	lastKnown                           time.Time
+	currentHash                         string
+	lastExecChoice                      string
+	lastExecHash                        string
+	noChange                            int
+	currentScreen, lastExecScreen       uiScreen
+	currentOtherHash, lastExecOtherHash string
+	usesScreen, lastUsedScreen          bool
+	perStage                            map[string]int
+	lastRecovery                        int
 }
 
 func (e *Engine) resetEscalation() {
@@ -99,6 +102,8 @@ func (e *Engine) detectProblem(state blackboard.WorldState, readings map[string]
 		s.lastKnown = now
 		s.noChange = 0
 		s.lastExecChoice = ""
+		s.lastExecScreen = nil
+		s.lastUsedScreen = false
 	}
 	for _, a := range cfg.Anomalies {
 		if a.When.Match(state.ROIReadings, state.LastAction) {
@@ -119,7 +124,12 @@ func (e *Engine) detectProblem(state blackboard.WorldState, readings map[string]
 		s.lastKnown = now
 	}
 	s.currentHash = e.observationHash(readings)
-	if s.lastExecChoice != "" && s.currentHash == s.lastExecHash {
+	s.currentScreen, s.currentOtherHash, s.usesScreen = e.menuProgressObservation(readings)
+	unchanged := s.currentHash == s.lastExecHash
+	if s.usesScreen && s.lastUsedScreen {
+		unchanged = s.currentOtherHash == s.lastExecOtherHash && sameUIScreen(s.lastExecScreen, s.currentScreen)
+	}
+	if s.lastExecChoice != "" && unchanged {
 		s.noChange++
 	} else {
 		s.noChange = 0
@@ -140,11 +150,15 @@ func (e *Engine) detectProblem(state blackboard.WorldState, readings map[string]
 // stuck detection, and the recent-action context given to the planner.
 func (e *Engine) noteExecuted(c recipe.Choice, succeeded bool) {
 	s := &e.esc
-	if c.ID != s.lastExecChoice {
+	if c.ID != s.lastExecChoice && !s.usesScreen {
 		s.noChange = 0
 	}
 	s.lastExecChoice = c.ID
 	s.lastExecHash = s.currentHash
+	if s.noChange == 0 || len(s.lastExecScreen) == 0 {
+		s.lastExecScreen = s.currentScreen
+	}
+	s.lastExecOtherHash, s.lastUsedScreen = s.currentOtherHash, s.usesScreen
 	e.lastMoves = c.Moves || blackboard.MovementAction(c.ID)
 	if c.When != nil {
 		for _, name := range c.When.ROIs() {

@@ -113,7 +113,7 @@ func TestUIRepeatedTapWithoutChangeEscalates(t *testing.T) {
 		want := "no observable change after 3 executions of ui_tap:传送"
 		if !configured {
 			r.Escalation = nil
-			want = `no progress after tapping "传送" 3 times`
+			want = `no progress after 3 UI taps on the same screen`
 		}
 		m := sim.NewMenu(map[string][]sim.MenuButton{"source": {{Text: "来源", X: 40, Y: 20}, {Text: "传送", X: 300, Y: 200}}}, "source")
 		_, err := runMenu(t, r, m, 10, nil)

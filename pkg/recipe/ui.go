@@ -14,10 +14,11 @@ import (
 // them is visible the furthest one is tapped locally, without a decision
 // request. Labels containing an Avoid entry are never candidates.
 type UIGoal struct {
-	Goal  string   `yaml:"goal" json:"goal"`
-	Path  []string `yaml:"path,omitempty" json:"path,omitempty"`
-	ROI   string   `yaml:"roi,omitempty" json:"roi,omitempty"`
-	Avoid []string `yaml:"avoid,omitempty" json:"avoid,omitempty"`
+	Goal     string      `yaml:"goal" json:"goal"`
+	Path     []string    `yaml:"path,omitempty" json:"path,omitempty"`
+	ROI      string      `yaml:"roi,omitempty" json:"roi,omitempty"`
+	Avoid    []string    `yaml:"avoid,omitempty" json:"avoid,omitempty"`
+	Selector *UISelector `yaml:"selector,omitempty" json:"selector,omitempty"`
 }
 
 const (
@@ -69,6 +70,14 @@ func (r Recipe) validateUI(s Stage) error {
 	if strings.TrimSpace(g.Goal) == "" || utf8.RuneCountInString(g.Goal) > 300 {
 		return fmt.Errorf("ui.goal needs 1–300 characters")
 	}
+	if g.Selector != nil {
+		if err := g.Selector.Validate(); err != nil {
+			return err
+		}
+		if len(g.Path) != 0 {
+			return fmt.Errorf("ui.selector and ui.path are alternative selection methods")
+		}
+	}
 	if len(g.Path) > maxUIPath || len(g.Avoid) > maxUIAvoid {
 		return fmt.Errorf("ui allows %d path labels and %d avoid entries", maxUIPath, maxUIAvoid)
 	}
@@ -79,8 +88,12 @@ func (r Recipe) validateUI(s Stage) error {
 			}
 		}
 	}
-	if _, err := r.ScreenTextROI(*g); err != nil {
+	roi, err := r.ScreenTextROI(*g)
+	if err != nil {
 		return err
+	}
+	if g.Selector != nil && r.Perception.ROIs[roi].Rect != [4]float64{0, 0, 1, 1} {
+		return fmt.Errorf("ui.selector requires full-frame screen_text, without a page-specific ROI")
 	}
 	if s.Until == nil {
 		return fmt.Errorf("a ui stage needs an until condition that proves the goal was reached")
