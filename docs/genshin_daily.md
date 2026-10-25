@@ -28,7 +28,8 @@ layers in [design.md](design.md):
 
 | Kind | Example from the spec | Compiles to | Cloud cost |
 | --- | --- | --- | --- |
-| Procedure | M → region 蒙德 → waypoint → 传送 → C → 桑多涅 → 圣遗物 → 推荐 → 来源 → 传送 | `stages` with `until` conditions, ordered `tasks` | once, at compile time |
+| Procedure | M → region 蒙德 → waypoint → 传送 → C → 桑多涅 → 圣遗物 → 推荐 → 来源 → 传送 | `stages` with `until` conditions; menu chains as `ui` legs over one `screen_text` ROI with the labels as `path` | once, at compile time; a decision only when no path label is visible |
+| Locomotion | walk from the landing waypoint to the bench or to Katheryne | a `navigate` leg: `map_marker` localizer, `map_poi` target, `ground` steering | none: steering runs locally |
 | Skills | scroll the interaction wheel until 合成 is highlighted; press + until the count reads k | guarded choices with `wait_until`, repeated by the dynamic loop | tactical ranking only when several buttons match |
 | Reflexes | 点击领取今日空月祝福奖励 → click; captcha → stop | `reflex: true` choices | none |
 
@@ -37,12 +38,15 @@ Escalation to the slow planner is triggered by local, deterministic conditions
 
 Markers inside the spec:
 
-- `【待填写】` account-owner data: team, rotation, recorded tapes. The
+- `【待填写】` account-owner data: team, rotation, thresholds. The
   compiler asks for these when a user is present ([clarifier.md](clarifier.md))
   and must return `needs_user` otherwise.
-- `【待实机确认】` UI labels and list orders written from memory; calibrate on a
-  screenshot at the window size that will be used.
-- `【缺口 Gn】` a step the engine cannot execute today, listed below.
+- `【待实机确认】` UI labels, list orders and map assets written from memory;
+  calibrate on a screenshot at the window size that will be used. The map and
+  icon templates (player marker, crafting bench icon, adventurers' guild icon)
+  are captured once from such a screenshot.
+- `【缺口 Gn】` a step that needed an engine mechanism, listed below with what
+  closes it.
 
 ## Resin accounting
 
@@ -61,29 +65,32 @@ rather than computing it.
 
 | ID | Spec step | What the spec supplies | What the engine has | What is missing | Kind |
 | --- | --- | --- | --- | --- | --- |
-| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | fixed teleport landing, fixed camera, acceptance text (合成 / 凯瑟琳 prompt) | **Implemented:** tapes (`aliceloop record` with frames and readings, or `run --trace`) compiled by `compile --tape` into stages with observed checkpoints and `reference` frames ([design.md §5.5](design.md)); a tape is reference material, never replayed blind | the two tapes themselves, recorded once at each waypoint, and the prompt and minimap ROIs their checkpoints read | data |
-| G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Implemented:** `motion` ROI, `navigation.motion_roi`, the `is_stuck` reading for reflex guards, sampled between the steps of a moving macro as well as per tick | a calibrated world ROI and threshold for this client, and the jump/strafe reflex choices | data |
-| G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | `template` ROI, `swipe`, guarded repeat. **Implemented:** `wheel` steps for map zoom, the interaction wheel and lists, kept in recorded tapes; conditional holds `mouse_down` → `wait_until` → `mouse_up` that release on timeout or interrupt ([design.md §5.3](design.md)) | a direction for the 2D pan search. Mitigation in the spec: reset to the region view at a fixed zoom (a fixed number of wheel notches) so the icon position becomes a calibrated pixel, which turns this into data; the highlight and charge-bar ROIs | partial |
+| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | fixed teleport landing, acceptance text (合成 / 凯瑟琳 prompt), the map key | **Closed by the navigation loop** ([design.md §5.1](design.md)): `map_marker` opens the map with a declared macro (M, then a fixed number of wheel notches to reset the zoom) and observed completion, template-matches the player marker and reads its view cone; `map_poi` finds the bench icon or the guild icon on the same frame; `ground` steering turns with mouse yaw, walks, and jumps when the map shows no displacement; the stage ends on the prompt. Exercised offline by the selftest's map walk | the player-marker and icon templates and the map-title cue, captured from one screenshot each, and the cone color | data |
+| G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Closed:** displacement between map fixes and the `motion` ROI both feed `is_stuck`; the synthesized `unstuck_jump` (or the recipe's `unstuck_*`) runs when a walk does not move the marker; sampled between the steps of a moving macro as well | a calibrated world motion ROI if the map fixes alone are too slow to notice a blocked walk | data |
+| G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | **Closed for the map:** the open macro resets the zoom, and `map_poi` works in map pixels relative to the POI, so no pan search or calibrated pixel is needed while the POI is on the reset view. `wheel` steps and conditional holds `mouse_down` → `wait_until` → `mouse_up` cover the interaction wheel and the charged attack ([design.md §5.3](design.md)) | a reset zoom at which both the landing waypoint and the target show; the highlight and charge-bar ROIs | data |
 | G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, exact holds | calibrated Genshin cues: active character, skill ready, challenge end. ZZZ flash reflexes do not transfer | data, on device |
-| G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user` | **Implemented:** `escalation` block with stage timeout, no-change repeats, unknown-screen timer, anomalies, per-stage and per-run caps; captcha prompts stop for the user; the planner sees the stage's tape reference frame ([design.md §5.6](design.md)) | the anomaly conditions for this client's captcha, network-error and login screens | data |
+| G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user` | **Implemented:** `escalation` block with stage timeout, no-change repeats, unknown-screen timer, anomalies, per-stage and per-run caps; captcha prompts stop for the user; map, marker and UI-candidate failures escalate with the screenshot ([design.md §5.6](design.md)) | the anomaly conditions for this client's captcha, network-error and login screens | data |
 | G6 | 4.4 craft count k; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the arithmetic and the re-read rule | `min`/`max` conditions on current readings; repetition through guards | `k = min(a÷b, c÷d, 5−e)` has no expression form; a reading cannot be carried into the next stage. Mitigation: re-read on every loop, which the spec already requires | partial |
 
-Not gaps: text-menu navigation through `tap_text`, scroll-until through a
-guarded choice that repeats a one-notch `wheel` while the target text is absent, ordered `stages`
-with observed `until`, popup handling through reflexes, resin counts through
-`ocr_number` with `text_pattern`, and the cost gate, which belongs at the
+Not gaps: text-menu navigation (sections 5, 9, 10.3) through `screen_text` UI
+legs, where every label on the screen is a candidate and the chain
+角色 → 圣遗物 → 圣遗物推荐 → 来源 → 传送 is a `path` without any per-page ROI
+([design.md §5.5](design.md)); scroll-until through a guarded choice that
+repeats a one-notch `wheel` while the target text is absent; ordered `stages`
+with observed `until`; popup handling through reflexes; resin counts through
+`ocr_number` with `text_pattern`; and the cost gate, which belongs at the
 platform level (a dedicated prepaid API key) with the in-process budget as the
 second line.
 
 ## Before any paid run
 
-1. Fill every `【待填写】`; record the two walking tapes at their waypoints and
-   compile them with `compile --tape`.
+1. Fill every `【待填写】`.
 2. Calibrate every `【待实机确认】` label and ROI on screenshots at the fixed
-   window size; the compiler must not invent them.
-3. G1, G2 and G5 now exist in the engine; what they need from this game is
-   data: two tapes, a world motion ROI, and the anomaly conditions. G3, G4 and
-   G6 are absorbed by data and re-reads.
+   window size, and cut the three map templates from one map screenshot; the
+   compiler must not invent them.
+3. G1, G2, G3 (map) and G5 are engine mechanisms now; what they need from this
+   game is data: the map templates, the cone color, a world motion ROI, and the
+   anomaly conditions. G4 and G6 are absorbed by data and re-reads.
 4. Compile offline, read the recipe, run it with `--max-ticks` and no planner
    configured against the text-menu sections (5, 9) first.
 5. Then one stage with a hard budget, then the next. A "complete daily" run is
@@ -91,23 +98,20 @@ second line.
 
 ## Verification status
 
-The engine mechanisms are covered by offline tests: tape validation and round
-trips, key-frame selection, tape-to-recipe expansion through a stub planner,
-reference frames reaching the recovery request, motion scoring, stuck detection
-driving an `is_stuck` reflex during a hold, and each escalation trigger with a
-stub planner, and a fixture game in which a guarded `wheel` choice scrolls the
-interaction wheel to 合成 and a `mouse_down` → `wait_until` → `mouse_up` macro
-holds LMB until a rendered charge bar fills, releasing it when the bar never
-does. The Raw Input recorder was smoke-tested on Windows with injected
-keystrokes; its wheel path is covered by unit tests only. A Genshin preflight
-on 2026-10-25 captured 68 client frames at 1600×900, including human navigation,
-the crafting screen and Katheryne's dialogue, but received no events while the
-elevated game had focus. Only input after switching back to chat was recorded;
-that tape is invalid for compilation. Recording now shares the approved elevated
-controller, filters input outside the target, and drains final releases on stop.
-Offline pipe fixtures cover concurrent capture, keys/buttons/motion/wheel,
-stop-key completion, cancellation, disconnect and overflow. The corrected
-recorder still needs a foreground game check before G1's route tapes can be
-supplied. G1–G6 remain unverified on this client. No Genshin recipe has been
-compiled and no automated Genshin input or paid model call has been made in
-this test session.
+The engine mechanisms are covered by offline tests and the selftest: the map
+walk scenario localizes a player marker by template on a synthetic map that
+re-centers with a different pan on every opening and starts at the wrong zoom,
+reads the view cone, finds a crafting-bench icon and a guild label as POIs,
+jumps a rock it detects through missing displacement, and completes on the
+prompts; a variant without a cone derives the heading from a forward probe.
+The menu chain scenario taps 角色 → 圣遗物 → 圣遗物推荐 → 来源 → 传送 from
+full-screen text with page headers that repeat the last label and a resin
+purchase that is never tapped; further tests rank the same screens through a
+stub OpenAI Decisions server and through the offline heuristic without a path,
+and escalate a screen without candidates and a label that does nothing. A
+fixture game scrolls the interaction wheel to 合成 and holds a charged attack
+until a rendered charge bar fills. The recorded-tape approach of 2026-10-25 is
+retired: no route is recorded and no page-by-page calibration session is run;
+the on-device data is a few screenshots for templates and fixed ROIs. G1–G6 remain
+unverified on this client. No Genshin recipe has been compiled and no
+automated Genshin input or paid model call has been made.

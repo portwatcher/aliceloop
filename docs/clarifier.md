@@ -33,9 +33,9 @@ The guide asks for one fact per question (a duration, a threshold, a key, a
 name) and tells the model to spread a broad topic such as a combat rotation over
 several questions rather than one compound question. While rounds remain and
 the answers leave gaps the user could fill from memory, the model is to ask
-again. `needs_user` is reserved for work outside the conversation: screenshots
-or calibration on the device, recorded routes, engine capabilities the schema
-lacks, and items the user declined. Each such item is listed in `missing`.
+again. `needs_user` is reserved for work outside the conversation: screenshots,
+templates or calibration on the device, engine capabilities the schema lacks,
+and items the user declined. Each such item is listed in `missing`.
 
 Questions are only for account-specific facts: key bindings, the team and
 rotation the user plays, characters and items they own, cues their own screen

@@ -13,7 +13,7 @@ Build **AliceLoop**, a cross-platform, zero-CGO (`CGO_ENABLED=0`), single-binary
 AliceLoop implements a **Fast/Slow Dual-System Embodied AI Architecture**:
 - **System 2 (Slow Planner - LLM API):** Compiles natural language task descriptions and raw coordinate lists into structured recipes (`.alice.yaml`), manages dynamic context, and resolves unexpected UI popups, captchas, or deadlocks using multimodal vision.
 - **System 1 (Tactical Decider - OpenAI Decisions / Jev-compatible API / Local Logprobs):** Ranks eligible semantic macro-actions (`Choices`) using a bounded structured state slice and optional screenshot. Cloud latency is measured, not guaranteed to fit a combat reaction window. Deterministic reflexes and single eligible actions execute locally.
-- **Perception & Actuation Layer (MaaFramework + Native Drivers):** Performs high-frequency screen capture, ROI-based OCR (reading 3D coordinates `(X, Y, Z)` and interaction prompts like `[F] Open`), template matching, differential heading calculation, and humanized Bézier curve input injection.
+- **Perception & Actuation Layer (MaaFramework + Native Drivers):** Performs high-frequency screen capture, ROI-based and full-screen OCR (3D coordinates `(X, Y, Z)`, interaction prompts like `[F] Open`, every menu label), template matching (map and HUD markers), the navigation loop's localization and steering, and humanized Bézier curve input injection.
 
 When this implementation goal is complete, running `go build ./cmd/aliceloop` MUST produce a working `aliceloop` (or `aliceloop.exe`) binary that passes all unit tests (`go test ./...`), passes end-to-end closed-loop self-tests (`./aliceloop selftest`), and can immediately attach to a real Android ADB device or Windows native window.
 
@@ -29,7 +29,7 @@ When this implementation goal is complete, running `go build ./cmd/aliceloop` MU
    - In addition to the `maa` driver, AliceLoop MUST include built-in, zero-dependency native drivers:
      - **`adb` native driver:** Uses the `adb` CLI / socket protocol (`exec-out screencap -p`, `shell input tap/swipe/keyevent/text`) so Android USB and LAN ADB targets work out-of-the-box on macOS and Windows.
      - **`win32` native driver:** Uses pure-Go Windows API calls (`user32.dll`, `gdi32.dll` via `syscall.NewLazyDLL` behind `//go:build windows`, with clean no-op stubs on `!windows`) for `FindWindowW`, `GetWindowRect`, `PrintWindow`/`BitBlt` screen capture, `SendInput`, and `PostMessageW`.
-     - **`sim` driver:** A deterministic in-memory 3D world + UI simulator used by `aliceloop selftest` to verify 3D differential coordinate navigation, obstacle unstuck logic, OCR parsing, and Jev probability ranking without hardware attached.
+     - **`sim` driver:** Deterministic in-memory worlds used by `aliceloop selftest` to verify, without hardware attached, differential coordinate navigation, map-marker localization with map POIs, HUD-marker free flight, screen-text menu navigation, obstacle unstuck logic, OCR parsing, and probability ranking.
 4. **Embedded Web UI (`//go:embed`):**
    - Bundle a clean, single-page real-time dashboard inside the binary using Go's `embed` package. Serving `aliceloop serve` or `aliceloop run --ui` opens `http://127.0.0.1:7788` displaying live screen frames, Blackboard telemetry (`X, Y, Z`, heading angle, nearest waypoint), live Jev choice probability bars, and Actor logs over WebSocket.
 
@@ -52,9 +52,15 @@ portwatcher/aliceloop/
 │   │   ├── bus.go                   # Typed publish/subscribe EventBus & Actor Mailbox runtime
 │   │   └── supervisor.go            # Actor lifecycle orchestration & panic recovery
 │   ├── blackboard/
-│   │   ├── state.go                 # Thread-safe WorldState Blackboard
-│   │   ├── spatial.go               # 3D Waypoint KD-tree/nearest search, Differential Heading math
-│   │   └── coord_parser.go          # Robust regex/OCR parser for (X, Y, Z) coordinates
+│   │   └── state.go                 # Thread-safe WorldState Blackboard and tactical context slicer
+│   ├── nav/
+│   │   ├── nav.go                   # Localizer / TargetSource / Steering interfaces, geometry
+│   │   ├── tracker.go               # Differential heading, chirality, stuck, self-calibrating gains
+│   │   ├── coords.go                # hud_coords localizer: (X, Y, Z) OCR parser
+│   │   ├── spatial.go               # waypoints target: 3D KD-tree, cluster patrol
+│   │   ├── map_marker.go            # map_marker localizer and map_poi target
+│   │   ├── hud_marker.go            # hud_marker target: screen angles, distance readout
+│   │   └── steering.go              # ground and free_6dof steering models
 │   ├── bridge/
 │   │   ├── driver.go                # Unified TargetDriver & OCRRecognizer interfaces
 │   │   ├── maa/
@@ -70,7 +76,10 @@ portwatcher/aliceloop/
 │   │   ├── ocr/
 │   │   │   └── recognizer.go        # Pluggable OCR: MaaOCR -> OpenAI Vision OCR -> Regex SimOCR
 │   │   └── sim/
-│   │       └── driver.go            # Built-in 3D coordinate & UI simulator for selftest
+│   │       ├── driver.go            # 3D coordinate world for the patrol self-test
+│   │       ├── map_world.go         # HUD-free world with a full map, player marker and POIs
+│   │       ├── space.go             # Free-flight world with a HUD marker and distance readout
+│   │       └── menu.go              # Menu tree for screen-text UI navigation
 │   ├── clarify/
 │   │   ├── clarify.go               # Planner question/answer types, scripted answers
 │   │   ├── console.go               # Terminal prompt for compile
@@ -202,18 +211,35 @@ choices:
       - { action: "key_tap", key: "5", repeat: 1, interval_ms: 100 }
 ~~~
 
+The movement choices of this sample (`move_forward_probe`, `turn_left`, `turn_right`, `unstuck_jump_fly`) replace the ground steering model's synthesized macros (§5.1). Steering selects them locally while a waypoint is out of reach; the decider ranks the unguarded choices only on arrival. Without them the engine synthesizes proportional turns and probes from `navigation.controls`. [examples/aion2_gathering.alice.yaml](../examples/aion2_gathering.alice.yaml) guards the interaction and the potion so they preempt steering.
+
 ---
 
 ## 5. Detailed Component Specifications & Algorithms
 
-### 5.1 Spatial Blackboard & Differential Coordinate Navigation (`pkg/blackboard`)
+### 5.1 Localization & Navigation (`pkg/nav`, `pkg/loop/navigation.go`)
 
-Because 3D games move the character relative to the **camera's current heading** when `W` is pressed, static coordinates `(X, Y, Z)` from a single frame cannot tell the agent which way the camera is facing. AliceLoop solves this universally without reading game memory using **Differential Coordinate Probing**:
+The engine runs one navigation loop. A recipe declares which implementation of four interfaces a game uses; the per-game data is templates, ROIs, and key bindings, never a recorded route:
 
-1. **Coordinate Extraction (`coord_parser.go`):**
+| Interface | Question | Implementations | Per-game data |
+| --- | --- | --- | --- |
+| Localizer | Where am I, which way do I face? | `hud_coords` (coordinates printed on the HUD); `map_marker` (the player marker on the game's full map); optionally `navigation.heading_roi`, a north-up minimap arrow read on every frame; `none` | the coordinate ROI; the map's open/close macro, its observed completion, the player template, an optional view-cone color |
+| Target source | Where is the goal? | `waypoints` (the recipe's list); `map_poi` (an icon template or a map label found on the same map frame); `hud_marker` (a tracked marker on the live screen plus an OCR distance readout); the interaction prompt when near, as the stage's `until` | waypoint coordinates; a POI template or label; a marker template or color and a distance ROI |
+| Steering model | Which input closes the error? | `ground` (forward key and relative mouse yaw, jump when blocked); `free_6dof` (mouse pitch and yaw, roll keys, thrust) | key bindings (`navigation.controls`), initial gains |
+| Progress signal | Is the distance shrinking? | displacement between fixes; the distance readout; the `motion` ROI | thresholds |
+
+A **leg** is the recipe-level waypoint route, or a stage with `navigate: {target, poi, text, arrival_radius, stuck_threshold}`. Each tick of a leg the loop localizes, locates the target, updates the progress signal, and stores a navigation view on the blackboard: distance, signed angle error, heading, stuck flag, and a `navigation` summary (localizer, target, steering, units, arrival, calibrated yaw gain). When no reflex or guarded choice matches, the steering model chooses the next command **locally**, like a reflex: walking never waits for a decision request, so a cloud decider is only consulted for real choices. Arrival is the stage's `until` (usually the interaction prompt) or, for a leg without `until`, the distance falling under the arrival radius in the target's units (world units, map pixels, readout units). On arrival without the cue, `ground` looks around (`spiral_search_nav`, or the recipe's `spiral_search_*`).
+
+The game's own aids come first: teleporting is a UI leg (§5.5), a tracked quest or navigation marker is a `hud_marker` target, an autopilot is a choice. Differential probing covers only the last stretch nothing tracks.
+
+#### hud_coords: differential coordinate probing
+
+Because 3D games move the character relative to the **camera's current heading** when `W` is pressed, static coordinates `(X, Y, Z)` from a single frame cannot tell the agent which way the camera is facing. AliceLoop solves this universally without reading game memory using **Differential Coordinate Probing** (`tracker.go`), shared by every localizer that does not see the heading directly:
+
+1. **Coordinate Extraction (`coords.go`):**
    - Extract floating-point/integer tuples `(X, Y, Z)` or `(X, Y)` from raw OCR strings using regex `[-+]?\d+(?:\.\d+)?`.
    - Filter out single-frame OCR glitches: if `||P_now - P_prev|| > max_plausible_speed * dt`, mark reading as noisy and retain previous valid position for 1 tick.
-2. **Differential Heading Vector (`spatial.go`):**
+2. **Differential Heading Vector (`tracker.go`):**
    - Given previous position $P_{t-1} = (x_{t-1}, y_{t-1})$ and current position $P_t = (x_t, y_t)$ after a forward movement action:
      $$\vec{v}_{\text{move}} = (x_t - x_{t-1}, \; y_t - y_{t-1})$$
    - If $\Vert{}\vec{v}_{\text{move}}\Vert{} \ge 0.15$, update the estimated camera heading angle:
@@ -227,8 +253,10 @@ Because 3D games move the character relative to the **camera's current heading**
 3. **Auto-Chirality Calibration:**
    - Different games use either $+Y = \text{North}$ or $+Y = \text{South}$. Store a `chiralitySign` (`+1` or `-1`). If executing `turn_right` increases $\vert{}\Delta \theta\vert{}$ instead of decreasing it on the next probe, flip `chiralitySign` automatically.
 4. **Stuck Detection:**
-   - If the last action was a movement action (`move_forward_probe`, `turn_left`, `turn_right`) and $\Vert{}\vec{v}_{\text{move}}\Vert{} < \text{stuck\_threshold\_dist}$ for `stuck_ticks` consecutive ticks, set `Blackboard.IsStuck = true`. Reset `IsStuck = false` once displacement exceeds the threshold or after executing an `unstuck_*` action.
-5. **Context Slicer (`BuildTacticalStateJSON`):**
+   - If the last command translated the actor (`move_forward_probe`, `turn_left`, `turn_right`, `thrust_forward`) and $\Vert{}\vec{v}_{\text{move}}\Vert{} < \text{stuck\_threshold\_dist}$ for `stuck_ticks` consecutive fixes, set `IsStuck = true`. Reset once displacement exceeds the threshold or after executing an `unstuck_*` action. The `motion` ROI is a second displacement signal (below).
+5. **Turn Gain Calibration:**
+   - Synthesized turns send $dx = \Delta\theta \cdot g$ mouse pixels, clamped to 150°. After each turn the measured heading change $\delta$ (in the commanded sense) updates $g \leftarrow \tfrac{1}{2} g + \tfrac{1}{2}\,\vert dx\vert / \vert\delta\vert$; a rotation the wrong way is left to chirality. Forward holds of known length also teach the walking speed, so an advance covers most of the remaining distance in one hold.
+6. **Context Slicer (`BuildTacticalStateJSON`):**
    - Never send all 3,000+ waypoints to the Decider. Output a compact JSON object (under 300 tokens):
 
 ~~~json
@@ -242,6 +270,7 @@ Because 3D games move the character relative to the **camera's current heading**
   "heading_known": true,
   "angle_error_deg": 4.2,
   "is_stuck": false,
+  "navigation": {"localizer": "hud_coords", "target": "waypoints", "steering": "ground", "target_id": "cube_altamia_01", "units": "world", "arrived": false, "bearing_known": true, "yaw_px_per_degree": 5.8, "fixes": 12},
   "roi_readings": {
     "center_prompt": "[F] Open Hidden Cube",
     "flight_gauge": "78"
@@ -249,6 +278,53 @@ Because 3D games move the character relative to the **camera's current heading**
   "last_action": "move_forward_probe"
 }
 ~~~
+
+#### map_marker and map_poi: the game's own map
+
+Games without a coordinate HUD, such as Genshin Impact, still have a full map. `navigation.map` declares how to use it:
+
+~~~yaml
+perception:
+  rois:
+    center_prompt: {rect: [0.40, 0.55, 0.20, 0.08], type: ocr_text}
+    map_title:     {rect: [0.00, 0.00, 1.00, 0.08], type: ocr_text}
+    map_player:    {rect: [0.00, 0.09, 1.00, 0.91], type: template, template: templates/map_player.png}
+    bench_icon:    {rect: [0.00, 0.09, 1.00, 0.91], type: template, template: templates/map_alchemy.png}
+navigation:
+  localizer: map_marker
+  arrival_radius: 12          # map pixels at the reset zoom
+  stuck_threshold_dist: 3
+  controls: {forward: W, jump: SPACE, yaw_px_per_degree: 4}
+  map:
+    open: [{action: key_tap, key: M}, {action: wheel, dy: 10}, {action: wheel, dy: -2}]
+    opened: {roi: map_title, contains: "蒙德"}
+    close: [{action: key_tap, key: ESC}]
+    player: map_player
+    cone: {color: "#5ac8ff", tolerance: 0.05, radius: 26}
+stages:
+  - id: to_bench
+    navigate: {target: map_poi, poi: bench_icon}
+    until: {roi: center_prompt, contains: "合成"}
+~~~
+
+- **Opening and closing** are declared macros with observed completion: the open steps run (zoom reset included), the loop polls fresh frames until `opened` matches, recognizes the player and the leg's POI on that one frame, runs the close steps, and waits until `closed` matches (by default, until `opened` no longer does). Interrupt checks are suspended while the map hides the world. A map that does not open or close within `timeout_ms` (default 5000), or a frame without the marker or the POI, is a problem for escalation (§5.6).
+- **Positions are map pixels relative to the POI.** The player's pixel minus the POI's pixel, both measured on the same frame, so the map's pan between openings cancels out; the zoom must be reset by the open macro. The fix is refreshed only after a command moved the actor.
+- **Heading** comes, in order of preference, from a rotated template match (`rotations` on the player ROI; the template is drawn pointing up and the best orientation is the heading), from the view cone (`ColorDirection`: the mean offset of cone-colored pixels between `inner` and `radius` pixels of the marker), from `heading_roi` (a north-up minimap arrow matched at rotations on every frame), or, when the game shows none of them, from the marker's displacement after one forward probe, with the chirality auto-flip. Map pixels grow downward, so a right turn increases the heading.
+- **POIs** are an icon template (`poi: bench_icon`) or a map label read by an OCR ROI (`poi: map_labels, text: 冒险家协会`), where the exact label beats a longer one containing it. Template ROIs named by `map.player` and by `map_poi` legs are matched on map frames only, never on every tick.
+
+#### hud_marker: a tracked marker on screen
+
+Games that draw the goal on the HUD declare `navigation.hud_marker: {marker: ROI, distance: ROI, fov_deg: 90}` and use `navigate: {target: hud_marker}`. The marker is the first box of a template or color ROI; its offset from the screen center gives the camera-relative bearing and pitch of a pinhole camera, $\text{bearing} = \text{atan}\big((x - w/2)/f\big)$ and $\text{pitch} = \text{atan}\big((h/2 - y)/f\big)$ with $f = (w/2)/\tan(\text{fov}/2)$. A marker pinned to the screen edge, as games draw off-screen markers, gives a direction only and is excluded from gain calibration. The distance readout accepts thousands separators and converts kilometers to meters, so the progress signal stays continuous.
+
+#### Steering models
+
+- **ground**: probe while the heading is unknown; turn when $\vert\Delta\theta\vert >$ `turn_tolerance_deg` (default 20) by a proportional mouse yaw followed by a probe walk, so the next fix measures the new heading; otherwise advance with a forward hold sized by the learned speed (capped by `walk_ms`); jump, strafe, and walk (`unstuck_jump`) when stuck; use the recipe's `ascend_*`/`fly_up` or `descend_*`/`fly_down` when the elevation difference exceeds the arrival radius. With a HUD marker hidden, it yaws to find it.
+- **free_6dof**: servo the HUD marker toward the screen center with mouse yaw and pitch (`invert_pitch` for inverted controls); when `roll_left`/`roll_right` are bound and the marker sits far off-axis, roll it onto the nearer vertical axis first and then pitch, the usual technique for craft that pitch faster than they yaw; thrust once the marker is within the tolerance; reverse and sidestep (`unstuck_reverse`) when the readout stops shrinking after thrusts; yaw to search when no marker is visible. Yaw, pitch, and roll gains recalibrate from the marker's movement after each command and learn an inverted axis.
+- **Overrides.** Recipe choices without a guard named `move_forward_probe`, `turn_left`, `turn_right`, or prefixed `unstuck_`, `spiral_search_` replace the synthesized macro for that command, so calibrated per-game macros remain possible. Reflexes and guarded choices still come first: a prompt-guarded interaction or a stuck reflex preempts steering.
+
+#### Progress, motion, and stuck
+
+A `motion` ROI scores the mean luminance change inside its rectangle between consecutive observations. Stillness after a choice marked `moves: true`, for `stuck_ticks` observations, sets `is_stuck`, exposed as a synthetic reading so reflexes can guard on it; it is combined with the navigation stuck flag. The same sample is taken between the steps of a moving macro, at most once per tick interval, so a blocked walk interrupts the hold rather than being noticed after it. Motion scores and the stuck flag are excluded from escalation's observation fingerprint.
 
 ### 5.2 Tactical Decider (`pkg/decider`)
 
@@ -299,7 +375,7 @@ To prevent server-side behavioral entropy detection in games like *Aion 2*:
 2. **Primitive Execution (`runner.go`):**
    - Supports `tap` (x, y), `tap_text` (text, roi), `swipe` (x1, y1, x2, y2, duration_ms), `key_tap` (key, repeat, interval_ms), `key_hold` (key, duration_ms), `key_down` (key), `key_up` (key), `mouse_click` (key, repeat, interval_ms), `mouse_hold` (key, duration_ms), `mouse_down` (key, default LMB), `mouse_up` (key, default LMB), `mouse_move_rel` (dx, dy, duration_ms), `wheel` (dy, optional x and y, interval_ms), `wait` (duration_ms), and `text` (text). Keys and mouse buttons pressed via `key_down`/`mouse_down` are automatically released on macro completion, timeout, or interruption.
    - **Conditional hold.** A press ends on an observation rather than a duration by pairing `mouse_down` (or `key_down`) with a `wait_until` and the matching release: `mouse_down LMB` → `wait_until {roi: charge_bar_top, not_empty: true}` → `mouse_up LMB` holds a charged attack until a color ROI over the top of its charge bar fills. The press is tracked like any held key, so a timeout or reflex interrupt releases it before the loop observes again; `bridge.KeyToggle` drivers treat `LMB`/`RMB`/`MMB` as keys, and win32 sends them as `SendInput` button events.
-   - **Wheel.** `wheel` turns `dy` notches, positive scrolling down (toward the user, as on a web page); Windows counts the opposite direction as positive, and the driver and the recorder flip the sign. The runner sends one notch per driver call, with `interval_ms` (humanized unless `timing: exact`) and interrupt checks between notches, because games often apply one step per wheel message. Drivers opt in through `bridge.WheelInput`: win32 focuses the window, moves the cursor to `x`,`y` when given, and sends `MOUSEEVENTF_WHEEL` events (through the elevated helper when the target needs it); ADB and Maa ADB swipe 120 pixels per notch from `x`,`y`, so an Android recipe's `wheel` must name a position. Raw Input recordings accumulate high-resolution wheel deltas into whole notches and compile runs of one direction into one `wheel` step whose `interval_ms` spreads the notches over the recorded span.
+   - **Wheel.** `wheel` turns `dy` notches, positive scrolling down (toward the user, as on a web page); Windows counts the opposite direction as positive, and the driver flips the sign. The runner sends one notch per driver call, with `interval_ms` (humanized unless `timing: exact`) and interrupt checks between notches, because games often apply one step per wheel message. Drivers opt in through `bridge.WheelInput`: win32 focuses the window, moves the cursor to `x`,`y` when given, and sends `MOUSEEVENTF_WHEEL` events (through the elevated helper when the target needs it); ADB and Maa ADB swipe 120 pixels per notch from `x`,`y`, so an Android recipe's `wheel` must name a position.
    - Synchronous interrupt checks run between steps and inside waits, repeated-click intervals, and toggle-capable holds. A 50ms wait polling interval excludes capture/OCR latency. Reflex macros cannot interrupt themselves; lazy conditions can reject absent color events before OCR. Optional color increases and choice cooldowns reduce repeated background triggers. Input telemetry does not establish game-confirmed parries.
    - `wait_until` confirms a recipe condition on fresh frames before a follow-up, with a required timeout. Timeout skips the remaining macro without recording completion, and releases held inputs. `timing: exact` disables random duration/interval jitter for charge-sensitive steps; blocking capture and host latency remain.
 
@@ -345,46 +421,31 @@ type TargetDriver interface {
   - Sends keyboard scan codes and relative camera movement via `SendInput`, using the complete Windows `INPUT` union layout. Keyboard and camera actions require foreground focus. Key holds release on cancellation or focus loss, including through the elevated controller. Pointer clicks/swipes use `PostMessageW` (`WM_LBUTTONDOWN`/`WM_LBUTTONUP`/`WM_MOUSEMOVE`).
   - On non-Windows (`//go:build !windows`), compiles cleanly and returns a descriptive error if invoked directly.
 
-### 5.5 Tapes, Checkpoints & Coordinate-Free Stuck Detection (`pkg/recipe/tape.go`, `pkg/planner/tape.go`, `pkg/loop/motion.go`)
+### 5.5 UI Navigation (`screen_text`, `pkg/loop/ui.go`, `pkg/decider/ui.go`)
 
-Games such as Genshin Impact show no `(X, Y, Z)` HUD, so the differential navigation of §5.1 has no position to work from. The engine does not try to invent locomotion there, and it does not replay a recording blind either; a macro recorder would do that. It uses a **tape** as reference material:
-
-- A tape is what a person (through `aliceloop record`, Windows Raw Input) or an earlier run (`run --trace`) did once, as an exact-timing input timeline, together with frames of the screen captured along the way and the readings the recipe's ROIs gave on each frame. Human input is recorded only while the target has focus; losing focus closes recorded holds, and the stop key works globally. Elevated targets use the same approved controller helper for Raw Input and capture, with a bounded event queue polled over the authenticated pipe; stopping drains final events and overflow fails recording. Presses are kept as `key_down`/`key_up` pairs so chords survive; presses under 80ms collapse to `key_tap`; wheel notches in one direction become one `wheel` step. Frames are stored downscaled beside the tape file.
-- `aliceloop compile --tape` gives the planner the step timeline and up to twelve key frames (the first frame, the frame after each input, and the last, thinned by unchanged readings and low motion). The planner returns ordinary `stages`: each `until` is a **checkpoint**, an observation grounded in a key frame; each stage's one choice references a **segment** of the tape as `{action: tape, from: I, to: J}`, which the compiler expands into the recorded steps; each stage names the frame that showed its checkpoint, stored as `reference: {tape, frame, readings}`.
-- The engine then runs a staged recipe it already understands. Arrival is the observed checkpoint, never elapsed time. A missed checkpoint is caught at that stage by escalation (§5.6), which shows the planner the reference frame next to the current screen.
-- The recording's window size does not bind the run. The recorder notes whether the cursor was visible: a visible-cursor click is a menu action and becomes a `tap` at its client pixel (a drag a `swipe`, a wheel run keeps its position); a hidden-cursor click is combat or camera input and stays a button press. The compiler writes the tape's client size into `target.screen_width`/`screen_height`, so positions scale to whatever size the window has at run time, templates are rescaled to the live frame, and normalized ROI rects already follow the window. Only a change of aspect ratio needs new rects.
+Menus, dailies, and teleport panels are navigated from the whole screen's text, as discussed in [turn 3](discussion.md): full-screen OCR returns every text block with its box, the blocks become candidate actions, a decider ranks them against the task, and the engine taps the chosen box. No per-page ROI exists, so a new game needs no page-by-page calibration:
 
 ~~~yaml
 perception:
   rois:
-    center_prompt: {rect: [0.40, 0.45, 0.25, 0.15], type: ocr_text}
-    minimap:       {rect: [0.02, 0.02, 0.14, 0.22], type: ocr_text}
-    world:         {rect: [0.10, 0.20, 0.80, 0.60], type: motion}
-navigation:
-  motion_roi: world
-  motion_stuck_threshold: 0.01
+    screen:      {rect: [0, 0, 1, 1], type: screen_text}
+    resin_count: {rect: [0.80, 0.02, 0.18, 0.05], type: ocr_number, text_pattern: '\d+/\d+'}
 stages:
-  - id: to_fountain
-    until: {roi: minimap, contains: "喷泉"}
-    reference: {tape: tapes/mondstadt_bench.tape.json, frame: tapes/mondstadt_bench.tape.frames/000007.png, readings: {minimap: "喷泉广场"}}
-  - id: to_bench
-    until: {roi: center_prompt, contains: "合成"}
-    reference: {tape: tapes/mondstadt_bench.tape.json, frame: tapes/mondstadt_bench.tape.frames/000013.png, readings: {center_prompt: "F 合成"}}
-escalation: {stage_timeout_ms: 20000, no_change_repeats: 3, unknown_screen_ms: 10000, max_per_stage: 2}
-choices:
-  - id: walk_to_fountain
-    stage: to_fountain
-    description: Segment 0–11 of the tape, from the gate waypoint
-    moves: true
-    steps: [{action: key_down, key: W, timing: exact}, {action: wait, duration_ms: 2300, timing: exact}, {action: mouse_move_rel, dx: -140, duration_ms: 160, timing: exact}, {action: key_up, key: W, timing: exact}]
-  - id: unstuck_jump
-    description: Jump when the view stops changing while walking
-    reflex: true
-    when: {roi: is_stuck, not_empty: true}
-    steps: [{action: key_tap, key: SPACE}]
+  - id: domain
+    ui:
+      goal: 打开桑多涅推荐圣遗物的来源并传送到秘境
+      path: [角色, 圣遗物, 圣遗物推荐, 来源, 传送]
+      avoid: [补充, 购买, 原石]
+    until: {roi: screen, contains: 秘境}
 ~~~
 
-A `motion` ROI scores the mean luminance change inside its rectangle between consecutive observations. Stillness after a choice marked `moves: true`, for `stuck_ticks` observations, sets `is_stuck`, exposed as a synthetic reading so reflexes can guard on it. The same sample is taken between the steps of a moving macro, at most once per tick interval, so a blocked walk interrupts the hold rather than being noticed after it. Motion scores and the stuck flag are excluded from escalation's observation fingerprint.
+- A `screen_text` ROI asks the driver for OCR over its rect and keeps all blocks with their boxes; its reading is their joined text, so ordinary conditions (`contains`) read the whole screen. Maa OCR returns per-block boxes; a vision OCR endpoint returns one block per ROI and is unsuitable for this ROI type.
+- A stage with `ui: {goal, path, avoid, roi}` turns each tick's blocks into candidates in reading order (at most 20), dropping blocks that contain an `avoid` entry; resource rules such as "never buy resin" are enforced here, not by the ranker.
+- With a `path`, the visible candidate for the **furthest** path label is tapped locally, without a decision request: a page that already shows a later step skips ahead, and an exact label beats a longer one containing it, so a page header "圣遗物" loses to the button "圣遗物推荐". Without a visible path label, the candidates, next to the stage's unguarded choices, go to the decider with a `ui` block in the tactical state: the goal, the plan item in progress, the path, the labels already tapped in the stage, and each candidate's ID, text, and center. OpenAI Decisions sees each candidate as `Tap the on-screen text "…" at x,y` and may receive the screenshot. The offline heuristic scores the overlap of a label's words (or CJK characters) with the goal and plan item, favors labels matching more of the goal, and discounts labels already tapped, so a header repeating the last button does not win; when nothing relates it takes a `fallback: true` choice or reports the problem.
+- The chosen block is tapped at its center in captured pixels (humanized, never rescaled). The stage completes on its observed `until`.
+- No candidate on screen, a ranking that finds nothing related, or the same label tapped on an unchanged screen `no_change_repeats` times (default 3 for UI legs) is a problem for escalation (§5.6), which receives the screenshot.
+- Explicit ROIs remain for numeric readings (resin, counts, distances), interaction prompts, and combat cues, where a fixed region and a `text_pattern` are more reliable than ranking.
+- A recipe whose stages are all `navigate` or `ui` legs needs no choices of its own.
 
 ### 5.6 Escalation (`pkg/loop/escalation.go`)
 
@@ -397,8 +458,10 @@ No model decides whether the run is stuck. Deterministic local triggers do, and 
 | no change | the same choice executed `no_change_repeats` times with an identical observation before each |
 | stage timeout | a stage, ordered task, or goal run exceeds `stage_timeout_ms` on the tick clock |
 | unknown screen | no guarded choice or anomaly matched for `unknown_screen_ms` |
+| navigation | the map did not open or close in time, or its frame lacks the player marker or the leg's POI; three unstuck attempts in a row without progress |
+| UI | no screen text candidate, nothing related to the goal, or one label tapped on an unchanged screen |
 
-On a trigger the engine stops input, then calls the planner once with the problem, the stage, the last five actions, and, when the stage carries a `reference`, the tape frame and readings that showed its checkpoint, so the answer explains the difference rather than guessing. The accepted answers are a validated macro of at most eight short steps or `needs_user`. `max_per_stage` and `max_total` cap requests; the next trigger ends the run with its reason and the checkpoint intact. Motion scores and the stuck flag are excluded from the observation fingerprint, so a scrolling view is not mistaken for progress.
+On a trigger the engine stops input, then calls the planner once with the problem, the stage, the last five actions, the tactical state, and the current screenshot. The accepted answers are a validated macro of at most eight short steps or `needs_user`. `max_per_stage` and `max_total` cap requests; the next trigger ends the run with its reason and the checkpoint intact. Without a configured planner the trigger ends the run with its reason. Motion scores and the stuck flag are excluded from the observation fingerprint, so a scrolling view is not mistaken for progress.
 
 ---
 
@@ -414,18 +477,18 @@ Implement the following subcommands in `cmd/aliceloop/main.go`:
 3. `aliceloop runtime install` — Resolves the latest `MaaXYZ/MaaFramework` GitHub release for the host OS/Arch (`MAA-macos-arm64`, `MAA-win-x86_64`, `MAA-linux-x86_64`) and downloads/extracts the dynamic libraries into `~/.aliceloop/runtime/`.
 4. `aliceloop compile -i PROMPT_FILE -o OUTPUT_RECIPE_YAML` — Uses the Slow LLM Planner (`pkg/planner/compiler.go`) to convert a natural language task description + coordinate list into a validated `.alice.yaml` recipe.
    - `--base RECIPE_YAML` compiles only an action/observation patch, then merges it into the calibrated workflow before validation. Missing observations/bindings can be reported explicitly. Character-specific conditions, long holds, signal responses and follow-up confirmations belong in recipe data; the engine has no ZZZ-specific team policy. See [playstyle compilation](playstyles.md).
-   - `--tape TAPE_JSON` attaches a reference recording (§5.5). The model receives the step timeline and key frames and returns stages whose checkpoints are observed; `{action: tape, from, to}` steps and integer `reference: {frame}` entries are expanded by the compiler. A tape cannot be combined with `--base`.
    - When a user is reachable (a terminal, or the web console), the planner may first return an `ask_user` question round; answers rejoin the same conversation for at most three rounds. `--answers FILE` scripts the answers and `--no-interactive` fails instead of prompting. The compiled recipe's `plan` is printed as the macro task tracker. See [planner questions](clarifier.md).
-5. `aliceloop run RECIPE_YAML [--ui] [--max-ticks N] [--driver auto|maa|adb|win32|sim] [--trace TAPE_JSON]` — Starts the Actor loop (`--trace` keeps the executed inputs and every observed frame with its readings as a tape):
+5. `aliceloop run RECIPE_YAML [--ui] [--max-ticks N] [--driver auto|maa|adb|win32|sim]` — Starts the Actor loop:
    - Initializes Blackboard, TargetDriver, TacticalDecider, and Actuator.
    - Optionally launches the embedded Web UI on `http://127.0.0.1:7788` when `--ui` is passed.
-   - Runs perception $\to$ spatial differential update $\to$ decider probability ranking $\to$ humanized actuation until the recipe's completion condition or interruption. Coordinate-free `stages` advance only after observed `until` conditions, with checkpointed stage indexes and a fresh observation at each transition. Stage-scoped ROIs and title-anchored OCR support moving daily-task cards. `text_pattern` can reject ambiguous numeric OCR before conditions are evaluated.
+   - Runs perception $\to$ navigation (localizer, target, progress) $\to$ steering or decider probability ranking $\to$ humanized actuation until the recipe's completion condition or interruption. Coordinate-free `stages` advance only after observed `until` conditions, with checkpointed stage indexes and a fresh observation at each transition. Stage-scoped ROIs and title-anchored OCR support moving daily-task cards. `text_pattern` can reject ambiguous numeric OCR before conditions are evaluated.
 6. `aliceloop serve [--port 7788] [--keep-connected]` — Starts the standalone Web Console allowing users to compile task descriptions (answering the planner's questions in the page), load recipes, follow the macro task tracker, inspect live WebSocket telemetry, and trigger runs from the browser. The optional flag retains one Windows controller bound to the same target window across runs; each run releases held input, and console shutdown closes the controller. The web server itself does not request elevation.
-7. `aliceloop selftest` — Runs an end-to-end automated closed-loop simulation using `sim.Driver`:
-   - Spawns a simulated 3D environment with 3 waypoints (`cube_altamia_01`, `cube_altamia_02`, `ore_mithril_01`), an obstacle that triggers `is_stuck` on tick 3, and synthetic HUD images containing rendered coordinate text `(X, Y, Z)` and `[F] Open` prompts.
-   - Runs the full Actor pipeline (Perception $\to$ OCR Coordinate Parser $\to$ Differential Heading Calculation $\to$ Obstacle Unstuck $\to$ Decider Probability Ranking $\to$ Bézier Actuator) until all 3 waypoints are visited and collected.
-   - Exits with code `0` and prints a detailed execution report if all waypoints are cleared within 40 ticks.
-8. `aliceloop record -o TAPE_JSON --window TITLE [--recipe RECIPE_YAML] [--name NAME] [--anchor TEXT] [--stop-key F12] [--frame-ms 500] [--max-seconds 600]` — Windows only. Captures the target's foreground keyboard and mouse input through Raw Input while frames of the target window are stored every `--frame-ms` and after each input, with the recipe's ROI readings when one is given, until the global stop key. The result is a tape for `compile --tape` (§5.5); the recording never injects input and is never executed as a whole.
+7. `aliceloop selftest` — Runs four offline closed-loop scenarios through the full Actor pipeline (perception, localization, steering or decider ranking, Bézier actuation) with the heuristic decider:
+   - **3D patrol** (`hud_coords`, `waypoints`, `ground`): 3 waypoints (`cube_altamia_01`, `cube_altamia_02`, `ore_mithril_01`), an obstacle that triggers `is_stuck` on tick 3, and synthetic HUD frames with rendered coordinate text `(X, Y, Z)` and `[F] Open` prompts; all 3 collected within 40 ticks.
+   - **Map walk** (`map_marker`, `map_poi`, `ground`): a world without a coordinate HUD whose full map centers on the player with a different pan on every opening and starts at the wrong zoom; the open macro resets the zoom, the player marker and a bench icon are template-matched, the view cone gives the heading, a rock blocks the walk until the steering jumps, and a second leg finds the adventurers' guild by its map label; craft and claim within 60 ticks.
+   - **Free flight** (`hud_marker`, `free_6dof`): a station behind, left, and above the ship, drawn as a magenta marker pinned to the screen edge while off screen, with a distance readout; the ship rolls, pitches, and yaws the marker to the center, thrusts, reverses out of a debris snag detected by the stalled readout, and docks within 60 ticks.
+   - **Menu chain** (`screen_text`): 角色 → 圣遗物 → 圣遗物推荐 → 来源 → 传送 on a menu tree with repeated page headers and a resin purchase that must never be tapped, with one whole-screen ROI; teleported within 20 ticks.
+   - Exits with code `0` after printing each scenario's ticks and invariants, and nonzero when any scenario misses its invariants.
 
 ---
 
@@ -445,5 +508,5 @@ Before completing the goal, verify ALL of the following steps:
      - `pkg/actuator`: Cubic Bézier curve interpolation and Gaussian jitter bounds.
      - `pkg/recipe`: `.alice.yaml` parsing and validation of `examples/aion2_gathering.alice.yaml` and `examples/gacha_daily.alice.yaml`.
 4. **End-to-End Closed-Loop Self-Test:**
-   - `./aliceloop selftest` runs the 3D patrol & gathering scenario to completion, recovers from simulated terrain collision using `unstuck_jump_fly`, collects all 3 targets, and exits with status `0`.
+   - `./aliceloop selftest` completes the patrol (recovering from simulated terrain collision with `unstuck_jump_fly` and collecting all 3 targets), the map walk, the free flight, and the menu chain, and exits with status `0`.
    - `./aliceloop doctor` outputs a clean diagnostic table.
