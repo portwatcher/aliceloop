@@ -61,13 +61,14 @@ type windowMessage struct {
 }
 
 type rawRecorder struct {
-	start   time.Time
-	stopVK  int
-	pressed map[string]bool
-	emit    func(bridge.InputEvent)
-	hwnd    uintptr
-	target  uintptr
-	wheel   wheelNotches
+	start      time.Time
+	stopVK     int
+	pressed    map[string]bool
+	emit       func(bridge.InputEvent)
+	hwnd       uintptr
+	target     uintptr
+	wheel      wheelNotches
+	foreground func() bool
 }
 
 // cursorInfo is CURSORINFO; flags bit 0 is CURSOR_SHOWING.
@@ -174,10 +175,16 @@ func (r *rawRecorder) handle(handle uintptr) {
 			}
 			return
 		}
+		if !r.acceptInput(at) {
+			return
+		}
 		if name, ok := KeyName(vk); ok {
 			r.key(name, down, at)
 		}
 	case rimTypeMouse:
+		if !r.acceptInput(at) {
+			return
+		}
 		if len(data) < 20 {
 			return
 		}
@@ -212,7 +219,15 @@ func (r *rawRecorder) handle(handle uintptr) {
 	}
 }
 
-// RecordInput captures system-wide keyboard and mouse input until stopKey is
+func (r *rawRecorder) acceptInput(at time.Duration) bool {
+	if r.foreground() {
+		return true
+	}
+	releaseRecordedKeys(r.pressed, at, r.emit)
+	return false
+}
+
+// RecordInput captures the target's foreground keyboard and mouse input until stopKey is
 // pressed, ctx ends, or the window loop fails. Events arrive on the calling
 // goroutine in time order. target is the window whose client area positions
 // pointer events; zero records no positions. Only one recording may run per
@@ -222,7 +237,11 @@ func RecordInput(ctx context.Context, stopKey string, target uintptr, emit func(
 	if err != nil {
 		return err
 	}
-	rec := &rawRecorder{stopVK: stopVK, pressed: map[string]bool{}, emit: emit, target: target}
+	started := time.Now()
+	rec := &rawRecorder{
+		stopVK: stopVK, pressed: map[string]bool{}, emit: emit, target: target, start: started,
+		foreground: func() bool { return target == 0 || inputWindowForeground(target) },
+	}
 	recorderMu.Lock()
 	if activeRecorder != nil {
 		recorderMu.Unlock()
@@ -260,7 +279,7 @@ func RecordInput(ctx context.Context, stopKey string, target uintptr, emit func(
 		remove := []rawInputDevice{{UsagePage: 1, Usage: 6, Flags: ridevRemove}, {UsagePage: 1, Usage: 2, Flags: ridevRemove}}
 		user.NewProc("RegisterRawInputDevices").Call(uintptr(unsafe.Pointer(&remove[0])), uintptr(len(remove)), unsafe.Sizeof(remove[0]))
 	}()
-	rec.start = time.Now()
+	defer func() { releaseRecordedKeys(rec.pressed, time.Since(started), rec.emit) }()
 	done := make(chan struct{})
 	defer close(done)
 	go func() {

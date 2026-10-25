@@ -99,5 +99,15 @@ stub planner, and a fixture game in which a guarded `wheel` choice scrolls the
 interaction wheel to 合成 and a `mouse_down` → `wait_until` → `mouse_up` macro
 holds LMB until a rendered charge bar fills, releasing it when the bar never
 does. The Raw Input recorder was smoke-tested on Windows with injected
-keystrokes; its wheel path is covered by unit tests only. No Genshin recipe has been compiled, no tape has been recorded in
-the game, and no game action or paid model call has been made.
+keystrokes; its wheel path is covered by unit tests only. A Genshin preflight
+on 2026-10-25 captured 68 client frames at 1600×900, including human navigation,
+the crafting screen and Katheryne's dialogue, but received no events while the
+elevated game had focus. Only input after switching back to chat was recorded;
+that tape is invalid for compilation. Recording now shares the approved elevated
+controller, filters input outside the target, and drains final releases on stop.
+Offline pipe fixtures cover concurrent capture, keys/buttons/motion/wheel,
+stop-key completion, cancellation, disconnect and overflow. The corrected
+recorder still needs a foreground game check before G1's route tapes can be
+supplied. G1–G6 remain unverified on this client. No Genshin recipe has been
+compiled and no automated Genshin input or paid model call has been made in
+this test session.

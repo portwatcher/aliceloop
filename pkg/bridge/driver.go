@@ -52,6 +52,12 @@ type InputEvent struct {
 	Pointer bool          `json:"pointer,omitempty"`
 }
 
+// InputRecorder observes human input while its connected target has focus.
+// It never injects input. Event times are relative to the call's start.
+type InputRecorder interface {
+	RecordInput(context.Context, string, func(InputEvent)) error
+}
+
 // KeyToggle presses and releases keys separately. Mouse buttons (LMB, RMB,
 // MMB) are keys here, so a press can last until an observed condition.
 type KeyToggle interface {

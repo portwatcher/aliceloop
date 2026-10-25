@@ -24,6 +24,21 @@ type Driver struct {
 // Elevated reports whether capture and input use the permission-scoped helper.
 func (d *Driver) Elevated() bool { return d.remote != nil }
 
+// RecordInput uses the same integrity level as capture and control. A local
+// Raw Input sink cannot observe input consumed by an elevated foreground game.
+func (d *Driver) RecordInput(ctx context.Context, stopKey string, emit func(bridge.InputEvent)) error {
+	if d.remote != nil {
+		if recorder, ok := d.remote.(bridge.InputRecorder); ok {
+			return recorder.RecordInput(ctx, stopKey, emit)
+		}
+		return fmt.Errorf("Windows controller does not support input recording")
+	}
+	if d.hwnd == 0 {
+		return fmt.Errorf("window is not connected")
+	}
+	return RecordInput(ctx, stopKey, d.hwnd, emit)
+}
+
 func (d *Driver) Name() string {
 	if d.remote != nil {
 		return "win32 (Windows permission approved)"

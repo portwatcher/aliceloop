@@ -75,6 +75,10 @@ func record(ctx context.Context, args []string, c config.Config) error {
 		return e
 	}
 	defer driver.Close()
+	recorder, ok := driver.(bridge.InputRecorder)
+	if !ok {
+		return fmt.Errorf("target driver does not support input recording")
+	}
 	var observer *loop.Observer
 	if observerRecipe != nil {
 		if observer, e = loop.NewObserver(observerRecipe, driver); e != nil {
@@ -92,8 +96,10 @@ func record(ctx context.Context, args []string, c config.Config) error {
 			return e
 		}
 	}
-	captureCtx, cancel := context.WithTimeout(ctx, time.Duration(*maxSeconds)*time.Second)
+	captureCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	recordCtx, stopRecording := context.WithTimeout(ctx, time.Duration(*maxSeconds)*time.Second)
+	defer stopRecording()
 	start := time.Now()
 	poke := make(chan struct{}, 1)
 	captureDone := make(chan int)
@@ -101,8 +107,9 @@ func record(ctx context.Context, args []string, c config.Config) error {
 		captureDone <- captureFrames(captureCtx, driver, observer, writer, start, time.Duration(*frameMS)*time.Millisecond, poke)
 	}()
 	var events []bridge.InputEvent
-	hwnd, _ := win32.FindWindow(*window)
-	e = win32.RecordInput(captureCtx, *stopKey, hwnd, func(ev bridge.InputEvent) {
+	recordingOffset := time.Since(start)
+	e = recorder.RecordInput(recordCtx, *stopKey, func(ev bridge.InputEvent) {
+		ev.At += recordingOffset
 		events = append(events, ev)
 		if ev.Kind != "move" {
 			select {
@@ -118,6 +125,9 @@ func record(ctx context.Context, args []string, c config.Config) error {
 	}
 	steps, dropped := actuator.CompileInputs(events, actuator.RecordOptions{})
 	frames, width, height := writer.snapshot()
+	if len(frames) == 0 && len(events) == 0 {
+		return fmt.Errorf("no input or frames recorded (%d frame captures failed); verify the target is visible and recording has permission", captureErrors)
+	}
 	tape := recipe.NewTape(*name, *anchor, "human")
 	tape.Events, tape.Steps, tape.Frames, tape.Window, tape.Width, tape.Height = events, steps, frames, *window, width, height
 	tape.AssignFrameSteps()

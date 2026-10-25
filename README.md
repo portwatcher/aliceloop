@@ -44,7 +44,7 @@ The deterministic self-test collects three targets, encounters terrain collision
 | `run task.alice.yaml --resume` | Resume the adjacent checkpoint; only an identical recipe can reuse it |
 | `compile -i task.txt -o task.alice.yaml --tape bench.tape.json` | Compile a reference tape into stages: the model picks checkpoints from the tape's frames and readings, and the recorded inputs between them become the stages' steps |
 | `run task.alice.yaml --trace run.tape.json` | Also keep the run's executed inputs and every observed frame with its readings as a tape, so an exploration that reached its target can be compiled instead of repeated |
-| `record -o bench.tape.json --window TITLE [--recipe r.alice.yaml] [--name NAME] [--anchor TEXT] [--stop-key F12] [--frame-ms 500] [--max-seconds 600]` | Windows only: record a person doing the task once, as a tape: keyboard, mouse buttons, the wheel and relative mouse motion through Raw Input, frames of the window, and with a recipe its ROI readings |
+| `record -o bench.tape.json --window TITLE [--recipe r.alice.yaml] [--name NAME] [--anchor TEXT] [--stop-key F12] [--frame-ms 500] [--max-seconds 600]` | Windows only: record a person doing the task once, as a tape: keyboard, mouse buttons, the wheel and relative mouse motion while the target has focus, frames of the window, and with a recipe its ROI readings |
 | `serve [--port 7788] [--no-browser] [--keep-connected]` | Standalone console with recipe loading and run/stop controls |
 | `selftest` | Offline closed-loop acceptance test, nonzero exit on failure |
 
@@ -102,6 +102,13 @@ verifies both process identities, and normally exits when the run ends or is sto
 Stopping while UAC is pending prevents input even if permission is approved
 afterward; dismiss the Windows prompt to close it. Windows still requires you to
 approve elevation, and approval does not guarantee a game accepts simulated input.
+
+`record` also uses this approved helper for Raw Input when the game has higher
+privileges. Keep the target focused while recording; input to other apps is
+excluded, and changing focus ends recorded holds. The stop key works globally.
+The recorder never injects input. Before recording a route, make a short test and
+check that both the game's keyboard/mouse actions and its checkpoint frames are
+present: a valid screenshot alone does not prove input was received.
 
 An opt-in `aliceloop serve --keep-connected` console retains one Windows target
 connection between runs, so repeated tests against that same window can reuse
