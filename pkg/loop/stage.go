@@ -20,12 +20,18 @@ func (e *Engine) verifyStage(state blackboard.WorldState, readings map[string]st
 	stage := r.Stages[e.stageIndex]
 	switch {
 	case arrived && stage.Until == nil && stage.Navigate != nil:
-		e.emit("log", "stage arrived: "+stage.ID, &state, nil, png)
 	case !arrived && stage.Until != nil && stage.Until.Match(readings, state.LastAction):
-		e.emit("log", "stage verified: "+stage.ID, &state, nil, png)
 	default:
 		return false, nil
 	}
+	if err := e.verifyNumericStage(stage, state, readings, png); err != nil {
+		return false, err
+	}
+	message := "stage verified: " + stage.ID
+	if arrived {
+		message = "stage arrived: " + stage.ID
+	}
+	e.emit("log", message, &state, nil, png)
 	if err := e.advanceStage(state, readings, png); err != nil {
 		return false, err
 	}

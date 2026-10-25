@@ -66,6 +66,7 @@ type Engine struct {
 	taskIndex        int
 	stageIndex       int
 	repeatIterations map[string]int
+	numbers          numericHistory
 	hash             string
 	recoveries       int
 	reflexes         int
@@ -121,7 +122,7 @@ func (e *Engine) checkpoint() error {
 	if e.StatePath == "" {
 		return nil
 	}
-	return recipe.SaveProgress(e.StatePath, recipe.Progress{RecipeHash: e.hash, Visited: e.nav.waypoints.Visited(), TaskIndex: e.taskIndex, StageIndex: e.stageIndex, RepeatIterations: e.repeatIterations})
+	return recipe.SaveProgress(e.StatePath, recipe.Progress{RecipeHash: e.hash, Visited: e.nav.waypoints.Visited(), TaskIndex: e.taskIndex, StageIndex: e.stageIndex, RepeatIterations: e.repeatIterations, NumericSnapshots: e.numbers.snapshots})
 }
 
 var (
@@ -150,6 +151,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 	if err = e.restoreRepeatProgress(nil); err != nil {
 		return result, err
 	}
+	e.numbers = numericHistory{}
 	if e.Resume && e.StatePath != "" {
 		p, x := recipe.LoadProgress(e.StatePath)
 		if x != nil && !os.IsNotExist(x) {
@@ -167,6 +169,9 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			}
 			e.stageIndex = p.StageIndex
 			if err = e.restoreRepeatProgress(&p); err != nil {
+				return result, err
+			}
+			if err = e.restoreNumericProgress(p); err != nil {
 				return result, err
 			}
 			for _, id := range p.Visited {

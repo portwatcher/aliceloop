@@ -79,11 +79,12 @@ func AtomicWrite(path string, data []byte) error {
 }
 
 type Progress struct {
-	RecipeHash       string         `json:"recipe_hash"`
-	Visited          []string       `json:"visited"`
-	TaskIndex        int            `json:"task_index"`
-	StageIndex       int            `json:"stage_index,omitempty"`
-	RepeatIterations map[string]int `json:"repeat_iterations,omitempty"`
+	RecipeHash       string                     `json:"recipe_hash"`
+	Visited          []string                   `json:"visited"`
+	TaskIndex        int                        `json:"task_index"`
+	StageIndex       int                        `json:"stage_index,omitempty"`
+	RepeatIterations map[string]int             `json:"repeat_iterations,omitempty"`
+	NumericSnapshots map[string]NumericSnapshot `json:"numeric_snapshots,omitempty"`
 }
 
 func SaveProgress(path string, p Progress) error {

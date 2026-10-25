@@ -32,11 +32,13 @@ type Recipe struct {
 // their completion condition. A final stage may end with a complete choice.
 // A stage can be a navigation leg (navigate) or a UI navigation leg (ui).
 type Stage struct {
-	ID       string        `yaml:"id" json:"id"`
-	Until    *Condition    `yaml:"until,omitempty" json:"until,omitempty"`
-	Navigate *NavigateGoal `yaml:"navigate,omitempty" json:"navigate,omitempty"`
-	UI       *UIGoal       `yaml:"ui,omitempty" json:"ui,omitempty"`
-	Repeat   *StageRepeat  `yaml:"repeat,omitempty" json:"repeat,omitempty"`
+	ID          string         `yaml:"id" json:"id"`
+	Until       *Condition     `yaml:"until,omitempty" json:"until,omitempty"`
+	Navigate    *NavigateGoal  `yaml:"navigate,omitempty" json:"navigate,omitempty"`
+	UI          *UIGoal        `yaml:"ui,omitempty" json:"ui,omitempty"`
+	Repeat      *StageRepeat   `yaml:"repeat,omitempty" json:"repeat,omitempty"`
+	Snapshot    []string       `yaml:"snapshot,omitempty" json:"snapshot,omitempty"`
+	VerifyDelta []NumericDelta `yaml:"verify_delta,omitempty" json:"verify_delta,omitempty"`
 }
 type Target struct {
 	Driver      string `yaml:"driver" json:"driver"`
@@ -375,6 +377,9 @@ func (r Recipe) Validate() error {
 		}
 	}
 	if err := r.validateStageRepeats(); err != nil {
+		return err
+	}
+	if err := r.validateNumericStages(); err != nil {
 		return err
 	}
 	for _, stage := range r.Stages {

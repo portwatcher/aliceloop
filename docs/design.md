@@ -461,7 +461,8 @@ exponents, Unicode lookalikes and missing readings fail closed, including for
 `ne`. Bounded exact decimal comparison avoids float rounding of large counts.
 Existing `min`/`max` retain their first-number behavior; `compare` does not
 extract numbers from text. Use one quantity per calibrated numeric ROI.
-There is no arithmetic, expression evaluator, prior-frame snapshot or delta.
+`compare` has no arithmetic or history. Explicit stage snapshots and exact
+resource deltas are separate mandatory checks (§5.8), not guard expressions.
 
 ### 5.3 Humanized Actuator (`pkg/actuator`)
 
@@ -610,6 +611,49 @@ are saved in one atomic checkpoint before the next pass can act; resume
 rejects missing, extra or out-of-range counters. Backward transitions clear
 navigation anchors, UI progress and the stage progress baseline, retaining
 global tick and recovery limits. Plan steps remain open until the group exits.
+
+### 5.8 Numeric Stage Evidence
+
+Use an observed source stage to capture strict decimal readings before an
+action consumes resources, then verify the difference on a later observed stage:
+
+```yaml
+stages:
+  - id: before
+    until: {roi: screen, contains: Ready}
+    snapshot: [owned, unit_cost, quantity]
+  - id: after
+    until: {roi: screen, contains: Receipt}
+    verify_delta:
+      - snapshot: before
+        roi: owned
+        equals: {amount_roi: unit_cost, factor_roi: quantity, sign: -1}
+```
+
+The current `owned` minus captured `owned` must equal captured `unit_cost`
+times captured `quantity` times `sign` (default +1). The factor is optional;
+`equals: {value: "-1"}` instead specifies one constant exact decimal change,
+without other operands. This bounded operation uses exact rational arithmetic,
+not an expression evaluator. All quantities must be active, non-map
+`ocr_number` ROIs; all operands must belong to the named earlier stage's
+snapshot. At most 16 readings or checks are allowed per stage.
+
+Both capture and verification run only on the same fresh frame satisfying
+that stage's `until`, before advancing. If both fields are present, verification
+runs first. A missing/invalid quantity or a mismatched difference stops without
+recovery or further input; `complete` choices cannot bypass the checks. Numeric
+events retain the source frame and exact before/after/expected values, including
+mismatch evidence. A failed capture never replaces a valid baseline.
+
+With a state path, the snapshot, next stage and repeat counters are saved in one
+atomic checkpoint before another stage may act. Repeated sources bind to the
+source group's iteration and are captured again only when that source stage is
+observed again. Resume validates required history and epochs before connecting
+the driver; it never fills missing history with post-consumption observations.
+An unvisited source may have no record, while a return jump retains only its
+immediately previous iteration. Checkpoint failure stops before further input.
+This does not make external actions exactly-once: a resumed consuming stage
+must observe its receipt/state before choosing whether to send input again.
 
 ## 6. CLI Commands & User Workflow
 
