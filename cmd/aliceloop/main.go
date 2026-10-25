@@ -323,7 +323,7 @@ func doctor(ctx context.Context, c config.Config) error {
 	}
 	llm := "Not configured; heuristic decisions only"
 	if loop.HasLLM(c) {
-		llm = "Configured (credentials hidden)"
+		llm = fmt.Sprintf("Configured: %s (%s; credentials hidden)", c.Model, c.LLMAPI)
 	}
 	fmt.Fprintln(w, "LLM\tINFO\t", llm)
 	jev := "Not configured"
@@ -334,6 +334,9 @@ func doctor(ctx context.Context, c config.Config) error {
 		jev += "; API key configured"
 	}
 	fmt.Fprintln(w, "Jev\tINFO\t", jev)
+	if c.DecisionProvider == "openai_decisions" {
+		fmt.Fprintf(w, "Decisions\tINFO\tOpenAI %s; timeout=%s; images=%t (configuration only, not a connectivity test)\n", c.DecisionModel, c.DecisionTimeout(), c.DecisionImages)
+	}
 	sb := sandbox.Spec{ADBPath: c.ADBPath}
 	sb.Defaults(c.RuntimeDir)
 	if st, e := sb.Inspect(ctx); e == nil {

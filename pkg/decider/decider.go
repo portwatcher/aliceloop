@@ -19,6 +19,15 @@ type Decider interface {
 	RankChoices(context.Context, string, string, []recipe.Choice) ([]ScoredChoice, error)
 }
 
+// VisualDecider optionally consumes the same frame as the tactical state.
+type VisualDecider interface {
+	RankVisualChoices(context.Context, string, string, []recipe.Choice, []byte) ([]ScoredChoice, error)
+}
+
+// GuardCompetitor allows matching ordinary guards to compete while keeping
+// reflexes and observed completion deterministic.
+type GuardCompetitor interface{ CompeteGuards() bool }
+
 func Normalize(scores []ScoredChoice, choices []recipe.Choice) ([]ScoredChoice, error) {
 	valid := map[string]bool{}
 	for _, c := range choices {
@@ -79,8 +88,21 @@ func (f Fallback) Name() string {
 	return f.Primary.Name() + " + heuristic"
 }
 func (f Fallback) RankChoices(ctx context.Context, state, rules string, choices []recipe.Choice) ([]ScoredChoice, error) {
+	return f.RankVisualChoices(ctx, state, rules, choices, nil)
+}
+func (f Fallback) CompeteGuards() bool {
+	d, ok := f.Primary.(GuardCompetitor)
+	return ok && d.CompeteGuards()
+}
+func (f Fallback) RankVisualChoices(ctx context.Context, state, rules string, choices []recipe.Choice, frame []byte) ([]ScoredChoice, error) {
 	if f.Primary != nil {
-		r, e := f.Primary.RankChoices(ctx, state, rules, choices)
+		var r []ScoredChoice
+		var e error
+		if visual, ok := f.Primary.(VisualDecider); ok {
+			r, e = visual.RankVisualChoices(ctx, state, rules, choices, frame)
+		} else {
+			r, e = f.Primary.RankChoices(ctx, state, rules, choices)
+		}
 		if e == nil {
 			return r, nil
 		}
@@ -89,6 +111,11 @@ func (f Fallback) RankChoices(ctx context.Context, state, rules string, choices 
 		}
 		if f.OnError != nil {
 			f.OnError(e)
+		}
+		// Matching guarded actions may have custom IDs the heuristic cannot
+		// interpret. Preserve the legacy ordered-trigger fallback on API failure.
+		if f.CompeteGuards() && len(choices) > 0 && choices[0].When != nil {
+			return []ScoredChoice{{ChoiceID: choices[0].ID, Probability: 1, Reason: "ordered guard fallback"}}, nil
 		}
 	}
 	return (RuleHeuristicDecider{}).RankChoices(ctx, state, rules, choices)

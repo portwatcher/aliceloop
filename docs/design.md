@@ -12,7 +12,7 @@ Build **AliceLoop**, a cross-platform, zero-CGO (`CGO_ENABLED=0`), single-binary
 
 AliceLoop implements a **Fast/Slow Dual-System Embodied AI Architecture**:
 - **System 2 (Slow Planner - LLM API):** Compiles natural language task descriptions and raw coordinate lists into structured recipes (`.alice.yaml`), manages dynamic context, and resolves unexpected UI popups, captchas, or deadlocks using multimodal vision.
-- **System 1 (Fast Tactical Decider - Jev API / Local Logprobs):** Operates on a compact (under 300 tokens) structured state slice produced every tick, outputting a calibrated probability distribution over semantic macro-actions (`Choices`) in milliseconds.
+- **System 1 (Tactical Decider - OpenAI Decisions / Jev-compatible API / Local Logprobs):** Ranks eligible semantic macro-actions (`Choices`) using a bounded structured state slice and optional screenshot. Cloud latency is measured, not guaranteed to fit a combat reaction window. Deterministic reflexes and single eligible actions execute locally.
 - **Perception & Actuation Layer (MaaFramework + Native Drivers):** Performs high-frequency screen capture, ROI-based OCR (reading 3D coordinates `(X, Y, Z)` and interaction prompts like `[F] Open`), template matching, differential heading calculation, and humanized Bézier curve input injection.
 
 When this implementation goal is complete, running `go build ./cmd/aliceloop` MUST produce a working `aliceloop` (or `aliceloop.exe`) binary that passes all unit tests (`go test ./...`), passes end-to-end closed-loop self-tests (`./aliceloop selftest`), and can immediately attach to a real Android ADB device or Windows native window.
@@ -263,7 +263,11 @@ type Decider interface {
 }
 ~~~
 
-Provide **three implementations**:
+Provide **four implementations**:
+0. **`OpenAIDecisionsDecider` (`openai_decisions.go`):**
+   - Explicit `decision_provider: openai_decisions` uses `POST /v1/decisions` with independent `decision_model: gpt-6-luna`. A typed choice question maps recipe IDs/descriptions to a validated probability distribution; refusals and incomplete/invalid distributions fail into the logged fallback.
+   - Receives compact state, task rules, and optionally the current frame. Several matching ordinary guards can compete. Reflexes and observed completion remain local; failed guards cannot be selected. A selected guarded action is rechecked on a fresh frame. The cloud request is synchronous and bounded by `decision_timeout_ms`; this does not provide continuous reflex polling during the request.
+   - A slow planner can independently use `model: gpt-6-astra`, `llm_api: responses`, and `reasoning_effort: low`. Compilation/recovery and fallback OCR use Responses without incompatible sampling/logprob parameters. See [configuration and verification](openai.md).
 1. **`JevCloudDecider` (`jev_cloud.go`):**
    - Calls the Jev Decision API endpoint (configurable via `ALICELOOP_JEV_ENDPOINT` and `ALICELOOP_JEV_API_KEY`, defaulting to TypeSafe Jev compatible payload: `{"state": ..., "context": ..., "choices": [...]}`).
    - Parses returned probabilities and sorts choices in descending order of probability.
@@ -275,7 +279,7 @@ Provide **three implementations**:
    - If the backend does not return `logprobs`, falls back cleanly to parsing the returned single letter and assigning probability `0.95` to the matched choice.
 3. **`RuleHeuristicDecider` (`heuristic.go`):**
    - Deterministic, ultra-fast (under 1ms) rule evaluator used when no API key is configured or as an emergency fallback on network timeout:
-     - The engine evaluates `when` guards against complete current-frame ROI readings before building bounded tactical context. The first matching reflex wins, otherwise the first matching guarded choice runs in recipe order. Only unguarded choices reach the decider when no trigger matches. Ordered tasks retain their explicit sequence.
+     - Legacy selection evaluates `when` guards against complete current-frame ROI readings: the first matching reflex wins, otherwise the first matching guarded choice runs in recipe order. Only unguarded choices reach the legacy decider when no trigger matches. With OpenAI Decisions, ordinary guarded choices compete as described above; API failures fall back to their recipe order. Ordered tasks retain their explicit sequence.
      - Checks `roi_readings["center_prompt"]` for interaction keywords $\to$ boosts `interact_*` to `0.95`.
      - Checks `is_stuck == true` $\to$ boosts `unstuck_*` to `0.92`.
      - Evaluates `distance_to_waypoint` and `angle_error_deg` to score `turn_left`, `turn_right`, `move_forward_probe`, and `spiral_search_*`, or selects a `fallback: true` choice for coordinate-free loops.

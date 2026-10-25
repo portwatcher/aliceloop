@@ -2,8 +2,46 @@ package loop
 
 import (
 	"github.com/portwatcher/aliceloop/pkg/blackboard"
+	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
+
+func (e *Engine) competeGuards() bool {
+	d, ok := e.Decider.(decider.GuardCompetitor)
+	return ok && d.CompeteGuards()
+}
+
+func (e *Engine) eligibleChoices(choices []recipe.Choice, state blackboard.WorldState) []recipe.Choice {
+	if !e.competeGuards() {
+		return eligibleChoices(choices, state)
+	}
+	var matched, unguarded []recipe.Choice
+	var completion *recipe.Choice
+	for _, c := range choices {
+		if c.When == nil {
+			unguarded = append(unguarded, c)
+			continue
+		}
+		if !c.When.Match(state.ROIReadings, state.LastAction) {
+			continue
+		}
+		if c.Reflex {
+			return []recipe.Choice{c}
+		}
+		if c.Complete && completion == nil {
+			copy := c
+			completion = &copy
+		}
+		matched = append(matched, c)
+	}
+	if completion != nil {
+		return []recipe.Choice{*completion}
+	}
+	if len(matched) > 0 {
+		return matched
+	}
+	return unguarded
+}
 
 func choicesForStage(choices []recipe.Choice, stage string) []recipe.Choice {
 	var out []recipe.Choice

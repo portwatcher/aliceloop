@@ -18,6 +18,7 @@ import (
 
 type Vision struct {
 	BaseURL, APIKey, Model string
+	API, ReasoningEffort   string
 	Client                 *http.Client
 }
 
@@ -38,6 +39,18 @@ func (v Vision) RecognizeROI(ctx context.Context, img image.Image, rect [4]float
 	}
 	if kind == "ocr_number" {
 		prompt += " Return only the number."
+	}
+	if v.API == "responses" {
+		messages := []any{map[string]any{"role": "user", "content": []any{
+			map[string]string{"type": "text", "text": prompt},
+			map[string]any{"type": "image_url", "image_url": map[string]string{"url": "data:image/png;base64," + base64.StdEncoding.EncodeToString(b.Bytes())}},
+		}}}
+		text, err := transport.ResponsesText(ctx, v.Client, v.BaseURL, v.APIKey, v.Model, v.ReasoningEffort, messages, 2048, nil)
+		if err != nil {
+			return "", nil, err
+		}
+		text = strings.TrimSpace(text)
+		return text, []bridge.TextBlock{{Text: text, Confidence: 1, X: r.Min.X, Y: r.Min.Y, W: r.Dx(), H: r.Dy()}}, nil
 	}
 	in := map[string]any{"model": v.Model, "temperature": 0, "max_tokens": 128, "messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"type": "text", "text": prompt}, map[string]any{"type": "image_url", "image_url": map[string]string{"url": "data:image/png;base64," + base64.StdEncoding.EncodeToString(b.Bytes())}}}}}}
 	var out struct {

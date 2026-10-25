@@ -138,24 +138,37 @@ Optional `~/.aliceloop/config.yaml`:
 
 ```yaml
 base_url: https://api.openai.com/v1
-model: gpt-4o-mini
+model: gpt-6-astra
+llm_api: responses
+reasoning_effort: low
 api_key: ""
+api_key_file: ~/.aliceloop/openai_api_key
+decision_provider: openai_decisions
+decision_model: gpt-6-luna
+decision_images: true
+decision_timeout_ms: 10000
 jev_endpoint: ""
 jev_api_key: ""
 adb_path: adb
 maa_resource_path: ""
-timeout_seconds: 30
+timeout_seconds: 120
 ```
 
 Environment variables override corresponding values:
 
-- `ALICELOOP_API_KEY`, `ALICELOOP_BASE_URL`, `ALICELOOP_MODEL`
+- `ALICELOOP_API_KEY`, `ALICELOOP_API_KEY_FILE`, `ALICELOOP_BASE_URL`, `ALICELOOP_MODEL`
+- `ALICELOOP_LLM_API`, `ALICELOOP_REASONING_EFFORT`
+- `ALICELOOP_DECISION_PROVIDER`, `ALICELOOP_DECISION_MODEL`, `ALICELOOP_DECISION_TIMEOUT_MS`
 - `ALICELOOP_JEV_ENDPOINT`, `ALICELOOP_JEV_API_KEY`
 - `ALICELOOP_ADB_PATH`, `ALICELOOP_MAA_LIB_PATH`, `ALICELOOP_MAA_RESOURCE_PATH`, `ALICELOOP_RUNTIME_DIR`
 
-A custom base URL can use a local model without an API key. Set the base to the API root, usually `http://127.0.0.1:8000/v1`. Models used for OCR/recovery must accept images; the tactical logprobs model must support the Chat Completions endpoint and single-letter choice output.
+The private key file contains just the key and stays outside the repository; an explicit `api_key` or `ALICELOOP_API_KEY` takes precedence. The example opts into OpenAI Decisions for tactical ranking and Astra through Responses for compilation, recovery, and fallback vision OCR. [Setup, costs and verification](docs/openai.md) explain these independent model roles. Without these settings, the backward-compatible defaults remain Chat Completions with `gpt-4o-mini` and legacy tactical selection. No API credentials or paid calls are required for ordinary tests or selftest.
 
-Provider selection: configured Jev endpoint → OpenAI-compatible logprobs → offline heuristic. Request failures fall back to heuristic rules with an explicit log entry. The heuristic supports the documented semantic choice IDs; it does not interpret arbitrary natural-language rules. Custom action names need a model or an ordered `tasks` list.
+A custom base URL can use a local model without an API key. Set the base to the API root, usually `http://127.0.0.1:8000/v1`. Models used for OCR/recovery must accept images; a legacy tactical logprobs model must support Chat Completions and single-letter choice output.
+
+Provider selection: explicit `decision_provider: openai_decisions` → configured Jev endpoint → OpenAI-compatible logprobs → offline heuristic. Decisions uses `/v1/decisions`, not the custom Jev JSON protocol or Chat Completions. It compares matching ordinary guarded actions; reflexes, observed completion, ordered tasks, and single eligible actions execute locally. Failed guards stay excluded. A guarded action is checked again after ranking to reject changed prerequisites. With `decision_images: true`, the current full screenshot accompanies the compact state; the default is false. Cloud calls block tactical ranking until their bounded timeout and do not guarantee combat reaction timing.
+
+Request failures produce an explicit fallback log entry. Competing guarded actions fall back to recipe order; unguarded actions use heuristic rules. The heuristic supports the documented semantic choice IDs; it does not interpret arbitrary natural-language rules. Custom action names need a model, a matching guard, or an ordered `tasks` list.
 
 The Jev adapter sends an object `{state, context, choices}`, with `state` as JSON and each choice as `{id, description}`. It accepts a score array or an envelope containing `choices`/`probabilities`, each with `{choice_id, probability, reason?}`. Scores are validated, normalized, and sorted; unknown/duplicate IDs and invalid probability values are rejected. No unverified vendor URL is assumed: supply your endpoint explicitly.
 

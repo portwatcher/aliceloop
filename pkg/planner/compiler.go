@@ -15,7 +15,9 @@ import (
 
 type Planner struct {
 	BaseURL, APIKey, Model string
+	API, ReasoningEffort   string
 	Client                 *http.Client
+	OnUsage                func(transport.Usage)
 }
 
 type CompileOptions struct {
@@ -37,6 +39,9 @@ func (e *CompilationNeedsInputError) Error() string {
 }
 
 func (p Planner) chat(ctx context.Context, messages []any, maxTokens int) (string, error) {
+	if p.API == "responses" {
+		return transport.ResponsesText(ctx, p.Client, p.BaseURL, p.APIKey, p.Model, p.ReasoningEffort, messages, maxTokens, p.OnUsage)
+	}
 	in := map[string]any{"model": p.Model, "messages": messages, "temperature": 0, "max_tokens": maxTokens}
 	var out struct {
 		Choices []struct {

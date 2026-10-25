@@ -400,14 +400,16 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		// Conditions are deterministic guards over the complete observation.
 		// Tactical JSON deliberately truncates OCR and cannot evaluate these.
 		if state.NextTask == "" {
-			choices = eligibleChoices(e.readyChoices(choices), state)
+			choices = e.eligibleChoices(e.readyChoices(choices), state)
 		}
 		if len(choices) == 0 {
 			return result, fmt.Errorf("no choice matches the current observation")
 		}
 		var scores []decider.ScoredChoice
-		if len(choices) == 1 && choices[0].When != nil && state.NextTask == "" {
-			scores = []decider.ScoredChoice{{ChoiceID: choices[0].ID, Probability: 1, Reason: "matched when condition"}}
+		if len(choices) == 1 {
+			scores = []decider.ScoredChoice{{ChoiceID: choices[0].ID, Probability: 1, Reason: "only eligible action"}}
+		} else if visual, ok := e.Decider.(decider.VisualDecider); ok {
+			scores, x = visual.RankVisualChoices(ctx, tactical, r.Knowledge.GameRules, choices, png)
 		} else {
 			scores, x = e.Decider.RankChoices(ctx, tactical, r.Knowledge.GameRules, choices)
 		}
@@ -423,6 +425,18 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			if c.ID == scores[0].ChoiceID {
 				chosen = c
 				break
+			}
+		}
+		// Cloud ranking can outlive the observed UI. Reject a guarded action
+		// whose prerequisites changed while waiting; the next tick observes again.
+		if len(choices) > 1 && e.competeGuards() && chosen.When != nil {
+			matched, err := e.Runner.EvaluateCondition(ctx, *chosen.When)
+			if err != nil {
+				return result, err
+			}
+			if !matched {
+				e.emit("log", "discarded stale decision: "+chosen.ID, &state, nil, nil)
+				continue
 			}
 		}
 		e.emit("tick", chosen.ID, &state, scores, png)

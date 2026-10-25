@@ -19,7 +19,7 @@ import (
 )
 
 func HasLLM(c config.Config) bool {
-	return c.APIKey != "" || os.Getenv("ALICELOOP_BASE_URL") != "" || c.BaseURL != "https://api.openai.com/v1"
+	return c.APIKey != "" || os.Getenv("ALICELOOP_BASE_URL") != "" || (c.BaseURL != "" && c.BaseURL != "https://api.openai.com/v1")
 }
 func NewDriver(r *recipe.Recipe, c config.Config, warn func(string)) (bridge.TargetDriver, error) {
 	t := r.Target
@@ -31,7 +31,7 @@ func NewDriver(r *recipe.Recipe, c config.Config, warn func(string)) (bridge.Tar
 	}
 	var recognizer bridge.OCRRecognizer = bridge.NoOCR{}
 	if HasLLM(c) {
-		recognizer = ocr.Vision{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, Client: &http.Client{Timeout: c.Timeout()}}
+		recognizer = ocr.Vision{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, API: c.LLMAPI, ReasoningEffort: c.ReasoningEffort, Client: &http.Client{Timeout: c.Timeout()}}
 	}
 	platform := t.Platform
 	switch t.Driver {
@@ -86,7 +86,9 @@ func preflightOCR(r *recipe.Recipe, c config.Config) error {
 func NewDecider(c config.Config, warn func(error)) decider.Decider {
 	var primary decider.Decider
 	client := &http.Client{Timeout: c.Timeout()}
-	if c.JevEndpoint != "" {
+	if c.DecisionProvider == "openai_decisions" {
+		primary = decider.OpenAIDecisionsDecider{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.DecisionModel, IncludeFrame: c.DecisionImages, Client: &http.Client{Timeout: c.DecisionTimeout()}}
+	} else if c.JevEndpoint != "" {
 		primary = decider.JevCloudDecider{Endpoint: c.JevEndpoint, APIKey: c.JevAPIKey, Client: client}
 	} else if HasLLM(c) {
 		primary = decider.OpenAILogprobsDecider{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, Client: client}
@@ -97,5 +99,5 @@ func NewPlanner(c config.Config) *planner.Planner {
 	if !HasLLM(c) {
 		return nil
 	}
-	return &planner.Planner{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, Client: &http.Client{Timeout: c.Timeout()}}
+	return &planner.Planner{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, API: c.LLMAPI, ReasoningEffort: c.ReasoningEffort, Client: &http.Client{Timeout: c.Timeout()}}
 }
