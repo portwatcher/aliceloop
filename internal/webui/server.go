@@ -41,6 +41,8 @@ type Server struct {
 	stop          context.CancelFunc
 	observerDone  chan struct{}
 	connection    *consoleConnection
+	plan          []recipe.PlanStatus
+	job           *compileJob
 }
 
 func New(ctx context.Context, c config.Config) *Server {
@@ -65,6 +67,9 @@ func New(ctx context.Context, c config.Config) *Server {
 				if len(e.Frame) > 0 {
 					s.frame = append([]byte(nil), e.Frame...)
 				}
+				if len(e.Plan) > 0 {
+					s.plan = e.Plan
+				}
 				s.mu.Unlock()
 			}
 		}
@@ -77,6 +82,7 @@ func (s *Server) Close() {
 		s.cancel()
 	}
 	done := s.done
+	job := s.job
 	s.mu.Unlock()
 	if done != nil {
 		<-done
@@ -85,6 +91,9 @@ func (s *Server) Close() {
 		_ = s.connection.disconnect()
 	}
 	s.stop()
+	if job != nil {
+		<-job.done
+	}
 	<-s.observerDone
 	s.Events.Close()
 }
@@ -100,6 +109,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/run", s.run)
 	mux.HandleFunc("/api/stop", s.halt)
 	mux.HandleFunc("/api/status", s.status)
+	mux.HandleFunc("/api/compile", s.compile)
+	mux.HandleFunc("/api/compile/cancel", s.cancelCompile)
+	mux.HandleFunc("/api/answer", s.answer)
 	mux.HandleFunc("/frame.png", s.screen)
 	mux.HandleFunc("/ws", s.websocket)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -172,7 +184,8 @@ func (s *Server) load(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.recipe = rec
-	respond(w, 200, map[string]any{"name": rec.Name, "waypoints": len(rec.Navigation.Waypoints), "tasks": len(rec.Tasks), "driver": rec.Target.Driver})
+	s.plan = rec.TrackPlan(0, 0, false)
+	respond(w, 200, map[string]any{"name": rec.Name, "waypoints": len(rec.Navigation.Waypoints), "tasks": len(rec.Tasks), "driver": rec.Target.Driver, "plan": s.plan})
 }
 func (s *Server) run(w http.ResponseWriter, r *http.Request) {
 	if s.ReadOnly {
@@ -257,7 +270,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	respond(w, 200, map[string]any{"running": s.running || s.ReadOnly, "read_only": s.ReadOnly, "latest": s.latest})
+	respond(w, 200, map[string]any{"running": s.running || s.ReadOnly, "read_only": s.ReadOnly, "latest": s.latest, "plan": s.plan})
 }
 func (s *Server) screen(w http.ResponseWriter, r *http.Request) {
 	if !method(w, r, "GET") {

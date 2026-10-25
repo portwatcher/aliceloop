@@ -10,6 +10,7 @@
     <title>AliceLoop control room</title>
     <link rel="stylesheet" href="/style.css" />
     <script src="/app.js" defer></script>
+    <script src="/compile.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#recipe-panel">Skip to recipe</a>
@@ -60,6 +61,17 @@
             <span>Remaining</span><strong id="remaining">Pending</strong>
           </div>
         </div>
+        <section class="panel" aria-labelledby="tracker-title">
+          <div class="panel-title">
+            <h2 id="tracker-title">Task tracker</h2>
+            <span id="tracker-summary">No plan loaded</span>
+          </div>
+          <ol id="tracker" aria-label="Macro tasks in execution order">
+            <li class="subtle">
+              Load or compile a recipe to see its macro tasks.
+            </li>
+          </ol>
+        </section>
         <section class="panel">
           <div class="panel-title">
             <h2>Actor activity</h2>
@@ -75,6 +87,50 @@
         </section>
       </section>
       <aside>
+        <section class="panel" aria-labelledby="compile-title">
+          <div class="panel-title">
+            <h2 id="compile-title">Compile from text</h2>
+            <span id="compile-status">Planner idle</span>
+          </div>
+          <label for="task" class="field-label">Task description</label
+          ><textarea
+            id="task"
+            spellcheck="true"
+            aria-describedby="compile-notice"
+            placeholder="Describe the routine, the key bindings, and what each step must show on screen."
+          ></textarea>
+          <label class="check"
+            ><input id="use-base" type="checkbox" disabled /> Adapt the loaded
+            recipe instead of writing a new one</label
+          >
+          <p id="compile-notice" role="status" aria-atomic="true">
+            The planner asks here when it needs details it cannot infer.
+          </p>
+          <div class="run-controls">
+            <button id="compile" class="secondary" disabled>Compile</button
+            ><button id="compile-cancel" class="danger" disabled>
+              Cancel
+            </button>
+          </div>
+        </section>
+        <section
+          class="panel"
+          id="clarify-panel"
+          aria-labelledby="clarify-title"
+          aria-live="polite"
+          hidden
+        >
+          <div class="panel-title">
+            <h2 id="clarify-title">Clarification</h2>
+            <span id="clarify-round"></span>
+          </div>
+          <p id="clarify-reason" class="subtle"></p>
+          <form id="clarify-form" onsubmit="return false"></form>
+          <div class="run-controls">
+            <button id="clarify-submit">Submit answers</button
+            ><button id="clarify-skip" class="secondary">Skip all</button>
+          </div>
+        </section>
         <section
           class="panel"
           id="recipe-panel"

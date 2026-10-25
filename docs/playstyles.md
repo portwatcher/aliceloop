@@ -46,7 +46,9 @@ can express:
 These are illustrative durations and roles, not a verified ZZZ team rotation.
 If required observations, bindings, or timing-sensitive cues are missing, the
 planner can return `needs_user` with a reason and missing items. Compilation then
-fails without writing a guessed recipe. No live action is taken by `compile`.
+fails without writing a guessed recipe. On a terminal or in the web console the
+planner can instead ask for those items first; see
+[planner questions](clarifier.md). No live action is taken by `compile`.
 
 ## Adapting a calibrated routine
 

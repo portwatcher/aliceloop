@@ -1,0 +1,97 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+
+	"github.com/portwatcher/aliceloop/pkg/clarify"
+	"github.com/portwatcher/aliceloop/pkg/config"
+	"github.com/portwatcher/aliceloop/pkg/loop"
+	"github.com/portwatcher/aliceloop/pkg/planner"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
+)
+
+// compile turns a task description into a validated recipe. On a terminal the
+// planner can ask the user questions first; scripted answers or
+// --no-interactive keep automation from blocking on a prompt.
+func compile(ctx context.Context, args []string, c config.Config) error {
+	fs := flag.NewFlagSet("compile", flag.ContinueOnError)
+	input := fs.String("i", "", "prompt file")
+	output := fs.String("o", "", "output recipe")
+	imgPath := fs.String("image", "", "optional reference screenshot PNG")
+	basePath := fs.String("base", "", "optional existing recipe to adapt from the natural-language instructions")
+	answersPath := fs.String("answers", "", "JSON answers to planner questions: an array of answers, or an object keyed by question id")
+	noInteractive := fs.Bool("no-interactive", false, "never prompt; unanswered planner questions fail the compilation")
+	if e := fs.Parse(args); e != nil {
+		return e
+	}
+	if *input == "" || *output == "" {
+		return fmt.Errorf("compile requires -i and -o")
+	}
+	p := loop.NewPlanner(c)
+	if p == nil {
+		return fmt.Errorf("configure ALICELOOP_API_KEY or ALICELOOP_BASE_URL to compile tasks")
+	}
+	b, e := os.ReadFile(*input)
+	if e != nil {
+		return e
+	}
+	options := planner.CompileOptions{}
+	if *imgPath != "" {
+		if options.Image, e = os.ReadFile(*imgPath); e != nil {
+			return e
+		}
+	}
+	if *basePath != "" {
+		if options.BaseRecipe, e = recipe.Load(*basePath); e != nil {
+			return e
+		}
+	}
+	switch {
+	case *answersPath != "":
+		data, e := os.ReadFile(*answersPath)
+		if e != nil {
+			return e
+		}
+		answers, e := clarify.ParseAnswers(data)
+		if e != nil {
+			return fmt.Errorf("read answers: %w", e)
+		}
+		options.Clarifier = clarify.Scripted{Answers: answers}
+	case !*noInteractive && clarify.IsTerminal(os.Stdin):
+		options.Clarifier = &clarify.Console{In: os.Stdin, Out: os.Stdout}
+	}
+	r, e := p.CompileWithOptions(ctx, string(b), options)
+	if e != nil {
+		var needs *planner.CompilationNeedsInputError
+		if errors.As(e, &needs) && len(needs.Questions) > 0 {
+			return fmt.Errorf("%w\nanswer with --answers FILE (a JSON object keyed by question id), or run compile in a terminal to be asked", e)
+		}
+		return e
+	}
+	if e = recipe.Save(*output, r); e != nil {
+		return e
+	}
+	fmt.Println("Validated recipe written to", *output)
+	printPlan(os.Stdout, r.TrackPlan(0, 0, false))
+	return nil
+}
+
+// printPlan shows the macro task tracker after compilation and after a run.
+func printPlan(w io.Writer, plan []recipe.PlanStatus) {
+	if len(plan) == 0 {
+		return
+	}
+	labels := map[string]string{"pending": " ", "in_progress": ">", "completed": "x"}
+	fmt.Fprintf(w, "Macro tasks (%d):\n", len(plan))
+	for i, row := range plan {
+		fmt.Fprintf(w, "  %d. [%s] %s\n", i+1, labels[row.Status], row.Title)
+		if row.Evidence != "" {
+			fmt.Fprintf(w, "        evidence: %s\n", row.Evidence)
+		}
+	}
+}

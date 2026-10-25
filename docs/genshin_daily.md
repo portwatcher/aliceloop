@@ -38,7 +38,8 @@ Escalation to the slow planner is triggered by local, deterministic conditions
 Markers inside the spec:
 
 - `【待填写】` account-owner data: team, rotation, recorded routes. The
-  compiler must return `needs_user` for these.
+  compiler asks for these when a user is present ([clarifier.md](clarifier.md))
+  and must return `needs_user` otherwise.
 - `【待实机确认】` UI labels and list orders written from memory; calibrate on a
   screenshot at the window size that will be used.
 - `【缺口 Gn】` a step the engine cannot execute today, listed below.

@@ -38,6 +38,7 @@ function controls() {
     if (busy === id) $(id).setAttribute("aria-busy", "true");
     else $(id).removeAttribute("aria-busy");
   }
+  window.consoleHooks?.controls?.();
 }
 async function api(path, body) {
   const response = await fetch(path, {
@@ -93,6 +94,7 @@ async function validateRecipe() {
   edited();
   const r = await api("/api/recipe", $("recipe").value);
   loaded = true;
+  window.consoleHooks?.plan?.(r.plan);
   notice(
     `${r.name} loaded (${r.driver}). ${r.waypoints} waypoints, ${r.tasks} tasks.`,
   );
@@ -158,6 +160,7 @@ function log(text, date) {
 }
 const num = (n) => (Number.isFinite(n) ? n.toFixed(1) : "Unknown");
 function event(e, live = true) {
+  if (live) window.consoleHooks?.event?.(e);
   if (e.message) log(e.message, e.time);
   if (live && (e.kind === "finished" || e.kind === "status")) {
     notice(e.message);
@@ -229,6 +232,7 @@ async function sync() {
     if (!running) stopping = false;
     readOnly = !!r.read_only;
     controls();
+    window.consoleHooks?.status?.(r);
     if (r.latest?.state) event({ ...r.latest, message: "" }, false);
   } catch (e) {
     connected = false;

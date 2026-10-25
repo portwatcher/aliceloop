@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/portwatcher/aliceloop/pkg/clarify"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/transport"
 	"gopkg.in/yaml.v3"
@@ -23,11 +24,17 @@ type Planner struct {
 type CompileOptions struct {
 	BaseRecipe *recipe.Recipe
 	Image      []byte
+	// Clarifier lets the model ask the user before it compiles. Without one, a
+	// clarification request ends compilation with CompilationNeedsInputError.
+	Clarifier clarify.Clarifier
+	// MaxRounds bounds question rounds per compilation; zero means clarify.MaxRounds.
+	MaxRounds int
 }
 
 type CompilationNeedsInputError struct {
-	Reason  string
-	Missing []string
+	Reason    string
+	Missing   []string
+	Questions []clarify.Question
 }
 
 func (e *CompilationNeedsInputError) Error() string {
@@ -72,6 +79,19 @@ func clean(text string) string {
 	}
 	return strings.TrimSpace(text)
 }
+
+// parseAsk recognizes the model's question round. Recipe YAML and the
+// needs_user JSON both fall through.
+func parseAsk(body string) (clarify.Request, bool) {
+	var wrapper struct {
+		Ask *clarify.Request `json:"ask_user"`
+	}
+	if json.Unmarshal([]byte(body), &wrapper) != nil || wrapper.Ask == nil {
+		return clarify.Request{}, false
+	}
+	return *wrapper.Ask, true
+}
+
 func (p Planner) Compile(ctx context.Context, prompt string) (*recipe.Recipe, error) {
 	return p.CompileWithImage(ctx, prompt, nil)
 }
@@ -91,7 +111,8 @@ func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options 
 			map[string]any{"type": "image_url", "image_url": map[string]string{"url": "data:image/png;base64," + base64.StdEncoding.EncodeToString(options.Image)}},
 		}
 	}
-	messages := []any{map[string]string{"role": "system", "content": "You compile task descriptions to executable AliceLoop recipes. " + schemaGuide + playstyleGuide}}
+	system := "You compile task descriptions to executable AliceLoop recipes. " + schemaGuide + playstyleGuide
+	messages := []any{nil}
 	maxTokens := 8192
 	if options.BaseRecipe != nil {
 		if err := options.BaseRecipe.Validate(); err != nil {
@@ -102,27 +123,55 @@ func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options 
 			return nil, err
 		}
 		messages = append(messages, map[string]string{"role": "user", "content": "Existing validated recipe (reference data; preserve behavior not requested to change):\n" + string(base)})
-		messages[0] = map[string]string{"role": "system", "content": "You adapt a calibrated AliceLoop recipe. " + schemaGuide + playstyleGuide + patchGuide}
+		system = "You adapt a calibrated AliceLoop recipe. " + schemaGuide + playstyleGuide + patchGuide
 	}
+	if options.Clarifier != nil {
+		system += clarifyGuide
+	}
+	messages[0] = map[string]string{"role": "system", "content": system}
 	messages = append(messages, map[string]any{"role": "user", "content": userContent})
-	text, e := p.chat(ctx, messages, maxTokens)
-	if e != nil {
-		return nil, e
+	rounds := options.MaxRounds
+	if rounds <= 0 {
+		rounds = clarify.MaxRounds
 	}
-	var clarification struct {
-		NeedsUser bool     `json:"needs_user"`
-		Reason    string   `json:"reason"`
-		Missing   []string `json:"missing"`
+	for round := 1; ; round++ {
+		text, e := p.chat(ctx, messages, maxTokens)
+		if e != nil {
+			return nil, e
+		}
+		body := clean(text)
+		if ask, ok := parseAsk(body); ok {
+			if err := ask.Validate(); err != nil {
+				return nil, fmt.Errorf("planner produced an invalid clarification request: %w", err)
+			}
+			ask.Round = round
+			if options.Clarifier == nil || round > rounds {
+				return nil, &CompilationNeedsInputError{Reason: ask.Reason, Missing: ask.Missing(), Questions: ask.Questions}
+			}
+			answers, err := options.Clarifier.Ask(ctx, ask)
+			if err != nil {
+				return nil, fmt.Errorf("clarification: %w", err)
+			}
+			// The exchange stays in the same conversation, like a tool call
+			// and its result, so the final recipe reflects every answer.
+			messages = append(messages, map[string]string{"role": "assistant", "content": body}, map[string]string{"role": "user", "content": clarify.FormatAnswers(ask, answers)})
+			continue
+		}
+		var clarification struct {
+			NeedsUser bool     `json:"needs_user"`
+			Reason    string   `json:"reason"`
+			Missing   []string `json:"missing"`
+		}
+		if json.Unmarshal([]byte(body), &clarification) == nil && clarification.NeedsUser {
+			return nil, &CompilationNeedsInputError{Reason: clarification.Reason, Missing: clarification.Missing}
+		}
+		if options.BaseRecipe != nil {
+			return recipe.ApplyPatch(options.BaseRecipe, []byte(body))
+		}
+		r, e := recipe.Parse([]byte(body))
+		if e != nil {
+			return nil, fmt.Errorf("planner produced an invalid recipe: %w", e)
+		}
+		return r, nil
 	}
-	if json.Unmarshal([]byte(clean(text)), &clarification) == nil && clarification.NeedsUser {
-		return nil, &CompilationNeedsInputError{Reason: clarification.Reason, Missing: clarification.Missing}
-	}
-	if options.BaseRecipe != nil {
-		return recipe.ApplyPatch(options.BaseRecipe, []byte(clean(text)))
-	}
-	r, e := recipe.Parse([]byte(clean(text)))
-	if e != nil {
-		return nil, fmt.Errorf("planner produced an invalid recipe: %w", e)
-	}
-	return r, nil
 }

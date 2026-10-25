@@ -19,6 +19,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/blackboard"
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/ocr"
+	"github.com/portwatcher/aliceloop/pkg/clarify"
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/planner"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
@@ -30,16 +31,21 @@ type Event struct {
 	Message string                 `json:"message,omitempty"`
 	State   *blackboard.WorldState `json:"state,omitempty"`
 	Scores  []decider.ScoredChoice `json:"scores,omitempty"`
-	Frame   []byte                 `json:"-"`
+	// Plan carries the macro task tracker on "plan" events; Clarify carries a
+	// planner question round published by the console's compile job.
+	Plan    []recipe.PlanStatus `json:"plan,omitempty"`
+	Clarify *clarify.Request    `json:"clarify,omitempty"`
+	Frame   []byte              `json:"-"`
 }
 type Result struct {
-	Ticks           int      `json:"ticks"`
-	Visited         []string `json:"visited"`
-	TasksCompleted  int      `json:"tasks_completed"`
-	StagesCompleted int      `json:"stages_completed,omitempty"`
-	Completed       bool     `json:"completed"`
-	Recoveries      int      `json:"recoveries"`
-	Reflexes        int      `json:"reflexes,omitempty"`
+	Ticks           int                 `json:"ticks"`
+	Visited         []string            `json:"visited"`
+	TasksCompleted  int                 `json:"tasks_completed"`
+	StagesCompleted int                 `json:"stages_completed,omitempty"`
+	Completed       bool                `json:"completed"`
+	Recoveries      int                 `json:"recoveries"`
+	Reflexes        int                 `json:"reflexes,omitempty"`
+	Plan            []recipe.PlanStatus `json:"plan,omitempty"`
 }
 type Engine struct {
 	Recipe          *recipe.Recipe
@@ -70,6 +76,30 @@ func (e *Engine) emit(kind, message string, s *blackboard.WorldState, scores []d
 	if e.Bus != nil {
 		e.Bus.Publish(Event{Time: time.Now(), Kind: kind, Message: message, State: s, Scores: scores, Frame: frame})
 	}
+}
+
+// emitPlan publishes the macro task tracker whenever progress moves, so the
+// CLI log and the console show which macro task is current.
+func (e *Engine) emitPlan(completed bool, s *blackboard.WorldState) []recipe.PlanStatus {
+	plan := e.Recipe.TrackPlan(e.stageIndex, e.taskIndex, completed)
+	if e.Bus != nil {
+		e.Bus.Publish(Event{Time: time.Now(), Kind: "plan", Message: planMessage(plan), State: s, Plan: plan})
+	}
+	return plan
+}
+func planMessage(plan []recipe.PlanStatus) string {
+	done, current := 0, ""
+	for _, row := range plan {
+		if row.Status == "completed" {
+			done++
+		} else if row.Status == "in_progress" && current == "" {
+			current = row.Title
+		}
+	}
+	if current == "" {
+		return fmt.Sprintf("plan %d/%d complete", done, len(plan))
+	}
+	return fmt.Sprintf("plan %d/%d complete; now: %s", done, len(plan), current)
 }
 func (e *Engine) checkpoint() error {
 	if e.StatePath == "" {
@@ -244,6 +274,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		result.StagesCompleted = e.stageIndex
 		result.Recoveries = e.recoveries
 		result.Reflexes = e.reflexes
+		result.Plan = e.emitPlan(result.Completed, &finalState)
 		e.emit("finished", fmt.Sprintf("completed=%t ticks=%d", result.Completed, result.Ticks), &finalState, nil, finalFrame)
 	}()
 	if e.Runner == nil {
@@ -286,6 +317,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 	}
 	e.configureInterrupts(templates)
 	e.emit("log", "connected to "+e.Driver.Name()+"; decider="+e.Decider.Name(), nil, nil, nil)
+	e.emitPlan(false, nil)
 	lastRecovery := -20
 	consecutiveUnstuck := 0
 	hasFixedRoute := len(r.Navigation.Waypoints) > 0 || len(r.Tasks) > 0
@@ -319,6 +351,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 			if stage.Until != nil && stage.Until.Match(readings, state.LastAction) {
 				e.emit("log", "stage verified: "+stage.ID, &state, nil, png)
 				e.stageIndex++
+				e.emitPlan(false, &state)
 				if x = e.checkpoint(); x != nil {
 					return result, x
 				}
@@ -504,6 +537,7 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		if state.NextTask != "" {
 			e.taskIndex++
 			e.Blackboard.SetNextTask("")
+			e.emitPlan(false, &state)
 		}
 		if chosen.Complete {
 			e.stageIndex = len(r.Stages)
