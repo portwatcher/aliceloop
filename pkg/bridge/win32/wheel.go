@@ -53,6 +53,9 @@ func (w mouseWheel) turn(ctx context.Context, at *image.Point, notches int) erro
 	if err := w.focus(); err != nil {
 		return err
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if at != nil {
 		if err := w.move(at.X, at.Y); err != nil {
 			return err

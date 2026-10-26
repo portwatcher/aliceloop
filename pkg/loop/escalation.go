@@ -21,6 +21,7 @@ type escalationState struct {
 	stageKey                              string
 	stageStart                            time.Time
 	lastKnown                             time.Time
+	progress                              goalProgressClock
 	currentHash                           string
 	lastExecChoice                        string
 	lastExecHash                          string
@@ -107,6 +108,7 @@ func (e *Engine) beginEscalationStage(now time.Time) {
 			s.stageStart = e.worldObservedAt
 		}
 		s.lastKnown = s.stageStart
+		s.progress = goalProgressClock{at: s.stageStart}
 		s.noChange = 0
 		s.lastExecChoice = ""
 		s.lastExecScreen = nil
@@ -167,6 +169,9 @@ func (e *Engine) detectProblemAfterNavigation(state blackboard.WorldState, readi
 	if cfg.StageTimeoutMS > 0 && now.Sub(s.stageStart) > time.Duration(cfg.StageTimeoutMS)*time.Millisecond {
 		return fmt.Sprintf("stage %s exceeded %dms without completing", s.stageKey, cfg.StageTimeoutMS), false
 	}
+	if err := e.progressDeadlineError(now); err != nil {
+		return err.Error(), false
+	}
 	// A concrete localization failure explains this stop more precisely than
 	// the generic absence timer. Safety and hard progress bounds still win.
 	if navigationProblem != "" {
@@ -217,6 +222,11 @@ func (e *Engine) noteExecuted(c recipe.Choice, succeeded bool) {
 func (e *Engine) escalate(ctx context.Context, problem string, needsUser bool, tactical string, png []byte, state blackboard.WorldState, tick int) (bool, error) {
 	if err := e.stageContextError(ctx); err != nil {
 		return false, err
+	}
+	if !e.Realtime {
+		if err := e.progressDeadlineError(e.tickTime); err != nil {
+			return false, err
+		}
 	}
 	s := &e.esc
 	if needsUser {

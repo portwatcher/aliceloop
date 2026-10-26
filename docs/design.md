@@ -562,6 +562,7 @@ type TargetDriver interface {
   - On Windows (`//go:build windows`), locates target window by partial title using `EnumWindows` + `GetWindowTextW`.
   - Captures window client area into an `image.RGBA` using `GetDC` + `CreateCompatibleDC` + `CreateCompatibleBitmap` + `PrintWindow` (with `PW_RENDERFULLCONTENT = 0x00000002` so DirectX/UE5 windows can be captured) + `GetDIBits`.
   - Sends keyboard scan codes and relative camera movement via `SendInput`, using the complete Windows `INPUT` union layout. Keyboard and camera actions require foreground focus. Key holds release on cancellation or focus loss, including through the elevated controller. Pointer clicks/swipes use `PostMessageW` (`WM_LBUTTONDOWN`/`WM_LBUTTONUP`/`WM_MOUSEMOVE`).
+  - Elevated sessions require a matching `ready` handshake and monotonically numbered requests. Cancellation sends a control packet for the active or just-finished request, drains its normal response, and requires a separate same-ID release ACK before any next request. The helper joins the operation and releases session-held keys/buttons; operation release errors are retained. The client allows two seconds independently of the expired request for cleanup, then closes the pipe on missing/invalid/failed ACK, without automatic elevation retry. Parent EOF cancels the worker and exits. A native operation that cannot join is never raced by mutable-driver destruction: only a pre-bound, state-independent release path may run before helper exit. Failed key-up remains tracked for cleanup, and foreground acquisition rechecks cancellation before fresh input. Old running helpers cannot adopt this protocol in place.
   - On non-Windows (`//go:build !windows`), compiles cleanly and returns a descriptive error if invoked directly.
 
 Numeric/text ROI extraction accepts optional `text_group`: zero keeps the entire unique `text_pattern` match, while a positive index selects one declared capture after the whole pattern matches exactly once. For a calibrated combined quantity field, `^([0-9]+)/([0-9]+)$` with groups 1 and 2 preserves the complete pair before yielding strict numeric operands. Missing/ambiguous matches and absent or whitespace-only groups supply no reading; positive group output is trimmed. Validation rejects negative indices, missing patterns, unavailable groups and non-OCR types. This does not infer field order, units, prices or arithmetic from labels.
@@ -613,6 +614,7 @@ No model decides whether the run is stuck. Deterministic local triggers do, and 
 | exception | the legacy `exception` ROI reads text |
 | no change | the same choice executed `no_change_repeats` times without changed observations; screen-text menus additionally count across labels/macros using stable text/positions, while navigation retains its own checks |
 | stage timeout | an absolute `stage_timeout_ms` per stage, ordered task, or goal run; live work shares a wall deadline from before its first capture, while simulations use the tick clock |
+| progress timeout | optional `progress_timeout_ms` since stage start or the latest verified improvement of a navigation target's historical best distance; first fixes, turns, oscillation and unrelated readings cannot renew it |
 | unknown screen | no guarded choice/anomaly matched and no fresh navigation fix was accepted for `unknown_screen_ms`; cached positions and rejected fixes do not refresh the timer |
 | navigation | the map did not open or close in time, or its frame lacks the player marker or the leg's POI; three unstuck attempts in a row without progress |
 | UI | no candidate for a goal without a path, nothing related to the goal, ambiguous text-associated control, or repeated taps/path waits on a stable screen |
@@ -629,6 +631,32 @@ never hidden by cancellation or normal stage/condition interrupts. Context-aware
 drivers are required for prompt interruption of blocking operations. No timeout
 configuration preserves the existing unbounded behavior, and simulations keep
 their virtual tick clock.
+
+`progress_timeout_ms` is independent of the absolute stage cap and defaults to
+zero (disabled), with the same 3600000ms maximum. The effective live deadline is
+the earlier bound. Its current progress signal is deliberately narrow: a fresh,
+accepted, non-noisy navigation fix with a finite nonnegative distance must improve
+the historical best by at least the leg's spatial stuck threshold (minimum 0.01).
+Baselines are retained separately for each leg, target, units and captured frame
+size. A first fix only creates a baseline; changing targets or resizing does not
+reset the clock, and returning to a previous target/size retains its old best.
+Only the capture timestamp can advance the clock, never recognition completion,
+capture counters, heading changes, image/text changes or action IDs. Missing,
+reused, future or rejected observations do not renew it. Menus and other stages
+without a reliable distance signal keep the initial conservative bound; this
+does not claim general UI or combat progress recognition. Verified stage changes
+and bounded repeat passes initialize new clocks and clear distance baselines.
+
+The old deadline is checked before accepting an improvement and again when
+replacing the current tick context, including its saved wall bound if a timer
+callback was delayed. The replacement still descends from the original run
+context and retains the absolute stage cap. Thus progress can authorize the rest
+of that tick while slow captures cannot revive expired work. No-progress expiry
+returns terminal `ErrProgressDeadline` without recovery, and retains the same
+held-input release and joined-error guarantees. `no_change_repeats` remains an
+independent, unchanged stop condition. A useful policy for a slow but advancing
+navigation leg is 120000ms without progress plus a 600000ms absolute cap; neither
+restarting a run nor splitting a leg is evidence that the previous run progressed.
 
 Explicit screen anomalies and legacy exception/captcha cues are checked on a
 fresh tick before stage/goal completion, noisy-coordinate rejection, navigation

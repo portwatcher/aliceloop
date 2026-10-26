@@ -1,0 +1,184 @@
+package win32
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/bridge"
+)
+
+func serveController(ctx context.Context, connection net.Conn, driver bridge.TargetDriver, validate func() error) error {
+	return serveControllerSession(ctx, connection, driver, validate, controllerCleanupTimeout)
+}
+
+func serveControllerSession(parent context.Context, connection net.Conn, driver bridge.TargetDriver, validate func() error, timeout time.Duration) (err error) {
+	ctx, cancel := context.WithCancel(parent)
+	defer cancel()
+	stop := context.AfterFunc(ctx, func() { _ = connection.Close() })
+	defer stop()
+	requests := make(chan controllerRequest)
+	go func() {
+		defer cancel() // Parent EOF also interrupts an in-flight key hold.
+		for {
+			var r controllerRequest
+			if readPacket(connection, &r, 64<<10) != nil {
+				return
+			}
+			select {
+			case requests <- r:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	var lastID uint64
+	var active context.CancelFunc
+	var activeRequest controllerRequest
+	var pendingCancel bool
+	var lastOperationErr error
+	var result <-chan controllerResponse
+	held := controllerHeldInputs{keys: map[string]bool{}}
+	var emergency controllerEmergencyRelease
+	if d, ok := driver.(interface {
+		controllerEmergencyRelease() controllerEmergencyRelease
+	}); ok {
+		emergency = d.controllerEmergencyRelease()
+	}
+	defer func() {
+		cancel()
+		_ = connection.Close()
+		if active != nil {
+			active()
+		}
+		// Join before touching the driver's mutable state. Native capture may
+		// block in the OS; it must never race Close resetting hwnd/other fields.
+		if result != nil {
+			timer := time.NewTimer(timeout)
+			select {
+			case <-result:
+			case <-timer.C:
+				err = errors.Join(err, fmt.Errorf("controller operation did not settle before session exit"))
+				if emergency != nil {
+					err = errors.Join(err, held.releaseUsing(driver, timeout, emergency))
+				}
+				// Only the pre-bound, state-independent release path is safe.
+				// The helper returns/exits; it does not retain or ACK this session.
+				return
+			}
+			timer.Stop()
+		}
+		if errors.Is(err, errControllerReleaseUnsettled) {
+			return
+		}
+		err = errors.Join(err, held.release(driver, timeout))
+		if !errors.Is(err, errControllerReleaseUnsettled) {
+			err = errors.Join(err, driver.Close())
+		}
+	}()
+	write := func(response controllerResponse) error {
+		if err := connection.SetWriteDeadline(time.Now().Add(timeout)); err != nil {
+			return err
+		}
+		return writePacket(connection, response)
+	}
+	acknowledge := func() error {
+		releaseErr := held.release(driver, timeout)
+		releaseErr = errors.Join(releaseErr, validate())
+		if lastOperationErr != nil && !onlyControllerCancellation(lastOperationErr) {
+			releaseErr = errors.Join(lastOperationErr, releaseErr)
+		}
+		response := controllerResponse{ID: lastID, Kind: "cancel_ack"}
+		if releaseErr != nil {
+			response.Error = releaseErr.Error()
+		}
+		if err := write(response); err != nil {
+			return errors.Join(releaseErr, err)
+		}
+		return releaseErr
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case r := <-requests:
+			if r.Operation == "cancel" {
+				if r.ID == 0 || r.ID != lastID || pendingCancel {
+					return fmt.Errorf("invalid controller cancellation identity")
+				}
+				pendingCancel = true
+				if active != nil {
+					active()
+				} else {
+					if err := acknowledge(); err != nil {
+						return err
+					}
+					pendingCancel = false
+				}
+				continue
+			}
+			if active != nil || pendingCancel || r.ID == 0 || lastID == ^uint64(0) || r.ID != lastID+1 || (lastID == 0 && r.Operation != "ready") {
+				return fmt.Errorf("controller requires ready handshake and serial request IDs")
+			}
+			if err := validate(); err != nil {
+				return err
+			}
+			lastID, activeRequest = r.ID, r
+			operationCtx, operationCancel := context.WithCancel(ctx)
+			active = operationCancel
+			held.begin(r)
+			done := make(chan controllerResponse, 1)
+			result = done
+			go func() { done <- controllerOperation(operationCtx, driver, r) }()
+		case response := <-result:
+			active()
+			active, result = nil, nil
+			lastOperationErr = response.operationErr
+			held.finish(activeRequest, response.Error == "")
+			var releaseErr error
+			if response.Error != "" && !pendingCancel {
+				releaseErr = held.release(driver, timeout)
+				if releaseErr != nil {
+					response.Error = errors.Join(lastOperationErr, releaseErr).Error()
+				}
+			}
+			response.ID, response.Kind = lastID, "response"
+			if err := write(response); err != nil {
+				return errors.Join(releaseErr, err)
+			}
+			if releaseErr != nil {
+				return releaseErr
+			}
+			if pendingCancel {
+				if err := acknowledge(); err != nil {
+					return err
+				}
+				pendingCancel = false
+			}
+		}
+	}
+}
+
+func onlyControllerCancellation(err error) bool {
+	if err == context.Canceled || err == context.DeadlineExceeded {
+		return true
+	}
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		all := joined.Unwrap()
+		if len(all) == 0 {
+			return false
+		}
+		for _, e := range all {
+			if !onlyControllerCancellation(e) {
+				return false
+			}
+		}
+		return true
+	}
+	if wrapped, ok := err.(interface{ Unwrap() error }); ok {
+		return onlyControllerCancellation(wrapped.Unwrap())
+	}
+	return false
+}

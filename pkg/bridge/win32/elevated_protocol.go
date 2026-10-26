@@ -19,6 +19,7 @@ import (
 // The elevated process exposes only these window operations, never a shell,
 // configuration, recipes, file paths, or an HTTP listener.
 type controllerRequest struct {
+	ID           uint64 `json:"id"`
 	Operation    string `json:"op"`
 	X, Y, X2, Y2 int
 	Milliseconds int
@@ -29,8 +30,11 @@ type controllerRequest struct {
 }
 
 type controllerResponse struct {
-	Error string `json:"error,omitempty"`
-	PNG   []byte `json:"png,omitempty"`
+	ID           uint64 `json:"id"`
+	Kind         string `json:"kind"`
+	Error        string `json:"error,omitempty"`
+	PNG          []byte `json:"png,omitempty"`
+	operationErr error
 }
 
 func writePacket(w io.Writer, v any) error {
@@ -63,35 +67,13 @@ func readPacket(r io.Reader, v any, limit uint32) error {
 }
 
 type elevatedController struct {
-	connection net.Conn
-	mu         sync.Mutex
-	reap       func()
-	once       sync.Once
-}
-
-func (d *elevatedController) call(ctx context.Context, request controllerRequest) (controllerResponse, error) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	var response controllerResponse
-	if err := ctx.Err(); err != nil {
-		return response, err
-	}
-	// Closing a pipe also cancels the worker's context, including held input.
-	stop := context.AfterFunc(ctx, func() { d.connection.Close() })
-	defer stop()
-	if err := writePacket(d.connection, request); err != nil {
-		return response, err
-	}
-	if err := readPacket(d.connection, &response, 192<<20); err != nil {
-		if ctx.Err() != nil {
-			return response, ctx.Err()
-		}
-		return response, fmt.Errorf("Windows controller disconnected: %w", err)
-	}
-	if response.Error != "" {
-		return response, fmt.Errorf("Windows controller: %s", response.Error)
-	}
-	return response, nil
+	connection     net.Conn
+	gateOnce       sync.Once
+	gate           chan struct{}
+	nextID         uint64
+	cleanupTimeout time.Duration
+	reap           func()
+	once           sync.Once
 }
 
 func (d *elevatedController) Name() string { return "win32 elevated controller" }
@@ -158,6 +140,9 @@ func (d *elevatedController) Close() error {
 func controllerOperation(ctx context.Context, driver bridge.TargetDriver, r controllerRequest) controllerResponse {
 	var response controllerResponse
 	var err error
+	if err := ctx.Err(); err != nil {
+		return controllerResponse{Error: err.Error(), operationErr: err}
+	}
 	if r.Milliseconds < 0 || r.Milliseconds > 360000 || len(r.Key) > 16 || r.Notches < -maxWheelNotches || r.Notches > maxWheelNotches {
 		return controllerResponse{Error: "invalid controller input"}
 	}
@@ -166,10 +151,13 @@ func controllerOperation(ctx context.Context, driver bridge.TargetDriver, r cont
 	case "capture":
 		_, response.PNG, err = driver.Screencap(ctx)
 	case "tap":
-		if w, ok := driver.(*Driver); ok && r.Milliseconds == 1 {
-			w.InputMethod = 1
+		if foreground, ok := driver.(interface {
+			controllerForegroundTap(context.Context, int, int) error
+		}); ok && r.Milliseconds == 1 {
+			err = foreground.controllerForegroundTap(ctx, r.X, r.Y)
+		} else {
+			err = driver.Tap(ctx, r.X, r.Y)
 		}
-		err = driver.Tap(ctx, r.X, r.Y)
 	case "swipe":
 		err = driver.Swipe(ctx, r.X, r.Y, r.X2, r.Y2, r.Milliseconds)
 	case "key":
@@ -202,46 +190,7 @@ func controllerOperation(ctx context.Context, driver bridge.TargetDriver, r cont
 	}
 	if err != nil {
 		response.Error = err.Error()
+		response.operationErr = err
 	}
 	return response
-}
-
-func serveController(ctx context.Context, connection net.Conn, driver bridge.TargetDriver, validate func() error) error {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	defer driver.Close()
-	defer connection.Close()
-	stop := context.AfterFunc(ctx, func() { connection.Close() })
-	defer stop()
-	requests := make(chan controllerRequest)
-	// Keep reading during key holds so disconnect/Stop releases keys immediately.
-	go func() {
-		defer cancel()
-		for {
-			var r controllerRequest
-			if readPacket(connection, &r, 64<<10) != nil {
-				return
-			}
-			select {
-			case requests <- r:
-			case <-ctx.Done():
-				return
-			}
-		}
-	}()
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case request := <-requests:
-			if err := validate(); err != nil {
-				return err
-			}
-			response := controllerOperation(ctx, driver, request)
-			connection.SetWriteDeadline(time.Now().Add(10 * time.Second))
-			if err := writePacket(connection, response); err != nil {
-				return err
-			}
-		}
-	}
 }

@@ -103,19 +103,21 @@ func moveCursorToClient(hwnd uintptr, x, y int) error {
 	return nil
 }
 
-func sendForegroundClick(hwnd uintptr, x, y int) error {
-	if err := focusInputWindow(hwnd); err != nil {
-		return err
-	}
-	if err := moveCursorToClient(hwnd, x, y); err != nil {
-		return err
-	}
-	down := systemInput{Type: 0, Data: mouseInput{Flags: 0x0002}}
-	if err := sendSystemInput(&down); err != nil {
-		return err
-	}
-	up := systemInput{Type: 0, Data: mouseInput{Flags: 0x0004}}
-	return sendSystemInput(&up)
+func sendForegroundClick(ctx context.Context, hwnd uintptr, x, y int) error {
+	return focusedInput(ctx, func() error { return focusInputWindow(hwnd) }, func() error {
+		if err := moveCursorToClient(hwnd, x, y); err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		down := systemInput{Type: 0, Data: mouseInput{Flags: 0x0002}}
+		if err := sendSystemInput(&down); err != nil {
+			return err
+		}
+		up := systemInput{Type: 0, Data: mouseInput{Flags: 0x0004}}
+		return sendSystemInput(&up)
+	})
 }
 
 func inputWindowForeground(hwnd uintptr) bool {

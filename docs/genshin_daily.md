@@ -916,3 +916,47 @@ was sent. This run made no API request and reused the retained controller
 without a new UAC prompt. It verifies already-claimed handling for this
 commission subrecipe from the world; the complete daily-recipe rerun and
 Katheryne reward remain unverified.
+
+### Guild navigation and lost elevated session, 12:07 JST
+
+The first guild navigation attempt stopped when the unchanged integer sampler
+scored the guild icon below .93 and map registration had insufficient support.
+The generic, explicitly enabled `sampling: half_pixel` matcher was then tested
+offline across complete regions: 21 map cases had a unique match and six world
+cases had none. The original asset, threshold and registration requirements
+were retained. A paid `compile --base` patch added only this sampling property;
+removing that one line reproduces the original recipe byte for byte.
+
+At 12:04:59–12:07:02, `guild-world-nav-half-pixel.alice.yaml` ran with
+`--no-recovery --max-ticks 24 --budget-usd 18`. Eight successive direct map
+fixes passed, reducing the observed target distance from 122.017 to 78.142.
+Scores ranged from .934 to .977, with integer and fractional phases observed.
+The run stopped at its configured 120-second absolute stage deadline. It did
+not reach Katheryne, interact with her or claim her reward. The result is
+continuous navigation progress followed by an absolute timeout, not evidence
+of 120 seconds without progress.
+
+Evidence is `overnight/guild-world-nav-half-pixel-live-01/`: map fixes are
+`000005-map_fix.png` through `000019-map_fix.png`; the last successful world
+capture, `000020-tick.png`, shows Diona in the city with 31394/31394, while
+slots one and four remain grey. This image precedes the final bounded forward
+movement and timeout; it is not a fresh post-stop screenshot.
+
+The input-free HUD verification at 12:07:45 failed before its first frame
+with `file has already been closed`; see `overnight/guild-timeout-observe-01.log`.
+Read-only process inspection confirmed that the original elevated helper had
+exited while the retained console server remained alive. The old protocol
+closed the entire pipe on request cancellation, causing the helper to exit.
+Existing logs cannot identify the exact cancelled request that closed it.
+The console's primitive `complete=true` message does not prove connection
+health or provide a final screenshot.
+
+The existing protocol has no reattachment entry point, and both available
+execution hosts were confirmed non-administrative. A new connection could
+request UAC, which the user prohibited after the initial prompt. All further
+game runs were therefore stopped; no helper was relaunched and no new UAC was
+requested. Offline protocol and progress-timeout fixes cannot restore the
+already exited helper and must not be reported as live-validated. The ledger
+at this stop contains 100 requests and USD 17.158737090, with the four historical
+unknown reservations still charged. The original USD 18 paid-call stop remains
+in force; this interruption was not budget exhaustion.

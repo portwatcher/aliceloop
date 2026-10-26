@@ -209,8 +209,13 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		}
 		if (result.Completed || errors.Is(err, ErrReflexStopped)) && captureParent.Err() == nil {
 			captureCtx, cancel := context.WithTimeout(captureParent, 2*time.Second)
-			_, finalFrame, _ = e.Driver.Screencap(captureCtx)
+			var captureErr error
+			_, finalFrame, captureErr = e.Driver.Screencap(captureCtx)
 			cancel()
+			if captureErr != nil {
+				finalFrame = nil
+				e.emit("log", "final frame unavailable: "+captureErr.Error(), &finalState, nil, nil)
+			}
 		}
 		closeErr := e.Driver.Close()
 		if closeErr != nil {
@@ -327,6 +332,26 @@ func (e *Engine) Run(ctx context.Context) (result Result, err error) {
 		}
 		if x = e.stageContextError(ctx); x != nil {
 			return result, x
+		}
+		progressNow := now
+		if e.Realtime {
+			progressNow = time.Now()
+		}
+		oldDeadline, oldCause := e.nextStageDeadline()
+		if renewed, progressErr := e.observeGoalProgress(ctx, progressNow); progressErr != nil {
+			return result, progressErr
+		} else if renewed && e.Realtime {
+			// Observation finished before the old bound. Replace only this
+			// tick's child context; the absolute stage and parent bounds remain.
+			next, cancelNext, renewErr := e.renewedProgressContext(runCtx, ctx, oldDeadline, oldCause)
+			if renewErr != nil {
+				return result, renewErr
+			}
+			cancelStage()
+			ctx, cancelStage = next, cancelNext
+			if x = e.stageContextError(ctx); x != nil {
+				return result, x
+			}
 		}
 		// A navigation leg without until completes on observed arrival.
 		if navProblem == "" && e.nav.arrived() {

@@ -88,6 +88,9 @@ func TestElevatedControllerForwardsWheelAndMouseButtons(t *testing.T) {
 	defer remote.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
+	if err := remote.Connect(ctx); err != nil {
+		t.Fatal(err)
+	}
 	if err := remote.Wheel(ctx, &image.Point{X: 640, Y: 360}, -3); err != nil {
 		t.Fatal(err)
 	}
@@ -108,5 +111,14 @@ func TestElevatedControllerForwardsWheelAndMouseButtons(t *testing.T) {
 	}
 	if result := controllerOperation(ctx, sim.New(nil, 4), controllerRequest{Operation: "wheel", Notches: 1}); result.Error != "" {
 		t.Fatalf("simulator wheel: %s", result.Error)
+	}
+}
+
+func TestWheelCancelDuringFocusDoesNotMoveCursor(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	moved, sent := false, false
+	w := mouseWheel{focus: func() error { cancel(); return nil }, move: func(int, int) error { moved = true; return nil }, send: func(uint32) error { sent = true; return nil }}
+	if err := w.turn(ctx, &image.Point{X: 10, Y: 10}, 1); err == nil || moved || sent {
+		t.Fatalf("err=%v moved=%t sent=%t", err, moved, sent)
 	}
 }

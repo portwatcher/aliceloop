@@ -9,6 +9,10 @@ type Escalation struct {
 	// StageTimeoutMS is an absolute limit per stage, ordered task, or goal run.
 	// Live runs cancel all stage work at the wall deadline; simulations use ticks.
 	StageTimeoutMS int `yaml:"stage_timeout_ms,omitempty" json:"stage_timeout_ms,omitempty"`
+	// ProgressTimeoutMS is a separate no-progress deadline. Only a fresh,
+	// accepted navigation distance improving its historical best renews it.
+	// Zero disables it; stages without reliable distances keep the initial bound.
+	ProgressTimeoutMS int `yaml:"progress_timeout_ms,omitempty" json:"progress_timeout_ms,omitempty"`
 	// NoChangeRepeats bounds repeated actions without observed progress and
 	// consecutive unchanged, unsatisfied wait_until samples (first sample = 1).
 	NoChangeRepeats int `yaml:"no_change_repeats,omitempty" json:"no_change_repeats,omitempty"`
@@ -65,7 +69,7 @@ func (r Recipe) validateEscalation() error {
 	if e == nil {
 		return nil
 	}
-	for name, v := range map[string]int{"stage_timeout_ms": e.StageTimeoutMS, "unknown_screen_ms": e.UnknownScreenMS} {
+	for name, v := range map[string]int{"stage_timeout_ms": e.StageTimeoutMS, "progress_timeout_ms": e.ProgressTimeoutMS, "unknown_screen_ms": e.UnknownScreenMS} {
 		if v < 0 || v > 3600000 {
 			return fmt.Errorf("escalation.%s must be 0–3600000", name)
 		}
