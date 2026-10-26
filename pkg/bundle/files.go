@@ -21,6 +21,7 @@ const (
 	KindWorldMap    = "world_map"    // a world map image for map/minimap localization
 	KindMapFeatures = "map_features" // precomputed features of a world map
 	KindRoute       = "route"        // a node.Route JSON file
+	KindMapFrame    = "map_frame"    // a node.MapFrame JSON file: route coordinates on a world map
 	KindKeyBindings = "key_bindings" // the game's key bindings as JSON {name: code}
 )
 
@@ -43,7 +44,7 @@ func (b Bundle) validateAttachments() (map[string]Attachment, error) {
 			return nil, fmt.Errorf("attachment needs a unique id: %+v", a)
 		}
 		switch a.Kind {
-		case KindImage, KindWorldMap, KindMapFeatures, KindRoute, KindKeyBindings:
+		case KindImage, KindWorldMap, KindMapFeatures, KindRoute, KindMapFrame, KindKeyBindings:
 		default:
 			return nil, fmt.Errorf("attachment %s has unsupported kind %q", a.ID, a.Kind)
 		}
@@ -124,27 +125,56 @@ func Load(dir string) (*Loaded, error) {
 	if !bytes.Equal(bytes.TrimSpace(have), bytes.TrimSpace(want)) {
 		return nil, fmt.Errorf("pipeline/%s.json was edited by hand; regenerate it from %s", b.Name, ManifestFile)
 	}
-	l := &Loaded{Bundle: b, Dir: dir, routes: map[string]node.Route{}}
+	l := &Loaded{Bundle: b, Dir: dir, routes: map[string]node.Route{}, frames: map[string]node.MapFrame{}}
+	kinds := map[string]string{}
 	for _, a := range b.Attachments {
-		if a.Kind != KindRoute {
-			continue
+		kinds[a.ID] = a.Kind
+	}
+	for _, a := range b.Attachments {
+		switch a.Kind {
+		case KindRoute:
+			var r node.Route
+			if err := decodeFile(dir, a, &r); err != nil {
+				return nil, err
+			}
+			if err := r.Validate(); err != nil {
+				return nil, err
+			}
+			if r.ID != a.ID {
+				return nil, fmt.Errorf("route file %s declares id %s", a.ID, r.ID)
+			}
+			if r.Frame != "" && kinds[r.Frame] != KindMapFrame {
+				return nil, fmt.Errorf("route %s names %q, which is not a map_frame attachment", r.ID, r.Frame)
+			}
+			l.routes[a.ID] = r
+		case KindMapFrame:
+			var f node.MapFrame
+			if err := decodeFile(dir, a, &f); err != nil {
+				return nil, err
+			}
+			if err := f.Validate(); err != nil {
+				return nil, err
+			}
+			if f.ID != a.ID || kinds[f.Image] != KindWorldMap {
+				return nil, fmt.Errorf("map frame %s must declare its own id and a world_map image", a.ID)
+			}
+			l.frames[a.ID] = f
 		}
-		data, _ := os.ReadFile(filepath.Join(dir, filepath.FromSlash(a.Path)))
-		var r node.Route
-		d := json.NewDecoder(bytes.NewReader(data))
-		d.DisallowUnknownFields()
-		if err := d.Decode(&r); err != nil {
-			return nil, fmt.Errorf("route %s: %w", a.ID, err)
-		}
-		if err := r.Validate(); err != nil {
-			return nil, err
-		}
-		if r.ID != a.ID {
-			return nil, fmt.Errorf("route file %s declares id %s", a.ID, r.ID)
-		}
-		l.routes[a.ID] = r
 	}
 	return l, nil
+}
+
+func decodeFile(dir string, a Attachment, v any) error {
+	data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(a.Path)))
+	if err != nil {
+		return err
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.DisallowUnknownFields()
+	if err := d.Decode(v); err != nil {
+		return fmt.Errorf("%s %s: %w", a.Kind, a.ID, err)
+	}
+	return nil
 }
 
 func (b Bundle) verifyFiles(dir string) error {
@@ -165,6 +195,7 @@ type Loaded struct {
 	Bundle
 	Dir     string
 	routes  map[string]node.Route
+	frames  map[string]node.MapFrame
 	android bool
 }
 
@@ -172,6 +203,15 @@ type Loaded struct {
 func (l *Loaded) SetAndroid(v bool) { l.android = v }
 
 func (l *Loaded) Android() bool { return l.android }
+
+// Frame returns a verified map frame attachment.
+func (l *Loaded) Frame(id string) (node.MapFrame, error) {
+	f, ok := l.frames[id]
+	if !ok {
+		return node.MapFrame{}, fmt.Errorf("bundle has no map frame %s", id)
+	}
+	return f, nil
+}
 
 // Route returns a verified route attachment.
 func (l *Loaded) Route(id string) (node.Route, error) {

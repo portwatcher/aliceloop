@@ -32,9 +32,60 @@ var ErrNotImplemented = errors.New("not implemented in this build")
 // about the world, not recorded input: every step toward a waypoint is
 // chosen from the current localization.
 type Route struct {
-	ID        string          `json:"id"`
-	Units     string          `json:"units,omitempty"` // e.g. "world" or "map_px"
+	ID    string `json:"id"`
+	Units string `json:"units,omitempty"` // e.g. "world" or "map_px"
+	// Frame names the map_frame attachment the coordinates are in, when the
+	// route is drawn on a world map; empty means the localizer's own units.
+	Frame     string          `json:"frame,omitempty"`
 	Waypoints []RouteWaypoint `json:"waypoints"`
+}
+
+// MapFrame relates a coordinate space to a world map image: image pixel =
+// origin + coordinate × scale, with y growing down the image or up (north).
+// A route and a map localizer that name the same frame share one space;
+// imported routes (BetterGI-style) are converted into it.
+type MapFrame struct {
+	ID string `json:"id"`
+	// Image is the world_map attachment the frame is drawn on.
+	Image   string  `json:"image"`
+	Units   string  `json:"units"`
+	OriginX float64 `json:"origin_x"`
+	OriginY float64 `json:"origin_y"`
+	// Scale is image pixels per coordinate unit.
+	Scale float64 `json:"scale"`
+	YAxis string  `json:"y_axis"` // "down" or "up"
+}
+
+func (f MapFrame) Validate() error {
+	if !validName(f.ID) || !validName(f.Image) || strings.TrimSpace(f.Units) == "" {
+		return fmt.Errorf("map frame needs an id, a world_map image and units")
+	}
+	for _, v := range []float64{f.OriginX, f.OriginY, f.Scale} {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return fmt.Errorf("map frame %s has a nonfinite value", f.ID)
+		}
+	}
+	if !(f.Scale > 0) || f.YAxis != "down" && f.YAxis != "up" {
+		return fmt.Errorf("map frame %s needs a positive scale and y_axis down or up", f.ID)
+	}
+	return nil
+}
+
+// Pixel converts a coordinate to a world map image pixel.
+func (f MapFrame) Pixel(x, y float64) (float64, float64) {
+	if f.YAxis == "up" {
+		y = -y
+	}
+	return f.OriginX + x*f.Scale, f.OriginY + y*f.Scale
+}
+
+// Coordinate converts a world map image pixel to a coordinate.
+func (f MapFrame) Coordinate(px, py float64) (float64, float64) {
+	x, y := (px-f.OriginX)/f.Scale, (py-f.OriginY)/f.Scale
+	if f.YAxis == "up" {
+		y = -y
+	}
+	return x, y
 }
 
 // RouteWaypoint is one point of a route. Action names a pipeline node run

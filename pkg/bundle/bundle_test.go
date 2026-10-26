@@ -126,3 +126,50 @@ func TestWriteLoadPinsAttachmentsAndThePipeline(t *testing.T) {
 		t.Fatalf("changed attachment: %v", err)
 	}
 }
+
+func TestRoutesNameADeclaredMapFrame(t *testing.T) {
+	dir := t.TempDir()
+	write := func(path string, v any) Attachment {
+		var data []byte
+		if b, ok := v.([]byte); ok {
+			data = b
+		} else {
+			data, _ = json.Marshal(v)
+		}
+		full := filepath.Join(dir, filepath.FromSlash(path))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return Attachment{Path: path, SHA256: Hash(data)}
+	}
+	img := write("map/teyvat.png", []byte("png bytes"))
+	img.ID, img.Kind = "teyvat_map", KindWorldMap
+	frame := write("map/teyvat.json", node.MapFrame{ID: "teyvat", Image: "teyvat_map", Units: "game", OriginX: 10, OriginY: 20, Scale: 1, YAxis: "down"})
+	frame.ID, frame.Kind = "teyvat", KindMapFrame
+	route := write("routes/r.json", node.Route{ID: "r", Frame: "teyvat", Waypoints: []node.RouteWaypoint{{ID: "a", X: 1, Y: 2}}})
+	route.ID, route.Kind = "r", KindRoute
+	b := MenuChain()
+	b.Attachments = []Attachment{img, frame, route}
+	if err := b.Write(dir); err != nil {
+		t.Fatal(err)
+	}
+	l, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f, err := l.Frame("teyvat"); err != nil || f.OriginY != 20 {
+		t.Fatalf("frame: %+v %v", f, err)
+	}
+	bad := write("routes/r.json", node.Route{ID: "r", Frame: "teyvat_map", Waypoints: []node.RouteWaypoint{{ID: "a"}}})
+	bad.ID, bad.Kind = "r", KindRoute
+	b.Attachments = []Attachment{img, frame, bad}
+	if err := b.Write(dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(dir); err == nil || !strings.Contains(err.Error(), "not a map_frame") {
+		t.Fatalf("route on an image accepted: %v", err)
+	}
+}

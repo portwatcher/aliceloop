@@ -146,3 +146,21 @@ func TestNavigateReservedKindsReportTheGap(t *testing.T) {
 		t.Fatalf("fly: %v", err)
 	}
 }
+
+func TestMapFrameConvertsBothWays(t *testing.T) {
+	f := MapFrame{ID: "teyvat", Image: "teyvat_map", Units: "game", OriginX: 4000, OriginY: 3000, Scale: 0.5, YAxis: "up"}
+	if err := f.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	px, py := f.Pixel(100, 200)
+	if px != 4050 || py != 2900 {
+		t.Fatalf("pixel %v,%v", px, py)
+	}
+	if x, y := f.Coordinate(px, py); x != 100 || y != 200 {
+		t.Fatalf("coordinate %v,%v", x, y)
+	}
+	f.YAxis = "sideways"
+	if err := f.Validate(); err == nil {
+		t.Fatal("invalid axis accepted")
+	}
+}
