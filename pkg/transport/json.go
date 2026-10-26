@@ -49,7 +49,7 @@ func Post(ctx context.Context, client *http.Client, url, key string, in, out any
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("API returned HTTP %d", resp.StatusCode)
+		return responseError(resp)
 	}
 	data, e := io.ReadAll(io.LimitReader(resp.Body, 4<<20+1))
 	if e != nil {

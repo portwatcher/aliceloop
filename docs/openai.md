@@ -159,6 +159,16 @@ Timeouts, cancellation, HTTP failures, missing usage, or interrupted processes
 retain the reservation; verified usage can settle it downward. The command
 prints the cumulative ledger summary on exit, including failed runs.
 
+Non-2xx HTTP errors retain the status and may include fixed, allowlisted machine
+`error.code` / `error.type` values, such as `rate_limit_exceeded` or
+`insufficient_quota`. The transport reads at most 16 KiB plus an overflow check;
+oversized or malformed bodies contribute no fields. Messages, arbitrary codes,
+raw bodies, URLs and credentials are never copied into these HTTP diagnostics.
+A single decimal `Retry-After` from 0 through 86400 seconds is reported as
+`retry_after_seconds`; dates, duplicates and other values are omitted. This is
+diagnostic information only: there is no automatic retry, and HTTP errors keep
+their full reservation even when an error body contains usage fields.
+
 Budget mode fails closed on unreadable or malformed ledgers and unsupported
 models or request formats, including custom providers whose prices are unknown.
 The current price table supports `gpt-6-astra` and `gpt-6-luna`; Decisions
