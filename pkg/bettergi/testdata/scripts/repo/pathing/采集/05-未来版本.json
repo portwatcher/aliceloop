@@ -1,0 +1,25 @@
+{
+  "info": {
+    "name": "05-未来版本",
+    "type": "collect",
+    "bgi_version": "0.99.0"
+  },
+  "positions": [
+    {
+      "id": 1,
+      "x": 1,
+      "y": 2,
+      "type": "teleport",
+      "move_mode": "walk",
+      "action": ""
+    },
+    {
+      "id": 2,
+      "x": 3,
+      "y": 4,
+      "type": "path",
+      "move_mode": "walk",
+      "action": ""
+    }
+  ]
+}

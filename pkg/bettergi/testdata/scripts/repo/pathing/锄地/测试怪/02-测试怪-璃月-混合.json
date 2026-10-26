@@ -1,0 +1,106 @@
+{
+  "info": {
+    "name": "02-测试怪-璃月-混合",
+    "type": "farming",
+    "authors": [
+      {
+        "name": "fixture"
+      }
+    ],
+    "version": "1.0",
+    "bgi_version": "0.52.0",
+    "map_name": "Teyvat",
+    "enable_monster_loot_split": false,
+    "map_match_method": "SIFT",
+    "tags": [
+      "测试"
+    ]
+  },
+  "config": {
+    "realtime_triggers": {
+      "AutoPick": false
+    }
+  },
+  "positions": [
+    {
+      "id": 1,
+      "x": 1200,
+      "y": -800,
+      "type": "teleport",
+      "move_mode": "walk",
+      "action": ""
+    },
+    {
+      "id": 2,
+      "x": 1210,
+      "y": -810,
+      "type": "path",
+      "move_mode": "dash",
+      "action": ""
+    },
+    {
+      "id": 3,
+      "x": 1220,
+      "y": -820,
+      "type": "path",
+      "move_mode": "fly",
+      "action": "stop_flying",
+      "action_params": "1000"
+    },
+    {
+      "id": 4,
+      "x": 1230,
+      "y": -830,
+      "type": "target",
+      "move_mode": "walk",
+      "action": "fight"
+    },
+    {
+      "id": 5,
+      "x": 1240,
+      "y": -840,
+      "type": "path",
+      "move_mode": "walk",
+      "action": "combat_script",
+      "action_params": "wait(0.2)"
+    },
+    {
+      "id": 6,
+      "x": 1250,
+      "y": -850,
+      "type": "path",
+      "move_mode": "walk",
+      "action": "combat_script",
+      "action_params": "钟离 e(hold)"
+    },
+    {
+      "id": 7,
+      "x": 1260,
+      "y": -860,
+      "type": "orientation",
+      "move_mode": "walk",
+      "action": ""
+    },
+    {
+      "id": 8,
+      "x": 1270,
+      "y": -870,
+      "type": "path",
+      "move_mode": "walk",
+      "action": "combat_script",
+      "action_params": "万叶 e(wait,hold),attack(0.2)"
+    },
+    {
+      "id": 9,
+      "x": 1280,
+      "y": -880,
+      "type": "target",
+      "move_mode": "walk",
+      "action": "log_output",
+      "action_params": "完成"
+    }
+  ],
+  "farming_info": {
+    "normal_mob_count": 3
+  }
+}

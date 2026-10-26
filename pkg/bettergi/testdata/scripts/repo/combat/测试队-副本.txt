@@ -1,0 +1,5 @@
+// 作者：fixture
+// 描述: 合成的测试策略
+钟离 s(0.2),e(hold),wait(0.3),keydown(VK_LSHIFT),wait(0.1),keyup(VK_LSHIFT)
+芙宁娜 e，q
+纳西妲 round(1),e,charge(0.5)|round(2-3),attack(0.4),j

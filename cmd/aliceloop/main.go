@@ -39,7 +39,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML] [--attach DIR] [--answers ANSWERS_JSON] [--no-interactive] [--max-output-tokens N] [--validation-repair-rounds N]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  bundle check DIR | bundle run DIR (--window TITLE [--native] | --adb SERIAL) [--stop-on-blocker] [--timeout 10m]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
+	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML] [--attach DIR] [--answers ANSWERS_JSON] [--no-interactive] [--max-output-tokens N] [--validation-repair-rounds N]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  bundle check DIR | bundle run DIR (--window TITLE [--native] | --adb SERIAL) [--stop-on-blocker] [--timeout 10m]\n  import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
 	fmt.Println("\ncompile, run, serve: --budget-usd USD [--spend-ledger PATH] (persistent cumulative API cap)")
 }
 func execute(ctx context.Context, args []string) error {
@@ -58,6 +58,8 @@ func execute(ctx context.Context, args []string) error {
 		return nil
 	case "selftest":
 		return loop.SelfTest(ctx, os.Stdout)
+	case "import":
+		return importCommand(args[1:])
 	}
 	c, e := config.Load()
 	if e != nil {
