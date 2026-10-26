@@ -7,8 +7,10 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"os"
 	"runtime"
+	"sync"
 	"testing"
 	"time"
 	"unsafe"
@@ -27,33 +29,65 @@ func TestControllerPipeVerifiesKernelPeerIdentities(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer listener.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	result := make(chan error, 1)
-	go func() {
+	// Each end stays open until release: a client that disconnects before the
+	// server connects its instance makes Accept wait for another client forever.
+	release := make(chan struct{})
+	var peers sync.WaitGroup
+	defer func() {
+		cancel()
+		close(release)
+		listener.Close()
+		peers.Wait()
+	}()
+	client, server := make(chan error, 1), make(chan error, 1)
+	peers.Add(2)
+	go func(result chan<- error) {
+		defer peers.Done()
 		connection, err := winio.DialPipeContext(ctx, path)
-		if err == nil {
-			defer connection.Close()
-			var pid uint32
-			pid, err = pipeProcess(connection, true)
-			if err == nil && pid != uint32(os.Getpid()) {
-				err = os.ErrPermission
-			}
+		if err != nil {
+			result <- fmt.Errorf("dial: %w", err)
+			return
+		}
+		defer connection.Close()
+		pid, err := pipeProcess(connection, true)
+		if err == nil && pid != uint32(os.Getpid()) {
+			err = fmt.Errorf("server pid=%d: %w", pid, os.ErrPermission)
 		}
 		result <- err
-	}()
-	connection, err := listener.Accept()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer connection.Close()
-	pid, err := pipeProcess(connection, false)
-	if err != nil || pid != uint32(os.Getpid()) {
-		t.Fatalf("client pid=%d: %v", pid, err)
-	}
-	if err := <-result; err != nil {
-		t.Fatal(err)
+		<-release
+	}(client)
+	go func(result chan<- error) {
+		defer peers.Done()
+		connection, err := listener.Accept()
+		if err != nil {
+			result <- fmt.Errorf("accept: %w", err)
+			return
+		}
+		defer connection.Close()
+		pid, err := pipeProcess(connection, false)
+		if err == nil && pid != uint32(os.Getpid()) {
+			err = fmt.Errorf("client pid=%d: %w", pid, os.ErrPermission)
+		}
+		result <- err
+		<-release
+	}(server)
+	timeout := time.After(10 * time.Second)
+	for client != nil || server != nil {
+		select {
+		case err := <-client:
+			if err != nil {
+				t.Fatalf("client: %v", err)
+			}
+			client = nil
+		case err := <-server:
+			if err != nil {
+				t.Fatalf("server: %v", err)
+			}
+			server = nil
+		case <-timeout:
+			t.Fatalf("pipe identity exchange timed out: client pending=%t server pending=%t", client != nil, server != nil)
+		}
 	}
 	if err := sameExecutable(windows.CurrentProcess()); err != nil {
 		t.Fatal(err)
