@@ -59,6 +59,7 @@ portwatcher/aliceloop/
 │   │   ├── coords.go                # hud_coords localizer: (X, Y, Z) OCR parser
 │   │   ├── spatial.go               # waypoints target: 3D KD-tree, cluster patrol
 │   │   ├── map_marker.go            # map_marker localizer and map_poi target
+│   │   ├── minimap.go               # prototype minimap localizer (FeatureMatch on a world map), not in the schema yet
 │   │   ├── hud_marker.go            # hud_marker target: screen angles, distance readout
 │   │   └── steering.go              # ground and free_6dof steering models
 │   ├── bridge/
@@ -67,6 +68,7 @@ portwatcher/aliceloop/
 │   │   │   ├── loader_unix.go       # //go:build !windows — purego dlopen wrapper for MaaFramework
 │   │   │   ├── loader_windows.go    # //go:build windows — LazyDLL wrapper for MaaFramework.dll
 │   │   │   ├── driver.go            # MaaAdbController / MaaWin32Controller / MaaTasker OCR wrapper
+│   │   │   ├── feature_match.go     # FeatureMatch on caller images; templates via MaaResourceOverrideImage
 │   │   │   └── installer.go         # Downloads MaaFramework release assets to ~/.aliceloop/runtime
 │   │   ├── adb/
 │   │   │   └── driver.go            # Native USB & LAN ADB controller (screencap, tap, swipe, keyevent)
@@ -360,6 +362,23 @@ completion; the map localizer's open/close macros remain input-only. Use the
 existing `screen_text` UI leg for labels and menus, including a map's overlapping
 icon chooser and teleport confirmation. Asset crops locate symbols; they do not
 encode a route or menu layout.
+
+#### Prototype: a minimap localizer
+
+`nav.Minimap` (not in the recipe schema yet) localizes without opening the
+map, the way BetterGI does. It crops the north-up minimap from every frame and
+paints the outside of the circle and the player arrow pure green. It then runs
+Maa `FeatureMatch` (SIFT, `green_mask`) with the minimap as the template,
+against a block of a pre-baked world map around the previous fix. When the
+block misses, it searches the whole map. The center of the result box is the
+player's absolute map position. Maa caches templates by name for a resource's
+lifetime and does not re-read a file it has already loaded. The bridge
+therefore hands every per-frame template over through
+`MaaResourceOverrideImage` under one fixed name, never through the bundle's
+`image/` directory. On saved Genshin frames at the city map zoom, a fix took 76 ms with a
+384 px block and 168 ms with a 512 px block. Across 52 frame pairs the median error was 1.6 map px.
+The cost grows with the block's area, because Maa detects keypoints in the map
+block on every call.
 
 #### hud_marker: a tracked marker on screen
 
