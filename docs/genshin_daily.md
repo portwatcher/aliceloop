@@ -35,8 +35,9 @@ layers in [design.md](design.md):
 | Skills | observe the interaction focus before activating 合成; set and re-read a single-item quantity | `ui.focus`, text-anchored controls and guarded choices with `wait_until` | local execution for a unique observed control |
 | Reflexes | 点击领取今日空月祝福奖励 → click; captcha → stop | `reflex: true` choices | none |
 
-Escalation to the slow planner is triggered by local, deterministic conditions
-(section 11 of the spec), not by a model asked every frame whether it is stuck.
+Local, deterministic escalation conditions (section 11 of the spec) stop this
+routine with `stop_only` and `--no-recovery`. They do not call the slow planner;
+paid recovery remains a separate, explicitly enabled framework capability.
 
 Markers inside the spec:
 
@@ -72,12 +73,12 @@ that a reward has been claimed.
 
 | ID | Spec step | What the spec supplies | What the engine has | What is missing | Kind |
 | --- | --- | --- | --- | --- | --- |
-| G1 | 3.6 walk to the bench; 10.2 walk to Katheryne | acceptance text (合成 / 凯瑟琳 prompt), the map key and icon assets | The navigation loop supplies map localization, current text/HUD targets, ground steering and displacement checks | Combined map and exact current NPC-text navigation reached the actual bench interaction. Focused activation and the observed introduction reached the material panel. Domain-door arrival has passed; guild arrival remains unverified | live verification |
-| G2 | 3.6 reflexes: sprint, jump when blocked, glide | the rules | **Closed:** displacement between map fixes and the `motion` ROI both feed `is_stuck`; the synthesized `unstuck_jump` (or the recipe's `unstuck_*`) runs when a walk does not move the marker; sampled between the steps of a moving macro as well | a calibrated world motion ROI if the map fixes alone are too slow to notice a blocked walk | data |
-| G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | Map reset and fresh key-hint/row focus are implemented; the actual crafting row was selected and activated. `wheel` and native conditional holds exist ([design.md §5.3](design.md)); the retained console adapter supports finite holds but cannot observe while a button remains down | Charge completion remains unverified. The retained older server does not export a condition-trigger frame, so a released-button screenshot cannot prove a full charge | transport and data |
+| G1 | 3.3–3.4 walk to the bench; 10.2 walk to Katheryne | acceptance text (合成 / 凯瑟琳 prompt), the map key and icon assets | The navigation loop supplies map localization, current text/HUD targets, ground steering and displacement checks | Combined map and exact current NPC-text navigation reached the actual bench interaction. Focused activation and the observed introduction reached the material panel. Domain-door arrival has passed; guild arrival remains unverified | live verification |
+| G2 | 3.3 feedback-driven movement and unsticking | current target feedback | **Closed:** displacement between map fixes and the `motion` ROI both feed `is_stuck`; the synthesized `unstuck_jump` (or the recipe's `unstuck_*`) runs when a walk does not move the marker; sampled between the steps of a moving macro as well | a calibrated world motion ROI if the map fixes alone are too slow to notice a blocked walk | data |
+| G3 | 3.2 bounded map zoom and localization; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | Map reset and fresh key-hint/row focus are implemented; the actual crafting row was selected and activated. `wheel` and native conditional holds exist ([design.md §5.3](design.md)); the retained console adapter supports finite holds but cannot observe while a button remains down | Charge completion remains unverified. The retained older server does not export a condition-trigger frame, so a released-button screenshot cannot prove a full charge | transport and data |
 | G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, bounded input batches, generic color coverage, relative slot ranking and unique HSV components | Four slots and 3E shield/cooldown have observations. The first real IV challenge stopped early on low health and later failed; the complete rotation, victory and rewards remain unverified. Health coverage is approximate; burst availability and charge completion remain unresolved | perception reliability and live verification |
 | G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user`; the live test requires every failure to stop without a recovery request | Local triggers, `needs_user` anomalies and bounded planner recovery exist ([design.md §5.6](design.md)); `escalation.stop_only: true`, `run --no-recovery`, and the console's "Stop on escalation" option make every trigger stop the run while tactical decisions stay enabled | **Closed:** the staged live test runs with `--no-recovery`, so a timeout, a missing marker, or a UI leg without candidates ends the run with its reason and no planner request; `max_total` still means the planner cap when recovery is allowed | data |
-| G6 | 4.4 craft one item while affordable; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the current-cost and re-read rules | Strict current numeric comparisons, bounded observed stage-group repetition, persisted stage snapshots and exact before/after deltas with captured cost and quantity operands | Both actual single-item crafts have exact reconciliation against their original baselines. A fresh run positively skipped crafting at inventory five. Post-crafting commission inspection passed; the first attempted claim selected a row and stopped on exact delta 0 instead of 1. Commission claims, domain rewards and continuous crafting from inventory three remain unverified | live verification |
+| G6 | 4.4–4.7 craft and reconcile each item; 8.4 continue while resin > 0; 9.4 claim while eligible and x < 4 | the current-cost and re-read rules | Strict current numeric comparisons, bounded observed stage-group repetition, persisted stage snapshots and exact before/after deltas with captured cost and quantity operands | Both actual single-item crafts have exact reconciliation against their original baselines. A fresh run positively skipped crafting at inventory five. Post-crafting commission inspection passed; the first attempted claim selected a row and stopped on exact delta 0 instead of 1. Commission claims, domain rewards and continuous crafting from inventory three remain unverified | live verification |
 
 Not gaps: text-menu navigation (sections 5, 9, 10.3) through `screen_text` UI
 legs, where every label on the screen is a candidate and the chain
@@ -783,3 +784,65 @@ output cap. Only the compile HTTP timeout was temporarily raised to 600 seconds,
 with restoration of the original config bytes in `finally`; the live 120-second
 stage deadline and persistent budget were unchanged. No further game input or
 successful commission claim is established by this in-progress compilation.
+
+### Final offline cutoff: account quota exhausted, 09:39 JST
+
+Requests 84–86 produced completed but invalid commission recipes: nested stage
+choices, an undeclared `last_action` ROI, then history inside a fresh input
+requirement. Validation rejected them before game input. The bounded opt-in
+compiler repair added in `4700398` feeds completed-response validation failures
+back to the same compiler under the same persistent budget; it does not retry
+transport, cancellation, incomplete-output or budget failures. This mechanism
+was integrated and tested, but did not turn those rejected outputs into a
+successful commission run.
+
+The independent Starfell alternative compiled as requests 87/88. Its final
+teleport guard required the complete address descriptor and a fresh
+`text_relation.below: 蒙德星落湖`, because the background map's 星落湖 label
+cannot identify an open statue detail. The 09:18 live run never reached that
+input. Coarse eight-notch zoom observations showed the region label twice, but
+OCR read 昊落湖 and 落湖; later frames switched to district labels. The original
+statue asset also did not identify the nearby statue in those two frames.
+After reaching minimum zoom, the final three unchanged executions stopped the
+run at 14 ticks and one of four stages. No statue click, teleport or walking
+occurred. Evidence is `overnight/healing-starfell-live-01/`; the exact retained
+progress baseline and offline matcher results are in
+`overnight-perception/starfell-zoom-live01-audit.md`.
+
+A separate offline inspection found one different statue-icon candidate in the
+current minimum-zoom frame at all three tested widths, using the unchanged
+asset and .93 threshold. A natural task was prepared to open its information
+page once and stop, without teleporting. Its actual identity, address, unlocked
+status and healing effect are unknown; it was not compiled or run. The retained
+fine-zoom alternative was also only prepared. These files and the corrected
+guild-navigation task are proposals, not completed game stages.
+
+Commission compilation requests 89 and 90 returned HTTP 429 without usable
+usage. After bounded redacted HTTP diagnostics were integrated in `e1fbdc8`,
+request 91 returned `HTTP429(type=insufficient_quota)`. This establishes an
+account-quota blocker; further paid calls were stopped, with no account switch,
+purchase, ledger reset or budget increase. The compiler's validation-repair
+option sent no repair request for these HTTP failures. The last three attempts
+produced no recipe and no game input. Logs are
+`overnight/stage-e-right-gift-repair-compile.log`, `-02.log` and `-03.log`.
+
+The persistent ledger at this cutoff records 91 requests and a conservative
+USD 17.087504775 total (displayed USD 17.087505), below the USD 18 stop threshold
+and USD 20 absolute limit. Four unknown reservations remain charged: request 79
+USD .037249300, 89 USD .024589180, 90 USD .024589180 and 91 USD .024594680.
+See `overnight/unsettled-spend-audit.json`. The stop was insufficient account
+quota, not a claim that the user's dollar cap had been spent. The compile HTTP
+timeout was restored to 120 seconds.
+
+A final input-free observation at 09:32 confirmed that the game remained on the
+world map, with original resin 92/200 and no observed security/login prompt;
+`overnight/current-map-observe-09-32/000010-finished.png` is the fresh frame.
+Its completed flag belongs only to that observation task. There is still no
+challenge victory or domain-resin consumption, no commission 4/4 or Katheryne
+reward, and no complete daily-recipe rerun. Both single-item crafts and the
+inventory-five skip have evidence; they do not establish an uninterrupted
+crafting loop from three. Free revival remains unverified, and the first
+challenge's delayed retreat and deaths remain a recorded failure of the
+user's timely-exit requirement. The overall daily task is incomplete. Final
+integration/CI and cleanup results are maintained in the overnight report;
+this cutoff does not label pending checks as passed.
