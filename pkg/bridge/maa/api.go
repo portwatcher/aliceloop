@@ -28,10 +28,12 @@ type api struct {
 	MaaImageBufferGetEncoded      func(uintptr) unsafe.Pointer
 	MaaImageBufferGetEncodedSize  func(uintptr) uint64
 	MaaImageBufferSetEncoded      func(uintptr, []byte, uint64) uint8
+	MaaImageBufferSetRawData      func(uintptr, unsafe.Pointer, int32, int32, int32) uint8
 	MaaResourceCreate             func() uintptr
 	MaaResourceDestroy            func(uintptr)
 	MaaResourcePostBundle         func(uintptr, string) int64
 	MaaResourceStatus             func(uintptr, int64) int32
+	MaaResourceOverrideImage      func(uintptr, string, uintptr) uint8
 	MaaTaskerCreate               func() uintptr
 	MaaTaskerDestroy              func(uintptr)
 	MaaTaskerBindResource         func(uintptr, uintptr) uint8

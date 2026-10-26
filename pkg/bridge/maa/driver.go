@@ -238,30 +238,9 @@ func (d *Driver) recognize(ctx context.Context, img image.Image, r [4]float64, k
 		recoType = "NeuralNetworkDetect"
 	}
 	params, _ := json.Marshal(map[string]any{"roi": []int{0, 0, rect.Dx(), rect.Dy()}})
-	id := a.MaaTaskerPostRecognition(d.task, recoType, string(params), buf)
-	if e = d.wait(ctx, d.task, id, a.MaaTaskerStatus); e != nil {
+	detail, _, e := d.runRecognition(ctx, recoType, string(params), buf)
+	if e != nil {
 		return "", nil, e
-	}
-	defer a.MaaTaskerClearCache(d.task)
-	nodes := make([]int64, 16)
-	count := uint64(len(nodes))
-	var status int32
-	if a.MaaTaskerGetTaskDetail(d.task, id, 0, nodes, &count, &status) == 0 || count == 0 || count > uint64(len(nodes)) {
-		return "", nil, fmt.Errorf("Maa recognition task detail unavailable")
-	}
-	var reco, action int64
-	var completed uint8
-	if a.MaaTaskerGetNodeDetail(d.task, nodes[count-1], 0, &reco, &action, &completed) == 0 {
-		return "", nil, fmt.Errorf("Maa recognition node unavailable")
-	}
-	detail := a.MaaStringBufferCreate()
-	if detail == 0 {
-		return "", nil, fmt.Errorf("Maa string allocation failed")
-	}
-	defer a.MaaStringBufferDestroy(detail)
-	var hit uint8
-	if a.MaaTaskerGetRecognitionDetail(d.task, reco, 0, 0, &hit, 0, detail, 0, 0) == 0 {
-		return "", nil, fmt.Errorf("Maa OCR detail unavailable")
 	}
 	var data struct {
 		All []struct {
@@ -271,7 +250,7 @@ func (d *Driver) recognize(ctx context.Context, img image.Image, r [4]float64, k
 			Box   [4]int  `json:"box"`
 		} `json:"all"`
 	}
-	if e = json.Unmarshal([]byte(a.MaaStringBufferGet(detail)), &data); e != nil {
+	if e = json.Unmarshal([]byte(detail), &data); e != nil {
 		return "", nil, e
 	}
 	blocks := []bridge.TextBlock{}
@@ -285,6 +264,38 @@ func (d *Driver) recognize(ctx context.Context, img image.Image, r [4]float64, k
 		blocks = append(blocks, bridge.TextBlock{Text: txt, Confidence: item.Score, X: rect.Min.X + item.Box[0], Y: rect.Min.Y + item.Box[1], W: item.Box[2], H: item.Box[3]})
 	}
 	return strings.Join(texts, " "), blocks, nil
+}
+
+// runRecognition runs one recognition on an image buffer and returns Maa's
+// detail JSON and whether the result passed the recognizer's thresholds.
+func (d *Driver) runRecognition(ctx context.Context, recoType, params string, buf uintptr) (string, bool, error) {
+	a := d.a
+	id := a.MaaTaskerPostRecognition(d.task, recoType, params, buf)
+	if e := d.wait(ctx, d.task, id, a.MaaTaskerStatus); e != nil {
+		return "", false, e
+	}
+	defer a.MaaTaskerClearCache(d.task)
+	nodes := make([]int64, 16)
+	count := uint64(len(nodes))
+	var status int32
+	if a.MaaTaskerGetTaskDetail(d.task, id, 0, nodes, &count, &status) == 0 || count == 0 || count > uint64(len(nodes)) {
+		return "", false, fmt.Errorf("Maa recognition task detail unavailable")
+	}
+	var reco, action int64
+	var completed uint8
+	if a.MaaTaskerGetNodeDetail(d.task, nodes[count-1], 0, &reco, &action, &completed) == 0 {
+		return "", false, fmt.Errorf("Maa recognition node unavailable")
+	}
+	detail := a.MaaStringBufferCreate()
+	if detail == 0 {
+		return "", false, fmt.Errorf("Maa string allocation failed")
+	}
+	defer a.MaaStringBufferDestroy(detail)
+	var hit uint8
+	if a.MaaTaskerGetRecognitionDetail(d.task, reco, 0, 0, &hit, 0, detail, 0, 0) == 0 {
+		return "", false, fmt.Errorf("Maa %s detail unavailable", recoType)
+	}
+	return a.MaaStringBufferGet(detail), hit != 0, nil
 }
 func (d *Driver) Tap(ctx context.Context, x, y int) error {
 	if d.nativeControl {
