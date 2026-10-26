@@ -116,6 +116,9 @@ func TestMenuChainRunsThroughMaaTasker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Close before TempDir cleanup when the test skips; Windows cannot
+	// remove an open events.jsonl.
+	defer run.Close()
 	rt := testRuntime(t, run.MaaLogDir())
 	menu := sim.GenshinMenu()
 	menu.Face = cjkFace(t, 20)

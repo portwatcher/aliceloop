@@ -1011,8 +1011,9 @@ Verified on Windows 11 with MaaFramework v5.14.3 and its OCR bundle, offline, at
 - `TestNavigateLegRunsInsideOneMaaAction` — one `AliceNavigate` action drives the simulator's 3D patrol from OCR coordinates: three waypoints, the obstacle detected as stuck and jumped, arrival sub-tasks, 14 steps.
 - `TestAgentLoopRepairsAWrongSignatureThroughMaa` — the whole outer loop: a wrong screen signature fails, is classified `attachment`, a scripted repair is applied, and the rerun resumes from the page the game was left on and passes.
 - CGO-free unit tests of every node type, the leg core against the simulator, the bundle format, the resolver chain, the loop's caps and the evidence layout.
+- `go test -race ./...` with cgo enabled runs the same Maa Tasker tests under the race detector with no races reported.
 
-The native tests skip without the runtime, so CI (no Maa) does not execute them. *Unverified:* macOS and Linux runtime loading; Maa's own Win32 and ADB controllers and `DriverController` over the elevated helper (`aliceloop bundle run` against a real window or device); real game frames, OCR accuracy and latency; reflex latency under Maa's `rate_limit`; the race detector with the native runtime.
+The native tests skip without the runtime, so CI (no Maa) does not execute them. *Unverified:* macOS and Linux runtime loading; Maa's own Win32 and ADB controllers and `DriverController` over the elevated helper (`aliceloop bundle run` against a real window or device); real game frames, OCR accuracy and latency; reflex latency under Maa's `rate_limit`.
 
 ---
 
