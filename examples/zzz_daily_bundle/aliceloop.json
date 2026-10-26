@@ -1,0 +1,4497 @@
+{
+  "version": "aliceloop.bundle/1",
+  "name": "zzz_daily",
+  "game": "Zenless Zone Zero (CN PC client, 1280x720 client area)",
+  "entry": "Observe",
+  "nodes": [
+    {
+      "name": "Sig.Title",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          480,
+          560,
+          480,
+          70
+        ],
+        "ocr": {
+          "expected": [
+            "^点击进入游戏$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.City",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          0,
+          634,
+          256,
+          86
+        ],
+        "ocr": {
+          "expected": [
+            "快捷轮盘"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Handbook",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "今日最大活跃度"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Teleport",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "是否立即传送"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.CoffeeAsk",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "喝点什么"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.CoffeeTinman",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "汀曼特调"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.CoffeeLeave",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "不喝了"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.CoffeeSpeaker",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          540,
+          525,
+          200,
+          32
+        ],
+        "ocr": {
+          "expected": [
+            "曼大师"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Coffee",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Lbl.CoffeeAsk",
+          "Lbl.CoffeeTinman",
+          "Lbl.CoffeeLeave",
+          "Lbl.CoffeeSpeaker"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.VideoStatus",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "经营状况"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.VideoAsk",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "要看看今日的经营"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Video",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Lbl.VideoStatus",
+          "Lbl.VideoAsk"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.LotteryCards",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "集卡兑换"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.LotterySold",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "SOLD OUT"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Lottery",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Lbl.LotteryCards",
+          "Lbl.LotterySold"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.Obtained",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^获得"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.Confirm",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^确认$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Obtained",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.Obtained",
+          "Lbl.Confirm"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.LoginEvent",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "全新放送"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.MonthlyCard",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "今日到账"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Refill",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "恢复电量"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Observe",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.title",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "title"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.city",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "city"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.handbook_daily",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.teleport_confirm",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "teleport_confirm"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.coffee_shop",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "coffee_shop"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.video_store",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "video_store"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.lottery",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "lottery"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.login_event",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_event"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.monthly_card",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "monthly_card"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.battery_refill",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "battery_refill"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.unknown",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Observe.Ambiguous",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "ambiguous_screen",
+          "reason": "no single catalog screen matched within 15 s (ambiguous or failing signatures)"
+        }
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Read.Title",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          480,
+          560,
+          480,
+          70
+        ],
+        "ocr": {
+          "expected": [
+            "^点击进入游戏$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Hud",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          0,
+          634,
+          256,
+          86
+        ],
+        "ocr": {
+          "expected": [
+            "快捷轮盘"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.LoginEvent",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "全新放送"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.MonthlyCard",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "今日到账"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.LoginEventClose",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          70,
+          29,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.CoffeeSpeaker",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          540,
+          525,
+          200,
+          32
+        ],
+        "ocr": {
+          "expected": [
+            "曼大师"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.CloseHint",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "点击.{0,4}(关闭|继续)"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.MonthlyCardClaim",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          912,
+          547,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Battery",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          882,
+          32,
+          96,
+          34
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+(/\\d+)?$"
+          ],
+          "replace": [
+            [
+              "/.*$",
+              ""
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Is.Handbook",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Is.City",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "city"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col2.Coffee",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          545,
+          310,
+          193,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "咖啡"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col2.Open",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          545,
+          286,
+          193,
+          26
+        ],
+        "ocr": {
+          "expected": [
+            "0/1"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col2.Go",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          545,
+          558,
+          193,
+          42
+        ],
+        "ocr": {
+          "expected": [
+            "^前往$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col2.CoffeeOpen",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Handbook",
+          "Col2.Coffee",
+          "Col2.Open",
+          "Col2.Go"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col3.Coffee",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          758,
+          310,
+          187,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "咖啡"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col3.Open",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          758,
+          286,
+          187,
+          26
+        ],
+        "ocr": {
+          "expected": [
+            "0/1"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col3.Go",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          758,
+          558,
+          187,
+          42
+        ],
+        "ocr": {
+          "expected": [
+            "^前往$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col3.CoffeeOpen",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Handbook",
+          "Col3.Coffee",
+          "Col3.Open",
+          "Col3.Go"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col4.Coffee",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          970,
+          310,
+          150,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "咖啡"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col4.Open",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          970,
+          286,
+          150,
+          26
+        ],
+        "ocr": {
+          "expected": [
+            "0/1"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col4.Go",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          970,
+          558,
+          150,
+          42
+        ],
+        "ocr": {
+          "expected": [
+            "^前往$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col4.CoffeeOpen",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Handbook",
+          "Col4.Coffee",
+          "Col4.Open",
+          "Col4.Go"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "HB.LeaveCoffee",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeLeave"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "leave",
+              "node": "Read.CoffeeLeave",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "leave",
+            "equals": "不喝了"
+          },
+          "click": "leave"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "HB.CoffeeTalk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeSpeaker"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "speaker",
+              "node": "Read.CoffeeSpeaker",
+              "kind": "text"
+            },
+            {
+              "name": "next",
+              "node": "Pt.DialogueAdvance",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "speaker",
+                "contains": "曼大师"
+              },
+              {
+                "roi": "next",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "next"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 6
+    },
+    {
+      "name": "HB.CloseHint",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Read.CloseHint"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hint",
+              "node": "Read.CloseHint",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hint",
+            "contains": "点击"
+          },
+          "click": "hint"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "HB.OpenHandbook",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "city"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Read.Hud",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "contains": "快捷轮盘"
+          },
+          "key": 113
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 4
+    },
+    {
+      "name": "HB.ClaimMonthly",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "monthly_card"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.MonthlyCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Pt.MonthlyCardClaim",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日到账"
+              },
+              {
+                "roi": "claim",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "HB.CloseLogin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_event"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginEvent",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "全新放送"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "HB.Enter",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "title"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "enter",
+              "node": "Read.Title",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "enter",
+            "contains": "点击进入游戏"
+          },
+          "click": "enter"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 5000,
+      "max_hit": 3
+    },
+    {
+      "name": "HB.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 40
+    },
+    {
+      "name": "HB.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "no handbook step matched: unfamiliar or ambiguous screen, or a step kept failing"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Handbook",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "HB.Done",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Probe",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "probe",
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.Battery",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "Probe.Col2"
+        },
+        {
+          "node": "Probe.Col3"
+        },
+        {
+          "node": "Probe.Col4"
+        }
+      ],
+      "timeout_ms": 5000
+    },
+    {
+      "name": "Probe.Col2",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Col2.CoffeeOpen"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Probe.Col3",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Col3.CoffeeOpen"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Probe.Col4",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Col4.CoffeeOpen"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Read.TeleportAsk",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "是否立即传送"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Confirm",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^确认$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.CoffeePrompt",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          380,
+          60,
+          520,
+          220
+        ],
+        "ocr": {
+          "expected": [
+            "曼大师"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.CoffeeAsk",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "喝点什么"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Tinman",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "汀曼特调"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.CoffeeLeave",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^不喝了$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Obtained",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^获得"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.DialogueAdvance",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          634,
+          614,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Coffee.Open",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Col2.CoffeeOpen",
+          "Col3.CoffeeOpen",
+          "Col4.CoffeeOpen"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Coffee.Prompt",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.City",
+          "Read.CoffeePrompt"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CF.A.LeaveCoffee",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeLeave"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "leave",
+              "node": "Read.CoffeeLeave",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "leave",
+            "equals": "不喝了"
+          },
+          "click": "leave"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.A.CoffeeTalk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeSpeaker"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "speaker",
+              "node": "Read.CoffeeSpeaker",
+              "kind": "text"
+            },
+            {
+              "name": "next",
+              "node": "Pt.DialogueAdvance",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "speaker",
+                "contains": "曼大师"
+              },
+              {
+                "roi": "next",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "next"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 6
+    },
+    {
+      "name": "CF.A.CloseHint",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Read.CloseHint"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hint",
+              "node": "Read.CloseHint",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hint",
+            "contains": "点击"
+          },
+          "click": "hint"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.A.OpenHandbook",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "city"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Read.Hud",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "contains": "快捷轮盘"
+          },
+          "key": 113
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 4
+    },
+    {
+      "name": "CF.A.ClaimMonthly",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "monthly_card"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.MonthlyCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Pt.MonthlyCardClaim",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日到账"
+              },
+              {
+                "roi": "claim",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.A.CloseLogin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_event"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginEvent",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "全新放送"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.A.Enter",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "title"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "enter",
+              "node": "Read.Title",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "enter",
+            "contains": "点击进入游戏"
+          },
+          "click": "enter"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 5000,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.A.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 40
+    },
+    {
+      "name": "CF.A.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "coffee: the handbook with an open coffee card was not reached"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Coffee",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CF.Snapshot",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Coffee.Open"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "coffee_before",
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.Battery",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Order"
+        },
+        {
+          "node": "CF.Talk"
+        },
+        {
+          "node": "CF.Interact"
+        },
+        {
+          "node": "CF.ConfirmTeleport"
+        },
+        {
+          "node": "CF.Go.Col2"
+        },
+        {
+          "node": "CF.Go.Col3"
+        },
+        {
+          "node": "CF.Go.Col4"
+        },
+        {
+          "node": "CF.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CF.Go.Col2",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Col2.CoffeeOpen"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Col2.Coffee",
+              "kind": "text"
+            },
+            {
+              "name": "open",
+              "node": "Col2.Open",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Col2.Go",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "咖啡"
+              },
+              {
+                "roi": "open",
+                "contains": "0/1"
+              },
+              {
+                "roi": "go",
+                "equals": "前往"
+              }
+            ]
+          },
+          "click": "go"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Order"
+        },
+        {
+          "node": "CF.Talk"
+        },
+        {
+          "node": "CF.Interact"
+        },
+        {
+          "node": "CF.ConfirmTeleport"
+        },
+        {
+          "node": "CF.Go.Col2"
+        },
+        {
+          "node": "CF.Go.Col3"
+        },
+        {
+          "node": "CF.Go.Col4"
+        },
+        {
+          "node": "CF.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 2
+    },
+    {
+      "name": "CF.Go.Col3",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Col3.CoffeeOpen"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Col3.Coffee",
+              "kind": "text"
+            },
+            {
+              "name": "open",
+              "node": "Col3.Open",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Col3.Go",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "咖啡"
+              },
+              {
+                "roi": "open",
+                "contains": "0/1"
+              },
+              {
+                "roi": "go",
+                "equals": "前往"
+              }
+            ]
+          },
+          "click": "go"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Order"
+        },
+        {
+          "node": "CF.Talk"
+        },
+        {
+          "node": "CF.Interact"
+        },
+        {
+          "node": "CF.ConfirmTeleport"
+        },
+        {
+          "node": "CF.Go.Col2"
+        },
+        {
+          "node": "CF.Go.Col3"
+        },
+        {
+          "node": "CF.Go.Col4"
+        },
+        {
+          "node": "CF.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 2
+    },
+    {
+      "name": "CF.Go.Col4",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Col4.CoffeeOpen"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Col4.Coffee",
+              "kind": "text"
+            },
+            {
+              "name": "open",
+              "node": "Col4.Open",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Col4.Go",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "咖啡"
+              },
+              {
+                "roi": "open",
+                "contains": "0/1"
+              },
+              {
+                "roi": "go",
+                "equals": "前往"
+              }
+            ]
+          },
+          "click": "go"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Order"
+        },
+        {
+          "node": "CF.Talk"
+        },
+        {
+          "node": "CF.Interact"
+        },
+        {
+          "node": "CF.ConfirmTeleport"
+        },
+        {
+          "node": "CF.Go.Col2"
+        },
+        {
+          "node": "CF.Go.Col3"
+        },
+        {
+          "node": "CF.Go.Col4"
+        },
+        {
+          "node": "CF.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 2
+    },
+    {
+      "name": "CF.ConfirmTeleport",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "teleport_confirm"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "ask",
+              "node": "Read.TeleportAsk",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ask",
+                "contains": "是否立即传送"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Order"
+        },
+        {
+          "node": "CF.Talk"
+        },
+        {
+          "node": "CF.Interact"
+        },
+        {
+          "node": "CF.ConfirmTeleport"
+        },
+        {
+          "node": "CF.Go.Col2"
+        },
+        {
+          "node": "CF.Go.Col3"
+        },
+        {
+          "node": "CF.Go.Col4"
+        },
+        {
+          "node": "CF.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 6000,
+      "max_hit": 2
+    },
+    {
+      "name": "CF.Interact",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Coffee.Prompt"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Read.Hud",
+              "kind": "text"
+            },
+            {
+              "name": "prompt",
+              "node": "Read.CoffeePrompt",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "hud",
+                "contains": "快捷轮盘"
+              },
+              {
+                "roi": "prompt",
+                "not_empty": true
+              }
+            ]
+          },
+          "key": 70
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Order"
+        },
+        {
+          "node": "CF.Talk"
+        },
+        {
+          "node": "CF.Interact"
+        },
+        {
+          "node": "CF.ConfirmTeleport"
+        },
+        {
+          "node": "CF.Go.Col2"
+        },
+        {
+          "node": "CF.Go.Col3"
+        },
+        {
+          "node": "CF.Go.Col4"
+        },
+        {
+          "node": "CF.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 2
+    },
+    {
+      "name": "CF.Order",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.Tinman"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "drink",
+              "node": "Read.Tinman",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "drink",
+            "contains": "汀曼特调"
+          },
+          "click": "drink"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Verify"
+        },
+        {
+          "node": "CF.C.Obtained"
+        },
+        {
+          "node": "CF.C.CloseHint"
+        },
+        {
+          "node": "CF.C.Leave"
+        },
+        {
+          "node": "CF.C.Talk"
+        },
+        {
+          "node": "CF.C.OpenHandbook"
+        },
+        {
+          "node": "CF.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "CF.Talk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeSpeaker"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "speaker",
+              "node": "Read.CoffeeSpeaker",
+              "kind": "text"
+            },
+            {
+              "name": "next",
+              "node": "Pt.DialogueAdvance",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "speaker",
+                "contains": "曼大师"
+              },
+              {
+                "roi": "next",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "next"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Order"
+        },
+        {
+          "node": "CF.Talk"
+        },
+        {
+          "node": "CF.Interact"
+        },
+        {
+          "node": "CF.ConfirmTeleport"
+        },
+        {
+          "node": "CF.Go.Col2"
+        },
+        {
+          "node": "CF.Go.Col3"
+        },
+        {
+          "node": "CF.Go.Col4"
+        },
+        {
+          "node": "CF.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 4
+    },
+    {
+      "name": "CF.B.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CF.Order"
+        },
+        {
+          "node": "CF.Talk"
+        },
+        {
+          "node": "CF.Interact"
+        },
+        {
+          "node": "CF.ConfirmTeleport"
+        },
+        {
+          "node": "CF.Go.Col2"
+        },
+        {
+          "node": "CF.Go.Col3"
+        },
+        {
+          "node": "CF.Go.Col4"
+        },
+        {
+          "node": "CF.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 40
+    },
+    {
+      "name": "CF.B.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "coffee: no step toward the order matched (prompt, dialogue or menu not as calibrated)"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Order"
+        },
+        {
+          "node": "CF.Talk"
+        },
+        {
+          "node": "CF.Interact"
+        },
+        {
+          "node": "CF.ConfirmTeleport"
+        },
+        {
+          "node": "CF.Go.Col2"
+        },
+        {
+          "node": "CF.Go.Col3"
+        },
+        {
+          "node": "CF.Go.Col4"
+        },
+        {
+          "node": "CF.B.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CF.Verify",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Is.Handbook"
+        ]
+      },
+      "action": {
+        "type": "AliceVerifyDelta",
+        "verify_delta": {
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.Battery",
+              "kind": "number"
+            }
+          ],
+          "checks": [
+            {
+              "snapshot": "coffee_before",
+              "roi": "battery",
+              "equals": {
+                "value": "80"
+              }
+            }
+          ]
+        }
+      },
+      "on_error": [
+        {
+          "node": "CF.C.Blocked"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CF.C.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Verify"
+        },
+        {
+          "node": "CF.C.Obtained"
+        },
+        {
+          "node": "CF.C.CloseHint"
+        },
+        {
+          "node": "CF.C.Leave"
+        },
+        {
+          "node": "CF.C.Talk"
+        },
+        {
+          "node": "CF.C.OpenHandbook"
+        },
+        {
+          "node": "CF.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.C.Leave",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeLeave"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "leave",
+              "node": "Read.CoffeeLeave",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "leave",
+            "equals": "不喝了"
+          },
+          "click": "leave"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Verify"
+        },
+        {
+          "node": "CF.C.Obtained"
+        },
+        {
+          "node": "CF.C.CloseHint"
+        },
+        {
+          "node": "CF.C.Leave"
+        },
+        {
+          "node": "CF.C.Talk"
+        },
+        {
+          "node": "CF.C.OpenHandbook"
+        },
+        {
+          "node": "CF.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "CF.C.CloseHint",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Read.CloseHint"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hint",
+              "node": "Read.CloseHint",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hint",
+            "contains": "点击"
+          },
+          "click": "hint"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Verify"
+        },
+        {
+          "node": "CF.C.Obtained"
+        },
+        {
+          "node": "CF.C.CloseHint"
+        },
+        {
+          "node": "CF.C.Leave"
+        },
+        {
+          "node": "CF.C.Talk"
+        },
+        {
+          "node": "CF.C.OpenHandbook"
+        },
+        {
+          "node": "CF.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.C.Talk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeSpeaker"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "speaker",
+              "node": "Read.CoffeeSpeaker",
+              "kind": "text"
+            },
+            {
+              "name": "next",
+              "node": "Pt.DialogueAdvance",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "speaker",
+                "contains": "曼大师"
+              },
+              {
+                "roi": "next",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "next"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Verify"
+        },
+        {
+          "node": "CF.C.Obtained"
+        },
+        {
+          "node": "CF.C.CloseHint"
+        },
+        {
+          "node": "CF.C.Leave"
+        },
+        {
+          "node": "CF.C.Talk"
+        },
+        {
+          "node": "CF.C.OpenHandbook"
+        },
+        {
+          "node": "CF.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 10
+    },
+    {
+      "name": "CF.C.OpenHandbook",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "city"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Read.Hud",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "contains": "快捷轮盘"
+          },
+          "key": 113
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Verify"
+        },
+        {
+          "node": "CF.C.Obtained"
+        },
+        {
+          "node": "CF.C.CloseHint"
+        },
+        {
+          "node": "CF.C.Leave"
+        },
+        {
+          "node": "CF.C.Talk"
+        },
+        {
+          "node": "CF.C.OpenHandbook"
+        },
+        {
+          "node": "CF.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.C.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CF.Verify"
+        },
+        {
+          "node": "CF.C.Obtained"
+        },
+        {
+          "node": "CF.C.CloseHint"
+        },
+        {
+          "node": "CF.C.Leave"
+        },
+        {
+          "node": "CF.C.Talk"
+        },
+        {
+          "node": "CF.C.OpenHandbook"
+        },
+        {
+          "node": "CF.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 80
+    },
+    {
+      "name": "CF.C.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "coffee: after the order, no step back to the handbook matched"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Verify"
+        },
+        {
+          "node": "CF.C.Obtained"
+        },
+        {
+          "node": "CF.C.CloseHint"
+        },
+        {
+          "node": "CF.C.Leave"
+        },
+        {
+          "node": "CF.C.Talk"
+        },
+        {
+          "node": "CF.C.OpenHandbook"
+        },
+        {
+          "node": "CF.C.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "MenuProbe",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "MenuProbe.Seen"
+        },
+        {
+          "node": "MenuProbe.Advance"
+        }
+      ],
+      "timeout_ms": 20000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "MenuProbe.Seen",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.Tinman"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "MenuProbe.Advance",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeAsk"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "ask",
+              "node": "Read.CoffeeAsk",
+              "kind": "text"
+            },
+            {
+              "name": "next",
+              "node": "Pt.DialogueAdvance",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ask",
+                "contains": "喝点什么"
+              },
+              {
+                "roi": "next",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "next"
+        }
+      },
+      "next": [
+        {
+          "node": "MenuProbe.Seen"
+        },
+        {
+          "node": "MenuProbe.Advance"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    }
+  ],
+  "screens": [
+    {
+      "name": "title",
+      "signature": "Sig.Title"
+    },
+    {
+      "name": "city",
+      "signature": "Sig.City"
+    },
+    {
+      "name": "handbook_daily",
+      "signature": "Sig.Handbook"
+    },
+    {
+      "name": "teleport_confirm",
+      "signature": "Sig.Teleport"
+    },
+    {
+      "name": "coffee_shop",
+      "signature": "Sig.Coffee"
+    },
+    {
+      "name": "video_store",
+      "signature": "Sig.Video"
+    },
+    {
+      "name": "lottery",
+      "signature": "Sig.Lottery"
+    },
+    {
+      "name": "obtained",
+      "signature": "Sig.Obtained"
+    },
+    {
+      "name": "login_event",
+      "signature": "Sig.LoginEvent"
+    },
+    {
+      "name": "monthly_card",
+      "signature": "Sig.MonthlyCard"
+    },
+    {
+      "name": "battery_refill",
+      "signature": "Sig.Refill"
+    }
+  ],
+  "avoid": [
+    "菲林",
+    "以太电池",
+    "储备电量",
+    "调频"
+  ]
+}

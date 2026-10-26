@@ -46,7 +46,8 @@ The deterministic self-test runs four offline scenarios: a coordinate patrol tha
 | `run task.alice.yaml --resume` | Resume the adjacent checkpoint; only an identical recipe can reuse it |
 | `serve [--port 7788] [--no-browser] [--keep-connected]` | Standalone console with recipe loading and run/stop controls |
 | `bundle check DIR` | Validate a compiled pipeline bundle: references, parameters, attachment digests, generated pipeline |
-| `bundle run DIR (--window TITLE [--native] \| --adb SERIAL) [--stop-on-blocker] [--evidence-root PATH] [--timeout 10m]` | Run a bundle through Maa's Tasker and write its evidence; no model calls |
+| `bundle generate DIR` | Validate a hand-edited `aliceloop.json` and regenerate `pipeline/<name>.json` from it |
+| `bundle run DIR (--window TITLE [--native \| --controller-url URL] \| --adb SERIAL) [--entry NODE] [--stop-on-blocker] [--evidence-root PATH] [--timeout 10m]` | Run a bundle (or one entry node of it) through Maa's Tasker and write its evidence; no model calls |
 | `import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` | Convert a local bettergi-scripts-list checkout into an attachment pack: routes, the Teyvat map frame, combat macros and a report of which routes can run ([details](docs/bettergi_import.md)) |
 | `selftest` | Offline closed-loop acceptance test, nonzero exit on failure |
 
@@ -131,11 +132,32 @@ AliceLoop registers these custom nodes once the Maa runtime has loaded:
 `bundle run` uses Maa's Win32 controller, or with `--native` AliceLoop's own
 Win32 driver including the elevated helper, or `--adb SERIAL` Maa's ADB
 controller. It writes `~/.aliceloop/runs/<bundle>/<run id>/` with
-`events.jsonl`, the frames AliceLoop nodes judged, Maa's own log, the task's
-node details and `run.json`. A blocker no resolver handles pauses for you;
-`--stop-on-blocker` ends the run instead. `bundle run` has not yet been tried
-against a real game window or device; the pipeline path is verified against
-the simulator through MaaFramework v5.14.3 on Windows. See
+`events.jsonl`, the frames AliceLoop nodes judged (including every screen
+transition `AliceScreen` observed), Maa's own log, the task's node details and
+`run.json`. A blocker no resolver handles pauses for you; `--stop-on-blocker`
+ends the run instead. `--entry NODE` posts one node instead of the bundle's
+entry, so one bundle can hold an observer and several sub-stages. Bundles are
+written by hand until `compile` emits them: edit `aliceloop.json`, then run
+`bundle generate DIR`.
+
+A game that runs as administrator needs the elevated helper, which Windows
+approves once per process. Keep one approved connection and reuse it from
+every bundle run:
+
+```sh
+./aliceloop serve --keep-connected --no-browser          # leave running
+./aliceloop bundle run examples/zzz_daily_bundle --entry Coffee --window ZenlessZoneZero --controller-url http://127.0.0.1:7788 --stop-on-blocker
+```
+
+The first run that captures through the console shows the permission prompt;
+later runs reuse the helper. The game must be able to take the foreground for
+input: `bundle run` activates it before each click or key. Each console call
+takes about 330–380 ms, enough for menus but not for combat reflexes.
+[examples/zzz_daily_bundle](examples/zzz_daily_bundle) completed the Zenless
+Zone Zero coffee chore this way on 2026-10-27 (battery 240 → 320, verified
+exactly); see [zzz_daily.md](docs/zzz_daily.md#pipeline-bundle-2026-10-27).
+Other pipeline paths are verified against the simulator through MaaFramework
+v5.14.3 on Windows. See
 [design §8](docs/design.md#8-aliceloop-as-a-maaframework-extension-pipeline-path)
 for the node parameters, the evidence layout and the known gaps, and
 [§9](docs/design.md#9-migration-plan) for the migration from recipes.

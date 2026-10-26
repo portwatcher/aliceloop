@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -76,5 +77,30 @@ func TestBundleRunControllerURLNeedsAWindowTarget(t *testing.T) {
 	}
 	if got := consoleTarget("Game"); got.Driver != "win32" || got.Platform != "windows" || got.WindowTitle != "Game" || got.InputMethod != 1 {
 		t.Fatalf("console target %+v", got)
+	}
+}
+
+func TestBundleRunRefusesAnUnknownEntry(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "menu_chain")
+	if err := bundle.MenuChain().Write(dir); err != nil {
+		t.Fatal(err)
+	}
+	err := bundleCommand(context.Background(), []string{"run", dir, "--window", "Game", "--entry", "NoSuchNode"}, config.Config{})
+	if err == nil || !strings.Contains(err.Error(), "NoSuchNode") {
+		t.Fatalf("unknown entry: %v", err)
+	}
+}
+
+// The live-verified ZZZ bundle stays loadable: valid references and a
+// pipeline regenerated from its manifest.
+func TestZZZDailyBundleLoads(t *testing.T) {
+	l, err := bundle.Load(filepath.Join("..", "..", "examples", "zzz_daily_bundle"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range []string{"Observe", "Handbook", "Coffee"} {
+		if !slices.ContainsFunc(l.Nodes, func(n bundle.Node) bool { return n.Name == entry }) {
+			t.Errorf("entry %s is missing", entry)
+		}
 	}
 }

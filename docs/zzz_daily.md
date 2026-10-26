@@ -69,3 +69,42 @@ partial stages, and input interruption/release. Flash polling and static-color
 filters are covered by tests; no measured real-game perfect-assist success rate
 is claimed. See the battery guide for the remaining recognition and latency
 limits.
+
+## Pipeline bundle (2026-10-27)
+
+[examples/zzz_daily_bundle](../examples/zzz_daily_bundle) ports the first chore
+to the pipeline path (design §9 M4). Its ROIs are raw client pixels of a
+1280×720 client. Entries (`bundle run … --entry NODE`):
+
+- `Observe` classifies every frame against the screen catalog and never sends
+  input: `title`, `city`, `handbook_daily`, `teleport_confirm`, `coffee_shop`,
+  `video_store`, `lottery`, `obtained`, `login_event`, `monthly_card`,
+  `battery_refill`, otherwise `unknown`.
+- `Handbook` goes from the title screen or the city to the handbook's daily
+  page, closing the login event and claiming the monthly-card delivery.
+- `Coffee` snapshots the battery on the handbook while the coffee card shows
+  `0/1`, follows that card's **前往**, presses F only while the barista's
+  label 汀曼大师 is in focus, orders 来杯「汀曼特调」！, confirms 获得, returns
+  to the handbook and verifies the battery rose by exactly 80.
+
+Every click and key is an `AliceRequire` authorized on a fresh frame; fixed
+points (the dialogue advance, the event close button) are `DirectHit` readings
+whose box is their ROI. Loading screens are `unknown` and only waited on.
+
+Live run on 2026-10-27, 02:01–02:02 JST, through the retained console
+controller after one UAC approval: battery **240 → 320**, delta `80` verified
+by `AliceVerifyDelta`, coffee card completed. Calibration facts that differed
+from 2026-10-25:
+
+- 前往 teleports without a 是否立即传送 dialog.
+- The greeting reads 想要喝点什么 (the old label was 想喝点什么); the bundle
+  matches 喝点什么.
+- Maa OCR reads the barista's label 汀曼大师 above the counter as 打曼大师; the
+  prompt reading matches 曼大师.
+- The order is a dialogue choice (来杯「汀曼特调」！ / 来杯「鲜萃红茶」！ / 不喝了),
+  and the result is a 获得 80 电量 panel with 确认.
+- Battery may exceed 240: the coffee raised a full 240/240 to 320/240.
+
+The lottery, video store, activity rewards and combat are not ported yet; the
+`video_store`, `lottery`, `teleport_confirm` and `battery_refill` signatures
+have not been observed on live frames.
