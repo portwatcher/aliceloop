@@ -39,7 +39,7 @@ The deterministic self-test runs four offline scenarios: a coordinate patrol tha
 | `doctor` | ADB devices, runtime availability, and configuration status; never prints keys |
 | `runtime install [--dir PATH] [--no-ocr]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, and install the `MaaCommonAssets` OCR bundle unless `--no-ocr` is set |
 | `sandbox [status\|up\|down] [--name NAME] [--port 5555]` | Inspect, start, or stop a containerized Redroid Android target via Docker and connect ADB |
-| `compile -i task.txt -o task.alice.yaml [--image screen.png] [--base existing.alice.yaml] [--answers answers.json] [--no-interactive] [--max-output-tokens N]` | Compile natural language, or adapt an existing recipe through a validated action/observation patch; on a terminal the planner can ask questions first, and the result prints its macro task tracker |
+| `compile -i task.txt -o task.alice.yaml [--image screen.png] [--base existing.alice.yaml] [--answers answers.json] [--no-interactive] [--max-output-tokens N] [--validation-repair-rounds N]` | Compile natural language, or adapt an existing recipe through a validated action/observation patch; on a terminal the planner can ask questions first, and the result prints its macro task tracker |
 | `run task.alice.yaml [--ui] [--max-ticks N] [--driver sim] [--no-recovery]` | Run until completion, cancellation, or a tick limit; `--no-recovery` stops on every escalation trigger instead of asking the planner |
 | `run task.alice.yaml --resume` | Resume the adjacent checkpoint; only an identical recipe can reuse it |
 | `serve [--port 7788] [--no-browser] [--keep-connected]` | Standalone console with recipe loading and run/stop controls |
@@ -65,11 +65,25 @@ raise an existing ledger's cap. [Budget behavior and limits](docs/openai.md#pers
 describe accounting, blocked requests, and supported providers.
 
 `compile --max-output-tokens N` sets the response limit for every compile request,
-including clarification rounds (1–131072; default 8192). It is sent as
+including clarification and validation-repair rounds (1–131072; default 8192). It is sent as
 `max_output_tokens` for Responses or `max_tokens` for Chat Completions. The spend
 guard reserves against that actual limit; the ledger and spending cap are
 unchanged. A smaller limit may truncate the output, which fails compilation
 without saving a recipe. This option does not change runtime decisions or recovery.
+
+`compile --validation-repair-rounds N` opts into at most 0–3 additional requests
+(default 0) to repair a completed response rejected by recipe or patch validation.
+Each retry retains the original conversation and appends the exact invalid model
+output and validator error; the model must preserve all original task requirements
+and guards. Repairs use the same model, output cap, usage reporting and persistent
+spend guard. Growing context and every extra request are charged normally; a
+budget refusal stops without sending. The repair count is independent of question
+rounds and never resets during a compilation. Responses must report `completed`,
+and Chat Completions must report `finish_reason: stop`, to permit repair. Transport
+errors, timeouts, cancellation, truncation, clarification errors and `needs_user`
+never trigger repair. Only a validated result is saved; failed repair leaves any
+existing output untouched. Schema validation does not replace reviewing the
+result against the task. This option affects compilation only.
 
 ## Connect a target
 

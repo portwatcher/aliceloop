@@ -25,13 +25,14 @@ type Planner struct {
 	OnUsage   func(transport.Usage)
 }
 
-// MaxWebSearchCalls caps the searches of each compile request; a compilation
-// with question rounds makes one request per round.
+// MaxWebSearchCalls caps searches per compile request, including question and
+// opt-in validation-repair rounds.
 const MaxWebSearchCalls = 3
 
 const (
 	DefaultCompileMaxOutputTokens = 8192
 	MaxCompileOutputTokens        = 131072
+	MaxValidationRepairRounds     = 3
 )
 
 func (p Planner) searches() bool { return p.WebSearch && p.API == "responses" }
@@ -44,9 +45,13 @@ type CompileOptions struct {
 	Clarifier clarify.Clarifier
 	// MaxRounds bounds question rounds per compilation; zero means clarify.MaxRounds.
 	MaxRounds int
-	// MaxOutputTokens caps each API response, including clarification rounds.
+	// MaxOutputTokens caps each API response, including question and repair rounds.
 	// Zero preserves the default; other values must be in 1..MaxCompileOutputTokens.
 	MaxOutputTokens int
+	// ValidationRepairRounds permits bounded model repair of invalid completed
+	// recipe/patch responses. Zero disables repair; valid values are 0..3.
+	// Its budget is independent of clarification rounds and never resets.
+	ValidationRepairRounds int
 }
 
 type CompilationNeedsInputError struct {
@@ -65,8 +70,17 @@ func (e *CompilationNeedsInputError) Error() string {
 
 // chat sends one request; webSearchCalls applies to Responses only.
 func (p Planner) chat(ctx context.Context, messages []any, maxTokens, webSearchCalls int) (string, error) {
+	text, _, err := p.chatCompletion(ctx, messages, maxTokens, webSearchCalls)
+	return text, err
+}
+
+// chatCompletion retains completion metadata for opt-in validation repair.
+// Legacy chat responses without a finish reason keep their one-pass behavior,
+// but cannot authorize another request to repair an incomplete response.
+func (p Planner) chatCompletion(ctx context.Context, messages []any, maxTokens, webSearchCalls int) (string, bool, error) {
 	if p.API == "responses" {
-		return transport.ResponsesText(ctx, p.Client, p.BaseURL, p.APIKey, p.Model, p.ReasoningEffort, messages, maxTokens, webSearchCalls, p.OnUsage)
+		text, err := transport.ResponsesText(ctx, p.Client, p.BaseURL, p.APIKey, p.Model, p.ReasoningEffort, messages, maxTokens, webSearchCalls, p.OnUsage)
+		return text, err == nil, err
 	}
 	in := map[string]any{"model": p.Model, "messages": messages, "temperature": 0, "max_tokens": maxTokens}
 	var out struct {
@@ -78,15 +92,15 @@ func (p Planner) chat(ctx context.Context, messages []any, maxTokens, webSearchC
 		} `json:"choices"`
 	}
 	if e := transport.Post(ctx, p.Client, transport.ChatURL(p.BaseURL), p.APIKey, in, &out); e != nil {
-		return "", e
+		return "", false, e
 	}
 	if len(out.Choices) == 0 {
-		return "", fmt.Errorf("planner returned no content")
+		return "", false, fmt.Errorf("planner returned no content")
 	}
 	if out.Choices[0].FinishReason == "length" {
-		return "", fmt.Errorf("planner output was truncated; use a model with enough output capacity or a smaller task")
+		return "", false, fmt.Errorf("planner output was truncated; use a model with enough output capacity or a smaller task")
 	}
-	return out.Choices[0].Message.Content, nil
+	return out.Choices[0].Message.Content, out.Choices[0].FinishReason == "stop", nil
 }
 func clean(text string) string {
 	text = strings.TrimSpace(text)
@@ -120,6 +134,9 @@ func (p Planner) CompileWithImage(ctx context.Context, prompt string, png []byte
 }
 
 func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options CompileOptions) (*recipe.Recipe, error) {
+	if options.ValidationRepairRounds < 0 || options.ValidationRepairRounds > MaxValidationRepairRounds {
+		return nil, fmt.Errorf("compile validation repair rounds must be in 0..%d", MaxValidationRepairRounds)
+	}
 	maxTokens := options.MaxOutputTokens
 	if maxTokens == 0 {
 		maxTokens = DefaultCompileMaxOutputTokens
@@ -167,8 +184,12 @@ func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options 
 	if rounds <= 0 {
 		rounds = clarify.MaxRounds
 	}
-	for round := 1; ; round++ {
-		text, e := p.chat(ctx, messages, maxTokens, searchCalls)
+	round, repairs := 1, 0
+	for {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		text, completed, e := p.chatCompletion(ctx, messages, maxTokens, searchCalls)
 		if e != nil {
 			return nil, e
 		}
@@ -194,6 +215,7 @@ func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options 
 				reply += "\nNo rounds remain: return the recipe YAML (or patch) or the needs_user JSON."
 			}
 			messages = append(messages, map[string]string{"role": "assistant", "content": body}, map[string]string{"role": "user", "content": reply})
+			round++
 			continue
 		}
 		var clarification struct {
@@ -204,13 +226,27 @@ func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options 
 		if json.Unmarshal([]byte(body), &clarification) == nil && clarification.NeedsUser {
 			return nil, &CompilationNeedsInputError{Reason: clarification.Reason, Missing: clarification.Missing}
 		}
+		var r *recipe.Recipe
 		if options.BaseRecipe != nil {
-			return recipe.ApplyPatch(options.BaseRecipe, []byte(body))
+			r, e = recipe.ApplyPatch(options.BaseRecipe, []byte(body))
+		} else {
+			r, e = recipe.Parse([]byte(body))
 		}
-		r, e := recipe.Parse([]byte(body))
-		if e != nil {
+		if e == nil {
+			return r, nil
+		}
+		if !completed || repairs >= options.ValidationRepairRounds {
+			if options.BaseRecipe != nil {
+				return nil, e
+			}
 			return nil, fmt.Errorf("planner produced an invalid recipe: %w", e)
 		}
-		return r, nil
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		repairs++
+		messages = append(messages, map[string]string{"role": "assistant", "content": text}, map[string]string{
+			"role": "user", "content": validationRepairMessage(e, repairs, options.ValidationRepairRounds, options.BaseRecipe != nil),
+		})
 	}
 }

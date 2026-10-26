@@ -31,6 +31,15 @@ must not ask it again. At most three rounds run per compilation
 (`clarify.MaxRounds`); the model is told the budget up front and how many
 rounds remain with each set of answers.
 
+Optional `compile --validation-repair-rounds N` (0–3, default 0) allows a separate
+bounded repair exchange after a completed recipe/patch response fails validation.
+It sends the actual invalid response and validator error in the same conversation,
+retaining all answers and original requirements. Repair attempts do not consume
+question rounds, and questions do not reset the repair limit. Every extra request
+uses the same usage accounting and persistent spend guard. An invalid question,
+`needs_user`, transport failure, timeout, incomplete response or cancellation is
+not a validation-repair opportunity.
+
 The guide asks for one fact per question (a duration, a threshold, a key, a
 name) and tells the model to spread a broad topic such as a combat rotation over
 several questions rather than one compound question. While rounds remain and

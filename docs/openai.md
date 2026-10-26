@@ -39,6 +39,27 @@ uses Responses here, without temperature or logprobs. A custom `jev_endpoint`
 keeps its previous `{state, context, choices}` protocol and is used only when
 `decision_provider` is empty. Do not point it at `/v1/decisions`.
 
+## Bounded validation repair
+
+`compile --validation-repair-rounds N` (`N` from 0 to 3, default 0) enables local
+validation feedback after a completed model response fails recipe parsing or
+patch application. The next request contains the unchanged original conversation,
+the exact invalid assistant response and the exact validator diagnostic. It asks
+for a complete corrected recipe or patch while retaining all original guards and
+requirements. It never edits the model output locally or relaxes the validator.
+Only Responses `completed` or Chat Completions `finish_reason: stop` responses
+qualify; legacy chat responses without a finish reason keep their original
+single-pass behavior and do not trigger repair.
+
+All requests retain the same context, model, output cap, search setting and
+usage callback. Repair rounds consume their own bounded count independently of
+clarifier rounds, with no reset after a question. Each repair reserves against
+its expanded input and actual output cap before sending; failures without usage
+retain their reservation as usual. Transport errors, timeout, incomplete output,
+cancellation, budget refusal, invalid questions and `needs_user` stop immediately.
+Failed compilation does not overwrite an existing output recipe. Runtime decisions
+and recovery are unchanged; this opt-in is not a transport retry policy.
+
 ## Web search during compilation
 
 `planner_web_search: true` lets `compile` look up public game facts itself
@@ -57,7 +78,10 @@ Each compile request then carries the Responses hosted
 (`tools: [{type: web_search}]`) with `max_tool_calls: 3`; the API ignores
 further search attempts in that response. A compilation makes one request per
 question round plus the final one, so with three rounds it can run at most
-twelve searches.
+twelve searches by default. Opt-in `compile --validation-repair-rounds N`
+adds at most N requests under the same search cap (up to twenty-one searches
+with three question rounds and three repair rounds); every request still passes
+the persistent spend guard.
 Requests use `store: false` and carry only the text of earlier rounds, so a
 later round may repeat a search whose result the model did not write down.
 Recovery and runtime requests never search. The planner is told to search only

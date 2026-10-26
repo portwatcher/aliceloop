@@ -28,13 +28,17 @@ func compile(ctx context.Context, args []string, c config.Config) error {
 	basePath := fs.String("base", "", "optional existing recipe to adapt from the natural-language instructions")
 	answersPath := fs.String("answers", "", "JSON answers to planner questions: an array of answers, or an object keyed by question id")
 	noInteractive := fs.Bool("no-interactive", false, "never prompt; unanswered planner questions fail the compilation")
-	maxOutputTokens := fs.Int("max-output-tokens", planner.DefaultCompileMaxOutputTokens, "maximum tokens per compile response (1..131072, including clarification rounds)")
+	maxOutputTokens := fs.Int("max-output-tokens", planner.DefaultCompileMaxOutputTokens, "maximum tokens per compile response (1..131072, including question and repair rounds)")
+	validationRepairRounds := fs.Int("validation-repair-rounds", 0, "additional requests to repair completed but invalid recipe/patch responses (0..3; default off)")
 	spendFlags(fs, &c)
 	if e := fs.Parse(args); e != nil {
 		return e
 	}
 	if *maxOutputTokens < 1 || *maxOutputTokens > planner.MaxCompileOutputTokens {
 		return fmt.Errorf("--max-output-tokens must be in 1..%d", planner.MaxCompileOutputTokens)
+	}
+	if *validationRepairRounds < 0 || *validationRepairRounds > planner.MaxValidationRepairRounds {
+		return fmt.Errorf("--validation-repair-rounds must be in 0..%d", planner.MaxValidationRepairRounds)
 	}
 	if *input == "" || *output == "" {
 		return fmt.Errorf("compile requires -i and -o")
@@ -52,7 +56,7 @@ func compile(ctx context.Context, args []string, c config.Config) error {
 	if e != nil {
 		return e
 	}
-	options := planner.CompileOptions{MaxOutputTokens: *maxOutputTokens}
+	options := planner.CompileOptions{MaxOutputTokens: *maxOutputTokens, ValidationRepairRounds: *validationRepairRounds}
 	if *imgPath != "" {
 		if options.Image, e = os.ReadFile(*imgPath); e != nil {
 			return e
