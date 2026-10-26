@@ -1,0 +1,83 @@
+package bundle
+
+import (
+	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
+)
+
+// MenuChain is the simulator's Genshin menu chain 角色 → 圣遗物 → 圣遗物推荐
+// → 来源 → 传送 as a bundle, the same task as pkg/loop's MenuChainRecipe.
+//
+// The furthest-label rule of the old ui.path becomes the order of one shared
+// next list: a page that shows a later step matches that step first, so the
+// page header 圣遗物 loses to the button 圣遗物推荐. The labels are anchored
+// OCR expectations; the resin purchase 补充树脂 is an avoid label that no
+// Click may match. The irreversible teleport is an AliceRequire guarded on
+// the source page's own text, authorized and located on one fresh frame.
+// On the main page AliceDecide chooses between two eligible entries; with a
+// single eligible candidate no decider is called.
+func MenuChain() Bundle {
+	fast := func(n Node) Node {
+		n.TimeoutMS, n.RateLimitMS, n.PreDelayMS, n.PostDelayMS = ms(5000), ms(100), ms(0), ms(150)
+		return n
+	}
+	ocr := func(expected ...string) Recognition {
+		return Recognition{Type: OCR, OCR: &OCRParams{Expected: expected}}
+	}
+	chain := []Ref{{Node: "Done"}, {Node: "Teleport"}, {Node: "Tap.Source"}, {Node: "Tap.Recommend"}, {Node: "Tap.Artifacts"}, {Node: "Decide.Main"}}
+	blocked := []Ref{{Node: "Blocked"}}
+	// max_hit bounds a label that keeps matching without progress, such as
+	// a page header equal to the button that opened it: after three hits the
+	// node is skipped, the next list times out and on_error runs.
+	tap := func(name, label string) Node {
+		return fast(Node{Name: name, Recognition: ocr("^" + label + "$"), Action: Action{Type: Click}, Next: chain, OnError: blocked, MaxHit: ms(3)})
+	}
+	signature := func(name string, r Recognition) Node {
+		return Node{Name: name, Recognition: r, Action: Action{Type: DoNothing}}
+	}
+	return Bundle{
+		Version: Version, Name: "menu_chain", Game: "simulator (Genshin Impact menu tree)", Entry: "Start",
+		Avoid: []string{"补充树脂"},
+		Screens: []node.ScreenDef{
+			{Name: "main", Signature: "Sig.Main"}, {Name: "character", Signature: "Sig.Character"},
+			{Name: "artifacts", Signature: "Sig.Artifacts"}, {Name: "recommend", Signature: "Sig.Recommend"},
+			{Name: "source", Signature: "Sig.Source"}, {Name: "teleported", Signature: "Sig.Teleported"},
+			{Name: "purchase", Signature: "Sig.Purchase"},
+		},
+		Nodes: []Node{
+			fast(Node{Name: "Start", Recognition: Recognition{Type: DirectHit}, Action: Action{Type: DoNothing}, Next: chain, OnError: blocked}),
+			{Name: "Done", Recognition: Recognition{Type: node.Screen, Screen: &node.ScreenParams{Expect: []string{"teleported"}}}, Action: Action{Type: DoNothing}},
+			fast(Node{Name: "Teleport", Recognition: Recognition{Type: node.Screen, Screen: &node.ScreenParams{Expect: []string{"source"}}},
+				Action: Action{Type: node.Require, Require: &node.RequireParams{
+					Readings: []node.Reading{{Name: "page", Node: "Read.Page", Kind: node.KindText}, {Name: "teleport", Node: "Find.Teleport", Kind: node.KindText}},
+					When:     recipe.Condition{All: []recipe.Condition{{ROI: "page", Contains: "罪祸的终末"}, {ROI: "teleport", Equals: "传送"}}},
+					Click:    "teleport"}},
+				Next: chain, OnError: blocked}),
+			tap("Tap.Source", "来源"),
+			tap("Tap.Recommend", "圣遗物推荐"),
+			tap("Tap.Artifacts", "圣遗物"),
+			tap("Tap.Character", "角色"),
+			tap("Tap.Bag", "背包"),
+			fast(Node{Name: "Decide.Main", Recognition: Recognition{Type: node.Decide, Decide: &node.DecideParams{
+				Rules: "Open the character screen; the bag does not lead to artifact sources.",
+				Candidates: []node.Candidate{
+					{Node: "Tap.Character", Description: "Open 角色 (characters)"},
+					{Node: "Tap.Bag", Description: "Open 背包 (bag)"},
+				}}}, Action: Action{Type: DoNothing}}),
+			fast(Node{Name: "Blocked", Recognition: Recognition{Type: DirectHit}, Action: Action{Type: node.Resolve, Resolve: &node.ResolveParams{Kind: "unknown_screen", Reason: "no menu step matched"}}, Next: chain}),
+			signature("Read.Page", Recognition{Type: OCR, OCR: &OCRParams{}}),
+			signature("Find.Teleport", ocr("^传送$")),
+			signature("Sig.Main", ocr("^派蒙菜单$")),
+			signature("Sig.Character", ocr("^桑多涅$")),
+			signature("Sig.Artifacts", ocr("^生之花$")),
+			signature("Sig.Recommend", ocr("昔时之歌")),
+			signature("Sig.Source", ocr("罪祸的终末")),
+			signature("Sig.Teleported", ocr("^秘境门前$")),
+			signature("Lbl.Resin", ocr("^补充树脂$")),
+			signature("Lbl.Confirm", ocr("^确认$")),
+			signature("Sig.Purchase", Recognition{Type: And, AllOf: []string{"Lbl.Resin", "Lbl.Confirm"}}),
+		},
+	}
+}
+
+func ms(v int) *int { return &v }

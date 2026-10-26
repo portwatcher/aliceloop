@@ -2,9 +2,11 @@
 
 A Go actor framework for screen-driven tasks on Android and Windows. A fast tactical decider chooses semantic actions from a compact spatial state; an optional vision planner compiles recipes and handles unexpected UI states. The same capture → perception → decision → action loop runs against real targets and a deterministic 3D simulator.
 
+AliceLoop is becoming an agent layer on top of [MaaFramework](https://github.com/MaaXYZ/MaaFramework): Maa's Tasker runs a compiled pipeline, and AliceLoop adds custom nodes for navigation, spending safety, screen classification and blocker resolution, plus an outer compile → run → evidence → repair loop. That pipeline path runs beside the recipe engine described below; see [pipeline bundles](#pipeline-bundles-maaframework-tasker) and [design §8–§9](docs/design.md#8-aliceloop-as-a-maaframework-extension-pipeline-path).
+
 ## Quick start
 
-Requires Go 1.22 or newer. Building requires no C/C++ compiler and no MaaFramework installation.
+Requires Go 1.25 or newer (the official MaaFramework Go binding needs it). Building requires no C/C++ compiler and no MaaFramework installation.
 
 ```sh
 CGO_ENABLED=0 go build -o aliceloop ./cmd/aliceloop
@@ -43,6 +45,8 @@ The deterministic self-test runs four offline scenarios: a coordinate patrol tha
 | `run task.alice.yaml [--ui] [--max-ticks N] [--driver sim] [--no-recovery]` | Run until completion, cancellation, or a tick limit; `--no-recovery` stops on every escalation trigger instead of asking the planner |
 | `run task.alice.yaml --resume` | Resume the adjacent checkpoint; only an identical recipe can reuse it |
 | `serve [--port 7788] [--no-browser] [--keep-connected]` | Standalone console with recipe loading and run/stop controls |
+| `bundle check DIR` | Validate a compiled pipeline bundle: references, parameters, attachment digests, generated pipeline |
+| `bundle run DIR (--window TITLE [--native] \| --adb SERIAL) [--stop-on-blocker] [--evidence-root PATH] [--timeout 10m]` | Run a bundle through Maa's Tasker and write its evidence; no model calls |
 | `selftest` | Offline closed-loop acceptance test, nonzero exit on failure |
 
 `run` supports `--state PATH` for an alternative checkpoint and `--no-browser` with `--ui`. A CLI run's dashboard is read-only; stop that run with Ctrl+C. `--max-ticks 0` means no tick limit. An incomplete run that hits a positive limit exits nonzero and preserves progress.
@@ -84,6 +88,45 @@ errors, timeouts, cancellation, truncation, clarification errors and `needs_user
 never trigger repair. Only a validated result is saved; failed repair leaves any
 existing output untouched. Schema validation does not replace reviewing the
 result against the task. This option affects compilation only.
+
+## Pipeline bundles (MaaFramework Tasker)
+
+A bundle is a Maa resource bundle directory: `pipeline/<name>.json` for Maa's
+Tasker, `image/` for templates, the per-game attachments (routes, maps), and
+`aliceloop.json`, from which the pipeline is generated and which pins every
+attachment by SHA-256. Bundles are the compile target that replaces the YAML
+recipe; `compile` does not emit them yet.
+
+Maa provides OCR, template/feature/color matching, input actions, `next`,
+`[JumpBack]` handlers, `on_error`, timeouts, rate limits and hit limits.
+AliceLoop registers these custom nodes once the Maa runtime has loaded:
+
+| Node | Kind | Purpose |
+| --- | --- | --- |
+| `AliceScreen` | recognition | Classify the frame against the bundle's screen catalog; `unknown` is a real state, ambiguity never matches |
+| `AliceCompare` | recognition | Exact decimal comparison of current numbers; unknown never matches |
+| `AliceDecide` | recognition | Choose among eligible next candidates; a decider is called only when two or more are eligible |
+| `AliceRequire` | action | Authorize and locate one click or key on a fresh frame; refuse avoided labels and ambiguous targets |
+| `AliceSnapshot` / `AliceVerifyDelta` | action | Record exact decimals before spending and verify the exact change afterwards |
+| `AliceNavigate` | action | One closed-loop navigation leg (HUD coordinates and a coordinate route in this build) |
+| `AliceResolve` | action | Hand a blocker to the resolver chain; the default pauses, notifies and resumes when the screen changes |
+
+```sh
+./aliceloop bundle check path/to/bundle
+./aliceloop bundle run path/to/bundle --window "ZenlessZoneZero" --stop-on-blocker
+```
+
+`bundle run` uses Maa's Win32 controller, or with `--native` AliceLoop's own
+Win32 driver including the elevated helper, or `--adb SERIAL` Maa's ADB
+controller. It writes `~/.aliceloop/runs/<bundle>/<run id>/` with
+`events.jsonl`, the frames AliceLoop nodes judged, Maa's own log, the task's
+node details and `run.json`. A blocker no resolver handles pauses for you;
+`--stop-on-blocker` ends the run instead. `bundle run` has not yet been tried
+against a real game window or device; the pipeline path is verified against
+the simulator through MaaFramework v5.14.3 on Windows. See
+[design §8](docs/design.md#8-aliceloop-as-a-maaframework-extension-pipeline-path)
+for the node parameters, the evidence layout and the known gaps, and
+[§9](docs/design.md#9-migration-plan) for the migration from recipes.
 
 ## Connect a target
 
@@ -210,6 +253,9 @@ Chinese PC workflow, partial-battery card selection, and runtime prerequisites.
 ```
 
 The installer uses [official MaaFramework release assets](https://github.com/MaaXYZ/MaaFramework/releases), including `macos-aarch64`, `macos-x86_64`, `win-x86_64`, and `linux-x86_64`. Versions live under `~/.aliceloop/runtime/`; an atomic manifest selects the current installation. `ALICELOOP_MAA_LIB_PATH` can point to an existing library or its directory.
+
+`aliceloop doctor` reports both the installed library and whether the
+official Go binding (`maa-framework-go`) can load it for pipeline bundles.
 
 Use `auto`, `maa`, `maa_adb`, or `maa_win32` for runtime control. An absent/unloadable library falls back to the native platform driver and logs the reason. A loaded but incompatible ABI or a target connection failure is reported explicitly. Recipes may set `target.adb_config` (JSON object for Maa emulator extras such as MuMu/LDPlayer shared-memory background mode), `target.screencap_method`, `target.input_method`, and `target.keyboard_method`.
 
@@ -350,7 +396,7 @@ game facts such as skill hold durations itself and marks them unverified in
 GitHub Actions runs the verification suite and all four cross-compilation targets
 on GitHub Actions Linux runners (`ubuntu-latest`). New pushes
 cancel older verification runs on the same ref. The runner needs Git, Bash, and
-a C compiler for the race check; `actions/setup-go` installs Go 1.22.x and caches
+a C compiler for the race check; `actions/setup-go` installs Go 1.25.x and caches
 Go dependencies. Preserve the shared host's toolchains and caches.
 
 ```sh
@@ -375,4 +421,14 @@ ALICELOOP_MAA_TEST_RESOURCE=/absolute/path/to/resource \
 CGO_ENABLED=0 go test -v ./pkg/bridge/maa -run TestInstalledRuntimeCapture
 ```
 
-Without the resource variable, this checks replay capture only. The optional test is skipped in ordinary hardware-free test runs. Real-device connectivity, application-specific input acceptance, and paid model services require their respective devices/endpoints and are not implied by the simulator.
+Without the resource variable, this checks replay capture only.
+
+The pipeline tests in `pkg/maaext` run Maa's Tasker against the simulator
+whenever `aliceloop runtime install` (or `ALICELOOP_MAA_TEST_LIB`) provides
+the runtime and a CJK system font is found (or `ALICELOOP_TEST_CJK_FONT`
+names one); otherwise they skip. `ALICELOOP_TEST_EVIDENCE_DIR` keeps their
+evidence directories:
+
+```sh
+CGO_ENABLED=0 go test -v ./pkg/maaext
+``` The optional test is skipped in ordinary hardware-free test runs. Real-device connectivity, application-specific input acceptance, and paid model services require their respective devices/endpoints and are not implied by the simulator.

@@ -1,0 +1,124 @@
+// Package resolver handles runtime blockers — a captcha, a login prompt, an
+// unknown screen, a popup no node handles — through an ordered chain. It
+// replaces the old needs_user stop: each resolver either resolves the
+// blocker, declines it as not its kind, or fails; the configurable last
+// resolver decides what happens when nobody else could. The default last
+// resolver pauses, notifies the user and resumes when the screen changes.
+//
+// AliceLoop ships no captcha solver. Resolvers for specific blockers are
+// supplied by the owner and registered ahead of the last one.
+package resolver
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"image"
+	"time"
+)
+
+// Outcome is one resolver's answer.
+type Outcome int
+
+const (
+	// NotMine passes the blocker to the next resolver.
+	NotMine Outcome = iota
+	// Resolved means the blocker is gone; the pipeline continues.
+	Resolved
+	// Failed stops the chain: the node fails and its on_error runs.
+	Failed
+)
+
+func (o Outcome) String() string {
+	switch o {
+	case Resolved:
+		return "resolved"
+	case Failed:
+		return "failed"
+	}
+	return "not_mine"
+}
+
+// Blocker describes what stopped the pipeline.
+type Blocker struct {
+	// Kind is a short class such as "captcha", "login", "unknown_screen".
+	Kind   string    `json:"kind"`
+	Node   string    `json:"node"`
+	Screen string    `json:"screen,omitempty"`
+	Reason string    `json:"reason,omitempty"`
+	At     time.Time `json:"at"`
+	// Frame is the screenshot that showed the blocker.
+	Frame image.Image `json:"-"`
+}
+
+// Resolver handles one class of blockers. Detail is kept as evidence.
+type Resolver interface {
+	Name() string
+	Resolve(ctx context.Context, b Blocker) (Outcome, string, error)
+}
+
+// Step is one resolver's answer in a chain run.
+type Step struct {
+	Resolver string `json:"resolver"`
+	Outcome  string `json:"outcome"`
+	Detail   string `json:"detail,omitempty"`
+	Error    string `json:"error,omitempty"`
+}
+
+// Chain tries Resolvers in order, then Last. A nil Last is a resolver that
+// fails, so an unhandled blocker stops the node instead of waiting forever.
+type Chain struct {
+	Resolvers []Resolver
+	Last      Resolver
+}
+
+// ErrUnresolved reports that no resolver resolved the blocker.
+var ErrUnresolved = errors.New("blocker unresolved")
+
+// Resolve runs the chain. An error from a resolver counts as Failed; the
+// context's cancellation stops the chain at once.
+func (c Chain) Resolve(ctx context.Context, b Blocker) ([]Step, error) {
+	last := c.Last
+	if last == nil {
+		last = Stop{}
+	}
+	var steps []Step
+	for _, r := range append(append([]Resolver(nil), c.Resolvers...), last) {
+		if err := ctx.Err(); err != nil {
+			return steps, err
+		}
+		outcome, detail, err := r.Resolve(ctx, b)
+		step := Step{Resolver: r.Name(), Outcome: outcome.String(), Detail: detail}
+		if err != nil {
+			step.Error, step.Outcome = err.Error(), Failed.String()
+			outcome = Failed
+		}
+		steps = append(steps, step)
+		switch outcome {
+		case Resolved:
+			return steps, nil
+		case Failed:
+			if ctx.Err() != nil {
+				return steps, ctx.Err()
+			}
+			return steps, fmt.Errorf("%w: %s failed: %s", ErrUnresolved, r.Name(), firstNonEmpty(step.Error, detail))
+		}
+	}
+	return steps, fmt.Errorf("%w: no resolver accepted %s", ErrUnresolved, b.Kind)
+}
+
+// Stop is a last resolver that fails immediately: unattended runs stop with
+// the blocker in their evidence.
+type Stop struct{}
+
+func (Stop) Name() string { return "stop" }
+func (Stop) Resolve(context.Context, Blocker) (Outcome, string, error) {
+	return Failed, "no resolver handles this blocker; stopping", nil
+}
+
+func firstNonEmpty(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}

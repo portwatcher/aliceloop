@@ -1,0 +1,132 @@
+package node
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/portwatcher/aliceloop/pkg/recipe"
+)
+
+// ErrNotAuthorized means the guard was evaluated on complete current
+// evidence and is false. ErrUnknown means the evidence was incomplete. Both
+// fail the action, so the node continues with on_error; neither sends input.
+var (
+	ErrNotAuthorized = errors.New("require guard is false on the current frame")
+	ErrUnknown       = errors.New("require guard evidence is missing or invalid")
+)
+
+// RequireParams is AliceRequire: one input authorized and located on a
+// single fresh capture taken immediately before it. Maa's own Click acts on
+// the box its recognition found before pre_delay; irreversible inputs
+// (spending, confirming) use this instead so the authorization and the
+// target cannot come from different frames.
+//
+//	{"readings": [{"name": "page", "node": "Read.Page", "kind": "text"},
+//	              {"name": "teleport", "node": "Find.Teleport", "kind": "text"}],
+//	 "when": {"all": [{"roi": "page", "contains": "秘境"}, {"roi": "teleport", "equals": "传送"}]},
+//	 "click": "teleport", "avoid": ["补充树脂"]}
+type RequireParams struct {
+	Readings []Reading `json:"readings"`
+	// When must hold positive current evidence on every satisfying path
+	// (recipe.Condition.ValidateInputGuard): no history, no empty or
+	// negative-only predicates; numbers are complete decimals.
+	When recipe.Condition `json:"when"`
+	// Click names a reading whose single box on the same frame is clicked.
+	Click string `json:"click,omitempty"`
+	// Key is a controller key code tapped instead of a click.
+	Key *int `json:"key,omitempty"`
+	// Avoid lists labels the click target must never contain.
+	Avoid []string `json:"avoid,omitempty"`
+}
+
+// Input is the one authorized input.
+type Input struct {
+	Click *Box `json:"click,omitempty"`
+	Key   *int `json:"key,omitempty"`
+}
+
+func (p RequireParams) Validate() error {
+	rois, err := validateReadings(p.Readings)
+	if err != nil {
+		return fmt.Errorf("%s: %w", Require, err)
+	}
+	if err := p.When.ValidateInputGuard(rois); err != nil {
+		return fmt.Errorf("%s: %w", Require, err)
+	}
+	if (p.Click == "") == (p.Key == nil) {
+		return fmt.Errorf("%s needs exactly one of click or key", Require)
+	}
+	if p.Click != "" {
+		if _, ok := rois[p.Click]; !ok {
+			return fmt.Errorf("%s click refers to unknown reading %s", Require, p.Click)
+		}
+	}
+	if p.Key != nil && *p.Key < 0 {
+		return fmt.Errorf("%s key code must be nonnegative", Require)
+	}
+	for _, a := range p.Avoid {
+		if strings.TrimSpace(a) == "" {
+			return fmt.Errorf("%s avoid entries must not be blank", Require)
+		}
+	}
+	return nil
+}
+
+func (p RequireParams) rois() map[string]recipe.ROI {
+	rois, _ := validateReadings(p.Readings)
+	return rois
+}
+
+// Authorize evaluates the guard and locates the input on one frame's
+// observations. A click target must be exactly one box, and neither its text
+// nor any reading's text inside it may contain an avoided label.
+func (p RequireParams) Authorize(o Observed) (Input, error) {
+	if err := p.Validate(); err != nil {
+		return Input{}, err
+	}
+	ok, err := p.When.EvaluateInputGuard(o.Values, p.rois())
+	if err != nil {
+		return Input{}, fmt.Errorf("%w: %v", ErrUnknown, err)
+	}
+	if !ok {
+		return Input{}, ErrNotAuthorized
+	}
+	if p.Key != nil {
+		k := *p.Key
+		return Input{Key: &k}, nil
+	}
+	boxes := o.Observations[p.Click].Boxes
+	if len(boxes) != 1 {
+		return Input{}, fmt.Errorf("%w: click target %s has %d boxes, need exactly one", ErrUnknown, p.Click, len(boxes))
+	}
+	target := boxes[0]
+	if target.W <= 0 || target.H <= 0 {
+		return Input{}, fmt.Errorf("%w: click target %s has an empty box", ErrUnknown, p.Click)
+	}
+	if label := avoided(target.Text, p.Avoid); label != "" {
+		return Input{}, fmt.Errorf("%w: click target %q contains avoided label %q", ErrNotAuthorized, target.Text, label)
+	}
+	for _, obs := range o.Observations {
+		for _, b := range obs.Boxes {
+			if label := avoided(b.Text, p.Avoid); label != "" && overlaps(b, target) {
+				return Input{}, fmt.Errorf("%w: avoided label %q overlaps the click target", ErrNotAuthorized, label)
+			}
+		}
+	}
+	return Input{Click: &target}, nil
+}
+
+func avoided(text string, avoid []string) string {
+	lower := strings.ToLower(text)
+	for _, a := range avoid {
+		if strings.Contains(lower, strings.ToLower(strings.TrimSpace(a))) {
+			return a
+		}
+	}
+	return ""
+}
+
+func overlaps(a, b Box) bool {
+	return a.X < b.X+b.W && b.X < a.X+a.W && a.Y < b.Y+b.H && b.Y < a.Y+a.H
+}

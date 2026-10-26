@@ -1,0 +1,166 @@
+package node
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/actuator"
+	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
+	"github.com/portwatcher/aliceloop/pkg/nav"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
+)
+
+// simLeg drives the simulator's 3D patrol world directly. Its OCR reads the
+// frame's rendered text metadata, as the selftest does.
+type simLeg struct {
+	d       *sim.Driver
+	runner  *actuator.Runner
+	clock   time.Time
+	reflex  func(nav.Frame) string
+	arrived []string
+}
+
+func (s *simLeg) Observe(ctx context.Context, readings []Reading) (nav.Frame, time.Time, error) {
+	img, _, err := s.d.Screencap(ctx)
+	if err != nil {
+		return nav.Frame{}, time.Time{}, err
+	}
+	f := nav.Frame{Image: img, Readings: map[string]string{}, Blocks: map[string][]bridge.TextBlock{}}
+	for _, r := range readings {
+		text, blocks, err := s.d.RecognizeROI(ctx, img, [4]float64{0, 0, 1, .15}, "ocr_coords")
+		if err != nil {
+			return f, time.Time{}, err
+		}
+		f.Readings[r.Name], f.Blocks[r.Name] = text, blocks
+	}
+	s.clock = s.clock.Add(500 * time.Millisecond)
+	return f, s.clock, nil
+}
+
+func (s *simLeg) Reflex(_ context.Context, f nav.Frame, _ []string) (string, error) {
+	if s.reflex != nil {
+		return s.reflex(f), nil
+	}
+	return "", nil
+}
+
+func (s *simLeg) Execute(ctx context.Context, c recipe.Choice) error { return s.runner.Execute(ctx, c) }
+
+func (s *simLeg) Arrive(ctx context.Context, w RouteWaypoint) error {
+	s.arrived = append(s.arrived, w.ID)
+	if w.Action == "" {
+		return nil
+	}
+	return s.d.KeyTap(ctx, "F")
+}
+
+func patrol() (Route, NavigateParams) {
+	route := Route{ID: "patrol", Units: "world", Waypoints: []RouteWaypoint{
+		{ID: "cube_altamia_01", X: 24, Action: "Interact.F"}, {ID: "cube_altamia_02", X: 42, Y: 8, Z: 4, Action: "Interact.F"}, {ID: "ore_mithril_01", X: 58, Z: 4, Action: "Interact.F"}}}
+	p := NavigateParams{
+		Localizer:     LocalizerSpec{Kind: LocalizerHUDCoords, Coords: &Reading{Name: "pos", Node: "Read.Coords", Kind: KindText}},
+		Target:        TargetSpec{Kind: TargetRouteWaypoint, Route: "patrol"},
+		ArrivalRadius: 4, StuckThreshold: .6, StuckObservations: 2, MaxSteps: 120, TimeoutMS: 60000, ProgressTimeoutMS: 30000,
+	}
+	return route, p
+}
+
+func newSimLeg() *simLeg {
+	route, _ := patrol()
+	ws := make([]recipe.Waypoint, len(route.Waypoints))
+	for i, w := range route.Waypoints {
+		ws[i] = recipe.Waypoint{ID: w.ID, X: w.X, Y: w.Y, Z: w.Z}
+	}
+	d := sim.New(ws, 4)
+	_ = d.Connect(context.Background())
+	return &simLeg{d: d, runner: &actuator.Runner{Driver: d, Humanizer: actuator.NewHumanizer(42)}, clock: time.Unix(0, 0)}
+}
+
+func TestLegCollectsTheRouteAndRecoversFromTheObstacle(t *testing.T) {
+	route, p := patrol()
+	io := newSimLeg()
+	got, err := RunLeg(context.Background(), p, route, io, nil)
+	if err != nil {
+		t.Fatalf("leg: %v (steps %d)", err, len(got.Steps))
+	}
+	collected, jumps, collisions := io.d.Report()
+	if collected != 3 || jumps == 0 || collisions == 0 || len(got.Reached) != 3 {
+		t.Fatalf("collected=%d jumps=%d collisions=%d reached=%v", collected, jumps, collisions, got.Reached)
+	}
+	if len(got.Steps) > 80 {
+		t.Fatalf("took %d steps", len(got.Steps))
+	}
+}
+
+func TestLegRunsReflexesAndEnforcesCaps(t *testing.T) {
+	route, p := patrol()
+	io := newSimLeg()
+	popups := 2
+	io.reflex = func(nav.Frame) string {
+		if popups > 0 {
+			popups--
+			return "Popup.Close"
+		}
+		return ""
+	}
+	got, err := RunLeg(context.Background(), p, route, io, nil)
+	if err != nil || got.Steps[0].Reflex != "Popup.Close" || got.Steps[1].Reflex != "Popup.Close" {
+		t.Fatalf("reflex steps: %+v %v", got.Steps[:2], err)
+	}
+	p.MaxSteps = 5
+	if _, err := RunLeg(context.Background(), p, route, newSimLeg(), nil); !errors.Is(err, ErrLegSteps) {
+		t.Fatalf("max steps: %v", err)
+	}
+	route, p = patrol()
+	p.ProgressTimeoutMS = 1000
+	stuck := newSimLeg()
+	stuck.d.ObstacleTick = 1
+	stuck.runner = &actuator.Runner{Driver: noJump{stuck.d}, Humanizer: actuator.NewHumanizer(1)}
+	if _, err := RunLeg(context.Background(), p, route, stuck, nil); !errors.Is(err, ErrLegProgress) {
+		t.Fatalf("progress timeout: %v", err)
+	}
+}
+
+// noJump swallows the jump that would free the simulator's obstacle.
+type noJump struct{ *sim.Driver }
+
+func (n noJump) KeyTap(ctx context.Context, key string) error {
+	if key == "SPACE" {
+		return ctx.Err()
+	}
+	return n.Driver.KeyTap(ctx, key)
+}
+
+func TestNavigateReservedKindsReportTheGap(t *testing.T) {
+	_, p := patrol()
+	p.Localizer = LocalizerSpec{Kind: LocalizerMinimap}
+	if err := p.Validate(); !errors.Is(err, ErrNotImplemented) {
+		t.Fatalf("minimap: %v", err)
+	}
+	route, p := patrol()
+	route.Waypoints[0].Move = "fly"
+	if _, err := p.Waypoints(route); !errors.Is(err, ErrNotImplemented) {
+		t.Fatalf("fly: %v", err)
+	}
+}
+
+func TestMapFrameConvertsBothWays(t *testing.T) {
+	f := MapFrame{ID: "teyvat", Image: "teyvat_map", Units: "game", OriginX: 4000, OriginY: 3000, Scale: 0.5, YAxis: "up"}
+	if err := f.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	px, py := f.Pixel(100, 200)
+	if px != 4050 || py != 2900 {
+		t.Fatalf("pixel %v,%v", px, py)
+	}
+	if x, y := f.Coordinate(px, py); x != 100 || y != 200 {
+		t.Fatalf("coordinate %v,%v", x, y)
+	}
+	f.YAxis = "sideways"
+	if err := f.Validate(); err == nil {
+		t.Fatal("invalid axis accepted")
+	}
+}

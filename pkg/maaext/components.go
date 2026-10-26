@@ -1,0 +1,220 @@
+package maaext
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"image"
+	"sync"
+	"time"
+
+	maa "github.com/MaaXYZ/maa-framework-go/v4"
+
+	"github.com/portwatcher/aliceloop/pkg/decider"
+	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/resolver"
+)
+
+// Components are the dependencies of AliceLoop's custom nodes for one
+// session. Register adds them to a loaded Maa resource; nothing is
+// registered before the native library is loaded.
+type Components struct {
+	Catalog node.Catalog
+	// Decider ranks two or more eligible AliceDecide candidates; nil makes
+	// that case a recognition miss with an error in the evidence.
+	Decider decider.Decider
+	Store   *node.Store
+	// Resolvers is the blocker chain AliceResolve runs. A nil Last uses the
+	// default pause, which observes through the task's controller.
+	Resolvers resolver.Chain
+	// Notify receives pause notices besides the evidence log (the console
+	// event stream, a push notification hook).
+	Notify resolver.Notifier
+	// Navigation supplies AliceNavigate's per-game data; nil refuses legs.
+	Navigation NavigationData
+	Recorder   evidence.Recorder
+	Clock      func() time.Time
+	// Ctx bounds model calls, navigation legs and resolver waits; Maa's
+	// callbacks carry no context. Session sets it to the run's context.
+	Ctx context.Context
+
+	screenMemo struct {
+		sync.Mutex
+		key uint64
+		got node.Classification
+		ok  bool
+	}
+}
+
+func (c *Components) context() context.Context {
+	if c.Ctx != nil {
+		return c.Ctx
+	}
+	return context.Background()
+}
+
+// Register adds every AliceLoop component to res.
+func (c *Components) Register(res *maa.Resource) error {
+	if c.Store == nil {
+		c.Store = &node.Store{}
+	}
+	if len(c.Catalog.Screens) > 0 {
+		if err := c.Catalog.Validate(); err != nil {
+			return err
+		}
+	}
+	recognitions := map[string]maa.CustomRecognitionFunc{node.Screen: c.screen, node.Compare: c.compare, node.Decide: c.decide}
+	actions := map[string]maa.CustomActionFunc{node.Require: c.require, node.Snapshot: c.snapshot, node.VerifyDelta: c.verifyDelta, node.Navigate: c.navigate, node.Resolve: c.resolve}
+	for name, f := range recognitions {
+		if err := res.RegisterCustomRecognition(name, f); err != nil {
+			return fmt.Errorf("register %s: %w", name, err)
+		}
+	}
+	for name, f := range actions {
+		if err := res.RegisterCustomAction(name, f); err != nil {
+			return fmt.Errorf("register %s: %w", name, err)
+		}
+	}
+	return nil
+}
+
+func (c *Components) now() time.Time {
+	if c.Clock != nil {
+		return c.Clock()
+	}
+	return time.Now()
+}
+
+func (c *Components) record(kind, nodeName string, ok bool, detail any, err error, frame image.Image) {
+	if c.Recorder == nil {
+		return
+	}
+	e := evidence.Event{At: c.now(), Kind: kind, Node: nodeName, OK: ok, Detail: detail}
+	if err != nil {
+		e.Error = err.Error()
+	}
+	if frame != nil {
+		if path, ferr := c.Recorder.SaveFrame(kind+"-"+nodeName, frame); ferr == nil {
+			e.Frame = path
+		} else if e.Error == "" {
+			e.Error = "frame not saved: " + ferr.Error()
+		}
+	}
+	c.Recorder.Record(e)
+}
+
+// decode rejects unknown fields, so a misspelled guard cannot silently
+// weaken a check.
+func decode(raw string, v any) error {
+	d := json.NewDecoder(bytes.NewReader([]byte(raw)))
+	d.DisallowUnknownFields()
+	if err := d.Decode(v); err != nil {
+		return fmt.Errorf("invalid parameters: %w", err)
+	}
+	return nil
+}
+
+// frameObserver runs bundle recognition nodes on one image.
+type frameObserver struct {
+	ctx *maa.Context
+	img image.Image
+}
+
+func (f frameObserver) Observe(name string) (node.Observation, error) {
+	d, err := f.ctx.RunRecognition(name, f.img)
+	if err != nil {
+		return node.Observation{}, err
+	}
+	return observation(d), nil
+}
+
+// observation keeps the filtered results: for OCR those matching expected,
+// with their text; for other algorithms their boxes; for And/Or the
+// combined box.
+func observation(d *maa.RecognitionDetail) node.Observation {
+	if d == nil || !d.Hit {
+		return node.Observation{}
+	}
+	obs := node.Observation{Hit: true}
+	if d.Results != nil {
+		for _, r := range d.Results.Filtered {
+			if b, ok := resultBox(r); ok {
+				obs.Boxes = append(obs.Boxes, b)
+			}
+		}
+	}
+	if len(obs.Boxes) == 0 {
+		obs.Boxes = []node.Box{rectBox(d.Box, "")}
+	}
+	return obs
+}
+
+func resultBox(r *maa.RecognitionResult) (node.Box, bool) {
+	if v, ok := r.AsOCR(); ok {
+		return rectBox(v.Box, v.Text), true
+	}
+	if v, ok := r.AsTemplateMatch(); ok {
+		return rectBox(v.Box, ""), true
+	}
+	if v, ok := r.AsFeatureMatch(); ok {
+		return rectBox(v.Box, ""), true
+	}
+	if v, ok := r.AsColorMatch(); ok {
+		return rectBox(v.Box, ""), true
+	}
+	if v, ok := r.AsNeuralNetworkDetect(); ok {
+		return rectBox(v.Box, v.Label), true
+	}
+	if v, ok := r.AsNeuralNetworkClassify(); ok {
+		return rectBox(v.Box, v.Label), true
+	}
+	if v, ok := r.AsCustom(); ok {
+		return rectBox(v.Box, ""), true
+	}
+	return node.Box{}, false
+}
+
+func rectBox(r maa.Rect, text string) node.Box {
+	return node.Box{X: r[0], Y: r[1], W: r[2], H: r[3], Text: text}
+}
+
+// freshFrame captures a new screenshot through the tasker's controller.
+// Actions run after pre_delay, so the frame Maa recognized is already old.
+func freshFrame(ctx *maa.Context) (image.Image, error) {
+	t := ctx.GetTasker()
+	if t == nil {
+		return nil, errors.New("no tasker in context")
+	}
+	ctrl := t.GetController()
+	if ctrl == nil {
+		return nil, errors.New("no controller bound")
+	}
+	job, err := ctrl.PostScreencap()
+	if err != nil {
+		return nil, err
+	}
+	if !job.Wait().Success() {
+		return nil, fmt.Errorf("screencap failed: %v", job.Error())
+	}
+	return ctrl.CacheImage()
+}
+
+// hitResult reports a custom recognition hit with its evidence as detail.
+func hitResult(box node.Box, detail any) (*maa.CustomRecognitionResult, bool) {
+	b, err := json.Marshal(detail)
+	if err != nil {
+		b = []byte(`{}`)
+	}
+	return &maa.CustomRecognitionResult{Box: maa.Rect{box.X, box.Y, box.W, box.H}, Detail: string(b)}, true
+}
+
+func fullBox(img image.Image) node.Box {
+	if img == nil {
+		return node.Box{}
+	}
+	r := img.Bounds()
+	return node.Box{X: r.Min.X, Y: r.Min.Y, W: r.Dx(), H: r.Dy()}
+}

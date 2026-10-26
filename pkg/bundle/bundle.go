@@ -1,0 +1,237 @@
+// Package bundle is the compile target: what `aliceloop compile` produces
+// from a task book. A bundle is a Maa resource bundle directory —
+// pipeline/<name>.json for Maa's Tasker, image/ for templates — plus
+// aliceloop.json, this package's Bundle, which the pipeline is generated
+// from and which lists the per-game attachments with their hashes.
+//
+// The types are plain structs with JSON tags and no maps or interfaces, so a
+// strict JSON schema can be generated from them for structured model
+// output. Nodes are a list, not a map, for the same reason.
+//
+// Deliberately absent: Maa's Command and Shell actions (compiled data must
+// never start processes), and any recorded-input attachment. Routes are
+// coordinates the navigation loop closes on, never replayed keystrokes.
+package bundle
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+
+	"github.com/portwatcher/aliceloop/pkg/node"
+)
+
+// Version identifies this format.
+const Version = "aliceloop.bundle/1"
+
+// Bundle is one compiled task.
+type Bundle struct {
+	Version string `json:"version"`
+	Name    string `json:"name"`
+	Game    string `json:"game"`
+	// Entry is the node a run posts to Maa's Tasker.
+	Entry string `json:"entry"`
+	Nodes []Node `json:"nodes"`
+	// Screens is the screen catalog; each signature is a node of this bundle.
+	Screens []node.ScreenDef `json:"screens,omitempty"`
+	// Avoid lists labels no input node may target (a resin purchase). OCR
+	// Click nodes are checked statically, AliceRequire also at runtime.
+	Avoid       []string     `json:"avoid,omitempty"`
+	Attachments []Attachment `json:"attachments,omitempty"`
+}
+
+// Node is one Maa pipeline node.
+type Node struct {
+	Name        string      `json:"name"`
+	Recognition Recognition `json:"recognition"`
+	Action      Action      `json:"action"`
+	Next        []Ref       `json:"next,omitempty"`
+	OnError     []Ref       `json:"on_error,omitempty"`
+	// Maa node timing, in milliseconds. TimeoutMS bounds the search of this
+	// node's next list (Maa default 20000, -1 waits forever and is refused
+	// here); RateLimitMS is the minimum round time (default 1000).
+	TimeoutMS   *int `json:"timeout_ms,omitempty"`
+	RateLimitMS *int `json:"rate_limit_ms,omitempty"`
+	PreDelayMS  *int `json:"pre_delay_ms,omitempty"`
+	PostDelayMS *int `json:"post_delay_ms,omitempty"`
+	// MaxHit skips the node after that many hits; Inverse negates the
+	// recognition (and disables clicking its box).
+	MaxHit  *int     `json:"max_hit,omitempty"`
+	Inverse bool     `json:"inverse,omitempty"`
+	Anchor  []string `json:"anchor,omitempty"`
+}
+
+// Ref is a next/on_error entry. JumpBack returns to the referring node
+// after the target's chain completes (Maa's replacement for interrupt);
+// Anchor resolves Node as an anchor name.
+type Ref struct {
+	Node     string `json:"node"`
+	JumpBack bool   `json:"jump_back,omitempty"`
+	Anchor   bool   `json:"anchor,omitempty"`
+}
+
+// Recognition types: Maa's own, then AliceLoop's custom recognitions.
+const (
+	DirectHit     = "DirectHit"
+	OCR           = "OCR"
+	TemplateMatch = "TemplateMatch"
+	FeatureMatch  = "FeatureMatch"
+	ColorMatch    = "ColorMatch"
+	And           = "And"
+	Or            = "Or"
+)
+
+// Recognition holds exactly the parameter block its Type needs.
+type Recognition struct {
+	Type    string              `json:"type"`
+	ROI     *[4]int             `json:"roi,omitempty"`
+	OCR     *OCRParams          `json:"ocr,omitempty"`
+	Image   *ImageParams        `json:"image,omitempty"`
+	Color   *ColorParams        `json:"color,omitempty"`
+	AllOf   []string            `json:"all_of,omitempty"`
+	AnyOf   []string            `json:"any_of,omitempty"`
+	Screen  *node.ScreenParams  `json:"screen,omitempty"`
+	Compare *node.CompareParams `json:"compare,omitempty"`
+	Decide  *node.DecideParams  `json:"decide,omitempty"`
+}
+
+// OCRParams mirror Maa's OCR fields. Expected entries are regular
+// expressions (Maa searches; anchor with ^…$ for exact labels).
+type OCRParams struct {
+	Expected  []string    `json:"expected,omitempty"`
+	Threshold float64     `json:"threshold,omitempty"`
+	Replace   [][2]string `json:"replace,omitempty"`
+	OrderBy   string      `json:"order_by,omitempty"`
+	Index     int         `json:"index,omitempty"`
+	OnlyRec   bool        `json:"only_rec,omitempty"`
+}
+
+// ImageParams serve TemplateMatch and FeatureMatch. Templates are paths
+// under the bundle's image/ directory.
+type ImageParams struct {
+	Templates []string  `json:"templates"`
+	Threshold []float64 `json:"threshold,omitempty"` // TemplateMatch
+	Method    int       `json:"method,omitempty"`    // TemplateMatch: 5, 3 or 10001
+	GreenMask bool      `json:"green_mask,omitempty"`
+	Count     int       `json:"count,omitempty"`    // FeatureMatch minimum matches
+	Detector  string    `json:"detector,omitempty"` // FeatureMatch: SIFT, KAZE, AKAZE, BRISK, ORB
+	Ratio     float64   `json:"ratio,omitempty"`    // FeatureMatch KNN ratio
+	OrderBy   string    `json:"order_by,omitempty"`
+	Index     int       `json:"index,omitempty"`
+}
+
+// ColorParams mirror Maa's ColorMatch.
+type ColorParams struct {
+	Method    int     `json:"method,omitempty"` // 4 RGB, 40 HSV, 6 GRAY
+	Lower     [][]int `json:"lower"`
+	Upper     [][]int `json:"upper"`
+	Count     int     `json:"count,omitempty"`
+	Connected bool    `json:"connected,omitempty"`
+}
+
+// Action types: Maa's own, then AliceLoop's custom actions.
+const (
+	DoNothing    = "DoNothing"
+	Click        = "Click"
+	LongPress    = "LongPress"
+	Swipe        = "Swipe"
+	Scroll       = "Scroll"
+	ClickKey     = "ClickKey"
+	LongPressKey = "LongPressKey"
+	KeyDown      = "KeyDown"
+	KeyUp        = "KeyUp"
+	InputText    = "InputText"
+	StopTask     = "StopTask"
+)
+
+// Action holds exactly the parameter block its Type needs.
+type Action struct {
+	Type        string                  `json:"type"`
+	Target      *Target                 `json:"target,omitempty"` // Click, LongPress, Scroll, Swipe begin
+	End         *Target                 `json:"end,omitempty"`    // Swipe end
+	DurationMS  int                     `json:"duration_ms,omitempty"`
+	Keys        []int                   `json:"keys,omitempty"` // controller key codes
+	Text        string                  `json:"text,omitempty"`
+	DX          int                     `json:"dx,omitempty"`
+	DY          int                     `json:"dy,omitempty"`
+	Require     *node.RequireParams     `json:"require,omitempty"`
+	Snapshot    *node.SnapshotParams    `json:"snapshot,omitempty"`
+	VerifyDelta *node.VerifyDeltaParams `json:"verify_delta,omitempty"`
+	Navigate    *node.NavigateParams    `json:"navigate,omitempty"`
+	Resolve     *node.ResolveParams     `json:"resolve,omitempty"`
+}
+
+// Target is where an action lands: the node's own box (both empty), the box
+// another node recognized, or a fixed rectangle; Offset is added.
+type Target struct {
+	Node   string  `json:"node,omitempty"`
+	Rect   *[4]int `json:"rect,omitempty"`
+	Offset *[4]int `json:"offset,omitempty"`
+}
+
+var nodeName = regexp.MustCompile(`^[A-Za-z0-9_.\-]{1,96}$`)
+
+func (b Bundle) index() map[string]*Node {
+	out := make(map[string]*Node, len(b.Nodes))
+	for i := range b.Nodes {
+		out[b.Nodes[i].Name] = &b.Nodes[i]
+	}
+	return out
+}
+
+// Catalog is the bundle's screen catalog.
+func (b Bundle) Catalog() node.Catalog { return node.Catalog{Screens: b.Screens} }
+
+// Validate checks the whole bundle before anything runs: names and
+// references, parameter blocks against their types, every custom node's own
+// validation, attachments, and the static avoid rule.
+func (b Bundle) Validate() error {
+	if b.Version != Version {
+		return fmt.Errorf("bundle version must be %s", Version)
+	}
+	if !nodeName.MatchString(b.Name) || strings.TrimSpace(b.Game) == "" {
+		return fmt.Errorf("bundle needs a name and a game")
+	}
+	if len(b.Nodes) == 0 || len(b.Nodes) > 2000 {
+		return fmt.Errorf("bundle needs 1–2000 nodes")
+	}
+	idx := map[string]*Node{}
+	for i := range b.Nodes {
+		n := &b.Nodes[i]
+		if !nodeName.MatchString(n.Name) {
+			return fmt.Errorf("invalid node name %q", n.Name)
+		}
+		if idx[n.Name] != nil {
+			return fmt.Errorf("duplicate node %s", n.Name)
+		}
+		idx[n.Name] = n
+	}
+	if idx[b.Entry] == nil {
+		return fmt.Errorf("entry node %q is not defined", b.Entry)
+	}
+	if len(b.Screens) > 0 {
+		if err := b.Catalog().Validate(); err != nil {
+			return err
+		}
+		for _, s := range b.Screens {
+			if idx[s.Signature] == nil {
+				return fmt.Errorf("screen %s signature node %s is not defined", s.Name, s.Signature)
+			}
+		}
+	}
+	for _, a := range b.Avoid {
+		if strings.TrimSpace(a) == "" {
+			return fmt.Errorf("avoid entries must not be blank")
+		}
+	}
+	attachments, err := b.validateAttachments()
+	if err != nil {
+		return err
+	}
+	for i := range b.Nodes {
+		if err := b.validateNode(&b.Nodes[i], idx, attachments); err != nil {
+			return fmt.Errorf("node %s: %w", b.Nodes[i].Name, err)
+		}
+	}
+	return nil
+}

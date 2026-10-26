@@ -1,0 +1,238 @@
+package node
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"strings"
+
+	"github.com/portwatcher/aliceloop/pkg/recipe"
+)
+
+// Localizer, target and move-mode kinds. Kinds marked reserved validate as
+// ErrNotImplemented: a bundle that needs them reports an engine gap instead
+// of running a guessed substitute.
+const (
+	LocalizerHUDCoords = "hud_coords" // coordinates printed on the HUD (OCR)
+	LocalizerMinimap   = "minimap"    // reserved: minimap registered on the world map (FeatureMatch)
+	LocalizerMapMarker = "map_marker" // reserved: player marker on the opened full map
+
+	TargetRouteWaypoint = "route_waypoint" // absolute coordinates from a route attachment
+	TargetMapPOI        = "map_poi"        // reserved: a POI on the opened full map
+	TargetHUDMarker     = "hud_marker"     // reserved here: a tracked marker on the live screen
+
+	MoveWalk = "walk"
+)
+
+// ErrNotImplemented names a declared capability this build cannot execute.
+var ErrNotImplemented = errors.New("not implemented in this build")
+
+// Route is a per-game coordinate route (BetterGI-style): ordered absolute
+// waypoints with how to move there and what to do on arrival. It is data
+// about the world, not recorded input: every step toward a waypoint is
+// chosen from the current localization.
+type Route struct {
+	ID    string `json:"id"`
+	Units string `json:"units,omitempty"` // e.g. "world" or "map_px"
+	// Frame names the map_frame attachment the coordinates are in, when the
+	// route is drawn on a world map; empty means the localizer's own units.
+	Frame     string          `json:"frame,omitempty"`
+	Waypoints []RouteWaypoint `json:"waypoints"`
+}
+
+// MapFrame relates a coordinate space to a world map image: image pixel =
+// origin + coordinate × scale, with y growing down the image or up (north).
+// A route and a map localizer that name the same frame share one space;
+// imported routes (BetterGI-style) are converted into it.
+type MapFrame struct {
+	ID string `json:"id"`
+	// Image is the world_map attachment the frame is drawn on.
+	Image   string  `json:"image"`
+	Units   string  `json:"units"`
+	OriginX float64 `json:"origin_x"`
+	OriginY float64 `json:"origin_y"`
+	// Scale is image pixels per coordinate unit.
+	Scale float64 `json:"scale"`
+	YAxis string  `json:"y_axis"` // "down" or "up"
+}
+
+func (f MapFrame) Validate() error {
+	if !validName(f.ID) || !validName(f.Image) || strings.TrimSpace(f.Units) == "" {
+		return fmt.Errorf("map frame needs an id, a world_map image and units")
+	}
+	for _, v := range []float64{f.OriginX, f.OriginY, f.Scale} {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return fmt.Errorf("map frame %s has a nonfinite value", f.ID)
+		}
+	}
+	if !(f.Scale > 0) || f.YAxis != "down" && f.YAxis != "up" {
+		return fmt.Errorf("map frame %s needs a positive scale and y_axis down or up", f.ID)
+	}
+	return nil
+}
+
+// Pixel converts a coordinate to a world map image pixel.
+func (f MapFrame) Pixel(x, y float64) (float64, float64) {
+	if f.YAxis == "up" {
+		y = -y
+	}
+	return f.OriginX + x*f.Scale, f.OriginY + y*f.Scale
+}
+
+// Coordinate converts a world map image pixel to a coordinate.
+func (f MapFrame) Coordinate(px, py float64) (float64, float64) {
+	x, y := (px-f.OriginX)/f.Scale, (py-f.OriginY)/f.Scale
+	if f.YAxis == "up" {
+		y = -y
+	}
+	return x, y
+}
+
+// RouteWaypoint is one point of a route. Action names a pipeline node run
+// on arrival (an interaction, a pickup); empty means pass through.
+type RouteWaypoint struct {
+	ID     string  `json:"id"`
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Z      float64 `json:"z,omitempty"`
+	Move   string  `json:"move,omitempty"`
+	Action string  `json:"action,omitempty"`
+}
+
+func (r Route) Validate() error {
+	if !validName(r.ID) || len(r.Waypoints) == 0 || len(r.Waypoints) > 4096 {
+		return fmt.Errorf("route needs an id and 1–4096 waypoints")
+	}
+	seen := map[string]bool{}
+	for _, w := range r.Waypoints {
+		if !validName(w.ID) || seen[w.ID] {
+			return fmt.Errorf("route %s: waypoint needs a unique id: %+v", r.ID, w)
+		}
+		seen[w.ID] = true
+		for _, v := range []float64{w.X, w.Y, w.Z} {
+			if math.IsNaN(v) || math.IsInf(v, 0) {
+				return fmt.Errorf("route %s waypoint %s has a nonfinite coordinate", r.ID, w.ID)
+			}
+		}
+		if w.Move != "" && w.Move != MoveWalk {
+			return fmt.Errorf("route %s waypoint %s move %q: %w", r.ID, w.ID, w.Move, ErrNotImplemented)
+		}
+	}
+	return nil
+}
+
+// NavigateParams is AliceNavigate: one closed-loop leg inside a single
+// custom action. The pipeline is blocked while it runs, so the action polls
+// the controller itself: capture, localize, locate the target, update
+// progress and stuck state, run an in-flight reflex if one matches, steer,
+// repeat. It succeeds on arrival at the last waypoint and fails, with the
+// leg's evidence, on a cap or an unrecoverable observation.
+//
+//	{"localizer": {"kind": "hud_coords", "coords": {"name": "pos", "node": "Read.Coords", "kind": "text"}},
+//	 "target": {"kind": "route_waypoint", "route": "verteron_chests"},
+//	 "controls": {"forward": "W", "jump": "SPACE", "yaw_px_per_degree": 6},
+//	 "arrival_radius": 4, "stuck_threshold": 0.6, "stuck_observations": 2,
+//	 "reflexes": ["Popup.Close"], "max_steps": 200, "timeout_ms": 300000}
+type NavigateParams struct {
+	Localizer LocalizerSpec   `json:"localizer"`
+	Target    TargetSpec      `json:"target"`
+	Steering  string          `json:"steering,omitempty"` // ground (default) | free_6dof (reserved)
+	Controls  recipe.Controls `json:"controls,omitempty"`
+	// ArrivalRadius and StuckThreshold are in the localizer's units.
+	ArrivalRadius     float64 `json:"arrival_radius"`
+	StuckThreshold    float64 `json:"stuck_threshold,omitempty"`
+	StuckObservations int     `json:"stuck_observations,omitempty"`
+	// MaxSpeed rejects implausible absolute fixes (units per second).
+	MaxSpeed float64 `json:"max_speed,omitempty"`
+	// Reflexes are pipeline nodes checked on every observation; the first
+	// whose recognition hits runs as a sub-task (a popup close), then the leg
+	// observes again.
+	Reflexes []string `json:"reflexes,omitempty"`
+	// MaxSteps (1–5000) and TimeoutMS (1–3600000) are mandatory caps;
+	// ProgressTimeoutMS (optional) fails a leg whose best distance has not
+	// improved by StuckThreshold for that long.
+	MaxSteps          int `json:"max_steps"`
+	TimeoutMS         int `json:"timeout_ms"`
+	ProgressTimeoutMS int `json:"progress_timeout_ms,omitempty"`
+}
+
+// LocalizerSpec selects where-am-I. Coords is the hud_coords reading.
+type LocalizerSpec struct {
+	Kind   string   `json:"kind"`
+	Coords *Reading `json:"coords,omitempty"`
+}
+
+// TargetSpec selects where-is-the-goal. Route names a route attachment;
+// Waypoints optionally restricts and orders it by id.
+type TargetSpec struct {
+	Kind      string   `json:"kind"`
+	Route     string   `json:"route,omitempty"`
+	Waypoints []string `json:"waypoints,omitempty"`
+}
+
+func (p NavigateParams) Validate() error {
+	switch p.Localizer.Kind {
+	case LocalizerHUDCoords:
+		if p.Localizer.Coords == nil || p.Localizer.Coords.Kind != KindText {
+			return fmt.Errorf("%s hud_coords needs a text coords reading", Navigate)
+		}
+		if _, err := validateReadings([]Reading{*p.Localizer.Coords}); err != nil {
+			return fmt.Errorf("%s: %w", Navigate, err)
+		}
+	case LocalizerMinimap, LocalizerMapMarker:
+		return fmt.Errorf("%s localizer %s: %w", Navigate, p.Localizer.Kind, ErrNotImplemented)
+	default:
+		return fmt.Errorf("%s has unknown localizer %q", Navigate, p.Localizer.Kind)
+	}
+	switch p.Target.Kind {
+	case TargetRouteWaypoint:
+		if !validName(p.Target.Route) {
+			return fmt.Errorf("%s route_waypoint needs a route attachment id", Navigate)
+		}
+	case TargetMapPOI, TargetHUDMarker:
+		return fmt.Errorf("%s target %s: %w", Navigate, p.Target.Kind, ErrNotImplemented)
+	default:
+		return fmt.Errorf("%s has unknown target %q", Navigate, p.Target.Kind)
+	}
+	if p.Steering != "" && p.Steering != recipe.SteeringGround {
+		return fmt.Errorf("%s steering %s: %w", Navigate, p.Steering, ErrNotImplemented)
+	}
+	if !(p.ArrivalRadius > 0) || p.StuckThreshold < 0 || p.StuckObservations < 0 || p.StuckObservations > 100 || p.MaxSpeed < 0 {
+		return fmt.Errorf("%s needs a positive arrival radius and nonnegative stuck bounds", Navigate)
+	}
+	if p.MaxSteps < 1 || p.MaxSteps > 5000 || p.TimeoutMS < 1 || p.TimeoutMS > 3600000 || p.ProgressTimeoutMS < 0 || p.ProgressTimeoutMS > 3600000 {
+		return fmt.Errorf("%s needs max_steps 1–5000, timeout_ms 1–3600000 and progress_timeout_ms 0–3600000", Navigate)
+	}
+	for _, r := range p.Reflexes {
+		if strings.TrimSpace(r) == "" {
+			return fmt.Errorf("%s reflex names must not be blank", Navigate)
+		}
+	}
+	return nil
+}
+
+// Waypoints returns the route's waypoints the leg visits, in order.
+func (p NavigateParams) Waypoints(r Route) ([]RouteWaypoint, error) {
+	if err := r.Validate(); err != nil {
+		return nil, err
+	}
+	if r.ID != p.Target.Route {
+		return nil, fmt.Errorf("%s expects route %s, got %s", Navigate, p.Target.Route, r.ID)
+	}
+	if len(p.Target.Waypoints) == 0 {
+		return r.Waypoints, nil
+	}
+	byID := map[string]RouteWaypoint{}
+	for _, w := range r.Waypoints {
+		byID[w.ID] = w
+	}
+	out := make([]RouteWaypoint, 0, len(p.Target.Waypoints))
+	for _, id := range p.Target.Waypoints {
+		w, ok := byID[id]
+		if !ok {
+			return nil, fmt.Errorf("%s: route %s has no waypoint %s", Navigate, r.ID, id)
+		}
+		out = append(out, w)
+	}
+	return out, nil
+}

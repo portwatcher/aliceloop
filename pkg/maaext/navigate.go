@@ -1,0 +1,190 @@
+package maaext
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"image"
+	"time"
+
+	maa "github.com/MaaXYZ/maa-framework-go/v4"
+
+	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"github.com/portwatcher/aliceloop/pkg/bridge/adb"
+	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
+	"github.com/portwatcher/aliceloop/pkg/nav"
+	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
+)
+
+// NavigationData resolves AliceNavigate's per-game references.
+type NavigationData interface {
+	Route(id string) (node.Route, error)
+	// Android selects Android key codes for steering input; otherwise
+	// steering sends Windows virtual-key codes.
+	Android() bool
+}
+
+type navigateDetail struct {
+	Result node.LegResult `json:"result"`
+}
+
+// navigate is AliceNavigate. The pipeline is blocked for the whole leg;
+// every observation is a fresh controller capture.
+func (c *Components) navigate(ctx *maa.Context, arg *maa.CustomActionArg) bool {
+	var p node.NavigateParams
+	err := decode(arg.CustomActionParam, &p)
+	if err == nil {
+		err = p.Validate()
+	}
+	if err == nil && c.Navigation == nil {
+		err = errors.New("no navigation data is configured for this session")
+	}
+	var route node.Route
+	if err == nil {
+		route, err = c.Navigation.Route(p.Target.Route)
+	}
+	if err != nil {
+		c.record(node.Navigate, arg.CurrentTaskName, false, nil, err, nil)
+		return false
+	}
+	io := &maaLeg{ctx: ctx, android: c.Navigation.Android()}
+	result, err := node.RunLeg(c.context(), p, route, io, func(s node.LegStep) {
+		c.record(node.Navigate+".step", arg.CurrentTaskName, true, s, nil, nil)
+	})
+	c.record(node.Navigate, arg.CurrentTaskName, err == nil, navigateDetail{Result: node.LegResult{Reached: result.Reached}}, err, io.lastFrame)
+	return err == nil
+}
+
+// maaLeg implements node.LegIO through the tasker's controller and bundle
+// nodes.
+type maaLeg struct {
+	ctx       *maa.Context
+	android   bool
+	lastFrame image.Image
+}
+
+func (l *maaLeg) Observe(_ context.Context, readings []node.Reading) (nav.Frame, time.Time, error) {
+	img, err := freshFrame(l.ctx)
+	if err != nil {
+		return nav.Frame{}, time.Time{}, err
+	}
+	at := time.Now()
+	l.lastFrame = img
+	f := nav.Frame{Image: img, Readings: map[string]string{}, Blocks: map[string][]bridge.TextBlock{}}
+	o := frameObserver{l.ctx, img}
+	for _, r := range readings {
+		obs, err := o.Observe(r.Node)
+		if err != nil {
+			return f, at, fmt.Errorf("reading %s: %w", r.Name, err)
+		}
+		f.Readings[r.Name] = obs.Value(r.Kind)
+		for _, b := range obs.Boxes {
+			f.Blocks[r.Name] = append(f.Blocks[r.Name], bridge.TextBlock{Text: b.Text, Confidence: 1, X: b.X, Y: b.Y, W: b.W, H: b.H})
+		}
+	}
+	return f, at, nil
+}
+
+// Reflex runs the first handler whose recognition hits as a sub-task; its
+// own next chain closes the popup.
+func (l *maaLeg) Reflex(_ context.Context, f nav.Frame, nodes []string) (string, error) {
+	for _, name := range nodes {
+		d, err := l.ctx.RunRecognition(name, f.Image)
+		if err != nil {
+			return "", fmt.Errorf("reflex %s: %w", name, err)
+		}
+		if d == nil || !d.Hit {
+			continue
+		}
+		if err := l.runTask(name); err != nil {
+			return "", fmt.Errorf("reflex %s: %w", name, err)
+		}
+		return name, nil
+	}
+	return "", nil
+}
+
+func (l *maaLeg) Arrive(_ context.Context, w node.RouteWaypoint) error {
+	if w.Action == "" {
+		return nil
+	}
+	return l.runTask(w.Action)
+}
+
+func (l *maaLeg) runTask(name string) error {
+	detail, err := l.ctx.RunTask(name)
+	if err != nil {
+		return err
+	}
+	if detail == nil || !detail.Status.Success() {
+		return fmt.Errorf("sub-task %s did not succeed", name)
+	}
+	return nil
+}
+
+// Execute sends ground steering's macro: key holds, key taps, relative
+// mouse moves and waits. Held keys are released even when the leg is
+// canceled mid-hold.
+func (l *maaLeg) Execute(ctx context.Context, c recipe.Choice) error {
+	ctrl := l.ctx.GetTasker().GetController()
+	if ctrl == nil {
+		return errors.New("no controller bound")
+	}
+	for _, s := range c.Steps {
+		var err error
+		switch s.Action {
+		case "key_hold":
+			err = l.hold(ctx, ctrl, s.Key, s.DurationMS)
+		case "key_tap":
+			for i := 0; i < max(1, s.Repeat) && err == nil; i++ {
+				if i > 0 {
+					err = bridge.Wait(ctx, time.Duration(s.IntervalMS)*time.Millisecond)
+				}
+				if err == nil {
+					err = l.key(ctrl, s.Key, ctrl.PostClickKey)
+				}
+			}
+		case "mouse_move_rel":
+			err = wait(ctrl.PostRelativeMove(int32(s.DX), int32(s.DY)))
+		case "wait":
+			err = bridge.Wait(ctx, time.Duration(s.DurationMS)*time.Millisecond)
+		default:
+			err = fmt.Errorf("steering step %s is not supported by the Maa leg", s.Action)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (l *maaLeg) hold(ctx context.Context, ctrl *maa.Controller, key string, ms int) error {
+	if err := l.key(ctrl, key, ctrl.PostKeyDown); err != nil {
+		return err
+	}
+	held := bridge.Wait(ctx, time.Duration(ms)*time.Millisecond)
+	return errors.Join(held, l.key(ctrl, key, ctrl.PostKeyUp))
+}
+
+func (l *maaLeg) key(ctrl *maa.Controller, key string, post func(int32) (*maa.Job, error)) error {
+	lookup := win32.KeyCode
+	if l.android {
+		lookup = adb.KeyCode
+	}
+	code, err := lookup(key)
+	if err != nil {
+		return err
+	}
+	return wait(post(int32(code)))
+}
+
+func wait(job *maa.Job, err error) error {
+	if err != nil {
+		return err
+	}
+	if !job.Wait().Success() {
+		return fmt.Errorf("controller input failed: %v", job.Error())
+	}
+	return nil
+}

@@ -6,112 +6,97 @@
 
 ---
 
-## 1. Objective & Goal for Autonomous Implementation
+## 1. Objective
 
-Build **AliceLoop**, a cross-platform, zero-CGO (`CGO_ENABLED=0`), single-binary Actor framework written in Go that automates complex, repetitive tasks in both **2D/3D Android games (via USB or LAN ADB)** and **Windows Native PC applications/games (via Win32 window capture & input injection)**.
+AliceLoop is an agent layer on top of [MaaFramework](https://github.com/MaaXYZ/MaaFramework) (owner decision, 2026-10-26). Maa's Tasker runs each game's pipeline — recognize, act, follow `next`, run `[JumpBack]` handlers and `on_error` — and AliceLoop supplies what Maa lacks:
 
-AliceLoop implements a **Fast/Slow Dual-System Embodied AI Architecture**:
-- **System 2 (Slow Planner - LLM API):** Compiles natural language task descriptions and raw coordinate lists into structured recipes (`.alice.yaml`), manages dynamic context, and resolves unexpected UI popups, captchas, or deadlocks using multimodal vision.
-- **System 1 (Tactical Decider - OpenAI Decisions / Jev-compatible API / Local Logprobs):** Ranks eligible semantic macro-actions (`Choices`) using a bounded structured state slice and optional screenshot. Cloud latency is measured, not guaranteed to fit a combat reaction window. Deterministic reflexes and single eligible actions execute locally.
-- **Perception & Actuation Layer (MaaFramework + Native Drivers):** Performs high-frequency screen capture, ROI-based and full-screen OCR (3D coordinates `(X, Y, Z)`, interaction prompts like `[F] Open`, every menu label), template matching (map and HUD markers), the navigation loop's localization and steering, and humanized Bézier curve input injection.
+- **Custom nodes** for the three things that distinguish AliceLoop from a hand-written Maa project: closed-loop open-world navigation, irreversible-spending safety, and bounded model integration; plus screen classification and blocker resolution (§8.4, §8.6).
+- **Custom controllers** for targets Maa does not drive itself: the deterministic simulator, the permission-scoped elevated Windows helper, the retained console (§8.2).
+- **The outer loop** that compiles a natural-language task book and its per-game attachments into a bundle, runs it, reads the run's evidence, classifies a failure, repairs data and reruns within hard caps on dollars, wall time and attempts (§8.7).
 
-When this implementation goal is complete, running `go build ./cmd/aliceloop` MUST produce a working `aliceloop` (or `aliceloop.exe`) binary that passes all unit tests (`go test ./...`), passes end-to-end closed-loop self-tests (`./aliceloop selftest`), and can immediately attach to a real Android ADB device or Windows native window.
+Rules that follow from the decision:
+
+1. **Per-game data is allowed where a game needs it**: world map images and features, coordinate routes with move modes and arrival actions (BetterGI-style), a screen catalog of named screens with signatures, templates, ROIs and key bindings. **Recorded input is never allowed**: no tapes, no replay of recorded keystrokes, and no use of Maa's record/replay controllers.
+2. **No engine change per game.** Once the binary ships, every per-game need is bundle data and data repair is the mechanism. A need data cannot express is an *engine gap*: the outer loop stops and reports it instead of patching the engine.
+3. **The YAML recipe is retired as the runtime format.** The compile target is a bundle (§8.3): a Maa pipeline plus AliceLoop node parameters plus an attachment manifest. The task book stays the source. The legacy recipe engine described in §4–§7 still runs `.alice.yaml` files until it is removed (§9).
+4. **`needs_user` is not part of the pipeline path.** Runtime blockers go through an ordered resolver chain (§8.6).
+5. **Daily runs cost $0 in model calls once the data exists.** A ranked decision is an optional custom recognition that calls a decider only when two or more candidates are eligible; compile and repair are the planned model uses.
+6. **No asynchronous decider.** Custom actions are short or are closed loops of their own; the loop between them is Maa's.
+
+**Status (2026-10-26).** The pipeline path is implemented on branch `claude/maa-extension-arch-449388` and verified against the simulator through MaaFramework v5.14.3 on Windows 11 (§8.9). Not yet done: compile emitting bundles (a separate structured-compile change), model-backed failure classification and repair, live game runs on the pipeline path, and removal of the legacy engine (§9).
 
 ---
 
 ## 2. Core Technical Constraints
 
-1. **Language & Build:** Go 1.22+ with **`CGO_ENABLED=0`**. Must compile cleanly on `darwin/arm64`, `darwin/amd64`, `windows/amd64`, and `linux/amd64` without requiring a C/C++ compiler toolchain.
-2. **Dynamic Library Loading (`purego` / Lazy DLL):**
-   - Integration with `MaaFramework` (`MaaFramework.dll` on Windows, `libMaaFramework.dylib` on macOS, `libMaaFramework.so` on Linux) MUST use dynamic runtime loading (`github.com/ebitengine/purego` on Unix/macOS and `syscall.NewLazyDLL` on Windows) so the binary builds and runs even when `MaaFramework` shared libraries are not yet present on disk.
-   - Include a built-in `aliceloop runtime install` command that downloads the official `MaaXYZ/MaaFramework` release archive for the current OS/Arch into `~/.aliceloop/runtime/`.
+1. **Language & Build:** Go **1.25+** with **`CGO_ENABLED=0`**. Must compile cleanly on `darwin/arm64`, `darwin/amd64`, `windows/amd64`, and `linux/amd64` without a C/C++ toolchain. Go 1.25 is the minimum of the official Maa Go binding (§8.2); `go.mod` declares `go 1.25.0` and CI installs Go 1.25.x.
+2. **Dynamic Library Loading:**
+   - MaaFramework is loaded at runtime through the official binding `github.com/MaaXYZ/maa-framework-go/v4`, which uses `purego` on every platform, so the binary builds and runs when the shared libraries are absent. AliceLoop registers no custom component before the library has loaded (`maaext.Runtime.Load`).
+   - `aliceloop runtime install` downloads the official `MaaXYZ/MaaFramework` release archive for the current OS/Arch into `~/.aliceloop/runtime/` (unchanged).
+   - The legacy driver's hand-rolled loader (`pkg/bridge/maa/loader_*.go`, `api.go`) still serves the legacy engine and is removed with it (§9).
 3. **Zero-Dependency Native Fallback Drivers:**
-   - In addition to the `maa` driver, AliceLoop MUST include built-in, zero-dependency native drivers:
+   - AliceLoop keeps its own drivers. In the pipeline path they sit behind a Maa custom controller (`maaext.DriverController`); Maa's own ADB and Win32 controllers are preferred where they work:
      - **`adb` native driver:** Uses the `adb` CLI / socket protocol (`exec-out screencap -p`, `shell input tap/swipe/keyevent/text`) so Android USB and LAN ADB targets work out-of-the-box on macOS and Windows.
-     - **`win32` native driver:** Uses pure-Go Windows API calls (`user32.dll`, `gdi32.dll` via `syscall.NewLazyDLL` behind `//go:build windows`, with clean no-op stubs on `!windows`) for `FindWindowW`, `GetWindowRect`, `PrintWindow`/`BitBlt` screen capture, `SendInput`, and `PostMessageW`.
-     - **`sim` driver:** Deterministic in-memory worlds used by `aliceloop selftest` to verify, without hardware attached, differential coordinate navigation, map-marker localization with map POIs, HUD-marker free flight, screen-text menu navigation, obstacle unstuck logic, OCR parsing, and probability ranking.
+     - **`win32` native driver:** Uses pure-Go Windows API calls (`user32.dll`, `gdi32.dll` via `syscall.NewLazyDLL` behind `//go:build windows`, with clean no-op stubs on `!windows`) for `FindWindowW`, `GetWindowRect`, `PrintWindow`/`BitBlt` screen capture, `SendInput`, and `PostMessageW`, including the elevated helper for higher-privilege targets.
+     - **`sim` driver:** Deterministic in-memory worlds used by `aliceloop selftest` and by the pipeline tests. `sim.Menu` can draw its labels with a real font face so Maa's OCR can read them.
 4. **Embedded Web UI (`//go:embed`):**
-   - Bundle a clean, single-page real-time dashboard inside the binary using Go's `embed` package. Serving `aliceloop serve` or `aliceloop run --ui` opens `http://127.0.0.1:7788` displaying live screen frames, Blackboard telemetry (`X, Y, Z`, heading angle, nearest waypoint), live Jev choice probability bars, and Actor logs over WebSocket.
+   - Bundle a clean, single-page real-time dashboard inside the binary using Go's `embed` package. Serving `aliceloop serve` or `aliceloop run --ui` opens `http://127.0.0.1:7788` displaying live screen frames, Blackboard telemetry, choice probability bars, and Actor logs over WebSocket. The console shows legacy recipe runs only; pipeline runs write their evidence to disk (§8.7).
 
 ---
 
 ## 3. Repository Directory Structure
 
+Packages marked *legacy* belong to the recipe engine and are scheduled for removal or reduction in §9.
+
 ~~~text
 portwatcher/aliceloop/
 ├── cmd/
 │   └── aliceloop/
-│       └── main.go                  # CLI entrypoint (run, compile, serve, doctor, runtime, selftest)
+│       ├── main.go                  # CLI entrypoint (run, compile, serve, doctor, runtime, selftest, bundle)
+│       └── bundle.go                # bundle check / bundle run through Maa's Tasker
 ├── pkg/
+│   ├── maaext/                      # AliceLoop as a Maa extension (official Go binding)
+│   │   ├── runtime.go               # Runtime.Load: maa.Init from the installed release; log directory
+│   │   ├── controller.go            # DriverController: an AliceLoop driver as a Maa custom controller
+│   │   ├── session.go               # resource + controller + tasker; Run; Maa node events to evidence
+│   │   ├── components.go            # registers the custom nodes; frame observer
+│   │   ├── recognitions.go          # AliceScreen, AliceCompare, AliceDecide
+│   │   ├── actions.go               # AliceRequire, AliceSnapshot, AliceVerifyDelta, AliceResolve
+│   │   ├── navigate.go              # AliceNavigate: the leg's controller I/O inside one action
+│   │   └── runner.go                # agent.Runner over a Session
+│   ├── node/                        # node types: parameters, validation, logic; no binding import
+│   ├── bundle/                      # compile target: aliceloop.json → Maa pipeline v2 JSON; attachments
+│   ├── resolver/                    # blocker resolver chain; default pause-and-notify
+│   ├── agent/                       # outer loop: compile → run → classify → repair, with caps
+│   ├── evidence/                    # run identity and the per-run evidence directory
 │   ├── config/
 │   │   └── config.go                # Global config (~/.aliceloop/config.yaml & env vars)
-│   ├── recipe/
-│   │   ├── schema.go                # .alice.yaml data structures & validation
-│   │   └── loader.go                # YAML/JSON parser & state persistence
-│   ├── actor/
-│   │   ├── bus.go                   # Typed publish/subscribe EventBus & Actor Mailbox runtime
-│   │   └── supervisor.go            # Actor lifecycle orchestration & panic recovery
-│   ├── blackboard/
-│   │   └── state.go                 # Thread-safe WorldState Blackboard and tactical context slicer
-│   ├── nav/
-│   │   ├── nav.go                   # Localizer / TargetSource / Steering interfaces, geometry
-│   │   ├── tracker.go               # Differential heading, chirality, stuck, self-calibrating gains
-│   │   ├── coords.go                # hud_coords localizer: (X, Y, Z) OCR parser
-│   │   ├── spatial.go               # waypoints target: 3D KD-tree, cluster patrol
-│   │   ├── map_marker.go            # map_marker localizer and map_poi target
-│   │   ├── hud_marker.go            # hud_marker target: screen angles, distance readout
-│   │   └── steering.go              # ground and free_6dof steering models
+│   ├── recipe/                      # legacy: .alice.yaml schema; condition/compare/snapshot semantics reused by pkg/node
+│   ├── actor/                       # typed EventBus & supervisor
+│   ├── blackboard/                  # legacy: WorldState blackboard
+│   ├── nav/                         # Localizer / TargetSource / Steering / tracker, reused by AliceNavigate
 │   ├── bridge/
 │   │   ├── driver.go                # Unified TargetDriver & OCRRecognizer interfaces
-│   │   ├── maa/
-│   │   │   ├── loader_unix.go       # //go:build !windows — purego dlopen wrapper for MaaFramework
-│   │   │   ├── loader_windows.go    # //go:build windows — LazyDLL wrapper for MaaFramework.dll
-│   │   │   ├── driver.go            # MaaAdbController / MaaWin32Controller / MaaTasker OCR wrapper
-│   │   │   └── installer.go         # Downloads MaaFramework release assets to ~/.aliceloop/runtime
-│   │   ├── adb/
-│   │   │   └── driver.go            # Native USB & LAN ADB controller (screencap, tap, swipe, keyevent)
-│   │   ├── win32/
-│   │   │   ├── driver_windows.go    # //go:build windows — Win32 HWND capture & SendInput/PostMessage
-│   │   │   └── driver_stub.go       # //go:build !windows — Cross-platform stub
-│   │   ├── ocr/
-│   │   │   └── recognizer.go        # Pluggable OCR: MaaOCR -> OpenAI Vision OCR -> Regex SimOCR
-│   │   └── sim/
-│   │       ├── driver.go            # 3D coordinate world for the patrol self-test
-│   │       ├── map_world.go         # HUD-free world with a full map, player marker and POIs
-│   │       ├── space.go             # Free-flight world with a HUD marker and distance readout
-│   │       └── menu.go              # Menu tree for screen-text UI navigation
-│   ├── clarify/
-│   │   ├── clarify.go               # Planner question/answer types, scripted answers
-│   │   ├── console.go               # Terminal prompt for compile
-│   │   └── broker.go                # Blocking hand-off to the web console
-│   ├── decider/
-│   │   ├── decider.go               # TacticalDecider interface & ScoredChoice types
-│   │   ├── jev_cloud.go             # TypeSafe Jev API client (State + Choices -> Probabilities)
-│   │   ├── openai_logprobs.go       # Self-hosted/Cloud OpenAI-compatible 1-token Logprobs ranker
-│   │   └── heuristic.go             # Offline deterministic fallback ranker for testing
-│   ├── planner/
-│   │   ├── compiler.go              # Natural language + coordinate dump -> .alice.yaml compiler
-│   │   └── recovery.go              # Slow LLM multimodal exception & Captcha resolver
-│   └── actuator/
-│       ├── humanizer.go             # Cubic Bézier curve generator + Gaussian timing/spatial jitter
-│       └── runner.go                # Macro-action primitive executor (tap, swipe, key_seq, turn, spiral)
-├── internal/
-│   └── webui/
-│       ├── server.go                # HTTP + WebSocket telemetry & MJPEG/PNG frame server
-│       └── static/
-│           └── index.html           # Embedded dark-mode dashboard (no external build step required)
-├── examples/
-│   ├── aion2_gathering.alice.yaml   # Example: 3D MMO coordinate patrol, flight gauge & chest opening
-│   ├── gacha_daily.alice.yaml       # Example: 2D/3D mobile ADB UI navigation & combat rotation macro
-│   └── zzz_daily_battery.alice.yaml # Example: Zenless Zone Zero daily battery clear with reactive parries
-├── design.md
-├── go.mod
-└── README.md
+│   │   ├── maa/                     # installer.go (runtime install); legacy hand-rolled FFI driver
+│   │   ├── adb/  win32/  sim/       # native drivers and the simulator
+│   │   ├── console/                 # legacy: retained-console adapter
+│   │   └── ocr/                     # legacy: home-grown template, color and UI-geometry matchers
+│   ├── clarify/                     # planner question/answer types and hand-off
+│   ├── decider/                     # Decider interface and providers; used by AliceDecide
+│   ├── planner/                     # LLM compiler (legacy recipe output) and legacy recovery
+│   ├── spend/                       # persistent dollar ledger and pre-request reservations
+│   ├── loop/                        # legacy: recipe tick engine, selftest scenarios
+│   └── actuator/                    # legacy: macro runner and humanizer
+├── internal/webui/                  # embedded console
+├── examples/                        # legacy .alice.yaml recipes and task books
+└── docs/
 ~~~
 
 ---
 
-## 4. Recipe Specification (`.alice.yaml`)
+## 4. Legacy Recipe Specification (`.alice.yaml`)
+
+> Legacy runtime format, retired as the compile target on 2026-10-26 (§1). `aliceloop run` still executes these recipes through the legacy engine until §9 M6.
 
 AliceLoop tasks are defined declaratively in `.alice.yaml`. A user can write this file manually or generate it from natural language using `aliceloop compile`. An optional `plan` section lists the macro tasks (each referencing stage IDs or ordered task IDs) that the engine tracks and the console displays; see [planner questions and the tracker](clarifier.md).
 
@@ -215,7 +200,9 @@ The movement choices of this sample (`move_forward_probe`, `turn_left`, `turn_ri
 
 ---
 
-## 5. Detailed Component Specifications & Algorithms
+## 5. Legacy Engine: Component Specifications & Algorithms
+
+> §5 describes the legacy recipe tick engine (`pkg/loop`) that `aliceloop run` uses for `.alice.yaml` files. On the pipeline path, Maa's Tasker replaces the tick loop and §8.4–§8.5 give the equivalents; `pkg/nav`'s localizers, tracker and steering (§5.1) and the condition, compare and snapshot semantics (§5.2, §5.8) are reused there unchanged.
 
 ### 5.1 Localization & Navigation (`pkg/nav`, `pkg/loop/navigation.go`)
 
@@ -606,6 +593,8 @@ An optional `ui.require` uses the same positive, pure-current condition contract
 
 ### 5.6 Escalation (`pkg/loop/escalation.go`)
 
+> On the pipeline path, `on_error`, `timeout`, `max_hit` and the resolver chain (§8.6) take this role; `needs_user` does not exist there.
+
 No model decides whether the run is stuck. Deterministic local triggers do, and the slow planner only answers, a bounded number of times:
 
 | Trigger | Condition |
@@ -788,7 +777,7 @@ Implement the following subcommands in `cmd/aliceloop/main.go`:
 1. `aliceloop version` — Prints version, OS/Arch, and available drivers.
 2. `aliceloop doctor` — Checks environment readiness:
    - Checks `adb` binary availability and lists connected USB/LAN Android devices.
-   - Checks `MaaFramework` runtime status in `~/.aliceloop/runtime/`.
+   - Checks `MaaFramework` runtime status in `~/.aliceloop/runtime/`, and whether the Go binding can load it (`Maa binding`).
    - Checks configured LLM / Jev API keys (`ALICELOOP_API_KEY`, `ALICELOOP_BASE_URL`, `ALICELOOP_JEV_API_KEY`).
 3. `aliceloop runtime install` — Resolves the latest `MaaXYZ/MaaFramework` GitHub release for the host OS/Arch (`MAA-macos-arm64`, `MAA-win-x86_64`, `MAA-linux-x86_64`) and downloads/extracts the dynamic libraries into `~/.aliceloop/runtime/`.
 4. `aliceloop compile -i PROMPT_FILE -o OUTPUT_RECIPE_YAML` — Uses the Slow LLM Planner (`pkg/planner/compiler.go`) to convert a natural language task description + coordinate list into a validated `.alice.yaml` recipe.
@@ -799,7 +788,8 @@ Implement the following subcommands in `cmd/aliceloop/main.go`:
    - Optionally launches the embedded Web UI on `http://127.0.0.1:7788` when `--ui` is passed.
    - Runs perception $\to$ navigation (localizer, target, progress) $\to$ steering or decider probability ranking $\to$ humanized actuation until the recipe's completion condition or interruption. Coordinate-free `stages` advance only after observed `until` conditions, with checkpointed stage indexes and a fresh observation at each transition. Stage-scoped ROIs and title-anchored OCR support moving daily-task cards. `text_pattern` can reject ambiguous numeric OCR before conditions are evaluated.
 6. `aliceloop serve [--port 7788] [--keep-connected]` — Starts the standalone Web Console allowing users to compile task descriptions (answering the planner's questions in the page), load recipes, follow the macro task tracker, inspect live WebSocket telemetry, and trigger runs from the browser. The optional flag retains one Windows controller bound to the same target window across runs; each run releases held input, and console shutdown closes the controller. The web server itself does not request elevation.
-7. `aliceloop selftest` — Runs four offline closed-loop scenarios through the full Actor pipeline (perception, localization, steering or decider ranking, Bézier actuation) with the heuristic decider:
+7. `aliceloop bundle check DIR` — Loads a compiled bundle (`aliceloop.json`), validates it, verifies attachment digests and the generated pipeline. `aliceloop bundle run DIR (--window TITLE [--native] | --adb SERIAL) [--stop-on-blocker] [--timeout 10m]` runs it through Maa's Tasker with Maa's Win32 or ADB controller, or with AliceLoop's Win32 driver (including the elevated helper) behind `DriverController`, and writes the evidence of §8.7. It makes no model calls. *Unverified against a real window or device.*
+8. `aliceloop selftest` — Runs four offline closed-loop scenarios through the full Actor pipeline (perception, localization, steering or decider ranking, Bézier actuation) with the heuristic decider:
    - **3D patrol** (`hud_coords`, `waypoints`, `ground`): 3 waypoints (`cube_altamia_01`, `cube_altamia_02`, `ore_mithril_01`), an obstacle that triggers `is_stuck` on tick 3, and synthetic HUD frames with rendered coordinate text `(X, Y, Z)` and `[F] Open` prompts; all 3 collected within 40 ticks.
    - **Map walk** (`map_marker`, `map_poi`, `ground`): a world without a coordinate HUD whose full map centers on the player with a different pan on every opening and starts at the wrong zoom; the open macro resets the zoom, the player marker and a bench icon are template-matched, the view cone gives the heading, a rock blocks the walk until the steering jumps, and a second leg finds the adventurers' guild by its map label; craft and claim within 60 ticks.
    - **Free flight** (`hud_marker`, `free_6dof`): a station behind, left, and above the ship, drawn as a magenta marker pinned to the screen edge while off screen, with a distance readout; the ship rolls, pitches, and yaws the marker to the center, thrusts, reverses out of a debris snag detected by the stalled readout, and docks within 60 ticks.
@@ -817,12 +807,235 @@ Before completing the goal, verify ALL of the following steps:
 2. **Cross-Compilation Check:**
    - `CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o aliceloop.exe ./cmd/aliceloop` succeeds.
    - `CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -o aliceloop-darwin-arm64 ./cmd/aliceloop` succeeds.
+   - `darwin/amd64` and `linux/amd64` build the same way (CI builds all four).
+   - The binary links the Maa binding; the same four targets also build `go test -c ./pkg/maaext`.
 3. **Unit Tests Check:**
    - `CGO_ENABLED=0 go test -v ./...` passes 100%, covering:
      - `pkg/blackboard`: Coordinate regex parsing, differential heading calculation ($\Delta X, \Delta Y \to \Delta \theta$), chirality auto-flip, and stuck detection.
      - `pkg/decider`: Softmax calibration over logprobs, Jev JSON payload serialization, and heuristic fallback ranking.
      - `pkg/actuator`: Cubic Bézier curve interpolation and Gaussian jitter bounds.
      - `pkg/recipe`: `.alice.yaml` parsing and validation of `examples/aion2_gathering.alice.yaml` and `examples/gacha_daily.alice.yaml`.
+   - With `aliceloop runtime install` done and a CJK system font present (or `ALICELOOP_TEST_CJK_FONT`), `go test ./pkg/maaext` also runs the Maa Tasker tests of §8.9; without the runtime they skip.
 4. **End-to-End Closed-Loop Self-Test:**
    - `./aliceloop selftest` completes the patrol (recovering from simulated terrain collision with `unstuck_jump_fly` and collecting all 3 targets), the map walk, the free flight, and the menu chain, and exits with status `0`.
    - `./aliceloop doctor` outputs a clean diagnostic table.
+
+---
+
+## 8. AliceLoop as a MaaFramework Extension (pipeline path)
+
+This section describes the code in `pkg/maaext`, `pkg/node`, `pkg/bundle`, `pkg/resolver`, `pkg/agent` and `pkg/evidence` as implemented. Statements marked *unverified* have not been exercised.
+
+### 8.1 Division of labor
+
+| Concern | Owner |
+| --- | --- |
+| Per-node recognition → action → `next` / `on_error`, `[JumpBack]` handlers, `timeout`, `rate_limit`, `max_hit`, anchors, `pre/post_wait_freezes`, `inverse` | Maa's Tasker |
+| OCR, TemplateMatch, FeatureMatch, ColorMatch, NeuralNetwork*, And/Or; Click, Swipe, Scroll, keys, text input | Maa (§8.5) |
+| Screen classification with a real `unknown` state, strict numeric comparison, ranked choice among eligible candidates | AliceLoop custom recognitions (§8.4) |
+| Input authorized and located on one fresh frame, exact before/after resource deltas, closed-loop navigation legs, blocker resolution | AliceLoop custom actions (§8.4, §8.6) |
+| Capture/input for the simulator, the elevated Windows helper and other AliceLoop drivers | `maaext.DriverController` (custom controller) |
+| Compile, run, evidence, failure classification, data repair, caps | `pkg/agent` (§8.7) |
+
+### 8.2 The Go binding
+
+AliceLoop uses the official binding [`github.com/MaaXYZ/maa-framework-go/v4`](https://github.com/MaaXYZ/maa-framework-go) **v4.0.0**. It is pure Go over `purego` (no cgo), loads `MaaFramework`, `MaaToolkit`, `MaaAgentServer` and `MaaAgentClient` from one release at `maa.Init`, and provides in-process custom recognitions, actions and controllers, task/node/recognition/action details, event sinks, and `Context.RunRecognition` / `RunTask` / `RunActionDirect` / `OverrideNext`. Its README records MaaFramework v5.14.3 as the release its tests passed against, which is the version `aliceloop runtime install` installed here.
+
+Verified on this branch:
+
+- `CGO_ENABLED=0` `go vet`, `go build ./cmd/aliceloop` (the binary links the binding) and `go test -c ./pkg/maaext` for `windows/amd64`, `darwin/arm64`, `darwin/amd64` and `linux/amd64`.
+- `go test ./...` passes with no Maa libraries present: every test that needs the native runtime skips when `Runtime.Load` reports `ErrUnavailable` (or no CJK font is found).
+- Custom components are registered only on a `maa.Resource`, which exists only after `Runtime.Load` succeeded; importing the packages loads nothing (the binding's package init creates purego callback trampolines only).
+- `aliceloop runtime install` is unchanged and keeps installing the official release; `pkg/maaext` finds it with the same `FindLibrary` / `FindResource` as the legacy driver.
+- Runtime behavior on Windows 11 with MaaFramework v5.14.3 (§8.9). macOS and Linux runtime loading is *unverified* (built only).
+
+Requirements the binding imposes: Go ≥ 1.25 (the repository moved from 1.22), `purego` v0.11.1, all four libraries from one release, and on Windows `maa.WithLibDir` calls `SetDllDirectoryW` for the whole process, which is not restored on `maa.Release`.
+
+**Decision: the binding replaces `pkg/bridge/maa`'s hand-rolled loader; on this branch it sits beside it.** The binding covers every symbol `api.go` binds (the PNG-encoded image buffer calls become raw image buffers) and adds the callback, detail and context APIs a hand-rolled loader would have to re-implement and re-verify against each Maa ABI. The old loader stays only because the legacy engine still drives targets through `maa.Driver`, whose Win32 path (elevated-helper split, native capture fallback) passed live ZZZ runs that cannot be re-verified without the game window. It is deleted with the legacy engine rather than ported (§9, M6); `installer.go` stays. New code must not call the old FFI.
+
+### 8.3 Compile target: the bundle
+
+A bundle is a [Maa resource bundle](https://github.com/MaaXYZ/MaaFramework/blob/main/docs/en_us/3.1-PipelineProtocol.md) directory with one AliceLoop file added:
+
+~~~text
+<bundle>/
+  aliceloop.json         bundle.Bundle — the source the pipeline is generated from
+  pipeline/<name>.json   Maa pipeline v2, generated by Bundle.MaaPipeline (never edited by hand)
+  image/...              templates (attachments of kind image)
+  routes/..., map/...    other attachments
+~~~
+
+`bundle.Bundle` is what the compiler targets. It holds the entry node, a **list** of nodes (not a map, so a strict JSON schema can describe it), the screen catalog, bundle-level `avoid` labels and the attachment manifest. Each node has one `recognition` and one `action`, each a `type` plus exactly the parameter block that type needs; `next` / `on_error` entries carry `jump_back` and `anchor`; timing fields map to Maa's `timeout`, `rate_limit`, `pre_delay`, `post_delay`, `max_hit`. Recognition types are Maa's `DirectHit`, `OCR`, `TemplateMatch`, `FeatureMatch`, `ColorMatch`, `And`, `Or` and the AliceLoop recognitions; action types are Maa's `DoNothing`, `Click`, `LongPress`, `Swipe`, `Scroll`, `ClickKey`, `LongPressKey`, `KeyDown` (always `auto_up`), `KeyUp`, `InputText`, `StopTask` and the AliceLoop actions. Maa's `Command` and `Shell` are deliberately absent: compiled data never starts a process. The structured-compile work generates its JSON schema from these Go types; optional blocks are pointers.
+
+`Bundle.Validate` checks names, every reference (next, on_error, And/Or, targets, readings, decide candidates, reflexes, route attachments, screen signatures), one parameter block per type, each custom node's own validation, attachment kinds, clean relative paths and SHA-256 digests, and the static avoid rule: a `Click`/`LongPress` on OCR whose `expected` pattern matches an avoided label is refused, and so is a click on unconstrained OCR while avoid labels exist. Bundle-level avoid labels are also merged into every `AliceRequire` for the runtime check. `bundle.Load` verifies every attachment digest and refuses a pipeline file that differs from the one generated from `aliceloop.json`.
+
+| Attachment kind | Content |
+| --- | --- |
+| `image` | a template under `image/` |
+| `world_map`, `map_features` | a world map image and precomputed features, for map/minimap localization (no consumer yet; Maa cannot use precomputed features, §8.8) |
+| `route` | a `node.Route`: ordered absolute waypoints with `move` and an arrival `action` node, optionally in a named `frame` |
+| `map_frame` | a `node.MapFrame`: how route coordinates map onto a `world_map` image (origin pixel, pixels per unit, y axis down or up), so routes imported from another tool and a map localizer share one space |
+| `key_bindings` | the game's key bindings (no consumer yet) |
+
+There is no attachment kind for recorded input.
+
+### 8.4 The node-type set
+
+All parameters are JSON objects decoded strictly (unknown fields are errors) and validated before anything runs; the types live in `pkg/node` and need no native library. A **reading** names an ordinary recognition node of the bundle and a kind: `text` (the joined OCR texts of the node's filtered results in reading order), `number` (the same text, which must be one complete ASCII decimal `[+-]?digits[.digits]`, ≤128 characters) or `presence` (`present` when the node hits). Conditions are the legacy engine's `recipe.Condition` grammar with its input-guard rules: positive current evidence on every satisfying path, no history, empty or negative-only predicates, and unknown never counts as evidence.
+
+| Node | Kind | What it adds to Maa | Per-game data it needs | Maa already covers |
+| --- | --- | --- | --- | --- |
+| `AliceScreen` | recognition | Classifies the frame against the screen catalog: exactly one signature hit names the screen, none is `unknown` (a real state that may be expected), several are `ambiguous` (never matches). One classification per identical frame is reused across the `next` list. | Screen catalog: screen names and their signature nodes | The signature recognitions themselves (OCR, TemplateMatch, And/Or) |
+| `AliceCompare` | recognition | Strict exact-decimal comparison (`eq ne lt lte gt gte`) of two number readings, or a reading and a decimal constant, on the frame Maa is judging. A missing or malformed number misses, so a `gte`/`lt` pair both miss and `on_error` runs. | Number reading nodes (OCR with ROI and `expected`) | Reading the text; text matching via `expected` |
+| `AliceDecide` | recognition (optional) | Runs each candidate's own recognition; zero eligible misses, one is chosen locally, two or more go to the decider (`pkg/decider`), then `OverrideNext` narrows this node's `next` to the choice. No model call unless several candidates are eligible. | Candidate nodes with descriptions; optional rules text | First-hit-wins `next` order for mutually exclusive candidates |
+| `AliceRequire` | action | Captures a fresh frame, observes every reading on it, evaluates the guard, requires exactly one target box, refuses avoided labels on or overlapping it, then clicks the box center or taps a key via `RunActionDirect`. The authorization frame is saved. False, unknown or ambiguous evidence fails the action (→ `on_error`) without input. | Readings (OCR/Template nodes), avoid labels | `Click` on the recognition box — but Maa clicks the box found before `pre_delay`, with no re-check |
+| `AliceSnapshot` | action | On a fresh frame, records 1–16 number readings as exact decimals under an id. A failed capture keeps the earlier baseline. | Number readings | — (pipelines have no numeric state) |
+| `AliceVerifyDelta` | action | On a fresh frame, checks `current − snapshot` equals a constant or `amount × factor × sign` from the snapshot (exact rationals). A mismatch or unknown reading fails closed; a verified snapshot is consumed and cannot verify again. | Number readings | — |
+| `AliceNavigate` | action | One closed-loop leg inside the action while the pipeline waits: fresh capture → localizer → target → tracker (differential heading, chirality, stuck) → in-flight reflex → steering macro, until the last waypoint, with mandatory `max_steps` (1–5000) and `timeout_ms` caps and an optional `progress_timeout_ms`. Each waypoint's arrival action is a bundle node run as a sub-task. Reuses `pkg/nav` (`HUDCoords`, `Tracker`, `Ground`). | Route attachment; coordinate reading node; key bindings and initial gains (`controls`); reflex nodes; arrival action nodes | Key and mouse primitives; OCR for the coordinates; FeatureMatch/TemplateMatch for future localizers |
+| `AliceResolve` | action | Hands a recognized blocker to the resolver chain (§8.6); succeeds when a resolver resolved it. | Blocker kind and reason | `on_error` routing and `[JumpBack]` return |
+
+Parameter examples:
+
+~~~json
+{"expect": ["source"]}
+
+{"left": {"name": "resin", "node": "Read.Resin", "kind": "number"}, "op": "gte", "value": "40"}
+
+{"rules": "Prefer the characters screen.",
+ "candidates": [{"node": "Tap.Character", "description": "Open 角色"}, {"node": "Tap.Bag", "description": "Open 背包"}]}
+
+{"readings": [{"name": "page", "node": "Read.Page", "kind": "text"},
+              {"name": "teleport", "node": "Find.Teleport", "kind": "text"}],
+ "when": {"all": [{"roi": "page", "contains": "罪祸的终末"}, {"roi": "teleport", "equals": "传送"}]},
+ "click": "teleport", "avoid": ["补充树脂"]}
+
+{"id": "before", "readings": [{"name": "gems", "node": "Read.Gems", "kind": "number"},
+                              {"name": "price", "node": "Read.Price", "kind": "number"}]}
+
+{"readings": [{"name": "gems", "node": "Read.Gems", "kind": "number"}],
+ "checks": [{"snapshot": "before", "roi": "gems", "equals": {"amount_roi": "price", "sign": -1}}]}
+
+{"localizer": {"kind": "hud_coords", "coords": {"name": "pos", "node": "Read.Coords", "kind": "text"}},
+ "target": {"kind": "route_waypoint", "route": "patrol"},
+ "controls": {"forward": "W", "jump": "SPACE", "yaw_px_per_degree": 4},
+ "arrival_radius": 40, "stuck_threshold": 6, "stuck_observations": 2,
+ "reflexes": ["Popup.Close"], "max_steps": 200, "timeout_ms": 240000, "progress_timeout_ms": 60000}
+
+{"kind": "unknown_screen", "reason": "no menu step matched"}
+~~~
+
+`AliceNavigate` kinds in this build: localizer `hud_coords`, target `route_waypoint`, steering `ground`, waypoint move `walk`. The localizers `minimap` (minimap registered on the world map with FeatureMatch) and `map_marker`, the targets `map_poi` and `hud_marker`, `free_6dof` steering and other move modes are declared but fail validation with `ErrNotImplemented`, so a bundle needing them reports an engine gap instead of running a guessed substitute. `pkg/nav` already implements `HUDMarker`, `MapMarker`, `MapPOI` and `Free6DOF` for the legacy engine; wiring them into `RunLeg` is §9 M5.
+
+The legacy `ui.path` "furthest visible label" rule needs no node: it is the order of one shared `next` list (later path steps first), with anchored OCR labels (`^圣遗物$` loses to `^圣遗物推荐$` because the latter comes first). `max_hit` bounds a label that keeps matching without progress, such as a page header equal to the button that opened it, after which the next list times out and `on_error` runs — Maa's equivalent of `no_change_repeats` for menus.
+
+### 8.5 What Maa already covers
+
+Nothing in this list is rebuilt by the pipeline path:
+
+| Maa feature | Replaces in the legacy engine |
+| --- | --- |
+| `OCR` (`expected` regex, `replace`, `only_rec`, `color_filter`, `order_by`/`index`) | `ocr_text`, `ocr_number`, `screen_text` ROIs; `text_pattern` |
+| `TemplateMatch` (methods 5/3/10001, `green_mask`, per-template thresholds) and 720p screenshot normalization | `pkg/bridge/ocr/template*.go` for unrotated templates (alpha masks become green masks) and `pkg/loop/templates.go` live scaling. Sessions default to raw captured pixels; `SessionOptions.ResizeScreenshots` selects Maa's 720p normalization for 720p templates (*unverified* with `DriverController`) |
+| `FeatureMatch` (SIFT/KAZE/AKAZE/BRISK/ORB; scale and rotation invariant) | rotated-template search and map registration (*unverified* on game frames) |
+| `ColorMatch` (RGB/HSV/GRAY ranges, `count`, `connected`) | `color` and `color_fraction` thresholds; `color_component` only partly (Maa's `connected` keeps the largest block, the legacy reader failed closed on several) |
+| `NeuralNetworkDetect` / `Classify` | `yolo` ROIs |
+| `And` / `Or` | `all` / `any` over recognitions |
+| `Click`, `LongPress`, `Swipe`, `MultiSwipe`, `Scroll`, `ClickKey`, `LongPressKey`, `KeyDown` (`auto_up`), `KeyUp`, `InputText` | recipe step primitives |
+| `[JumpBack]` next entries (Maa v5.1 replaced `interrupt` and `is_sub` with them) | reflexes and popup handlers between nodes |
+| `on_error`, `timeout` (per next list), `rate_limit`, `max_hit`, `anchor`, `inverse`, `pre/post_wait_freezes` | escalation routing, stage timeouts, tick interval, no-change bounds, waits for a stable screen |
+
+### 8.6 Resolver chain
+
+`pkg/resolver` replaces `needs_user`. A `Resolver` answers a `Blocker` (kind, node, classified screen, reason, frame) with `Resolved`, `NotMine` or `Failed`, plus detail kept as evidence. `Chain{Resolvers, Last}` tries the resolvers in order and then `Last`; the first `Resolved` or `Failed` ends it, a resolver error counts as `Failed`, cancellation stops it at once, and a nil `Last` is `Stop` (fail immediately), so an unhandled blocker cannot wait forever. The last resolver is configurable:
+
+- **`Pause` (default for `AliceResolve` when the session configures none):** notifies — an evidence event `resolver.notice`, the session's `Notify` sinks (`LogNotifier` for the CLI and console log; the hook where a push notification will attach) — then polls fresh frames every 2 s. It resolves when the classified screen changes to another known screen or, without a usable classification, when a 32×18 luminance grid differs from the blocker's frame by more than 0.08 on average; it never presses anything, and fails after 30 minutes (the run's wall cap still applies).
+- **`Stop`:** for unattended runs and tests.
+
+No captcha solver exists; resolvers for specific blockers are supplied by the owner and placed before the last one. In a pipeline, a blocker is reached through `on_error` (a `DirectHit` node whose action is `AliceResolve` and whose `next` returns to the interrupted chain) or through a `[JumpBack]` entry whose recognition is `AliceScreen` expecting the blocker screen or `unknown`. A resolved `[JumpBack]` handler returns to its parent; Maa does not jump back on the `on_error` path, which is why the `on_error` handler names its continuation explicitly. The legacy planner recovery (`pkg/planner/recovery.go`) is not part of the chain; a model-backed resolver would be one more `Resolver` behind the spend guard (not implemented).
+
+### 8.7 Outer loop and evidence
+
+~~~text
+task book + attachments ──compile──▶ bundle dir ──bundle.Load──▶ run (Maa Tasker) ──▶ evidence
+        ▲                                                                       │
+        └────────── data repair ◀── classify: task_book_fact | attachment | engine_gap ──▶ stop and report
+~~~
+
+`agent.Loop` sequences four interfaces — `Compiler`, `Runner`, `Classifier`, `Repairer` — and enforces mandatory caps: dollars (read from the persistent `pkg/spend` ledger before every compile, run and repair; the loop's share is the charge since it started), wall time (one context for the whole loop) and attempts (1–50). A passing run ends it (`passed`); an `engine_gap` classification ends it with that failure as the owner's report and no repair; a task-book or attachment failure is repaired as data — a replaced task book text or replaced attachments, never code — and fed to the next compile with the previous bundle. A repair must answer the class it was asked for.
+
+`RuleClassifier` decides without a model: `ErrNotImplemented`, unknown node types and controller operations a driver does not support are engine gaps; two eligible decide candidates with no decider is a task-book fact (the book does not say which the owner wants); everything else defaults to an attachment problem. A model-backed classifier, repairer and the bundle-emitting compiler are not implemented here; the loop is tested with scripted ones.
+
+**Run identity and layout.** A run id is the UTC start time plus 32 random bits, `20261026T224600Z-3f9a1c2e`; it names both directories of an attempt:
+
+~~~text
+~/.aliceloop/runs/<task>/<run id>/      evidence (created exclusively, never reused)
+  run.json       attempt, task, bundle path, report, classified failure, spend, times (`bundle run`: the report)
+  events.jsonl   AliceLoop node events and Maa recognition/action/next events, in order
+  frames/        frames AliceLoop nodes judged: authorizations, snapshots, deltas, blockers, the last leg frame
+  maa/           Maa's log directory (maafw.log; recognition drawings when SaveDraw is set)
+  task.json      Maa's task detail: each executed node with its recognition and action detail
+  spend.json     the ledger snapshot before and after the run (when a ledger is configured)
+  repair.json    the repair proposed after this attempt
+~/.aliceloop/bundles/<task>/<run id>/   the bundle compiled for that attempt
+~~~
+
+Maa's log directory is process-global and its file stays open, so a session points it at the run directory and moves it to `$TMP/aliceloop-maa-log` on close; one process runs one pipeline at a time.
+
+### 8.8 Gaps: where Maa or the binding does not do what the design needs
+
+| Gap | Effect | Handling |
+| --- | --- | --- |
+| Binding requires Go 1.25 | CI used 1.22 | Raised to 1.25 (go.mod, CI, README) |
+| `maa.Init` needs all four libraries of one release | A partial or mixed runtime fails to load | `doctor` reports the binding load separately; the official archive contains all four |
+| `WithLibDir` changes the Windows DLL search path process-wide | Child processes may search Maa's `bin` first | Documented; not worked around |
+| Maa's log directory is process-global, its file kept open | One run's evidence at a time per process | Session moves the log off the run directory on close |
+| Custom controller callbacks carry no context and return only a boolean | No cancellation or error detail inside a callback | `DriverController` bounds each driver call (30 s default) and keeps the last error; cancellation is `Tasker.PostStop` |
+| Custom recognitions get a newly decoded image per call | No frame identity | `AliceScreen` reuses a classification by pixel hash |
+| Maa's `Click` acts on the box recognized before `pre_delay` | No authorization on the input frame | `AliceRequire` |
+| Pipelines have no numeric state | No before/after evidence | `node.Store` (in memory: snapshots do not survive a process restart, unlike the legacy checkpoint) |
+| OCR `expected` cannot exclude text | An avoided label can be clicked if a pattern matches it | Static check in `Bundle.Validate` plus the runtime check in `AliceRequire`; a Maa `Click` on a merged OCR line that also contains an avoided label remains possible, so consequential clicks use `AliceRequire` |
+| The pipeline is blocked inside a custom action | `[JumpBack]` handlers cannot fire during a navigation leg | `AliceNavigate` runs its `reflexes` itself between steps |
+| OCR detection can split one HUD line and misread at the cut (observed: `X1512Y1068 3Z1040`) | A coordinate parse error fails the leg | Data: recognition-only OCR (`only_rec`) over the exact HUD rectangle |
+| `AliceScreen` runs every signature per frame | Cost grows with the catalog | Per-frame reuse; whether Maa caches OCR across nodes on one image is *unverified* |
+| No uniqueness check in `ColorMatch`, no alpha masks or rotation search in `TemplateMatch` | Legacy color-component, alpha-mask and rotated-template recipes do not map 1:1 | FeatureMatch or green masks; a custom recognition only if a game needs it (an engine gap until then) |
+| `FeatureMatch` re-detects keypoints in both images on every call and cannot use a precomputed world-map feature database | A minimap fix costs about 161 ms in a block around the previous fix, but relocalizing a lost player over a large map costs seconds (7.5 s at 4096², FeatureMatch spike) | Search a block around the last fix or a coarse region hint; a precomputed-feature matcher would be custom feature code outside Maa (engine gap until a game needs it) |
+| Maa's record/replay controllers | Recorded input | Not used; forbidden |
+
+### 8.9 Verification status
+
+Verified on Windows 11 with MaaFramework v5.14.3 and its OCR bundle, offline, at $0:
+
+- `TestMenuChainRunsThroughMaaTasker` — the selftest's menu chain 角色 → 圣遗物 → 圣遗物推荐 → 来源 → 传送 drawn with a system CJK font, read by Maa's OCR, driven by Maa's Tasker through `DriverController`: five taps, the resin purchase never visited, one ranked `AliceDecide` decision, the teleport authorized by `AliceRequire` and its frame saved.
+- `TestMenuChainRefusesAnAmbiguousTeleport` — two 传送 buttons: `AliceRequire` refuses, `on_error` → `AliceResolve` → `Stop`, nothing teleports.
+- `TestSpendingNodesVerifyTheExactChangeThroughMaa` — `AliceCompare` gates a purchase, `AliceSnapshot` records exact decimals, `AliceRequire` taps 购买, `AliceVerifyDelta` verifies −160; a receipt showing the wrong balance fails closed.
+- `TestNavigateLegRunsInsideOneMaaAction` — one `AliceNavigate` action drives the simulator's 3D patrol from OCR coordinates: three waypoints, the obstacle detected as stuck and jumped, arrival sub-tasks, 14 steps.
+- `TestAgentLoopRepairsAWrongSignatureThroughMaa` — the whole outer loop: a wrong screen signature fails, is classified `attachment`, a scripted repair is applied, and the rerun resumes from the page the game was left on and passes.
+- CGO-free unit tests of every node type, the leg core against the simulator, the bundle format, the resolver chain, the loop's caps and the evidence layout.
+- `go test -race ./...` with cgo enabled runs the same Maa Tasker tests under the race detector with no races reported.
+
+The native tests skip without the runtime, so CI (no Maa) does not execute them. *Unverified:* macOS and Linux runtime loading; Maa's own Win32 and ADB controllers and `DriverController` over the elevated helper (`aliceloop bundle run` against a real window or device); real game frames, OCR accuracy and latency; reflex latency under Maa's `rate_limit`.
+
+---
+
+## 9. Migration Plan
+
+Each step lands separately and shrinks the legacy engine. Steps that touch a game need an owner-approved live run before the next deletion.
+
+| Step | Work | Files |
+| --- | --- | --- |
+| M1 (done, this branch) | Binding, custom nodes, bundle format, resolver chain, outer loop, evidence, `bundle check/run`, `doctor` binding check | `pkg/maaext`, `pkg/node`, `pkg/bundle`, `pkg/resolver`, `pkg/agent`, `pkg/evidence`, `cmd/aliceloop/bundle.go`, `go.mod`, CI |
+| M2 | `compile` emits bundles: JSON schema from `pkg/bundle` types, `needs_user` removed from the compile protocol; an `agent.Compiler` over it; YAML output removed afterwards | `pkg/planner/compiler.go`, `schema_guide.go`, `pkg/transport`, `pkg/clarify`, `cmd/aliceloop/compile.go` (structured-compile session) |
+| M3 | Model-backed `agent.Classifier` / `agent.Repairer` behind the spend guard; optional planner-backed resolver | `pkg/agent`, `pkg/planner` |
+| M4 | Port the live-verified tasks to bundles and verify live: the ZZZ daily first (fixed coordinates, no walking), then Genshin menus. Stages become nodes; `ui.path` becomes ordered `next`; `tap_text.require` becomes `AliceRequire`; `snapshot`/`verify_delta` become nodes; reflexes become `[JumpBack]` ColorMatch nodes; anomalies become `AliceScreen` + `AliceResolve` | `examples/zzz_daily*.alice.yaml`, `docs/zzz_daily*.md`, `examples/genshin_daily.txt` |
+| M5 | Navigation localizers on Maa. `minimap`: the FeatureMatch spike's `nav.Minimap` with its `FeatureMatcher` implemented on the binding — the masked minimap crop is the template, delivered each frame with `Context.OverrideImage` (file templates are cached stale), matched with `RunRecognitionDirect(FeatureMatch)` on a block of the `world_map` attachment around the previous fix, in the route's `map_frame`; measured 52/52 fixes, median 1.6 px, about 161 ms per fix on saved Genshin frames (no live run, no real pre-baked map yet). Then `map_marker`/`map_poi` with pipeline nodes that open and close the map, `hud_marker` via `nav.HUDMarker`, `free_6dof`. The spike's additions to the hand-rolled FFI (`pkg/bridge/maa/feature_match.go`) move to the binding | `pkg/node/leg.go`, `pkg/node/navigate.go`, `pkg/maaext/navigate.go`, `pkg/nav/minimap.go` |
+| M6 | Delete the legacy engine once M4/M5 pass live (one commit per group) | see below |
+
+M6 deletion groups, in order:
+
+1. **Template matcher and the 2026-10-26 sampling/occlusion patches**, once Maa `TemplateMatch`/`FeatureMatch` pass on the saved live frames: `pkg/bridge/ocr/template.go`, `template_masked.go`, `template_scale.go`, `template_matches.go`, `template_phase.go`, `template_half_pixel.go`, `template_refine.go`, `template_occlusion.go`, `template_occluder_support.go` and their tests; `pkg/loop/template_sampling.go`, `templates.go` (live template scaling, replaced by Maa's 720p screenshot normalization), `map_occlusion.go`, `map_evidence.go`; `pkg/nav/map_registration.go`; `pkg/recipe/map_occlusion.go`.
+2. **UI geometry readers** (square/circle selectors, key-hint focus), which Maa lacks: port one as a custom recognition only if a bundle needs it, otherwise delete `pkg/bridge/ocr/circles.go`, `controls.go`, `key_hints.go`, `pkg/nav/ui_*.go`, `pkg/loop/ui*.go`, `pkg/recipe/ui*.go`, `pkg/decider/ui.go`.
+3. **Color and motion readers** replaced by `ColorMatch` and wait-freezes: `pkg/bridge/ocr/color_measure.go`, `color_component*.go`, `motion.go`; `pkg/loop/color_*.go`, `motion.go`; `pkg/recipe/color*.go`. `pkg/bridge/ocr/recognizer.go` (paid vision OCR fallback) goes with them.
+4. **The tick engine**: `pkg/loop` (selftest scenarios move to bundle tests), `pkg/blackboard`, `pkg/actuator/runner.go` (keep `humanizer.go` if `DriverController` gains humanized input), `pkg/planner/recovery.go`, and `pkg/recipe` except the condition grammar — `condition.go`, `compare.go`, `input_guard.go`, `snapshot.go` and the strict matcher in `repeat.go` move to a small `pkg/cond`; `Controls`, `Waypoint`, `Point`, `Step` and `Choice` move to `pkg/nav` and `pkg/decider`.
+5. **The hand-rolled Maa FFI and the old console adapter**: `pkg/bridge/maa/api.go`, `loader.go`, `loader_unix.go`, `loader_windows.go`, `driver.go`, `local_ocr.go` and their tests (keep `installer.go`); `pkg/bridge/console` once `serve` keeps a Maa session instead; `internal/webui` switches to pipeline runs and their `events.jsonl`.
+
+Size today: the legacy engine is about 14,000 non-test lines (`pkg/loop` 5.6k, `pkg/recipe` 3.2k, `pkg/bridge/ocr` 2.5k, the Maa FFI 0.7k, `pkg/bridge/console` 0.8k, `pkg/actuator` 0.6k, `pkg/blackboard` 0.3k) with about 15,000 lines of tests; the pipeline path added about 4,500 non-test lines.
