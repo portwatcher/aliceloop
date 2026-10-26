@@ -233,6 +233,192 @@
       }
     },
     {
+      "name": "Sig.VideoLedger",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^昨日账本$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Ledger",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^昨日账本$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.PromoterTraffic",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          0,
+          0,
+          1280,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "目标客流量"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.PromoterOK",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^确定$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.VideoPromoter",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.PromoterTraffic",
+          "Read.PromoterOK"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Recommend",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          0,
+          0,
+          1280,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^推荐上架$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.TapeFilter",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          0,
+          0,
+          1280,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^上架筛选$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.VideoCatalog",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.Recommend",
+          "Lbl.TapeFilter"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.ReadyAsk",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "是否准备营业"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.VideoOpened",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "开店大吉|丁尼遍地|丁尼广进"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Lbl.LotteryCards",
       "recognition": {
         "type": "OCR",
@@ -399,844 +585,6 @@
       }
     },
     {
-      "name": "Observe",
-      "recognition": {
-        "type": "DirectHit"
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "Seen.title"
-        },
-        {
-          "node": "Seen.city"
-        },
-        {
-          "node": "Seen.handbook_daily"
-        },
-        {
-          "node": "Seen.teleport_confirm"
-        },
-        {
-          "node": "Seen.coffee_shop"
-        },
-        {
-          "node": "Seen.video_store"
-        },
-        {
-          "node": "Seen.lottery"
-        },
-        {
-          "node": "Seen.obtained"
-        },
-        {
-          "node": "Seen.login_event"
-        },
-        {
-          "node": "Seen.monthly_card"
-        },
-        {
-          "node": "Seen.battery_refill"
-        },
-        {
-          "node": "Seen.unknown"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "Observe.Ambiguous"
-        }
-      ],
-      "timeout_ms": 15000,
-      "post_delay_ms": 0
-    },
-    {
-      "name": "Seen.title",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "title"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "Seen.title"
-        },
-        {
-          "node": "Seen.city"
-        },
-        {
-          "node": "Seen.handbook_daily"
-        },
-        {
-          "node": "Seen.teleport_confirm"
-        },
-        {
-          "node": "Seen.coffee_shop"
-        },
-        {
-          "node": "Seen.video_store"
-        },
-        {
-          "node": "Seen.lottery"
-        },
-        {
-          "node": "Seen.obtained"
-        },
-        {
-          "node": "Seen.login_event"
-        },
-        {
-          "node": "Seen.monthly_card"
-        },
-        {
-          "node": "Seen.battery_refill"
-        },
-        {
-          "node": "Seen.unknown"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "Observe.Ambiguous"
-        }
-      ],
-      "timeout_ms": 15000,
-      "rate_limit_ms": 1500,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 0
-    },
-    {
-      "name": "Seen.city",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "city"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "Seen.title"
-        },
-        {
-          "node": "Seen.city"
-        },
-        {
-          "node": "Seen.handbook_daily"
-        },
-        {
-          "node": "Seen.teleport_confirm"
-        },
-        {
-          "node": "Seen.coffee_shop"
-        },
-        {
-          "node": "Seen.video_store"
-        },
-        {
-          "node": "Seen.lottery"
-        },
-        {
-          "node": "Seen.obtained"
-        },
-        {
-          "node": "Seen.login_event"
-        },
-        {
-          "node": "Seen.monthly_card"
-        },
-        {
-          "node": "Seen.battery_refill"
-        },
-        {
-          "node": "Seen.unknown"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "Observe.Ambiguous"
-        }
-      ],
-      "timeout_ms": 15000,
-      "rate_limit_ms": 1500,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 0
-    },
-    {
-      "name": "Seen.handbook_daily",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "handbook_daily"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "Seen.title"
-        },
-        {
-          "node": "Seen.city"
-        },
-        {
-          "node": "Seen.handbook_daily"
-        },
-        {
-          "node": "Seen.teleport_confirm"
-        },
-        {
-          "node": "Seen.coffee_shop"
-        },
-        {
-          "node": "Seen.video_store"
-        },
-        {
-          "node": "Seen.lottery"
-        },
-        {
-          "node": "Seen.obtained"
-        },
-        {
-          "node": "Seen.login_event"
-        },
-        {
-          "node": "Seen.monthly_card"
-        },
-        {
-          "node": "Seen.battery_refill"
-        },
-        {
-          "node": "Seen.unknown"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "Observe.Ambiguous"
-        }
-      ],
-      "timeout_ms": 15000,
-      "rate_limit_ms": 1500,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 0
-    },
-    {
-      "name": "Seen.teleport_confirm",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "teleport_confirm"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "Seen.title"
-        },
-        {
-          "node": "Seen.city"
-        },
-        {
-          "node": "Seen.handbook_daily"
-        },
-        {
-          "node": "Seen.teleport_confirm"
-        },
-        {
-          "node": "Seen.coffee_shop"
-        },
-        {
-          "node": "Seen.video_store"
-        },
-        {
-          "node": "Seen.lottery"
-        },
-        {
-          "node": "Seen.obtained"
-        },
-        {
-          "node": "Seen.login_event"
-        },
-        {
-          "node": "Seen.monthly_card"
-        },
-        {
-          "node": "Seen.battery_refill"
-        },
-        {
-          "node": "Seen.unknown"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "Observe.Ambiguous"
-        }
-      ],
-      "timeout_ms": 15000,
-      "rate_limit_ms": 1500,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 0
-    },
-    {
-      "name": "Seen.coffee_shop",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "coffee_shop"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "Seen.title"
-        },
-        {
-          "node": "Seen.city"
-        },
-        {
-          "node": "Seen.handbook_daily"
-        },
-        {
-          "node": "Seen.teleport_confirm"
-        },
-        {
-          "node": "Seen.coffee_shop"
-        },
-        {
-          "node": "Seen.video_store"
-        },
-        {
-          "node": "Seen.lottery"
-        },
-        {
-          "node": "Seen.obtained"
-        },
-        {
-          "node": "Seen.login_event"
-        },
-        {
-          "node": "Seen.monthly_card"
-        },
-        {
-          "node": "Seen.battery_refill"
-        },
-        {
-          "node": "Seen.unknown"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "Observe.Ambiguous"
-        }
-      ],
-      "timeout_ms": 15000,
-      "rate_limit_ms": 1500,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 0
-    },
-    {
-      "name": "Seen.video_store",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "video_store"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "Seen.title"
-        },
-        {
-          "node": "Seen.city"
-        },
-        {
-          "node": "Seen.handbook_daily"
-        },
-        {
-          "node": "Seen.teleport_confirm"
-        },
-        {
-          "node": "Seen.coffee_shop"
-        },
-        {
-          "node": "Seen.video_store"
-        },
-        {
-          "node": "Seen.lottery"
-        },
-        {
-          "node": "Seen.obtained"
-        },
-        {
-          "node": "Seen.login_event"
-        },
-        {
-          "node": "Seen.monthly_card"
-        },
-        {
-          "node": "Seen.battery_refill"
-        },
-        {
-          "node": "Seen.unknown"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "Observe.Ambiguous"
-        }
-      ],
-      "timeout_ms": 15000,
-      "rate_limit_ms": 1500,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 0
-    },
-    {
-      "name": "Seen.lottery",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "lottery"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "Seen.title"
-        },
-        {
-          "node": "Seen.city"
-        },
-        {
-          "node": "Seen.handbook_daily"
-        },
-        {
-          "node": "Seen.teleport_confirm"
-        },
-        {
-          "node": "Seen.coffee_shop"
-        },
-        {
-          "node": "Seen.video_store"
-        },
-        {
-          "node": "Seen.lottery"
-        },
-        {
-          "node": "Seen.obtained"
-        },
-        {
-          "node": "Seen.login_event"
-        },
-        {
-          "node": "Seen.monthly_card"
-        },
-        {
-          "node": "Seen.battery_refill"
-        },
-        {
-          "node": "Seen.unknown"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "Observe.Ambiguous"
-        }
-      ],
-      "timeout_ms": 15000,
-      "rate_limit_ms": 1500,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 0
-    },
-    {
-      "name": "Seen.obtained",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "obtained"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "Seen.title"
-        },
-        {
-          "node": "Seen.city"
-        },
-        {
-          "node": "Seen.handbook_daily"
-        },
-        {
-          "node": "Seen.teleport_confirm"
-        },
-        {
-          "node": "Seen.coffee_shop"
-        },
-        {
-          "node": "Seen.video_store"
-        },
-        {
-          "node": "Seen.lottery"
-        },
-        {
-          "node": "Seen.obtained"
-        },
-        {
-          "node": "Seen.login_event"
-        },
-        {
-          "node": "Seen.monthly_card"
-        },
-        {
-          "node": "Seen.battery_refill"
-        },
-        {
-          "node": "Seen.unknown"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "Observe.Ambiguous"
-        }
-      ],
-      "timeout_ms": 15000,
-      "rate_limit_ms": 1500,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 0
-    },
-    {
-      "name": "Seen.login_event",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "login_event"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "Seen.title"
-        },
-        {
-          "node": "Seen.city"
-        },
-        {
-          "node": "Seen.handbook_daily"
-        },
-        {
-          "node": "Seen.teleport_confirm"
-        },
-        {
-          "node": "Seen.coffee_shop"
-        },
-        {
-          "node": "Seen.video_store"
-        },
-        {
-          "node": "Seen.lottery"
-        },
-        {
-          "node": "Seen.obtained"
-        },
-        {
-          "node": "Seen.login_event"
-        },
-        {
-          "node": "Seen.monthly_card"
-        },
-        {
-          "node": "Seen.battery_refill"
-        },
-        {
-          "node": "Seen.unknown"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "Observe.Ambiguous"
-        }
-      ],
-      "timeout_ms": 15000,
-      "rate_limit_ms": 1500,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 0
-    },
-    {
-      "name": "Seen.monthly_card",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "monthly_card"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "Seen.title"
-        },
-        {
-          "node": "Seen.city"
-        },
-        {
-          "node": "Seen.handbook_daily"
-        },
-        {
-          "node": "Seen.teleport_confirm"
-        },
-        {
-          "node": "Seen.coffee_shop"
-        },
-        {
-          "node": "Seen.video_store"
-        },
-        {
-          "node": "Seen.lottery"
-        },
-        {
-          "node": "Seen.obtained"
-        },
-        {
-          "node": "Seen.login_event"
-        },
-        {
-          "node": "Seen.monthly_card"
-        },
-        {
-          "node": "Seen.battery_refill"
-        },
-        {
-          "node": "Seen.unknown"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "Observe.Ambiguous"
-        }
-      ],
-      "timeout_ms": 15000,
-      "rate_limit_ms": 1500,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 0
-    },
-    {
-      "name": "Seen.battery_refill",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "battery_refill"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "Seen.title"
-        },
-        {
-          "node": "Seen.city"
-        },
-        {
-          "node": "Seen.handbook_daily"
-        },
-        {
-          "node": "Seen.teleport_confirm"
-        },
-        {
-          "node": "Seen.coffee_shop"
-        },
-        {
-          "node": "Seen.video_store"
-        },
-        {
-          "node": "Seen.lottery"
-        },
-        {
-          "node": "Seen.obtained"
-        },
-        {
-          "node": "Seen.login_event"
-        },
-        {
-          "node": "Seen.monthly_card"
-        },
-        {
-          "node": "Seen.battery_refill"
-        },
-        {
-          "node": "Seen.unknown"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "Observe.Ambiguous"
-        }
-      ],
-      "timeout_ms": 15000,
-      "rate_limit_ms": 1500,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 0
-    },
-    {
-      "name": "Seen.unknown",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "unknown"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "Seen.title"
-        },
-        {
-          "node": "Seen.city"
-        },
-        {
-          "node": "Seen.handbook_daily"
-        },
-        {
-          "node": "Seen.teleport_confirm"
-        },
-        {
-          "node": "Seen.coffee_shop"
-        },
-        {
-          "node": "Seen.video_store"
-        },
-        {
-          "node": "Seen.lottery"
-        },
-        {
-          "node": "Seen.obtained"
-        },
-        {
-          "node": "Seen.login_event"
-        },
-        {
-          "node": "Seen.monthly_card"
-        },
-        {
-          "node": "Seen.battery_refill"
-        },
-        {
-          "node": "Seen.unknown"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "Observe.Ambiguous"
-        }
-      ],
-      "timeout_ms": 15000,
-      "rate_limit_ms": 1500,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 0
-    },
-    {
-      "name": "Observe.Ambiguous",
-      "recognition": {
-        "type": "DirectHit"
-      },
-      "action": {
-        "type": "AliceResolve",
-        "resolve": {
-          "kind": "ambiguous_screen",
-          "reason": "no single catalog screen matched within 15 s (ambiguous or failing signatures)"
-        }
-      },
-      "next": [
-        {
-          "node": "Seen.title"
-        },
-        {
-          "node": "Seen.city"
-        },
-        {
-          "node": "Seen.handbook_daily"
-        },
-        {
-          "node": "Seen.teleport_confirm"
-        },
-        {
-          "node": "Seen.coffee_shop"
-        },
-        {
-          "node": "Seen.video_store"
-        },
-        {
-          "node": "Seen.lottery"
-        },
-        {
-          "node": "Seen.obtained"
-        },
-        {
-          "node": "Seen.login_event"
-        },
-        {
-          "node": "Seen.monthly_card"
-        },
-        {
-          "node": "Seen.battery_refill"
-        },
-        {
-          "node": "Seen.unknown"
-        }
-      ],
-      "post_delay_ms": 0
-    },
-    {
       "name": "Read.Title",
       "recognition": {
         "type": "OCR",
@@ -1381,6 +729,81 @@
           12,
           12
         ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.Back",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          70,
+          29,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.VideoOpenNow",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "正在营业|营业中|经营中"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.VideoView",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^查看经营状况$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.VideoLater",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^暂时不用$"
+          ]
+        }
       },
       "action": {
         "type": "DoNothing"
@@ -1666,6 +1089,66 @@
       }
     },
     {
+      "name": "Col2.Done",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          545,
+          286,
+          193,
+          26
+        ],
+        "ocr": {
+          "expected": [
+            "1/1"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col3.Done",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          758,
+          286,
+          187,
+          26
+        ],
+        "ocr": {
+          "expected": [
+            "1/1"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col4.Done",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          970,
+          286,
+          150,
+          26
+        ],
+        "ocr": {
+          "expected": [
+            "1/1"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "HB.LeaveCoffee",
       "recognition": {
         "type": "And",
@@ -1697,6 +1180,12 @@
         },
         {
           "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
         },
         {
           "node": "HB.LeaveCoffee"
@@ -1778,6 +1267,12 @@
           "node": "HB.OpenHandbook"
         },
         {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
           "node": "HB.LeaveCoffee"
         },
         {
@@ -1811,6 +1306,176 @@
       "max_hit": 6
     },
     {
+      "name": "HB.LeaveVideo",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Video",
+          "Read.VideoOpenNow"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "open",
+              "node": "Read.VideoOpenNow",
+              "kind": "text"
+            },
+            {
+              "name": "back",
+              "node": "Pt.Back",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "open",
+                "contains": "营业"
+              },
+              {
+                "roi": "back",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "back"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "HB.LeaveVideoTalk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.VideoView",
+          "Read.VideoLater"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "view",
+              "node": "Read.VideoView",
+              "kind": "text"
+            },
+            {
+              "name": "later",
+              "node": "Read.VideoLater",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "view",
+                "equals": "查看经营状况"
+              },
+              {
+                "roi": "later",
+                "equals": "暂时不用"
+              }
+            ]
+          },
+          "click": "later"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
       "name": "HB.CloseHint",
       "recognition": {
         "type": "Or",
@@ -1841,6 +1506,12 @@
         },
         {
           "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
         },
         {
           "node": "HB.LeaveCoffee"
@@ -1908,6 +1579,12 @@
         },
         {
           "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
         },
         {
           "node": "HB.LeaveCoffee"
@@ -1990,6 +1667,12 @@
           "node": "HB.OpenHandbook"
         },
         {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
           "node": "HB.LeaveCoffee"
         },
         {
@@ -2070,6 +1753,12 @@
           "node": "HB.OpenHandbook"
         },
         {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
           "node": "HB.LeaveCoffee"
         },
         {
@@ -2137,6 +1826,12 @@
           "node": "HB.OpenHandbook"
         },
         {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
           "node": "HB.LeaveCoffee"
         },
         {
@@ -2190,6 +1885,12 @@
           "node": "HB.OpenHandbook"
         },
         {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
           "node": "HB.LeaveCoffee"
         },
         {
@@ -2241,6 +1942,12 @@
           "node": "HB.OpenHandbook"
         },
         {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
           "node": "HB.LeaveCoffee"
         },
         {
@@ -2278,6 +1985,12 @@
         },
         {
           "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
         },
         {
           "node": "HB.LeaveCoffee"
@@ -2615,6 +2328,12 @@
           "node": "CF.A.OpenHandbook"
         },
         {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
           "node": "CF.A.LeaveCoffee"
         },
         {
@@ -2694,6 +2413,12 @@
           "node": "CF.A.OpenHandbook"
         },
         {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
           "node": "CF.A.LeaveCoffee"
         },
         {
@@ -2727,6 +2452,176 @@
       "max_hit": 6
     },
     {
+      "name": "CF.A.LeaveVideo",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Video",
+          "Read.VideoOpenNow"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "open",
+              "node": "Read.VideoOpenNow",
+              "kind": "text"
+            },
+            {
+              "name": "back",
+              "node": "Pt.Back",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "open",
+                "contains": "营业"
+              },
+              {
+                "roi": "back",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "back"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.A.LeaveVideoTalk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.VideoView",
+          "Read.VideoLater"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "view",
+              "node": "Read.VideoView",
+              "kind": "text"
+            },
+            {
+              "name": "later",
+              "node": "Read.VideoLater",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "view",
+                "equals": "查看经营状况"
+              },
+              {
+                "roi": "later",
+                "equals": "暂时不用"
+              }
+            ]
+          },
+          "click": "later"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
       "name": "CF.A.CloseHint",
       "recognition": {
         "type": "Or",
@@ -2757,6 +2652,12 @@
         },
         {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
         },
         {
           "node": "CF.A.LeaveCoffee"
@@ -2824,6 +2725,12 @@
         },
         {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
         },
         {
           "node": "CF.A.LeaveCoffee"
@@ -2906,6 +2813,12 @@
           "node": "CF.A.OpenHandbook"
         },
         {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
           "node": "CF.A.LeaveCoffee"
         },
         {
@@ -2986,6 +2899,12 @@
           "node": "CF.A.OpenHandbook"
         },
         {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
           "node": "CF.A.LeaveCoffee"
         },
         {
@@ -3053,6 +2972,12 @@
           "node": "CF.A.OpenHandbook"
         },
         {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
           "node": "CF.A.LeaveCoffee"
         },
         {
@@ -3106,6 +3031,12 @@
           "node": "CF.A.OpenHandbook"
         },
         {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
           "node": "CF.A.LeaveCoffee"
         },
         {
@@ -3157,6 +3088,12 @@
           "node": "CF.A.OpenHandbook"
         },
         {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
           "node": "CF.A.LeaveCoffee"
         },
         {
@@ -3194,6 +3131,12 @@
         },
         {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
         },
         {
           "node": "CF.A.LeaveCoffee"
@@ -4440,6 +4383,5136 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
       "max_hit": 2
+    },
+    {
+      "name": "Col2.Video",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          545,
+          310,
+          193,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "录像店"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col2.VideoOpen",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Handbook",
+          "Col2.Video",
+          "Col2.Open",
+          "Col2.Go"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col2.VideoDone",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Handbook",
+          "Col2.Video",
+          "Col2.Done"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col3.Video",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          758,
+          310,
+          187,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "录像店"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col3.VideoOpen",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Handbook",
+          "Col3.Video",
+          "Col3.Open",
+          "Col3.Go"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col3.VideoDone",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Handbook",
+          "Col3.Video",
+          "Col3.Done"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col4.Video",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          970,
+          310,
+          150,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "录像店"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col4.VideoOpen",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Handbook",
+          "Col4.Video",
+          "Col4.Open",
+          "Col4.Go"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Col4.VideoDone",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Handbook",
+          "Col4.Video",
+          "Col4.Done"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Video.Open",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Col2.VideoOpen",
+          "Col3.VideoOpen",
+          "Col4.VideoOpen"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Video.Done",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Col2.VideoDone",
+          "Col3.VideoDone",
+          "Col4.VideoDone"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "VD.A.LeaveCoffee",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeLeave"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "leave",
+              "node": "Read.CoffeeLeave",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "leave",
+            "equals": "不喝了"
+          },
+          "click": "leave"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.A.CoffeeTalk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeSpeaker"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "speaker",
+              "node": "Read.CoffeeSpeaker",
+              "kind": "text"
+            },
+            {
+              "name": "next",
+              "node": "Pt.DialogueAdvance",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "speaker",
+                "contains": "曼大师"
+              },
+              {
+                "roi": "next",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "next"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 6
+    },
+    {
+      "name": "VD.A.LeaveVideo",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Video",
+          "Read.VideoOpenNow"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "open",
+              "node": "Read.VideoOpenNow",
+              "kind": "text"
+            },
+            {
+              "name": "back",
+              "node": "Pt.Back",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "open",
+                "contains": "营业"
+              },
+              {
+                "roi": "back",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "back"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.A.LeaveVideoTalk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.VideoView",
+          "Read.VideoLater"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "view",
+              "node": "Read.VideoView",
+              "kind": "text"
+            },
+            {
+              "name": "later",
+              "node": "Read.VideoLater",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "view",
+                "equals": "查看经营状况"
+              },
+              {
+                "roi": "later",
+                "equals": "暂时不用"
+              }
+            ]
+          },
+          "click": "later"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.A.CloseHint",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Read.CloseHint"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hint",
+              "node": "Read.CloseHint",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hint",
+            "contains": "点击"
+          },
+          "click": "hint"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.A.OpenHandbook",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "city"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Read.Hud",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "contains": "快捷轮盘"
+          },
+          "key": 113
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 4
+    },
+    {
+      "name": "VD.A.ClaimMonthly",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "monthly_card"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.MonthlyCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Pt.MonthlyCardClaim",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日到账"
+              },
+              {
+                "roi": "claim",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.A.CloseLogin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_event"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginEvent",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "全新放送"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.A.Enter",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "title"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "enter",
+              "node": "Read.Title",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "enter",
+            "contains": "点击进入游戏"
+          },
+          "click": "enter"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 5000,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.A.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 40
+    },
+    {
+      "name": "VD.A.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "video: the handbook with the video card was not reached"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Video",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "VD.Skip",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Video.Done"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "VD.Start",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Video.Open"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "VD.Go.Col2",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Col2.VideoOpen"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Col2.Video",
+              "kind": "text"
+            },
+            {
+              "name": "open",
+              "node": "Col2.Open",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Col2.Go",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "录像店"
+              },
+              {
+                "roi": "open",
+                "contains": "0/1"
+              },
+              {
+                "roi": "go",
+                "equals": "前往"
+              }
+            ]
+          },
+          "click": "go"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 2
+    },
+    {
+      "name": "VD.Go.Col3",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Col3.VideoOpen"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Col3.Video",
+              "kind": "text"
+            },
+            {
+              "name": "open",
+              "node": "Col3.Open",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Col3.Go",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "录像店"
+              },
+              {
+                "roi": "open",
+                "contains": "0/1"
+              },
+              {
+                "roi": "go",
+                "equals": "前往"
+              }
+            ]
+          },
+          "click": "go"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 2
+    },
+    {
+      "name": "VD.Go.Col4",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Col4.VideoOpen"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Col4.Video",
+              "kind": "text"
+            },
+            {
+              "name": "open",
+              "node": "Col4.Open",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Col4.Go",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "录像店"
+              },
+              {
+                "roi": "open",
+                "contains": "0/1"
+              },
+              {
+                "roi": "go",
+                "equals": "前往"
+              }
+            ]
+          },
+          "click": "go"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 2
+    },
+    {
+      "name": "VD.ConfirmTeleport",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "teleport_confirm"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "ask",
+              "node": "Read.TeleportAsk",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ask",
+                "contains": "是否立即传送"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 6000,
+      "max_hit": 2
+    },
+    {
+      "name": "Is.Video",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "video_store"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "VD.Finished",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Video",
+          "Read.VideoOpenNow"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Read.VideoPrompt",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          380,
+          60,
+          520,
+          220
+        ],
+        "ocr": {
+          "expected": [
+            "阿玖"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Video.Prompt",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.City",
+          "Read.VideoPrompt"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "VD.Interact",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Video.Prompt"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Read.Hud",
+              "kind": "text"
+            },
+            {
+              "name": "prompt",
+              "node": "Read.VideoPrompt",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "hud",
+                "contains": "快捷轮盘"
+              },
+              {
+                "roi": "prompt",
+                "contains": "阿玖"
+              }
+            ]
+          },
+          "key": 70
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 2
+    },
+    {
+      "name": "Read.VideoAsk",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "要看看今日的经营"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "VD.Talk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.VideoAsk"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "ask",
+              "node": "Read.VideoAsk",
+              "kind": "text"
+            },
+            {
+              "name": "next",
+              "node": "Pt.DialogueAdvance",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ask",
+                "contains": "要看看今日的经营"
+              },
+              {
+                "roi": "next",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "next"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.View",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.VideoView"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "view",
+              "node": "Read.VideoView",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "view",
+            "equals": "查看经营状况"
+          },
+          "click": "view"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 2
+    },
+    {
+      "name": "Pt.LedgerClose",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          904,
+          150,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "VD.Ledger",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "video_ledger"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Ledger",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LedgerClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "equals": "昨日账本"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "Read.ChoosePromoter",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^选择宣传员$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Empty",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^EMPTY$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.Promoter",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          594,
+          501,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "VD.Promoter",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Video",
+          "Read.ChoosePromoter",
+          "Read.Empty"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "label",
+              "node": "Read.ChoosePromoter",
+              "kind": "text"
+            },
+            {
+              "name": "empty",
+              "node": "Read.Empty",
+              "kind": "text"
+            },
+            {
+              "name": "slot",
+              "node": "Pt.Promoter",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "label",
+                "equals": "选择宣传员"
+              },
+              {
+                "roi": "empty",
+                "contains": "EMPTY"
+              },
+              {
+                "roi": "slot",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "slot"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "VD.ConfirmPromoter",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "video_promoter"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "traffic",
+              "node": "Read.PromoterTraffic",
+              "kind": "text"
+            },
+            {
+              "name": "ok",
+              "node": "Read.PromoterOK",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "traffic",
+                "contains": "目标客流量"
+              },
+              {
+                "roi": "ok",
+                "equals": "确定"
+              }
+            ]
+          },
+          "click": "ok"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "Read.StartBiz",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^开始营业$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Bonus",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^额外奖励$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.Catalog",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          786,
+          499,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Video.Theme1.Blue",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          538,
+          104,
+          32,
+          36
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              0,
+              60,
+              180
+            ]
+          ],
+          "upper": [
+            [
+              90,
+              170,
+              255
+            ]
+          ],
+          "count": 600
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Video.Theme1.Gray",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          538,
+          104,
+          32,
+          36
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              160,
+              160,
+              160
+            ]
+          ],
+          "count": 600
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Video.Theme2.Blue",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          618,
+          104,
+          32,
+          36
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              0,
+              60,
+              180
+            ]
+          ],
+          "upper": [
+            [
+              90,
+              170,
+              255
+            ]
+          ],
+          "count": 600
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Video.Theme2.Gray",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          618,
+          104,
+          32,
+          36
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              160,
+              160,
+              160
+            ]
+          ],
+          "count": 600
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Video.Theme3.Blue",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          698,
+          104,
+          32,
+          36
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              0,
+              60,
+              180
+            ]
+          ],
+          "upper": [
+            [
+              90,
+              170,
+              255
+            ]
+          ],
+          "count": 600
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Video.Theme3.Gray",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          698,
+          104,
+          32,
+          36
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              160,
+              160,
+              160
+            ]
+          ],
+          "count": 600
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Video.ThemeMissing",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Video.Theme1.Gray",
+          "Video.Theme2.Gray",
+          "Video.Theme3.Gray"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "VD.Catalog",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Video",
+          "Read.StartBiz",
+          "Read.Bonus",
+          "Video.ThemeMissing"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "start",
+              "node": "Read.StartBiz",
+              "kind": "text"
+            },
+            {
+              "name": "bonus",
+              "node": "Read.Bonus",
+              "kind": "text"
+            },
+            {
+              "name": "missing",
+              "node": "Video.ThemeMissing",
+              "kind": "presence"
+            },
+            {
+              "name": "slot",
+              "node": "Pt.Catalog",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "start",
+                "equals": "开始营业"
+              },
+              {
+                "roi": "bonus",
+                "equals": "额外奖励"
+              },
+              {
+                "roi": "missing",
+                "not_empty": true
+              },
+              {
+                "roi": "slot",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "slot"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 1
+    },
+    {
+      "name": "VD.Begin",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Video",
+          "Read.StartBiz",
+          "Read.Bonus",
+          "Video.Theme1.Blue",
+          "Video.Theme2.Blue",
+          "Video.Theme3.Blue"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "start",
+              "node": "Read.StartBiz",
+              "kind": "text"
+            },
+            {
+              "name": "bonus",
+              "node": "Read.Bonus",
+              "kind": "text"
+            },
+            {
+              "name": "t1",
+              "node": "Video.Theme1.Blue",
+              "kind": "presence"
+            },
+            {
+              "name": "t2",
+              "node": "Video.Theme2.Blue",
+              "kind": "presence"
+            },
+            {
+              "name": "t3",
+              "node": "Video.Theme3.Blue",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "start",
+                "equals": "开始营业"
+              },
+              {
+                "roi": "bonus",
+                "equals": "额外奖励"
+              },
+              {
+                "roi": "t1",
+                "not_empty": true
+              },
+              {
+                "roi": "t2",
+                "not_empty": true
+              },
+              {
+                "roi": "t3",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "start"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1800,
+      "max_hit": 1
+    },
+    {
+      "name": "VD.Recommend",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "video_catalog"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "rec",
+              "node": "Read.Recommend",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "rec",
+            "equals": "推荐上架"
+          },
+          "click": "rec"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 1
+    },
+    {
+      "name": "VD.ConfirmBiz",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "video_confirm"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "ask",
+              "node": "Read.ReadyAsk",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ask",
+                "contains": "是否准备营业"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1700,
+      "max_hit": 1
+    },
+    {
+      "name": "VD.Opened",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "video_opened"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "msg",
+              "node": "Read.VideoOpened",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "msg",
+                "contains": "丁尼"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 1
+    },
+    {
+      "name": "VD.B.ClaimMonthly",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "monthly_card"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.MonthlyCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Pt.MonthlyCardClaim",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日到账"
+              },
+              {
+                "roi": "claim",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.B.CloseLogin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_event"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginEvent",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "全新放送"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.B.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "VD.B.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "video: no calibrated step matched (new screen observed; see the last frame)"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Observe",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.title",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "title"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.city",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "city"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.handbook_daily",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.teleport_confirm",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "teleport_confirm"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.coffee_shop",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "coffee_shop"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.video_store",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "video_store"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.video_ledger",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "video_ledger"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.video_promoter",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "video_promoter"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.video_catalog",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "video_catalog"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.video_confirm",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "video_confirm"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.video_opened",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "video_opened"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.lottery",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "lottery"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.login_event",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_event"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.monthly_card",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "monthly_card"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.battery_refill",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "battery_refill"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.unknown",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Observe.Ambiguous",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "ambiguous_screen",
+          "reason": "no single catalog screen matched within 15 s (ambiguous or failing signatures)"
+        }
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "post_delay_ms": 0
     }
   ],
   "screens": [
@@ -4466,6 +9539,26 @@
     {
       "name": "video_store",
       "signature": "Sig.Video"
+    },
+    {
+      "name": "video_ledger",
+      "signature": "Sig.VideoLedger"
+    },
+    {
+      "name": "video_promoter",
+      "signature": "Sig.VideoPromoter"
+    },
+    {
+      "name": "video_catalog",
+      "signature": "Sig.VideoCatalog"
+    },
+    {
+      "name": "video_confirm",
+      "signature": "Read.ReadyAsk"
+    },
+    {
+      "name": "video_opened",
+      "signature": "Read.VideoOpened"
     },
     {
       "name": "lottery",

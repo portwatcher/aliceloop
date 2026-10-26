@@ -1,0 +1,54 @@
+"""The screen catalog and the Observe entry (classifies every frame, never
+sends input). Signatures are ordinary OCR/And/Or nodes; exactly one hit names
+the screen, none is `unknown`."""
+
+from zzz import R_FULL, R_HUD, R_MENU, R_TITLE, add, combo, ocr, refs, scr, screen, screens
+
+
+def define():
+    ocr("Sig.Title", "^点击进入游戏$", R_TITLE); screen("title", "Sig.Title")
+    ocr("Sig.City", "快捷轮盘", R_HUD); screen("city", "Sig.City")
+    ocr("Sig.Handbook", "今日最大活跃度", R_MENU); screen("handbook_daily", "Sig.Handbook")
+    ocr("Sig.Teleport", "是否立即传送", R_MENU); screen("teleport_confirm", "Sig.Teleport")
+    ocr("Lbl.CoffeeAsk", "喝点什么", R_MENU)  # 想喝点什么 (2026-10-25) and 想要喝点什么 (2026-10-27)
+    ocr("Lbl.CoffeeTinman", "汀曼特调", R_MENU)
+    ocr("Lbl.CoffeeLeave", "不喝了", R_MENU)
+    ocr("Lbl.CoffeeSpeaker", "曼大师", [540, 525, 200, 32])  # dialogue nameplate 汀曼大师
+    combo("Sig.Coffee", "Or", ["Lbl.CoffeeAsk", "Lbl.CoffeeTinman", "Lbl.CoffeeLeave", "Lbl.CoffeeSpeaker"]); screen("coffee_shop", "Sig.Coffee")
+    ocr("Lbl.VideoStatus", "经营状况", R_MENU)
+    ocr("Lbl.VideoAsk", "要看看今日的经营", R_MENU)
+    combo("Sig.Video", "Or", ["Lbl.VideoStatus", "Lbl.VideoAsk"]); screen("video_store", "Sig.Video")
+    ocr("Sig.VideoLedger", "^昨日账本$", R_MENU); screen("video_ledger", "Sig.VideoLedger")
+    ocr("Read.Ledger", "^昨日账本$", R_MENU)
+    ocr("Read.PromoterTraffic", "目标客流量", R_FULL)  # left panel, outside R_MENU
+    ocr("Read.PromoterOK", "^确定$", R_MENU)
+    combo("Sig.VideoPromoter", "And", ["Read.PromoterTraffic", "Read.PromoterOK"]); screen("video_promoter", "Sig.VideoPromoter")
+    ocr("Read.Recommend", "^推荐上架$", R_FULL)
+    ocr("Lbl.TapeFilter", "^上架筛选$", R_FULL)
+    combo("Sig.VideoCatalog", "And", ["Read.Recommend", "Lbl.TapeFilter"]); screen("video_catalog", "Sig.VideoCatalog")
+    ocr("Read.ReadyAsk", "是否准备营业", R_MENU)
+    screen("video_confirm", "Read.ReadyAsk")
+    ocr("Read.VideoOpened", "开店大吉|丁尼遍地|丁尼广进", R_MENU)
+    screen("video_opened", "Read.VideoOpened")
+    ocr("Lbl.LotteryCards", "集卡兑换", R_MENU)
+    ocr("Lbl.LotterySold", "SOLD OUT", R_MENU)
+    combo("Sig.Lottery", "Or", ["Lbl.LotteryCards", "Lbl.LotterySold"]); screen("lottery", "Sig.Lottery")
+    ocr("Lbl.Obtained", "^获得", R_MENU)
+    ocr("Lbl.Confirm", "^确认$", R_MENU)
+    combo("Sig.Obtained", "And", ["Lbl.Obtained", "Lbl.Confirm"]); screen("obtained", "Sig.Obtained")
+    ocr("Sig.LoginEvent", "全新放送", R_MENU); screen("login_event", "Sig.LoginEvent")
+    ocr("Sig.MonthlyCard", "今日到账", R_MENU); screen("monthly_card", "Sig.MonthlyCard")
+    ocr("Sig.Refill", "恢复电量", R_MENU); screen("battery_refill", "Sig.Refill")
+
+
+def observe():
+    """Observe: classify every frame against the catalog, never input."""
+    seen = [{"node": "Seen." + s["name"]} for s in screens] + [{"node": "Seen.unknown"}]
+    add({"name": "Observe", "recognition": {"type": "DirectHit"}, "action": {"type": "DoNothing"},
+         "next": seen, "on_error": refs("Observe.Ambiguous"), "timeout_ms": 15000, "post_delay_ms": 0})
+    for s in [x["name"] for x in screens] + ["unknown"]:
+        add({"name": "Seen." + s, "recognition": scr(s), "action": {"type": "DoNothing"}, "next": seen,
+             "on_error": refs("Observe.Ambiguous"), "timeout_ms": 15000, "rate_limit_ms": 1500, "pre_delay_ms": 0, "post_delay_ms": 0})
+    add({"name": "Observe.Ambiguous", "recognition": {"type": "DirectHit"},
+         "action": {"type": "AliceResolve", "resolve": {"kind": "ambiguous_screen", "reason": "no single catalog screen matched within 15 s (ambiguous or failing signatures)"}},
+         "next": seen, "post_delay_ms": 0})

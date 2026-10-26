@@ -1,0 +1,122 @@
+"""Shared readings, the handbook's daily card columns and the chain from the
+title screen or the city to the handbook's daily page."""
+
+from zzz import (F2, R_HUD, R_MENU, R_TITLE, add, blocked, combo, done, entry, gated, number, ocr,
+                 point, presence, refs, scr, text, wait)
+
+# Visible daily card columns (x, width); column 1 is the weekly card.
+COLS = {"2": (545, 193), "3": (758, 187), "4": (970, 150)}
+
+
+def readings():
+    ocr("Read.Title", "^点击进入游戏$", R_TITLE)
+    ocr("Read.Hud", "快捷轮盘", R_HUD)
+    ocr("Read.LoginEvent", "全新放送", R_MENU)
+    ocr("Read.MonthlyCard", "今日到账", R_MENU)
+    point("Pt.LoginEventClose", 114, 53)
+    ocr("Read.CoffeeSpeaker", "曼大师", [540, 525, 200, 32])
+    ocr("Read.CloseHint", "点击.{0,4}(关闭|继续)", R_MENU)
+    point("Pt.MonthlyCardClaim", 1377, 829)
+    # Battery "240/240" right of its icon; the icon is outside the crop (the
+    # 2026-10-25 run misread the icon as a digit). Replace keeps the balance.
+    point("Pt.Back", 114, 53)  # the round back arrow top left
+    ocr("Read.VideoOpenNow", "正在营业|营业中|经营中", R_MENU)  # 正在营业 on 2026-10-27
+    ocr("Read.VideoView", "^查看经营状况$", R_MENU)
+    ocr("Read.VideoLater", "^暂时不用$", R_MENU)
+    ocr("Read.Battery", r"^\d+(/\d+)?$", [882, 32, 96, 34], replace=[["/.*$", ""]])
+    add({"name": "Is.Handbook", "recognition": scr("handbook_daily"), "action": {"type": "DoNothing"}})
+    add({"name": "Is.City", "recognition": scr("city"), "action": {"type": "DoNothing"}})
+
+
+def columns():
+    for c, (x, w) in COLS.items():
+        ocr(f"Col{c}.Coffee", "咖啡", [x, 310, w, 50])
+        ocr(f"Col{c}.Open", "0/1", [x, 286, w, 26])
+        ocr(f"Col{c}.Go", "^前往$", [x, 558, w, 42])
+        combo(f"Col{c}.CoffeeOpen", "And", ["Is.Handbook", f"Col{c}.Coffee", f"Col{c}.Open", f"Col{c}.Go"])
+
+
+def card(kind, label):
+    """Per column: the card titled `label`, open (0/1 and its own 前往) or
+    complete (1/1)."""
+    for c, (x, w) in COLS.items():
+        ocr(f"Col{c}.{kind}", label, [x, 310, w, 50])
+        combo(f"Col{c}.{kind}Open", "And", ["Is.Handbook", f"Col{c}.{kind}", f"Col{c}.Open", f"Col{c}.Go"])
+        combo(f"Col{c}.{kind}Done", "And", ["Is.Handbook", f"Col{c}.{kind}", f"Col{c}.Done"])
+
+
+def done_columns():
+    for c, (x, w) in COLS.items():
+        ocr(f"Col{c}.Done", "1/1", [x, 286, w, 26])
+
+
+def talk(name, nxt, err, max_hit=6):
+    """Advance a line of the barista's dialogue (nameplate 汀曼大师)."""
+    gated(name, {"type": "And", "all_of": ["Sig.Coffee", "Read.CoffeeSpeaker"]},
+          {"readings": [text("speaker", "Read.CoffeeSpeaker"), presence("next", "Pt.DialogueAdvance")],
+           "when": {"all": [{"roi": "speaker", "contains": "曼大师"}, {"roi": "next", "not_empty": True}]}, "click": "next"},
+          nxt, err, post=1200, max_hit=max_hit)
+
+
+def close_hint(name, nxt, err):
+    """Close a result panel that says 点击…关闭/继续 by clicking that hint."""
+    gated(name, {"type": "Or", "any_of": ["Read.CloseHint"]},
+          {"readings": [text("hint", "Read.CloseHint")], "when": {"roi": "hint", "contains": "点击"}, "click": "hint"},
+          nxt, err, post=1500)
+
+
+def popups(prefix, lst, err):
+    """Popups that can appear after any login or teleport: the monthly-card
+    delivery (claimed) and the login event (closed). Returns their names."""
+    gated(prefix + ".ClaimMonthly", scr("monthly_card"), {"readings": [text("page", "Read.MonthlyCard"), presence("claim", "Pt.MonthlyCardClaim")],
+          "when": {"all": [{"roi": "page", "contains": "今日到账"}, {"roi": "claim", "not_empty": True}]}, "click": "claim"}, lst, err)
+    gated(prefix + ".CloseLogin", scr("login_event"), {"readings": [text("page", "Read.LoginEvent"), presence("close", "Pt.LoginEventClose")],
+          "when": {"all": [{"roi": "page", "contains": "全新放送"}, {"roi": "close", "not_empty": True}]}, "click": "close"}, lst, err)
+    return [prefix + ".ClaimMonthly", prefix + ".CloseLogin"]
+
+
+def chain(prefix, done_node, reason, extra=()):
+    """From the title or the city (or a leftover dialogue) to the handbook's
+    daily page; `done_node` (a name or a list) is tried first. `extra` are leave handlers the
+    caller defines as prefix + suffix, tried after OpenHandbook."""
+    steps = [".OpenHandbook", *extra, ".LeaveVideo", ".LeaveVideoTalk", ".LeaveCoffee", ".CoffeeTalk", ".CloseHint", ".ClaimMonthly", ".CloseLogin", ".Enter", ".Wait"]
+    dones = [done_node] if isinstance(done_node, str) else list(done_node)
+    lst = refs(*dones, *[prefix + x for x in steps])
+    err = refs(prefix + ".Blocked")
+    # An open coffee dialogue (legacy leave_existing_coffee_dialogue): advance
+    # it, then leave with 不喝了 without ordering.
+    gated(prefix + ".LeaveCoffee", {"type": "And", "all_of": ["Sig.Coffee", "Read.CoffeeLeave"]},
+          {"readings": [text("leave", "Read.CoffeeLeave")], "when": {"roi": "leave", "equals": "不喝了"}, "click": "leave"}, lst, err)
+    talk(prefix + ".CoffeeTalk", lst, err)
+    # The video store's management page once the store is open, and 阿玖's
+    # dialogue (legacy leave_existing_video_management / _dialogue).
+    gated(prefix + ".LeaveVideo", {"type": "And", "all_of": ["Sig.Video", "Read.VideoOpenNow"]},
+          {"readings": [text("open", "Read.VideoOpenNow"), presence("back", "Pt.Back")],
+           "when": {"all": [{"roi": "open", "contains": "营业"}, {"roi": "back", "not_empty": True}]}, "click": "back"}, lst, err)
+    gated(prefix + ".LeaveVideoTalk", {"type": "And", "all_of": ["Read.VideoView", "Read.VideoLater"]},
+          {"readings": [text("view", "Read.VideoView"), text("later", "Read.VideoLater")],
+           "when": {"all": [{"roi": "view", "equals": "查看经营状况"}, {"roi": "later", "equals": "暂时不用"}]}, "click": "later"}, lst, err)
+    close_hint(prefix + ".CloseHint", lst, err)
+    gated(prefix + ".OpenHandbook", scr("city"), {"readings": [text("hud", "Read.Hud")], "when": {"roi": "hud", "contains": "快捷轮盘"}, "key": F2},
+          lst, err, post=1500, max_hit=4)
+    popups(prefix, lst, err)
+    gated(prefix + ".Enter", scr("title"), {"readings": [text("enter", "Read.Title")], "when": {"roi": "enter", "contains": "点击进入游戏"}, "click": "enter"},
+          lst, err, post=5000)
+    wait(prefix + ".Wait", lst, err, 40)
+    blocked(prefix + ".Blocked", "unknown_screen", reason, lst)
+    return lst, err
+
+
+def handbook_entry():
+    hb, hb_err = chain("HB", "HB.Done", "no handbook step matched: unfamiliar or ambiguous screen, or a step kept failing")
+    entry("Handbook", hb, hb_err)
+    done("HB.Done", scr("handbook_daily"))
+
+
+def probe():
+    """No input: checks the battery reading and the coffee card."""
+    add({"name": "Probe", "recognition": scr("handbook_daily"),
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "probe", "readings": [number("battery", "Read.Battery")]}},
+         "next": refs(*[f"Probe.Col{c}" for c in COLS]), "timeout_ms": 5000})
+    for c in COLS:
+        add({"name": f"Probe.Col{c}", "recognition": {"type": "And", "all_of": [f"Col{c}.CoffeeOpen"]}, "action": {"type": "DoNothing"}, "post_delay_ms": 0})
