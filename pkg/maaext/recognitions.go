@@ -49,7 +49,11 @@ func (c *Components) screen(ctx *maa.Context, arg *maa.CustomRecognitionArg) (*m
 	} else {
 		detail.Error = err.Error()
 	}
-	c.record(node.Screen, arg.CurrentTaskName, hit, detail, err, nil)
+	var frame image.Image
+	if err == nil && c.screenChanged(got.Screen) {
+		frame = arg.Img
+	}
+	c.record(node.Screen, arg.CurrentTaskName, hit, detail, err, frame)
 	if !hit {
 		return missResult(detail)
 	}
@@ -73,6 +77,17 @@ func (c *Components) classify(ctx *maa.Context, img image.Image) (node.Classific
 	c.screenMemo.key, c.screenMemo.got, c.screenMemo.ok = key, got, true
 	c.screenMemo.Unlock()
 	return got, nil
+}
+
+// screenChanged reports whether screen differs from the previous
+// classification, so the frame of every observed screen transition is kept
+// as evidence without saving each repeated judgment of the same screen.
+func (c *Components) screenChanged(screen string) bool {
+	c.screenMemo.Lock()
+	defer c.screenMemo.Unlock()
+	changed := !c.screenMemo.seen || c.screenMemo.last != screen
+	c.screenMemo.seen, c.screenMemo.last = true, screen
+	return changed
 }
 
 // frameKey identifies identical pixels; the binding converts every native

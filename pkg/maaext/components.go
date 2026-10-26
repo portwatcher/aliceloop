@@ -46,6 +46,9 @@ type Components struct {
 		key uint64
 		got node.Classification
 		ok  bool
+		// last is the previous AliceScreen classification, for evidence.
+		last string
+		seen bool
 	}
 }
 

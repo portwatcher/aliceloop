@@ -32,6 +32,9 @@ type DriverController struct {
 	Ctx     context.Context
 	// CallTimeout bounds one driver call (default 30s).
 	CallTimeout time.Duration
+	// FailureBackoff delays a failed screencap's report (default 200ms;
+	// negative disables it).
+	FailureBackoff time.Duration
 
 	mu        sync.Mutex
 	connected bool
@@ -75,12 +78,23 @@ func (c *DriverController) fail(err error) bool {
 	return false
 }
 
+// Connect passes the run's context itself, without CallTimeout: drivers
+// keep their connect context as the connection's lifetime (the console
+// adapter cancels every later call when it ends), and an elevated
+// connection waits for the owner's permission prompt.
 func (c *DriverController) Connect() bool {
-	ok := c.call(c.Driver.Connect)
+	parent := c.Ctx
+	if parent == nil {
+		parent = context.Background()
+	}
+	err := c.Driver.Connect(parent)
 	c.mu.Lock()
-	c.connected = ok
-	c.mu.Unlock()
-	return ok
+	defer c.mu.Unlock()
+	if err != nil {
+		c.lastErr = err
+	}
+	c.connected = err == nil
+	return c.connected
 }
 
 func (c *DriverController) Connected() bool {
@@ -104,6 +118,10 @@ func (c *DriverController) StopApp(string) bool {
 	return c.fail(fmt.Errorf("stop_app is not supported by %s", c.Driver.Name()))
 }
 
+// Screencap waits FailureBackoff after a failure before reporting it: Maa
+// retries a failed screencap at once until the node times out, which
+// against a remote driver (the console adapter opens a connection per
+// call) would exhaust the local ports within seconds.
 func (c *DriverController) Screencap() (image.Image, bool) {
 	var img image.Image
 	ok := c.call(func(ctx context.Context) error {
@@ -111,7 +129,19 @@ func (c *DriverController) Screencap() (image.Image, bool) {
 		img, _, err = c.Driver.Screencap(ctx)
 		return err
 	})
-	return img, ok && img != nil
+	if !ok || img == nil {
+		backoff := c.FailureBackoff
+		if backoff == 0 {
+			backoff = 200 * time.Millisecond
+		}
+		parent := c.Ctx
+		if parent == nil {
+			parent = context.Background()
+		}
+		_ = bridge.Wait(parent, backoff)
+		return nil, false
+	}
+	return img, true
 }
 
 func (c *DriverController) Click(x, y int32) bool {

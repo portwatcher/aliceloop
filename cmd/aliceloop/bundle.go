@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -16,16 +18,18 @@ import (
 	maawin32 "github.com/MaaXYZ/maa-framework-go/v4/controller/win32"
 
 	"github.com/portwatcher/aliceloop/pkg/agent"
+	"github.com/portwatcher/aliceloop/pkg/bridge/console"
 	legacymaa "github.com/portwatcher/aliceloop/pkg/bridge/maa"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
-const bundleUsage = "usage: aliceloop bundle check DIR | aliceloop bundle run DIR (--window TITLE [--native] | --adb SERIAL) [--evidence-root PATH] [--stop-on-blocker] [--timeout 10m]"
+const bundleUsage = "usage: aliceloop bundle check DIR | aliceloop bundle generate DIR | aliceloop bundle run DIR (--window TITLE [--native | --controller-url URL] | --adb SERIAL) [--evidence-root PATH] [--stop-on-blocker] [--timeout 10m]"
 
 // bundleCommand checks or runs a compiled bundle through Maa's Tasker. A run
 // makes no model calls: AliceDecide with several eligible candidates fails
@@ -43,6 +47,8 @@ func bundleCommand(ctx context.Context, args []string, c config.Config) error {
 		fmt.Printf("bundle %s (%s): %d nodes, %d screens, %d attachments, entry %s\npipeline: %s\n", l.Name, l.Game, len(l.Nodes), len(l.Screens), len(l.Attachments), l.Entry,
 			filepath.Join(l.Dir, "pipeline", l.Name+".json"))
 		return nil
+	case "generate":
+		return bundleGenerate(args[1])
 	case "run":
 		return bundleRun(ctx, args[1], args[2:], c)
 	}
@@ -53,6 +59,7 @@ func bundleRun(ctx context.Context, dir string, args []string, c config.Config) 
 	fs := flag.NewFlagSet("bundle run", flag.ContinueOnError)
 	window := fs.String("window", "", "Windows target window title (Maa Win32 controller)")
 	native := fs.Bool("native", false, "use AliceLoop's own Win32 driver, including the elevated helper, behind a custom controller")
+	controllerURL := fs.String("controller-url", "", "reuse the Windows connection retained by `aliceloop serve --keep-connected` at this loopback origin")
 	serial := fs.String("adb", "", "Android target serial or host:port (Maa ADB controller)")
 	root := fs.String("evidence-root", "", "evidence root (default ~/.aliceloop/runs)")
 	stop := fs.Bool("stop-on-blocker", false, "stop on the first unresolved blocker instead of pausing for the user")
@@ -60,7 +67,7 @@ func bundleRun(ctx context.Context, dir string, args []string, c config.Config) 
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if (*window == "") == (*serial == "") {
+	if (*window == "") == (*serial == "") || *controllerURL != "" && (*window == "" || *native) {
 		return errors.New(bundleUsage)
 	}
 	l, err := bundle.Load(dir)
@@ -78,7 +85,7 @@ func bundleRun(ctx context.Context, dir string, args []string, c config.Config) 
 	rt := maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}
 	ctx, cancel := context.WithTimeout(ctx, *timeout)
 	defer cancel()
-	runner := &maaext.Runner{Runtime: rt, NewController: targetController(c, rt, *window, *native, *serial),
+	runner := &maaext.Runner{Runtime: rt, NewController: targetController(c, rt, *window, *native, *controllerURL, *serial),
 		Notify: resolver.LogNotifier{Printf: func(f string, a ...any) { fmt.Fprintf(os.Stderr, f+"\n", a...) }}}
 	if *stop {
 		runner.Resolvers.Last = resolver.Stop{}
@@ -100,11 +107,43 @@ func bundleRun(ctx context.Context, dir string, args []string, c config.Config) 
 	return nil
 }
 
-func targetController(c config.Config, rt maaext.Runtime, window string, native bool, serial string) func(context.Context) (maa.CustomController, *maa.Controller, error) {
+// bundleGenerate rewrites pipeline/<name>.json from a hand-edited
+// aliceloop.json after validating it; Load refuses a stale pipeline.
+func bundleGenerate(dir string) error {
+	raw, err := os.ReadFile(filepath.Join(dir, bundle.ManifestFile))
+	if err != nil {
+		return err
+	}
+	var b bundle.Bundle
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&b); err != nil {
+		return fmt.Errorf("%s: %w", bundle.ManifestFile, err)
+	}
+	if err := b.Write(dir); err != nil {
+		return err
+	}
+	fmt.Println("pipeline:", filepath.Join(dir, "pipeline", b.Name+".json"))
+	return nil
+}
+
+// ConsoleTarget is the target a retained console connection is bound to.
+// The console reconnects (and Windows asks for permission again) when a
+// run names any other target, so every bundle run sends exactly this one:
+// the elevated helper's foreground clicks, in raw client pixels.
+func consoleTarget(window string) recipe.Target {
+	return recipe.Target{Driver: "win32", Platform: "windows", WindowTitle: window, InputMethod: 1}
+}
+
+func targetController(c config.Config, rt maaext.Runtime, window string, native bool, controllerURL, serial string) func(context.Context) (maa.CustomController, *maa.Controller, error) {
 	return func(ctx context.Context) (maa.CustomController, *maa.Controller, error) {
 		// Controllers need the loaded library; loading registers nothing.
 		if err := rt.Load(); err != nil {
 			return nil, nil, err
+		}
+		if controllerURL != "" {
+			d := &console.Driver{URL: controllerURL, Target: consoleTarget(window), OnLog: func(s string) { fmt.Fprintln(os.Stderr, s) }}
+			return &maaext.DriverController{Driver: d, Ctx: ctx}, nil, nil
 		}
 		if window != "" && native {
 			return &maaext.DriverController{Driver: &win32.Driver{Title: window}, Ctx: ctx}, nil, nil

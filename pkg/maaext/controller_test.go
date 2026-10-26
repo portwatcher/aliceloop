@@ -2,6 +2,7 @@ package maaext
 
 import (
 	"context"
+	"image"
 	"testing"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
@@ -38,5 +39,40 @@ func TestDriverControllerMapsKeysAndWheel(t *testing.T) {
 	}
 	if img, ok := c.Screencap(); !ok || img.Bounds().Dx() != 640 {
 		t.Fatalf("screencap: %v", c.LastError())
+	}
+}
+
+// lifetimeDriver keeps its connect context as the connection's lifetime,
+// as the console adapter does.
+type lifetimeDriver struct {
+	*sim.Driver
+	lifetime context.Context
+}
+
+func (d *lifetimeDriver) Connect(ctx context.Context) error {
+	d.lifetime = ctx
+	return d.Driver.Connect(ctx)
+}
+
+func (d *lifetimeDriver) Screencap(ctx context.Context) (image.Image, []byte, error) {
+	if err := d.lifetime.Err(); err != nil {
+		return nil, nil, err
+	}
+	return d.Driver.Screencap(ctx)
+}
+
+func TestDriverControllerKeepsTheConnectionLifetime(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	d := &lifetimeDriver{Driver: sim.New([]recipe.Waypoint{{ID: "a", X: 1}}, 4)}
+	c := &DriverController{Driver: d, Ctx: ctx}
+	if !c.Connect() {
+		t.Fatalf("connect: %v", c.LastError())
+	}
+	if _, ok := c.Screencap(); !ok {
+		t.Fatalf("the connection ended with Connect: %v", c.LastError())
+	}
+	cancel()
+	if _, ok := c.Screencap(); ok {
+		t.Fatal("the connection outlived the run's context")
 	}
 }
