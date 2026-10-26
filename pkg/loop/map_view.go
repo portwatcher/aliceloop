@@ -99,10 +99,23 @@ func (e *Engine) observeMap(ctx context.Context, goal *recipe.NavigateGoal) (map
 // waitCondition polls fresh frames until the condition's match equals want.
 // Offline runs look once: simulated actions take effect immediately.
 func (e *Engine) waitCondition(ctx context.Context, c recipe.Condition, want bool, timeout time.Duration) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	if e.conditionWait.evaluate == nil {
+		return false, fmt.Errorf("map wait needs a condition observer")
+	}
+	progress := e.conditionWait.start()
 	deadline := time.Now().Add(timeout)
 	for {
-		matched, err := e.Runner.EvaluateCondition(ctx, c)
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+		matched, err := e.conditionWait.evaluate(ctx, c, want, progress)
 		if err != nil {
+			return false, err
+		}
+		if err := ctx.Err(); err != nil {
 			return false, err
 		}
 		if matched == want {

@@ -4,78 +4,11 @@ import (
 	"context"
 	"image"
 
-	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 func (e *Engine) configureInterrupts(templates map[string]image.Image) {
-	progress := &waitProgress{}
-	beginWait := e.Runner.BeginConditionWait
-	e.Runner.BeginConditionWait = func() {
-		progress.begin()
-		if beginWait != nil {
-			beginWait()
-		}
-	}
-	if e.Runner.EvaluateCondition == nil {
-		e.Runner.EvaluateCondition = func(ctx context.Context, condition recipe.Condition) (bool, error) {
-			img, png, err := e.Driver.Screencap(ctx)
-			if err != nil {
-				return false, err
-			}
-			e.Runner.FrameSize = img.Bounds().Size()
-			readings := map[string]string{}
-			blocks := map[string][]bridge.TextBlock{}
-			if err := e.checkScreenFrame(ctx, img, png, readings, blocks); err != nil {
-				return false, err
-			}
-			matched, err := matchLiveCondition(condition, readings, e.Blackboard.Snapshot().LastAction, func(name string) (string, error) {
-				if text, ok := readings[name]; ok {
-					return text, nil
-				}
-				if name == recipe.StuckReading {
-					return e.Blackboard.Snapshot().ROIReadings[name], nil
-				}
-				roi := e.Recipe.Perception.ROIs[name]
-				if !roiInStage(roi, e.Recipe.Stages, e.stageIndex) {
-					return "", nil
-				}
-				text, boxes, err := e.recognizeROI(ctx, img, name, roi, templates)
-				blocks[name] = boxes
-				return text, err
-			})
-			if err == nil && !matched {
-				err = e.observeWaitProgress(ctx, progress, condition, img, png, readings, blocks)
-			}
-			e.Blackboard.SetBlocks(blocks)
-			return matched, err
-		}
-	} else if e.hasScreenChecks() || e.screenPolicy().NoChangeRepeats > 0 {
-		// An extension may capture or wait internally. Check a new frame after
-		// it returns, before a successful wait can authorize the next input.
-		evaluate := e.Runner.EvaluateCondition
-		e.Runner.EvaluateCondition = func(ctx context.Context, condition recipe.Condition) (bool, error) {
-			matched, err := evaluate(ctx, condition)
-			if err != nil {
-				return false, err
-			}
-			img, png, err := e.Driver.Screencap(ctx)
-			if err != nil {
-				return false, err
-			}
-			readings, blocks := map[string]string{}, map[string][]bridge.TextBlock{}
-			if err := e.checkScreenFrame(ctx, img, png, readings, blocks); err != nil {
-				return false, err
-			}
-			if !matched {
-				if err := e.observeWaitProgress(ctx, progress, condition, img, png, readings, blocks); err != nil {
-					return false, err
-				}
-			}
-			e.Blackboard.SetBlocks(blocks)
-			return matched, nil
-		}
-	}
+	e.configureConditionObserver(templates)
 	var choices []recipe.Choice
 	for _, c := range e.Recipe.Choices {
 		if c.Reflex && c.When != nil {

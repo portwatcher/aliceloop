@@ -73,6 +73,7 @@ type Engine struct {
 	reflexes         int
 	inInterrupt      bool
 	pendingReflex    *recipe.Choice
+	conditionWait    conditionWaitObserver
 	completedChoice  bool
 	colorScores      map[string]float64
 	lastFired        map[string]time.Time
