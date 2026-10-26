@@ -36,7 +36,7 @@ choices:
 		t.Fatalf("compiled=%+v error=%v", r, err)
 	}
 	guide := fake.requests[0][0]["content"].(string)
-	for _, phrase := range []string{"max_iterations", "including the first pass", "missing or invalid", "non-overlapping"} {
+	for _, phrase := range []string{"max_iterations", "the first pass", "missing or invalid", "non-overlapping"} {
 		if !strings.Contains(guide, phrase) {
 			t.Fatalf("compiler repeat guidance missing %q", phrase)
 		}

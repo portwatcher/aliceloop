@@ -36,7 +36,7 @@ stages:
 	}
 	guide := fake.requests[0][0]["content"].(string)
 	for _, rule := range []string{
-		"expected_count 2–32", "pure nonnegative ASCII integer",
+		`"expected_count":{"maximum":32,"minimum":2`, "pure nonnegative ASCII integer",
 		"Distant same-height controls may be separate",
 		"an extra circle that extends the same regular spacing rejects any shorter subset",
 		"duplicate/overlapping detections", "a second qualifying row",

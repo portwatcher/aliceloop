@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -36,6 +37,7 @@ func TestCompilePlaystyleTransmitsBaseAndPreservesExecutableRules(t *testing.T) 
 	}
 	// This is a transport/schema contract, not a live model-quality test.
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
 		var body struct {
 			Messages []struct {
 				Role    string
@@ -43,8 +45,11 @@ func TestCompilePlaystyleTransmitsBaseAndPreservesExecutableRules(t *testing.T) 
 			}
 			MaxTokens int `json:"max_tokens"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		if err := json.Unmarshal(raw, &body); err != nil {
 			t.Error(err)
+		}
+		if name, _ := requestFormat(raw); name != "aliceloop_recipe_patch" {
+			t.Errorf("base adaptation requested %q, not the patch schema", name)
 		}
 		if len(body.Messages) != 3 || body.MaxTokens < 8192 {
 			t.Error("base/instructions/output capacity lost")
@@ -59,7 +64,7 @@ func TestCompilePlaystyleTransmitsBaseAndPreservesExecutableRules(t *testing.T) 
 		if !strings.Contains(string(body.Messages[2].Content), "data:image/png;base64,") || !strings.Contains(string(body.Messages[2].Content), "1200") {
 			t.Error("playstyle or image was lost")
 		}
-		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": string(response)}}}})
+		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": strictReply(t, raw, string(response))}}}})
 	}))
 	defer s.Close()
 	strategy := "保留已有目标和日常，只修改玩法。\n" + strings.SplitN(string(prompt), "\n", 2)[1]
@@ -79,7 +84,9 @@ func TestCompilePlaystyleTransmitsBaseAndPreservesExecutableRules(t *testing.T) 
 	}
 }
 
-func TestCompileReportsMissingPlaystyleEvidenceAndTruncation(t *testing.T) {
+// TestCompileRejectsStopRepliesAndTruncation: the retired stop-and-ask reply
+// is a schema violation, and a truncated reply never reaches validation.
+func TestCompileRejectsStopRepliesAndTruncation(t *testing.T) {
 	finish := "stop"
 	response := `{"needs_user":true,"reason":"Cannot observe active character or counter readiness","missing":["active character cue","counter cue"]}`
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -88,9 +95,9 @@ func TestCompileReportsMissingPlaystyleEvidenceAndTruncation(t *testing.T) {
 	defer s.Close()
 	p := Planner{BaseURL: s.URL, Model: "test"}
 	r, err := p.Compile(context.Background(), "Use actor-specific dodge counters")
-	var missing *CompilationNeedsInputError
-	if r != nil || !errors.As(err, &missing) || len(missing.Missing) != 2 {
-		t.Fatalf("missing observations not reported: recipe=%v err=%v", r, err)
+	var violation errSchema
+	if r != nil || !errors.As(err, &violation) || !strings.Contains(err.Error(), "unknown field") {
+		t.Fatalf("stop reply accepted: recipe=%v err=%v", r, err)
 	}
 	finish = "length"
 	if _, err = p.Compile(context.Background(), "task"); err == nil || !strings.Contains(err.Error(), "truncated") {

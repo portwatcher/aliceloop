@@ -3,6 +3,7 @@ package planner
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -13,23 +14,29 @@ import (
 )
 
 // searchedRecipe is what a compile that looked up Diona's hold returns: the
-// searched value drives the step and game_rules marks it unverified.
-const searchedRecipe = `version: "1.0"
-name: diona_shield
-description: Hold Diona's skill for the shield.
-target: {driver: win32, platform: windows, window_title: "Genshin Impact"}
-perception:
-  tick_interval_ms: 250
-  rois: {}
-knowledge:
-  game_rules: |
-    UNVERIFIED (web search, wiki.example.test): Diona's held E fires five paws after about 1.5 s; calibrate on the device.
-tasks: [shield]
-choices:
-  - id: shield
-    description: Hold E for the shield.
-    steps:
-      - {action: key_hold, key: E, duration_ms: 1500, timing: exact}
+// searched value drives the step and an assumption records its source.
+const searchedRecipe = `assumptions:
+  - assumption: Diona's held E fires five paws after about 1.5 s.
+    basis: web_search
+    source: wiki.example.test
+    reason: The shield step holds E for this duration.
+    verify: Hold E on the device and confirm the shield appears when the hold ends.
+result:
+  version: "1.0"
+  name: diona_shield
+  description: Hold Diona's skill for the shield.
+  target: {driver: win32, platform: windows, window_title: "Genshin Impact"}
+  perception:
+    tick_interval_ms: 250
+    rois: {}
+  knowledge:
+    game_rules: Diona shields the team.
+  tasks: [shield]
+  choices:
+    - id: shield
+      description: Hold E for the shield.
+      steps:
+        - {action: key_hold, key: E, duration_ms: 1500, timing: exact}
 `
 
 // searchCall is a hosted web_search_call output item as Responses returns it.
@@ -52,14 +59,21 @@ type fakeResponses struct {
 }
 
 func (f *fakeResponses) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	raw, _ := io.ReadAll(r.Body)
 	var body map[string]any
-	if e := json.NewDecoder(r.Body).Decode(&body); e != nil {
+	if e := json.Unmarshal(raw, &body); e != nil {
 		f.t.Error(e)
 	}
 	f.bodies = append(f.bodies, body)
 	output := f.replies[0]
 	if len(f.replies) > 1 {
 		f.replies = f.replies[1:]
+	}
+	// Message text is a readable fixture; serve the strict reply instead.
+	last := output[len(output)-1].(map[string]any)
+	if part, _ := last["content"].([]any); last["type"] == "message" && part[0].(map[string]any)["type"] == "output_text" {
+		part := part[0].(map[string]any)
+		output = append(append([]any(nil), output[:len(output)-1]...), messageItem(map[string]any{"type": part["type"], "text": strictReply(f.t, raw, part["text"].(string)), "annotations": part["annotations"]}))
 	}
 	if r.URL.Path == "/chat/completions" {
 		text := output[len(output)-1].(map[string]any)["content"].([]any)[0].(map[string]any)["text"]
@@ -98,18 +112,19 @@ func TestCompileWithWebSearchSendsToolAndReadsResult(t *testing.T) {
 	var usage transport.UsageTotal
 	p := Planner{BaseURL: s.URL, Model: "gpt-6-astra", API: "responses", ReasoningEffort: "low", WebSearch: true, OnUsage: usage.Add}
 	clarifier := clarify.Scripted{Answers: map[string]clarify.Answer{"team": {Text: "Diona, Bennett"}}}
-	r, err := p.CompileWithOptions(context.Background(), "Shield with Diona", CompileOptions{Clarifier: clarifier})
+	c, err := p.CompileTask(context.Background(), "Shield with Diona", CompileOptions{Clarifier: clarifier})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Name != "diona_shield" || r.Choices[0].Steps[0].DurationMS != 1500 || !strings.Contains(r.Knowledge.GameRules, "UNVERIFIED (web search") {
-		t.Fatalf("searched result not read: %+v", r)
+	r := c.Recipe
+	if r.Name != "diona_shield" || r.Choices[0].Steps[0].DurationMS != 1500 || len(c.Assumptions) != 1 || c.Assumptions[0].Basis != BasisWebSearch || c.Assumptions[0].Source != "wiki.example.test" {
+		t.Fatalf("searched result not read: %+v %+v", r, c.Assumptions)
 	}
 	if len(fake.bodies) != 2 || !fake.searchTool(0) || !fake.searchTool(1) {
 		t.Fatalf("web_search tool missing from compile requests: %+v", fake.bodies)
 	}
 	system := fake.system(0)
-	for _, rule := range []string{"Ask only for account-specific facts", "Search the web for such facts instead", "web_search tool is available", "UNVERIFIED (web search", "no citations or links outside knowledge.game_rules"} {
+	for _, rule := range []string{"Ask only for account-specific facts", "Search the web for such facts instead", "web_search tool is available", "basis web_search", "no citations or links outside assumptions"} {
 		if !strings.Contains(system, rule) {
 			t.Fatalf("system prompt lacks %q", rule)
 		}
@@ -127,7 +142,7 @@ func TestWebSearchStaysOffUnlessEnabledOnResponsesCompile(t *testing.T) {
 	if _, err := p.CompileWithOptions(context.Background(), "Shield with Diona", CompileOptions{Clarifier: clarify.Scripted{}}); err != nil {
 		t.Fatal(err)
 	}
-	if fake.searchTool(0) || strings.Contains(fake.system(0), "web_search") || !strings.Contains(fake.system(0), "list it in the needs_user missing items") {
+	if fake.searchTool(0) || strings.Contains(fake.system(0), "web_search") || !strings.Contains(fake.system(0), "record it in assumptions as one to look up") {
 		t.Fatal("web search offered while disabled")
 	}
 	p.WebSearch = true
@@ -149,8 +164,8 @@ func TestWebSearchCompileStillRejectsRefusalAndInvalidOutput(t *testing.T) {
 	for name, output := range map[string][]any{
 		"refusal": {searchCall, messageItem(map[string]any{"type": "refusal", "refusal": "no"})},
 		"invalid": {searchCall, textItem("name: [unterminated")},
-		// An inline citation after the JSON makes it neither JSON nor a recipe.
-		"cited": {searchCall, textItem(`{"needs_user":true,"reason":"route"} ([wiki](https://wiki.example.test))`)},
+		// An inline citation after the JSON makes it invalid JSON.
+		"cited": {searchCall, textItem(`{"assumptions":[],"result":null} ([wiki](https://wiki.example.test))`)},
 		"none":  {searchCall},
 	} {
 		t.Run(name, func(t *testing.T) {

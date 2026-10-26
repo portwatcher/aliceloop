@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"path/filepath"
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/clarify"
@@ -26,7 +27,9 @@ type compileJob struct {
 	recipe  string
 	name    string
 	plan    []recipe.PlanStatus
-	err     string
+	// assumptions are what the planner filled in instead of asking.
+	assumptions []planner.Assumption
+	err         string
 }
 
 func (s *Server) compile(w http.ResponseWriter, r *http.Request) {
@@ -44,6 +47,9 @@ func (s *Server) compile(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Prompt  string `json:"prompt"`
 		UseBase bool   `json:"use_base"`
+		// Attach is a directory on this host whose manifest.json lists
+		// per-game attachments; the planner sees the manifest only.
+		Attach string `json:"attach"`
 	}
 	if e := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&in); e != nil || in.Prompt == "" {
 		http.Error(w, "compile needs a JSON body with a prompt", 400)
@@ -53,6 +59,18 @@ func (s *Server) compile(w http.ResponseWriter, r *http.Request) {
 	if p == nil {
 		http.Error(w, "configure ALICELOOP_API_KEY or ALICELOOP_BASE_URL to compile tasks", 400)
 		return
+	}
+	// The manifest is read before taking the server lock.
+	var attachments *planner.Attachments
+	if in.Attach != "" {
+		dir, err := filepath.Abs(in.Attach)
+		if err == nil {
+			attachments, err = planner.LoadAttachments(dir)
+		}
+		if err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -78,27 +96,30 @@ func (s *Server) compile(w http.ResponseWriter, r *http.Request) {
 		s.Events.Publish(loop.Event{Time: time.Now(), Kind: "question", Message: message, Clarify: &req})
 	}}
 	s.job = job
-	go s.runCompile(ctx, job, p, in.Prompt, base)
+	go s.runCompile(ctx, job, p, in.Prompt, planner.CompileOptions{BaseRecipe: base, Clarifier: job.broker, Attachments: attachments})
 	respond(w, 202, map[string]bool{"compiling": true})
 }
 
-func (s *Server) runCompile(ctx context.Context, job *compileJob, p *planner.Planner, prompt string, base *recipe.Recipe) {
+// runCompile references attachments by absolute path: a recipe compiled here
+// has no file location until the user saves it.
+func (s *Server) runCompile(ctx context.Context, job *compileJob, p *planner.Planner, prompt string, options planner.CompileOptions) {
 	defer close(job.done)
 	var usage transport.UsageTotal
 	p.OnUsage = usage.Add
-	compiled, err := p.CompileWithOptions(ctx, prompt, planner.CompileOptions{BaseRecipe: base, Clarifier: job.broker})
+	result, err := p.CompileTask(ctx, prompt, options)
 	s.mu.Lock()
 	job.running, job.cancel = false, nil
 	var message string
 	if err != nil {
 		job.err = err.Error()
 		message = "Compile failed: " + job.err
-	} else if b, e := yaml.Marshal(compiled); e != nil {
+	} else if b, e := yaml.Marshal(result.Recipe); e != nil {
 		job.err = e.Error()
 		message = "Compile failed: " + job.err
 	} else {
-		job.recipe, job.name, job.plan = string(b), compiled.Name, compiled.TrackPlan(0, 0, false)
-		message = fmt.Sprintf("Compiled %s with %d macro tasks", compiled.Name, len(job.plan))
+		compiled := result.Recipe
+		job.recipe, job.name, job.plan, job.assumptions = string(b), compiled.Name, compiled.TrackPlan(0, 0, false), result.Assumptions
+		message = fmt.Sprintf("Compiled %s with %d macro tasks and %d assumptions", compiled.Name, len(job.plan), len(job.assumptions))
 	}
 	if usage.Requests > 0 {
 		message += "; planner usage: " + usage.String()
@@ -116,7 +137,7 @@ func (s *Server) compileStatus(w http.ResponseWriter) {
 		respond(w, 200, map[string]any{"running": false})
 		return
 	}
-	respond(w, 200, map[string]any{"running": job.running, "question": job.broker.Pending(), "recipe": job.recipe, "name": job.name, "plan": job.plan, "error": job.err})
+	respond(w, 200, map[string]any{"running": job.running, "question": job.broker.Pending(), "recipe": job.recipe, "name": job.name, "plan": job.plan, "assumptions": job.assumptions, "error": job.err})
 }
 
 func (s *Server) answer(w http.ResponseWriter, r *http.Request) {

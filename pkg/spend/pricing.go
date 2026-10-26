@@ -9,6 +9,10 @@ type Request struct {
 	InputTokens    int64
 	OutputTokens   int64
 	WebSearchCalls int64
+	// StructuredOutput marks a strict json_schema reply format. The schema
+	// travels in the request body, so InputTokens already bounds it; output
+	// is still capped by OutputTokens and billed at the output rate.
+	StructuredOutput bool
 }
 
 type price struct{ input, output, search int64 }
@@ -38,6 +42,9 @@ func pricing(r Request) (price, error) {
 		}
 	default:
 		return p, fmt.Errorf("no conservative spend pricing for endpoint %q", r.Endpoint)
+	}
+	if r.StructuredOutput && r.Endpoint == "decisions" {
+		return p, fmt.Errorf("structured output pricing requires Responses or Chat Completions")
 	}
 	if r.WebSearchCalls != 0 && r.Endpoint != "responses" {
 		return p, fmt.Errorf("search pricing requires Responses")

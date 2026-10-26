@@ -54,7 +54,7 @@ func (f *repairBudgetFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 	if n > 1 {
 		reply = repairValidRecipe
 	}
-	response := map[string]any{"status": "completed", "output": []any{textItem(reply)}}
+	response := map[string]any{"status": "completed", "output": []any{textItem(strictReply(f.t, body, reply))}}
 	if f.withUsage {
 		response["usage"] = map[string]int{"input_tokens": n * 100, "output_tokens": n * 10}
 	}

@@ -54,9 +54,6 @@ func TestRequestValidationAndNormalization(t *testing.T) {
 	if !strings.Contains(formatted, `"skipped":true`) || !strings.Contains(formatted, "round 1") || !strings.Contains(formatted, "do not ask it again") {
 		t.Fatalf("formatted answers: %s", formatted)
 	}
-	if missing := sampleRequest().Missing(); len(missing) != 3 || !strings.HasPrefix(missing[0], "team: ") {
-		t.Fatalf("missing=%v", missing)
-	}
 }
 
 func TestParseAnswersAcceptsObjectAndArray(t *testing.T) {

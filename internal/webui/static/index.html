@@ -103,9 +103,20 @@
             ><input id="use-base" type="checkbox" disabled /> Adapt the loaded
             recipe instead of writing a new one</label
           >
+          <label for="attach" class="field-label"
+            >Attachment folder (optional)</label
+          ><input
+            id="attach"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="Folder with manifest.json on the console host"
+          />
           <p id="compile-notice" role="status" aria-atomic="true">
-            The planner asks here when it needs details it cannot infer.
+            The planner asks here when it needs details only you know, and
+            otherwise records what it assumed.
           </p>
+          <ul id="assumptions" aria-label="Planner assumptions" hidden></ul>
           <div class="run-controls">
             <button id="compile" class="secondary" disabled>Compile</button
             ><button id="compile-cancel" class="danger" disabled>

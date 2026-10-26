@@ -43,7 +43,7 @@ Markers inside the spec:
 
 - `【待填写】` account-owner data: team, rotation, thresholds. The
   compiler asks for these when a user is present ([clarifier.md](clarifier.md))
-  and must return `needs_user` otherwise.
+  and otherwise assumes them and lists each in the compile assumptions.
 - `【待实机确认】` UI labels, list orders and map assets written from memory;
   calibrate on a screenshot at the window size that will be used. The map and
   icon templates (player marker, crafting bench icon, adventurers' guild icon)

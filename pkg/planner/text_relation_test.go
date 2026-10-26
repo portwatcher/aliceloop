@@ -30,12 +30,12 @@ choices:
 `
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
-		for _, want := range []string{"text_relation: {below: Materials}", "positive vertical gap", "same new capture on every tap/repeat", "Only below is supported"} {
+		for _, want := range []string{"text_relation: {below: Materials}", "positive vertical gap", "same new capture on every tap/repeat", `"required":["below"]`} {
 			if !strings.Contains(string(body), want) {
 				t.Errorf("compiler missing %q", want)
 			}
 		}
-		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": output}}}})
+		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": strictReply(t, body, output)}}}})
 	}))
 	defer srv.Close()
 	r, err := (Planner{BaseURL: srv.URL, Model: "local"}).Compile(context.Background(), "Select the observed Make button below Materials on the current page.")

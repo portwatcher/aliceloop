@@ -3,6 +3,7 @@ package planner
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -23,8 +24,9 @@ func TestCompileOutputLimitSurvivesClarificationRounds(t *testing.T) {
 					want = DefaultCompileMaxOutputTokens
 				}
 				s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					raw, _ := io.ReadAll(r.Body)
 					var body map[string]any
-					if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					if err := json.Unmarshal(raw, &body); err != nil {
 						t.Error(err)
 					}
 					field := "max_output_tokens"
@@ -45,6 +47,7 @@ choices:
 					if calls.Add(1) == 1 {
 						reply = askRound
 					}
+					reply = strictReply(t, raw, reply)
 					if api == "responses" {
 						_ = json.NewEncoder(w).Encode(map[string]any{"status": "completed", "output": []any{map[string]any{"type": "message", "content": []any{map[string]string{"type": "output_text", "text": reply}}}}})
 					} else {

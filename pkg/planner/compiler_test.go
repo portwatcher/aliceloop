@@ -3,6 +3,7 @@ package planner
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -17,14 +18,15 @@ func TestCompilerValidatesModelOutputAndRecovery(t *testing.T) {
 	}
 	response := string(example)
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
 		var body map[string]any
-		if e := json.NewDecoder(r.Body).Decode(&body); e != nil {
+		if e := json.Unmarshal(raw, &body); e != nil {
 			t.Error(e)
 		}
 		if body["model"] != "local" {
 			t.Error("missing model")
 		}
-		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": response}}}})
+		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": strictReply(t, raw, response)}}}})
 	}))
 	defer s.Close()
 	p := Planner{BaseURL: s.URL, Model: "local"}
@@ -50,8 +52,13 @@ func TestCompilerValidatesModelOutputAndRecovery(t *testing.T) {
 // TestSchemaGuideDeclaresNavigationNotRecordings keeps the planner pointed
 // at navigation and UI legs: locomotion is declared, never recorded.
 func TestSchemaGuideDeclaresNavigationNotRecordings(t *testing.T) {
+	c, err := compileContract(false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	contract := schemaGuide + string(c.format.Schema)
 	for _, want := range []string{"navigate: {target: map_poi", "target: hud_marker", "free_6dof", "screen_text", "ui: {goal:", "navigation.map"} {
-		if !strings.Contains(schemaGuide, want) {
+		if !strings.Contains(contract, want) {
 			t.Errorf("schema guide lacks %q", want)
 		}
 	}

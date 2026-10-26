@@ -56,6 +56,12 @@ func EndpointURL(base, endpoint string) string {
 // built-in tool calls of the response at that number; the API ignores further
 // attempts. Zero sends no tools.
 func ResponsesText(ctx context.Context, client *http.Client, base, key, model, effort string, messages []any, maxTokens, webSearchCalls int, usage func(Usage)) (string, error) {
+	return ResponsesFormatted(ctx, client, base, key, model, effort, messages, maxTokens, webSearchCalls, nil, usage)
+}
+
+// ResponsesFormatted is ResponsesText with an optional structured output
+// format; a nil format requests plain text.
+func ResponsesFormatted(ctx context.Context, client *http.Client, base, key, model, effort string, messages []any, maxTokens, webSearchCalls int, format *Format, usage func(Usage)) (string, error) {
 	b, err := json.Marshal(messages)
 	if err != nil {
 		return "", err
@@ -102,6 +108,9 @@ func ResponsesText(ctx context.Context, client *http.Client, base, key, model, e
 	in := map[string]any{"model": model, "input": input, "store": false, "max_output_tokens": maxTokens}
 	if effort != "" {
 		in["reasoning"] = map[string]string{"effort": effort}
+	}
+	if format != nil {
+		in["text"] = format.responses()
 	}
 	if webSearchCalls > 0 {
 		in["tools"] = []any{map[string]string{"type": "web_search"}}

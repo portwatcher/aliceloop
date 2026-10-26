@@ -39,11 +39,23 @@ uses Responses here, without temperature or logprobs. A custom `jev_endpoint`
 keeps its previous `{state, context, choices}` protocol and is used only when
 `decision_provider` is empty. Do not point it at `/v1/decisions`.
 
+## Structured compile output
+
+Every compile request carries a strict JSON schema of the reply, generated from
+the Go output type: Responses sends it as
+`text: {format: {type: json_schema, name, schema, strict: true}}`, Chat
+Completions as `response_format: {type: json_schema, json_schema: {...}}`.
+Runtime recovery requests carry their own schema the same way. AliceLoop checks
+every reply against the schema before recipe validation reads it, so a provider
+that ignores the format still cannot pass malformed output through. There is
+no YAML fallback: a provider must accept `json_schema` structured outputs.
+[Compile output](compile.md) describes the reply and the attachment manifest.
+
 ## Bounded validation repair
 
 `compile --validation-repair-rounds N` (`N` from 0 to 3, default 0) enables local
-validation feedback after a completed model response fails recipe parsing or
-patch application. The next request contains the unchanged original conversation,
+validation feedback after a completed model response violates the output schema
+or fails recipe parsing or patch application. The next request contains the unchanged original conversation,
 the exact invalid assistant response and the exact validator diagnostic. It asks
 for a complete corrected recipe or patch while retaining all original guards and
 requirements. It never edits the model output locally or relaxes the validator.
@@ -56,7 +68,7 @@ usage callback. Repair rounds consume their own bounded count independently of
 clarifier rounds, with no reset after a question. Each repair reserves against
 its expanded input and actual output cap before sending; failures without usage
 retain their reservation as usual. Transport errors, timeout, incomplete output,
-cancellation, budget refusal, invalid questions and `needs_user` stop immediately.
+cancellation, budget refusal and invalid questions stop immediately.
 Failed compilation does not overwrite an existing output recipe. Runtime decisions
 and recovery are unchanged; this opt-in is not a transport retry policy.
 
@@ -87,19 +99,19 @@ later round may repeat a search whose result the model did not write down.
 Recovery and runtime requests never search. The planner is told to search only
 for facts a step, condition, or plan item depends on, to keep asking the user
 for account-specific facts (bindings, team, owned characters, their screen),
-and to record each searched fact in `knowledge.game_rules` as
-`UNVERIFIED (web search, <source site>): …; calibrate on the device`. A searched
-value is a starting point, not a calibrated one: check it on the device and
-replace the note once it is confirmed.
+and to record each searched fact in the reply's `assumptions` with basis
+`web_search`, its source site and how to calibrate it on the device. A searched
+value is a starting point, not a calibrated one: the outer loop checks it on
+the device and recompiles when it is wrong.
 
 `compile` prints `Planner usage: requests N, … web searches M` after a
 Responses compilation, successful or not; the console appends the same summary
 to its compile log line. Searches are billed per call apart from tokens, and
 their results also add input tokens; see the official pricing page before
 enabling the flag. Search results are untrusted reference data. The text the
-API returns may carry inline citations; output that is not clean JSON or YAML
-fails validation as before, so the planner is told to keep citations inside
-`knowledge.game_rules`.
+API returns may carry inline citations; output that is not clean JSON fails
+the schema check, so the planner is told to keep citations inside
+`assumptions`.
 
 ## What runs locally and what goes online
 
@@ -171,6 +183,11 @@ their full reservation even when an error body contains usage fields.
 
 Budget mode fails closed on unreadable or malformed ledgers and unsupported
 models or request formats, including custom providers whose prices are unknown.
+Output formats are bounded too: only `text.format` on Responses and
+`response_format` on Chat Completions, each plain text or a strict
+`json_schema` with a name, a schema object and no other options. The schema
+travels in the request body, so the input bound prices it like any other input
+text.
 The current price table supports `gpt-6-astra` and `gpt-6-luna`; Decisions
 requires `gpt-6-luna`. Budget mode allows the official HTTPS API origin and
 loopback services; unpriced external gateways are refused. Images reserve a

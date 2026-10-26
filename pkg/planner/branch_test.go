@@ -36,7 +36,7 @@ choices:
 				t.Errorf("compiler missing %q", want)
 			}
 		}
-		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": output}}}})
+		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": strictReply(t, body, output)}}}})
 	}))
 	defer srv.Close()
 	r, err := (Planner{BaseURL: srv.URL, Model: "local"}).Compile(context.Background(), "Compile the observed alternative cleanup pages without guessing a button.")
@@ -48,7 +48,8 @@ choices:
 func TestRecoveryCannotHideLongStepsInsideChoose(t *testing.T) {
 	const response = `{"reason":"nested work","needs_user":false,"steps":[{"action":"choose","cases":[{"when":{"roi":"screen","contains":"A"},"steps":[{"action":"wait","duration_ms":20000}]},{"when":{"roi":"screen","contains":"B"},"steps":[{"action":"wait","duration_ms":1}]}]}]}`
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": response}}}})
+		body, _ := io.ReadAll(r.Body)
+		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": strictReply(t, body, response)}}}})
 	}))
 	defer srv.Close()
 	_, err := (Planner{BaseURL: srv.URL, Model: "local"}).Recover(context.Background(), "{}", nil, "fixture")
