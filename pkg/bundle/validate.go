@@ -1,0 +1,235 @@
+package bundle
+
+import (
+	"fmt"
+	"regexp"
+
+	"github.com/portwatcher/aliceloop/pkg/node"
+)
+
+func (b Bundle) validateNode(n *Node, idx map[string]*Node, attachments map[string]Attachment) error {
+	ref := func(what, name string) error {
+		if idx[name] == nil {
+			return fmt.Errorf("%s refers to undefined node %q", what, name)
+		}
+		return nil
+	}
+	for _, list := range [][]Ref{n.Next, n.OnError} {
+		if len(list) > 64 {
+			return fmt.Errorf("a next/on_error list has more than 64 entries")
+		}
+		for _, r := range list {
+			if r.Anchor {
+				continue
+			}
+			if err := ref("next/on_error", r.Node); err != nil {
+				return err
+			}
+		}
+	}
+	for name, v := range map[string]*int{"timeout_ms": n.TimeoutMS, "rate_limit_ms": n.RateLimitMS, "pre_delay_ms": n.PreDelayMS, "post_delay_ms": n.PostDelayMS, "max_hit": n.MaxHit} {
+		if v != nil && (*v < 0 || *v > 3600000) {
+			return fmt.Errorf("%s must be 0–3600000", name)
+		}
+	}
+	if err := b.validateRecognition(n.Recognition, ref); err != nil {
+		return err
+	}
+	if err := b.validateAction(n, ref, attachments); err != nil {
+		return err
+	}
+	return b.checkAvoid(n, idx)
+}
+
+func readingRefs(rs []node.Reading, ref func(string, string) error) error {
+	for _, r := range rs {
+		if err := ref("reading "+r.Name, r.Node); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// only reports whether exactly the named parameter block is present.
+func only(want string, blocks map[string]bool) error {
+	for name, present := range blocks {
+		if present != (name == want) {
+			if present {
+				return fmt.Errorf("unexpected %s parameters", name)
+			}
+			return fmt.Errorf("missing %s parameters", name)
+		}
+	}
+	return nil
+}
+
+func (b Bundle) validateRecognition(r Recognition, ref func(string, string) error) error {
+	blocks := map[string]bool{"ocr": r.OCR != nil, "image": r.Image != nil, "color": r.Color != nil, "all_of": len(r.AllOf) > 0, "any_of": len(r.AnyOf) > 0,
+		"screen": r.Screen != nil, "compare": r.Compare != nil, "decide": r.Decide != nil}
+	want := map[string]string{DirectHit: "", OCR: "ocr", TemplateMatch: "image", FeatureMatch: "image", ColorMatch: "color", And: "all_of", Or: "any_of",
+		node.Screen: "screen", node.Compare: "compare", node.Decide: "decide"}
+	block, ok := want[r.Type]
+	if !ok {
+		return fmt.Errorf("unknown recognition type %q", r.Type)
+	}
+	if err := only(block, blocks); err != nil {
+		return fmt.Errorf("recognition %s: %w", r.Type, err)
+	}
+	if r.ROI != nil && (r.ROI[2] < 0 || r.ROI[3] < 0) {
+		return fmt.Errorf("roi width and height must be nonnegative")
+	}
+	switch r.Type {
+	case OCR:
+		for _, e := range r.OCR.Expected {
+			if _, err := regexp.Compile(e); err != nil {
+				return fmt.Errorf("OCR expected %q: %w", e, err)
+			}
+		}
+	case TemplateMatch, FeatureMatch:
+		if len(r.Image.Templates) == 0 {
+			return fmt.Errorf("%s needs templates", r.Type)
+		}
+	case And, Or:
+		for _, name := range append(append([]string(nil), r.AllOf...), r.AnyOf...) {
+			if err := ref(r.Type, name); err != nil {
+				return err
+			}
+		}
+	case node.Screen:
+		return r.Screen.Validate(b.Catalog())
+	case node.Compare:
+		if err := r.Compare.Validate(); err != nil {
+			return err
+		}
+		refs := []node.Reading{r.Compare.Left}
+		if r.Compare.Right != nil {
+			refs = append(refs, *r.Compare.Right)
+		}
+		return readingRefs(refs, ref)
+	case node.Decide:
+		if err := r.Decide.Validate(); err != nil {
+			return err
+		}
+		for _, c := range r.Decide.Candidates {
+			if err := ref("decide candidate", c.Node); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (b Bundle) validateAction(n *Node, ref func(string, string) error, attachments map[string]Attachment) error {
+	a := n.Action
+	blocks := map[string]bool{"require": a.Require != nil, "snapshot": a.Snapshot != nil, "verify_delta": a.VerifyDelta != nil, "navigate": a.Navigate != nil, "resolve": a.Resolve != nil}
+	want := map[string]string{DoNothing: "", Click: "", LongPress: "", Swipe: "", Scroll: "", ClickKey: "", LongPressKey: "", KeyDown: "", KeyUp: "", InputText: "", StopTask: "",
+		node.Require: "require", node.Snapshot: "snapshot", node.VerifyDelta: "verify_delta", node.Navigate: "navigate", node.Resolve: "resolve"}
+	block, ok := want[a.Type]
+	if !ok {
+		return fmt.Errorf("unknown action type %q", a.Type)
+	}
+	if err := only(block, blocks); err != nil {
+		return fmt.Errorf("action %s: %w", a.Type, err)
+	}
+	for _, t := range []*Target{a.Target, a.End} {
+		if t != nil && t.Node != "" {
+			if t.Rect != nil {
+				return fmt.Errorf("a target is a node or a rect, not both")
+			}
+			if err := ref("target", t.Node); err != nil {
+				return err
+			}
+		}
+	}
+	switch a.Type {
+	case ClickKey, LongPressKey, KeyDown, KeyUp:
+		if len(a.Keys) == 0 || (a.Type == KeyDown || a.Type == KeyUp) && len(a.Keys) != 1 {
+			return fmt.Errorf("%s needs key codes (one for KeyDown/KeyUp)", a.Type)
+		}
+	case InputText:
+		if a.Text == "" {
+			return fmt.Errorf("InputText needs text")
+		}
+	case Swipe:
+		if a.End == nil {
+			return fmt.Errorf("Swipe needs an end")
+		}
+	case Scroll:
+		if a.DX%120 != 0 || a.DY%120 != 0 || a.DX == 0 && a.DY == 0 {
+			return fmt.Errorf("Scroll needs nonzero multiples of 120")
+		}
+	case node.Require:
+		p := *a.Require
+		p.Avoid = append(append([]string(nil), p.Avoid...), b.Avoid...)
+		if err := p.Validate(); err != nil {
+			return err
+		}
+		return readingRefs(p.Readings, ref)
+	case node.Snapshot:
+		if err := a.Snapshot.Validate(); err != nil {
+			return err
+		}
+		return readingRefs(a.Snapshot.Readings, ref)
+	case node.VerifyDelta:
+		if err := a.VerifyDelta.Validate(); err != nil {
+			return err
+		}
+		return readingRefs(a.VerifyDelta.Readings, ref)
+	case node.Navigate:
+		return b.validateNavigate(*a.Navigate, ref, attachments)
+	case node.Resolve:
+		return a.Resolve.Validate()
+	}
+	return nil
+}
+
+func (b Bundle) validateNavigate(p node.NavigateParams, ref func(string, string) error, attachments map[string]Attachment) error {
+	if err := p.Validate(); err != nil {
+		return err
+	}
+	if p.Localizer.Coords != nil {
+		if err := readingRefs([]node.Reading{*p.Localizer.Coords}, ref); err != nil {
+			return err
+		}
+	}
+	for _, r := range p.Reflexes {
+		if err := ref("reflex", r); err != nil {
+			return err
+		}
+	}
+	a, ok := attachments[p.Target.Route]
+	if !ok || a.Kind != KindRoute {
+		return fmt.Errorf("navigate route %q is not a route attachment", p.Target.Route)
+	}
+	return nil
+}
+
+// checkAvoid refuses an OCR Click whose expected label matches an avoided
+// label. A Click on an unconstrained OCR recognition could land on any
+// text, so it is refused too while Avoid is declared.
+func (b Bundle) checkAvoid(n *Node, idx map[string]*Node) error {
+	if len(b.Avoid) == 0 || n.Action.Type != Click && n.Action.Type != LongPress {
+		return nil
+	}
+	source := n
+	if t := n.Action.Target; t != nil && t.Node != "" {
+		source = idx[t.Node]
+	} else if t != nil && t.Rect != nil {
+		return nil
+	}
+	if source == nil || source.Recognition.Type != OCR {
+		return nil
+	}
+	if len(source.Recognition.OCR.Expected) == 0 {
+		return fmt.Errorf("a click on unconstrained OCR text is refused while avoid labels are declared")
+	}
+	for _, e := range source.Recognition.OCR.Expected {
+		re := regexp.MustCompile(e)
+		for _, label := range b.Avoid {
+			if re.MatchString(label) {
+				return fmt.Errorf("click expected %q matches avoided label %q", e, label)
+			}
+		}
+	}
+	return nil
+}

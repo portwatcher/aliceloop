@@ -22,6 +22,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/loop"
+	"github.com/portwatcher/aliceloop/pkg/maaext"
 	"github.com/portwatcher/aliceloop/pkg/planner"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/sandbox"
@@ -38,7 +39,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML] [--answers ANSWERS_JSON] [--no-interactive] [--max-output-tokens N] [--validation-repair-rounds N]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
+	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML] [--answers ANSWERS_JSON] [--no-interactive] [--max-output-tokens N] [--validation-repair-rounds N]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  bundle check DIR | bundle run DIR (--window TITLE [--native] | --adb SERIAL) [--stop-on-blocker] [--timeout 10m]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
 	fmt.Println("\ncompile, run, serve: --budget-usd USD [--spend-ledger PATH] (persistent cumulative API cap)")
 }
 func execute(ctx context.Context, args []string) error {
@@ -86,6 +87,8 @@ func execute(ctx context.Context, args []string) error {
 		return compile(ctx, args[1:], c)
 	case "run":
 		return run(ctx, args[1:], c)
+	case "bundle":
+		return bundleCommand(ctx, args[1:], c)
 	case "serve":
 		fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 		port := fs.Int("port", 7788, "local port")
@@ -312,6 +315,12 @@ func doctor(ctx context.Context, c config.Config) error {
 				ocrStatus = "; OCR bundle ready"
 			}
 			fmt.Fprintf(w, "MaaFramework\tOK\t%s (%s)%s\n", v, path, ocrStatus)
+		}
+		rt := maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}
+		if e := rt.Load(); e != nil {
+			fmt.Fprintln(w, "Maa binding\tERROR\t", e)
+		} else {
+			fmt.Fprintf(w, "Maa binding\tOK\tmaa-framework-go loaded %s; bundles can run through Maa's Tasker\n", maaext.Version())
 		}
 	}
 	llm := "Not configured; heuristic decisions only"

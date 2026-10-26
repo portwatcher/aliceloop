@@ -1,0 +1,231 @@
+package maaext
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	maa "github.com/MaaXYZ/maa-framework-go/v4"
+
+	"github.com/portwatcher/aliceloop/pkg/evidence"
+)
+
+// SessionOptions configures one tasker. Exactly one of Controller (a
+// controller Maa ships, such as NewAdbController or NewWin32Controller) or
+// Custom (an AliceLoop driver behind DriverController) is required.
+type SessionOptions struct {
+	Runtime Runtime
+	// Bundles are Maa resource bundles (pipeline/, image/, model/) loaded
+	// after the runtime's OCR model bundle, in order.
+	Bundles    []string
+	Controller *maa.Controller
+	Custom     maa.CustomController
+	Components *Components
+	Recorder   evidence.Recorder
+	// ResizeScreenshots keeps Maa's default 720p normalization. The default
+	// (false) uses raw captured pixels, so pipeline coordinates, templates
+	// and the drivers share one coordinate space.
+	ResizeScreenshots bool
+}
+
+// Session is a loaded resource, a connected controller and a tasker.
+type Session struct {
+	res        *maa.Resource
+	ctrl       *maa.Controller
+	tasker     *maa.Tasker
+	components *Components
+	recorder   evidence.Recorder
+	logDir     string
+}
+
+// Open loads Maa, the bundles and the components, then connects. Nothing is
+// registered when the runtime cannot load.
+func Open(opts SessionOptions) (_ *Session, err error) {
+	if (opts.Controller == nil) == (opts.Custom == nil) {
+		return nil, errors.New("session needs exactly one controller")
+	}
+	if err := opts.Runtime.Load(); err != nil {
+		return nil, err
+	}
+	s := &Session{components: opts.Components, recorder: opts.Recorder, logDir: opts.Runtime.LogDir}
+	defer func() {
+		if err != nil {
+			s.Close()
+		}
+	}()
+	if s.res, err = maa.NewResource(); err != nil {
+		return nil, err
+	}
+	bundles := opts.Bundles
+	if ocr := opts.Runtime.Resource(); ocr != "" {
+		bundles = append([]string{ocr}, bundles...)
+	}
+	for _, dir := range bundles {
+		job, err := s.res.PostBundle(dir)
+		if err != nil {
+			return nil, fmt.Errorf("load bundle %s: %w", dir, err)
+		}
+		if !job.Wait().Success() {
+			return nil, fmt.Errorf("load bundle %s failed (see maa.log)", dir)
+		}
+	}
+	if s.components != nil {
+		if s.components.Recorder == nil {
+			s.components.Recorder = opts.Recorder
+		}
+		if err = s.components.Register(s.res); err != nil {
+			return nil, err
+		}
+	}
+	s.ctrl = opts.Controller
+	if opts.Custom != nil {
+		if s.ctrl, err = maa.NewCustomController(opts.Custom); err != nil {
+			return nil, err
+		}
+	}
+	if !opts.ResizeScreenshots {
+		if err = s.ctrl.SetScreenshot(maa.WithScreenshotUseRawSize(true)); err != nil {
+			return nil, err
+		}
+	}
+	job, err := s.ctrl.PostConnect()
+	if err != nil {
+		return nil, err
+	}
+	if !job.Wait().Success() {
+		return nil, errors.New("controller connection failed")
+	}
+	if s.tasker, err = maa.NewTasker(); err != nil {
+		return nil, err
+	}
+	if err = s.tasker.BindResource(s.res); err != nil {
+		return nil, err
+	}
+	if err = s.tasker.BindController(s.ctrl); err != nil {
+		return nil, err
+	}
+	if !s.tasker.Initialized() {
+		return nil, errors.New("tasker is not initialized")
+	}
+	s.observe()
+	return s, nil
+}
+
+// observe forwards Maa's node lifecycle to the evidence log.
+func (s *Session) observe() {
+	if s.recorder == nil {
+		return
+	}
+	rec := func(kind, name string, status maa.EventStatus, detail any) {
+		if status == maa.EventStatusStarting {
+			return
+		}
+		s.recorder.Record(evidence.Event{At: time.Now(), Kind: kind, Node: name, OK: status == maa.EventStatusSucceeded, Detail: detail})
+	}
+	s.tasker.OnNodeRecognitionInContext(func(_ *maa.Context, st maa.EventStatus, d maa.NodeRecognitionDetail) {
+		rec("maa.recognition", d.Name, st, d)
+	})
+	s.tasker.OnNodeActionInContext(func(_ *maa.Context, st maa.EventStatus, d maa.NodeActionDetail) {
+		rec("maa.action", d.Name, st, d)
+	})
+	s.tasker.OnNodeNextListInContext(func(_ *maa.Context, st maa.EventStatus, d maa.NodeNextListDetail) {
+		rec("maa.next", d.Name, st, d)
+	})
+}
+
+// NodeRecord is one executed node of a task, as task.json stores it.
+type NodeRecord struct {
+	Name         string   `json:"name"`
+	Algorithm    string   `json:"algorithm,omitempty"`
+	Hit          bool     `json:"hit"`
+	Box          maa.Rect `json:"box"`
+	Recognition  string   `json:"recognition_detail,omitempty"`
+	Action       string   `json:"action,omitempty"`
+	ActionOK     bool     `json:"action_ok"`
+	ActionDetail string   `json:"action_detail,omitempty"`
+	RunCompleted bool     `json:"run_completed"`
+}
+
+// TaskRecord is the outcome of one Run.
+type TaskRecord struct {
+	Entry   string       `json:"entry"`
+	Success bool         `json:"success"`
+	Status  string       `json:"status"`
+	Nodes   []NodeRecord `json:"nodes"`
+}
+
+// Run executes entry until its pipeline ends. Canceling ctx posts a stop
+// and waits for the tasker to finish; Maa releases keys still held by
+// auto_up actions.
+func (s *Session) Run(ctx context.Context, entry string) (TaskRecord, error) {
+	out := TaskRecord{Entry: entry}
+	if s.components != nil {
+		s.components.Ctx = ctx
+	}
+	job, err := s.tasker.PostTask(entry)
+	if err != nil {
+		return out, err
+	}
+	done := make(chan struct{})
+	go func() {
+		select {
+		case <-ctx.Done():
+			if stop, err := s.tasker.PostStop(); err == nil {
+				stop.Wait()
+			}
+		case <-done:
+		}
+	}()
+	job.Wait()
+	close(done)
+	out.Success, out.Status = job.Success(), job.Status().String()
+	if detail, err := job.GetDetail(); err == nil && detail != nil {
+		for _, ref := range detail.Nodes {
+			nd, err := ref.GetDetail()
+			if err != nil || nd == nil {
+				continue
+			}
+			r := NodeRecord{Name: nd.Name, RunCompleted: nd.RunCompleted}
+			if nd.Recognition != nil {
+				r.Algorithm, r.Hit, r.Box, r.Recognition = nd.Recognition.Algorithm, nd.Recognition.Hit, nd.Recognition.Box, nd.Recognition.DetailJson
+			}
+			if nd.Action != nil {
+				r.Action, r.ActionOK, r.ActionDetail = nd.Action.Action, nd.Action.Success, nd.Action.DetailJson
+			}
+			out.Nodes = append(out.Nodes, r)
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return out, err
+	}
+	if !out.Success {
+		return out, fmt.Errorf("task %s ended with status %s", entry, out.Status)
+	}
+	return out, nil
+}
+
+// Close releases the tasker, controller and resource.
+func (s *Session) Close() error {
+	var errs []error
+	if s.tasker != nil {
+		if s.tasker.Running() {
+			if stop, err := s.tasker.PostStop(); err == nil {
+				stop.Wait()
+			}
+		}
+		errs = append(errs, s.tasker.Destroy())
+	}
+	if s.ctrl != nil {
+		errs = append(errs, s.ctrl.Destroy())
+	}
+	if s.res != nil {
+		errs = append(errs, s.res.Destroy())
+	}
+	if s.logDir != "" {
+		// Maa's log directory is process-global and its file stays open;
+		// move it off the run directory so that run's evidence is complete.
+		errs = append(errs, releaseLogDir())
+	}
+	return errors.Join(errs...)
+}

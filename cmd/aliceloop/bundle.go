@@ -1,0 +1,139 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"time"
+	"unsafe"
+
+	maa "github.com/MaaXYZ/maa-framework-go/v4"
+	maaadb "github.com/MaaXYZ/maa-framework-go/v4/controller/adb"
+	maawin32 "github.com/MaaXYZ/maa-framework-go/v4/controller/win32"
+
+	"github.com/portwatcher/aliceloop/pkg/agent"
+	legacymaa "github.com/portwatcher/aliceloop/pkg/bridge/maa"
+	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
+	"github.com/portwatcher/aliceloop/pkg/bundle"
+	"github.com/portwatcher/aliceloop/pkg/config"
+	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/maaext"
+	"github.com/portwatcher/aliceloop/pkg/resolver"
+)
+
+const bundleUsage = "usage: aliceloop bundle check DIR | aliceloop bundle run DIR (--window TITLE [--native] | --adb SERIAL) [--evidence-root PATH] [--stop-on-blocker] [--timeout 10m]"
+
+// bundleCommand checks or runs a compiled bundle through Maa's Tasker. A run
+// makes no model calls: AliceDecide with several eligible candidates fails
+// into the resolver chain instead.
+func bundleCommand(ctx context.Context, args []string, c config.Config) error {
+	if len(args) < 2 {
+		return errors.New(bundleUsage)
+	}
+	switch args[0] {
+	case "check":
+		l, err := bundle.Load(args[1])
+		if err != nil {
+			return err
+		}
+		fmt.Printf("bundle %s (%s): %d nodes, %d screens, %d attachments, entry %s\npipeline: %s\n", l.Name, l.Game, len(l.Nodes), len(l.Screens), len(l.Attachments), l.Entry,
+			filepath.Join(l.Dir, "pipeline", l.Name+".json"))
+		return nil
+	case "run":
+		return bundleRun(ctx, args[1], args[2:], c)
+	}
+	return errors.New(bundleUsage)
+}
+
+func bundleRun(ctx context.Context, dir string, args []string, c config.Config) error {
+	fs := flag.NewFlagSet("bundle run", flag.ContinueOnError)
+	window := fs.String("window", "", "Windows target window title (Maa Win32 controller)")
+	native := fs.Bool("native", false, "use AliceLoop's own Win32 driver, including the elevated helper, behind a custom controller")
+	serial := fs.String("adb", "", "Android target serial or host:port (Maa ADB controller)")
+	root := fs.String("evidence-root", "", "evidence root (default ~/.aliceloop/runs)")
+	stop := fs.Bool("stop-on-blocker", false, "stop on the first unresolved blocker instead of pausing for the user")
+	timeout := fs.Duration("timeout", 10*time.Minute, "wall-time cap for the run")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if (*window == "") == (*serial == "") {
+		return errors.New(bundleUsage)
+	}
+	l, err := bundle.Load(dir)
+	if err != nil {
+		return err
+	}
+	l.SetAndroid(*serial != "")
+	if *root == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return err
+		}
+		*root = filepath.Join(home, ".aliceloop", "runs")
+	}
+	rt := maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}
+	ctx, cancel := context.WithTimeout(ctx, *timeout)
+	defer cancel()
+	runner := &maaext.Runner{Runtime: rt, NewController: targetController(c, rt, *window, *native, *serial),
+		Notify: resolver.LogNotifier{Printf: func(f string, a ...any) { fmt.Fprintf(os.Stderr, f+"\n", a...) }}}
+	if *stop {
+		runner.Resolvers.Last = resolver.Stop{}
+	}
+	run, err := evidence.Open(*root, l.Name, evidence.NewRunID(time.Now()))
+	if err != nil {
+		return err
+	}
+	report, err := runner.Run(ctx, agent.RunSpec{Bundle: l, Run: run, Attempt: 1})
+	err = errors.Join(err, run.WriteJSON("run.json", report), run.Close())
+	fmt.Println("evidence:", run.Dir)
+	if err != nil {
+		return err
+	}
+	if !report.Success {
+		return fmt.Errorf("run failed at %s (%s): %s", report.FailedNode, report.FailedKind, firstNonEmpty(report.FailedText, report.Error))
+	}
+	fmt.Println("run passed")
+	return nil
+}
+
+func targetController(c config.Config, rt maaext.Runtime, window string, native bool, serial string) func(context.Context) (maa.CustomController, *maa.Controller, error) {
+	return func(ctx context.Context) (maa.CustomController, *maa.Controller, error) {
+		// Controllers need the loaded library; loading registers nothing.
+		if err := rt.Load(); err != nil {
+			return nil, nil, err
+		}
+		if window != "" && native {
+			return &maaext.DriverController{Driver: &win32.Driver{Title: window}, Ctx: ctx}, nil, nil
+		}
+		if window != "" {
+			hwnd, err := win32.FindWindow(window)
+			if err != nil {
+				return nil, nil, err
+			}
+			ctrl, err := maa.NewWin32Controller(*(*unsafe.Pointer)(unsafe.Pointer(&hwnd)), maawin32.ScreencapPrintWindow, maawin32.InputPostMessage, maawin32.InputPostMessage)
+			return nil, ctrl, err
+		}
+		adbPath, err := exec.LookPath(c.ADBPath)
+		if err != nil {
+			return nil, nil, err
+		}
+		lib, err := legacymaa.FindLibrary(c.RuntimeDir, c.MAALibPath)
+		if err != nil {
+			return nil, nil, err
+		}
+		agentPath := filepath.Join(filepath.Dir(filepath.Dir(lib)), "share", "MaaAgentBinary")
+		ctrl, err := maa.NewAdbController(adbPath, serial, maaadb.ScreencapDefault, maaadb.InputDefault, "{}", agentPath)
+		return nil, ctrl, err
+	}
+}
+
+func firstNonEmpty(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}

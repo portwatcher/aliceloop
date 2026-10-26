@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"golang.org/x/image/font"
 )
 
 // MenuButton is a text label on a page; tapping it opens To, and a label
@@ -23,8 +24,12 @@ type MenuButton struct {
 type Menu struct {
 	mu sync.Mutex
 	lifecycle
-	Pages  map[string][]MenuButton
-	Page   string
+	Pages map[string][]MenuButton
+	Page  string
+	// Face draws the labels. Nil keeps the 7×13 bitmap font, which only the
+	// simulator's metadata OCR can read; a CJK face makes the frames legible
+	// to MaaFramework's OCR. Tap hit boxes follow the face's geometry.
+	Face   font.Face
 	visits []string
 	taps   int
 }
@@ -70,7 +75,7 @@ func (m *Menu) Screencap(ctx context.Context) (image.Image, []byte, error) {
 	if err := m.check(ctx); err != nil {
 		return nil, nil, err
 	}
-	f := newTextFrame(mapW, mapH, color.RGBA{34, 30, 46, 255})
+	f := newTextFrameFace(mapW, mapH, color.RGBA{34, 30, 46, 255}, m.Face)
 	for _, b := range m.Pages[m.Page] {
 		box := f.text(b.Text, b.X, b.Y, color.RGBA{240, 230, 210, 255})
 		if b.To != "" {
@@ -95,8 +100,8 @@ func (m *Menu) Tap(ctx context.Context, x, y int) error {
 	}
 	m.taps++
 	for _, b := range m.Pages[m.Page] {
-		w := 7 * len([]rune(b.Text))
-		if x >= b.X-3 && x <= b.X+w+3 && y >= b.Y-3 && y <= b.Y+16 {
+		box := textBox(m.Face, b.Text, b.X, b.Y)
+		if x >= box.X-3 && x <= box.X+box.W+3 && y >= box.Y-3 && y <= box.Y+box.H+3 {
 			if b.To != "" {
 				m.Page = b.To
 				m.visits = append(m.visits, b.To)
