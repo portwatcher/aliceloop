@@ -15,6 +15,7 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/planner"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/spend"
 )
 
@@ -26,6 +27,21 @@ choices:
     complete: true
     steps: [{action: wait, duration_ms: 1}]
 `
+
+// strictFixture answers a compile request with a YAML recipe fixture in the
+// strict reply form the request's schema asks for.
+func strictFixture(t *testing.T, request []byte, yamlRecipe string) string {
+	t.Helper()
+	r, err := recipe.Parse([]byte(yamlRecipe))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reply, err := planner.StrictReply(request, planner.Compilation{Recipe: r})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(reply)
+}
 
 func TestCompileRejectsInvalidOutputLimitBeforeLedgerOrNetwork(t *testing.T) {
 	var calls atomic.Int32
@@ -67,9 +83,9 @@ func TestCompileOutputLimitWireAndPersistentReservation(t *testing.T) {
 						t.Errorf("path %s", r.URL.Path)
 					}
 					if api == "responses" {
-						_ = json.NewEncoder(w).Encode(map[string]any{"status": "completed", "output": []any{map[string]any{"type": "message", "content": []any{map[string]string{"type": "output_text", "text": compileTokensRecipe}}}}})
+						_ = json.NewEncoder(w).Encode(map[string]any{"status": "completed", "output": []any{map[string]any{"type": "message", "content": []any{map[string]string{"type": "output_text", "text": strictFixture(t, body, compileTokensRecipe)}}}}})
 					} else {
-						_ = json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": compileTokensRecipe}}}})
+						_ = json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": strictFixture(t, body, compileTokensRecipe)}}}})
 					}
 					// Missing usage must retain the full reservation in the ledger.
 				}))

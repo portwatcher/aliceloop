@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -44,15 +45,16 @@ func TestCompileRepairFlagOptInAndFailedOutputPreservation(t *testing.T) {
 		t.Run(limit, func(t *testing.T) {
 			var calls atomic.Int32
 			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				raw, _ := io.ReadAll(r.Body)
 				var request struct {
 					Input []map[string]any `json:"input"`
 				}
-				if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+				if err := json.Unmarshal(raw, &request); err != nil {
 					t.Error(err)
 				}
 				reply := "version: ["
 				if calls.Add(1) > 1 {
-					reply = compileTokensRecipe
+					reply = strictFixture(t, raw, compileTokensRecipe)
 					if len(request.Input) != 4 || request.Input[2]["role"] != "assistant" || request.Input[2]["content"] != "version: [" {
 						t.Errorf("CLI omitted actual invalid response: %+v", request.Input)
 					}

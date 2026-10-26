@@ -38,7 +38,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML] [--answers ANSWERS_JSON] [--no-interactive] [--max-output-tokens N] [--validation-repair-rounds N]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
+	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML] [--attach DIR] [--answers ANSWERS_JSON] [--no-interactive] [--max-output-tokens N] [--validation-repair-rounds N]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
 	fmt.Println("\ncompile, run, serve: --budget-usd USD [--spend-ledger PATH] (persistent cumulative API cap)")
 }
 func execute(ctx context.Context, args []string) error {

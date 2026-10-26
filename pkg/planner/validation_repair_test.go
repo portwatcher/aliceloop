@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -37,17 +38,21 @@ type repairHTTP struct {
 	finish   string
 	mu       sync.Mutex
 	requests []map[string]any
+	// sent holds the strict replies actually served, after strictReply.
+	sent []string
 }
 
 func (f *repairHTTP) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	raw, _ := io.ReadAll(r.Body)
 	var body map[string]any
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := json.Unmarshal(raw, &body); err != nil {
 		f.t.Error(err)
 	}
 	f.mu.Lock()
 	i := min(len(f.requests), len(f.replies)-1)
 	f.requests = append(f.requests, body)
-	reply := f.replies[i]
+	reply := strictReply(f.t, raw, f.replies[i])
+	f.sent = append(f.sent, reply)
 	f.mu.Unlock()
 	if f.api == "responses" {
 		_ = json.NewEncoder(w).Encode(map[string]any{"status": f.finish, "output": []any{textItem(reply)}})
@@ -112,8 +117,8 @@ func TestCompileValidationRepairPreservesActualContextAndValidator(t *testing.T)
 				for j := 0; j < i; j++ {
 					assistant := messages[2+j*2].(map[string]any)
 					feedback := messages[3+j*2].(map[string]any)["content"].(string)
-					_, validation := recipe.Parse([]byte(clean(bad[j])))
-					if assistant["role"] != "assistant" || assistant["content"] != bad[j] || !strings.Contains(feedback, "Exact validator error:\n"+validation.Error()) || !strings.Contains(feedback, "every safety guard") {
+					validation := schemaDiagnostic(t, false, f.sent[j])
+					if assistant["role"] != "assistant" || assistant["content"] != f.sent[j] || !strings.Contains(feedback, "Exact validator error:\n"+validation) || !strings.Contains(feedback, "every safety guard") {
 						t.Fatalf("lost actual invalid output/error at round %d: %v %s", j, assistant, feedback)
 					}
 				}
@@ -127,7 +132,7 @@ func TestCompileValidationRepairDefaultAndHardLimit(t *testing.T) {
 		t.Run(strconv.Itoa(limit), func(t *testing.T) {
 			f, s := completedRepairServer(t, "responses", "version: [")
 			_, err := (Planner{BaseURL: s.URL, API: "responses"}).CompileWithOptions(context.Background(), "Task", CompileOptions{ValidationRepairRounds: limit})
-			if err == nil || len(f.snapshot()) != limit+1 || !strings.Contains(err.Error(), "invalid recipe") {
+			if err == nil || len(f.snapshot()) != limit+1 || !strings.Contains(err.Error(), "violates the output schema") {
 				t.Fatalf("requests=%d error=%v", len(f.snapshot()), err)
 			}
 		})
@@ -155,9 +160,9 @@ func TestCompileValidationRepairPatchKeepsOriginalBase(t *testing.T) {
 		t.Fatalf("base mutated or unsafe result: result=%+v error=%v", r, err)
 	}
 	messages := repairMessages(f.snapshot()[1], "responses")
-	_, validation := recipe.ApplyPatch(base, []byte(bad))
+	validation := schemaDiagnostic(t, true, f.sent[0])
 	feedback := messages[len(messages)-1].(map[string]any)["content"].(string)
-	if !strings.Contains(feedback, validation.Error()) || !strings.Contains(feedback, "original validated base") || messages[len(messages)-2].(map[string]any)["content"] != bad {
+	if !strings.Contains(feedback, validation) || !strings.Contains(feedback, "original validated base") || messages[len(messages)-2].(map[string]any)["content"] != f.sent[0] {
 		t.Fatalf("lost patch repair context: %s", feedback)
 	}
 }
@@ -200,7 +205,7 @@ func TestCompileValidationRepairAndQuestionBudgetsAreIndependent(t *testing.T) {
 }
 
 func TestCompileValidationRepairNeverRetriesNonValidationFailures(t *testing.T) {
-	for _, mode := range []string{"http", "json", "timeout", "cancel", "incomplete", "length", "filter", "missing finish", "needs user", "ask without clarifier", "bad ask"} {
+	for _, mode := range []string{"http", "json", "timeout", "cancel", "incomplete", "length", "filter", "missing finish"} {
 		t.Run(mode, func(t *testing.T) {
 			api, finish, reply := "responses", "completed", "version: ["
 			switch mode {
@@ -208,12 +213,6 @@ func TestCompileValidationRepairNeverRetriesNonValidationFailures(t *testing.T) 
 				finish = "incomplete"
 			case "length", "filter", "missing finish":
 				api, finish = "chat/completions", map[string]string{"length": "length", "filter": "content_filter"}[mode]
-			case "needs user":
-				reply = `{"needs_user":true,"reason":"Evidence missing"}`
-			case "ask without clarifier":
-				reply = askRound
-			case "bad ask":
-				reply = `{"ask_user":{"reason":"Invalid","questions":[]}}`
 			}
 			f := &repairHTTP{t: t, api: api, finish: finish, replies: []string{reply}}
 			ctx, cancel := context.WithCancel(context.Background())
@@ -256,4 +255,18 @@ func TestCompileValidationRepairNeverRetriesNonValidationFailures(t *testing.T) 
 			}
 		})
 	}
+}
+
+// schemaDiagnostic is the error a served reply produces at the schema check.
+func schemaDiagnostic(t *testing.T, patch bool, reply string) string {
+	t.Helper()
+	c, err := compileContract(patch, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.decode(clean(reply))
+	if err == nil {
+		t.Fatalf("fixture passed the schema: %s", reply)
+	}
+	return err.Error()
 }

@@ -90,15 +90,6 @@ func (r Request) Validate() error {
 	return nil
 }
 
-// Missing lists the questions as the strings a needs-input error reports.
-func (r Request) Missing() []string {
-	out := make([]string, 0, len(r.Questions))
-	for _, q := range r.Questions {
-		out = append(out, q.ID+": "+q.Question)
-	}
-	return out
-}
-
 // Normalize returns exactly one answer per question, in question order.
 // Unknown IDs are dropped, empty answers become skips, and selections that
 // do not match an option are kept as free text.
@@ -153,7 +144,7 @@ func matchOption(q Question, label string) bool {
 // receives on the next turn.
 func FormatAnswers(req Request, answers []Answer) string {
 	b, _ := json.Marshal(Normalize(req, answers))
-	return fmt.Sprintf("Clarification answers (round %d), JSON: %s\nA skipped question was declined by the user: do not ask it again. If the recipe cannot be compiled without it, return the needs_user JSON.", req.Round, b)
+	return fmt.Sprintf("Clarification answers (round %d), JSON: %s\nA skipped question was declined by the user: do not ask it again. If the recipe depends on it, assume a conservative value and record it in assumptions.", req.Round, b)
 }
 
 // Scripted answers from a prepared map, for files passed on the command line,

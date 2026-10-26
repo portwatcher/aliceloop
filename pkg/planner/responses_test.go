@@ -3,6 +3,7 @@ package planner
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -28,7 +29,8 @@ func TestResponsesCompilationPatchAndRecoveryRemainValidated(t *testing.T) {
 		if r.URL.Path != "/responses" {
 			t.Error("planner did not use Responses")
 		}
-		json.NewEncoder(w).Encode(map[string]any{"status": "completed", "output": []any{map[string]any{"type": "message", "content": []any{map[string]string{"type": "output_text", "text": reply}}}}})
+		body, _ := io.ReadAll(r.Body)
+		json.NewEncoder(w).Encode(map[string]any{"status": "completed", "output": []any{map[string]any{"type": "message", "content": []any{map[string]string{"type": "output_text", "text": strictReply(t, body, reply)}}}}})
 	}))
 	defer s.Close()
 	base, err := recipe.Load("../../examples/zzz_daily.alice.yaml")

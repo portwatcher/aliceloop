@@ -34,7 +34,9 @@ func guardServiceTier(ctx context.Context, endpoint string, body []byte) ([]byte
 	if strings.HasSuffix(strings.TrimSuffix(u.Path, "/"), "/decisions") {
 		return body, nil
 	}
-	var data map[string]any
+	// Raw values keep nested key order, such as the property order of a
+	// structured output schema, which models follow when they write.
+	var data map[string]json.RawMessage
 	if err = json.Unmarshal(body, &data); err != nil {
 		return nil, err
 	}
@@ -42,7 +44,7 @@ func guardServiceTier(ctx context.Context, endpoint string, body []byte) ([]byte
 		return nil, fmt.Errorf("spend guard requires an object request")
 	}
 	if _, exists := data["service_tier"]; !exists {
-		data["service_tier"] = "default"
+		data["service_tier"] = json.RawMessage(`"default"`)
 	}
 	return json.Marshal(data)
 }
@@ -86,6 +88,7 @@ func reserveRequest(ctx context.Context, endpoint string, body []byte) (*spend.T
 		"max_completion_tokens": true, "reasoning": true, "tools": true,
 		"max_tool_calls": true, "service_tier": true, "temperature": true,
 		"logprobs": true, "top_logprobs": true, "n": true,
+		"text": true, "response_format": true,
 	}
 	for field := range data {
 		if !allowed[field] {
@@ -112,6 +115,9 @@ func reserveRequest(ctx context.Context, endpoint string, body []byte) (*spend.T
 		if err != nil || r.OutputTokens > 131072 {
 			return nil, fmt.Errorf("spend guard requires a bounded %s (1..131072)", field)
 		}
+	}
+	if r.StructuredOutput, err = boundFormat(api, data); err != nil {
+		return nil, err
 	}
 	if list, exists := data["tools"]; exists {
 		tools, ok := list.([]any)

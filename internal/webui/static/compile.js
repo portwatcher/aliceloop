@@ -16,6 +16,7 @@
     $("compile-cancel").disabled = !compiling || readOnly || !connected;
     $("task").readOnly = compiling;
     $("use-base").disabled = compiling || !loaded;
+    $("attach").readOnly = compiling;
     $("compile-status").textContent = !connected
       ? "Offline"
       : compiling
@@ -107,7 +108,7 @@
         round = 0;
         cnotice(
           skipAll
-            ? "Questions skipped. The planner decides whether it can continue."
+            ? "Questions skipped. The planner continues on recorded assumptions."
             : "Answers sent. The planner is continuing…",
         );
       },
@@ -155,6 +156,23 @@
     }
     $("tracker-summary").textContent = `${done}/${plan.length} complete`;
   }
+  // Assumptions are what the planner filled in instead of asking; each
+  // names how to verify it on the device.
+  function renderAssumptions(list) {
+    const ul = $("assumptions");
+    ul.replaceChildren();
+    for (const a of list || []) {
+      const li = document.createElement("li"),
+        title = document.createElement("strong"),
+        verify = document.createElement("p");
+      title.textContent = `${a.assumption} (${a.basis}${a.source ? `, ${a.source}` : ""})`;
+      verify.className = "subtle";
+      verify.textContent = `Verify: ${a.verify}`;
+      li.append(title, verify);
+      ul.append(li);
+    }
+    ul.hidden = !list?.length;
+  }
   async function refresh() {
     try {
       const response = await fetch("/api/compile");
@@ -171,8 +189,12 @@
         $("recipe").value = r.recipe;
         edited();
         renderPlan(r.plan);
+        renderAssumptions(r.assumptions);
+        const n = r.assumptions?.length || 0;
         cnotice(
-          `Compiled ${r.name}. Review the recipe, then choose Load recipe.`,
+          n
+            ? `Compiled ${r.name} on ${n} assumption${n === 1 ? "" : "s"}, listed below. Review them and the recipe, then choose Load recipe.`
+            : `Compiled ${r.name}. Review the recipe, then choose Load recipe.`,
         );
       } else if (!r.running && r.error) {
         cnotice(`Compile failed: ${r.error}`, true);
@@ -189,10 +211,15 @@
         if (!prompt) throw new Error("Describe the task first.");
         await api(
           "/api/compile",
-          JSON.stringify({ prompt, use_base: $("use-base").checked }),
+          JSON.stringify({
+            prompt,
+            use_base: $("use-base").checked,
+            attach: $("attach").value.trim(),
+          }),
         );
         compiling = true;
         round = 0;
+        renderAssumptions([]);
         cnotice(
           "Planner working. Its questions appear in the Clarification panel.",
         );

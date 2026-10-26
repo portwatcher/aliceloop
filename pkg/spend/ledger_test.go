@@ -194,3 +194,28 @@ func TestOutOfRangeUsageClosesLedgerWithoutRefund(t *testing.T) {
 		t.Fatalf("snapshot %+v: %v", s, err)
 	}
 }
+
+func TestStructuredOutputPricing(t *testing.T) {
+	g, err := Open(filepath.Join(t.TempDir(), "ledger"), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := Request{Model: "gpt-6-luna", Endpoint: "responses", InputTokens: 1000, OutputTokens: 100}
+	r := base
+	r.StructuredOutput = true
+	plain, err := pricing(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	structured, err := pricing(r)
+	if err != nil || structured != plain {
+		t.Fatalf("structured output changed token prices: %+v %+v %v", plain, structured, err)
+	}
+	if _, err = g.Reserve(context.Background(), r); err != nil {
+		t.Fatalf("structured Responses request refused: %v", err)
+	}
+	r = Request{Model: "gpt-6-luna", Endpoint: "decisions", InputTokens: 10, StructuredOutput: true}
+	if _, err = g.Reserve(context.Background(), r); err == nil {
+		t.Fatal("structured output priced on Decisions")
+	}
+}

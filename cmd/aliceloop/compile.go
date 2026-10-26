@@ -2,11 +2,12 @@ package main
 
 import (
 	"context"
-	"errors"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/clarify"
@@ -18,8 +19,9 @@ import (
 )
 
 // compile turns a task description into a validated recipe. On a terminal the
-// planner can ask the user questions first; scripted answers or
-// --no-interactive keep automation from blocking on a prompt.
+// planner can ask the user questions first; with scripted answers or
+// --no-interactive it never waits for a person and records what it assumed
+// next to the recipe instead.
 func compile(ctx context.Context, args []string, c config.Config) error {
 	fs := flag.NewFlagSet("compile", flag.ContinueOnError)
 	input := fs.String("i", "", "prompt file")
@@ -27,7 +29,8 @@ func compile(ctx context.Context, args []string, c config.Config) error {
 	imgPath := fs.String("image", "", "optional reference screenshot PNG")
 	basePath := fs.String("base", "", "optional existing recipe to adapt from the natural-language instructions")
 	answersPath := fs.String("answers", "", "JSON answers to planner questions: an array of answers, or an object keyed by question id")
-	noInteractive := fs.Bool("no-interactive", false, "never prompt; unanswered planner questions fail the compilation")
+	noInteractive := fs.Bool("no-interactive", false, "never prompt; the planner proceeds on recorded assumptions")
+	attachDir := fs.String("attach", "", "directory whose manifest.json lists per-game attachments; the planner sees the manifest, never file contents")
 	maxOutputTokens := fs.Int("max-output-tokens", planner.DefaultCompileMaxOutputTokens, "maximum tokens per compile response (1..131072, including question and repair rounds)")
 	validationRepairRounds := fs.Int("validation-repair-rounds", 0, "additional requests to repair completed but invalid recipe/patch responses (0..3; default off)")
 	spendFlags(fs, &c)
@@ -67,6 +70,11 @@ func compile(ctx context.Context, args []string, c config.Config) error {
 			return e
 		}
 	}
+	if *attachDir != "" {
+		if options.Attachments, e = loadAttachments(*attachDir, *output); e != nil {
+			return e
+		}
+	}
 	switch {
 	case *answersPath != "":
 		data, e := os.ReadFile(*answersPath)
@@ -85,41 +93,83 @@ func compile(ctx context.Context, args []string, c config.Config) error {
 	// reports no usage, so nothing is printed for it.
 	var usage transport.UsageTotal
 	p.OnUsage = usage.Add
-	r, e := p.CompileWithOptions(ctx, string(b), options)
+	compiled, e := p.CompileTask(ctx, string(b), options)
 	if usage.Requests > 0 {
 		fmt.Println("Planner usage:", usage)
 	}
 	if e != nil {
-		var needs *planner.CompilationNeedsInputError
-		if errors.As(e, &needs) {
-			fmt.Fprint(os.Stderr, formatNeedsInput(needs))
-			return fmt.Errorf("compile needs input")
-		}
 		return e
 	}
-	if e = recipe.Save(*output, r); e != nil {
+	if e = recipe.Save(*output, compiled.Recipe); e != nil {
 		return e
 	}
 	fmt.Println("Validated recipe written to", *output)
-	printPlan(os.Stdout, r.TrackPlan(0, 0, false))
+	// The sidecar is rewritten on every compile, so a stale list never
+	// outlives the recipe it describes.
+	sidecar := assumptionsPath(*output)
+	if e = writeAssumptions(sidecar, compiled.Assumptions); e != nil {
+		return e
+	}
+	fmt.Print(formatAssumptions(compiled.Assumptions, sidecar))
+	printPlan(os.Stdout, compiled.Recipe.TrackPlan(0, 0, false))
 	return nil
 }
 
-// formatNeedsInput lays out the planner's reason and each missing item on its
-// own line, since the model's lists run long.
-func formatNeedsInput(needs *planner.CompilationNeedsInputError) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "\nCompile needs input: %s\n", strings.TrimSpace(needs.Reason))
-	if len(needs.Missing) > 0 {
-		b.WriteString("Missing:\n")
-		for _, item := range needs.Missing {
-			fmt.Fprintf(&b, "  - %s\n", strings.TrimSpace(item))
-		}
+// loadAttachments validates an --attach directory and references its files
+// relative to the recipe being written, which is how recipe.Load resolves
+// template paths.
+func loadAttachments(dir, output string) (*planner.Attachments, error) {
+	a, err := planner.LoadAttachments(dir)
+	if err != nil {
+		return nil, err
 	}
-	if len(needs.Questions) > 0 {
-		b.WriteString("Answer with --answers FILE (a JSON object keyed by question id), or run compile in a terminal to be asked.\n")
+	absDir, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, err
+	}
+	absOut, err := filepath.Abs(filepath.Dir(output))
+	if err != nil {
+		return nil, err
+	}
+	if rel, err := filepath.Rel(absOut, absDir); err == nil {
+		a.Ref = filepath.ToSlash(rel)
 	} else {
-		b.WriteString("Add the listed items to the task description, then compile again.\n")
+		a.Ref = filepath.ToSlash(absDir)
+	}
+	return a, nil
+}
+
+// assumptionsPath puts the list beside the recipe: daily.alice.yaml becomes
+// daily.alice.assumptions.json.
+func assumptionsPath(output string) string {
+	return strings.TrimSuffix(output, filepath.Ext(output)) + ".assumptions.json"
+}
+
+func writeAssumptions(path string, assumptions []planner.Assumption) error {
+	if assumptions == nil {
+		assumptions = []planner.Assumption{}
+	}
+	data, err := json.MarshalIndent(assumptions, "", "  ")
+	if err != nil {
+		return err
+	}
+	return recipe.AtomicWrite(path, append(data, '\n'))
+}
+
+// formatAssumptions lists what the planner assumed, one item per line, since
+// each one is something the outer loop or the user should check.
+func formatAssumptions(assumptions []planner.Assumption, path string) string {
+	if len(assumptions) == 0 {
+		return "Planner assumptions: none\n"
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "Planner assumptions (%d, written to %s):\n", len(assumptions), path)
+	for _, a := range assumptions {
+		source := a.Basis
+		if a.Source != "" {
+			source += ", " + a.Source
+		}
+		fmt.Fprintf(&b, "  - [%s] %s\n        verify: %s\n", source, strings.TrimSpace(a.Assumption), strings.TrimSpace(a.Verify))
 	}
 	return b.String()
 }

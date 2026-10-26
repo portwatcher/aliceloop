@@ -39,7 +39,7 @@ The deterministic self-test runs four offline scenarios: a coordinate patrol tha
 | `doctor` | ADB devices, runtime availability, and configuration status; never prints keys |
 | `runtime install [--dir PATH] [--no-ocr]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, and install the `MaaCommonAssets` OCR bundle unless `--no-ocr` is set |
 | `sandbox [status\|up\|down] [--name NAME] [--port 5555]` | Inspect, start, or stop a containerized Redroid Android target via Docker and connect ADB |
-| `compile -i task.txt -o task.alice.yaml [--image screen.png] [--base existing.alice.yaml] [--answers answers.json] [--no-interactive] [--max-output-tokens N] [--validation-repair-rounds N]` | Compile natural language, or adapt an existing recipe through a validated action/observation patch; on a terminal the planner can ask questions first, and the result prints its macro task tracker |
+| `compile -i task.txt -o task.alice.yaml [--image screen.png] [--base existing.alice.yaml] [--attach DIR] [--answers answers.json] [--no-interactive] [--max-output-tokens N] [--validation-repair-rounds N]` | Compile natural language, or adapt an existing recipe through a validated action/observation patch; on a terminal the planner can ask questions first, otherwise it proceeds on recorded assumptions (written to `task.alice.assumptions.json`); the result prints its macro task tracker |
 | `run task.alice.yaml [--ui] [--max-ticks N] [--driver sim] [--no-recovery]` | Run until completion, cancellation, or a tick limit; `--no-recovery` stops on every escalation trigger instead of asking the planner |
 | `run task.alice.yaml --resume` | Resume the adjacent checkpoint; only an identical recipe can reuse it |
 | `serve [--port 7788] [--no-browser] [--keep-connected]` | Standalone console with recipe loading and run/stop controls |
@@ -72,7 +72,8 @@ unchanged. A smaller limit may truncate the output, which fails compilation
 without saving a recipe. This option does not change runtime decisions or recovery.
 
 `compile --validation-repair-rounds N` opts into at most 0–3 additional requests
-(default 0) to repair a completed response rejected by recipe or patch validation.
+(default 0) to repair a completed response rejected by the output schema or by
+recipe or patch validation.
 Each retry retains the original conversation and appends the exact invalid model
 output and validator error; the model must preserve all original task requirements
 and guards. Repairs use the same model, output cap, usage reporting and persistent
@@ -80,10 +81,20 @@ spend guard. Growing context and every extra request are charged normally; a
 budget refusal stops without sending. The repair count is independent of question
 rounds and never resets during a compilation. Responses must report `completed`,
 and Chat Completions must report `finish_reason: stop`, to permit repair. Transport
-errors, timeouts, cancellation, truncation, clarification errors and `needs_user`
-never trigger repair. Only a validated result is saved; failed repair leaves any
+errors, timeouts, cancellation, truncation and clarification errors never
+trigger repair. Only a validated result is saved; failed repair leaves any
 existing output untouched. Schema validation does not replace reviewing the
 result against the task. This option affects compilation only.
+
+Every compile request carries a strict JSON schema of the reply, generated from
+the Go recipe type, as Responses `text.format` or Chat Completions
+`response_format`; the reply is checked against it before recipe validation, and
+the provider must support `json_schema` structured outputs.
+`compile --attach DIR` passes per-game data (templates, routes, maps, screen
+catalogs, ROI sets, key bindings) listed in `DIR/manifest.json`: the model sees
+the manifest only, never file contents, and may reference the listed files.
+[Compile output](docs/compile.md) describes the reply, the assumptions and the
+manifest format.
 
 ## Connect a target
 
@@ -329,21 +340,23 @@ The logprobs adapter supports up to 26 candidates (A–Z), normalizes returned v
 rotations, observed counter windows, and `compile --base`. Color names do not
 imply a particular defensive input. With a base, the model returns a small patch;
 the merger preserves the target, route, stages, completion conditions and
-unmentioned choices. Missing cues or bindings can produce a specific
-`compile needs input` error instead of a guessed executable configuration.
+unmentioned choices. Compilation never stops to wait for a person: missing cues
+or bindings are filled from web search (when enabled), conservative defaults or
+inference, and every such value is returned as an assumption with how to verify
+it on the device, never presented as calibrated.
 
-Before that error, the planner can ask. On a terminal `compile` shows the
-planner's questions inline (numbers pick options, text answers freely, Enter
-skips); `--answers answers.json` scripts them and `--no-interactive` fails
-instead of waiting. The console's **Compile from text** panel offers the same
+When a person can answer, the planner can ask first. On a terminal `compile`
+shows the planner's questions inline (numbers pick options, text answers
+freely, Enter skips); `--answers answers.json` scripts them and
+`--no-interactive` proceeds on assumptions instead of waiting. The console's **Compile from text** panel offers the same
 exchange in the page. A compiled recipe carries an optional `plan` of macro
 tasks tied to its stages or ordered tasks; the CLI prints it, the console's
 **Task tracker** follows it during runs, and `plan` events report progress. See
 [planner questions and the tracker](docs/clarifier.md). The planner asks only
 for account-specific facts; with `planner_web_search: true` (Responses only,
 off by default, at most three billed searches per request) it looks up public
-game facts such as skill hold durations itself and marks them unverified in
-`knowledge.game_rules` ([setup and costs](docs/openai.md#web-search-during-compilation)).
+game facts such as skill hold durations itself and records them as
+`web_search` assumptions with their source ([setup and costs](docs/openai.md#web-search-during-compilation)).
 
 ## Verification
 
