@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"time"
 	"unsafe"
 
@@ -29,7 +30,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
-const bundleUsage = "usage: aliceloop bundle check DIR | aliceloop bundle generate DIR | aliceloop bundle run DIR (--window TITLE [--native | --controller-url URL] | --adb SERIAL) [--evidence-root PATH] [--stop-on-blocker] [--timeout 10m]"
+const bundleUsage = "usage: aliceloop bundle check DIR | aliceloop bundle generate DIR | aliceloop bundle run DIR (--window TITLE [--native | --controller-url URL] | --adb SERIAL) [--entry NODE] [--evidence-root PATH] [--stop-on-blocker] [--timeout 10m]"
 
 // bundleCommand checks or runs a compiled bundle through Maa's Tasker. A run
 // makes no model calls: AliceDecide with several eligible candidates fails
@@ -61,6 +62,7 @@ func bundleRun(ctx context.Context, dir string, args []string, c config.Config) 
 	native := fs.Bool("native", false, "use AliceLoop's own Win32 driver, including the elevated helper, behind a custom controller")
 	controllerURL := fs.String("controller-url", "", "reuse the Windows connection retained by `aliceloop serve --keep-connected` at this loopback origin")
 	serial := fs.String("adb", "", "Android target serial or host:port (Maa ADB controller)")
+	entry := fs.String("entry", "", "node to post instead of the bundle's entry, such as one sub-stage")
 	root := fs.String("evidence-root", "", "evidence root (default ~/.aliceloop/runs)")
 	stop := fs.Bool("stop-on-blocker", false, "stop on the first unresolved blocker instead of pausing for the user")
 	timeout := fs.Duration("timeout", 10*time.Minute, "wall-time cap for the run")
@@ -75,6 +77,12 @@ func bundleRun(ctx context.Context, dir string, args []string, c config.Config) 
 		return err
 	}
 	l.SetAndroid(*serial != "")
+	if *entry != "" {
+		if !slices.ContainsFunc(l.Nodes, func(n bundle.Node) bool { return n.Name == *entry }) {
+			return fmt.Errorf("entry node %q is not defined", *entry)
+		}
+		l.Entry = *entry
+	}
 	if *root == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
@@ -143,7 +151,10 @@ func targetController(c config.Config, rt maaext.Runtime, window string, native 
 		}
 		if controllerURL != "" {
 			d := &console.Driver{URL: controllerURL, Target: consoleTarget(window), OnLog: func(s string) { fmt.Fprintln(os.Stderr, s) }}
-			return &maaext.DriverController{Driver: d, Ctx: ctx}, nil, nil
+			// The console's helper refuses input while another window is in
+			// front, and only a process that received the last input event
+			// may change that: this process activates the game first.
+			return &maaext.DriverController{Driver: &win32.Foreground{TargetDriver: d, Title: window}, Ctx: ctx}, nil, nil
 		}
 		if window != "" && native {
 			return &maaext.DriverController{Driver: &win32.Driver{Title: window}, Ctx: ctx}, nil, nil
