@@ -1,0 +1,35 @@
+﻿{
+  "info": {
+    "name": "01-测试花-蒙德-风起地",
+    "type": "collect",
+    "author": "fixture",
+    "version": "1.0",
+    "bgi_version": "0.45.0"
+  },
+  "positions": [
+    {
+      "id": 1,
+      "x": -2470.25,
+      "y": -3640.5,
+      "type": "teleport",
+      "move_mode": "walk",
+      "action": ""
+    },
+    {
+      "id": 2,
+      "x": -2480.0,
+      "y": -3650.75,
+      "type": "path",
+      "move_mode": "walk",
+      "action": ""
+    },
+    {
+      "id": 3,
+      "x": -2491.5,
+      "y": -3660.0,
+      "type": "target",
+      "move_mode": "walk",
+      "action": ""
+    }
+  ]
+}

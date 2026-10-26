@@ -1,0 +1,2 @@
+# Fixtures keep their exact bytes (BOM, CRLF): the importer must round-trip them.
+* -text

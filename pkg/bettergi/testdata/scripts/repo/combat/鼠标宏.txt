@@ -1,0 +1,2 @@
+//作者:fixture
+雷电将军 e,moveby(100,0),click(right)

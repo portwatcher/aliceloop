@@ -879,6 +879,8 @@ A bundle is a [Maa resource bundle](https://github.com/MaaXYZ/MaaFramework/blob/
 
 There is no attachment kind for recorded input.
 
+`aliceloop import bettergi` produces route and map_frame attachments from BetterGI's Genshin data as an attachment pack (`manifest.json` lists bundle attachments plus external files such as the world map, which a pack never contains); see [bettergi_import.md](bettergi_import.md).
+
 ### 8.4 The node-type set
 
 All parameters are JSON objects decoded strictly (unknown fields are errors) and validated before anything runs; the types live in `pkg/node` and need no native library. A **reading** names an ordinary recognition node of the bundle and a kind: `text` (the joined OCR texts of the node's filtered results in reading order), `number` (the same text, which must be one complete ASCII decimal `[+-]?digits[.digits]`, ≤128 characters) or `presence` (`present` when the node hits). Conditions are the legacy engine's `recipe.Condition` grammar with its input-guard rules: positive current evidence on every satisfying path, no history, empty or negative-only predicates, and unknown never counts as evidence.

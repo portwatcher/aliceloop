@@ -47,6 +47,7 @@ The deterministic self-test runs four offline scenarios: a coordinate patrol tha
 | `serve [--port 7788] [--no-browser] [--keep-connected]` | Standalone console with recipe loading and run/stop controls |
 | `bundle check DIR` | Validate a compiled pipeline bundle: references, parameters, attachment digests, generated pipeline |
 | `bundle run DIR (--window TITLE [--native] \| --adb SERIAL) [--stop-on-blocker] [--evidence-root PATH] [--timeout 10m]` | Run a bundle through Maa's Tasker and write its evidence; no model calls |
+| `import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` | Convert a local bettergi-scripts-list checkout into an attachment pack: routes, the Teyvat map frame, combat macros and a report of which routes can run ([details](docs/bettergi_import.md)) |
 | `selftest` | Offline closed-loop acceptance test, nonzero exit on failure |
 
 `run` supports `--state PATH` for an alternative checkpoint and `--no-browser` with `--ui`. A CLI run's dashboard is read-only; stop that run with Ctrl+C. `--max-ticks 0` means no tick limit. An incomplete run that hits a positive limit exits nonzero and preserves progress.
@@ -127,6 +128,17 @@ the simulator through MaaFramework v5.14.3 on Windows. See
 [design §8](docs/design.md#8-aliceloop-as-a-maaframework-extension-pipeline-path)
 for the node parameters, the evidence layout and the known gaps, and
 [§9](docs/design.md#9-migration-plan) for the migration from recipes.
+
+Genshin routes and combat strategies from BetterGI's community repository
+can be imported as attachments; the command reads only local files and never
+copies map images or other game artwork into the pack:
+
+```sh
+./aliceloop import bettergi --scripts path/to/bettergi-scripts-list --out genshin-pack
+```
+
+`genshin-pack/import-report.md` lists every route, the actions it uses and
+why it can or cannot run; see [docs/bettergi_import.md](docs/bettergi_import.md).
 
 ## Connect a target
 

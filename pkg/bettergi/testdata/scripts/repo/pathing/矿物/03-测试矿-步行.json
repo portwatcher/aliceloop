@@ -1,0 +1,32 @@
+{
+  "info": {
+    "name": "03-测试矿-步行",
+    "type": "mining",
+    "bgi_version": "0.60.0",
+    "map_name": "Teyvat"
+  },
+  "config": {
+    "realtime_triggers": {
+      "AutoPick": false
+    }
+  },
+  "positions": [
+    {
+      "id": 1,
+      "x": 10,
+      "y": 20,
+      "type": "path",
+      "move_mode": "walk",
+      "action": ""
+    },
+    {
+      "id": 2,
+      "x": 15,
+      "y": 25,
+      "type": "target",
+      "move_mode": "walk",
+      "action": "combat_script",
+      "action_params": "keypress(VK_F),wait(0.5)"
+    }
+  ]
+}
