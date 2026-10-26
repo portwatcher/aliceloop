@@ -14,10 +14,15 @@ import (
 // closed. A driver may reuse its image on the next condition capture, even
 // when it supplies an independent PNG. This is needed without an event bus.
 func (frame *mapObservation) freezeImage() {
+	if pixels, ok := frame.Image.(*image.RGBA); ok && pixels == frame.frozenImage {
+		return
+	}
 	bounds := frame.Image.Bounds()
 	pixels := image.NewRGBA(bounds)
 	draw.Draw(pixels, bounds, frame.Image, bounds.Min, draw.Src)
 	frame.Image = pixels
+	frame.frozenImage = pixels
+	frame.templateProofs = nil
 }
 
 func (frame *mapObservation) freezePNG() error {

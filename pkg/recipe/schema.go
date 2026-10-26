@@ -79,6 +79,9 @@ type ROI struct {
 	// MaxMatches keeps distinct template occurrences (2–64). Zero or one
 	// preserves single-best recognition; overflow is an error, not truncation.
 	MaxMatches int `yaml:"max_matches,omitempty" json:"max_matches,omitempty"`
+	// Sampling opts non-rotated templates into the four half-pixel phases.
+	// Empty preserves the integer matcher.
+	Sampling string `yaml:"sampling,omitempty" json:"sampling,omitempty"`
 	// AnchorText selects an OCR column by its label, useful for moving UI cards.
 	AnchorText      string   `yaml:"anchor_text,omitempty" json:"anchor_text,omitempty"`
 	AnchorTolerance float64  `yaml:"anchor_tolerance,omitempty" json:"anchor_tolerance,omitempty"`

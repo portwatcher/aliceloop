@@ -27,6 +27,9 @@ func (r Recipe) validateMapTargetOcclusion() error {
 	if p == nil {
 		return nil
 	}
+	if r.Perception.ROIs[r.Navigation.Map.Player].Sampling != "" {
+		return fmt.Errorf("target_occlusion requires integer sampling for the player's alpha geometry")
+	}
 	if p.MaxFixes < 0 || p.MaxFixes > 8 || p.MaxAgeMS < 0 || p.MaxAgeMS > 60000 {
 		return fmt.Errorf("navigation.map.target_occlusion needs max_fixes 1–8 and max_age_ms 1–60000 (zero uses defaults)")
 	}

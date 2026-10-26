@@ -7,6 +7,9 @@ import (
 )
 
 func (roi ROI) validateMatches() error {
+	if roi.Sampling != "" && (roi.Sampling != "half_pixel" || roi.Type != "template" || roi.Rotations != 0) {
+		return fmt.Errorf("sampling only supports half_pixel on a non-rotated template")
+	}
 	if roi.MaxMatches < 0 || roi.MaxMatches > 64 || (roi.MaxMatches != 0 && roi.Type != "template") {
 		return fmt.Errorf("max_matches requires a template and a limit in 1–64")
 	}

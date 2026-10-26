@@ -57,6 +57,14 @@ func (e *Engine) loadTemplates() (map[string]image.Image, error) {
 func (e *Engine) recognizeROI(ctx context.Context, img image.Image, name string, roi recipe.ROI, templates map[string]image.Image) (string, []bridge.TextBlock, error) {
 	switch roi.Type {
 	case "template":
+		if roi.Sampling == "half_pixel" {
+			matches, err := e.halfPixelMatches(ctx, img, name, roi, templates[name])
+			if err != nil {
+				return "", nil, err
+			}
+			text, blocks := halfPixelReading(name, roi, matches)
+			return text, blocks, nil
+		}
 		if roi.MaxMatches > 1 {
 			return e.recognizeMatches(ctx, img, name, roi, templates[name])
 		}

@@ -15,12 +15,13 @@ import (
 )
 
 type mapTargetAnchor struct {
-	image       image.Image
-	box, player image.Rectangle
-	name        string
-	at          time.Time
-	capture     int
-	tracked     int
+	image          image.Image
+	box, player    image.Rectangle
+	name           string
+	at             time.Time
+	capture        int
+	tracked        int
+	phaseX, phaseY float64
 }
 
 func textBlockBox(b bridge.TextBlock) image.Rectangle {
@@ -67,7 +68,7 @@ func (e *Engine) trackMapTarget(ctx context.Context, frame *mapObservation, goal
 		}
 		// A single-best detection is insufficient as a permanent anchor.
 		// Verify there is exactly one distinct target in the same capture.
-		matches, err := ocr.MatchTemplatesContext(ctx, frame.Image, target, region, templateThreshold(roi), 2)
+		matches, err := e.directMapTemplateMatches(ctx, frame, goal.POI, roi, target, region)
 		if err != nil {
 			return "", err
 		}
@@ -77,13 +78,22 @@ func (e *Engine) trackMapTarget(ctx context.Context, frame *mapObservation, goal
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}
-		n.mapAnchor = &mapTargetAnchor{image: frame.Image, box: matches[0].Box, player: playerBox, name: goal.POI, at: now, capture: n.mapSequence}
+		n.mapAnchor = &mapTargetAnchor{image: frame.Image, box: matches[0].Box, player: playerBox, name: goal.POI, at: now, capture: n.mapSequence, phaseX: matches[0].PhaseX, phaseY: matches[0].PhaseY}
 		frame.Readings[goal.POI] += fmt.Sprintf(" direct_anchor %d", n.mapSequence)
+		if roi.Sampling == "half_pixel" {
+			frame.Readings[goal.POI] += fmt.Sprintf(" direct_phase %.1f,%.1f support %d", matches[0].PhaseX, matches[0].PhaseY, matches[0].Support)
+		}
 		return "", nil
 	}
 	anchor := n.mapAnchor
 	if anchor == nil || anchor.name != goal.POI {
 		return "target not found; no directly observed map anchor", nil
+	}
+	if anchor.phaseX != 0 || anchor.phaseY != 0 {
+		// Existing visibility/occluder geometry is integer-aligned. A fresh
+		// fractional match proves the direct location, but cannot authorize
+		// that geometry or its deep-occlusion exception on a later miss.
+		return "target not found; fractional direct anchor requires a new direct match before occlusion tracking", nil
 	}
 	policy := m.TargetOcclusion.Effective()
 	age := now.Sub(anchor.at)
@@ -192,6 +202,9 @@ func (e *Engine) trackMapTarget(ctx context.Context, frame *mapObservation, goal
 		registration.MeanScore, registration.ResidualPx, covered, uncertainty, visible, total, visibleScore, registered, predicted, predicted.Min.X-registered.Min.X, predicted.Min.Y-registered.Min.Y, commonSupport, commonScore, verification, phaseX, phaseY)
 	reading += fmt.Sprintf(" registered_certain_visible %d/%d visibility_support %s", certainVisible, certainTotal, visibilitySupport)
 	frame.Readings[goal.POI] = reading
+	if roi.Sampling == "half_pixel" {
+		frame.Readings[goal.POI] += fmt.Sprintf(" anchor_phase %.1f,%.1f", anchor.phaseX, anchor.phaseY)
+	}
 	frame.Blocks[goal.POI] = []bridge.TextBlock{{Text: goal.POI, Confidence: registration.MeanScore,
 		X: predicted.Min.X, Y: predicted.Min.Y, W: predicted.Dx(), H: predicted.Dy()}}
 	return "", nil

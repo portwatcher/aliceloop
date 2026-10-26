@@ -3,6 +3,7 @@ package loop
 import (
 	"context"
 	"fmt"
+	"image"
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
@@ -17,6 +18,8 @@ type mapObservation struct {
 	png              []byte
 	capturedAt       time.Time
 	trackingDeadline time.Time
+	frozenImage      *image.RGBA
+	templateProofs   map[string]mapTemplateProof
 }
 
 // observeMap opens the game's full map with the recipe's macro, waits for
@@ -59,7 +62,7 @@ func (e *Engine) observeMap(ctx context.Context, goal *recipe.NavigateGoal) (map
 		}
 	}
 	for _, name := range []string{m.Player, goal.POI} {
-		text, blocks, err := e.recognizeROI(ctx, img, name, e.Recipe.Perception.ROIs[name], e.templates)
+		text, blocks, err := e.recognizeMapROI(ctx, &frame, img, name)
 		if err != nil {
 			return frame, "", err
 		}
