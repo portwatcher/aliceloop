@@ -62,6 +62,23 @@
   Actions runs and report their final status accurately. Keep the primary
   checkout in sync when it can fast-forward without losing local changes.
 
+## Long tasks and live experiments
+
+- A task that iterates many times, such as live debugging or a multi-stage
+  feature, commits locally in its worktree as it goes. Do not push intermediate
+  commits, create remote branches, or wait for CI per commit. Before each local
+  commit, run the tests of the affected packages; run the full validation from
+  `.github/workflows/ci.yml` once, before integration.
+- Integrate into `main` once, when the whole task is done or the user asks,
+  following the integration rules above. One CI run then verifies the result.
+- When a live run fails, fix task data first: assets, ROIs, the recipe, or the
+  task book. Change engine code only when the same class of failure recurs
+  after a data fix, or when the recipe schema cannot express what is needed.
+  State which of the two applies in the commit message.
+- Attempt the most uncertain stage first, such as combat before menus, so its
+  unknowns are measured before time and API budget go into polishing the
+  stages that already work.
+
 ## Cleanup
 
 - After remote integration, clean up task artifacts in the same session. Fetch
