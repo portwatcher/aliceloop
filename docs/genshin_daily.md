@@ -3,9 +3,9 @@
 [examples/genshin_daily.txt](../examples/genshin_daily.txt) is a natural-language
 task specification for `aliceloop compile`, written in Chinese because the
 target is the Chinese PC client and every observation is a Chinese UI label. It
-remains a draft of the full routine. Partial stage recipes have now been
-compiled and some menu and perception steps verified against the client; the
-complete daily routine has not passed. Its purpose is to state the whole
+remains a draft of the full routine. Partial stage recipes have now verified
+menu navigation, individual crafts and the commission claim from 0/4 to 4/4;
+the complete daily routine has not passed. Its purpose is to state the whole
 routine at the granularity the engine needs and separate implemented
 mechanisms from live evidence. The dated verification records below describe
 what each attempt established.
@@ -73,12 +73,12 @@ that a reward has been claimed.
 
 | ID | Spec step | What the spec supplies | What the engine has | What is missing | Kind |
 | --- | --- | --- | --- | --- | --- |
-| G1 | 3.3–3.4 walk to the bench; 10.2 walk to Katheryne | acceptance text (合成 / 凯瑟琳 prompt), the map key and icon assets | The navigation loop supplies map localization, current text/HUD targets, ground steering and displacement checks | Combined map and exact current NPC-text navigation reached the actual bench interaction. Focused activation and the observed introduction reached the material panel. Domain-door arrival has passed; guild arrival remains unverified | live verification |
+| G1 | 3.3–3.4 walk to the bench; 10.2 walk to Katheryne | acceptance text (合成 / 凯瑟琳 prompt), the map key and icon assets | The navigation loop supplies map localization, current text/HUD targets, ground steering and displacement checks | Combined map and exact current NPC-text navigation reached the actual bench interaction. Focused activation and the observed introduction reached the material panel. Domain-door arrival and the post-claim teleport to Mondstadt have passed; actual Katheryne arrival remains unverified | live verification |
 | G2 | 3.3 feedback-driven movement and unsticking | current target feedback | **Closed:** displacement between map fixes and the `motion` ROI both feed `is_stuck`; the synthesized `unstuck_jump` (or the recipe's `unstuck_*`) runs when a walk does not move the marker; sampled between the steps of a moving macro as well | a calibrated world motion ROI if the map fixes alone are too slow to notice a blocked walk | data |
 | G3 | 3.2 bounded map zoom and localization; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | Map reset and fresh key-hint/row focus are implemented; the actual crafting row was selected and activated. `wheel` and native conditional holds exist ([design.md §5.3](design.md)); the retained console adapter supports finite holds but cannot observe while a button remains down | Charge completion remains unverified. The retained older server does not export a condition-trigger frame, so a released-button screenshot cannot prove a full charge | transport and data |
 | G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, bounded input batches, generic color coverage, relative slot ranking and unique HSV components | Four slots and 3E shield/cooldown have observations. The first real IV challenge stopped early on low health and later failed; the complete rotation, victory and rewards remain unverified. Health coverage is approximate; burst availability and charge completion remain unresolved | perception reliability and live verification |
 | G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user`; the live test requires every failure to stop without a recovery request | Local triggers, `needs_user` anomalies and bounded planner recovery exist ([design.md §5.6](design.md)); `escalation.stop_only: true`, `run --no-recovery`, and the console's "Stop on escalation" option make every trigger stop the run while tactical decisions stay enabled | **Closed:** the staged live test runs with `--no-recovery`, so a timeout, a missing marker, or a UI leg without candidates ends the run with its reason and no planner request; `max_total` still means the planner cap when recovery is allowed | data |
-| G6 | 4.4–4.7 craft and reconcile each item; 8.4 continue while resin > 0; 9.4 claim while eligible and x < 4 | the current-cost and re-read rules | Strict current numeric comparisons, bounded observed stage-group repetition, persisted stage snapshots and exact before/after deltas with captured cost and quantity operands | Both actual single-item crafts have exact reconciliation against their original baselines. A fresh run positively skipped crafting at inventory five. Post-crafting commission inspection passed; the first attempted claim selected a row and stopped on exact delta 0 instead of 1. Commission claims, domain rewards and continuous crafting from inventory three remain unverified | live verification |
+| G6 | 4.4–4.7 craft and reconcile each item; 8.4 continue while resin > 0; 9.4 claim while eligible and x < 4 | the current-cost and re-read rules | Strict current numeric comparisons, bounded observed stage-group repetition, persisted stage snapshots and exact before/after deltas with captured cost and quantity operands | Both actual single-item crafts have exact reconciliation against their original baselines. A fresh run positively skipped crafting at inventory five. The first commission attempt selected a row and correctly stopped without a claim. A later single rightmost-gift activation produced a reward receipt and fresh 0/4→4/4 evidence; the observed footer close and city teleport also passed. A fresh world-start rerun positively skipped the already-claimed group at 4/4. Domain rewards, Katheryne rewards, continuous crafting from inventory three and the full rerun remain unverified | live verification |
 
 Not gaps: text-menu navigation (sections 5, 9, 10.3) through `screen_text` UI
 legs, where every label on the screen is a candidate and the chain
@@ -106,9 +106,9 @@ absolute $20 limit. Omitting the budget does not enable this guard.
    collect a page-by-page calibration set. A resolution change must not require
    repeating this work. If an interface cannot meet that constraint, report it.
 3. Verify G5's runtime policy before starting paid tactical decisions. Stop
-   the test if recovery cannot be disabled independently; collecting more
-   screenshots does not close this engine gap. G1–G4 remain unverified on the
-   client, and G6's arithmetic and state limitations remain explicit.
+   the test if recovery cannot be disabled independently. The gap table
+   distinguishes each implemented mechanism from its partial live evidence;
+   neither a passing fixture nor one completed subtask closes the whole routine.
 4. Establish the user's authorization, budget and retry policy before compile,
    then review the plan, observed stage completion, navigation/UI legs and
    escalation policy. Compilation is a model request, not an offline check.
@@ -846,3 +846,73 @@ challenge's delayed retreat and deaths remain a recorded failure of the
 user's timely-exit requirement. The overall daily task is incomplete. Final
 integration/CI and cleanup results are maintained in the overnight report;
 this cutoff does not label pending checks as passed.
+
+### Resumed API access and commission claim, 11:07 JST
+
+The user resumed the task at 10:54. Successful compilation requests after that
+resume established that API access had recovered; the earlier quota rejection
+and four charged unknown reservations remain part of the accounting history.
+The same persistent ledger, USD 18 paid-call stop threshold and USD 20 absolute
+limit remain in force. Current request counts and cost belong to the continuously
+updated overnight report rather than this fixed game-result record.
+
+The first resumed recipe passed structural validation, but review found that
+`claim_once.until` omitted the footer-style receipt branch, called R2 in the
+task. That would leave the compiled `close_footer` action unreachable. It was
+not run. A second compilation corrected that branch and exact timing; the
+recipe was reviewed before execution, without hand-editing its YAML.
+
+At 11:06:51–11:07:33, `stage-e-right-gift-resumed-v2.alice.yaml` ran with
+`--no-recovery --max-ticks 30 --budget-usd 18`, a new state file and evidence
+directory `overnight/stage-e-right-gift-resumed-v2-live-01/`. It completed all
+eight stages in 15 ticks. No decision or recovery API call was added by this
+live run. The event stream records one `ui_tap:rightmost circle`: the two
+`ui_control` observations are initial localization and the fresh pre-input
+check, not two clicks. The selector used the complete five-circle aligned
+group and current eligibility; it did not retry the four left circles.
+
+Before input, `000009-numeric_snapshot.png` records `daily_count=0`.
+The actual receipt in `000015-log.png` shows 获得, 40 原石, 240 好感经验,
+36,300 摩拉, seven 精锻用魔矿 and one 精锻用良矿. This is a received reward,
+not a purchase or resin refill. The R2 branch then clicked the observed
+`点击空白区域继续` text using a fresh `tap_text.require`; it did not click
+an arbitrary blank coordinate. `000018-log.png` shows the returned commission
+page with 4/4 and four green check marks. `000023-numeric_snapshot.png` records
+`daily_count=4`, `resin_spent=120` and `long_term_points=722.9`. Thus this one
+activation claimed all four pending rewards; it was not four one-point claims
+and does not establish a universal increment for other starting states.
+
+The run then used the actual 领取奖励 entry to open the guild map
+(`000027-log.png`) and 传送至蒙德城 to reach the city world
+(`000030-log.png`, final `000033-finished.png`). The final frame shows slot
+three, 迪奥娜, with 31394/31394 and the green-bar reading 0.9474; slots one and
+four still have grey portraits. The run exited without a release error. City
+arrival does not establish arrival at Katheryne, a conversation or her bonus
+reward, and the visible active character does not prove the team was revived.
+
+This closes the live commission-claim and receipt-dismissal gap for the
+observed state. Katheryne interaction/reward, successful domain farming and
+resin exhaustion, free revival and the complete daily-recipe rerun remain
+unverified. The earlier first-fight retreat delay and deaths remain a recorded
+failure; restored API access and this successful subtask do not erase it.
+
+### Already-claimed group skip from the city world, 11:17 JST
+
+At 11:16:41–11:17:05 the same commission v2 recipe was rerun from the observed
+city world with a new state file. It completed in eight ticks. The fresh page
+in `overnight/stage-e-already-claimed-skip-live-01/000006-group_skipped.png`
+and its `group_skipped` event record `daily_count=4`, `resin_spent=120` and
+`long_term_points=722.9`. This positive evidence skipped the complete
+`arm_claim` through `verify_claim` group before arming or clicking a reward.
+The event stream has no `ui_tap:rightmost circle`, `arm_claim` action or receipt
+dismissal action. The plan's checked stages therefore include a proven group
+skip, not four repeated claims.
+
+`after_claim` took another fresh snapshot of those three values
+(`000008-numeric_snapshot.png`), then the observed guild-map and city-teleport
+chain completed. `000018-finished.png` shows 迪奥娜 with 31394/31394 in the
+city. Its nearby F interaction row says 雷蒙德, not 凯瑟琳; no NPC interaction
+was sent. This run made no API request and reused the retained controller
+without a new UAC prompt. It verifies already-claimed handling for this
+commission subrecipe from the world; the complete daily-recipe rerun and
+Katheryne reward remain unverified.
