@@ -77,7 +77,7 @@ that a reward has been claimed.
 | G3 | 3.3 zoom and pan the map until the bench icon matches; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | region reset, template match as the stop condition, the highlighted option, the vertical charge bar | Map reset and fresh key-hint/row focus are implemented; the actual crafting row was selected and activated. `wheel` and native conditional holds exist ([design.md §5.3](design.md)); the retained console adapter supports finite holds but cannot observe while a button remains down | Charge completion remains unverified. The retained older server does not export a condition-trigger frame, so a released-button screenshot cannot prove a full charge | transport and data |
 | G4 | 7 domain combat | the shape of the rotation, the cue-or-timeout rule from [playstyles.md](playstyles.md) | `reflex`, color/template/OCR ROIs, bounded input batches, generic color coverage, relative slot ranking and unique HSV components | Four slots and 3E shield/cooldown have observations. The first real IV challenge stopped early on low health and later failed; the complete rotation, victory and rewards remain unverified. Health coverage is approximate; burst availability and charge completion remain unresolved | perception reliability and live verification |
 | G5 | 11 escalation | triggers, planner contract, per-stage cap, captcha always `needs_user`; the live test requires every failure to stop without a recovery request | Local triggers, `needs_user` anomalies and bounded planner recovery exist ([design.md §5.6](design.md)); `escalation.stop_only: true`, `run --no-recovery`, and the console's "Stop on escalation" option make every trigger stop the run while tactical decisions stay enabled | **Closed:** the staged live test runs with `--no-recovery`, so a timeout, a missing marker, or a UI leg without candidates ends the run with its reason and no planner request; `max_total` still means the planner cap when recovery is allowed | data |
-| G6 | 4.4 craft one item while affordable; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the current-cost and re-read rules | Strict current numeric comparisons, bounded observed stage-group repetition, persisted stage snapshots and exact before/after deltas with captured cost and quantity operands | Both actual single-item crafts have exact reconciliation against their original baselines. A fresh run positively skipped crafting at inventory five and completed. Continuous execution from inventory three, domain rewards and commission claims remain unverified | live verification |
+| G6 | 4.4 craft one item while affordable; 8.4 continue while resin > 0; 9.5 convert while x < 4 | the current-cost and re-read rules | Strict current numeric comparisons, bounded observed stage-group repetition, persisted stage snapshots and exact before/after deltas with captured cost and quantity operands | Both actual single-item crafts have exact reconciliation against their original baselines. A fresh run positively skipped crafting at inventory five. Post-crafting commission inspection passed; the first attempted claim selected a row and stopped on exact delta 0 instead of 1. Commission claims, domain rewards and continuous crafting from inventory three remain unverified | live verification |
 
 Not gaps: text-menu navigation (sections 5, 9, 10.3) through `screen_text` UI
 legs, where every label on the screen is a candidate and the chain
@@ -702,3 +702,84 @@ This passes the already-at-target branch. It does not establish an uninterrupted
 full crafting loop from inventory three; the two earlier runs needed receipt or
 numeric-asset repairs and separate reconciliation. The post-crafting commission
 inspection is a separate run, and no claim or guild reward is established here.
+
+### Commission inspection and rejected first claim, 08:10–08:29 JST
+
+The post-crafting inspection safely left the complete material panel, observed
+the world, and opened the handbook with F1. Its existing commission page already
+matched the destination, so no commission-tab click was needed. The run completed
+all three stages in five ticks without claiming a reward. Fresh strict numeric
+readings were daily rewards 0/4, original resin spent 120/120 and long-term points
+722.9. This is current evidence after crafting, not the earlier 0/120 and 726.9
+baseline. The final frame is
+`overnight/stage-e-after-c-inspect-live-01/000013-finished.png`.
+
+At 08:29, the first claim recipe persisted daily count zero, checked its complete
+page/numeric `ui.require` on the final fresh frame, and tapped the first member
+of the four-circle row once. The resulting frame showed an orange selection
+border around the reward row, with the red gift control still at its right end.
+No receipt appeared and the daily count stayed zero. The following mandatory
+delta check rejected actual 0 against expected +1; the run ended
+`completed=false ticks=6` with no repeated tap or paid recovery. The original
+snapshot and checkpoint were retained. Evidence is
+`overnight/stage-e-claim-live-01/000005-numeric_snapshot.png`,
+`000015-numeric_delta.png` and its event stream/state file.
+
+This was an incorrect interaction assumption in the task: locating and selecting
+a displayed gift circle did not prove receipt of a commission reward. Successful
+input history and intermediate stage transitions did not override the failed
+numeric postcondition. No commission claim or Katheryne reward is established
+by that run.
+
+### Aligned-group geometry and first Luna compilation
+
+An unqualified rightmost-circle rule was rejected offline because a smaller
+book-page ornament lies farther right than the intended red gift. The generic
+`group: aligned_peers` selector instead requires one complete group of the
+declared size, similar radii and vertical alignment, then chooses its right
+endpoint. Missing/extra peers, whole-group drift, overlap, multiple qualifying
+groups and horizontally ambiguous endpoints stop. It retains existing text/card
+exclusions and needs fresh `ui.require`; geometry alone proves no eligibility
+or reward receipt. The change was integrated as `88d2b70`.
+
+Saved-frame production geometry with fresh local OCR found the intended endpoint
+at widths 1200, 1600 and 2000 on the unselected eligible page. On the selected
+page it passed at 1600/2000 but refused 1200: an additional detected square frame
+enclosed the correct gift circle, so the unchanged card filter removed it and
+left four peers. Thus the two-page matrix is 5/6, not complete scale robustness.
+Old gray/incomplete and world negatives were refused. No threshold or exclusion
+was relaxed, and no game input was sent by this audit. See
+`overnight-perception/daily-rightmost-audit.md` and its production matrix.
+
+The five right-endpoint compilation attempts, requests 78–82, all failed before
+game input: one incomplete output, one response timeout and three undefined
+YAML-anchor references. They used process-local `gpt-6-luna` with Responses;
+the same ledger, default service tier and USD 18 ceiling remained in force, and
+the Decisions model was unchanged. The timeout retains its USD 0.037249300
+reservation without usage; earlier spending was not repriced. Full attempt
+accounting is in the report and `overnight/stage-e-right-gift-compile*.log`.
+The branch was paused after these five failures to try independent healing.
+Commit `88d2b70` passed all test/race and four-platform jobs in
+[CI 40246116031](https://github.com/portwatcher/aliceloop/actions/runs/40246116031).
+
+### Independent healing attempt and compilation retry through 09:03 JST
+
+At 08:58, a separately compiled guarded handbook exit sent ESC once and completed
+in two ticks. The final fresh world frame read active slot three and HP coverage
+0.9474: `overnight/handbook-exit-live-01/000007-finished.png`.
+
+The 08:59 statue run passed four of five stages, including selecting the observed
+statue near 风起地 and a guarded teleport followed by world evidence. Its first
+navigation map fix at maximum zoom failed with `target not found; no directly
+observed map anchor`: the player still obscured the target. It stopped at nine
+ticks without walking, reusing an old anchor or guessing a direction. Healing
+and revival of slots one/four remain unverified. Evidence is
+`overnight/healing-statue-nav-zoom-live-01/000014-log.png` and
+`000016-map_fix_error.png` with the event stream.
+
+At the 09:03 cutoff, request 84 was compiling a revised natural task from the
+observed safe world state, with all YAML aliases forbidden, Luna/low and a 24,576
+output cap. Only the compile HTTP timeout was temporarily raised to 600 seconds,
+with restoration of the original config bytes in `finally`; the live 120-second
+stage deadline and persistent budget were unchanged. No further game input or
+successful commission claim is established by this in-progress compilation.
