@@ -3691,7 +3691,8 @@
       "param": {
         "all_of": [
           "Sig.Tree",
-          "Cl.Agree"
+          "Cl.Agree",
+          "Cl.Two"
         ]
       },
       "type": "And"
@@ -3776,7 +3777,8 @@
       "param": {
         "all_of": [
           "Sig.Tree",
-          "Cl.Agree"
+          "Cl.Agree",
+          "Cl.One"
         ]
       },
       "type": "And"
@@ -5026,6 +5028,48 @@
       "type": "Custom"
     }
   },
+  "Cl.One": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.TreeCondensed",
+            "kind": "number"
+          },
+          "op": "eq",
+          "value": "1"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Cl.Two": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.TreeCondensed",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "2"
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Claim": {
     "action": {
       "param": {},
@@ -5729,11 +5773,13 @@
     },
     "next": [
       "DM.Entrance",
+      "DM.EntranceResin",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
       "DM.PickIV",
       "DM.Solo",
+      "DM.SoloResin",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
@@ -5751,11 +5797,13 @@
     "max_hit": 40,
     "next": [
       "DM.Entrance",
+      "DM.EntranceResin",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
       "DM.PickIV",
       "DM.Solo",
+      "DM.SoloResin",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
@@ -5858,6 +5906,7 @@
     "max_hit": 1,
     "next": [
       "DM.Entrance",
+      "DM.EntranceResin",
       "DM.NoResin",
       "DM.C.Wait"
     ],
@@ -5970,7 +6019,8 @@
     "next": [
       "DM.NoResin",
       "DM.PickIV",
-      "DM.Solo"
+      "DM.Solo",
+      "DM.SoloResin"
     ],
     "on_error": [
       "DM.C.Blocked"
@@ -6024,6 +6074,43 @@
         "all_of": [
           "Sig.DomainEntrance",
           "Dm.CondensedAgree"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
+  },
+  "DM.EntranceResin": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "entrance_resin",
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Read.EntranceResin",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "DM.PickIV",
+      "DM.SoloResin"
+    ],
+    "on_error": [
+      "DM.C.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.DomainEntrance",
+          "Dm.ResinOK"
         ]
       },
       "type": "And"
@@ -6329,7 +6416,8 @@
         "all_of": [
           "Sig.DomainEntrance",
           "Dm.CondensedAgree",
-          "Dm.NoCondensed"
+          "Dm.NoCondensed",
+          "Dm.ResinLow"
         ]
       },
       "type": "And"
@@ -6382,11 +6470,13 @@
     "max_hit": 2,
     "next": [
       "DM.Entrance",
+      "DM.EntranceResin",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
       "DM.PickIV",
       "DM.Solo",
+      "DM.SoloResin",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
@@ -6594,16 +6684,19 @@
     "max_hit": 2,
     "next": [
       "DM.Entrance",
+      "DM.EntranceResin",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
       "DM.PickIV",
       "DM.Solo",
+      "DM.SoloResin",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
     "on_error": [
       "DM.Solo",
+      "DM.SoloResin",
       "DM.C.Wait"
     ],
     "post_delay": 1500,
@@ -6951,11 +7044,13 @@
     "max_hit": 1,
     "next": [
       "DM.Entrance",
+      "DM.EntranceResin",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
       "DM.PickIV",
       "DM.Solo",
+      "DM.SoloResin",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
@@ -6969,7 +7064,8 @@
       "param": {
         "all_of": [
           "Sig.DomainEntrance",
-          "Dm.CondensedAgree"
+          "Dm.CondensedAgree",
+          "Dm.HasCondensed"
         ]
       },
       "type": "And"
@@ -7055,6 +7151,89 @@
         "all_of": [
           "Sig.DomainEntrance",
           "Dm.CondensedAgree"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "DM.SoloResin": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "level",
+              "node": "Read.LevelTitle",
+              "kind": "text"
+            },
+            {
+              "name": "solo",
+              "node": "Lbl.Solo",
+              "kind": "text"
+            },
+            {
+              "name": "resin",
+              "node": "Read.EntranceResin",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "level",
+                "contains": "IV"
+              },
+              {
+                "roi": "solo",
+                "equals": "单人挑战"
+              },
+              {
+                "roi": "resin",
+                "min": 40
+              }
+            ]
+          },
+          "click": "solo",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "DM.Entrance",
+      "DM.EntranceResin",
+      "DM.Pillar",
+      "DM.Notice",
+      "DM.Start",
+      "DM.PickIV",
+      "DM.Solo",
+      "DM.SoloResin",
+      "DM.WalkIn",
+      "DM.C.Wait"
+    ],
+    "on_error": [
+      "DM.C.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.DomainEntrance",
+          "Dm.ResinOK"
         ]
       },
       "type": "And"
@@ -7183,11 +7362,13 @@
     "max_hit": 1,
     "next": [
       "DM.Entrance",
+      "DM.EntranceResin",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
       "DM.PickIV",
       "DM.Solo",
+      "DM.SoloResin",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
@@ -7427,11 +7608,13 @@
     "max_hit": 12,
     "next": [
       "DM.Entrance",
+      "DM.EntranceResin",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
       "DM.PickIV",
       "DM.Solo",
+      "DM.SoloResin",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
@@ -7479,6 +7662,27 @@
       "type": "Custom"
     }
   },
+  "Dm.HasCondensed": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.Condensed",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "1"
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Dm.NoCondensed": {
     "action": {
       "param": {},
@@ -7495,6 +7699,48 @@
           },
           "op": "eq",
           "value": "0"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Dm.ResinLow": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "resin",
+            "node": "Read.EntranceResin",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "39"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Dm.ResinOK": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "resin",
+            "node": "Read.EntranceResin",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "40"
         }
       },
       "type": "Custom"
@@ -7573,6 +7819,7 @@
     },
     "next": [
       "DM.Entrance",
+      "DM.EntranceResin",
       "DM.NoResin",
       "DM.Entrance",
       "DM.Pillar",
@@ -7580,6 +7827,7 @@
       "DM.Start",
       "DM.PickIV",
       "DM.Solo",
+      "DM.SoloResin",
       "DM.WalkIn",
       "DM.C.Wait"
     ],

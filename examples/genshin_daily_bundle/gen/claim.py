@@ -221,14 +221,20 @@ def claim():
     use_reads = [text("title", "Lbl.Tree"), text("row", "Read.CondensedRow"), text("use", "Read.CondensedUse"),
                  number("condensed", "Read.TreeCondensed")]
     use_when = [{"roi": "title", "equals": "石化古树"}, {"roi": "row", "contains": "1个浓缩树脂"}, {"roi": "use", "equals": "使用"}]
-    gated("CLM.Use", {"type": "And", "all_of": ["Sig.Tree", "Cl.Agree"]},
+    # Maa picks the first node whose recognition hits, so the count's two
+    # cases are told apart there (03:55: CLM.Use's guard refused a 1 and
+    # the claim stopped before CLM.UseLast was tried).
+    for name, op, value in (("Cl.Two", "gte", "2"), ("Cl.One", "eq", "1")):
+        add({"name": name, "recognition": {"type": "AliceCompare", "compare": {
+            "left": number("condensed", "Read.TreeCondensed"), "op": op, "value": value}}, "action": {"type": "DoNothing"}})
+    gated("CLM.Use", {"type": "And", "all_of": ["Sig.Tree", "Cl.Agree", "Cl.Two"]},
           {"readings": use_reads, "when": {"all": [*use_when, {"roi": "condensed", "min": 2}]}, "click": "use"},
           refs("CLM.Verify", "CLM.Wait"), err, post=3000, max_hit=1)
     # The last one: the result page hides the condensed entry at 0
     # (2026-10-28 03:10, only 脆弱 1 and the resin shown), so −1 cannot be
     # read there; the page itself (获得, 退出秘境 / 继续挑战) ends the claim
     # and its resin count is recorded.
-    gated("CLM.UseLast", {"type": "And", "all_of": ["Sig.Tree", "Cl.Agree"]},
+    gated("CLM.UseLast", {"type": "And", "all_of": ["Sig.Tree", "Cl.Agree", "Cl.One"]},
           {"readings": use_reads, "when": {"all": [*use_when, {"roi": "condensed", "min": 1, "max": 1}]}, "click": "use"},
           refs("CLM.LastDone", "CLM.L.Wait"), err, post=3000, max_hit=1)
     add({"name": "CLM.LastDone", "recognition": {"type": "And", "all_of": ["Sig.Result"]},

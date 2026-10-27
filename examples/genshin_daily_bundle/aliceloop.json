@@ -9541,6 +9541,9 @@
           "node": "DM.Entrance"
         },
         {
+          "node": "DM.EntranceResin"
+        },
+        {
           "node": "DM.NoResin"
         },
         {
@@ -10648,6 +10651,60 @@
       }
     },
     {
+      "name": "Dm.HasCondensed",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.Condensed",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "1"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Dm.ResinOK",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "resin",
+            "node": "Read.EntranceResin",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "40"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Dm.ResinLow",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "resin",
+            "node": "Read.EntranceResin",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "39"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "DM.Entrance",
       "recognition": {
         "type": "And",
@@ -10683,6 +10740,48 @@
         },
         {
           "node": "DM.Solo"
+        },
+        {
+          "node": "DM.SoloResin"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.C.Blocked"
+        }
+      ],
+      "timeout_ms": 20000,
+      "post_delay_ms": 0,
+      "max_hit": 1
+    },
+    {
+      "name": "DM.EntranceResin",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.DomainEntrance",
+          "Dm.ResinOK"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "entrance_resin",
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Read.EntranceResin",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "DM.PickIV"
+        },
+        {
+          "node": "DM.SoloResin"
         }
       ],
       "on_error": [
@@ -10762,6 +10861,9 @@
           "node": "DM.Entrance"
         },
         {
+          "node": "DM.EntranceResin"
+        },
+        {
           "node": "DM.Pillar"
         },
         {
@@ -10777,6 +10879,9 @@
           "node": "DM.Solo"
         },
         {
+          "node": "DM.SoloResin"
+        },
+        {
           "node": "DM.WalkIn"
         },
         {
@@ -10786,6 +10891,9 @@
       "on_error": [
         {
           "node": "DM.Solo"
+        },
+        {
+          "node": "DM.SoloResin"
         },
         {
           "node": "DM.C.Wait"
@@ -10804,7 +10912,8 @@
         "all_of": [
           "Sig.DomainEntrance",
           "Dm.CondensedAgree",
-          "Dm.NoCondensed"
+          "Dm.NoCondensed",
+          "Dm.ResinLow"
         ]
       },
       "action": {
@@ -10818,7 +10927,8 @@
         "type": "And",
         "all_of": [
           "Sig.DomainEntrance",
-          "Dm.CondensedAgree"
+          "Dm.CondensedAgree",
+          "Dm.HasCondensed"
         ]
       },
       "action": {
@@ -10865,6 +10975,9 @@
           "node": "DM.Entrance"
         },
         {
+          "node": "DM.EntranceResin"
+        },
+        {
           "node": "DM.Pillar"
         },
         {
@@ -10878,6 +10991,100 @@
         },
         {
           "node": "DM.Solo"
+        },
+        {
+          "node": "DM.SoloResin"
+        },
+        {
+          "node": "DM.WalkIn"
+        },
+        {
+          "node": "DM.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "DM.SoloResin",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.DomainEntrance",
+          "Dm.ResinOK"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "level",
+              "node": "Read.LevelTitle",
+              "kind": "text"
+            },
+            {
+              "name": "solo",
+              "node": "Lbl.Solo",
+              "kind": "text"
+            },
+            {
+              "name": "resin",
+              "node": "Read.EntranceResin",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "level",
+                "contains": "IV"
+              },
+              {
+                "roi": "solo",
+                "equals": "单人挑战"
+              },
+              {
+                "roi": "resin",
+                "min": 40
+              }
+            ]
+          },
+          "click": "solo"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Entrance"
+        },
+        {
+          "node": "DM.EntranceResin"
+        },
+        {
+          "node": "DM.Pillar"
+        },
+        {
+          "node": "DM.Notice"
+        },
+        {
+          "node": "DM.Start"
+        },
+        {
+          "node": "DM.PickIV"
+        },
+        {
+          "node": "DM.Solo"
+        },
+        {
+          "node": "DM.SoloResin"
         },
         {
           "node": "DM.WalkIn"
@@ -10942,6 +11149,9 @@
           "node": "DM.Entrance"
         },
         {
+          "node": "DM.EntranceResin"
+        },
+        {
           "node": "DM.Pillar"
         },
         {
@@ -10955,6 +11165,9 @@
         },
         {
           "node": "DM.Solo"
+        },
+        {
+          "node": "DM.SoloResin"
         },
         {
           "node": "DM.WalkIn"
@@ -11019,6 +11232,9 @@
           "node": "DM.Entrance"
         },
         {
+          "node": "DM.EntranceResin"
+        },
+        {
           "node": "DM.Pillar"
         },
         {
@@ -11032,6 +11248,9 @@
         },
         {
           "node": "DM.Solo"
+        },
+        {
+          "node": "DM.SoloResin"
         },
         {
           "node": "DM.WalkIn"
@@ -11160,6 +11379,9 @@
           "node": "DM.Entrance"
         },
         {
+          "node": "DM.EntranceResin"
+        },
+        {
           "node": "DM.Pillar"
         },
         {
@@ -11173,6 +11395,9 @@
         },
         {
           "node": "DM.Solo"
+        },
+        {
+          "node": "DM.SoloResin"
         },
         {
           "node": "DM.WalkIn"
@@ -11210,6 +11435,9 @@
           "node": "DM.Entrance"
         },
         {
+          "node": "DM.EntranceResin"
+        },
+        {
           "node": "DM.Pillar"
         },
         {
@@ -11223,6 +11451,9 @@
         },
         {
           "node": "DM.Solo"
+        },
+        {
+          "node": "DM.SoloResin"
         },
         {
           "node": "DM.WalkIn"
@@ -11581,6 +11812,9 @@
           "node": "DM.Entrance"
         },
         {
+          "node": "DM.EntranceResin"
+        },
+        {
           "node": "DM.Pillar"
         },
         {
@@ -11594,6 +11828,9 @@
         },
         {
           "node": "DM.Solo"
+        },
+        {
+          "node": "DM.SoloResin"
         },
         {
           "node": "DM.WalkIn"
@@ -11858,6 +12095,9 @@
           "node": "DM.Entrance"
         },
         {
+          "node": "DM.EntranceResin"
+        },
+        {
           "node": "DM.NoResin"
         },
         {
@@ -11877,6 +12117,9 @@
         },
         {
           "node": "DM.Solo"
+        },
+        {
+          "node": "DM.SoloResin"
         },
         {
           "node": "DM.WalkIn"
@@ -14161,12 +14404,49 @@
       "max_hit": 1
     },
     {
+      "name": "Cl.Two",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.TreeCondensed",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "2"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cl.One",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.TreeCondensed",
+            "kind": "number"
+          },
+          "op": "eq",
+          "value": "1"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "CLM.Use",
       "recognition": {
         "type": "And",
         "all_of": [
           "Sig.Tree",
-          "Cl.Agree"
+          "Cl.Agree",
+          "Cl.Two"
         ]
       },
       "action": {
@@ -14242,7 +14522,8 @@
         "type": "And",
         "all_of": [
           "Sig.Tree",
-          "Cl.Agree"
+          "Cl.Agree",
+          "Cl.One"
         ]
       },
       "action": {

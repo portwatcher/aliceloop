@@ -64,7 +64,7 @@ def door():
     gated("DM.Door", {"type": "And", "all_of": ["Sig.World", "Read.Prompt"]},
           {"readings": [text("party", "Read.Party"), text("prompt", "Read.Prompt")],
            "when": {"all": [WORLD, {"roi": "prompt", "not_empty": True}]}, "key": F_KEY},
-          refs("DM.Entrance", "DM.NoResin", "DM.C.Wait"), err, post=3000, max_hit=1)
+          refs("DM.Entrance", "DM.EntranceResin", "DM.NoResin", "DM.C.Wait"), err, post=3000, max_hit=1)
     gated("DM.ToDoor", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_W, "hold_ms": 600},
           lst, err, post=600, max_hit=8)
     wait("DM.B.Wait", lst, err, 30)
@@ -89,26 +89,43 @@ def entrance(fight):
         "action": {"type": "DoNothing"}})
     add({"name": "Dm.NoCondensed", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.Condensed"), "op": "eq", "value": "0"}}, "action": {"type": "DoNothing"}})
-    lst = refs("DM.Entrance", "DM.Pillar", "DM.Notice", "DM.Start", "DM.PickIV", "DM.Solo", "DM.WalkIn", "DM.C.Wait")
+    # Original resin for a 40-resin claim once the condensed is spent (the
+    # owner's rule: 40-resin claims while resin >= 40, IV only).
+    add({"name": "Dm.HasCondensed", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("condensed", "Read.Condensed"), "op": "gte", "value": "1"}}, "action": {"type": "DoNothing"}})
+    for name, op, value in (("Dm.ResinOK", "gte", "40"), ("Dm.ResinLow", "lte", "39")):
+        add({"name": name, "recognition": {"type": "AliceCompare", "compare": {
+            "left": number("resin", "Read.EntranceResin"), "op": op, "value": value}}, "action": {"type": "DoNothing"}})
+    lst = refs("DM.Entrance", "DM.EntranceResin", "DM.Pillar", "DM.Notice", "DM.Start", "DM.PickIV", "DM.Solo", "DM.SoloResin", "DM.WalkIn",
+               "DM.C.Wait")
     err = refs("DM.C.Blocked")
     # The entrance opened by F: record the condensed count (two crops agree).
     add({"name": "DM.Entrance", "recognition": {"type": "And", "all_of": ["Sig.DomainEntrance", "Dm.CondensedAgree"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "entrance", "readings": [
              number("condensed", "Read.Condensed"), number("resin", "Read.EntranceResin")]}},
-         "next": refs("DM.NoResin", "DM.PickIV", "DM.Solo"), "on_error": err, "timeout_ms": 20000, "post_delay_ms": 0, "max_hit": 1})
+         "next": refs("DM.NoResin", "DM.PickIV", "DM.Solo", "DM.SoloResin"), "on_error": err, "timeout_ms": 20000, "post_delay_ms": 0, "max_hit": 1})
+    # No condensed entry to read (hidden at 0 like the result page's, or
+    # unreadable): the original resin decides.
+    add({"name": "DM.EntranceResin", "recognition": {"type": "And", "all_of": ["Sig.DomainEntrance", "Dm.ResinOK"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "entrance_resin", "readings": [number("resin", "Read.EntranceResin")]}},
+         "next": refs("DM.PickIV", "DM.SoloResin"), "on_error": err, "timeout_ms": 20000, "post_delay_ms": 0, "max_hit": 1})
     # The entrance remembers the last level: the IV row (推荐队伍等级 90,
     # 2026-10-27 20:10 frame) is clicked when the title shows another.
     ocr("Read.Level90", r"^推荐队伍等级\s*90$", [40, 430, 260, 40])
     gated("DM.PickIV", {"type": "And", "all_of": ["Sig.DomainEntrance", "Read.Level90"]},
           {"readings": [text("row", "Read.Level90"), text("level", "Read.LevelTitle")],
            "when": {"all": [{"roi": "row", "contains": "90"}, {"roi": "level", "contains": "秘境"}, {"roi": "level", "not_contains": "IV"}]}, "click": "row"},
-          lst, refs("DM.Solo", "DM.C.Wait"), post=1500, max_hit=2)  # IV already shown: straight to 单人挑战 (21:39: Solo ran first and its refusal blocked the run)
+          lst, refs("DM.Solo", "DM.SoloResin", "DM.C.Wait"), post=1500, max_hit=2)  # IV already shown: straight to 单人挑战 (21:39: Solo ran first and its refusal blocked the run)
     # Nothing to claim with: stop at the entrance without entering.
-    done("DM.NoResin", {"type": "And", "all_of": ["Sig.DomainEntrance", "Dm.CondensedAgree", "Dm.NoCondensed"]})
+    done("DM.NoResin", {"type": "And", "all_of": ["Sig.DomainEntrance", "Dm.CondensedAgree", "Dm.NoCondensed", "Dm.ResinLow"]})
     # The highest level is preselected (2026-10-26: 花筵 IV, the last row).
-    gated("DM.Solo", {"type": "And", "all_of": ["Sig.DomainEntrance", "Dm.CondensedAgree"]},
+    gated("DM.Solo", {"type": "And", "all_of": ["Sig.DomainEntrance", "Dm.CondensedAgree", "Dm.HasCondensed"]},  # Maa takes the first hit: a 0 must fall through to DM.SoloResin
           {"readings": [text("level", "Read.LevelTitle"), text("solo", "Lbl.Solo"), number("condensed", "Read.Condensed")],
            "when": {"all": [{"roi": "level", "contains": "IV"}, {"roi": "solo", "equals": "单人挑战"}, {"roi": "condensed", "min": 1}]},
+           "click": "solo"}, lst, err, post=2500, max_hit=1)
+    gated("DM.SoloResin", {"type": "And", "all_of": ["Sig.DomainEntrance", "Dm.ResinOK"]},
+          {"readings": [text("level", "Read.LevelTitle"), text("solo", "Lbl.Solo"), number("resin", "Read.EntranceResin")],
+           "when": {"all": [{"roi": "level", "contains": "IV"}, {"roi": "solo", "equals": "单人挑战"}, {"roi": "resin", "min": 40}]},
            "click": "solo"}, lst, err, post=2500, max_hit=1)
     gated("DM.Start", scr("party_setup"),
           {"readings": [text("start", "Lbl.StartChallenge"), text("team", "Lbl.QuickTeam")],
@@ -181,4 +198,5 @@ def build(fight):
           lst3, refs("DM.B.Blocked"), post=600, max_hit=8)
     wait("DM.B3.Wait", lst3, refs("DM.B.Blocked"), 30)
     entry("DomainDoorIII", lst3, refs("DM.B.Blocked"))
-    entry("DomainEnter", refs("DM.Entrance", "DM.NoResin", *[r["node"] for r in inside]), refs("DM.C.Blocked"))
+    entry("DomainEnter", refs("DM.Entrance", "DM.EntranceResin", "DM.NoResin", *[r["node"] for r in inside if r["node"] != "DM.EntranceResin"]),
+          refs("DM.C.Blocked"))
