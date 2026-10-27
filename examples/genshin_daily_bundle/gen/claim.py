@@ -14,12 +14,6 @@ KEY_A, KEY_D = 65, 68
 # 29, one at 45. The count threshold sits between.
 TREE = ["tree_near.png", "tree_mid.png", "tree_far.png"]
 TREE_COUNT = 30
-# One relative mouse move per turn step, followed by a short W so the
-# character turns to face the camera (the minimap arrow shows the character,
-# not the camera; a strafe or a camera turn leaves them apart). The heading
-# is read again before the next step, so the size only sets the speed.
-TURN = 60
-NUDGE_MS = 150
 
 
 def build():
@@ -58,16 +52,12 @@ def build():
 
 
 def find():
-    """FindReward, after BetterGI's AutoDomain (2026-10-27): after a won
-    challenge the character faces anywhere. The middle button puts the
-    camera behind the character; the minimap arrow (`Read.Heading`) says
-    where that is, and relative mouse moves turn the camera until it faces
-    east (78–102: the 石化古树 stands east of the arena, up the stairs; the
-    spawn point faced it at 65–90). The tree itself is found by feature
-    matching in the left, centre or right of the upper view: centre → W,
-    left → A, right → D, nowhere while facing east → W (it comes into view
-    on the way east); until the F 领取奖励 prompt shows. Every step is one
-    gated input on a fresh frame; nothing is held between frames."""
+    """FindReward, after BetterGI's AutoDomain: after a won challenge the
+    character faces anywhere. The middle button puts the camera behind the
+    character; with the 石化古树 in view (feature matching over the upper
+    view) an observed macro aims the camera at it and strides until the F
+    领取奖励 prompt; with no tree in view the camera sweeps right until it
+    shows (2026-10-28)."""
     # Earlier steering by thirds (2026-10-27: a wide centre band walked into
     # the pedestal, the left strip matched a brazier at 25 and the pedestal
     # at 40) failed again on 2026-10-28 02:39-02:45 in daylight: the tree
@@ -81,7 +71,7 @@ def find():
     add({"name": "Tree.Any", "recognition": {"type": "FeatureMatch", "roi": [0, 0, 1600, 520],
          "image": {"templates": TREE, "count": TREE_COUNT}}, "action": {"type": "DoNothing"}})
     combo("Rw.Done", "And", ["Sig.World", "Read.ClaimPrompt"])
-    lst = refs("FR.Seen", "FR.Approach", "FR.TurnRight", "FR.TurnLeft", "FR.Blind", "FR.Wait")
+    lst = refs("FR.Seen", "FR.Approach", "FR.Sweep", "FR.Wait")
     err = refs("RW.Blocked")
     entry("FindReward", refs("FR.Seen", "FR.Reset", "FR.Wait"), err)
     add({"name": "FR.Seen", "recognition": {"type": "And", "all_of": ["Rw.Done"]},
@@ -90,7 +80,6 @@ def find():
     live = ["Sig.World", "Read.AutoExit"]
     exit_shown = {"roi": "exit", "contains": "自动退出"}
     guard = {"readings": [text("party", "Read.Party"), text("exit", "Read.AutoExit")], "when": {"all": [WORLD, exit_shown]}}
-    head = [text("party", "Read.Party"), text("exit", "Read.AutoExit"), number("heading", "Read.Heading")]
     # The camera behind the character, once; then the heading is read.
     gated("FR.Reset", {"type": "And", "all_of": live}, dict(guard, key=MMB), lst, err, post=1200, max_hit=1)
     # The tree in view: aim the camera at it (a tolerance of 50 px, a
@@ -101,27 +90,14 @@ def find():
     gated("FR.Approach", {"type": "And", "all_of": [*live, "Tree.Any"]},
           dict(guard, macro=[approach, {"key": KEY_W, "hold_ms": 1200}], watch=[{"node": "Read.ClaimPrompt"}], repeat=12),
           lst, lst, post=150, max_hit=10, timeout=120000, pre=0, rate=0)
-    # No tree in view: face east, the shorter way round, one step per frame.
-    # The heading bands are recognitions (AliceCompare on the heading), so
-    # the node that fires is the one whose band holds on Maa's frame.
-    for name, op, value in (("Hd.Lt78", "lte", "77"), ("Hd.Ge270", "gte", "270"), ("Hd.Ge103", "gte", "103"), ("Hd.Le269", "lte", "269"),
-                            ("Hd.Ge78", "gte", "78"), ("Hd.Le102", "lte", "102")):
-        add({"name": name, "recognition": {"type": "AliceCompare", "compare": {"left": number("heading", "Read.Heading"), "op": op, "value": value}},
-             "action": {"type": "DoNothing"}})
-    combo("Hd.Right", "Or", ["Hd.Lt78", "Hd.Ge270"])
-    combo("Hd.Left", "And", ["Hd.Ge103", "Hd.Le269"])
-    combo("Hd.East", "And", ["Hd.Ge78", "Hd.Le102"])
-    right = {"all": [WORLD, exit_shown, {"any": [{"roi": "heading", "max": 77}, {"roi": "heading", "min": 270}]}]}
-    left = {"all": [WORLD, exit_shown, {"roi": "heading", "min": 103}, {"roi": "heading", "max": 269}]}
-    east = {"all": [WORLD, exit_shown, {"roi": "heading", "min": 78}, {"roi": "heading", "max": 102}]}
-    gated("FR.TurnRight", {"type": "And", "all_of": [*live, "Hd.Right"]}, {"readings": head, "when": right, "move": {"dx": TURN, "dy": 0}},
-          refs("FR.Nudge"), lst, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
-    gated("FR.TurnLeft", {"type": "And", "all_of": [*live, "Hd.Left"]}, {"readings": head, "when": left, "move": {"dx": -TURN, "dy": 0}},
-          refs("FR.Nudge"), lst, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
-    gated("FR.Nudge", {"type": "And", "all_of": live}, dict(guard, key=KEY_W, hold_ms=NUDGE_MS), lst, lst, post=150, max_hit=80, timeout=20000, pre=0, rate=0)
-    # Facing east with no tree in view: walk east until it shows.
-    gated("FR.Blind", {"type": "And", "all_of": [*live, "Hd.East"]}, {"readings": head, "when": east, "key": KEY_W, "hold_ms": 1500},
-          lst, lst, post=150, max_hit=8, pre=0, rate=0)
+    # No tree in view: sweep the camera right, about 28° a step, until it
+    # shows (the camera only; Approach's strides follow the camera). The
+    # east lock by the minimap arrow is gone: at 04:38 the arrow's shape
+    # read 346, 136, 355, 136 at one facing (the direction flipped), so the
+    # turns undid each other until the run's cap and the challenge was left
+    # unclaimed.
+    gated("FR.Sweep", {"type": "And", "all_of": live}, dict(guard, move={"dx": 120, "dy": 0}), lst, lst, post=300, max_hit=30,
+          timeout=20000, pre=0, rate=0)
     wait("FR.Wait", lst, err, 20)
     # ExitDomain: after a won challenge whose reward is not claimed, ESC
     # and 确认 退出秘境 (no resin is spent on an unclaimed reward).
@@ -266,12 +242,16 @@ def claim_resin():
     ocr("Read.ResinRow", "原粹树脂", [550, 385, 330, 45])
     ocr("Read.ResinUse", "^使用$", [985, 388, 160, 52])
     ocr("Read.ResultResin", r"^\d+$", [1230, 15, 170, 50], replace=ratio)
+    # With no condensed resin the dialog's second row offers 须臾树脂
+    # instead (2026-10-28 04:42), so the resin claim recognizes the dialog
+    # by its title and the 原粹树脂 row, not by the condensed row.
+    combo("Sig.TreeResin", "And", ["Lbl.Tree", "Read.ResinRow"])
     lst, err = refs("CLR.Snap"), refs("CLR.Blocked")
     entry("ClaimResin", lst, err)
-    add({"name": "CLR.Snap", "recognition": {"type": "And", "all_of": ["Sig.Tree", "Read.TreeResin"]},
+    add({"name": "CLR.Snap", "recognition": {"type": "And", "all_of": ["Sig.TreeResin", "Read.TreeResin"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "claim_resin_before", "readings": [number("resin", "Read.TreeResin")]}},
          "next": refs("CLR.Use"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
-    gated("CLR.Use", {"type": "And", "all_of": ["Sig.Tree", "Read.TreeResin"]},
+    gated("CLR.Use", {"type": "And", "all_of": ["Sig.TreeResin", "Read.TreeResin"]},
           {"readings": [text("title", "Lbl.Tree"), text("row", "Read.ResinRow"), text("use", "Read.ResinUse"), number("resin", "Read.TreeResin")],
            "when": {"all": [{"roi": "title", "equals": "石化古树"}, {"roi": "row", "contains": "40个原粹树脂"},
                             {"roi": "use", "equals": "使用"}, {"roi": "resin", "min": 40}]}, "click": "use"},
