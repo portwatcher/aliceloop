@@ -8475,7 +8475,28 @@
       },
       "next": [
         {
+          "node": "CB.Won"
+        },
+        {
           "node": "CB.ReviveCancel"
+        },
+        {
+          "node": "CB.FailedLeave"
+        },
+        {
+          "node": "DM.ExitConfirm"
+        },
+        {
+          "node": "CB.Heal"
+        },
+        {
+          "node": "CB.Exit"
+        },
+        {
+          "node": "CB.Gate"
+        },
+        {
+          "node": "CB.F.Wait"
         }
       ],
       "on_error": [

@@ -96,7 +96,7 @@ def build():
         tap_step(KEY_4), wait_step(700), tap_step(KEY_E), wait_step(700), tap_step(KEY_E), wait_step(700), tap_step(KEY_E), wait_step(300), tap_step(KEY_Q),
         wait_step(200), tap_step(KEY_2), wait_step(700), tap_step(KEY_E), wait_step(600), tap_step(KEY_E),
         wait_step(200), tap_step(KEY_1), wait_step(700), tap_step(KEY_E), wait_step(150), tap_step(MMB), wait_step(100), hold_step(LMB, 3200)]},
-          refs("CB.ReviveCancel"), lst, post=100, max_hit=40, timeout=60000, pre=0, rate=0)
+          lst, lst, post=100, max_hit=40, timeout=60000, pre=0, rate=0)  # next = the whole list: with only the dialog check there, a cycle without a dialog waited out the 60 s timeout (21:51, three members fell meanwhile)
     # A world frame whose countdown is hidden (effects) is waited on too;
     # after the fight ends this waits 60 rounds, then stops.
     add({"name": "CB.F.Wait", "recognition": scr("world", "unknown"), "action": {"type": "DoNothing"},

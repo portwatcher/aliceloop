@@ -1939,7 +1939,14 @@
     },
     "max_hit": 40,
     "next": [
-      "CB.ReviveCancel"
+      "CB.Won",
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Heal",
+      "CB.Exit",
+      "CB.Gate",
+      "CB.F.Wait"
     ],
     "on_error": [
       "CB.Won",
