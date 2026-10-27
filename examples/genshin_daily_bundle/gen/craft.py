@@ -13,7 +13,10 @@ WORLD = {"roi": "party", "not_empty": True}
 
 
 def build():
-    for name, r in (("Read.MapCondensed", [945, 22, 45, 36]), ("Read.MapCondensed2", [940, 18, 56, 44])):
+    # The bar is right-aligned: the count moves with the resin ratio's width
+    # (x 957 at "92/200", 941 at "200/200"). Both crops span the count and
+    # the ratio; only a whole-digit line ("5") passes the pattern.
+    for name, r in (("Read.MapCondensed", [900, 15, 250, 50]), ("Read.MapCondensed2", [895, 12, 260, 56])):
         ocr(name, r"^\d+$", r)
     ocr("Read.MapResin", r"^\d+$", [1030, 18, 140, 44], replace=[[r"^(\d+)/\d+$", "$1"]])
     add({"name": "Cr.Agree", "recognition": {"type": "AliceCompare", "compare": {
