@@ -1033,3 +1033,29 @@ Katheryne and her dialogue (expeditions, the commission bonus), the reward
 claim after a won challenge (the reward object, its dialogue and the
 浓缩树脂 option have never been observed), and repeating the challenge until
 the condensed count is 0.
+
+Live run, 2026-10-27 16:04–18:20 JST (one approved helper, no model, the
+run ids are in `.research/genshin-bundle/report.md`):
+
+- `Close`, `PartyProbe`, `Heal`: the welkin-moon receipt closed; 桑多涅 and
+  八重神子 had fallen. A statue's landing point did not heal (苍风高地, 风起地;
+  five seconds, W/S out and back); one second of S toward the statue revived
+  them. Later landings healed at once.
+- `Craft`: skipped on the map's condensed count 5 (resin 200/200).
+- `Domain` (C → Q to 桑多涅 → … → 山风的荆冕) and the IV challenge: four
+  failures (the team through ~10 s console cycles; the flying enemies left the
+  view until the cycle locked on with the middle button). Per the task book's
+  two-failure rule `DomainDoorIII` dropped to III, which was won three times.
+  Switching to a fallen member opens 使用道具复苏角色: the fight cancels it
+  and leaves (never 确认).
+- The reward is the 石化古树 at the top of the stairs (F 领取奖励): 40 原粹树脂
+  (2 outputs, a 2倍产出 event), 1 浓缩树脂 (3 outputs) or 50 原石. `Claim` used
+  浓缩树脂 twice: 5 → 4, then 4 → 3 verified by `AliceVerifyDelta`; 9600 摩拉
+  and Sandrone's set pieces per claim. After a fight the character faces
+  anywhere: the third win went unclaimed (`FindReward` steers by the trunk but
+  did not reach the prompt; nothing was spent; the domain auto-exits).
+- Expeditions: the map's 探索派遣奖励 entry opens the 冒险家协会 detail, so
+  they are claimed at Katheryne. `Guild` reached the city; the walk to her is
+  not built. The commission page read 0/4 with 原粹树脂消耗 0/120:
+  condensed-resin claims do not count, so the 长效历练点 claim and her bonus
+  need 120 original resin spent first (two crafts at the bench, another walk).
