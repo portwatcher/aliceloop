@@ -2,7 +2,7 @@
 sends input). Signatures are ordinary OCR/And/Or nodes; exactly one hit names
 the screen, none is `unknown`."""
 
-from zzz import R_FULL, R_HUD, R_MENU, R_TITLE, add, combo, ocr, refs, scr, screen, screens
+from zzz import R_FULL, R_HUD, R_MENU, R_TITLE, add, roi, combo, ocr, refs, scr, screen, screens
 
 
 def define():
@@ -41,6 +41,24 @@ def define():
     ocr("Lbl.Obtained", "^获得", R_MENU)
     ocr("Lbl.Confirm", "^确认$", R_MENU)
     combo("Sig.Obtained", "And", ["Lbl.Obtained", "Lbl.Confirm"]); screen("obtained", "Sig.Obtained")
+    ocr("Sig.Training", "请选择特训目标", R_MENU); screen("handbook_training", "Sig.Training")
+    ocr("Lbl.SimMaterials", "^养成材料$", R_MENU)
+    ocr("Lbl.SimBasic", "^基础材料$", R_MENU)
+    combo("Sig.SimList", "And", ["Lbl.SimMaterials", "Lbl.SimBasic"]); screen("sim_list", "Sig.SimList")
+    ocr("Lbl.SetupNext", "^下一步$", [1080, 660, 180, 60])
+    ocr("Lbl.SetupWaves", "轮敌袭", [500, 90, 280, 40])
+    combo("Sig.SimSetup", "And", ["Lbl.SetupNext", "Lbl.SetupWaves"]); screen("sim_setup", "Sig.SimSetup")
+    ocr("Lbl.SquadDeploy", "^出战$", [1080, 660, 180, 60])
+    ocr("Lbl.SquadReserve", "^预备编队$", [200, 660, 220, 60])
+    combo("Sig.SimSquad", "And", ["Lbl.SquadDeploy", "Lbl.SquadReserve"]); screen("sim_squad", "Sig.SimSquad")
+    # Combat HUD: the active agent's HP "cur/max" top left (legacy combat_hp).
+    ocr("Sig.Combat", r"\d+\s*/\s*\d+", roi(0.12, 0.07, 0.1, 0.04))
+    screen("combat", "Sig.Combat")
+    # The stylized title 挑战结果 reads 挑结果 on some frames; the bottom bar
+    # 再来一次 + 完成 is stable.
+    ocr("Lbl.ResultAgain", "^再来一次$", [800, 660, 230, 60])
+    ocr("Read.ResultDone", "^完成$", [1040, 660, 200, 60])
+    combo("Sig.SimResult", "And", ["Lbl.ResultAgain", "Read.ResultDone"]); screen("sim_result", "Sig.SimResult")
     ocr("Sig.LoginEvent", "全新放送", R_MENU); screen("login_event", "Sig.LoginEvent")
     ocr("Sig.MonthlyCard", "今日到账", R_MENU); screen("monthly_card", "Sig.MonthlyCard")
     ocr("Sig.Refill", "恢复电量", R_MENU); screen("battery_refill", "Sig.Refill")

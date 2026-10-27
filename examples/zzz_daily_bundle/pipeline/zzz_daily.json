@@ -263,6 +263,2500 @@
       "type": "ColorMatch"
     }
   },
+  "Bounty.Selected": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 50,
+        "lower": [
+          [
+            220,
+            220,
+            220
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          708,
+          493,
+          20,
+          20
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "CB.A.Blocked": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "combat: the handbook was not reached"
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "CB.A.ClaimMonthly": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.MonthlyCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Pt.MonthlyCardClaim",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日到账"
+              },
+              {
+                "roi": "claim",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "claim",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "monthly_card"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.A.CloseHint": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hint",
+              "node": "Read.CloseHint",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hint",
+            "contains": "点击"
+          },
+          "click": "hint",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Read.CloseHint"
+        ]
+      },
+      "type": "Or"
+    },
+    "timeout": 30000
+  },
+  "CB.A.CloseLogin": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginEvent",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "全新放送"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "login_event"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.A.CoffeeTalk": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "speaker",
+              "node": "Read.CoffeeSpeaker",
+              "kind": "text"
+            },
+            {
+              "name": "next",
+              "node": "Pt.DialogueAdvance",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "speaker",
+                "contains": "曼大师"
+              },
+              {
+                "roi": "next",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "next",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 6,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 1200,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeSpeaker"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CB.A.Enter": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "enter",
+              "node": "Read.Title",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "enter",
+            "contains": "点击进入游戏"
+          },
+          "click": "enter",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 5000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "title"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.A.LeaveCoffee": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "leave",
+              "node": "Read.CoffeeLeave",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "leave",
+            "equals": "不喝了"
+          },
+          "click": "leave",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeLeave"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CB.A.LeaveLottery": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "shelf",
+              "node": "Lbl.LotteryCards",
+              "kind": "text"
+            },
+            {
+              "name": "back",
+              "node": "Pt.Back",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "shelf",
+                "contains": "集卡兑换"
+              },
+              {
+                "roi": "back",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "back",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Lottery"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CB.A.LeaveVideo": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "open",
+              "node": "Read.VideoOpenNow",
+              "kind": "text"
+            },
+            {
+              "name": "back",
+              "node": "Pt.Back",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "open",
+                "contains": "营业"
+              },
+              {
+                "roi": "back",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "back",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Video",
+          "Read.VideoOpenNow"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CB.A.LeaveVideoTalk": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "view",
+              "node": "Read.VideoView",
+              "kind": "text"
+            },
+            {
+              "name": "later",
+              "node": "Read.VideoLater",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "view",
+                "equals": "查看经营状况"
+              },
+              {
+                "roi": "later",
+                "equals": "暂时不用"
+              }
+            ]
+          },
+          "click": "later",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Read.VideoView",
+          "Read.VideoLater"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CB.A.OpenHandbook": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Read.Hud",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "contains": "快捷轮盘"
+          },
+          "key": 113,
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 4,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "city"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.A.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 40,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.Basic": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "row",
+              "node": "Read.BasicRow",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Read.BasicGo",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "row",
+                "equals": "基础材料"
+              },
+              {
+                "roi": "go",
+                "equals": "前往"
+              }
+            ]
+          },
+          "click": "go",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_list"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.Bounty": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "next",
+              "node": "Lbl.SetupNext",
+              "kind": "text"
+            },
+            {
+              "name": "bounty",
+              "node": "Read.Bounty",
+              "kind": "text"
+            },
+            {
+              "name": "other",
+              "node": "Other.Selected",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "next",
+                "equals": "下一步"
+              },
+              {
+                "roi": "bounty",
+                "equals": "赏金专项"
+              },
+              {
+                "roi": "other",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "bounty",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.SimSetup",
+          "Other.Selected"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CB.CloseRename": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Rename",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.RenameClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "equals": "模板重命名"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Read.Rename"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CB.Combo1": {
+    "action": {
+      "param": {
+        "key": [
+          1,
+          1,
+          1
+        ]
+      },
+      "type": "ClickKey"
+    },
+    "next": [
+      "CB.Combo2"
+    ],
+    "on_error": [
+      "CB.F.Blocked"
+    ],
+    "post_delay": 100,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 10000
+  },
+  "CB.Combo2": {
+    "action": {
+      "param": {
+        "key": [
+          1
+        ]
+      },
+      "type": "ClickKey"
+    },
+    "next": [
+      "CB.Combo3"
+    ],
+    "on_error": [
+      "CB.F.Blocked"
+    ],
+    "post_delay": 100,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 10000
+  },
+  "CB.Combo3": {
+    "action": {
+      "param": {
+        "key": [
+          69
+        ]
+      },
+      "type": "ClickKey"
+    },
+    "next": [
+      "CB.Combo4"
+    ],
+    "on_error": [
+      "CB.F.Blocked"
+    ],
+    "post_delay": 100,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 10000
+  },
+  "CB.Combo4": {
+    "action": {
+      "param": {
+        "key": [
+          32
+        ]
+      },
+      "type": "ClickKey"
+    },
+    "next": [
+      "CB.Combo5"
+    ],
+    "on_error": [
+      "CB.F.Blocked"
+    ],
+    "post_delay": 100,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 10000
+  },
+  "CB.Combo5": {
+    "action": {
+      "param": {
+        "key": [
+          1,
+          1,
+          1
+        ]
+      },
+      "type": "ClickKey"
+    },
+    "next": [
+      "CB.Verify",
+      "CB.Fight",
+      "CB.F.Wait"
+    ],
+    "on_error": [
+      "CB.F.Blocked"
+    ],
+    "post_delay": 100,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 10000
+  },
+  "CB.Complete": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "done",
+              "node": "Read.ResultDone",
+              "kind": "text"
+            },
+            {
+              "name": "battery",
+              "node": "Read.RsBattery",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "done",
+                "equals": "完成"
+              },
+              {
+                "roi": "battery",
+                "min": 20
+              }
+            ]
+          },
+          "click": "done",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.ConfirmTeleport": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "ask",
+              "node": "Read.TeleportAsk",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ask",
+                "contains": "是否立即传送"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 6000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "teleport_confirm"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.Deploy": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "deploy",
+              "node": "Read.Deploy",
+              "kind": "text"
+            },
+            {
+              "name": "battery",
+              "node": "Read.SqBattery",
+              "kind": "number"
+            },
+            {
+              "name": "cost",
+              "node": "Read.SqCost",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "deploy",
+                "equals": "出战"
+              },
+              {
+                "any": [
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 100
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 100,
+                        "max": 100
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 80
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 80,
+                        "max": 80
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 60
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 60,
+                        "max": 60
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 40
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 40,
+                        "max": 40
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 20
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 20,
+                        "max": 20
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "click": "deploy",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 30,
+    "next": [
+      "CB.Fight",
+      "CB.F.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Squad",
+          "Sq.Agree"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CB.F.Blocked": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "combat: no fight step matched (new screen observed; see the last frame)"
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "CB.Verify",
+      "CB.Fight",
+      "CB.F.Wait"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "CB.F.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 600,
+    "next": [
+      "CB.Verify",
+      "CB.Fight",
+      "CB.F.Wait"
+    ],
+    "on_error": [
+      "CB.F.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.Fight": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Sig.Combat",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hp",
+            "contains": "/"
+          },
+          "key": 1,
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3000,
+    "next": [
+      "CB.Combo1"
+    ],
+    "on_error": [
+      "CB.F.Blocked"
+    ],
+    "post_delay": 0,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "combat"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 60000
+  },
+  "CB.Finish": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Result",
+          "Rs.Agree",
+          "Rs.Low"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "CB.FinishSetup": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.SimSetup",
+          "Cb.Agree",
+          "Cb.Low"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "CB.G.Blocked": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "combat: no calibrated step matched (new screen observed; see the last frame)"
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "CB.G.ClaimMonthly": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.MonthlyCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Pt.MonthlyCardClaim",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日到账"
+              },
+              {
+                "roi": "claim",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "claim",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "monthly_card"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.G.CloseLogin": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginEvent",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "全新放送"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "login_event"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.G.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.Next": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "next",
+              "node": "Lbl.SetupNext",
+              "kind": "text"
+            },
+            {
+              "name": "bounty",
+              "node": "Read.Bounty",
+              "kind": "text"
+            },
+            {
+              "name": "selected",
+              "node": "Bounty.Selected",
+              "kind": "presence"
+            },
+            {
+              "name": "battery",
+              "node": "Read.CbBattery",
+              "kind": "number"
+            },
+            {
+              "name": "cost",
+              "node": "Read.CbCost",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "next",
+                "equals": "下一步"
+              },
+              {
+                "roi": "bounty",
+                "equals": "赏金专项"
+              },
+              {
+                "roi": "selected",
+                "not_empty": true
+              },
+              {
+                "any": [
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 100
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 100,
+                        "max": 100
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 80
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 80,
+                        "max": 80
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 60
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 60,
+                        "max": 60
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 40
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 40,
+                        "max": 40
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 20
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 20,
+                        "max": 20
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "click": "next",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 30,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.SimSetup",
+          "Bounty.Selected",
+          "Cb.Agree"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CB.R.Blocked": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "battery_delta",
+          "reason": "combat: the result battery did not fall by the stage cost"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "CB.R.Stuck": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "combat: after a verified result neither the finish nor 完成 matched"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "CB.R.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 600,
+    "next": [
+      "CB.Finish",
+      "CB.Complete",
+      "CB.R.Wait"
+    ],
+    "on_error": [
+      "CB.R.Stuck"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.Sim": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Sig.Training",
+              "kind": "text"
+            },
+            {
+              "name": "sim",
+              "node": "Read.SimMenu",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "请选择特训目标"
+              },
+              {
+                "roi": "sim",
+                "equals": "实战模拟室"
+              }
+            ]
+          },
+          "click": "sim",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "handbook_training"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.Snap": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "combat_before",
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.SqBattery",
+              "kind": "number"
+            },
+            {
+              "name": "cost",
+              "node": "Read.SqCost",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "CB.Deploy"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Squad",
+          "Sq.Agree"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 10000
+  },
+  "CB.Training": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Sig.Handbook",
+              "kind": "text"
+            },
+            {
+              "name": "tab",
+              "node": "Read.TrainingTab",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日最大活跃度"
+              },
+              {
+                "roi": "tab",
+                "equals": "训练"
+              }
+            ]
+          },
+          "click": "tab",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.Verified": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "CB.Finish",
+      "CB.Complete",
+      "CB.R.Wait"
+    ],
+    "on_error": [
+      "CB.R.Stuck"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "CB.Verify": {
+    "action": {
+      "param": {
+        "custom_action": "AliceVerifyDelta",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.RsBattery",
+              "kind": "number"
+            }
+          ],
+          "checks": [
+            {
+              "snapshot": "combat_before",
+              "roi": "battery",
+              "equals": {
+                "amount_roi": "cost",
+                "sign": -1
+              }
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "CB.Verified"
+    ],
+    "on_error": [
+      "CB.Verify.Regen100"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Result",
+          "Rs.Agree"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 10000
+  },
+  "CB.Verify.Regen100": {
+    "action": {
+      "param": {
+        "custom_action": "AliceVerifyDelta",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.RsBattery",
+              "kind": "number"
+            }
+          ],
+          "checks": [
+            {
+              "snapshot": "combat_before",
+              "roi": "battery",
+              "equals": {
+                "value": "-99"
+              }
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "CB.Verified"
+    ],
+    "on_error": [
+      "CB.Verify.Regen80"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 10000
+  },
+  "CB.Verify.Regen20": {
+    "action": {
+      "param": {
+        "custom_action": "AliceVerifyDelta",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.RsBattery",
+              "kind": "number"
+            }
+          ],
+          "checks": [
+            {
+              "snapshot": "combat_before",
+              "roi": "battery",
+              "equals": {
+                "value": "-19"
+              }
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "CB.Verified"
+    ],
+    "on_error": [
+      "CB.R.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 10000
+  },
+  "CB.Verify.Regen40": {
+    "action": {
+      "param": {
+        "custom_action": "AliceVerifyDelta",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.RsBattery",
+              "kind": "number"
+            }
+          ],
+          "checks": [
+            {
+              "snapshot": "combat_before",
+              "roi": "battery",
+              "equals": {
+                "value": "-39"
+              }
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "CB.Verified"
+    ],
+    "on_error": [
+      "CB.Verify.Regen20"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 10000
+  },
+  "CB.Verify.Regen60": {
+    "action": {
+      "param": {
+        "custom_action": "AliceVerifyDelta",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.RsBattery",
+              "kind": "number"
+            }
+          ],
+          "checks": [
+            {
+              "snapshot": "combat_before",
+              "roi": "battery",
+              "equals": {
+                "value": "-59"
+              }
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "CB.Verified"
+    ],
+    "on_error": [
+      "CB.Verify.Regen40"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 10000
+  },
+  "CB.Verify.Regen80": {
+    "action": {
+      "param": {
+        "custom_action": "AliceVerifyDelta",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.RsBattery",
+              "kind": "number"
+            }
+          ],
+          "checks": [
+            {
+              "snapshot": "combat_before",
+              "roi": "battery",
+              "equals": {
+                "value": "-79"
+              }
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "CB.Verified"
+    ],
+    "on_error": [
+      "CB.Verify.Regen60"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 10000
+  },
   "CF.A.Blocked": {
     "action": {
       "param": {
@@ -330,7 +2824,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -393,7 +2888,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -466,7 +2962,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -542,7 +3039,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -603,7 +3101,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -666,7 +3165,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -740,7 +3240,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -813,7 +3314,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -887,7 +3389,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -948,7 +3451,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -1137,7 +3641,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -1191,7 +3696,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -1259,7 +3765,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -1316,7 +3823,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -1386,7 +3894,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -1487,7 +3996,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -1567,7 +4077,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -1644,7 +4155,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -1721,7 +4233,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -1789,7 +4302,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -1844,7 +4358,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -1968,7 +4483,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -2038,6 +4554,52 @@
         ]
       },
       "type": "Or"
+    }
+  },
+  "Cb.Agree": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "battery",
+            "node": "Read.CbBattery",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "battery2",
+            "node": "Read.CbBattery2",
+            "kind": "number"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Cb.Low": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "battery",
+            "node": "Read.CbBattery",
+            "kind": "number"
+          },
+          "op": "lt",
+          "value": "20"
+        }
+      },
+      "type": "Custom"
     }
   },
   "Coffee": {
@@ -2774,6 +5336,49 @@
       "type": "And"
     }
   },
+  "Combat": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait",
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
   "HB.Blocked": {
     "action": {
       "param": {
@@ -2840,7 +5445,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -2902,7 +5508,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -2974,7 +5581,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -3049,7 +5657,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -3127,7 +5736,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -3189,7 +5799,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -3262,7 +5873,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -3334,7 +5946,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -3407,7 +6020,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -3467,7 +6081,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -3642,6 +6257,57 @@
       "type": "Custom"
     }
   },
+  "Is.Result": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Is.SimSetup": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Is.Squad": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_squad"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Is.Video": {
     "action": {
       "param": {},
@@ -3726,7 +6392,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -3789,7 +6456,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -3862,7 +6530,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -3938,7 +6607,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -3999,7 +6669,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -4062,7 +6733,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -4136,7 +6808,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -4209,7 +6882,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -4283,7 +6957,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -4344,7 +7019,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -4491,7 +7167,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -4567,7 +7244,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -4711,7 +7389,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -4776,7 +7455,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -4866,7 +7546,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -4951,7 +7632,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -5033,7 +7715,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -5115,7 +7798,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -5188,7 +7872,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -5261,7 +7946,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -5337,7 +8023,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -5612,6 +8299,146 @@
       "type": "OCR"
     }
   },
+  "Lbl.ResultAgain": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^再来一次$"
+        ],
+        "roi": [
+          800,
+          660,
+          230,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Lbl.SetupNext": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^下一步$"
+        ],
+        "roi": [
+          1080,
+          660,
+          180,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Lbl.SetupWaves": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "轮敌袭"
+        ],
+        "roi": [
+          500,
+          90,
+          280,
+          40
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Lbl.SimBasic": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^基础材料$"
+        ],
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Lbl.SimMaterials": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^养成材料$"
+        ],
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Lbl.SquadDeploy": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^出战$"
+        ],
+        "roi": [
+          1080,
+          660,
+          180,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Lbl.SquadReserve": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^预备编队$"
+        ],
+        "roi": [
+          200,
+          660,
+          220,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Lbl.TapeFilter": {
     "action": {
       "param": {},
@@ -5806,7 +8633,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -5868,6 +8696,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -5910,6 +8744,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -5919,6 +8759,23 @@
     "recognition": {
       "param": {},
       "type": "DirectHit"
+    }
+  },
+  "Other.Selected": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Template1.Selected",
+          "Template2.Selected",
+          "Template3.Selected",
+          "Template4.Selected"
+        ]
+      },
+      "type": "Or"
     }
   },
   "Probe": {
@@ -6222,6 +9079,23 @@
       "type": "DirectHit"
     }
   },
+  "Pt.RenameClose": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          825,
+          237,
+          12,
+          12
+        ]
+      },
+      "type": "DirectHit"
+    }
+  },
   "RW.A.Blocked": {
     "action": {
       "param": {
@@ -6292,7 +9166,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -6358,7 +9233,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -6434,7 +9310,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -6513,7 +9390,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -6577,7 +9455,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -6643,7 +9522,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -6720,7 +9600,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -6796,7 +9677,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -6873,7 +9755,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -6937,7 +9820,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -7126,7 +10010,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -7203,7 +10088,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -7280,7 +10166,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -7357,7 +10244,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -7444,7 +10332,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -7478,6 +10367,46 @@
       "type": "Custom"
     },
     "timeout": 30000
+  },
+  "Read.BasicGo": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^前往$"
+        ],
+        "roi": [
+          890,
+          298,
+          185,
+          42
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.BasicRow": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^基础材料$"
+        ],
+        "roi": [
+          340,
+          245,
+          220,
+          40
+        ]
+      },
+      "type": "OCR"
+    }
   },
   "Read.Battery": {
     "action": {
@@ -7525,6 +10454,26 @@
       "type": "OCR"
     }
   },
+  "Read.Bounty": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^赏金专项$"
+        ],
+        "roi": [
+          60,
+          470,
+          1160,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Read.BoxReward": {
     "action": {
       "param": {},
@@ -7560,6 +10509,84 @@
           0,
           1152,
           720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.CbBattery": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)/(\\d+)$",
+            "$1"
+          ]
+        ],
+        "roi": [
+          1000,
+          660,
+          80,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.CbBattery2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)/(\\d+)$",
+            "$1"
+          ]
+        ],
+        "roi": [
+          995,
+          655,
+          90,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.CbCost": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)/(\\d+)$",
+            "$2"
+          ]
+        ],
+        "roi": [
+          1000,
+          660,
+          80,
+          50
         ]
       },
       "type": "OCR"
@@ -7700,6 +10727,26 @@
           0,
           1152,
           720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.Deploy": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^出战$"
+        ],
+        "roi": [
+          1080,
+          660,
+          180,
+          60
         ]
       },
       "type": "OCR"
@@ -7985,6 +11032,98 @@
       "type": "OCR"
     }
   },
+  "Read.Rename": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^模板重命名$"
+        ],
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.ResultDone": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^完成$"
+        ],
+        "roi": [
+          1040,
+          660,
+          200,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.RsBattery": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)/(\\d+)$",
+            "$1"
+          ]
+        ],
+        "roi": [
+          720,
+          660,
+          90,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.RsBattery2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)/(\\d+)$",
+            "$1"
+          ]
+        ],
+        "roi": [
+          715,
+          655,
+          100,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Read.Share": {
     "action": {
       "param": {},
@@ -8000,6 +11139,104 @@
           0,
           1280,
           720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.SimMenu": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^实战模拟室$"
+        ],
+        "roi": [
+          100,
+          300,
+          200,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.SqBattery": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)/(\\d+)$",
+            "$1"
+          ]
+        ],
+        "roi": [
+          985,
+          660,
+          95,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.SqBattery2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)/(\\d+)$",
+            "$1"
+          ]
+        ],
+        "roi": [
+          980,
+          655,
+          105,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.SqCost": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)/(\\d+)$",
+            "$2"
+          ]
+        ],
+        "roi": [
+          985,
+          660,
+          95,
+          50
         ]
       },
       "type": "OCR"
@@ -8080,6 +11317,26 @@
           560,
           480,
           70
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.TrainingTab": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^训练$"
+        ],
+        "roi": [
+          461,
+          86,
+          640,
+          72
         ]
       },
       "type": "OCR"
@@ -8239,6 +11496,52 @@
     },
     "timeout": 30000
   },
+  "Rs.Agree": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "battery",
+            "node": "Read.RsBattery",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "battery2",
+            "node": "Read.RsBattery2",
+            "kind": "number"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Rs.Low": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "battery",
+            "node": "Read.RsBattery",
+            "kind": "number"
+          },
+          "op": "lt",
+          "value": "20"
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Seen.battery_refill": {
     "action": {
       "param": {},
@@ -8260,6 +11563,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8305,6 +11614,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8350,6 +11665,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8367,6 +11688,57 @@
         "custom_recognition_param": {
           "expect": [
             "coffee_shop"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
+  "Seen.combat": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.title",
+      "Seen.city",
+      "Seen.handbook_daily",
+      "Seen.teleport_confirm",
+      "Seen.coffee_shop",
+      "Seen.video_store",
+      "Seen.video_ledger",
+      "Seen.video_promoter",
+      "Seen.video_catalog",
+      "Seen.video_confirm",
+      "Seen.video_opened",
+      "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
+      "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
+      "Seen.login_event",
+      "Seen.monthly_card",
+      "Seen.battery_refill",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "combat"
           ]
         }
       },
@@ -8395,6 +11767,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8412,6 +11790,57 @@
         "custom_recognition_param": {
           "expect": [
             "handbook_daily"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
+  "Seen.handbook_training": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.title",
+      "Seen.city",
+      "Seen.handbook_daily",
+      "Seen.teleport_confirm",
+      "Seen.coffee_shop",
+      "Seen.video_store",
+      "Seen.video_ledger",
+      "Seen.video_promoter",
+      "Seen.video_catalog",
+      "Seen.video_confirm",
+      "Seen.video_opened",
+      "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
+      "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
+      "Seen.login_event",
+      "Seen.monthly_card",
+      "Seen.battery_refill",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "handbook_training"
           ]
         }
       },
@@ -8440,6 +11869,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8485,6 +11920,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8530,6 +11971,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8575,6 +12022,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8620,6 +12073,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8665,6 +12124,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8682,6 +12147,210 @@
         "custom_recognition_param": {
           "expect": [
             "obtained"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
+  "Seen.sim_list": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.title",
+      "Seen.city",
+      "Seen.handbook_daily",
+      "Seen.teleport_confirm",
+      "Seen.coffee_shop",
+      "Seen.video_store",
+      "Seen.video_ledger",
+      "Seen.video_promoter",
+      "Seen.video_catalog",
+      "Seen.video_confirm",
+      "Seen.video_opened",
+      "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
+      "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
+      "Seen.login_event",
+      "Seen.monthly_card",
+      "Seen.battery_refill",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_list"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
+  "Seen.sim_result": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.title",
+      "Seen.city",
+      "Seen.handbook_daily",
+      "Seen.teleport_confirm",
+      "Seen.coffee_shop",
+      "Seen.video_store",
+      "Seen.video_ledger",
+      "Seen.video_promoter",
+      "Seen.video_catalog",
+      "Seen.video_confirm",
+      "Seen.video_opened",
+      "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
+      "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
+      "Seen.login_event",
+      "Seen.monthly_card",
+      "Seen.battery_refill",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
+  "Seen.sim_setup": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.title",
+      "Seen.city",
+      "Seen.handbook_daily",
+      "Seen.teleport_confirm",
+      "Seen.coffee_shop",
+      "Seen.video_store",
+      "Seen.video_ledger",
+      "Seen.video_promoter",
+      "Seen.video_catalog",
+      "Seen.video_confirm",
+      "Seen.video_opened",
+      "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
+      "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
+      "Seen.login_event",
+      "Seen.monthly_card",
+      "Seen.battery_refill",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
+  "Seen.sim_squad": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.title",
+      "Seen.city",
+      "Seen.handbook_daily",
+      "Seen.teleport_confirm",
+      "Seen.coffee_shop",
+      "Seen.video_store",
+      "Seen.video_ledger",
+      "Seen.video_promoter",
+      "Seen.video_catalog",
+      "Seen.video_confirm",
+      "Seen.video_opened",
+      "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
+      "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
+      "Seen.login_event",
+      "Seen.monthly_card",
+      "Seen.battery_refill",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_squad"
           ]
         }
       },
@@ -8710,6 +12379,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8755,6 +12430,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8800,6 +12481,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8845,6 +12532,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8890,6 +12583,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8935,6 +12634,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -8980,6 +12685,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -9025,6 +12736,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -9070,6 +12787,12 @@
       "Seen.lottery_box",
       "Seen.lottery_card",
       "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
       "Seen.login_event",
       "Seen.monthly_card",
       "Seen.battery_refill",
@@ -9129,6 +12852,26 @@
         ]
       },
       "type": "Or"
+    }
+  },
+  "Sig.Combat": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "\\d+\\s*/\\s*\\d+"
+        ],
+        "roi": [
+          154,
+          50,
+          128,
+          29
+        ]
+      },
+      "type": "OCR"
     }
   },
   "Sig.Handbook": {
@@ -9256,6 +12999,66 @@
       "type": "OCR"
     }
   },
+  "Sig.SimList": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.SimMaterials",
+          "Lbl.SimBasic"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Sig.SimResult": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.ResultAgain",
+          "Read.ResultDone"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Sig.SimSetup": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.SetupNext",
+          "Lbl.SetupWaves"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Sig.SimSquad": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.SquadDeploy",
+          "Lbl.SquadReserve"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Sig.Teleport": {
     "action": {
       "param": {},
@@ -9291,6 +13094,26 @@
           560,
           480,
           70
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Sig.Training": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "请选择特训目标"
+        ],
+        "roi": [
+          102,
+          0,
+          1152,
+          720
         ]
       },
       "type": "OCR"
@@ -9361,6 +13184,163 @@
       "type": "And"
     }
   },
+  "Sq.Agree": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "battery",
+            "node": "Read.SqBattery",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "battery2",
+            "node": "Read.SqBattery2",
+            "kind": "number"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Template1.Selected": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 50,
+        "lower": [
+          [
+            220,
+            220,
+            220
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          253,
+          493,
+          20,
+          20
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Template2.Selected": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 50,
+        "lower": [
+          [
+            220,
+            220,
+            220
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          483,
+          493,
+          20,
+          20
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Template3.Selected": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 50,
+        "lower": [
+          [
+            220,
+            220,
+            220
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          938,
+          493,
+          20,
+          20
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Template4.Selected": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 50,
+        "lower": [
+          [
+            220,
+            220,
+            220
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1168,
+          493,
+          20,
+          20
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
   "VD.A.Blocked": {
     "action": {
       "param": {
@@ -9428,7 +13408,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -9491,7 +13472,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -9564,7 +13546,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -9640,7 +13623,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -9701,7 +13685,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -9764,7 +13749,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -9838,7 +13824,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -9911,7 +13898,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -9985,7 +13973,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -10046,7 +14035,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -10199,7 +14189,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -10281,7 +14272,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -10435,7 +14427,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -10537,7 +14530,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -10619,7 +14613,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -10701,7 +14696,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -10783,7 +14779,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -10890,7 +14887,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -10978,7 +14976,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -11066,7 +15065,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -11145,7 +15145,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -11224,7 +15225,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -11306,7 +15308,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -11397,7 +15400,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -11465,7 +15469,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -11602,7 +15607,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },
@@ -11668,7 +15674,8 @@
             "以太电池",
             "储备电量",
             "调频",
-            "分享"
+            "分享",
+            "自动战斗"
           ]
         }
       },

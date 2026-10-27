@@ -598,6 +598,258 @@
       }
     },
     {
+      "name": "Sig.Training",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "请选择特训目标"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.SimMaterials",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^养成材料$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.SimBasic",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^基础材料$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.SimList",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.SimMaterials",
+          "Lbl.SimBasic"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.SetupNext",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1080,
+          660,
+          180,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "^下一步$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.SetupWaves",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          500,
+          90,
+          280,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "轮敌袭"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.SimSetup",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.SetupNext",
+          "Lbl.SetupWaves"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.SquadDeploy",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1080,
+          660,
+          180,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "^出战$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.SquadReserve",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          200,
+          660,
+          220,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "^预备编队$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.SimSquad",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.SquadDeploy",
+          "Lbl.SquadReserve"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Combat",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          154,
+          50,
+          128,
+          29
+        ],
+        "ocr": {
+          "expected": [
+            "\\d+\\s*/\\s*\\d+"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.ResultAgain",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          800,
+          660,
+          230,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "^再来一次$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.ResultDone",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1040,
+          660,
+          200,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "^完成$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.SimResult",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.ResultAgain",
+          "Read.ResultDone"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Sig.LoginEvent",
       "recognition": {
         "type": "OCR",
@@ -13240,6 +13492,3669 @@
       "post_delay_ms": 0
     },
     {
+      "name": "Is.SimSetup",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.TrainingTab",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          461,
+          86,
+          640,
+          72
+        ],
+        "ocr": {
+          "expected": [
+            "^训练$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CB.A.LeaveCoffee",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeLeave"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "leave",
+              "node": "Read.CoffeeLeave",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "leave",
+            "equals": "不喝了"
+          },
+          "click": "leave"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.CoffeeTalk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeSpeaker"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "speaker",
+              "node": "Read.CoffeeSpeaker",
+              "kind": "text"
+            },
+            {
+              "name": "next",
+              "node": "Pt.DialogueAdvance",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "speaker",
+                "contains": "曼大师"
+              },
+              {
+                "roi": "next",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "next"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 6
+    },
+    {
+      "name": "CB.A.LeaveVideo",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Video",
+          "Read.VideoOpenNow"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "open",
+              "node": "Read.VideoOpenNow",
+              "kind": "text"
+            },
+            {
+              "name": "back",
+              "node": "Pt.Back",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "open",
+                "contains": "营业"
+              },
+              {
+                "roi": "back",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "back"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.LeaveLottery",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Lottery"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "shelf",
+              "node": "Lbl.LotteryCards",
+              "kind": "text"
+            },
+            {
+              "name": "back",
+              "node": "Pt.Back",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "shelf",
+                "contains": "集卡兑换"
+              },
+              {
+                "roi": "back",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "back"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.LeaveVideoTalk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.VideoView",
+          "Read.VideoLater"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "view",
+              "node": "Read.VideoView",
+              "kind": "text"
+            },
+            {
+              "name": "later",
+              "node": "Read.VideoLater",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "view",
+                "equals": "查看经营状况"
+              },
+              {
+                "roi": "later",
+                "equals": "暂时不用"
+              }
+            ]
+          },
+          "click": "later"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.CloseHint",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Read.CloseHint"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hint",
+              "node": "Read.CloseHint",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hint",
+            "contains": "点击"
+          },
+          "click": "hint"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.OpenHandbook",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "city"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Read.Hud",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "contains": "快捷轮盘"
+          },
+          "key": 113
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 4
+    },
+    {
+      "name": "CB.A.ClaimMonthly",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "monthly_card"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.MonthlyCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Pt.MonthlyCardClaim",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日到账"
+              },
+              {
+                "roi": "claim",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.CloseLogin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_event"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginEvent",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "全新放送"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.Enter",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "title"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "enter",
+              "node": "Read.Title",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "enter",
+            "contains": "点击进入游戏"
+          },
+          "click": "enter"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 5000,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 40
+    },
+    {
+      "name": "CB.A.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "combat: the handbook was not reached"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Combat",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CB.Training",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Sig.Handbook",
+              "kind": "text"
+            },
+            {
+              "name": "tab",
+              "node": "Read.TrainingTab",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日最大活跃度"
+              },
+              {
+                "roi": "tab",
+                "equals": "训练"
+              }
+            ]
+          },
+          "click": "tab"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "Read.SimMenu",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          100,
+          300,
+          200,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "^实战模拟室$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CB.Sim",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_training"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Sig.Training",
+              "kind": "text"
+            },
+            {
+              "name": "sim",
+              "node": "Read.SimMenu",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "请选择特训目标"
+              },
+              {
+                "roi": "sim",
+                "equals": "实战模拟室"
+              }
+            ]
+          },
+          "click": "sim"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "Read.BasicRow",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          340,
+          245,
+          220,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^基础材料$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.BasicGo",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          890,
+          298,
+          185,
+          42
+        ],
+        "ocr": {
+          "expected": [
+            "^前往$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CB.Basic",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_list"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "row",
+              "node": "Read.BasicRow",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Read.BasicGo",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "row",
+                "equals": "基础材料"
+              },
+              {
+                "roi": "go",
+                "equals": "前往"
+              }
+            ]
+          },
+          "click": "go"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 2
+    },
+    {
+      "name": "CB.ConfirmTeleport",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "teleport_confirm"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "ask",
+              "node": "Read.TeleportAsk",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ask",
+                "contains": "是否立即传送"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 6000,
+      "max_hit": 2
+    },
+    {
+      "name": "Read.Bounty",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          60,
+          470,
+          1160,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "^赏金专项$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Template1.Selected",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          253,
+          493,
+          20,
+          20
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              220,
+              220,
+              220
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "count": 50
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Template2.Selected",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          483,
+          493,
+          20,
+          20
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              220,
+              220,
+              220
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "count": 50
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Template3.Selected",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          938,
+          493,
+          20,
+          20
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              220,
+              220,
+              220
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "count": 50
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Template4.Selected",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1168,
+          493,
+          20,
+          20
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              220,
+              220,
+              220
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "count": 50
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Other.Selected",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Template1.Selected",
+          "Template2.Selected",
+          "Template3.Selected",
+          "Template4.Selected"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CB.Bounty",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.SimSetup",
+          "Other.Selected"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "next",
+              "node": "Lbl.SetupNext",
+              "kind": "text"
+            },
+            {
+              "name": "bounty",
+              "node": "Read.Bounty",
+              "kind": "text"
+            },
+            {
+              "name": "other",
+              "node": "Other.Selected",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "next",
+                "equals": "下一步"
+              },
+              {
+                "roi": "bounty",
+                "equals": "赏金专项"
+              },
+              {
+                "roi": "other",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "bounty"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "Read.Rename",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^模板重命名$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.RenameClose",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          825,
+          237,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CB.CloseRename",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.Rename"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Rename",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.RenameClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "equals": "模板重命名"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "Bounty.Selected",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          708,
+          493,
+          20,
+          20
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              220,
+              220,
+              220
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "count": 50
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.CbBattery",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1000,
+          660,
+          80,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.CbBattery2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          995,
+          655,
+          90,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.CbCost",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1000,
+          660,
+          80,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/(\\d+)$",
+              "$2"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cb.Agree",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "battery",
+            "node": "Read.CbBattery",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "battery2",
+            "node": "Read.CbBattery2",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CB.Next",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.SimSetup",
+          "Bounty.Selected",
+          "Cb.Agree"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "next",
+              "node": "Lbl.SetupNext",
+              "kind": "text"
+            },
+            {
+              "name": "bounty",
+              "node": "Read.Bounty",
+              "kind": "text"
+            },
+            {
+              "name": "selected",
+              "node": "Bounty.Selected",
+              "kind": "presence"
+            },
+            {
+              "name": "battery",
+              "node": "Read.CbBattery",
+              "kind": "number"
+            },
+            {
+              "name": "cost",
+              "node": "Read.CbCost",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "next",
+                "equals": "下一步"
+              },
+              {
+                "roi": "bounty",
+                "equals": "赏金专项"
+              },
+              {
+                "roi": "selected",
+                "not_empty": true
+              },
+              {
+                "any": [
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 100
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 100,
+                        "max": 100
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 80
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 80,
+                        "max": 80
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 60
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 60,
+                        "max": 60
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 40
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 40,
+                        "max": 40
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 20
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 20,
+                        "max": 20
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "click": "next"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 30
+    },
+    {
+      "name": "Read.SqBattery",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          985,
+          660,
+          95,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.SqBattery2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          980,
+          655,
+          105,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.SqCost",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          985,
+          660,
+          95,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/(\\d+)$",
+              "$2"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sq.Agree",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "battery",
+            "node": "Read.SqBattery",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "battery2",
+            "node": "Read.SqBattery2",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Deploy",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1080,
+          660,
+          180,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "^出战$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CB.Snap",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Squad",
+          "Sq.Agree"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "combat_before",
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.SqBattery",
+              "kind": "number"
+            },
+            {
+              "name": "cost",
+              "node": "Read.SqCost",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Deploy"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CB.Deploy",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Squad",
+          "Sq.Agree"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "deploy",
+              "node": "Read.Deploy",
+              "kind": "text"
+            },
+            {
+              "name": "battery",
+              "node": "Read.SqBattery",
+              "kind": "number"
+            },
+            {
+              "name": "cost",
+              "node": "Read.SqCost",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "deploy",
+                "equals": "出战"
+              },
+              {
+                "any": [
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 100
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 100,
+                        "max": 100
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 80
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 80,
+                        "max": 80
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 60
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 60,
+                        "max": 60
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 40
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 40,
+                        "max": 40
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 20
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 20,
+                        "max": 20
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "click": "deploy"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.F.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 30
+    },
+    {
+      "name": "Is.Squad",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_squad"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Is.Result",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.RsBattery",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          720,
+          660,
+          90,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.RsBattery2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          715,
+          655,
+          100,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Rs.Agree",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "battery",
+            "node": "Read.RsBattery",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "battery2",
+            "node": "Read.RsBattery2",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Rs.Low",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "battery",
+            "node": "Read.RsBattery",
+            "kind": "number"
+          },
+          "op": "lt",
+          "value": "20"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CB.Verified",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CB.Finish"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.R.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.R.Stuck"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CB.R.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CB.Finish"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.R.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.R.Stuck"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 600
+    },
+    {
+      "name": "CB.R.Stuck",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "combat: after a verified result neither the finish nor 完成 matched"
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CB.Verify",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Result",
+          "Rs.Agree"
+        ]
+      },
+      "action": {
+        "type": "AliceVerifyDelta",
+        "verify_delta": {
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.RsBattery",
+              "kind": "number"
+            }
+          ],
+          "checks": [
+            {
+              "snapshot": "combat_before",
+              "roi": "battery",
+              "equals": {
+                "amount_roi": "cost",
+                "sign": -1
+              }
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Verified"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.Verify.Regen100"
+        }
+      ],
+      "timeout_ms": 10000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CB.Verify.Regen100",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceVerifyDelta",
+        "verify_delta": {
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.RsBattery",
+              "kind": "number"
+            }
+          ],
+          "checks": [
+            {
+              "snapshot": "combat_before",
+              "roi": "battery",
+              "equals": {
+                "value": "-99"
+              }
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Verified"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.Verify.Regen80"
+        }
+      ],
+      "timeout_ms": 10000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CB.Verify.Regen80",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceVerifyDelta",
+        "verify_delta": {
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.RsBattery",
+              "kind": "number"
+            }
+          ],
+          "checks": [
+            {
+              "snapshot": "combat_before",
+              "roi": "battery",
+              "equals": {
+                "value": "-79"
+              }
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Verified"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.Verify.Regen60"
+        }
+      ],
+      "timeout_ms": 10000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CB.Verify.Regen60",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceVerifyDelta",
+        "verify_delta": {
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.RsBattery",
+              "kind": "number"
+            }
+          ],
+          "checks": [
+            {
+              "snapshot": "combat_before",
+              "roi": "battery",
+              "equals": {
+                "value": "-59"
+              }
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Verified"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.Verify.Regen40"
+        }
+      ],
+      "timeout_ms": 10000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CB.Verify.Regen40",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceVerifyDelta",
+        "verify_delta": {
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.RsBattery",
+              "kind": "number"
+            }
+          ],
+          "checks": [
+            {
+              "snapshot": "combat_before",
+              "roi": "battery",
+              "equals": {
+                "value": "-39"
+              }
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Verified"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.Verify.Regen20"
+        }
+      ],
+      "timeout_ms": 10000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CB.Verify.Regen20",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceVerifyDelta",
+        "verify_delta": {
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.RsBattery",
+              "kind": "number"
+            }
+          ],
+          "checks": [
+            {
+              "snapshot": "combat_before",
+              "roi": "battery",
+              "equals": {
+                "value": "-19"
+              }
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Verified"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.R.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CB.R.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "battery_delta",
+          "reason": "combat: the result battery did not fall by the stage cost"
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CB.Finish",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Result",
+          "Rs.Agree",
+          "Rs.Low"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CB.Complete",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "done",
+              "node": "Read.ResultDone",
+              "kind": "text"
+            },
+            {
+              "name": "battery",
+              "node": "Read.RsBattery",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "done",
+                "equals": "完成"
+              },
+              {
+                "roi": "battery",
+                "min": 20
+              }
+            ]
+          },
+          "click": "done"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 10
+    },
+    {
+      "name": "Cb.Low",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "battery",
+            "node": "Read.CbBattery",
+            "kind": "number"
+          },
+          "op": "lt",
+          "value": "20"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CB.FinishSetup",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.SimSetup",
+          "Cb.Agree",
+          "Cb.Low"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CB.Fight",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "combat"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Sig.Combat",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hp",
+            "contains": "/"
+          },
+          "key": 1
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Combo1"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 60000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 0,
+      "max_hit": 3000
+    },
+    {
+      "name": "CB.Combo1",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          1,
+          1,
+          1
+        ]
+      },
+      "next": [
+        {
+          "node": "CB.Combo2"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 100
+    },
+    {
+      "name": "CB.Combo2",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          1
+        ]
+      },
+      "next": [
+        {
+          "node": "CB.Combo3"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 100
+    },
+    {
+      "name": "CB.Combo3",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          69
+        ]
+      },
+      "next": [
+        {
+          "node": "CB.Combo4"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 100
+    },
+    {
+      "name": "CB.Combo4",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          32
+        ]
+      },
+      "next": [
+        {
+          "node": "CB.Combo5"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 100
+    },
+    {
+      "name": "CB.Combo5",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          1,
+          1,
+          1
+        ]
+      },
+      "next": [
+        {
+          "node": "CB.Verify"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.F.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 100
+    },
+    {
+      "name": "CB.F.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CB.Verify"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.F.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 600
+    },
+    {
+      "name": "CB.F.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "combat: no fight step matched (new screen observed; see the last frame)"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Verify"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.F.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CB.G.ClaimMonthly",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "monthly_card"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.MonthlyCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Pt.MonthlyCardClaim",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日到账"
+              },
+              {
+                "roi": "claim",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.G.CloseLogin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_event"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginEvent",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "全新放送"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.G.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "CB.G.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "combat: no calibrated step matched (new screen observed; see the last frame)"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
       "name": "Observe",
       "recognition": {
         "type": "DirectHit"
@@ -13292,6 +17207,24 @@
         },
         {
           "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
         },
         {
           "node": "Seen.login_event"
@@ -13372,6 +17305,24 @@
         },
         {
           "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
         },
         {
           "node": "Seen.login_event"
@@ -13456,6 +17407,24 @@
           "node": "Seen.obtained"
         },
         {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
           "node": "Seen.login_event"
         },
         {
@@ -13536,6 +17505,24 @@
         },
         {
           "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
         },
         {
           "node": "Seen.login_event"
@@ -13620,6 +17607,24 @@
           "node": "Seen.obtained"
         },
         {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
           "node": "Seen.login_event"
         },
         {
@@ -13700,6 +17705,24 @@
         },
         {
           "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
         },
         {
           "node": "Seen.login_event"
@@ -13784,6 +17807,24 @@
           "node": "Seen.obtained"
         },
         {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
           "node": "Seen.login_event"
         },
         {
@@ -13864,6 +17905,24 @@
         },
         {
           "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
         },
         {
           "node": "Seen.login_event"
@@ -13948,6 +18007,24 @@
           "node": "Seen.obtained"
         },
         {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
           "node": "Seen.login_event"
         },
         {
@@ -14028,6 +18105,24 @@
         },
         {
           "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
         },
         {
           "node": "Seen.login_event"
@@ -14112,6 +18207,24 @@
           "node": "Seen.obtained"
         },
         {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
           "node": "Seen.login_event"
         },
         {
@@ -14192,6 +18305,24 @@
         },
         {
           "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
         },
         {
           "node": "Seen.login_event"
@@ -14276,6 +18407,24 @@
           "node": "Seen.obtained"
         },
         {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
           "node": "Seen.login_event"
         },
         {
@@ -14356,6 +18505,24 @@
         },
         {
           "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
         },
         {
           "node": "Seen.login_event"
@@ -14440,6 +18607,24 @@
           "node": "Seen.obtained"
         },
         {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
           "node": "Seen.login_event"
         },
         {
@@ -14520,6 +18705,624 @@
         },
         {
           "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.handbook_training",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_training"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.lottery_box"
+        },
+        {
+          "node": "Seen.lottery_card"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.sim_list",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_list"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.lottery_box"
+        },
+        {
+          "node": "Seen.lottery_card"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.sim_setup",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.lottery_box"
+        },
+        {
+          "node": "Seen.lottery_card"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.sim_squad",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_squad"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.lottery_box"
+        },
+        {
+          "node": "Seen.lottery_card"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.combat",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "combat"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.lottery_box"
+        },
+        {
+          "node": "Seen.lottery_card"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.sim_result",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.lottery_box"
+        },
+        {
+          "node": "Seen.lottery_card"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
         },
         {
           "node": "Seen.login_event"
@@ -14604,6 +19407,24 @@
           "node": "Seen.obtained"
         },
         {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
           "node": "Seen.login_event"
         },
         {
@@ -14684,6 +19505,24 @@
         },
         {
           "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
         },
         {
           "node": "Seen.login_event"
@@ -14768,6 +19607,24 @@
           "node": "Seen.obtained"
         },
         {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
           "node": "Seen.login_event"
         },
         {
@@ -14848,6 +19705,24 @@
         },
         {
           "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
         },
         {
           "node": "Seen.login_event"
@@ -14931,6 +19806,24 @@
           "node": "Seen.obtained"
         },
         {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
           "node": "Seen.login_event"
         },
         {
@@ -15008,6 +19901,30 @@
       "signature": "Sig.Obtained"
     },
     {
+      "name": "handbook_training",
+      "signature": "Sig.Training"
+    },
+    {
+      "name": "sim_list",
+      "signature": "Sig.SimList"
+    },
+    {
+      "name": "sim_setup",
+      "signature": "Sig.SimSetup"
+    },
+    {
+      "name": "sim_squad",
+      "signature": "Sig.SimSquad"
+    },
+    {
+      "name": "combat",
+      "signature": "Sig.Combat"
+    },
+    {
+      "name": "sim_result",
+      "signature": "Sig.SimResult"
+    },
+    {
       "name": "login_event",
       "signature": "Sig.LoginEvent"
     },
@@ -15025,6 +19942,7 @@
     "以太电池",
     "储备电量",
     "调频",
-    "分享"
+    "分享",
+    "自动战斗"
   ]
 }

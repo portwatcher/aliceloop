@@ -1,0 +1,170 @@
+"""Stage combat (legacy battery recipe): from the handbook's training tab to
+Combat Simulation → Basic Materials (丁尼 reward), card setup, 出战, the
+legacy fixed combo gated on the agent HP text containing "/", the result
+screen, and again until the observed battery is below 20. Each enemy card
+costs 20 battery."""
+
+from handbook import chain, popups
+from zzz import KEY_E, LMB, R_MENU, SPACE, add, blocked, color, combo, done, entry, gated, number, ocr, presence, refs, scr, text, wait
+
+
+def build():
+    add({"name": "Is.SimSetup", "recognition": scr("sim_setup"), "action": {"type": "DoNothing"}})
+    ocr("Read.TrainingTab", "^训练$", [461, 86, 640, 72])  # legacy handbook_tabs ROI
+    # A result left over from an earlier process has no snapshot: leave it
+    # with 完成 (no verification claimed); after a fight, f_list verifies.
+    g_names = ["CB.CloseRename", "CB.FinishSetup", "CB.Complete", "CB.Fight", "CB.Snap", "CB.Next", "CB.Bounty", "CB.ConfirmTeleport", "CB.Basic", "CB.Sim", "CB.Training", "CB.G.ClaimMonthly", "CB.G.CloseLogin", "CB.G.Wait"]
+    g_list, g_err = refs(*g_names), refs("CB.G.Blocked")
+    a_list, a_err = chain("CB.A", ["CB.Training"], "combat: the handbook was not reached")
+    entry("Combat", g_list + a_list, a_err)
+    gated("CB.Training", scr("handbook_daily"),
+          {"readings": [text("page", "Sig.Handbook"), text("tab", "Read.TrainingTab")],
+           "when": {"all": [{"roi": "page", "contains": "今日最大活跃度"}, {"roi": "tab", "equals": "训练"}]}, "click": "tab"},
+          g_list, g_err, post=1500, max_hit=2)
+    # Training tab (observed 2026-10-27): 请选择特训目标, left menu 实战模拟室
+    # (legacy select_combat_simulation).
+    ocr("Read.SimMenu", "^实战模拟室$", [100, 300, 200, 60])
+    gated("CB.Sim", scr("handbook_training"),
+          {"readings": [text("page", "Sig.Training"), text("sim", "Read.SimMenu")],
+           "when": {"all": [{"roi": "page", "contains": "请选择特训目标"}, {"roi": "sim", "equals": "实战模拟室"}]}, "click": "sim"},
+          g_list, g_err, post=1500, max_hit=2)
+    # Combat Simulation list (observed 2026-10-27): 养成材料; the first row
+    # 基础材料 (20-100) with its own 前往 (legacy point 1474,477).
+    ocr("Read.BasicRow", "^基础材料$", [340, 245, 220, 40])
+    ocr("Read.BasicGo", "^前往$", [890, 298, 185, 42])
+    gated("CB.Basic", scr("sim_list"),
+          {"readings": [text("row", "Read.BasicRow"), text("go", "Read.BasicGo")],
+           "when": {"all": [{"roi": "row", "equals": "基础材料"}, {"roi": "go", "equals": "前往"}]}, "click": "go"},
+          g_list, g_err, post=2500, max_hit=2)
+    gated("CB.ConfirmTeleport", scr("teleport_confirm"),
+          {"readings": [text("ask", "Read.TeleportAsk"), text("confirm", "Read.Confirm")],
+           "when": {"all": [{"roi": "ask", "contains": "是否立即传送"}, {"roi": "confirm", "equals": "确认"}]}, "click": "confirm"},
+          g_list, g_err, post=6000, max_hit=2)
+    # Card setup (observed 2026-10-27; 前往 lands here directly, no VR
+    # console): enemy cards above, saved templates below (调查专项, 音擎专项,
+    # 赏金专项 = the 丁尼 coin, 镀剂专项), 随机敌人, 自动战斗 (never: avoid),
+    # the battery/cost ratio "400/40" and 下一步.
+    ocr("Read.Bounty", "^赏金专项$", [60, 470, 1160, 50])  # small crops misread (员金专项)
+    # Select 赏金专项 only while another template carries the pencil: tapping
+    # the selected one opens 模板重命名 (observed 2026-10-27, attempt 31).
+    for i, x in enumerate((263, 493, 948, 1178), 1):
+        color(f"Template{i}.Selected", [x - 10, 493, 20, 20], [220, 220, 220], [255, 255, 255], 50)
+    combo("Other.Selected", "Or", [f"Template{i}.Selected" for i in (1, 2, 3, 4)])
+    gated("CB.Bounty", {"type": "And", "all_of": ["Is.SimSetup", "Other.Selected"]},
+          {"readings": [text("next", "Lbl.SetupNext"), text("bounty", "Read.Bounty"), presence("other", "Other.Selected")],
+           "when": {"all": [{"roi": "next", "equals": "下一步"}, {"roi": "bounty", "equals": "赏金专项"}, {"roi": "other", "not_empty": True}]},
+           "click": "bounty"},
+          g_list, g_err, post=1500, max_hit=3)
+    # 模板重命名 (template rename) opened by mistake: its red X, nothing typed.
+    ocr("Read.Rename", "^模板重命名$", R_MENU)
+    add({"name": "Pt.RenameClose", "recognition": {"type": "DirectHit", "roi": [825, 237, 12, 12]}, "action": {"type": "DoNothing"}})
+    gated("CB.CloseRename", {"type": "And", "all_of": ["Read.Rename"]},
+          {"readings": [text("title", "Read.Rename"), presence("close", "Pt.RenameClose")],
+           "when": {"all": [{"roi": "title", "equals": "模板重命名"}, {"roi": "close", "not_empty": True}]}, "click": "close"},
+          g_list, g_err, post=1500, max_hit=3)
+    # The selected template carries a pencil icon (measured 77 white pixels
+    # on the selected 赏金专项, 0 otherwise): 赏金专项's five cards cost 100.
+    color("Bounty.Selected", [708, 493, 20, 20], [220, 220, 220], [255, 255, 255], 50)
+    # The battery/cost ratio right of its icon. Both crops exclude the icon
+    # (2026-10-25: "4 39/40"); a tighter crop misread 400/100 as 406/100 on
+    # 2026-10-27, so two crops must agree. Replace keeps one side only of a
+    # complete ratio; anything else stays unparsable and fails closed.
+    ratio = r"^(\d+)/(\d+)$"
+    for name, r in (("Read.CbBattery", [1000, 660, 80, 50]), ("Read.CbBattery2", [995, 655, 90, 60])):
+        ocr(name, r"^\d+$", r, replace=[[ratio, "$1"]])
+    ocr("Read.CbCost", r"^\d+$", [1000, 660, 80, 50], replace=[[ratio, "$2"]])
+    add({"name": "Cb.Agree", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("battery", "Read.CbBattery"), "op": "eq", "right": number("battery2", "Read.CbBattery2")}},
+        "action": {"type": "DoNothing"}})
+    affordable = {"any": [{"all": [{"roi": "battery", "min": n}, {"roi": "cost", "min": n, "max": n}]} for n in (100, 80, 60, 40, 20)]}
+    gated("CB.Next", {"type": "And", "all_of": ["Is.SimSetup", "Bounty.Selected", "Cb.Agree"]},
+          {"readings": [text("next", "Lbl.SetupNext"), text("bounty", "Read.Bounty"), presence("selected", "Bounty.Selected"),
+                        number("battery", "Read.CbBattery"), number("cost", "Read.CbCost")],
+           "when": {"all": [{"roi": "next", "equals": "下一步"}, {"roi": "bounty", "equals": "赏金专项"},
+                            {"roi": "selected", "not_empty": True}, affordable]}, "click": "next"},
+          g_list, g_err, post=2000, max_hit=30)
+    # Squad (observed 2026-10-27): 战斗设置 / 预备编队 (never touched), the
+    # same ratio further left, 出战 (legacy deploy_squad).
+    for name, r in (("Read.SqBattery", [985, 660, 95, 50]), ("Read.SqBattery2", [980, 655, 105, 60])):
+        ocr(name, r"^\d+$", r, replace=[[ratio, "$1"]])
+    ocr("Read.SqCost", r"^\d+$", [985, 660, 95, 50], replace=[[ratio, "$2"]])
+    add({"name": "Sq.Agree", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("battery", "Read.SqBattery"), "op": "eq", "right": number("battery2", "Read.SqBattery2")}},
+        "action": {"type": "DoNothing"}})
+    ocr("Read.Deploy", "^出战$", [1080, 660, 180, 60])
+    # Battery and cost just before 出战, for the delta on the result screen.
+    add({"name": "CB.Snap", "recognition": {"type": "And", "all_of": ["Is.Squad", "Sq.Agree"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "combat_before", "readings": [
+             number("battery", "Read.SqBattery"), number("cost", "Read.SqCost")]}},
+         "next": refs("CB.Deploy"), "on_error": g_err, "timeout_ms": 10000, "post_delay_ms": 0})
+    gated("CB.Deploy", {"type": "And", "all_of": ["Is.Squad", "Sq.Agree"]},
+          {"readings": [text("deploy", "Read.Deploy"), number("battery", "Read.SqBattery"), number("cost", "Read.SqCost")],
+           "when": {"all": [{"roi": "deploy", "equals": "出战"}, affordable]}, "click": "deploy"},
+          refs("CB.Fight", "CB.F.Wait"), g_err, post=3000, max_hit=30)
+    add({"name": "Is.Squad", "recognition": scr("sim_squad"), "action": {"type": "DoNothing"}})
+    results(ratio, g_list, g_err)
+    # Finish on the card setup: both crops agree and read below 20 (legacy
+    # finish_from_stage_setup).
+    add({"name": "Cb.Low", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("battery", "Read.CbBattery"), "op": "lt", "value": "20"}}, "action": {"type": "DoNothing"}})
+    done("CB.FinishSetup", {"type": "And", "all_of": ["Is.SimSetup", "Cb.Agree", "Cb.Low"]})
+    fight()
+    popups("CB.G", g_list, g_err)
+    wait("CB.G.Wait", g_list, g_err, 20)
+    blocked("CB.G.Blocked", "unknown_screen", "combat: no calibrated step matched (new screen observed; see the last frame)", g_list)
+
+
+def fight():
+    """The legacy fixed combo, gated on the agent HP text containing "/"
+    (legacy combat_hp ROI). Held inputs (W during the taps, the 750 ms LMB
+    hold) are taps here: the console controller has no held keys."""
+    f_list = refs("CB.Verify", "CB.Fight", "CB.F.Wait")
+    f_err = refs("CB.F.Blocked")
+    gated("CB.Fight", scr("combat"),
+          {"readings": [text("hp", "Sig.Combat")], "when": {"roi": "hp", "contains": "/"}, "key": LMB},
+          refs("CB.Combo1"), f_err, post=0, max_hit=3000, timeout=60000)
+    combo_steps = [("CB.Combo1", [LMB, LMB, LMB]), ("CB.Combo2", [LMB]), ("CB.Combo3", [KEY_E]),
+                   ("CB.Combo4", [SPACE]), ("CB.Combo5", [LMB, LMB, LMB])]
+    for i, (name, keys) in enumerate(combo_steps):
+        nxt = refs(combo_steps[i + 1][0]) if i + 1 < len(combo_steps) else f_list
+        add({"name": name, "recognition": {"type": "DirectHit"}, "action": {"type": "ClickKey", "keys": keys},
+             "next": nxt, "on_error": f_err, "pre_delay_ms": 0, "post_delay_ms": 100, "rate_limit_ms": 0, "timeout_ms": 10000})
+    wait("CB.F.Wait", f_list, f_err, 600)
+    blocked("CB.F.Blocked", "unknown_screen", "combat: no fight step matched (new screen observed; see the last frame)", f_list)
+
+
+def results(ratio, g_list, g_err):
+    """Result screen (observed 2026-10-27: 挑战结果, S rank, 125000 丁尼,
+    300/100, 再来一次, 完成). The run counts only when the battery fell by the
+    snapshot's cost (or cost - 1: one naturally regenerated point); then
+    finish below 20, otherwise 完成 back to the card setup (legacy
+    return_to_stage_setup), where 赏金专项 is checked again."""
+    add({"name": "Is.Result", "recognition": scr("sim_result"), "action": {"type": "DoNothing"}})
+    for name, r in (("Read.RsBattery", [720, 660, 90, 50]), ("Read.RsBattery2", [715, 655, 100, 60])):
+        ocr(name, r"^\d+$", r, replace=[[ratio, "$1"]])
+    add({"name": "Rs.Agree", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("battery", "Read.RsBattery"), "op": "eq", "right": number("battery2", "Read.RsBattery2")}},
+        "action": {"type": "DoNothing"}})
+    add({"name": "Rs.Low", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("battery", "Read.RsBattery"), "op": "lt", "value": "20"}}, "action": {"type": "DoNothing"}})
+    # Verified: then finish or 完成; a transient unknown frame is waited on.
+    # (Separate node so a timeout here never reaches the delta fallbacks.)
+    after = refs("CB.Verified")
+    add({"name": "CB.Verified", "recognition": {"type": "DirectHit"}, "action": {"type": "DoNothing"},
+         "next": refs("CB.Finish", "CB.Complete", "CB.R.Wait"), "on_error": refs("CB.R.Stuck"), "timeout_ms": 30000, "post_delay_ms": 0})
+    wait("CB.R.Wait", refs("CB.Finish", "CB.Complete", "CB.R.Wait"), refs("CB.R.Stuck"), 600)
+    blocked("CB.R.Stuck", "unknown_screen", "combat: after a verified result neither the finish nor 完成 matched", [])
+    verify = [("CB.Verify", {"amount_roi": "cost", "sign": -1})] + [
+        (f"CB.Verify.Regen{n}", {"value": str(1 - n)}) for n in (100, 80, 60, 40, 20)]
+    for i, (name, delta) in enumerate(verify):
+        err = refs(verify[i + 1][0]) if i + 1 < len(verify) else refs("CB.R.Blocked")
+        add({"name": name, "recognition": {"type": "And", "all_of": ["Is.Result", "Rs.Agree"]} if i == 0 else {"type": "DirectHit"},
+             "action": {"type": "AliceVerifyDelta", "verify_delta": {"readings": [number("battery", "Read.RsBattery")],
+                        "checks": [{"snapshot": "combat_before", "roi": "battery", "equals": delta}]}},
+             "next": after, "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0})
+    blocked("CB.R.Blocked", "battery_delta", "combat: the result battery did not fall by the stage cost", [])
+    done("CB.Finish", {"type": "And", "all_of": ["Is.Result", "Rs.Agree", "Rs.Low"]})
+    gated("CB.Complete", scr("sim_result"),
+          {"readings": [text("done", "Read.ResultDone"), number("battery", "Read.RsBattery")],
+           "when": {"all": [{"roi": "done", "equals": "完成"}, {"roi": "battery", "min": 20}]}, "click": "done"},
+          g_list, g_err, post=3000, max_hit=10)
