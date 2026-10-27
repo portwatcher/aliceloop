@@ -128,39 +128,6 @@
       }
     },
     {
-      "name": "Bar1.Half",
-      "recognition": {
-        "type": "ColorMatch",
-        "roi": [
-          1410,
-          240,
-          56,
-          4
-        ],
-        "color": {
-          "method": 4,
-          "lower": [
-            [
-              120,
-              190,
-              0
-            ]
-          ],
-          "upper": [
-            [
-              185,
-              240,
-              90
-            ]
-          ],
-          "count": 112
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
       "name": "Read.Name1",
       "recognition": {
         "type": "OCR",
@@ -273,39 +240,6 @@
             ]
           ],
           "count": 4
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bar2.Half",
-      "recognition": {
-        "type": "ColorMatch",
-        "roi": [
-          1410,
-          316,
-          56,
-          4
-        ],
-        "color": {
-          "method": 4,
-          "lower": [
-            [
-              120,
-              190,
-              0
-            ]
-          ],
-          "upper": [
-            [
-              185,
-              240,
-              90
-            ]
-          ],
-          "count": 112
         }
       },
       "action": {
@@ -432,39 +366,6 @@
       }
     },
     {
-      "name": "Bar3.Half",
-      "recognition": {
-        "type": "ColorMatch",
-        "roi": [
-          1410,
-          392,
-          56,
-          4
-        ],
-        "color": {
-          "method": 4,
-          "lower": [
-            [
-              120,
-              190,
-              0
-            ]
-          ],
-          "upper": [
-            [
-              185,
-              240,
-              90
-            ]
-          ],
-          "count": 112
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
       "name": "Read.Name3",
       "recognition": {
         "type": "OCR",
@@ -523,9 +424,9 @@
         "type": "ColorMatch",
         "roi": [
           1410,
-          468,
+          469,
           56,
-          4
+          2
         ],
         "color": {
           "method": 4,
@@ -543,7 +444,7 @@
               90
             ]
           ],
-          "count": 216
+          "count": 108
         }
       },
       "action": {
@@ -577,39 +478,6 @@
             ]
           ],
           "count": 4
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bar4.Half",
-      "recognition": {
-        "type": "ColorMatch",
-        "roi": [
-          1410,
-          468,
-          56,
-          4
-        ],
-        "color": {
-          "method": 4,
-          "lower": [
-            [
-              120,
-              190,
-              0
-            ]
-          ],
-          "upper": [
-            [
-              185,
-              240,
-              90
-            ]
-          ],
-          "count": 112
         }
       },
       "action": {
@@ -1139,122 +1007,6 @@
           "Alive2",
           "Alive3",
           "Alive4"
-        ]
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Hp.BarHalf",
-      "recognition": {
-        "type": "ColorMatch",
-        "roi": [
-          672,
-          836,
-          258,
-          8
-        ],
-        "color": {
-          "method": 4,
-          "lower": [
-            [
-              120,
-              190,
-              0
-            ]
-          ],
-          "upper": [
-            [
-              185,
-              240,
-              90
-            ]
-          ],
-          "count": 500
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Fit1",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Active1",
-          "Hp.Agree",
-          "Hp.BarHalf",
-          "Bar2.Half",
-          "Bar3.Half",
-          "Bar4.Half"
-        ]
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Fit2",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Active2",
-          "Hp.Agree",
-          "Hp.BarHalf",
-          "Bar1.Half",
-          "Bar3.Half",
-          "Bar4.Half"
-        ]
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Fit3",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Active3",
-          "Hp.Agree",
-          "Hp.BarHalf",
-          "Bar1.Half",
-          "Bar2.Half",
-          "Bar4.Half"
-        ]
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Fit4",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Active4",
-          "Hp.Agree",
-          "Hp.BarHalf",
-          "Bar1.Half",
-          "Bar2.Half",
-          "Bar3.Half"
-        ]
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Party.Fit",
-      "recognition": {
-        "type": "Or",
-        "any_of": [
-          "Fit1",
-          "Fit2",
-          "Fit3",
-          "Fit4"
         ]
       },
       "action": {
@@ -2464,7 +2216,7 @@
         "type": "And",
         "all_of": [
           "Sig.World",
-          "Party.Fit"
+          "Party.Healthy"
         ]
       },
       "action": {

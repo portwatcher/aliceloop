@@ -24,9 +24,12 @@ def build():
         color(f"Slot{n}.Inactive", [1548, SLOT_Y[n], 24, 22], [235, 235, 235], [255, 255, 255], 300)
         # A full inactive bar is 56x4 green (150,215,34) outside a fight; in
         # a fight the column turns translucent and the colors are not usable.
-        color(f"Bar{n}.Full", [1410, BAR_Y[n], 56, 4], *GREEN, 216)
+        # Slot 4's bar matches the green on two rows only (469-470: 56 each,
+        # rows 468 and 471 none, on 2026-10-28's healed frames), so full
+        # there is 108 of 112; the others are four rows (216 of 224).
+        rows = 2 if n == 4 else 4
+        color(f"Bar{n}.Full", [1410, BAR_Y[n] + (1 if n == 4 else 0), 56, rows], *GREEN, 54 * rows)
         color(f"Bar{n}.Alive", [1410, BAR_Y[n], 56, 4], *GREEN, 4)
-        color(f"Bar{n}.Half", [1410, BAR_Y[n], 56, 4], *GREEN, 112)
         ocr(f"Read.Name{n}", NAMES[n], [1360, SLOT_Y[n] - 14, 140, 44])
     for n in SLOTS:
         others = [f"Slot{m}.Inactive" for m in SLOTS if m != n]
@@ -73,17 +76,6 @@ def build():
         bars = [f"Bar{m}.Alive" for m in SLOTS if m != n]
         combo(f"Alive{n}", "And", [f"Active{n}", "Hp.Agree", "Hp.Alive", *bars])
     combo("Party.Alive", "Or", [f"Alive{n}" for n in SLOTS])
-    # Fit for a challenge: every inactive bar at least half green and the
-    # active bar's green over 500 pixels (2026-10-28 frames: 1031-1036 at
-    # full HP, 594 at 71 %, 487 at 32 %; the HP text covers part of it).
-    # HP carries over between challenges (继续挑战 does not heal): 桑多涅
-    # ended the second challenge at 2688/19178 and began the third red, so
-    # the red-health exit left it within 40 s. A red bar shows no green.
-    color("Hp.BarHalf", [672, 836, 258, 8], *GREEN, 500)
-    for n in SLOTS:
-        bars = [f"Bar{m}.Half" for m in SLOTS if m != n]
-        combo(f"Fit{n}", "And", [f"Active{n}", "Hp.Agree", "Hp.BarHalf", *bars])
-    combo("Party.Fit", "Or", [f"Fit{n}" for n in SLOTS])
     ocr("Read.Prompt", ".+", R_PROMPT)
     ocr("Read.Timer", r"\d{2}:\d{2}", R_TIMER)  # the clock icon joins the line at times ("①o 04:53")
     # The minimap's player arrow (cyan, ~175 px at (138,104)): its apex gives

@@ -1315,39 +1315,6 @@
       "type": "ColorMatch"
     }
   },
-  "Bar1.Half": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "count": 112,
-        "lower": [
-          [
-            120,
-            190,
-            0
-          ]
-        ],
-        "method": 4,
-        "roi": [
-          1410,
-          240,
-          56,
-          4
-        ],
-        "upper": [
-          [
-            185,
-            240,
-            90
-          ]
-        ]
-      },
-      "type": "ColorMatch"
-    }
-  },
   "Bar2.Alive": {
     "action": {
       "param": {},
@@ -1389,39 +1356,6 @@
     "recognition": {
       "param": {
         "count": 216,
-        "lower": [
-          [
-            120,
-            190,
-            0
-          ]
-        ],
-        "method": 4,
-        "roi": [
-          1410,
-          316,
-          56,
-          4
-        ],
-        "upper": [
-          [
-            185,
-            240,
-            90
-          ]
-        ]
-      },
-      "type": "ColorMatch"
-    }
-  },
-  "Bar2.Half": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "count": 112,
         "lower": [
           [
             120,
@@ -1513,39 +1447,6 @@
       "type": "ColorMatch"
     }
   },
-  "Bar3.Half": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "count": 112,
-        "lower": [
-          [
-            120,
-            190,
-            0
-          ]
-        ],
-        "method": 4,
-        "roi": [
-          1410,
-          392,
-          56,
-          4
-        ],
-        "upper": [
-          [
-            185,
-            240,
-            90
-          ]
-        ]
-      },
-      "type": "ColorMatch"
-    }
-  },
   "Bar4.Alive": {
     "action": {
       "param": {},
@@ -1586,7 +1487,7 @@
     },
     "recognition": {
       "param": {
-        "count": 216,
+        "count": 108,
         "lower": [
           [
             120,
@@ -1597,42 +1498,9 @@
         "method": 4,
         "roi": [
           1410,
-          468,
+          469,
           56,
-          4
-        ],
-        "upper": [
-          [
-            185,
-            240,
-            90
-          ]
-        ]
-      },
-      "type": "ColorMatch"
-    }
-  },
-  "Bar4.Half": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "count": 112,
-        "lower": [
-          [
-            120,
-            190,
-            0
-          ]
-        ],
-        "method": 4,
-        "roi": [
-          1410,
-          468,
-          56,
-          4
+          2
         ],
         "upper": [
           [
@@ -8802,82 +8670,6 @@
     },
     "timeout": 30000
   },
-  "Fit1": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Active1",
-          "Hp.Agree",
-          "Hp.BarHalf",
-          "Bar2.Half",
-          "Bar3.Half",
-          "Bar4.Half"
-        ]
-      },
-      "type": "And"
-    }
-  },
-  "Fit2": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Active2",
-          "Hp.Agree",
-          "Hp.BarHalf",
-          "Bar1.Half",
-          "Bar3.Half",
-          "Bar4.Half"
-        ]
-      },
-      "type": "And"
-    }
-  },
-  "Fit3": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Active3",
-          "Hp.Agree",
-          "Hp.BarHalf",
-          "Bar1.Half",
-          "Bar2.Half",
-          "Bar4.Half"
-        ]
-      },
-      "type": "And"
-    }
-  },
-  "Fit4": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Active4",
-          "Hp.Agree",
-          "Hp.BarHalf",
-          "Bar1.Half",
-          "Bar2.Half",
-          "Bar3.Half"
-        ]
-      },
-      "type": "And"
-    }
-  },
   "GD.A.Wait": {
     "action": {
       "param": {},
@@ -9591,7 +9383,7 @@
       "param": {
         "all_of": [
           "Sig.World",
-          "Party.Fit"
+          "Party.Healthy"
         ]
       },
       "type": "And"
@@ -10643,39 +10435,6 @@
         }
       },
       "type": "Custom"
-    }
-  },
-  "Hp.BarHalf": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "count": 500,
-        "lower": [
-          [
-            120,
-            190,
-            0
-          ]
-        ],
-        "method": 4,
-        "roi": [
-          672,
-          836,
-          258,
-          8
-        ],
-        "upper": [
-          [
-            185,
-            240,
-            90
-          ]
-        ]
-      },
-      "type": "ColorMatch"
     }
   },
   "Hp.Full": {
@@ -12244,23 +12003,6 @@
           "Alive2",
           "Alive3",
           "Alive4"
-        ]
-      },
-      "type": "Or"
-    }
-  },
-  "Party.Fit": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Fit1",
-          "Fit2",
-          "Fit3",
-          "Fit4"
         ]
       },
       "type": "Or"
