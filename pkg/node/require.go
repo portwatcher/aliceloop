@@ -36,15 +36,23 @@ type RequireParams struct {
 	Click string `json:"click,omitempty"`
 	// Key is a controller key code tapped instead of a click.
 	Key *int `json:"key,omitempty"`
+	// HoldMS holds Key for this long (1–MaxHoldMS) instead of tapping it: a
+	// finite hold such as walking forward or a charged attack. The release
+	// is part of the same input; nothing is observed while the key is down.
+	HoldMS *int `json:"hold_ms,omitempty"`
 	// Avoid lists labels the click target must never contain.
 	Avoid []string `json:"avoid,omitempty"`
 }
 
 // Input is the one authorized input.
 type Input struct {
-	Click *Box `json:"click,omitempty"`
-	Key   *int `json:"key,omitempty"`
+	Click  *Box `json:"click,omitempty"`
+	Key    *int `json:"key,omitempty"`
+	HoldMS *int `json:"hold_ms,omitempty"`
 }
+
+// MaxHoldMS bounds one held key of AliceRequire.
+const MaxHoldMS = 10000
 
 func (p RequireParams) Validate() error {
 	rois, err := validateReadings(p.Readings)
@@ -64,6 +72,9 @@ func (p RequireParams) Validate() error {
 	}
 	if p.Key != nil && *p.Key < 0 {
 		return fmt.Errorf("%s key code must be nonnegative", Require)
+	}
+	if p.HoldMS != nil && (p.Key == nil || *p.HoldMS < 1 || *p.HoldMS > MaxHoldMS) {
+		return fmt.Errorf("%s hold_ms needs a key and 1–%d ms", Require, MaxHoldMS)
 	}
 	for _, a := range p.Avoid {
 		if strings.TrimSpace(a) == "" {
@@ -94,7 +105,12 @@ func (p RequireParams) Authorize(o Observed) (Input, error) {
 	}
 	if p.Key != nil {
 		k := *p.Key
-		return Input{Key: &k}, nil
+		in := Input{Key: &k}
+		if p.HoldMS != nil {
+			ms := *p.HoldMS
+			in.HoldMS = &ms
+		}
+		return in, nil
 	}
 	boxes := o.Observations[p.Click].Boxes
 	if len(boxes) != 1 {

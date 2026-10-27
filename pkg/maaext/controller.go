@@ -173,6 +173,20 @@ func (c *DriverController) ClickKey(code int32) bool {
 	return c.call(func(ctx context.Context) error { return c.Driver.KeyTap(ctx, key) })
 }
 
+// HoldKey presses one key for ms milliseconds through the driver's own
+// finite hold, which needs no KeyToggle (the console adapter has none).
+func (c *DriverController) HoldKey(code, ms int) error {
+	key, err := c.keyName(int32(code))
+	if err != nil {
+		c.fail(err)
+		return err
+	}
+	if !c.call(func(ctx context.Context) error { return c.Driver.KeyHold(ctx, key, ms) }) {
+		return fmt.Errorf("hold %s for %d ms: %w", key, ms, c.LastError())
+	}
+	return nil
+}
+
 func (c *DriverController) KeyDown(code int32) bool { return c.toggle(code, true) }
 func (c *DriverController) KeyUp(code int32) bool   { return c.toggle(code, false) }
 

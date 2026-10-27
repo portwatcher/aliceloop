@@ -71,6 +71,33 @@ func TestRequireRefusesFalseUnknownAmbiguousAndAvoided(t *testing.T) {
 	}
 }
 
+func TestRequireHoldsAKeyForABoundedTime(t *testing.T) {
+	p := teleportGuard()
+	p.Click = ""
+	w, ms := 87, 1500
+	p.Key, p.HoldMS = &w, &ms
+	o, err := ObserveAll(p.Readings, frame{"Read.Page": text("秘境", 200, 120), "Find.Teleport": text("传送", 480, 300)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, err := p.Authorize(o)
+	if err != nil || in.Key == nil || *in.Key != 87 || in.HoldMS == nil || *in.HoldMS != 1500 {
+		t.Fatalf("authorize: %+v %v", in, err)
+	}
+	for _, bad := range []int{0, MaxHoldMS + 1} {
+		v := bad
+		p.HoldMS = &v
+		if err := p.Validate(); err == nil {
+			t.Errorf("hold_ms %d accepted", bad)
+		}
+	}
+	p = teleportGuard()
+	p.HoldMS = &ms
+	if err := p.Validate(); err == nil {
+		t.Fatal("hold_ms on a click accepted")
+	}
+}
+
 func TestRequireRejectsNegativeOnlyGuards(t *testing.T) {
 	p := teleportGuard()
 	p.When = recipe.Condition{ROI: "page", NotContains: "补充树脂"}

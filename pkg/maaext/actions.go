@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"image"
+	"time"
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 
@@ -42,18 +43,25 @@ func (c *Components) require(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	}
 	if err == nil {
 		detail.Input = &in
-		err = act(ctx, in)
+		err = c.act(ctx, in)
 	}
 	c.record(node.Require, arg.CurrentTaskName, err == nil, detail, err, img)
 	return err == nil
 }
 
 // act sends the authorized input through Maa, so it appears in the task's
-// action details. A click targets the exact center pixel.
-func act(ctx *maa.Context, in node.Input) error {
+// action details. A click targets the exact center pixel. A held key goes to
+// the session's Hold when it has one (a custom controller whose driver owns
+// press and release timing); otherwise through Maa's LongPressKey.
+func (c *Components) act(ctx *maa.Context, in node.Input) error {
 	var detail *maa.ActionDetail
 	var err error
 	switch {
+	case in.Key != nil && in.HoldMS != nil && c.Hold != nil:
+		return c.Hold(*in.Key, *in.HoldMS)
+	case in.Key != nil && in.HoldMS != nil:
+		hold := time.Duration(*in.HoldMS) * time.Millisecond
+		detail, err = ctx.RunActionDirect(maa.ActionTypeLongPressKey, &maa.LongPressKeyParam{Key: []int{*in.Key}, Duration: &hold}, maa.Rect{}, nil)
 	case in.Click != nil:
 		x, y := in.Click.Center()
 		point := maa.Rect{x, y, 1, 1}

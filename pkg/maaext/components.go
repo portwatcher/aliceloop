@@ -33,6 +33,9 @@ type Components struct {
 	// Notify receives pause notices besides the evidence log (the console
 	// event stream, a push notification hook).
 	Notify resolver.Notifier
+	// Hold presses one key code for ms milliseconds and releases it
+	// (AliceRequire hold_ms); nil uses Maa's LongPressKey.
+	Hold func(code, ms int) error
 	// Navigation supplies AliceNavigate's per-game data; nil refuses legs.
 	Navigation NavigationData
 	Recorder   evidence.Recorder
