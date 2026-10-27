@@ -137,8 +137,9 @@ transition `AliceScreen` observed), Maa's own log, the task's node details and
 `run.json`. A blocker no resolver handles pauses for you; `--stop-on-blocker`
 ends the run instead. `--entry NODE` posts one node instead of the bundle's
 entry, so one bundle can hold an observer and several sub-stages. Bundles are
-written by hand until `compile` emits them: edit `aliceloop.json`, then run
-`bundle generate DIR`.
+written by hand until `compile` emits them: edit `aliceloop.json` (the ZZZ
+example generates it with `examples/zzz_daily_bundle/gen/generate.py`), then
+run `bundle generate DIR`.
 
 A game that runs as administrator needs the elevated helper, which Windows
 approves once per process. Keep one approved connection and reuse it from
@@ -153,9 +154,11 @@ The first run that captures through the console shows the permission prompt;
 later runs reuse the helper. The game must be able to take the foreground for
 input: `bundle run` activates it before each click or key. Each console call
 takes about 330–380 ms, enough for menus but not for combat reflexes.
-[examples/zzz_daily_bundle](examples/zzz_daily_bundle) completed the Zenless
-Zone Zero coffee chore this way on 2026-10-27 (battery 240 → 320, verified
-exactly); see [zzz_daily.md](docs/zzz_daily.md#pipeline-bundle-2026-10-27).
+[examples/zzz_daily_bundle](examples/zzz_daily_bundle) completed the whole
+Zenless Zone Zero daily this way on 2026-10-27: video store, free snack box,
+coffee (+80 battery verified), the four activity rewards, and four combat runs
+on the 丁尼 template until the battery read 1 (each spend verified); see
+[zzz_daily.md](docs/zzz_daily.md#pipeline-bundle-2026-10-27).
 Other pipeline paths are verified against the simulator through MaaFramework
 v5.14.3 on Windows. See
 [design §8](docs/design.md#8-aliceloop-as-a-maaframework-extension-pipeline-path)
