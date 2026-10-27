@@ -2,7 +2,7 @@
 is open, 前往, F on the barista (汀曼大师), order 汀曼特调, confirm 获得, back to
 the handbook and verify battery +80 (AliceVerifyDelta)."""
 
-from handbook import COLS, chain, close_hint, talk
+from handbook import COLS, chain, close_hint, skip_done, talk
 from zzz import (F2, F_KEY, R_MENU, add, blocked, combo, done, entry, gated, number, ocr, point, presence,
                  refs, scr, text, wait)
 
@@ -27,8 +27,8 @@ def build():
     b_err, c_err = refs("CF.B.Blocked"), refs("CF.C.Blocked")
 
     # Skip only on the observed complete card (1/1).
-    a_list, a_err = chain("CF.A", ["CF.Snapshot", "CF.Skip"], "coffee: the handbook with an open coffee card was not reached")
-    done("CF.Skip", {"type": "Or", "any_of": ["Coffee.Done"]})
+    a_list, a_err = chain("CF.A", ["CF.Snapshot", "CF.Skip"], "coffee: the handbook with an open coffee card was not reached", scan=True)
+    skip_done("CF.Skip", {"type": "Or", "any_of": ["Coffee.Done"]})
     entry("Coffee", a_list, a_err)
     add({"name": "CF.Snapshot", "recognition": {"type": "Or", "any_of": ["Coffee.Open"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "coffee_before", "readings": [number("battery", "Read.Battery")]}},

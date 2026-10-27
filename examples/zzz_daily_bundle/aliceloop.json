@@ -1075,6 +1075,26 @@
       }
     },
     {
+      "name": "Read.SimHome",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          120,
+          5,
+          200,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "^街区$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Read.VideoOpenNow",
       "recognition": {
         "type": "OCR",
@@ -1223,7 +1243,7 @@
         "roi": [
           545,
           310,
-          193,
+          135,
           50
         ],
         "ocr": {
@@ -1243,7 +1263,7 @@
         "roi": [
           545,
           286,
-          193,
+          135,
           26
         ],
         "ocr": {
@@ -1263,7 +1283,7 @@
         "roi": [
           545,
           558,
-          193,
+          135,
           42
         ],
         "ocr": {
@@ -1298,7 +1318,7 @@
         "roi": [
           758,
           310,
-          187,
+          137,
           50
         ],
         "ocr": {
@@ -1318,7 +1338,7 @@
         "roi": [
           758,
           286,
-          187,
+          137,
           26
         ],
         "ocr": {
@@ -1338,7 +1358,7 @@
         "roi": [
           758,
           558,
-          187,
+          137,
           42
         ],
         "ocr": {
@@ -1371,9 +1391,9 @@
       "recognition": {
         "type": "OCR",
         "roi": [
-          970,
+          971,
           310,
-          150,
+          137,
           50
         ],
         "ocr": {
@@ -1391,9 +1411,9 @@
       "recognition": {
         "type": "OCR",
         "roi": [
-          970,
+          971,
           286,
-          150,
+          137,
           26
         ],
         "ocr": {
@@ -1411,9 +1431,9 @@
       "recognition": {
         "type": "OCR",
         "roi": [
-          970,
+          971,
           558,
-          150,
+          137,
           42
         ],
         "ocr": {
@@ -1448,7 +1468,7 @@
         "roi": [
           545,
           286,
-          193,
+          135,
           26
         ],
         "ocr": {
@@ -1468,7 +1488,7 @@
         "roi": [
           758,
           286,
-          187,
+          137,
           26
         ],
         "ocr": {
@@ -1486,9 +1506,9 @@
       "recognition": {
         "type": "OCR",
         "roi": [
-          970,
+          971,
           286,
-          150,
+          137,
           26
         ],
         "ocr": {
@@ -1533,6 +1553,12 @@
         },
         {
           "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
         },
         {
           "node": "HB.LeaveVideo"
@@ -1623,6 +1649,12 @@
           "node": "HB.OpenHandbook"
         },
         {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
           "node": "HB.LeaveVideo"
         },
         {
@@ -1711,6 +1743,12 @@
           "node": "HB.OpenHandbook"
         },
         {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
           "node": "HB.LeaveVideo"
         },
         {
@@ -1750,6 +1788,170 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "HB.LeaveSimResult",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "done",
+              "node": "Read.ResultDone",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "done",
+            "equals": "完成"
+          },
+          "click": "done"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
+          "node": "HB.LeaveLottery"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 3
+    },
+    {
+      "name": "HB.LeaveSim",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "home",
+              "node": "Read.SimHome",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "home",
+            "equals": "街区"
+          },
+          "click": "home"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
+          "node": "HB.LeaveLottery"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
       "max_hit": 3
     },
     {
@@ -1796,6 +1998,12 @@
         },
         {
           "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
         },
         {
           "node": "HB.LeaveVideo"
@@ -1886,6 +2094,12 @@
           "node": "HB.OpenHandbook"
         },
         {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
           "node": "HB.LeaveVideo"
         },
         {
@@ -1958,6 +2172,12 @@
         },
         {
           "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
         },
         {
           "node": "HB.LeaveVideo"
@@ -2034,6 +2254,12 @@
         },
         {
           "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
         },
         {
           "node": "HB.LeaveVideo"
@@ -2125,6 +2351,12 @@
           "node": "HB.OpenHandbook"
         },
         {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
           "node": "HB.LeaveVideo"
         },
         {
@@ -2214,6 +2446,12 @@
           "node": "HB.OpenHandbook"
         },
         {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
           "node": "HB.LeaveVideo"
         },
         {
@@ -2290,6 +2528,12 @@
           "node": "HB.OpenHandbook"
         },
         {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
           "node": "HB.LeaveVideo"
         },
         {
@@ -2352,6 +2596,12 @@
           "node": "HB.OpenHandbook"
         },
         {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
           "node": "HB.LeaveVideo"
         },
         {
@@ -2412,6 +2662,12 @@
           "node": "HB.OpenHandbook"
         },
         {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
           "node": "HB.LeaveVideo"
         },
         {
@@ -2458,6 +2714,12 @@
         },
         {
           "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
         },
         {
           "node": "HB.LeaveVideo"
@@ -2585,6 +2847,62 @@
       },
       "action": {
         "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "ScanProbe",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "action": {
+        "type": "Scroll",
+        "target": {
+          "rect": [
+            790,
+            430,
+            20,
+            20
+          ]
+        },
+        "dy": -360
+      },
+      "next": [
+        {
+          "node": "ScanProbe.Seen"
+        }
+      ],
+      "timeout_ms": 10000,
+      "post_delay_ms": 1500,
+      "max_hit": 1
+    },
+    {
+      "name": "ScanProbe.Seen",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "scan",
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.Battery",
+              "kind": "number"
+            }
+          ]
+        }
       },
       "post_delay_ms": 0
     },
@@ -2827,6 +3145,174 @@
       }
     },
     {
+      "name": "CF.A.Scan",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "action": {
+        "type": "Scroll",
+        "target": {
+          "rect": [
+            790,
+            430,
+            20,
+            20
+          ]
+        },
+        "dy": -360
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.Skip"
+        },
+        {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CF.A.LeaveLottery"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 1500,
+      "max_hit": 4
+    },
+    {
+      "name": "CF.A.ScanBack",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "action": {
+        "type": "Scroll",
+        "target": {
+          "rect": [
+            790,
+            430,
+            20,
+            20
+          ]
+        },
+        "dy": 360
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.Skip"
+        },
+        {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CF.A.LeaveLottery"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 1500,
+      "max_hit": 8
+    },
+    {
       "name": "CF.A.LeaveCoffee",
       "recognition": {
         "type": "And",
@@ -2860,7 +3346,19 @@
           "node": "CF.Skip"
         },
         {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
         },
         {
           "node": "CF.A.LeaveVideo"
@@ -2951,7 +3449,19 @@
           "node": "CF.Skip"
         },
         {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
         },
         {
           "node": "CF.A.LeaveVideo"
@@ -3042,7 +3552,19 @@
           "node": "CF.Skip"
         },
         {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
         },
         {
           "node": "CF.A.LeaveVideo"
@@ -3084,6 +3606,188 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.A.LeaveSimResult",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "done",
+              "node": "Read.ResultDone",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "done",
+            "equals": "完成"
+          },
+          "click": "done"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.Skip"
+        },
+        {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CF.A.LeaveLottery"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.A.LeaveSim",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "home",
+              "node": "Read.SimHome",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "home",
+            "equals": "街区"
+          },
+          "click": "home"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.Skip"
+        },
+        {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CF.A.LeaveLottery"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
       "max_hit": 3
     },
     {
@@ -3132,7 +3836,19 @@
           "node": "CF.Skip"
         },
         {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
         },
         {
           "node": "CF.A.LeaveVideo"
@@ -3223,7 +3939,19 @@
           "node": "CF.Skip"
         },
         {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
         },
         {
           "node": "CF.A.LeaveVideo"
@@ -3300,7 +4028,19 @@
           "node": "CF.Skip"
         },
         {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
         },
         {
           "node": "CF.A.LeaveVideo"
@@ -3379,7 +4119,19 @@
           "node": "CF.Skip"
         },
         {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
         },
         {
           "node": "CF.A.LeaveVideo"
@@ -3471,7 +4223,19 @@
           "node": "CF.Skip"
         },
         {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
         },
         {
           "node": "CF.A.LeaveVideo"
@@ -3563,7 +4327,19 @@
           "node": "CF.Skip"
         },
         {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
         },
         {
           "node": "CF.A.LeaveVideo"
@@ -3642,7 +4418,19 @@
           "node": "CF.Skip"
         },
         {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
         },
         {
           "node": "CF.A.LeaveVideo"
@@ -3707,7 +4495,19 @@
           "node": "CF.Skip"
         },
         {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
         },
         {
           "node": "CF.A.LeaveVideo"
@@ -3770,7 +4570,19 @@
           "node": "CF.Skip"
         },
         {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
         },
         {
           "node": "CF.A.LeaveVideo"
@@ -3814,7 +4626,17 @@
         ]
       },
       "action": {
-        "type": "DoNothing"
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "skip",
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.Battery",
+              "kind": "number"
+            }
+          ]
+        }
       },
       "post_delay_ms": 0
     },
@@ -3834,7 +4656,19 @@
           "node": "CF.Skip"
         },
         {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
           "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
         },
         {
           "node": "CF.A.LeaveVideo"
@@ -5098,7 +5932,7 @@
         "roi": [
           545,
           310,
-          193,
+          135,
           50
         ],
         "ocr": {
@@ -5147,7 +5981,7 @@
         "roi": [
           758,
           310,
-          187,
+          137,
           50
         ],
         "ocr": {
@@ -5194,9 +6028,9 @@
       "recognition": {
         "type": "OCR",
         "roi": [
-          970,
+          971,
           310,
-          150,
+          137,
           50
         ],
         "ocr": {
@@ -5267,6 +6101,174 @@
       }
     },
     {
+      "name": "VD.A.Scan",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "action": {
+        "type": "Scroll",
+        "target": {
+          "rect": [
+            790,
+            430,
+            20,
+            20
+          ]
+        },
+        "dy": -360
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveLottery"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 1500,
+      "max_hit": 4
+    },
+    {
+      "name": "VD.A.ScanBack",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "action": {
+        "type": "Scroll",
+        "target": {
+          "rect": [
+            790,
+            430,
+            20,
+            20
+          ]
+        },
+        "dy": 360
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveLottery"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 1500,
+      "max_hit": 8
+    },
+    {
       "name": "VD.A.LeaveCoffee",
       "recognition": {
         "type": "And",
@@ -5300,7 +6302,19 @@
           "node": "VD.Skip"
         },
         {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
           "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
         },
         {
           "node": "VD.A.LeaveVideo"
@@ -5391,7 +6405,19 @@
           "node": "VD.Skip"
         },
         {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
           "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
         },
         {
           "node": "VD.A.LeaveVideo"
@@ -5482,7 +6508,19 @@
           "node": "VD.Skip"
         },
         {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
           "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
         },
         {
           "node": "VD.A.LeaveVideo"
@@ -5524,6 +6562,188 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.A.LeaveSimResult",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "done",
+              "node": "Read.ResultDone",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "done",
+            "equals": "完成"
+          },
+          "click": "done"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveLottery"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.A.LeaveSim",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "home",
+              "node": "Read.SimHome",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "home",
+            "equals": "街区"
+          },
+          "click": "home"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveLottery"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
       "max_hit": 3
     },
     {
@@ -5572,7 +6792,19 @@
           "node": "VD.Skip"
         },
         {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
           "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
         },
         {
           "node": "VD.A.LeaveVideo"
@@ -5663,7 +6895,19 @@
           "node": "VD.Skip"
         },
         {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
           "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
         },
         {
           "node": "VD.A.LeaveVideo"
@@ -5740,7 +6984,19 @@
           "node": "VD.Skip"
         },
         {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
           "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
         },
         {
           "node": "VD.A.LeaveVideo"
@@ -5819,7 +7075,19 @@
           "node": "VD.Skip"
         },
         {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
           "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
         },
         {
           "node": "VD.A.LeaveVideo"
@@ -5911,7 +7179,19 @@
           "node": "VD.Skip"
         },
         {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
           "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
         },
         {
           "node": "VD.A.LeaveVideo"
@@ -6003,7 +7283,19 @@
           "node": "VD.Skip"
         },
         {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
           "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
         },
         {
           "node": "VD.A.LeaveVideo"
@@ -6082,7 +7374,19 @@
           "node": "VD.Skip"
         },
         {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
           "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
         },
         {
           "node": "VD.A.LeaveVideo"
@@ -6147,7 +7451,19 @@
           "node": "VD.Skip"
         },
         {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
           "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
         },
         {
           "node": "VD.A.LeaveVideo"
@@ -6210,7 +7526,19 @@
           "node": "VD.Skip"
         },
         {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
           "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
         },
         {
           "node": "VD.A.LeaveVideo"
@@ -6297,7 +7625,19 @@
           "node": "VD.Skip"
         },
         {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
           "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
         },
         {
           "node": "VD.A.LeaveVideo"
@@ -6347,7 +7687,17 @@
         ]
       },
       "action": {
-        "type": "DoNothing"
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "skip",
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.Battery",
+              "kind": "number"
+            }
+          ]
+        }
       },
       "post_delay_ms": 0
     },
@@ -8926,12 +10276,12 @@
         "roi": [
           545,
           310,
-          193,
+          135,
           50
         ],
         "ocr": {
           "expected": [
-            "刮刮乐|盲盒"
+            "刮刮乐"
           ]
         }
       },
@@ -8975,12 +10325,12 @@
         "roi": [
           758,
           310,
-          187,
+          137,
           50
         ],
         "ocr": {
           "expected": [
-            "刮刮乐|盲盒"
+            "刮刮乐"
           ]
         }
       },
@@ -9022,14 +10372,14 @@
       "recognition": {
         "type": "OCR",
         "roi": [
-          970,
+          971,
           310,
-          150,
+          137,
           50
         ],
         "ocr": {
           "expected": [
-            "刮刮乐|盲盒"
+            "刮刮乐"
           ]
         }
       },
@@ -9095,6 +10445,174 @@
       }
     },
     {
+      "name": "LT.A.Scan",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "action": {
+        "type": "Scroll",
+        "target": {
+          "rect": [
+            790,
+            430,
+            20,
+            20
+          ]
+        },
+        "dy": -360
+      },
+      "next": [
+        {
+          "node": "LT.Start"
+        },
+        {
+          "node": "LT.Skip"
+        },
+        {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
+          "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
+        },
+        {
+          "node": "LT.A.LeaveVideo"
+        },
+        {
+          "node": "LT.A.LeaveVideoTalk"
+        },
+        {
+          "node": "LT.A.LeaveLottery"
+        },
+        {
+          "node": "LT.A.LeaveCoffee"
+        },
+        {
+          "node": "LT.A.CoffeeTalk"
+        },
+        {
+          "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.ClaimMonthly"
+        },
+        {
+          "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.Enter"
+        },
+        {
+          "node": "LT.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 1500,
+      "max_hit": 4
+    },
+    {
+      "name": "LT.A.ScanBack",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "action": {
+        "type": "Scroll",
+        "target": {
+          "rect": [
+            790,
+            430,
+            20,
+            20
+          ]
+        },
+        "dy": 360
+      },
+      "next": [
+        {
+          "node": "LT.Start"
+        },
+        {
+          "node": "LT.Skip"
+        },
+        {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
+          "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
+        },
+        {
+          "node": "LT.A.LeaveVideo"
+        },
+        {
+          "node": "LT.A.LeaveVideoTalk"
+        },
+        {
+          "node": "LT.A.LeaveLottery"
+        },
+        {
+          "node": "LT.A.LeaveCoffee"
+        },
+        {
+          "node": "LT.A.CoffeeTalk"
+        },
+        {
+          "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.ClaimMonthly"
+        },
+        {
+          "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.Enter"
+        },
+        {
+          "node": "LT.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 1500,
+      "max_hit": 8
+    },
+    {
       "name": "LT.A.LeaveCoffee",
       "recognition": {
         "type": "And",
@@ -9128,7 +10646,19 @@
           "node": "LT.Skip"
         },
         {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
           "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
         },
         {
           "node": "LT.A.LeaveVideo"
@@ -9219,7 +10749,19 @@
           "node": "LT.Skip"
         },
         {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
           "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
         },
         {
           "node": "LT.A.LeaveVideo"
@@ -9310,7 +10852,19 @@
           "node": "LT.Skip"
         },
         {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
           "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
         },
         {
           "node": "LT.A.LeaveVideo"
@@ -9352,6 +10906,188 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "LT.A.LeaveSimResult",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "done",
+              "node": "Read.ResultDone",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "done",
+            "equals": "完成"
+          },
+          "click": "done"
+        }
+      },
+      "next": [
+        {
+          "node": "LT.Start"
+        },
+        {
+          "node": "LT.Skip"
+        },
+        {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
+          "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
+        },
+        {
+          "node": "LT.A.LeaveVideo"
+        },
+        {
+          "node": "LT.A.LeaveVideoTalk"
+        },
+        {
+          "node": "LT.A.LeaveLottery"
+        },
+        {
+          "node": "LT.A.LeaveCoffee"
+        },
+        {
+          "node": "LT.A.CoffeeTalk"
+        },
+        {
+          "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.ClaimMonthly"
+        },
+        {
+          "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.Enter"
+        },
+        {
+          "node": "LT.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 3
+    },
+    {
+      "name": "LT.A.LeaveSim",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "home",
+              "node": "Read.SimHome",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "home",
+            "equals": "街区"
+          },
+          "click": "home"
+        }
+      },
+      "next": [
+        {
+          "node": "LT.Start"
+        },
+        {
+          "node": "LT.Skip"
+        },
+        {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
+          "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
+        },
+        {
+          "node": "LT.A.LeaveVideo"
+        },
+        {
+          "node": "LT.A.LeaveVideoTalk"
+        },
+        {
+          "node": "LT.A.LeaveLottery"
+        },
+        {
+          "node": "LT.A.LeaveCoffee"
+        },
+        {
+          "node": "LT.A.CoffeeTalk"
+        },
+        {
+          "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.ClaimMonthly"
+        },
+        {
+          "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.Enter"
+        },
+        {
+          "node": "LT.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
       "max_hit": 3
     },
     {
@@ -9400,7 +11136,19 @@
           "node": "LT.Skip"
         },
         {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
           "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
         },
         {
           "node": "LT.A.LeaveVideo"
@@ -9491,7 +11239,19 @@
           "node": "LT.Skip"
         },
         {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
           "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
         },
         {
           "node": "LT.A.LeaveVideo"
@@ -9568,7 +11328,19 @@
           "node": "LT.Skip"
         },
         {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
           "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
         },
         {
           "node": "LT.A.LeaveVideo"
@@ -9647,7 +11419,19 @@
           "node": "LT.Skip"
         },
         {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
           "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
         },
         {
           "node": "LT.A.LeaveVideo"
@@ -9739,7 +11523,19 @@
           "node": "LT.Skip"
         },
         {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
           "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
         },
         {
           "node": "LT.A.LeaveVideo"
@@ -9831,7 +11627,19 @@
           "node": "LT.Skip"
         },
         {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
           "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
         },
         {
           "node": "LT.A.LeaveVideo"
@@ -9910,7 +11718,19 @@
           "node": "LT.Skip"
         },
         {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
           "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
         },
         {
           "node": "LT.A.LeaveVideo"
@@ -9975,7 +11795,19 @@
           "node": "LT.Skip"
         },
         {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
           "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
         },
         {
           "node": "LT.A.LeaveVideo"
@@ -10038,7 +11870,19 @@
           "node": "LT.Skip"
         },
         {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
           "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
         },
         {
           "node": "LT.A.LeaveVideo"
@@ -10107,7 +11951,19 @@
           "node": "LT.Skip"
         },
         {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
           "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
         },
         {
           "node": "LT.A.LeaveVideo"
@@ -10157,7 +12013,17 @@
         ]
       },
       "action": {
-        "type": "DoNothing"
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "skip",
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.Battery",
+              "kind": "number"
+            }
+          ]
+        }
       },
       "post_delay_ms": 0
     },
@@ -10253,7 +12119,7 @@
             "all": [
               {
                 "roi": "title",
-                "contains": "盲盒"
+                "contains": "刮刮乐"
               },
               {
                 "roi": "open",
@@ -10352,7 +12218,7 @@
             "all": [
               {
                 "roi": "title",
-                "contains": "盲盒"
+                "contains": "刮刮乐"
               },
               {
                 "roi": "open",
@@ -10451,7 +12317,7 @@
             "all": [
               {
                 "roi": "title",
-                "contains": "盲盒"
+                "contains": "刮刮乐"
               },
               {
                 "roi": "open",
@@ -11896,6 +13762,12 @@
           "node": "RW.A.OpenHandbook"
         },
         {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
           "node": "RW.A.LeaveVideo"
         },
         {
@@ -11994,6 +13866,12 @@
         },
         {
           "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
         },
         {
           "node": "RW.A.LeaveVideo"
@@ -12096,6 +13974,12 @@
           "node": "RW.A.OpenHandbook"
         },
         {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
           "node": "RW.A.LeaveVideo"
         },
         {
@@ -12135,6 +14019,194 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.LeaveSimResult",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "done",
+              "node": "Read.ResultDone",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "done",
+            "equals": "完成"
+          },
+          "click": "done"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.LeaveSim",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "home",
+              "node": "Read.SimHome",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "home",
+            "equals": "街区"
+          },
+          "click": "home"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
       "max_hit": 3
     },
     {
@@ -12193,6 +14265,12 @@
         },
         {
           "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
         },
         {
           "node": "RW.A.LeaveVideo"
@@ -12295,6 +14373,12 @@
           "node": "RW.A.OpenHandbook"
         },
         {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
           "node": "RW.A.LeaveVideo"
         },
         {
@@ -12379,6 +14463,12 @@
         },
         {
           "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
         },
         {
           "node": "RW.A.LeaveVideo"
@@ -12467,6 +14557,12 @@
         },
         {
           "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
         },
         {
           "node": "RW.A.LeaveVideo"
@@ -12570,6 +14666,12 @@
           "node": "RW.A.OpenHandbook"
         },
         {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
           "node": "RW.A.LeaveVideo"
         },
         {
@@ -12671,6 +14773,12 @@
           "node": "RW.A.OpenHandbook"
         },
         {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
           "node": "RW.A.LeaveVideo"
         },
         {
@@ -12759,6 +14867,12 @@
           "node": "RW.A.OpenHandbook"
         },
         {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
           "node": "RW.A.LeaveVideo"
         },
         {
@@ -12833,6 +14947,12 @@
           "node": "RW.A.OpenHandbook"
         },
         {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
           "node": "RW.A.LeaveVideo"
         },
         {
@@ -12905,6 +15025,12 @@
           "node": "RW.A.OpenHandbook"
         },
         {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
           "node": "RW.A.LeaveVideo"
         },
         {
@@ -12966,6 +15092,12 @@
         },
         {
           "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
         },
         {
           "node": "RW.A.LeaveVideo"
@@ -13559,6 +15691,12 @@
           "node": "CB.A.OpenHandbook"
         },
         {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
           "node": "CB.A.LeaveVideo"
         },
         {
@@ -13645,6 +15783,12 @@
         },
         {
           "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
         },
         {
           "node": "CB.A.LeaveVideo"
@@ -13735,6 +15879,12 @@
           "node": "CB.A.OpenHandbook"
         },
         {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
           "node": "CB.A.LeaveVideo"
         },
         {
@@ -13774,6 +15924,170 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.LeaveSimResult",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "done",
+              "node": "Read.ResultDone",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "done",
+            "equals": "完成"
+          },
+          "click": "done"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.LeaveSim",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "home",
+              "node": "Read.SimHome",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "home",
+            "equals": "街区"
+          },
+          "click": "home"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
       "max_hit": 3
     },
     {
@@ -13820,6 +16134,12 @@
         },
         {
           "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
         },
         {
           "node": "CB.A.LeaveVideo"
@@ -13910,6 +16230,12 @@
           "node": "CB.A.OpenHandbook"
         },
         {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
           "node": "CB.A.LeaveVideo"
         },
         {
@@ -13982,6 +16308,12 @@
         },
         {
           "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
         },
         {
           "node": "CB.A.LeaveVideo"
@@ -14058,6 +16390,12 @@
         },
         {
           "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
         },
         {
           "node": "CB.A.LeaveVideo"
@@ -14149,6 +16487,12 @@
           "node": "CB.A.OpenHandbook"
         },
         {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
           "node": "CB.A.LeaveVideo"
         },
         {
@@ -14238,6 +16582,12 @@
           "node": "CB.A.OpenHandbook"
         },
         {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
           "node": "CB.A.LeaveVideo"
         },
         {
@@ -14314,6 +16664,12 @@
           "node": "CB.A.OpenHandbook"
         },
         {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
           "node": "CB.A.LeaveVideo"
         },
         {
@@ -14376,6 +16732,12 @@
           "node": "CB.A.OpenHandbook"
         },
         {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
           "node": "CB.A.LeaveVideo"
         },
         {
@@ -14434,6 +16796,12 @@
         },
         {
           "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
         },
         {
           "node": "CB.A.LeaveVideo"
@@ -14524,6 +16892,12 @@
         },
         {
           "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
         },
         {
           "node": "CB.A.LeaveVideo"

@@ -3,7 +3,7 @@ the management dialogue, put away yesterday's ledger, pick a promoter if the
 slot is EMPTY, 推荐上架 for the tape slots, 开始营业, confirm both dialogs.
 Ends on the observed open store (营业中/经营中/丁尼广进) or a 1/1 card."""
 
-from handbook import COLS, card, chain, popups
+from handbook import COLS, card, chain, popups, skip_done
 from zzz import F_KEY, R_FULL, R_MENU, add, color, blocked, combo, done, entry, gated, ocr, point, presence, refs, scr, text, wait
 
 # Steps enabled so far; a step is added only after its screen was observed
@@ -19,10 +19,10 @@ def build():
     store = ["VD.Finished", "VD.Opened", "VD.ConfirmBiz", "VD.Begin", "VD.Recommend", "VD.Catalog", "VD.ConfirmPromoter", "VD.Promoter", "VD.Ledger", "VD.View", "VD.Talk", "VD.Interact"]  # resumable at the store
     b_names = [*store, "VD.ConfirmTeleport", *[f"VD.Go.Col{c}" for c in COLS], "VD.B.ClaimMonthly", "VD.B.CloseLogin", "VD.B.Wait"]
     b_list, b_err = refs(*b_names), refs("VD.B.Blocked")
-    a_list, a_err = chain("VD.A", ["VD.Start", "VD.Skip"], "video: the handbook with the video card was not reached")
+    a_list, a_err = chain("VD.A", ["VD.Start", "VD.Skip"], "video: the handbook with the video card was not reached", scan=True)
     entry("Video", refs(*store) + a_list, a_err)
     # Skip on the observed complete card.
-    done("VD.Skip", {"type": "Or", "any_of": ["Video.Done"]})
+    skip_done("VD.Skip", {"type": "Or", "any_of": ["Video.Done"]})
     add({"name": "VD.Start", "recognition": {"type": "Or", "any_of": ["Video.Open"]}, "action": {"type": "DoNothing"},
          "next": b_list, "on_error": b_err, "timeout_ms": 30000, "post_delay_ms": 0})
     for c in COLS:

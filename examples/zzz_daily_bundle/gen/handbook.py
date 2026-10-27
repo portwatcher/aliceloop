@@ -4,8 +4,12 @@ title screen or the city to the handbook's daily page."""
 from zzz import (F2, R_HUD, R_MENU, R_TITLE, add, blocked, combo, done, entry, gated, number, ocr,
                  point, presence, refs, scr, text, wait)
 
-# Visible daily card columns (x, width); column 1 is the weekly card.
-COLS = {"2": (545, 193), "3": (758, 187), "4": (970, 150)}
+# Visible daily card columns (x, width); column 1 is the weekly card. The
+# list rests on two grids: cards from x=545/758/971 (start, and after wheel
+# scrolls) or from x=482/697/911 (scrolled to the end, observed 2026-10-27).
+# Each column is the overlap of one card in both grids, so a column never
+# straddles two cards.
+COLS = {"2": (545, 135), "3": (758, 137), "4": (971, 137)}
 
 
 def readings():
@@ -20,6 +24,7 @@ def readings():
     # Battery "240/240" right of its icon; the icon is outside the crop (the
     # 2026-10-25 run misread the icon as a digit). Replace keeps the balance.
     point("Pt.Back", 114, 53)  # the round back arrow top left
+    ocr("Read.SimHome", "^街区$", [120, 5, 200, 60])
     ocr("Read.VideoOpenNow", "正在营业|营业中|经营中", R_MENU)  # 正在营业 on 2026-10-27
     ocr("Read.VideoView", "^查看经营状况$", R_MENU)
     ocr("Read.VideoLater", "^暂时不用$", R_MENU)
@@ -77,12 +82,24 @@ def popups(prefix, lst, err):
     return [prefix + ".ClaimMonthly", prefix + ".CloseLogin"]
 
 
-def chain(prefix, done_node, reason, extra=()):
+def chain(prefix, done_node, reason, extra=(), scan=False):
     """From the title or the city (or a leftover dialogue) to the handbook's
     daily page; `done_node` (a name or a list) is tried first. `extra` are leave handlers the
     caller defines as prefix + suffix, tried after OpenHandbook."""
-    steps = [".OpenHandbook", *extra, ".LeaveVideo", ".LeaveVideoTalk", ".LeaveLottery", ".LeaveCoffee", ".CoffeeTalk", ".CloseHint", ".ClaimMonthly", ".CloseLogin", ".Enter", ".Wait"]
+    steps = [".OpenHandbook", *extra, ".LeaveSimResult", ".LeaveSim", ".LeaveVideo", ".LeaveVideoTalk", ".LeaveLottery", ".LeaveCoffee", ".CoffeeTalk", ".CloseHint", ".ClaimMonthly", ".CloseLogin", ".Enter", ".Wait"]
     dones = [done_node] if isinstance(done_node, str) else list(done_node)
+    if scan:
+        # Neither the stage's open nor its complete card is in view: three
+        # wheel notches over the cards (completed cards move to the end of
+        # the list; observed 2026-10-27), at most four times.
+        # Then back to the left, at most eight times, for a card that an
+        # earlier stage's scan scrolled past.
+        dones += [prefix + ".Scan", prefix + ".ScanBack"]
+        for suffix, dy, hits in ((".Scan", -360, 4), (".ScanBack", 360, 8)):
+            add({"name": prefix + suffix, "recognition": scr("handbook_daily"),
+                 "action": {"type": "Scroll", "target": {"rect": [790, 430, 20, 20]}, "dy": dy},
+                 "next": refs(*dones, *[prefix + x for x in steps]), "on_error": refs(prefix + ".Blocked"),
+                 "timeout_ms": 30000, "post_delay_ms": 1500, "max_hit": hits})
     lst = refs(*dones, *[prefix + x for x in steps])
     err = refs(prefix + ".Blocked")
     # An open coffee dialogue (legacy leave_existing_coffee_dialogue): advance
@@ -95,6 +112,11 @@ def chain(prefix, done_node, reason, extra=()):
     gated(prefix + ".LeaveVideo", {"type": "And", "all_of": ["Sig.Video", "Read.VideoOpenNow"]},
           {"readings": [text("open", "Read.VideoOpenNow"), presence("back", "Pt.Back")],
            "when": {"all": [{"roi": "open", "contains": "营业"}, {"roi": "back", "not_empty": True}]}, "click": "back"}, lst, err)
+    # Combat Simulation: 完成 on a result, then 街区 (home) on the card setup.
+    gated(prefix + ".LeaveSimResult", scr("sim_result"),
+          {"readings": [text("done", "Read.ResultDone")], "when": {"roi": "done", "equals": "完成"}, "click": "done"}, lst, err, post=3000)
+    gated(prefix + ".LeaveSim", scr("sim_setup"),
+          {"readings": [text("home", "Read.SimHome")], "when": {"roi": "home", "equals": "街区"}, "click": "home"}, lst, err, post=3000)
     # The snack shop's shelf (legacy *_leave_lottery): its back arrow.
     gated(prefix + ".LeaveLottery", {"type": "And", "all_of": ["Is.Lottery"]},
           {"readings": [text("shelf", "Lbl.LotteryCards"), presence("back", "Pt.Back")],
@@ -126,3 +148,26 @@ def probe():
          "next": refs(*[f"Probe.Col{c}" for c in COLS]), "timeout_ms": 5000})
     for c in COLS:
         add({"name": f"Probe.Col{c}", "recognition": {"type": "And", "all_of": [f"Col{c}.CoffeeOpen"]}, "action": {"type": "DoNothing"}, "post_delay_ms": 0})
+
+
+def scan_probe():
+    """ScanProbe: three wheel notches over the daily cards (neither a drag,
+    the legacy daily_card_scan through the console's swipe, nor the ">"
+    arrow scrolled them on 2026-10-27), then stop on the handbook; observes
+    the cards that moved out of view once their chores completed."""
+    add({"name": "ScanProbe", "recognition": scr("handbook_daily"),
+         "action": {"type": "Scroll", "target": {"rect": [790, 430, 20, 20]}, "dy": -360},
+         "next": refs("ScanProbe.Seen"), "timeout_ms": 10000, "post_delay_ms": 1500, "max_hit": 1})
+    # A snapshot saves the frame after the input (AliceScreen saves only on a
+    # classification change).
+    add({"name": "ScanProbe.Seen", "recognition": scr("handbook_daily"),
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "scan", "readings": [number("battery", "Read.Battery")]}},
+         "post_delay_ms": 0})
+
+
+def skip_done(name, recognition):
+    """A stage skipped on its observed complete card; the snapshot saves
+    that handbook frame as evidence (no input)."""
+    add({"name": name, "recognition": recognition,
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "skip", "readings": [number("battery", "Read.Battery")]}},
+         "post_delay_ms": 0})

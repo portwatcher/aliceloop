@@ -310,6 +310,8 @@
     "next": [
       "CB.Training",
       "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
       "CB.A.LeaveVideo",
       "CB.A.LeaveVideoTalk",
       "CB.A.LeaveLottery",
@@ -373,6 +375,8 @@
     "next": [
       "CB.Training",
       "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
       "CB.A.LeaveVideo",
       "CB.A.LeaveVideoTalk",
       "CB.A.LeaveLottery",
@@ -436,6 +440,8 @@
     "next": [
       "CB.Training",
       "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
       "CB.A.LeaveVideo",
       "CB.A.LeaveVideoTalk",
       "CB.A.LeaveLottery",
@@ -509,6 +515,8 @@
     "next": [
       "CB.Training",
       "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
       "CB.A.LeaveVideo",
       "CB.A.LeaveVideoTalk",
       "CB.A.LeaveLottery",
@@ -585,6 +593,8 @@
     "next": [
       "CB.Training",
       "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
       "CB.A.LeaveVideo",
       "CB.A.LeaveVideoTalk",
       "CB.A.LeaveLottery",
@@ -646,6 +656,8 @@
     "next": [
       "CB.Training",
       "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
       "CB.A.LeaveVideo",
       "CB.A.LeaveVideoTalk",
       "CB.A.LeaveLottery",
@@ -709,6 +721,8 @@
     "next": [
       "CB.Training",
       "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
       "CB.A.LeaveVideo",
       "CB.A.LeaveVideoTalk",
       "CB.A.LeaveLottery",
@@ -783,6 +797,8 @@
     "next": [
       "CB.Training",
       "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
       "CB.A.LeaveVideo",
       "CB.A.LeaveVideoTalk",
       "CB.A.LeaveLottery",
@@ -807,6 +823,136 @@
         ]
       },
       "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CB.A.LeaveSim": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "home",
+              "node": "Read.SimHome",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "home",
+            "equals": "街区"
+          },
+          "click": "home",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.A.LeaveSimResult": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "done",
+              "node": "Read.ResultDone",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "done",
+            "equals": "完成"
+          },
+          "click": "done",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "timeout": 30000
   },
@@ -856,6 +1002,8 @@
     "next": [
       "CB.Training",
       "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
       "CB.A.LeaveVideo",
       "CB.A.LeaveVideoTalk",
       "CB.A.LeaveLottery",
@@ -930,6 +1078,8 @@
     "next": [
       "CB.Training",
       "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
       "CB.A.LeaveVideo",
       "CB.A.LeaveVideoTalk",
       "CB.A.LeaveLottery",
@@ -991,6 +1141,8 @@
     "next": [
       "CB.Training",
       "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
       "CB.A.LeaveVideo",
       "CB.A.LeaveVideoTalk",
       "CB.A.LeaveLottery",
@@ -1030,6 +1182,8 @@
     "next": [
       "CB.Training",
       "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
       "CB.A.LeaveVideo",
       "CB.A.LeaveVideoTalk",
       "CB.A.LeaveLottery",
@@ -2771,7 +2925,11 @@
     "next": [
       "CF.Snapshot",
       "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
       "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
       "CF.A.LeaveLottery",
@@ -2835,7 +2993,11 @@
     "next": [
       "CF.Snapshot",
       "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
       "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
       "CF.A.LeaveLottery",
@@ -2899,7 +3061,11 @@
     "next": [
       "CF.Snapshot",
       "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
       "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
       "CF.A.LeaveLottery",
@@ -2973,7 +3139,11 @@
     "next": [
       "CF.Snapshot",
       "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
       "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
       "CF.A.LeaveLottery",
@@ -3050,7 +3220,11 @@
     "next": [
       "CF.Snapshot",
       "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
       "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
       "CF.A.LeaveLottery",
@@ -3112,7 +3286,11 @@
     "next": [
       "CF.Snapshot",
       "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
       "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
       "CF.A.LeaveLottery",
@@ -3176,7 +3354,11 @@
     "next": [
       "CF.Snapshot",
       "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
       "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
       "CF.A.LeaveLottery",
@@ -3251,7 +3433,11 @@
     "next": [
       "CF.Snapshot",
       "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
       "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
       "CF.A.LeaveLottery",
@@ -3276,6 +3462,142 @@
         ]
       },
       "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CF.A.LeaveSim": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "home",
+              "node": "Read.SimHome",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "home",
+            "equals": "街区"
+          },
+          "click": "home",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CF.Snapshot",
+      "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
+      "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
+      "CF.A.LeaveVideo",
+      "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
+      "CF.A.LeaveCoffee",
+      "CF.A.CoffeeTalk",
+      "CF.A.CloseHint",
+      "CF.A.ClaimMonthly",
+      "CF.A.CloseLogin",
+      "CF.A.Enter",
+      "CF.A.Wait"
+    ],
+    "on_error": [
+      "CF.A.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CF.A.LeaveSimResult": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "done",
+              "node": "Read.ResultDone",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "done",
+            "equals": "完成"
+          },
+          "click": "done",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CF.Snapshot",
+      "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
+      "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
+      "CF.A.LeaveVideo",
+      "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
+      "CF.A.LeaveCoffee",
+      "CF.A.CoffeeTalk",
+      "CF.A.CloseHint",
+      "CF.A.ClaimMonthly",
+      "CF.A.CloseLogin",
+      "CF.A.Enter",
+      "CF.A.Wait"
+    ],
+    "on_error": [
+      "CF.A.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "timeout": 30000
   },
@@ -3325,7 +3647,11 @@
     "next": [
       "CF.Snapshot",
       "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
       "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
       "CF.A.LeaveLottery",
@@ -3400,7 +3726,11 @@
     "next": [
       "CF.Snapshot",
       "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
       "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
       "CF.A.LeaveLottery",
@@ -3462,7 +3792,11 @@
     "next": [
       "CF.Snapshot",
       "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
       "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
       "CF.A.LeaveLottery",
@@ -3493,6 +3827,106 @@
     },
     "timeout": 30000
   },
+  "CF.A.Scan": {
+    "action": {
+      "param": {
+        "dy": -360,
+        "target": [
+          790,
+          430,
+          20,
+          20
+        ]
+      },
+      "type": "Scroll"
+    },
+    "max_hit": 4,
+    "next": [
+      "CF.Snapshot",
+      "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
+      "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
+      "CF.A.LeaveVideo",
+      "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
+      "CF.A.LeaveCoffee",
+      "CF.A.CoffeeTalk",
+      "CF.A.CloseHint",
+      "CF.A.ClaimMonthly",
+      "CF.A.CloseLogin",
+      "CF.A.Enter",
+      "CF.A.Wait"
+    ],
+    "on_error": [
+      "CF.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CF.A.ScanBack": {
+    "action": {
+      "param": {
+        "dy": 360,
+        "target": [
+          790,
+          430,
+          20,
+          20
+        ]
+      },
+      "type": "Scroll"
+    },
+    "max_hit": 8,
+    "next": [
+      "CF.Snapshot",
+      "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
+      "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
+      "CF.A.LeaveVideo",
+      "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
+      "CF.A.LeaveCoffee",
+      "CF.A.CoffeeTalk",
+      "CF.A.CloseHint",
+      "CF.A.ClaimMonthly",
+      "CF.A.CloseLogin",
+      "CF.A.Enter",
+      "CF.A.Wait"
+    ],
+    "on_error": [
+      "CF.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
   "CF.A.Wait": {
     "action": {
       "param": {},
@@ -3502,7 +3936,11 @@
     "next": [
       "CF.Snapshot",
       "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
       "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
       "CF.A.LeaveLottery",
@@ -4394,8 +4832,20 @@
   },
   "CF.Skip": {
     "action": {
-      "param": {},
-      "type": "DoNothing"
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "skip",
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.Battery",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "post_delay": 0,
     "recognition": {
@@ -4610,7 +5060,11 @@
     "next": [
       "CF.Snapshot",
       "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
       "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
       "CF.A.LeaveLottery",
@@ -4692,7 +5146,7 @@
         "roi": [
           545,
           310,
-          193,
+          135,
           50
         ]
       },
@@ -4745,7 +5199,7 @@
         "roi": [
           545,
           286,
-          193,
+          135,
           26
         ]
       },
@@ -4765,7 +5219,7 @@
         "roi": [
           545,
           558,
-          193,
+          135,
           42
         ]
       },
@@ -4780,12 +5234,12 @@
     "recognition": {
       "param": {
         "expected": [
-          "刮刮乐|盲盒"
+          "刮刮乐"
         ],
         "roi": [
           545,
           310,
-          193,
+          135,
           50
         ]
       },
@@ -4838,7 +5292,7 @@
         "roi": [
           545,
           286,
-          193,
+          135,
           26
         ]
       },
@@ -4858,7 +5312,7 @@
         "roi": [
           545,
           310,
-          193,
+          135,
           50
         ]
       },
@@ -4911,7 +5365,7 @@
         "roi": [
           758,
           310,
-          187,
+          137,
           50
         ]
       },
@@ -4964,7 +5418,7 @@
         "roi": [
           758,
           286,
-          187,
+          137,
           26
         ]
       },
@@ -4984,7 +5438,7 @@
         "roi": [
           758,
           558,
-          187,
+          137,
           42
         ]
       },
@@ -4999,12 +5453,12 @@
     "recognition": {
       "param": {
         "expected": [
-          "刮刮乐|盲盒"
+          "刮刮乐"
         ],
         "roi": [
           758,
           310,
-          187,
+          137,
           50
         ]
       },
@@ -5057,7 +5511,7 @@
         "roi": [
           758,
           286,
-          187,
+          137,
           26
         ]
       },
@@ -5077,7 +5531,7 @@
         "roi": [
           758,
           310,
-          187,
+          137,
           50
         ]
       },
@@ -5128,9 +5582,9 @@
           "咖啡"
         ],
         "roi": [
-          970,
+          971,
           310,
-          150,
+          137,
           50
         ]
       },
@@ -5181,9 +5635,9 @@
           "1/1"
         ],
         "roi": [
-          970,
+          971,
           286,
-          150,
+          137,
           26
         ]
       },
@@ -5201,9 +5655,9 @@
           "^前往$"
         ],
         "roi": [
-          970,
+          971,
           558,
-          150,
+          137,
           42
         ]
       },
@@ -5218,12 +5672,12 @@
     "recognition": {
       "param": {
         "expected": [
-          "刮刮乐|盲盒"
+          "刮刮乐"
         ],
         "roi": [
-          970,
+          971,
           310,
-          150,
+          137,
           50
         ]
       },
@@ -5274,9 +5728,9 @@
           "0/1"
         ],
         "roi": [
-          970,
+          971,
           286,
-          150,
+          137,
           26
         ]
       },
@@ -5294,9 +5748,9 @@
           "录像店"
         ],
         "roi": [
-          970,
+          971,
           310,
-          150,
+          137,
           50
         ]
       },
@@ -5358,6 +5812,8 @@
       "CB.G.Wait",
       "CB.Training",
       "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
       "CB.A.LeaveVideo",
       "CB.A.LeaveVideoTalk",
       "CB.A.LeaveLottery",
@@ -5393,6 +5849,8 @@
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
       "HB.LeaveLottery",
@@ -5456,6 +5914,8 @@
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
       "HB.LeaveLottery",
@@ -5519,6 +5979,8 @@
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
       "HB.LeaveLottery",
@@ -5592,6 +6054,8 @@
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
       "HB.LeaveLottery",
@@ -5668,6 +6132,8 @@
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
       "HB.LeaveLottery",
@@ -5747,6 +6213,8 @@
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
       "HB.LeaveLottery",
@@ -5810,6 +6278,8 @@
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
       "HB.LeaveLottery",
@@ -5884,6 +6354,8 @@
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
       "HB.LeaveLottery",
@@ -5908,6 +6380,136 @@
         ]
       },
       "type": "And"
+    },
+    "timeout": 30000
+  },
+  "HB.LeaveSim": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "home",
+              "node": "Read.SimHome",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "home",
+            "equals": "街区"
+          },
+          "click": "home",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "HB.Done",
+      "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
+      "HB.LeaveVideo",
+      "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
+      "HB.LeaveCoffee",
+      "HB.CoffeeTalk",
+      "HB.CloseHint",
+      "HB.ClaimMonthly",
+      "HB.CloseLogin",
+      "HB.Enter",
+      "HB.Wait"
+    ],
+    "on_error": [
+      "HB.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "HB.LeaveSimResult": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "done",
+              "node": "Read.ResultDone",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "done",
+            "equals": "完成"
+          },
+          "click": "done",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "HB.Done",
+      "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
+      "HB.LeaveVideo",
+      "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
+      "HB.LeaveCoffee",
+      "HB.CoffeeTalk",
+      "HB.CloseHint",
+      "HB.ClaimMonthly",
+      "HB.CloseLogin",
+      "HB.Enter",
+      "HB.Wait"
+    ],
+    "on_error": [
+      "HB.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "timeout": 30000
   },
@@ -5957,6 +6559,8 @@
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
       "HB.LeaveLottery",
@@ -6031,6 +6635,8 @@
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
       "HB.LeaveLottery",
@@ -6092,6 +6698,8 @@
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
       "HB.LeaveLottery",
@@ -6131,6 +6739,8 @@
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
       "HB.LeaveLottery",
@@ -6168,6 +6778,8 @@
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
       "HB.LeaveLottery",
@@ -6339,7 +6951,11 @@
     "next": [
       "LT.Start",
       "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
       "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
       "LT.A.LeaveVideo",
       "LT.A.LeaveVideoTalk",
       "LT.A.LeaveLottery",
@@ -6403,7 +7019,11 @@
     "next": [
       "LT.Start",
       "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
       "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
       "LT.A.LeaveVideo",
       "LT.A.LeaveVideoTalk",
       "LT.A.LeaveLottery",
@@ -6467,7 +7087,11 @@
     "next": [
       "LT.Start",
       "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
       "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
       "LT.A.LeaveVideo",
       "LT.A.LeaveVideoTalk",
       "LT.A.LeaveLottery",
@@ -6541,7 +7165,11 @@
     "next": [
       "LT.Start",
       "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
       "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
       "LT.A.LeaveVideo",
       "LT.A.LeaveVideoTalk",
       "LT.A.LeaveLottery",
@@ -6618,7 +7246,11 @@
     "next": [
       "LT.Start",
       "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
       "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
       "LT.A.LeaveVideo",
       "LT.A.LeaveVideoTalk",
       "LT.A.LeaveLottery",
@@ -6680,7 +7312,11 @@
     "next": [
       "LT.Start",
       "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
       "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
       "LT.A.LeaveVideo",
       "LT.A.LeaveVideoTalk",
       "LT.A.LeaveLottery",
@@ -6744,7 +7380,11 @@
     "next": [
       "LT.Start",
       "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
       "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
       "LT.A.LeaveVideo",
       "LT.A.LeaveVideoTalk",
       "LT.A.LeaveLottery",
@@ -6819,7 +7459,11 @@
     "next": [
       "LT.Start",
       "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
       "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
       "LT.A.LeaveVideo",
       "LT.A.LeaveVideoTalk",
       "LT.A.LeaveLottery",
@@ -6844,6 +7488,142 @@
         ]
       },
       "type": "And"
+    },
+    "timeout": 30000
+  },
+  "LT.A.LeaveSim": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "home",
+              "node": "Read.SimHome",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "home",
+            "equals": "街区"
+          },
+          "click": "home",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.A.LeaveSimResult": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "done",
+              "node": "Read.ResultDone",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "done",
+            "equals": "完成"
+          },
+          "click": "done",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "timeout": 30000
   },
@@ -6893,7 +7673,11 @@
     "next": [
       "LT.Start",
       "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
       "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
       "LT.A.LeaveVideo",
       "LT.A.LeaveVideoTalk",
       "LT.A.LeaveLottery",
@@ -6968,7 +7752,11 @@
     "next": [
       "LT.Start",
       "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
       "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
       "LT.A.LeaveVideo",
       "LT.A.LeaveVideoTalk",
       "LT.A.LeaveLottery",
@@ -7030,7 +7818,11 @@
     "next": [
       "LT.Start",
       "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
       "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
       "LT.A.LeaveVideo",
       "LT.A.LeaveVideoTalk",
       "LT.A.LeaveLottery",
@@ -7061,6 +7853,106 @@
     },
     "timeout": 30000
   },
+  "LT.A.Scan": {
+    "action": {
+      "param": {
+        "dy": -360,
+        "target": [
+          790,
+          430,
+          20,
+          20
+        ]
+      },
+      "type": "Scroll"
+    },
+    "max_hit": 4,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.A.ScanBack": {
+    "action": {
+      "param": {
+        "dy": 360,
+        "target": [
+          790,
+          430,
+          20,
+          20
+        ]
+      },
+      "type": "Scroll"
+    },
+    "max_hit": 8,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
   "LT.A.Wait": {
     "action": {
       "param": {},
@@ -7070,7 +7962,11 @@
     "next": [
       "LT.Start",
       "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
       "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
       "LT.A.LeaveVideo",
       "LT.A.LeaveVideoTalk",
       "LT.A.LeaveLottery",
@@ -7614,7 +8510,7 @@
             "all": [
               {
                 "roi": "title",
-                "contains": "盲盒"
+                "contains": "刮刮乐"
               },
               {
                 "roi": "open",
@@ -7697,7 +8593,7 @@
             "all": [
               {
                 "roi": "title",
-                "contains": "盲盒"
+                "contains": "刮刮乐"
               },
               {
                 "roi": "open",
@@ -7780,7 +8676,7 @@
             "all": [
               {
                 "roi": "title",
-                "contains": "盲盒"
+                "contains": "刮刮乐"
               },
               {
                 "roi": "open",
@@ -8072,8 +8968,20 @@
   },
   "LT.Skip": {
     "action": {
-      "param": {},
-      "type": "DoNothing"
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "skip",
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.Battery",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "post_delay": 0,
     "recognition": {
@@ -8513,7 +9421,11 @@
       "LT.Interact",
       "LT.Start",
       "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
       "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
       "LT.A.LeaveVideo",
       "LT.A.LeaveVideoTalk",
       "LT.A.LeaveLottery",
@@ -9114,6 +10026,8 @@
       "RW.Claim300",
       "RW.Claim400",
       "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
       "RW.A.LeaveVideo",
       "RW.A.LeaveVideoTalk",
       "RW.A.LeaveLottery",
@@ -9181,6 +10095,8 @@
       "RW.Claim300",
       "RW.Claim400",
       "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
       "RW.A.LeaveVideo",
       "RW.A.LeaveVideoTalk",
       "RW.A.LeaveLottery",
@@ -9248,6 +10164,8 @@
       "RW.Claim300",
       "RW.Claim400",
       "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
       "RW.A.LeaveVideo",
       "RW.A.LeaveVideoTalk",
       "RW.A.LeaveLottery",
@@ -9325,6 +10243,8 @@
       "RW.Claim300",
       "RW.Claim400",
       "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
       "RW.A.LeaveVideo",
       "RW.A.LeaveVideoTalk",
       "RW.A.LeaveLottery",
@@ -9405,6 +10325,8 @@
       "RW.Claim300",
       "RW.Claim400",
       "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
       "RW.A.LeaveVideo",
       "RW.A.LeaveVideoTalk",
       "RW.A.LeaveLottery",
@@ -9470,6 +10392,8 @@
       "RW.Claim300",
       "RW.Claim400",
       "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
       "RW.A.LeaveVideo",
       "RW.A.LeaveVideoTalk",
       "RW.A.LeaveLottery",
@@ -9537,6 +10461,8 @@
       "RW.Claim300",
       "RW.Claim400",
       "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
       "RW.A.LeaveVideo",
       "RW.A.LeaveVideoTalk",
       "RW.A.LeaveLottery",
@@ -9615,6 +10541,8 @@
       "RW.Claim300",
       "RW.Claim400",
       "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
       "RW.A.LeaveVideo",
       "RW.A.LeaveVideoTalk",
       "RW.A.LeaveLottery",
@@ -9639,6 +10567,144 @@
         ]
       },
       "type": "And"
+    },
+    "timeout": 30000
+  },
+  "RW.A.LeaveSim": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "home",
+              "node": "Read.SimHome",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "home",
+            "equals": "街区"
+          },
+          "click": "home",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "RW.Done",
+      "RW.Claim100",
+      "RW.Claim200",
+      "RW.Claim300",
+      "RW.Claim400",
+      "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
+      "RW.A.LeaveVideo",
+      "RW.A.LeaveVideoTalk",
+      "RW.A.LeaveLottery",
+      "RW.A.LeaveCoffee",
+      "RW.A.CoffeeTalk",
+      "RW.A.CloseHint",
+      "RW.A.ClaimMonthly",
+      "RW.A.CloseLogin",
+      "RW.A.Enter",
+      "RW.A.Wait"
+    ],
+    "on_error": [
+      "RW.A.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "RW.A.LeaveSimResult": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "done",
+              "node": "Read.ResultDone",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "done",
+            "equals": "完成"
+          },
+          "click": "done",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "RW.Done",
+      "RW.Claim100",
+      "RW.Claim200",
+      "RW.Claim300",
+      "RW.Claim400",
+      "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
+      "RW.A.LeaveVideo",
+      "RW.A.LeaveVideoTalk",
+      "RW.A.LeaveLottery",
+      "RW.A.LeaveCoffee",
+      "RW.A.CoffeeTalk",
+      "RW.A.CloseHint",
+      "RW.A.ClaimMonthly",
+      "RW.A.CloseLogin",
+      "RW.A.Enter",
+      "RW.A.Wait"
+    ],
+    "on_error": [
+      "RW.A.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "timeout": 30000
   },
@@ -9692,6 +10758,8 @@
       "RW.Claim300",
       "RW.Claim400",
       "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
       "RW.A.LeaveVideo",
       "RW.A.LeaveVideoTalk",
       "RW.A.LeaveLottery",
@@ -9770,6 +10838,8 @@
       "RW.Claim300",
       "RW.Claim400",
       "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
       "RW.A.LeaveVideo",
       "RW.A.LeaveVideoTalk",
       "RW.A.LeaveLottery",
@@ -9835,6 +10905,8 @@
       "RW.Claim300",
       "RW.Claim400",
       "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
       "RW.A.LeaveVideo",
       "RW.A.LeaveVideoTalk",
       "RW.A.LeaveLottery",
@@ -9878,6 +10950,8 @@
       "RW.Claim300",
       "RW.Claim400",
       "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
       "RW.A.LeaveVideo",
       "RW.A.LeaveVideoTalk",
       "RW.A.LeaveLottery",
@@ -11144,6 +12218,26 @@
       "type": "OCR"
     }
   },
+  "Read.SimHome": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^街区$"
+        ],
+        "roi": [
+          120,
+          5,
+          200,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Read.SimMenu": {
     "action": {
       "param": {},
@@ -11475,6 +12569,8 @@
       "RW.Claim300",
       "RW.Claim400",
       "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
       "RW.A.LeaveVideo",
       "RW.A.LeaveVideoTalk",
       "RW.A.LeaveLottery",
@@ -11537,6 +12633,67 @@
           },
           "op": "lt",
           "value": "20"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "ScanProbe": {
+    "action": {
+      "param": {
+        "dy": -360,
+        "target": [
+          790,
+          430,
+          20,
+          20
+        ]
+      },
+      "type": "Scroll"
+    },
+    "max_hit": 1,
+    "next": [
+      "ScanProbe.Seen"
+    ],
+    "post_delay": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 10000
+  },
+  "ScanProbe.Seen": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "scan",
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.Battery",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "handbook_daily"
+          ]
         }
       },
       "type": "Custom"
@@ -13355,7 +14512,11 @@
     "next": [
       "VD.Start",
       "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
       "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
       "VD.A.LeaveLottery",
@@ -13419,7 +14580,11 @@
     "next": [
       "VD.Start",
       "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
       "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
       "VD.A.LeaveLottery",
@@ -13483,7 +14648,11 @@
     "next": [
       "VD.Start",
       "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
       "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
       "VD.A.LeaveLottery",
@@ -13557,7 +14726,11 @@
     "next": [
       "VD.Start",
       "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
       "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
       "VD.A.LeaveLottery",
@@ -13634,7 +14807,11 @@
     "next": [
       "VD.Start",
       "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
       "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
       "VD.A.LeaveLottery",
@@ -13696,7 +14873,11 @@
     "next": [
       "VD.Start",
       "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
       "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
       "VD.A.LeaveLottery",
@@ -13760,7 +14941,11 @@
     "next": [
       "VD.Start",
       "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
       "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
       "VD.A.LeaveLottery",
@@ -13835,7 +15020,11 @@
     "next": [
       "VD.Start",
       "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
       "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
       "VD.A.LeaveLottery",
@@ -13860,6 +15049,142 @@
         ]
       },
       "type": "And"
+    },
+    "timeout": 30000
+  },
+  "VD.A.LeaveSim": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "home",
+              "node": "Read.SimHome",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "home",
+            "equals": "街区"
+          },
+          "click": "home",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "VD.Start",
+      "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
+      "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
+      "VD.A.LeaveVideo",
+      "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
+      "VD.A.LeaveCoffee",
+      "VD.A.CoffeeTalk",
+      "VD.A.CloseHint",
+      "VD.A.ClaimMonthly",
+      "VD.A.CloseLogin",
+      "VD.A.Enter",
+      "VD.A.Wait"
+    ],
+    "on_error": [
+      "VD.A.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_setup"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "VD.A.LeaveSimResult": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "done",
+              "node": "Read.ResultDone",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "done",
+            "equals": "完成"
+          },
+          "click": "done",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "VD.Start",
+      "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
+      "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
+      "VD.A.LeaveVideo",
+      "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
+      "VD.A.LeaveCoffee",
+      "VD.A.CoffeeTalk",
+      "VD.A.CloseHint",
+      "VD.A.ClaimMonthly",
+      "VD.A.CloseLogin",
+      "VD.A.Enter",
+      "VD.A.Wait"
+    ],
+    "on_error": [
+      "VD.A.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "sim_result"
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "timeout": 30000
   },
@@ -13909,7 +15234,11 @@
     "next": [
       "VD.Start",
       "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
       "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
       "VD.A.LeaveLottery",
@@ -13984,7 +15313,11 @@
     "next": [
       "VD.Start",
       "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
       "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
       "VD.A.LeaveLottery",
@@ -14046,7 +15379,11 @@
     "next": [
       "VD.Start",
       "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
       "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
       "VD.A.LeaveLottery",
@@ -14077,6 +15414,106 @@
     },
     "timeout": 30000
   },
+  "VD.A.Scan": {
+    "action": {
+      "param": {
+        "dy": -360,
+        "target": [
+          790,
+          430,
+          20,
+          20
+        ]
+      },
+      "type": "Scroll"
+    },
+    "max_hit": 4,
+    "next": [
+      "VD.Start",
+      "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
+      "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
+      "VD.A.LeaveVideo",
+      "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
+      "VD.A.LeaveCoffee",
+      "VD.A.CoffeeTalk",
+      "VD.A.CloseHint",
+      "VD.A.ClaimMonthly",
+      "VD.A.CloseLogin",
+      "VD.A.Enter",
+      "VD.A.Wait"
+    ],
+    "on_error": [
+      "VD.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "VD.A.ScanBack": {
+    "action": {
+      "param": {
+        "dy": 360,
+        "target": [
+          790,
+          430,
+          20,
+          20
+        ]
+      },
+      "type": "Scroll"
+    },
+    "max_hit": 8,
+    "next": [
+      "VD.Start",
+      "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
+      "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
+      "VD.A.LeaveVideo",
+      "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
+      "VD.A.LeaveCoffee",
+      "VD.A.CoffeeTalk",
+      "VD.A.CloseHint",
+      "VD.A.ClaimMonthly",
+      "VD.A.CloseLogin",
+      "VD.A.Enter",
+      "VD.A.Wait"
+    ],
+    "on_error": [
+      "VD.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "handbook_daily"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
   "VD.A.Wait": {
     "action": {
       "param": {},
@@ -14086,7 +15523,11 @@
     "next": [
       "VD.Start",
       "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
       "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
       "VD.A.LeaveLottery",
@@ -15519,8 +16960,20 @@
   },
   "VD.Skip": {
     "action": {
-      "param": {},
-      "type": "DoNothing"
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "skip",
+          "readings": [
+            {
+              "name": "battery",
+              "node": "Read.Battery",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "post_delay": 0,
     "recognition": {
@@ -15739,7 +17192,11 @@
       "VD.Interact",
       "VD.Start",
       "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
       "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
       "VD.A.LeaveLottery",

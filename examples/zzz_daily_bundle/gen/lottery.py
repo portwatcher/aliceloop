@@ -2,27 +2,27 @@
 which routes to a free snack blind box (叽叽饼铺); take the free box once and
 open it. Ends on the observed result or a 1/1 card. No character gacha."""
 
-from handbook import COLS, card, chain, popups
+from handbook import COLS, card, chain, popups, skip_done
 from zzz import F_KEY, R_FULL, R_MENU, add, blocked, combo, done, entry, gated, ocr, point, presence, refs, scr, text, wait
 
 
 def build():
-    card("Lottery", "刮刮乐|盲盒")
+    card("Lottery", "刮刮乐")  # 盲盒 ends the second line, outside the narrowed column
     combo("Lottery.Open", "Or", [f"Col{c}.LotteryOpen" for c in COLS])
     combo("Lottery.Done", "Or", [f"Col{c}.LotteryDone" for c in COLS])
 
     shop = ["LT.Claimed", "LT.CardOK", "LT.Result", "LT.OpenBox", "LT.Choose", "LT.Interact"]  # steps resumable at the shop, added as their screens are observed
     b_names = [*shop, "LT.ConfirmTeleport", *[f"LT.Go.Col{c}" for c in COLS], "LT.B.ClaimMonthly", "LT.B.CloseLogin", "LT.B.Wait"]
     b_list, b_err = refs(*b_names), refs("LT.B.Blocked")
-    a_list, a_err = chain("LT.A", ["LT.Start", "LT.Skip"], "lottery: the handbook with the lottery card was not reached")
+    a_list, a_err = chain("LT.A", ["LT.Start", "LT.Skip"], "lottery: the handbook with the lottery card was not reached", scan=True)
     entry("Lottery", refs(*shop) + a_list, a_err)
-    done("LT.Skip", {"type": "Or", "any_of": ["Lottery.Done"]})
+    skip_done("LT.Skip", {"type": "Or", "any_of": ["Lottery.Done"]})
     add({"name": "LT.Start", "recognition": {"type": "Or", "any_of": ["Lottery.Open"]}, "action": {"type": "DoNothing"},
          "next": b_list, "on_error": b_err, "timeout_ms": 30000, "post_delay_ms": 0})
     for c in COLS:
         gated(f"LT.Go.Col{c}", {"type": "Or", "any_of": [f"Col{c}.LotteryOpen"]},
               {"readings": [text("title", f"Col{c}.Lottery"), text("open", f"Col{c}.Open"), text("go", f"Col{c}.Go")],
-               "when": {"all": [{"roi": "title", "contains": "盲盒"}, {"roi": "open", "contains": "0/1"}, {"roi": "go", "equals": "前往"}]}, "click": "go"},
+               "when": {"all": [{"roi": "title", "contains": "刮刮乐"}, {"roi": "open", "contains": "0/1"}, {"roi": "go", "equals": "前往"}]}, "click": "go"},
               b_list, b_err, post=2500, max_hit=2)
     gated("LT.ConfirmTeleport", scr("teleport_confirm"),
           {"readings": [text("ask", "Read.TeleportAsk"), text("confirm", "Read.Confirm")],
