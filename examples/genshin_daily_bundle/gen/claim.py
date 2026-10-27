@@ -13,7 +13,7 @@ KEY_A, KEY_D = 65, 68
 # without it (the gate, the white dead tree beside it, the arena) at most
 # 29, one at 45. The count threshold sits between.
 TREE = ["tree_near.png", "tree_mid.png", "tree_far.png"]
-TREE_COUNT = 40
+TREE_COUNT = 30
 # One relative mouse move per turn step, followed by a short W so the
 # character turns to face the camera (the minimap arrow shows the character,
 # not the camera; a strafe or a camera turn leaves them apart). The heading
@@ -68,18 +68,20 @@ def find():
     left → A, right → D, nowhere while facing east → W (it comes into view
     on the way east); until the F 领取奖励 prompt shows. Every step is one
     gated input on a fresh frame; nothing is held between frames."""
-    # A narrow centre band: with a wide one (x 480–1120, 2026-10-27 19:53)
-    # the walk went straight at a tree that stood left of centre and ran
-    # into the pedestal beside the stairs, thirty steps long. The same
-    # count everywhere: at 25 the strip matched a brazier (19:59).
-    # Strict thirds, and the side strips need 60 matches (20:27: the left
-    # strip matched the pedestal and sky beside the tree at 40 and the walk
-    # strafed left into the arena's edge, with the stairs on the right).
-    for name, x, w, count in (("L", 0, 660, 60), ("C", 660, 280, TREE_COUNT), ("R", 940, 660, 60)):
-        add({"name": f"Tree.{name}", "recognition": {"type": "FeatureMatch", "roi": [x, 0, w, 520],
-             "image": {"templates": TREE, "count": count}}, "action": {"type": "DoNothing"}})
+    # Earlier steering by thirds (2026-10-27: a wide centre band walked into
+    # the pedestal, the left strip matched a brazier at 25 and the pedestal
+    # at 40) failed again on 2026-10-28 02:39-02:45 in daylight: the tree
+    # scored only 15-32 per strip, and a strip's box is clipped to the strip,
+    # so the tree straddling an edge read as "centre" while the trunk stood
+    # 200 px right; the walk ended against the left pedestal twice. Now one
+    # full-width match (its box unclipped, the whole tree scoring 30-45)
+    # and the observed macro's aim step: the camera turns until the tree's
+    # box is on the centre line, then W walks at it (BetterGI's AutoDomain
+    # centres the tree and walks, too).
+    add({"name": "Tree.Any", "recognition": {"type": "FeatureMatch", "roi": [0, 0, 1600, 520],
+         "image": {"templates": TREE, "count": TREE_COUNT}}, "action": {"type": "DoNothing"}})
     combo("Rw.Done", "And", ["Sig.World", "Read.ClaimPrompt"])
-    lst = refs("FR.Seen", "FR.Ahead", "FR.Left", "FR.Right", "FR.TurnRight", "FR.TurnLeft", "FR.Blind", "FR.Wait")
+    lst = refs("FR.Seen", "FR.Approach", "FR.TurnRight", "FR.TurnLeft", "FR.Blind", "FR.Wait")
     err = refs("RW.Blocked")
     entry("FindReward", refs("FR.Seen", "FR.Reset", "FR.Wait"), err)
     add({"name": "FR.Seen", "recognition": {"type": "And", "all_of": ["Rw.Done"]},
@@ -91,20 +93,14 @@ def find():
     head = [text("party", "Read.Party"), text("exit", "Read.AutoExit"), number("heading", "Read.Heading")]
     # The camera behind the character, once; then the heading is read.
     gated("FR.Reset", {"type": "And", "all_of": live}, dict(guard, key=MMB), lst, err, post=1200, max_hit=1)
-    # A tree in the centre: walk; to one side: strafe toward it. A guard
-    # refused on the fresh frame returns to the list, never stops the run.
-    # A strafe turns the character, not the camera: the W nudge after it
-    # puts the minimap arrow back on the camera before any heading is read.
-    # Walking and strafing happen only while the camera faces east (the
-    # stairs to the tree face west): on 2026-10-27 a walk begun facing
-    # north went up the stairs' side into a pedestal; BetterGI locks the
-    # camera east before it steers, and so does this.
-    # Longer strides and no settle delays (the owner watched 600 ms steps
-    # five seconds apart at 20:12): the capture and readings between steps
-    # are the only pause.
-    gated("FR.Ahead", {"type": "And", "all_of": [*live, "Hd.East", "Tree.C"]}, dict(guard, key=KEY_W, hold_ms=1500), lst, lst, post=150, max_hit=20, pre=0, rate=0)
-    gated("FR.Left", {"type": "And", "all_of": [*live, "Hd.East", "Tree.L"]}, dict(guard, key=KEY_A, hold_ms=400), refs("FR.Nudge"), lst, post=150, max_hit=20, pre=0, rate=0)
-    gated("FR.Right", {"type": "And", "all_of": [*live, "Hd.East", "Tree.R"]}, dict(guard, key=KEY_D, hold_ms=400), refs("FR.Nudge"), lst, post=150, max_hit=20, pre=0, rate=0)
+    # The tree in view: aim the camera at it (a tolerance of 50 px, a
+    # match costing about a second a frame), then a 1.2 s stride; the
+    # claim prompt stops the stride at once. aim_sweep 1: when a frame
+    # misses the tree the camera stays put instead of sweeping away.
+    approach = {"aim": "Tree.Any", "aim_ms": 5000, "gain": 0.25, "aim_tolerance": 50, "aim_sweep": 1}
+    gated("FR.Approach", {"type": "And", "all_of": [*live, "Tree.Any"]},
+          dict(guard, macro=[approach, {"key": KEY_W, "hold_ms": 1200}], watch=[{"node": "Read.ClaimPrompt"}], repeat=12),
+          lst, lst, post=150, max_hit=10, timeout=120000, pre=0, rate=0)
     # No tree in view: face east, the shorter way round, one step per frame.
     # The heading bands are recognitions (AliceCompare on the heading), so
     # the node that fires is the one whose band holds on Maa's frame.

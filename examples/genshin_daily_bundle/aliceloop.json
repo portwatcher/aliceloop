@@ -11977,13 +11977,13 @@
       "post_delay_ms": 0
     },
     {
-      "name": "Tree.L",
+      "name": "Tree.Any",
       "recognition": {
         "type": "FeatureMatch",
         "roi": [
           0,
           0,
-          660,
+          1600,
           520
         ],
         "image": {
@@ -11992,53 +11992,7 @@
             "tree_mid.png",
             "tree_far.png"
           ],
-          "count": 60
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Tree.C",
-      "recognition": {
-        "type": "FeatureMatch",
-        "roi": [
-          660,
-          0,
-          280,
-          520
-        ],
-        "image": {
-          "templates": [
-            "tree_near.png",
-            "tree_mid.png",
-            "tree_far.png"
-          ],
-          "count": 40
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Tree.R",
-      "recognition": {
-        "type": "FeatureMatch",
-        "roi": [
-          940,
-          0,
-          660,
-          520
-        ],
-        "image": {
-          "templates": [
-            "tree_near.png",
-            "tree_mid.png",
-            "tree_far.png"
-          ],
-          "count": 60
+          "count": 30
         }
       },
       "action": {
@@ -12152,13 +12106,7 @@
           "node": "FR.Seen"
         },
         {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
+          "node": "FR.Approach"
         },
         {
           "node": "FR.TurnRight"
@@ -12185,14 +12133,13 @@
       "max_hit": 1
     },
     {
-      "name": "FR.Ahead",
+      "name": "FR.Approach",
       "recognition": {
         "type": "And",
         "all_of": [
           "Sig.World",
           "Read.AutoExit",
-          "Hd.East",
-          "Tree.C"
+          "Tree.Any"
         ]
       },
       "action": {
@@ -12222,127 +12169,33 @@
               }
             ]
           },
-          "key": 87,
-          "hold_ms": 1500
-        }
-      },
-      "next": [
-        {
-          "node": "FR.Seen"
-        },
-        {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
-        },
-        {
-          "node": "FR.TurnRight"
-        },
-        {
-          "node": "FR.TurnLeft"
-        },
-        {
-          "node": "FR.Blind"
-        },
-        {
-          "node": "FR.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "FR.Seen"
-        },
-        {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
-        },
-        {
-          "node": "FR.TurnRight"
-        },
-        {
-          "node": "FR.TurnLeft"
-        },
-        {
-          "node": "FR.Blind"
-        },
-        {
-          "node": "FR.Wait"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 150,
-      "max_hit": 20
-    },
-    {
-      "name": "FR.Left",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.World",
-          "Read.AutoExit",
-          "Hd.East",
-          "Tree.L"
-        ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
+          "macro": [
             {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
+              "aim": "Tree.Any",
+              "aim_ms": 5000,
+              "gain": 0.25,
+              "aim_tolerance": 50,
+              "aim_sweep": 1
             },
             {
-              "name": "exit",
-              "node": "Read.AutoExit",
-              "kind": "text"
+              "key": 87,
+              "hold_ms": 1200
             }
           ],
-          "when": {
-            "all": [
-              {
-                "roi": "party",
-                "not_empty": true
-              },
-              {
-                "roi": "exit",
-                "contains": "自动退出"
-              }
-            ]
-          },
-          "key": 65,
-          "hold_ms": 400
+          "watch": [
+            {
+              "node": "Read.ClaimPrompt"
+            }
+          ],
+          "repeat": 12
         }
       },
       "next": [
         {
-          "node": "FR.Nudge"
-        }
-      ],
-      "on_error": [
-        {
           "node": "FR.Seen"
         },
         {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
+          "node": "FR.Approach"
         },
         {
           "node": "FR.TurnRight"
@@ -12357,71 +12210,12 @@
           "node": "FR.Wait"
         }
       ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 150,
-      "max_hit": 20
-    },
-    {
-      "name": "FR.Right",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.World",
-          "Read.AutoExit",
-          "Hd.East",
-          "Tree.R"
-        ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            },
-            {
-              "name": "exit",
-              "node": "Read.AutoExit",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "party",
-                "not_empty": true
-              },
-              {
-                "roi": "exit",
-                "contains": "自动退出"
-              }
-            ]
-          },
-          "key": 68,
-          "hold_ms": 400
-        }
-      },
-      "next": [
-        {
-          "node": "FR.Nudge"
-        }
-      ],
       "on_error": [
         {
           "node": "FR.Seen"
         },
         {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
+          "node": "FR.Approach"
         },
         {
           "node": "FR.TurnRight"
@@ -12436,11 +12230,11 @@
           "node": "FR.Wait"
         }
       ],
-      "timeout_ms": 30000,
+      "timeout_ms": 120000,
       "rate_limit_ms": 0,
       "pre_delay_ms": 0,
       "post_delay_ms": 150,
-      "max_hit": 20
+      "max_hit": 10
     },
     {
       "name": "Hd.Lt78",
@@ -12659,13 +12453,7 @@
           "node": "FR.Seen"
         },
         {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
+          "node": "FR.Approach"
         },
         {
           "node": "FR.TurnRight"
@@ -12752,13 +12540,7 @@
           "node": "FR.Seen"
         },
         {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
+          "node": "FR.Approach"
         },
         {
           "node": "FR.TurnRight"
@@ -12824,13 +12606,7 @@
           "node": "FR.Seen"
         },
         {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
+          "node": "FR.Approach"
         },
         {
           "node": "FR.TurnRight"
@@ -12850,13 +12626,7 @@
           "node": "FR.Seen"
         },
         {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
+          "node": "FR.Approach"
         },
         {
           "node": "FR.TurnRight"
@@ -12936,13 +12706,7 @@
           "node": "FR.Seen"
         },
         {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
+          "node": "FR.Approach"
         },
         {
           "node": "FR.TurnRight"
@@ -12962,13 +12726,7 @@
           "node": "FR.Seen"
         },
         {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
+          "node": "FR.Approach"
         },
         {
           "node": "FR.TurnRight"
@@ -13007,13 +12765,7 @@
           "node": "FR.Seen"
         },
         {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
+          "node": "FR.Approach"
         },
         {
           "node": "FR.TurnRight"
