@@ -13,6 +13,7 @@ func unavailable() error {
 }
 func FindWindow(string) (uintptr, error)                { return 0, unavailable() }
 func Activate(uintptr) error                            { return unavailable() }
+func RestoreMinimized(string) (bool, error)             { return false, unavailable() }
 func RunElevatedHelper(context.Context, []string) error { return unavailable() }
 func (d *Driver) Connect(context.Context) error         { return unavailable() }
 func (d *Driver) Screencap(context.Context) (image.Image, []byte, error) {

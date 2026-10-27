@@ -38,3 +38,18 @@ func Activate(hwnd uintptr) error {
 	}
 	return fmt.Errorf("Windows kept another window in the foreground")
 }
+
+// RestoreMinimized activates the titled window when it is minimized: a
+// minimized window has no client area to capture ("invalid dimensions"),
+// and a capture-only run sends no input that would restore it. It reports
+// whether the window was minimized.
+func RestoreMinimized(title string) (bool, error) {
+	h, err := FindWindow(title)
+	if err != nil {
+		return false, err
+	}
+	if iconic, _, _ := user.NewProc("IsIconic").Call(h); iconic == 0 {
+		return false, nil
+	}
+	return true, Activate(h)
+}

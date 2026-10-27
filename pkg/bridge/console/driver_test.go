@@ -390,3 +390,25 @@ func TestPublicConsoleAPIIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestWaitConnectedCapturesOnceAfterConnect(t *testing.T) {
+	fake := &fakeConsole{}
+	server := httptest.NewServer(http.HandlerFunc(fake.handler))
+	defer server.Close()
+	d := &console.Driver{URL: server.URL, Target: recipe.Target{Driver: "auto", Platform: "windows", WindowTitle: "Example", InputMethod: 1}}
+	if err := d.WaitConnected(context.Background()); err == nil {
+		t.Fatal("waited without a connection")
+	}
+	if err := d.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if err := d.WaitConnected(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	fake.mu.Lock()
+	defer fake.mu.Unlock()
+	if len(fake.runs) != 1 || fake.runs[0].Choices[0].Steps[0].Action != "wait" || fake.stops != 0 {
+		t.Fatalf("runs=%d stops=%d", len(fake.runs), fake.stops)
+	}
+}

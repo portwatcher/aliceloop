@@ -101,6 +101,25 @@ func (d *Driver) Connect(ctx context.Context) error {
 	return nil
 }
 
+// WaitConnected runs one capture bounded only by ctx. The console connects
+// its target on the first run it executes, and an elevated target waits for
+// the owner's permission prompt there. Primitives are bounded to seconds, so
+// a first capture through them is cancelled while the prompt is still up and
+// the retry starts another prompt; callers wait here once, before the first
+// primitive. A console that is already connected answers with one frame.
+func (d *Driver) WaitConnected(ctx context.Context) error {
+	d.opMu.Lock()
+	defer d.opMu.Unlock()
+	d.mu.Lock()
+	connected := d.cancel != nil
+	d.mu.Unlock()
+	if !connected {
+		return fmt.Errorf("console controller is not connected")
+	}
+	_, _, err := d.run(ctx, recipe.Step{Action: "wait", DurationMS: 1, Timing: "exact"})
+	return err
+}
+
 func (d *Driver) Close() error {
 	d.mu.Lock()
 	if d.cancel != nil {

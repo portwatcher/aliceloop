@@ -151,6 +151,20 @@ func targetController(c config.Config, rt maaext.Runtime, window string, native 
 		}
 		if controllerURL != "" {
 			d := &console.Driver{URL: controllerURL, Target: consoleTarget(window), OnLog: func(s string) { fmt.Fprintln(os.Stderr, s) }}
+			// The first capture may wait for Windows' permission prompt;
+			// bounded primitives would cancel it and start another prompt.
+			if err := d.Connect(ctx); err != nil {
+				return nil, nil, err
+			}
+			if restored, err := win32.RestoreMinimized(window); err != nil {
+				return nil, nil, err
+			} else if restored {
+				fmt.Fprintf(os.Stderr, "restored the minimized window %q for capture\n", window)
+			}
+			fmt.Fprintln(os.Stderr, "waiting for the console's target connection (approve the Windows permission prompt if one is shown)")
+			if err := d.WaitConnected(ctx); err != nil {
+				return nil, nil, err
+			}
 			// The console's helper refuses input while another window is in
 			// front, and only a process that received the last input event
 			// may change that: this process activates the game first.
