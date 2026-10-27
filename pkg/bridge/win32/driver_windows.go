@@ -94,6 +94,11 @@ func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
 	if ok, _, _ := user.NewProc("GetWindowRect").Call(d.hwnd, uintptr(unsafe.Pointer(&wr))); ok == 0 {
 		return nil, nil, fmt.Errorf("target window no longer exists")
 	}
+	// A minimized window has no client area. This process may be the
+	// elevated helper, the only one Windows lets restore an elevated game
+	// (an unelevated caller's ShowWindow is refused); a full-screen game
+	// minimizes itself whenever it loses the foreground (2026-10-27).
+	restoreMinimized(ctx, d.hwnd)
 	var r rect
 	if ok, _, _ := user.NewProc("GetClientRect").Call(d.hwnd, uintptr(unsafe.Pointer(&r))); ok == 0 {
 		return nil, nil, fmt.Errorf("GetClientRect failed")

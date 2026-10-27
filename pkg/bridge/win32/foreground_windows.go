@@ -3,8 +3,10 @@
 package win32
 
 import (
+	"context"
 	"fmt"
 	"time"
+	"unsafe"
 )
 
 // Activate brings hwnd to the foreground. Windows lets a process take the
@@ -17,11 +19,13 @@ func Activate(hwnd uintptr) error {
 	if hwnd == 0 {
 		return fmt.Errorf("window is not connected")
 	}
-	if inputWindowForeground(hwnd) {
-		return nil
-	}
+	// A minimized window can be the foreground window and still show
+	// nothing; restore it first.
 	if iconic, _, _ := user.NewProc("IsIconic").Call(hwnd); iconic != 0 {
 		user.NewProc("ShowWindow").Call(hwnd, 9) // SW_RESTORE
+	}
+	if inputWindowForeground(hwnd) {
+		return nil
 	}
 	const vkMenu, keyUp = 0x12, 0x0002
 	for _, flags := range []uint32{0, keyUp} {
@@ -42,7 +46,9 @@ func Activate(hwnd uintptr) error {
 // RestoreMinimized activates the titled window when it is minimized: a
 // minimized window has no client area to capture ("invalid dimensions"),
 // and a capture-only run sends no input that would restore it. It reports
-// whether the window was minimized.
+// whether the window was minimized. Windows refuses the restore of an
+// elevated window from an unelevated process; the elevated helper restores
+// such a window itself before it captures (restoreMinimized).
 func RestoreMinimized(title string) (bool, error) {
 	h, err := FindWindow(title)
 	if err != nil {
@@ -52,4 +58,19 @@ func RestoreMinimized(title string) (bool, error) {
 		return false, nil
 	}
 	return true, Activate(h)
+}
+
+// restoreMinimized restores hwnd when it is minimized and waits, within
+// ctx and about a second, until it has a client area again.
+func restoreMinimized(ctx context.Context, hwnd uintptr) {
+	if iconic, _, _ := user.NewProc("IsIconic").Call(hwnd); iconic == 0 {
+		return
+	}
+	user.NewProc("ShowWindow").Call(hwnd, 9) // SW_RESTORE
+	for deadline := time.Now().Add(1200 * time.Millisecond); time.Now().Before(deadline) && ctx.Err() == nil; time.Sleep(50 * time.Millisecond) {
+		var r rect
+		if ok, _, _ := user.NewProc("GetClientRect").Call(hwnd, uintptr(unsafe.Pointer(&r))); ok != 0 && r.Right-r.Left > 0 && r.Bottom-r.Top > 0 {
+			return
+		}
+	}
 }
