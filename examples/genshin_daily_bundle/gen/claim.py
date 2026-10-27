@@ -203,8 +203,12 @@ def claim():
     ocr("Read.CondensedUse", "^使用$", [985, 490, 160, 55])
     # Both crops hold the count only: the wide one read "1" joined to the
     # resin ratio as one line on 2026-10-27 20:33 and the claim stalled.
-    for name, r in (("Read.TreeCondensed", [1000, 18, 90, 46]), ("Read.TreeCondensed2", [1025, 22, 45, 36])):
-        ocr(name, r"^\d+$", r)
+    # A lone "1" read "?1" and "O" with detection (2026-10-28 03:09; "3"
+    # was at [1060,30,14,19], "2" at [1065,33,10,15]), so both are
+    # recognition-only over the digit, non-digits stripped, as at the
+    # entrance; a wrong read makes them disagree.
+    for name, r in (("Read.TreeCondensed", [1050, 24, 36, 32]), ("Read.TreeCondensed2", [1056, 27, 26, 26])):
+        ocr(name, r"^\d+$", r, only_rec=True, replace=[[r"[^0-9]", ""]])
     combo("Sig.Tree", "And", ["Lbl.Tree", "Read.CondensedRow"])
     add({"name": "Cl.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.TreeCondensed"), "op": "eq", "right": number("condensed2", "Read.TreeCondensed2")}},

@@ -74,10 +74,13 @@ def door():
 
 def entrance(fight):
     """Entrance panel → party → notice → pillar; `fight` takes over after 启动."""
-    # Like the map's bar: both crops span the count and the resin ratio (the
-    # 脆弱树脂 count "34" stays left of them); only the digit line passes.
-    for name, r in (("Read.Condensed", [1222, 15, 250, 45]), ("Read.Condensed2", [1218, 12, 262, 52])):
-        ocr(name, r"^\d+$", r)
+    # The condensed count in the entrance's top bar. 2026-10-28 03:04: a lone "1" was never detected (the detector boxed
+    # only "88/200" and "+"; "3" had been at [1263,31,14,17]), so both crops
+    # are recognition-only over the count, non-digits stripped; a wrong
+    # read makes them disagree.
+    digits = [[r"[^0-9]", ""]]
+    for name, r in (("Read.Condensed", [1250, 23, 42, 34]), ("Read.Condensed2", [1255, 26, 32, 28])):
+        ocr(name, r"^\d+$", r, only_rec=True, replace=digits)
     ocr("Read.EntranceResin", r"^\d+$", [1330, 18, 140, 34], replace=[[r"^(\d+)/\d+$", "$1"]])
     ocr("Read.LevelTitle", "秘境", [1055, 112, 400, 46])
     ocr("Read.StartPrompt", "^启动$", [960, 415, 330, 55])
