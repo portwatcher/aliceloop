@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/config"
@@ -60,23 +61,30 @@ func TestBundleGenerateRegeneratesAnEditedManifest(t *testing.T) {
 	}
 }
 
-func TestBundleRunControllerURLNeedsAWindowTarget(t *testing.T) {
+// --entry NAME[:TIMEOUT] repeats into a sequence; the console adapter's
+// --controller-url is gone.
+func TestBundleRunEntriesFormASequence(t *testing.T) {
+	var f entryFlag
+	for _, v := range []string{"Domain:150s", "DomainDoor"} {
+		if err := f.Set(v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(f) != 2 || f[0].Name != "Domain" || f[0].Timeout != 150*time.Second || f[1].Name != "DomainDoor" || f[1].Timeout != 0 || f.String() != "Domain,DomainDoor" {
+		t.Fatalf("entries %+v", f)
+	}
+	for _, v := range []string{"", ":10s", "Domain:soon", "Domain:-1s", "Domain:0"} {
+		if err := f.Set(v); err == nil {
+			t.Errorf("accepted %q", v)
+		}
+	}
 	dir := filepath.Join(t.TempDir(), "menu_chain")
 	if err := bundle.MenuChain().Write(dir); err != nil {
 		t.Fatal(err)
 	}
-	for _, args := range [][]string{
-		{"--controller-url", "http://127.0.0.1:7788"},
-		{"--window", "Game", "--native", "--controller-url", "http://127.0.0.1:7788"},
-		{"--adb", "emulator-5554", "--controller-url", "http://127.0.0.1:7788"},
-	} {
-		err := bundleCommand(context.Background(), append([]string{"run", dir}, args...), config.Config{})
-		if err == nil || !strings.Contains(err.Error(), "usage") {
-			t.Errorf("%v: %v", args, err)
-		}
-	}
-	if got := consoleTarget("Game"); got.Driver != "win32" || got.Platform != "windows" || got.WindowTitle != "Game" || got.InputMethod != 1 {
-		t.Fatalf("console target %+v", got)
+	err := bundleCommand(context.Background(), []string{"run", dir, "--window", "Game", "--controller-url", "http://127.0.0.1:7788"}, config.Config{})
+	if err == nil || !strings.Contains(err.Error(), "controller-url") {
+		t.Fatalf("controller-url: %v", err)
 	}
 }
 
@@ -85,9 +93,14 @@ func TestBundleRunRefusesAnUnknownEntry(t *testing.T) {
 	if err := bundle.MenuChain().Write(dir); err != nil {
 		t.Fatal(err)
 	}
-	err := bundleCommand(context.Background(), []string{"run", dir, "--window", "Game", "--entry", "NoSuchNode"}, config.Config{})
-	if err == nil || !strings.Contains(err.Error(), "NoSuchNode") {
-		t.Fatalf("unknown entry: %v", err)
+	for _, args := range [][]string{
+		{"--entry", "NoSuchNode"},
+		{"--entry", "Start:30s", "--entry", "NoSuchNode:5s"},
+	} {
+		err := bundleCommand(context.Background(), append([]string{"run", dir, "--window", "Game"}, args...), config.Config{})
+		if err == nil || !strings.Contains(err.Error(), "NoSuchNode") {
+			t.Fatalf("unknown entry %v: %v", args, err)
+		}
 	}
 }
 

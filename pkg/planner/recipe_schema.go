@@ -43,7 +43,6 @@ var recipeAnnotations = js.Annotations{
 	"Target.driver":                  {Enum: []any{"auto", "maa", "maa_adb", "maa_win32", "adb", "win32", "sim"}, Optional: true, Description: "null means auto."},
 	"Target.platform":                {Enum: []any{"android", "windows"}, Optional: true, Description: "Required unless driver is sim."},
 	"Target.adb_config":              {Description: "A JSON object encoded as a string."},
-	"Target.controller_url":          {Description: "Optionally reuses a provided dedicated local console origin (HTTP loopback IP); preserve all other original target fields. It supports bounded primitives but NOT key_down/key_up/mouse_down/mouse_up or continuous conditional holds, and uses local Maa OCR."},
 	"Target.screen_width":            {Optional: true, Minimum: js.Float(0)},
 	"Target.screen_height":           {Optional: true, Minimum: js.Float(0)},
 	"Perception.tick_interval_ms":    {Optional: true, Minimum: js.Float(1), Maximum: js.Float(60000), Description: "null means 250."},

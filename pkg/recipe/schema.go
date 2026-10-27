@@ -41,14 +41,11 @@ type Stage struct {
 	VerifyDelta []NumericDelta `yaml:"verify_delta,omitempty" json:"verify_delta,omitempty"`
 }
 type Target struct {
-	Driver      string `yaml:"driver" json:"driver"`
-	Platform    string `yaml:"platform" json:"platform"`
-	ADBSerial   string `yaml:"adb_serial,omitempty" json:"adb_serial,omitempty"`
-	ADBConfig   string `yaml:"adb_config,omitempty" json:"adb_config,omitempty"`
-	WindowTitle string `yaml:"window_title,omitempty" json:"window_title,omitempty"`
-	// ControllerURL reuses a dedicated, already connected local console for
-	// bounded target I/O while perception and decisions run in this process.
-	ControllerURL   string `yaml:"controller_url,omitempty" json:"controller_url,omitempty"`
+	Driver          string `yaml:"driver" json:"driver"`
+	Platform        string `yaml:"platform" json:"platform"`
+	ADBSerial       string `yaml:"adb_serial,omitempty" json:"adb_serial,omitempty"`
+	ADBConfig       string `yaml:"adb_config,omitempty" json:"adb_config,omitempty"`
+	WindowTitle     string `yaml:"window_title,omitempty" json:"window_title,omitempty"`
 	ScreencapMethod uint64 `yaml:"screencap_method,omitempty" json:"screencap_method,omitempty"`
 	InputMethod     uint64 `yaml:"input_method,omitempty" json:"input_method,omitempty"`
 	KeyboardMethod  uint64 `yaml:"keyboard_method,omitempty" json:"keyboard_method,omitempty"`
@@ -221,9 +218,6 @@ func validColorSpec(s string) bool {
 	return true
 }
 func (r Recipe) Validate() error {
-	if err := r.Target.validateControllerURL(); err != nil {
-		return err
-	}
 	if r.Version != "1.0" {
 		return fmt.Errorf("unsupported recipe version %q (expected 1.0)", r.Version)
 	}

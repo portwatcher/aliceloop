@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 	"unsafe"
 
@@ -18,19 +19,16 @@ import (
 	maaadb "github.com/MaaXYZ/maa-framework-go/v4/controller/adb"
 	maawin32 "github.com/MaaXYZ/maa-framework-go/v4/controller/win32"
 
-	"github.com/portwatcher/aliceloop/pkg/agent"
-	"github.com/portwatcher/aliceloop/pkg/bridge/console"
 	legacymaa "github.com/portwatcher/aliceloop/pkg/bridge/maa"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
-const bundleUsage = "usage: aliceloop bundle check DIR | aliceloop bundle generate DIR | aliceloop bundle run DIR (--window TITLE [--native | --controller-url URL] | --adb SERIAL) [--entry NODE] [--evidence-root PATH] [--stop-on-blocker] [--timeout 10m]"
+const bundleUsage = "usage: aliceloop bundle check DIR | aliceloop bundle generate DIR | aliceloop bundle run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--evidence-root PATH] [--stop-on-blocker] [--timeout 10m]"
 
 // bundleCommand checks or runs a compiled bundle through Maa's Tasker. A run
 // makes no model calls: AliceDecide with several eligible candidates fails
@@ -60,16 +58,16 @@ func bundleRun(ctx context.Context, dir string, args []string, c config.Config) 
 	fs := flag.NewFlagSet("bundle run", flag.ContinueOnError)
 	window := fs.String("window", "", "Windows target window title (Maa Win32 controller)")
 	native := fs.Bool("native", false, "use AliceLoop's own Win32 driver, including the elevated helper, behind a custom controller")
-	controllerURL := fs.String("controller-url", "", "reuse the Windows connection retained by `aliceloop serve --keep-connected` at this loopback origin")
 	serial := fs.String("adb", "", "Android target serial or host:port (Maa ADB controller)")
-	entry := fs.String("entry", "", "node to post instead of the bundle's entry, such as one sub-stage")
+	var entries entryFlag
+	fs.Var(&entries, "entry", "node to post instead of the bundle's entry, as NAME[:TIMEOUT]; repeated, the entries run in order through one connection")
 	root := fs.String("evidence-root", "", "evidence root (default ~/.aliceloop/runs)")
 	stop := fs.Bool("stop-on-blocker", false, "stop on the first unresolved blocker instead of pausing for the user")
-	timeout := fs.Duration("timeout", 10*time.Minute, "wall-time cap for the run")
+	timeout := fs.Duration("timeout", 10*time.Minute, "wall-time cap of each entry without one of its own")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if (*window == "") == (*serial == "") || *controllerURL != "" && (*window == "" || *native) {
+	if (*window == "") == (*serial == "") {
 		return errors.New(bundleUsage)
 	}
 	l, err := bundle.Load(dir)
@@ -77,11 +75,19 @@ func bundleRun(ctx context.Context, dir string, args []string, c config.Config) 
 		return err
 	}
 	l.SetAndroid(*serial != "")
-	if *entry != "" {
-		if !slices.ContainsFunc(l.Nodes, func(n bundle.Node) bool { return n.Name == *entry }) {
-			return fmt.Errorf("entry node %q is not defined", *entry)
+	if len(entries) == 0 {
+		entries = entryFlag{{Name: l.Entry}}
+	}
+	var total time.Duration
+	for i := range entries {
+		name := entries[i].Name
+		if !slices.ContainsFunc(l.Nodes, func(n bundle.Node) bool { return n.Name == name }) {
+			return fmt.Errorf("entry node %q is not defined", name)
 		}
-		l.Entry = *entry
+		if entries[i].Timeout <= 0 {
+			entries[i].Timeout = *timeout
+		}
+		total += entries[i].Timeout
 	}
 	if *root == "" {
 		home, err := os.UserHomeDir()
@@ -91,27 +97,61 @@ func bundleRun(ctx context.Context, dir string, args []string, c config.Config) 
 		*root = filepath.Join(home, ".aliceloop", "runs")
 	}
 	rt := maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}
-	ctx, cancel := context.WithTimeout(ctx, *timeout)
+	// The whole sequence, the controller connection included, ends with
+	// the sum of its entries' caps.
+	ctx, cancel := context.WithTimeout(ctx, total)
 	defer cancel()
-	runner := &maaext.Runner{Runtime: rt, NewController: targetController(c, rt, *window, *native, *controllerURL, *serial),
+	runner := &maaext.Runner{Runtime: rt, NewController: targetController(c, rt, *window, *native, *serial),
 		Notify: resolver.LogNotifier{Printf: func(f string, a ...any) { fmt.Fprintf(os.Stderr, f+"\n", a...) }}}
 	if *stop {
 		runner.Resolvers.Last = resolver.Stop{}
 	}
-	run, err := evidence.Open(*root, l.Name, evidence.NewRunID(time.Now()))
+	newRun := func(string) (*evidence.Run, error) {
+		return evidence.Open(*root, l.Name, evidence.NewRunID(time.Now()))
+	}
+	reports, err := runner.RunSequence(ctx, l, entries, newRun)
+	for i, report := range reports {
+		label := ""
+		if len(entries) > 1 {
+			label = entries[i].Name + " "
+		}
+		fmt.Printf("%sevidence: %s\n", label, report.Dir)
+		if !report.Success {
+			err = errors.Join(err, fmt.Errorf("%srun failed at %s (%s): %s", label, report.FailedNode, report.FailedKind, firstNonEmpty(report.FailedText, report.Error)))
+		}
+	}
 	if err != nil {
 		return err
-	}
-	report, err := runner.Run(ctx, agent.RunSpec{Bundle: l, Run: run, Attempt: 1})
-	err = errors.Join(err, run.WriteJSON("run.json", report), run.Close())
-	fmt.Println("evidence:", run.Dir)
-	if err != nil {
-		return err
-	}
-	if !report.Success {
-		return fmt.Errorf("run failed at %s (%s): %s", report.FailedNode, report.FailedKind, firstNonEmpty(report.FailedText, report.Error))
 	}
 	fmt.Println("run passed")
+	return nil
+}
+
+// entryFlag collects --entry NAME[:TIMEOUT] in order.
+type entryFlag []maaext.Entry
+
+func (f *entryFlag) String() string {
+	var names []string
+	for _, e := range *f {
+		names = append(names, e.Name)
+	}
+	return strings.Join(names, ",")
+}
+
+func (f *entryFlag) Set(v string) error {
+	name, spec, hasTimeout := strings.Cut(v, ":")
+	if name == "" {
+		return errors.New("entry needs a node name")
+	}
+	e := maaext.Entry{Name: name}
+	if hasTimeout {
+		d, err := time.ParseDuration(spec)
+		if err != nil || d <= 0 {
+			return fmt.Errorf("entry %s: %q is not a positive duration", name, spec)
+		}
+		e.Timeout = d
+	}
+	*f = append(*f, e)
 	return nil
 }
 
@@ -135,40 +175,14 @@ func bundleGenerate(dir string) error {
 	return nil
 }
 
-// ConsoleTarget is the target a retained console connection is bound to.
-// The console reconnects (and Windows asks for permission again) when a
-// run names any other target, so every bundle run sends exactly this one:
-// the elevated helper's foreground clicks, in raw client pixels.
-func consoleTarget(window string) recipe.Target {
-	return recipe.Target{Driver: "win32", Platform: "windows", WindowTitle: window, InputMethod: 1}
-}
-
-func targetController(c config.Config, rt maaext.Runtime, window string, native bool, controllerURL, serial string) func(context.Context) (maa.CustomController, *maa.Controller, error) {
+// targetController picks the controller for the target: Maa's own Win32
+// or ADB controller, or with native AliceLoop's Win32 driver (the elevated
+// helper included) behind DriverController.
+func targetController(c config.Config, rt maaext.Runtime, window string, native bool, serial string) func(context.Context) (maa.CustomController, *maa.Controller, error) {
 	return func(ctx context.Context) (maa.CustomController, *maa.Controller, error) {
 		// Controllers need the loaded library; loading registers nothing.
 		if err := rt.Load(); err != nil {
 			return nil, nil, err
-		}
-		if controllerURL != "" {
-			d := &console.Driver{URL: controllerURL, Target: consoleTarget(window), OnLog: func(s string) { fmt.Fprintln(os.Stderr, s) }}
-			// The first capture may wait for Windows' permission prompt;
-			// bounded primitives would cancel it and start another prompt.
-			if err := d.Connect(ctx); err != nil {
-				return nil, nil, err
-			}
-			if restored, err := win32.RestoreMinimized(window); err != nil {
-				return nil, nil, err
-			} else if restored {
-				fmt.Fprintf(os.Stderr, "restored the minimized window %q for capture\n", window)
-			}
-			fmt.Fprintln(os.Stderr, "waiting for the console's target connection (approve the Windows permission prompt if one is shown)")
-			if err := d.WaitConnected(ctx); err != nil {
-				return nil, nil, err
-			}
-			// The console's helper refuses input while another window is in
-			// front, and only a process that received the last input event
-			// may change that: this process activates the game first.
-			return &maaext.DriverController{Driver: &win32.Foreground{TargetDriver: d, Title: window}, Ctx: ctx}, nil, nil
 		}
 		if window != "" && native {
 			return &maaext.DriverController{Driver: &win32.Driver{Title: window}, Ctx: ctx}, nil, nil

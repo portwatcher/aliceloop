@@ -78,8 +78,8 @@ const (
 	MaxMacroSteps  = 40
 	MaxMacroMS     = 20000
 	MaxMacroRepeat = 60
-	// macroTapMS is the finite press a tapped key takes in the budget.
-	macroTapMS = 40
+	// MacroTapMS is the finite press a tapped key takes in the budget.
+	MacroTapMS = 40
 	// The observed steps' defaults (BetterGI retries a switch every 250 ms
 	// and gives up after 30 tries; a charged attack waits for no aim).
 	DefaultUntilMS      = 2000
@@ -168,7 +168,7 @@ func (s MacroStep) validate() (int, error) {
 			if s.UntilMS != 0 || s.RetryMS != 0 {
 				return 0, fmt.Errorf("until_ms and retry_ms need an until node")
 			}
-			return max(s.HoldMS, macroTapMS), nil
+			return max(s.HoldMS, MacroTapMS), nil
 		}
 		if strings.TrimSpace(s.Until) == "" || s.HoldMS != 0 {
 			return 0, fmt.Errorf("until names a recognition node a tapped key must make true")

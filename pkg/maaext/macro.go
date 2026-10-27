@@ -20,10 +20,9 @@ import (
 // sides meet on frames: a watch hit cancels the inputs; a step waits for a
 // frame observed after its own key or move.
 //
-// The driver decides how much the inputs and the captures overlap: the
-// console's retained controller runs one thing at a time, so a timed
-// segment is still blind and the frames come between segments and runs;
-// the native driver captures while keys are down.
+// A hold is a down event, a local wait and an up event, on the session's
+// own driver and on Maa's controllers alike, so the captures go on while
+// a key is down.
 
 // macroFrame is one fresh frame with the requested nodes observed on it.
 type macroFrame struct {
@@ -65,12 +64,19 @@ func newObservedMacro(io macroIO, in node.Input) *observedMacro {
 		outcome: node.MacroOutcome{Reflexes: map[string]int{}}, lastReflex: map[string]time.Time{}}
 }
 
-// observedMacro runs the input's macro with its watch through this session.
+// observedMacro runs the input's macro with its watch through this session:
+// through the driver hooks when it has all three, otherwise through the
+// task's controller.
 func (c *Components) observedMacro(ctx *maa.Context, in node.Input) (node.MacroOutcome, error) {
+	io := sessionIO{c: c, ctx: ctx}
 	if c.Macro == nil || c.Hold == nil || c.Move == nil {
-		return node.MacroOutcome{}, errors.New("an observed macro (watch, repeat, until, aim) needs the session's own driver")
+		ctrl, err := taskController(ctx)
+		if err != nil {
+			return node.MacroOutcome{}, err
+		}
+		io.post = controllerInput{ctrl}
 	}
-	return newObservedMacro(sessionIO{c, ctx}, in).run(c.context())
+	return newObservedMacro(io, in).run(c.context())
 }
 
 // run observes until the inputs end or a watch stops them.
@@ -380,10 +386,12 @@ func sign(v int) int {
 }
 
 // sessionIO observes through the task's controller and the bundle's
-// recognitions, and sends through the session's driver hooks.
+// recognitions, and sends through the session's driver hooks, or through
+// post when the session has none.
 type sessionIO struct {
-	c   *Components
-	ctx *maa.Context
+	c    *Components
+	ctx  *maa.Context
+	post inputPoster
 }
 
 func (s sessionIO) observe(names []string) (macroFrame, error) {
@@ -405,13 +413,23 @@ func (s sessionIO) observe(names []string) (macroFrame, error) {
 }
 
 func (s sessionIO) macro(ctx context.Context, steps []node.MacroStep) error {
+	if s.post != nil {
+		return runMacroSteps(ctx, s.post, steps)
+	}
 	return s.c.Macro(ctx, steps)
 }
 
-func (s sessionIO) tap(_ context.Context, key, holdMS int) error {
-	return s.c.Hold(key, max(holdMS, 40))
+func (s sessionIO) tap(ctx context.Context, key, holdMS int) error {
+	ms := max(holdMS, node.MacroTapMS)
+	if s.post != nil {
+		return holdThrough(ctx, s.post, key, ms)
+	}
+	return s.c.Hold(key, ms)
 }
 
 func (s sessionIO) move(_ context.Context, dx, dy int) error {
+	if s.post != nil {
+		return s.post.moveRel(dx, dy)
+	}
 	return s.c.Move(dx, dy)
 }

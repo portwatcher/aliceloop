@@ -2,6 +2,7 @@ package maaext
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -144,5 +145,53 @@ func TestObservedMacroAimsAtTheNearestBox(t *testing.T) {
 	out, err = m.run(context.Background())
 	if err != nil || !strings.Contains(io.entries(), "move 300") || !strings.HasSuffix(io.entries(), "macro 1") || len(out.Aimed) != 1 || out.Aimed[0] != AimUnseen {
 		t.Fatalf("%+v %v %s", out, err, io.entries())
+	}
+}
+
+// postLog is a controller-side input that logs its events with their time.
+type postLog struct {
+	mu  sync.Mutex
+	log []string
+	at  []time.Time
+}
+
+func (p *postLog) add(s string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.log = append(p.log, s)
+	p.at = append(p.at, time.Now())
+	return nil
+}
+func (p *postLog) keyDown(code int) error   { return p.add(fmt.Sprintf("down %d", code)) }
+func (p *postLog) keyUp(code int) error     { return p.add(fmt.Sprintf("up %d", code)) }
+func (p *postLog) moveRel(dx, dy int) error { return p.add(fmt.Sprintf("move %d,%d", dx, dy)) }
+
+// Without driver hooks a macro goes through the task controller's own
+// events: a tap is a short down/up, a hold a longer one, a wait sends
+// nothing, and a cancelled hold still releases its key.
+func TestMacroStepsThroughTheControllerHoldWithDownAndUp(t *testing.T) {
+	p := &postLog{}
+	e, one := 69, 1
+	if err := runMacroSteps(context.Background(), p, []node.MacroStep{{Key: &e}, {WaitMS: 30}, {Key: &one, HoldMS: 60}}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"down 69", "up 69", "down 1", "up 1"}
+	if strings.Join(p.log, ";") != strings.Join(want, ";") {
+		t.Fatalf("events %v", p.log)
+	}
+	if tap := p.at[1].Sub(p.at[0]); tap < time.Duration(node.MacroTapMS)*time.Millisecond {
+		t.Fatalf("tap lasted %v", tap)
+	}
+	if gap := p.at[2].Sub(p.at[1]); gap < 30*time.Millisecond {
+		t.Fatalf("wait lasted %v", gap)
+	}
+	if hold := p.at[3].Sub(p.at[2]); hold < 60*time.Millisecond {
+		t.Fatalf("hold lasted %v", hold)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	err := holdThrough(ctx, p, 1, 5000)
+	if !errors.Is(err, context.Canceled) || p.log[len(p.log)-1] != "up 1" {
+		t.Fatalf("cancelled hold: %v %v", err, p.log)
 	}
 }

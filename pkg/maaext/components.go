@@ -39,13 +39,18 @@ type Components struct {
 	// Move sends one relative mouse movement (AliceRequire move) and Macro
 	// one timed key sequence (AliceRequire macro) through the same driver;
 	// nil sends them through Maa's controller and actions. An observed
-	// macro (watch, repeat, until, aim) needs all three hooks.
+	// macro (watch, repeat, until, aim) uses all three hooks when the
+	// session has them, and otherwise the task controller's own key and
+	// move posts.
 	Move  func(dx, dy int) error
 	Macro func(ctx context.Context, steps []node.MacroStep) error
 	// Navigation supplies AliceNavigate's per-game data; nil refuses legs.
 	Navigation NavigationData
-	Recorder   evidence.Recorder
-	Clock      func() time.Time
+	// Recorder receives the events and frames; setRecorder swaps it between
+	// the runs of a sequence.
+	Recorder evidence.Recorder
+	recMu    sync.RWMutex
+	Clock    func() time.Time
 	// Ctx bounds model calls, navigation legs and resolver waits; Maa's
 	// callbacks carry no context. Session sets it to the run's context.
 	Ctx context.Context
@@ -101,7 +106,8 @@ func (c *Components) now() time.Time {
 }
 
 func (c *Components) record(kind, nodeName string, ok bool, detail any, err error, frame image.Image) {
-	if c.Recorder == nil {
+	rec := c.recorder()
+	if rec == nil {
 		return
 	}
 	e := evidence.Event{At: c.now(), Kind: kind, Node: nodeName, OK: ok, Detail: detail}
@@ -109,13 +115,25 @@ func (c *Components) record(kind, nodeName string, ok bool, detail any, err erro
 		e.Error = err.Error()
 	}
 	if frame != nil {
-		if path, ferr := c.Recorder.SaveFrame(kind+"-"+nodeName, frame); ferr == nil {
+		if path, ferr := rec.SaveFrame(kind+"-"+nodeName, frame); ferr == nil {
 			e.Frame = path
 		} else if e.Error == "" {
 			e.Error = "frame not saved: " + ferr.Error()
 		}
 	}
-	c.Recorder.Record(e)
+	rec.Record(e)
+}
+
+func (c *Components) recorder() evidence.Recorder {
+	c.recMu.RLock()
+	defer c.recMu.RUnlock()
+	return c.Recorder
+}
+
+func (c *Components) setRecorder(rec evidence.Recorder) {
+	c.recMu.Lock()
+	defer c.recMu.Unlock()
+	c.Recorder = rec
 }
 
 // decode rejects unknown fields, so a misspelled guard cannot silently

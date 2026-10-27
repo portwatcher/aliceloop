@@ -10,11 +10,9 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/node"
 )
 
-// Macro runs the steps through the driver's timed macro when it has one
-// (the console runs the whole sequence on the retained controller);
-// otherwise one primitive at a time, which keeps the order but adds the
-// adapter's latency to every step. A nil ctx uses the controller's own; an
-// observed macro passes the context its watch cancels.
+// Macro sends the steps one primitive at a time through the driver, in
+// order, with local waits between them. A nil ctx uses the controller's
+// own; an observed macro passes the context its watch cancels.
 func (c *DriverController) Macro(ctx context.Context, steps []node.MacroStep) error {
 	out := make([]bridge.MacroStep, 0, len(steps))
 	for _, s := range steps {
@@ -33,15 +31,7 @@ func (c *DriverController) Macro(ctx context.Context, steps []node.MacroStep) er
 		c.fail(err)
 		return err
 	}
-	run := func(ctx context.Context) error {
-		if m, ok := c.Driver.(bridge.TimedMacro); ok {
-			if err := m.TimedMacro(ctx, out); !errors.Is(err, bridge.ErrUnsupported) {
-				return err
-			}
-		}
-		return c.primitives(ctx, out)
-	}
-	if !c.callFrom(ctx, run) {
+	if !c.callFrom(ctx, func(ctx context.Context) error { return c.primitives(ctx, out) }) {
 		return fmt.Errorf("macro of %d steps: %w", len(steps), c.LastError())
 	}
 	return nil

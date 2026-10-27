@@ -1092,7 +1092,9 @@ Rotation speed, 2026-10-27 22:00–22:45 JST (no run reached the fight):
   cycle. The cause was in the code: `win32.Foreground` embeds only the
   TargetDriver interface, so the console's `TimedMacro` was never reached and
   the 28 steps went through the console one by one at about 0.3 s each.
-  `Foreground.TimedMacro` now forwards after one activation.
+  `Foreground.TimedMacro` forwarded after one activation from then on; both
+  the wrapper and the console path were removed on 2026-10-28, and
+  `--native` sends the steps as down/up events itself.
 - A press that lands during an animation the game does not cancel is dropped
   (迪奥娜 pressed E twice at 21:42: the switch to 八重神子 fell into her paws'
   recovery and the next E went to 迪奥娜). The rotation now verifies every
@@ -1102,10 +1104,13 @@ Rotation speed, 2026-10-27 22:00–22:45 JST (no run reached the fight):
   repeats without a pipeline round; 桑多涅's charge is aimed at the nearest
   enemy health bar (`Enemy.Bar`: 1283 red pixels in the left bar of frame
   0017; the badges read 438/395/403 white against 0 for the active one).
-- Through the console a frame costs about 0.5 s (capture 0.35 s, two small
-  OCR crops), so a rotation is about 14 s there; `bundle run --native` (one
-  permission prompt per run, frames at ~0.1 s, holds as down/up events) is
-  the path to about 12 s and the one the ZZZ flash reflexes need.
+- Through the console a frame cost about 0.5 s (capture 0.35 s, two small
+  OCR crops), so a rotation was about 14 s there. The console path was
+  removed on 2026-10-28: `bundle run --native` (frames at about 0.1 s, an
+  estimate, holds as down/up events) is the only path for this bundle and
+  the one the ZZZ flash reflexes need, and
+  `bundle run --native --entry Domain:150s --entry DomainDoor:480s ...`
+  replaces seq.sh with one permission prompt per sequence.
 - The live test did not happen: at 22:40 the `Glance` frame was 1920×1080 in
   the Serenitea Pot (the owner playing, the client no longer at 1600×900);
   at 22:43 the game was closed and the console's helper went with it.

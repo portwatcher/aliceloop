@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
@@ -35,8 +36,11 @@ type Session struct {
 	ctrl       *maa.Controller
 	tasker     *maa.Tasker
 	components *Components
-	recorder   evidence.Recorder
 	logDir     string
+	saveDraw   bool
+
+	mu       sync.Mutex
+	recorder evidence.Recorder
 }
 
 // Open loads Maa, the bundles and the components, then connects. Nothing is
@@ -48,7 +52,7 @@ func Open(opts SessionOptions) (_ *Session, err error) {
 	if err := opts.Runtime.Load(); err != nil {
 		return nil, err
 	}
-	s := &Session{components: opts.Components, recorder: opts.Recorder, logDir: opts.Runtime.LogDir}
+	s := &Session{components: opts.Components, recorder: opts.Recorder, logDir: opts.Runtime.LogDir, saveDraw: opts.Runtime.SaveDraw}
 	defer func() {
 		if err != nil {
 			s.Close()
@@ -114,14 +118,17 @@ func Open(opts SessionOptions) (_ *Session, err error) {
 
 // observe forwards Maa's node lifecycle to the evidence log.
 func (s *Session) observe() {
-	if s.recorder == nil {
-		return
-	}
 	rec := func(kind, name string, status maa.EventStatus, detail any) {
 		if status == maa.EventStatusStarting {
 			return
 		}
-		s.recorder.Record(evidence.Event{At: time.Now(), Kind: kind, Node: name, OK: status == maa.EventStatusSucceeded, Detail: detail})
+		s.mu.Lock()
+		r := s.recorder
+		s.mu.Unlock()
+		if r == nil {
+			return
+		}
+		r.Record(evidence.Event{At: time.Now(), Kind: kind, Node: name, OK: status == maa.EventStatusSucceeded, Detail: detail})
 	}
 	s.tasker.OnNodeRecognitionInContext(func(_ *maa.Context, st maa.EventStatus, d maa.NodeRecognitionDetail) {
 		rec("maa.recognition", d.Name, st, d)
@@ -132,6 +139,29 @@ func (s *Session) observe() {
 	s.tasker.OnNodeNextListInContext(func(_ *maa.Context, st maa.EventStatus, d maa.NodeNextListDetail) {
 		rec("maa.next", d.Name, st, d)
 	})
+}
+
+// SetRecorder directs the evidence of the next Run to rec: AliceLoop's
+// events and frames, Maa's node lifecycle, and Maa's log under logDir
+// (process-global, so it moves with the recorder; empty leaves it). It is
+// refused while a task runs.
+func (s *Session) SetRecorder(rec evidence.Recorder, logDir string) error {
+	if s.tasker != nil && s.tasker.Running() {
+		return errors.New("a task is running")
+	}
+	s.mu.Lock()
+	s.recorder = rec
+	s.mu.Unlock()
+	if s.components != nil {
+		s.components.setRecorder(rec)
+	}
+	if logDir != "" {
+		if err := (Runtime{LogDir: logDir, SaveDraw: s.saveDraw}).applyLogging(); err != nil {
+			return err
+		}
+		s.logDir = logDir
+	}
+	return nil
 }
 
 // NodeRecord is one executed node of a task, as task.json stores it.

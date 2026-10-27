@@ -18,7 +18,6 @@ import (
 type macroDriver struct {
 	bridge.TargetDriver
 	log []string
-	got []bridge.MacroStep
 }
 
 func newMacroDriver() *macroDriver {
@@ -36,20 +35,6 @@ func (d *macroDriver) KeyHold(_ context.Context, k string, ms int) error {
 func (d *macroDriver) MouseMoveRel(_ context.Context, dx, dy int) error {
 	d.log = append(d.log, fmt.Sprintf("move %d,%d", dx, dy))
 	return nil
-}
-
-type timedMacroDriver struct{ *macroDriver }
-
-func (d *timedMacroDriver) TimedMacro(_ context.Context, steps []bridge.MacroStep) error {
-	d.got = steps
-	return nil
-}
-
-// unsupportedMacroDriver is a wrapper whose inner driver has no timed macro.
-type unsupportedMacroDriver struct{ *macroDriver }
-
-func (d *unsupportedMacroDriver) TimedMacro(context.Context, []bridge.MacroStep) error {
-	return bridge.ErrUnsupported
 }
 
 // toggleDriver holds keys with down and up events.
@@ -84,28 +69,6 @@ func TestDriverControllerMacroAndMove(t *testing.T) {
 	}
 	if err := c.Move(60, 0); err != nil || d.log[2] != "move 60,0" {
 		t.Fatalf("move: %v %v", err, d.log)
-	}
-	// A driver with a timed macro gets the whole sequence at once.
-	td := &timedMacroDriver{newMacroDriver()}
-	tc := &DriverController{Driver: td, Ctx: context.Background()}
-	if !tc.Connect() {
-		t.Fatal(tc.LastError())
-	}
-	if err := tc.Macro(nil, steps); err != nil {
-		t.Fatal(err)
-	}
-	if len(td.got) != 3 || td.got[0].Key != "E" || td.got[1].WaitMS != 20 || td.got[2].HoldMS != 50 || len(td.log) != 0 {
-		t.Fatalf("timed macro: %+v log=%v", td.got, td.log)
-	}
-	// A wrapper without an inner timed macro says so, and the primitives
-	// run instead.
-	ud := &unsupportedMacroDriver{newMacroDriver()}
-	uc := &DriverController{Driver: ud, Ctx: context.Background()}
-	if !uc.Connect() {
-		t.Fatal(uc.LastError())
-	}
-	if err := uc.Macro(nil, steps); err != nil || len(ud.log) != 2 {
-		t.Fatalf("unsupported timed macro: %v %v", err, ud.log)
 	}
 	// A driver with KeyToggle holds with down and up around a local wait,
 	// and the release follows even a cancelled hold.

@@ -47,7 +47,7 @@ The deterministic self-test runs four offline scenarios: a coordinate patrol tha
 | `serve [--port 7788] [--no-browser] [--keep-connected]` | Standalone console with recipe loading and run/stop controls |
 | `bundle check DIR` | Validate a compiled pipeline bundle: references, parameters, attachment digests, generated pipeline |
 | `bundle generate DIR` | Validate a hand-edited `aliceloop.json` and regenerate `pipeline/<name>.json` from it |
-| `bundle run DIR (--window TITLE [--native \| --controller-url URL] \| --adb SERIAL) [--entry NODE] [--stop-on-blocker] [--evidence-root PATH] [--timeout 10m]` | Run a bundle (or one entry node of it) through Maa's Tasker and write its evidence; no model calls |
+| `bundle run DIR (--window TITLE [--native] \| --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--stop-on-blocker] [--evidence-root PATH] [--timeout 10m]` | Run a bundle, one entry node of it, or a sequence of entries through one connection, through Maa's Tasker, and write the evidence; no model calls |
 | `import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` | Convert a local bettergi-scripts-list checkout into an attachment pack: routes, the Teyvat map frame, combat macros and a report of which routes can run ([details](docs/bettergi_import.md)) |
 | `selftest` | Offline closed-loop acceptance test, nonzero exit on failure |
 
@@ -144,23 +144,24 @@ example generates it with `examples/zzz_daily_bundle/gen/generate.py`), then
 run `bundle generate DIR`.
 
 A game that runs as administrator needs the elevated helper, which Windows
-approves once per process. Keep one approved connection and reuse it from
-every bundle run:
+approves once per process. Run the stages of a daily as one sequence, so one
+approval serves them all:
 
 ```sh
-./aliceloop serve --keep-connected --no-browser          # leave running
-./aliceloop bundle run examples/zzz_daily_bundle --entry Coffee --window ZenlessZoneZero --controller-url http://127.0.0.1:7788 --stop-on-blocker
+./aliceloop bundle run examples/zzz_daily_bundle --window ZenlessZoneZero --native --entry Video:5m --entry Lottery:3m --entry Coffee:3m --stop-on-blocker
 ```
 
-The first run that captures through the console shows the permission prompt
-and waits for it (one prompt per run, bounded by `--timeout`; an unanswered
-prompt was declined after about two minutes on 2026-10-27, so approve it at
-the PC); later runs reuse the helper, including after a run that `--timeout` or
-Ctrl+C stopped mid-capture. The game must be able to take the foreground for
-input: `bundle run` activates it before each click or key. Each console call
-takes about 330–380 ms, enough for menus but not for combat reflexes.
+Each `--entry NAME[:TIMEOUT]` runs in order through the same connection, with
+its own evidence directory and wall cap (`--timeout` for an entry without one);
+the sequence stops at the first entry that fails. The first capture shows the
+permission prompt and waits for it within the first entry's cap; Windows
+declines an unanswered prompt after about two minutes, so approve it at the
+PC. The native driver holds keys as down/up events and captures while a key
+is down, which combat macros need. The console adapter this replaced
+(`--controller-url`, about 330–380 ms per call, blind during holds) was
+removed on 2026-10-28.
 [examples/zzz_daily_bundle](examples/zzz_daily_bundle) completed the whole
-Zenless Zone Zero daily this way on 2026-10-27: video store, free snack box,
+Zenless Zone Zero daily through that adapter on 2026-10-27: video store, free snack box,
 coffee (+80 battery verified), the four activity rewards, and four combat runs
 on the 丁尼 template until the battery read 1 (each spend verified); see
 [zzz_daily.md](docs/zzz_daily.md#pipeline-bundle-2026-10-27).
@@ -253,32 +254,10 @@ requires a newly started matching console/helper binary; it cannot upgrade or
 revive an older running helper. A later fresh connection may request UAC again;
 unattended callers that prohibit another prompt must stop after session loss.
 
-A newer process can reuse that connected console by adding
-`controller_url: http://127.0.0.1:7793` to the recipe's `target` (use the actual
-console port). Keep every other target field identical to the original,
-including `driver`, input methods, and reference dimensions; a changed target
-causes the console to reconnect. Reserve this console exclusively for the new
-process until its run finishes. The adapter serializes one bounded ordered
-primitive or finite key batch per console run, disables remote recovery, and sends no perception
-ROIs or model choices to the retained console. OCR runs locally through Maa in
-the new process, without a paid vision fallback.
-
-The console adapter captures each requested screenshot through a fresh,
-input-free wait task. Use that next screenshot to verify a preceding input.
-Every primitive waits for the server's final cleanup result; an earlier
-completion marker cannot hide a key-release error. Screenshots also require
-the current task's observed capture and matching finished identity.
-It supports finite taps, holds, swipes, wheel, and camera movements, with extra
-HTTP and capture latency. A timed relative movement or wheel sequence uses one
-remote primitive: the retained controller generates the curve or sends each
-notch with its interval. Delegation is limited to one second; longer operations
-retain local subdivision. Duration/interval jitter is applied once. These bounded
-operations provide no intermediate screenshots or local visual interrupt checks;
-cancellation still stops and joins the owned remote run. Separate `key_down`/`key_up` and
-`mouse_down`/`mouse_up` are unsupported because the old console releases held
-input at every run boundary. A finite hold completes before the next perception
-check; cancellation stops the owned console run and waits for release. Closing
-the adapter keeps the original console and approved connection available.
+The adapter that let another process drive this retained connection
+(`controller_url` in a recipe's target, `--controller-url` on `bundle run`)
+was removed on 2026-10-28; a `bundle run` sequence uses the native driver and
+its own helper directly.
 
 The optional `TimedKeyTapBatch` capability combines a chain of single taps of
 the same key separated by explicit `timing: exact` waits. Every tap is a finite
@@ -286,10 +265,9 @@ the same key separated by explicit `timing: exact` waits. Every tap is a finite
 safety observations before and after each batch, including at macro end. Different
 keys, `wait_until`, holds, locators and other steps are barriers; active held keys,
 humanized waits, repeats and longer chains keep their existing execution. There
-are no visual checks inside the batch. The console also cancels execution one
-second after this run's observed start timestamp, and rejects missing start or
-cleanup evidence. Setup, final capture and cleanup add latency; cancellation and
-release are not a real-time scheduling guarantee. A failed batch is never replayed,
+are no visual checks inside the batch. No shipped driver implements it since the
+console adapter's removal on 2026-10-28; the runner then sends the taps one by
+one. A failed batch is never replayed,
 and its cached action frame cannot establish completion or a held-input condition.
 
 With Maa installed, a higher-privilege Windows target uses the same helper for

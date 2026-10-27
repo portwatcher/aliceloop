@@ -3,11 +3,15 @@ package maaext
 import (
 	"context"
 	"errors"
+	"strings"
+	"time"
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 
 	"github.com/portwatcher/aliceloop/pkg/agent"
+	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/decider"
+	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
@@ -17,7 +21,9 @@ import (
 type Runner struct {
 	Runtime Runtime
 	// NewController returns the run's controller: a custom one wrapping an
-	// AliceLoop driver, or a Maa controller.
+	// AliceLoop driver, or a Maa controller. It receives the context of the
+	// whole run or sequence, which bounds the driver's calls for as long as
+	// the session lives.
 	NewController func(ctx context.Context) (custom maa.CustomController, ctrl *maa.Controller, err error)
 	Decider       decider.Decider
 	Resolvers     resolver.Chain
@@ -27,35 +33,109 @@ type Runner struct {
 
 var _ agent.Runner = (*Runner)(nil)
 
+// Run executes the bundle's entry once in a session of its own. Errors of
+// the run itself end up in the report; only a session that could not open
+// is an error.
 func (r *Runner) Run(ctx context.Context, spec agent.RunSpec) (agent.RunReport, error) {
-	report := agent.RunReport{RunID: spec.Run.ID, Dir: spec.Run.Dir}
+	s, err := r.open(ctx, spec.Bundle, spec.Run)
+	if err != nil {
+		return agent.RunReport{RunID: spec.Run.ID, Dir: spec.Run.Dir}, err
+	}
+	report := r.runEntry(ctx, s, spec.Bundle.Entry, spec.Run)
+	if err := s.Close(); err != nil {
+		report.Error = strings.TrimPrefix(report.Error+"\n"+err.Error(), "\n")
+	}
+	return report, nil
+}
+
+// Entry is one stage of a sequence: the bundle node posted as the task and
+// the wall cap of that run (none when zero).
+type Entry struct {
+	Name    string
+	Timeout time.Duration
+}
+
+// RunSequence runs the entries in order through one session, so one
+// controller connection (one permission prompt for an elevated game)
+// serves them all. Each entry gets its own evidence run from newRun, with
+// run.json written and the run closed here; Maa's log moves along with it.
+// The sequence stops at the first entry that fails, and the reports are
+// those of the entries that ran.
+func (r *Runner) RunSequence(ctx context.Context, b *bundle.Loaded, entries []Entry, newRun func(entry string) (*evidence.Run, error)) ([]agent.RunReport, error) {
+	if len(entries) == 0 {
+		return nil, errors.New("no entries")
+	}
+	var reports []agent.RunReport
+	var s *Session
+	var err error
+	for i, e := range entries {
+		run, openErr := newRun(e.Name)
+		if openErr != nil {
+			err = openErr
+			break
+		}
+		if i == 0 {
+			s, err = r.open(ctx, b, run)
+		} else {
+			err = s.SetRecorder(run, run.MaaLogDir())
+		}
+		if err != nil {
+			err = errors.Join(err, run.Close())
+			break
+		}
+		ectx, cancel := ctx, context.CancelFunc(func() {})
+		if e.Timeout > 0 {
+			ectx, cancel = context.WithTimeout(ctx, e.Timeout)
+		}
+		report := r.runEntry(ectx, s, e.Name, run)
+		cancel()
+		err = errors.Join(run.WriteJSON("run.json", report), run.Close())
+		reports = append(reports, report)
+		if err != nil || !report.Success {
+			break
+		}
+	}
+	if s != nil {
+		err = errors.Join(err, s.Close())
+	}
+	return reports, err
+}
+
+// open connects the controller and loads the bundle into a session whose
+// evidence goes to run.
+func (r *Runner) open(ctx context.Context, b *bundle.Loaded, run *evidence.Run) (*Session, error) {
 	if r.NewController == nil {
-		return report, errors.New("runner has no controller factory")
+		return nil, errors.New("runner has no controller factory")
 	}
 	custom, ctrl, err := r.NewController(ctx)
 	if err != nil {
-		return report, err
+		return nil, err
 	}
 	rt := r.Runtime
-	rt.LogDir, rt.SaveDraw = spec.Run.MaaLogDir(), r.SaveDraw
-	components := &Components{Catalog: spec.Bundle.Catalog(), Decider: r.Decider, Resolvers: r.Resolvers, Notify: r.Notify, Navigation: spec.Bundle}
+	rt.LogDir, rt.SaveDraw = run.MaaLogDir(), r.SaveDraw
+	components := &Components{Catalog: b.Catalog(), Decider: r.Decider, Resolvers: r.Resolvers, Notify: r.Notify, Navigation: b}
 	if dc, ok := custom.(*DriverController); ok {
+		// The driver's own input keeps Maa's controller queue out of every
+		// step; a Maa controller sends through its own key and move posts.
 		components.Hold = dc.HoldKey
 		components.Move = dc.Move
 		components.Macro = dc.Macro
 	}
-	s, err := Open(SessionOptions{Runtime: rt, Bundles: []string{spec.Bundle.Dir}, Custom: custom, Controller: ctrl, Components: components, Recorder: spec.Run})
-	if err != nil {
-		return report, err
-	}
-	task, runErr := s.Run(ctx, spec.Bundle.Entry)
-	err = errors.Join(runErr, spec.Run.WriteJSON("task.json", task), s.Close())
+	return Open(SessionOptions{Runtime: rt, Bundles: []string{b.Dir}, Custom: custom, Controller: ctrl, Components: components, Recorder: run})
+}
+
+// runEntry posts entry and reads its outcome from the evidence. Errors of
+// the run itself go into the report; the caller owns the session.
+func (r *Runner) runEntry(ctx context.Context, s *Session, entry string, run *evidence.Run) agent.RunReport {
+	report := agent.RunReport{RunID: run.ID, Dir: run.Dir}
+	task, runErr := s.Run(ctx, entry)
+	err := errors.Join(runErr, run.WriteJSON("task.json", task))
 	report.Success = runErr == nil && task.Success
 	if err != nil {
 		report.Error = err.Error()
 	}
-	if e, ok := agent.LastFailure(spec.Run.Dir); ok && !report.Success {
+	if e, ok := agent.LastFailure(run.Dir); ok && !report.Success {
 		report.FailedNode, report.FailedKind, report.FailedText = e.Node, e.Kind, e.Error
 	}
-	return report, nil
+	return report
 }
