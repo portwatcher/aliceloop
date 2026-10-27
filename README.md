@@ -141,7 +141,9 @@ ends the run instead. `--entry NODE` posts one node instead of the bundle's
 entry, so one bundle can hold an observer and several sub-stages. Bundles are
 written by hand until `compile` emits them: edit `aliceloop.json` (the ZZZ
 example generates it with `examples/zzz_daily_bundle/gen/generate.py`), then
-run `bundle generate DIR`.
+run `bundle generate DIR`. A bundle declares the client size its pixels belong
+to as `client_size`; a window of the same aspect ratio at another size, such as a
+borderless full screen, is scaled to it, and another aspect ratio is refused.
 
 A game that runs as administrator needs the elevated helper, which Windows
 approves once per process. Run the stages of a daily as one sequence, so one

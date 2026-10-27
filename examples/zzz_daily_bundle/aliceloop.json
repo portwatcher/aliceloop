@@ -2,6 +2,10 @@
   "version": "aliceloop.bundle/1",
   "name": "zzz_daily",
   "game": "Zenless Zone Zero (CN PC client, 1280x720 client area)",
+  "client_size": [
+    1280,
+    720
+  ],
   "entry": "Observe",
   "nodes": [
     {

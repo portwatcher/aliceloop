@@ -72,6 +72,8 @@ func TestValidationRefusesUnsafeOrDanglingData(t *testing.T) {
 			b.Attachments = []Attachment{{ID: "tape", Kind: "recording", Path: "tape.jsonl", SHA256: strings.Repeat("0", 64)}}
 		},
 		"undefined entry": func(b *Bundle) { b.Entry = "Missing" },
+		"one-sided frame": func(b *Bundle) { b.ClientSize = []int{1600} },
+		"tiny frame":      func(b *Bundle) { b.ClientSize = []int{160, 90} },
 		"negative guard": func(b *Bundle) {
 			b.Nodes[2].Action.Require.When = b.Nodes[2].Action.Require.When.All[0]
 			b.Nodes[2].Action.Require.When.Contains, b.Nodes[2].Action.Require.When.NotContains = "", "补充树脂"
@@ -171,5 +173,25 @@ func TestRoutesNameADeclaredMapFrame(t *testing.T) {
 	}
 	if _, err := Load(dir); err == nil || !strings.Contains(err.Error(), "not a map_frame") {
 		t.Fatalf("route on an image accepted: %v", err)
+	}
+}
+
+// A declared frame survives write and load; a bundle without one has none.
+func TestFrameRoundTrips(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "menu_chain")
+	b := MenuChain()
+	b.ClientSize = []int{1600, 900}
+	if err := b.Write(dir); err != nil {
+		t.Fatal(err)
+	}
+	l, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(l.ClientSize) != 2 || l.ClientSize[0] != 1600 || l.ClientSize[1] != 900 {
+		t.Fatalf("frame %v", l.ClientSize)
+	}
+	if len(MenuChain().ClientSize) != 0 {
+		t.Fatal("the menu chain declares a client size")
 	}
 }

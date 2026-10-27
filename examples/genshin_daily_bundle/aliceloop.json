@@ -2,6 +2,10 @@
   "version": "aliceloop.bundle/1",
   "name": "genshin_daily",
   "game": "Genshin Impact (CN PC client, 1600x900 client area)",
+  "client_size": [
+    1600,
+    900
+  ],
   "entry": "Observe",
   "nodes": [
     {

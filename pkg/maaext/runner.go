@@ -121,7 +121,7 @@ func (r *Runner) open(ctx context.Context, b *bundle.Loaded, run *evidence.Run) 
 		components.Move = dc.Move
 		components.Macro = dc.Macro
 	}
-	return Open(SessionOptions{Runtime: rt, Bundles: []string{b.Dir}, Custom: custom, Controller: ctrl, Components: components, Recorder: run})
+	return Open(SessionOptions{Runtime: rt, Bundles: []string{b.Dir}, Custom: custom, Controller: ctrl, Components: components, Recorder: run, ClientSize: b.ClientSize})
 }
 
 // runEntry posts entry and reads its outcome from the evidence. Errors of

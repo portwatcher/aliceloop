@@ -30,7 +30,7 @@ combat.build()
 catalog.observe()
 
 bundle = {"version": "aliceloop.bundle/1", "name": "zzz_daily", "game": "Zenless Zone Zero (CN PC client, 1280x720 client area)",
-          "entry": "Observe", "nodes": nodes, "screens": screens,
+          "client_size": [1280, 720], "entry": "Observe", "nodes": nodes, "screens": screens,
           "avoid": ["菲林", "以太电池", "储备电量", "调频", "分享", "自动战斗"]}
 with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
     json.dump(bundle, f, ensure_ascii=False, indent=2)

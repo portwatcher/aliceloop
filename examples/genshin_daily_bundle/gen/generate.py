@@ -48,7 +48,7 @@ def attachments():
 
 
 bundle = {"version": "aliceloop.bundle/1", "name": "genshin_daily", "game": "Genshin Impact (CN PC client, 1600x900 client area)",
-          "entry": "Observe", "nodes": nodes, "screens": screens,
+          "client_size": [1600, 900], "entry": "Observe", "nodes": nodes, "screens": screens,
           "attachments": attachments(), "avoid": ["原石", "脆弱树脂", "刹那树脂", "补充", "祈愿", "分解", "强化", "复苏"]}
 with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
     json.dump(bundle, f, ensure_ascii=False, indent=2)

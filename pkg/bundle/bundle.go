@@ -29,6 +29,13 @@ type Bundle struct {
 	Version string `json:"version"`
 	Name    string `json:"name"`
 	Game    string `json:"game"`
+	// ClientSize is the client area, in pixels, that every ROI, template
+	// and pixel count of this bundle is expressed in. A session scales each
+	// capture to its short side (Maa maps clicks back), so a window of the
+	// same aspect ratio at another size runs unchanged, and one of another
+	// aspect ratio is refused before any node runs. Absent, captures are
+	// used at their raw size.
+	ClientSize []int `json:"client_size,omitempty"`
 	// Entry is the node a run posts to Maa's Tasker.
 	Entry string `json:"entry"`
 	Nodes []Node `json:"nodes"`
@@ -193,6 +200,9 @@ func (b Bundle) Validate() error {
 	}
 	if !nodeName.MatchString(b.Name) || strings.TrimSpace(b.Game) == "" {
 		return fmt.Errorf("bundle needs a name and a game")
+	}
+	if s := b.ClientSize; len(s) != 0 && (len(s) != 2 || s[0] < 320 || s[1] < 180 || s[0] > 16384 || s[1] > 16384) {
+		return fmt.Errorf("client_size must be [width, height] in pixels, at least 320x180")
 	}
 	if len(b.Nodes) == 0 || len(b.Nodes) > 2000 {
 		return fmt.Errorf("bundle needs 1–2000 nodes")

@@ -24,10 +24,11 @@ type SessionOptions struct {
 	Custom     maa.CustomController
 	Components *Components
 	Recorder   evidence.Recorder
-	// ResizeScreenshots keeps Maa's default 720p normalization. The default
-	// (false) uses raw captured pixels, so pipeline coordinates, templates
-	// and the drivers share one coordinate space.
-	ResizeScreenshots bool
+	// ClientSize is the bundle's client area (Bundle.ClientSize): Maa
+	// scales every capture to its short side and maps clicks back, and the
+	// first capture must come out at that size, so a window of another
+	// aspect ratio is refused before any node runs. Empty uses raw pixels.
+	ClientSize []int
 }
 
 // Session is a loaded resource, a connected controller and a tasker.
@@ -88,10 +89,12 @@ func Open(opts SessionOptions) (_ *Session, err error) {
 			return nil, err
 		}
 	}
-	if !opts.ResizeScreenshots {
-		if err = s.ctrl.SetScreenshot(maa.WithScreenshotUseRawSize(true)); err != nil {
-			return nil, err
-		}
+	screenshot := maa.WithScreenshotUseRawSize(true)
+	if len(opts.ClientSize) == 2 {
+		screenshot = maa.WithScreenshotTargetShortSide(int32(min(opts.ClientSize[0], opts.ClientSize[1])))
+	}
+	if err = s.ctrl.SetScreenshot(screenshot); err != nil {
+		return nil, err
 	}
 	job, err := s.ctrl.PostConnect()
 	if err != nil {
@@ -99,6 +102,11 @@ func Open(opts SessionOptions) (_ *Session, err error) {
 	}
 	if !job.Wait().Success() {
 		return nil, errors.New("controller connection failed")
+	}
+	if len(opts.ClientSize) == 2 {
+		if err = s.checkClientSize(opts.ClientSize[0], opts.ClientSize[1]); err != nil {
+			return nil, err
+		}
 	}
 	if s.tasker, err = maa.NewTasker(); err != nil {
 		return nil, err
@@ -114,6 +122,28 @@ func Open(opts SessionOptions) (_ *Session, err error) {
 	}
 	s.observe()
 	return s, nil
+}
+
+// checkClientSize captures once and refuses a window whose captures,
+// scaled to the bundle's short side, do not come out at the bundle's client
+// size: another aspect ratio, which no scaling maps onto the bundle's pixels.
+func (s *Session) checkClientSize(w, h int) error {
+	job, err := s.ctrl.PostScreencap()
+	if err != nil {
+		return err
+	}
+	if !job.Wait().Success() {
+		return fmt.Errorf("first capture failed: %v", job.Error())
+	}
+	img, err := s.ctrl.CacheImage()
+	if err != nil {
+		return err
+	}
+	got := img.Bounds().Size()
+	if abs(got.X-w) > 2 || abs(got.Y-h) > 2 {
+		return fmt.Errorf("captures come out at %dx%d but the bundle's client size is %dx%d: the window has another aspect ratio", got.X, got.Y, w, h)
+	}
+	return nil
 }
 
 // observe forwards Maa's node lifecycle to the evidence log.
