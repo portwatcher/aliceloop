@@ -26,7 +26,7 @@ the run stops on the frame; claiming the reward is claim.py's part."""
 from domain import WORLD, leave
 from genshin import ESC, KEY_1, KEY_2, KEY_3, KEY_4, KEY_E, KEY_Q, LMB, MMB, add, blocked, combo, entry, gated, ocr, refs, scr, text, wait
 
-FIGHT = ["CB.ReviveCancel", "CB.FailedLeave", "DM.ExitConfirm", "CB.Heal", "CB.Exit", "CB.Gate", "CB.F.Wait"]
+FIGHT = ["CB.Won", "CB.ReviveCancel", "CB.FailedLeave", "DM.ExitConfirm", "CB.Heal", "CB.Exit", "CB.Gate", "CB.F.Wait"]
 
 
 def tap_step(key):
@@ -49,6 +49,12 @@ def build():
     timer = {"roi": "timer", "contains": ":"}
     readings = [text("party", "Read.Party"), text("timer", "Read.Timer")]
     leave(lst, err)
+    # Won: the countdown gives way to "812秒后自动退出" (2026-10-27, 45 s
+    # into the challenge with the macros); the run ends here, passed, and
+    # FindReward takes over. Without this the fight list waited 60 rounds.
+    add({"name": "CB.Won", "recognition": {"type": "And", "all_of": ["Sig.World", "Read.AutoExit"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "won", "readings": [
+             {"name": "hp", "node": "Read.HpCur", "kind": "number"}]}}, "post_delay_ms": 0})
     # Red health after two heals: leave at once (ESC → 退出秘境 → 确认).
     add({"name": "CB.Exit", "recognition": {"type": "And", "all_of": ["Cb.Low"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "low", "readings": [

@@ -799,6 +799,107 @@
       }
     },
     {
+      "name": "Hp.Alive",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "cur",
+            "node": "Read.HpCur",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "1"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Alive1",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Active1",
+          "Hp.Agree",
+          "Hp.Alive",
+          "Bar2.Alive",
+          "Bar3.Alive",
+          "Bar4.Alive"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Alive2",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Active2",
+          "Hp.Agree",
+          "Hp.Alive",
+          "Bar1.Alive",
+          "Bar3.Alive",
+          "Bar4.Alive"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Alive3",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Active3",
+          "Hp.Agree",
+          "Hp.Alive",
+          "Bar1.Alive",
+          "Bar2.Alive",
+          "Bar4.Alive"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Alive4",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Active4",
+          "Hp.Agree",
+          "Hp.Alive",
+          "Bar1.Alive",
+          "Bar2.Alive",
+          "Bar3.Alive"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Party.Alive",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Alive1",
+          "Alive2",
+          "Alive3",
+          "Alive4"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Read.Prompt",
       "recognition": {
         "type": "OCR",
@@ -1972,7 +2073,7 @@
         "type": "And",
         "all_of": [
           "Sig.World",
-          "Party.Healthy"
+          "Party.Alive"
         ]
       },
       "action": {
@@ -2620,7 +2721,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 8000,
-      "max_hit": 1
+      "max_hit": 2
     },
     {
       "name": "HL.Settle",
@@ -3189,7 +3290,7 @@
         "type": "And",
         "all_of": [
           "Sig.World",
-          "Party.Healthy"
+          "Party.Alive"
         ]
       },
       "action": {
@@ -5301,6 +5402,9 @@
       },
       "next": [
         {
+          "node": "CB.Won"
+        },
+        {
           "node": "CB.ReviveCancel"
         },
         {
@@ -5417,6 +5521,9 @@
       },
       "next": [
         {
+          "node": "CB.Won"
+        },
+        {
           "node": "CB.ReviveCancel"
         },
         {
@@ -5491,6 +5598,9 @@
       },
       "next": [
         {
+          "node": "CB.Won"
+        },
+        {
           "node": "CB.ReviveCancel"
         },
         {
@@ -5522,6 +5632,30 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 6000,
       "max_hit": 2
+    },
+    {
+      "name": "CB.Won",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "won",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "post_delay_ms": 0
     },
     {
       "name": "CB.Exit",
@@ -5628,6 +5762,9 @@
       },
       "next": [
         {
+          "node": "CB.Won"
+        },
+        {
           "node": "CB.ReviveCancel"
         },
         {
@@ -5708,6 +5845,9 @@
       ],
       "on_error": [
         {
+          "node": "CB.Won"
+        },
+        {
           "node": "CB.ReviveCancel"
         },
         {
@@ -5784,6 +5924,9 @@
       ],
       "on_error": [
         {
+          "node": "CB.Won"
+        },
+        {
           "node": "CB.ReviveCancel"
         },
         {
@@ -5859,6 +6002,9 @@
       ],
       "on_error": [
         {
+          "node": "CB.Won"
+        },
+        {
           "node": "CB.ReviveCancel"
         },
         {
@@ -5933,6 +6079,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "CB.Won"
+        },
         {
           "node": "CB.ReviveCancel"
         },
@@ -6031,6 +6180,9 @@
       ],
       "on_error": [
         {
+          "node": "CB.Won"
+        },
+        {
           "node": "CB.ReviveCancel"
         },
         {
@@ -6105,6 +6257,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "CB.Won"
+        },
         {
           "node": "CB.ReviveCancel"
         },
@@ -6192,6 +6347,9 @@
       ],
       "on_error": [
         {
+          "node": "CB.Won"
+        },
+        {
           "node": "CB.ReviveCancel"
         },
         {
@@ -6266,6 +6424,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "CB.Won"
+        },
         {
           "node": "CB.ReviveCancel"
         },
@@ -6349,6 +6510,9 @@
       ],
       "on_error": [
         {
+          "node": "CB.Won"
+        },
+        {
           "node": "CB.ReviveCancel"
         },
         {
@@ -6391,6 +6555,9 @@
         "type": "DoNothing"
       },
       "next": [
+        {
+          "node": "CB.Won"
+        },
         {
           "node": "CB.ReviveCancel"
         },
@@ -7619,7 +7786,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 8000,
-      "max_hit": 1
+      "max_hit": 2
     },
     {
       "name": "DM.A.Wait",
@@ -8247,6 +8414,9 @@
         }
       },
       "next": [
+        {
+          "node": "CB.Won"
+        },
         {
           "node": "CB.ReviveCancel"
         },
@@ -9566,7 +9736,7 @@
         "roi": [
           0,
           0,
-          640,
+          700,
           520
         ],
         "image": {
@@ -9587,9 +9757,9 @@
       "recognition": {
         "type": "FeatureMatch",
         "roi": [
-          480,
+          660,
           0,
-          640,
+          280,
           520
         ],
         "image": {
@@ -9610,9 +9780,9 @@
       "recognition": {
         "type": "FeatureMatch",
         "roi": [
-          960,
+          900,
           0,
-          640,
+          700,
           520
         ],
         "image": {
@@ -9774,6 +9944,7 @@
         "all_of": [
           "Sig.World",
           "Read.AutoExit",
+          "Hd.East",
           "Tree.C"
         ]
       },
@@ -9864,7 +10035,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 400,
-      "max_hit": 30
+      "max_hit": 25
     },
     {
       "name": "FR.Left",
@@ -9873,6 +10044,7 @@
         "all_of": [
           "Sig.World",
           "Read.AutoExit",
+          "Hd.East",
           "Tree.L"
         ]
       },
@@ -9909,28 +10081,7 @@
       },
       "next": [
         {
-          "node": "FR.Seen"
-        },
-        {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
-        },
-        {
-          "node": "FR.TurnRight"
-        },
-        {
-          "node": "FR.TurnLeft"
-        },
-        {
-          "node": "FR.Blind"
-        },
-        {
-          "node": "FR.Wait"
+          "node": "FR.Nudge"
         }
       ],
       "on_error": [
@@ -9963,7 +10114,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 300,
-      "max_hit": 15
+      "max_hit": 20
     },
     {
       "name": "FR.Right",
@@ -9972,6 +10123,7 @@
         "all_of": [
           "Sig.World",
           "Read.AutoExit",
+          "Hd.East",
           "Tree.R"
         ]
       },
@@ -10008,28 +10160,7 @@
       },
       "next": [
         {
-          "node": "FR.Seen"
-        },
-        {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
-        },
-        {
-          "node": "FR.TurnRight"
-        },
-        {
-          "node": "FR.TurnLeft"
-        },
-        {
-          "node": "FR.Blind"
-        },
-        {
-          "node": "FR.Wait"
+          "node": "FR.Nudge"
         }
       ],
       "on_error": [
@@ -10062,7 +10193,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 300,
-      "max_hit": 15
+      "max_hit": 20
     },
     {
       "name": "Hd.Lt78",

@@ -67,6 +67,82 @@
       "type": "And"
     }
   },
+  "Alive1": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Active1",
+          "Hp.Agree",
+          "Hp.Alive",
+          "Bar2.Alive",
+          "Bar3.Alive",
+          "Bar4.Alive"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Alive2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Active2",
+          "Hp.Agree",
+          "Hp.Alive",
+          "Bar1.Alive",
+          "Bar3.Alive",
+          "Bar4.Alive"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Alive3": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Active3",
+          "Hp.Agree",
+          "Hp.Alive",
+          "Bar1.Alive",
+          "Bar2.Alive",
+          "Bar4.Alive"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Alive4": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Active4",
+          "Hp.Agree",
+          "Hp.Alive",
+          "Bar1.Alive",
+          "Bar2.Alive",
+          "Bar3.Alive"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Bail": {
     "action": {
       "param": {},
@@ -443,6 +519,7 @@
     },
     "max_hit": 60,
     "next": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -589,6 +666,7 @@
       "CB.Shield"
     ],
     "on_error": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -686,6 +764,7 @@
     },
     "max_hit": 400,
     "next": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -824,6 +903,7 @@
       "CB.ToYae"
     ],
     "on_error": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -904,6 +984,7 @@
       "CB.ReviveCancel"
     ],
     "on_error": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -1054,6 +1135,7 @@
       "CB.ToOdette"
     ],
     "on_error": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -1126,6 +1208,7 @@
       "CB.Lock"
     ],
     "on_error": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -1197,6 +1280,7 @@
       "CB.Odette"
     ],
     "on_error": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -1268,6 +1352,7 @@
       "CB.Sandrone"
     ],
     "on_error": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -1339,6 +1424,7 @@
       "CB.Yae"
     ],
     "on_error": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -1359,6 +1445,34 @@
       "type": "And"
     },
     "timeout": 10000
+  },
+  "CB.Won": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "won",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit"
+        ]
+      },
+      "type": "And"
+    }
   },
   "CB.Yae": {
     "action": {
@@ -1432,6 +1546,7 @@
       "CB.ToSandrone"
     ],
     "on_error": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -3749,6 +3864,7 @@
     },
     "max_hit": 2,
     "next": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -3820,6 +3936,7 @@
     },
     "max_hit": 2,
     "next": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -4259,6 +4376,7 @@
     },
     "max_hit": 1,
     "next": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -4844,7 +4962,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 1,
+    "max_hit": 2,
     "next": [
       "DM.Landed",
       "DM.L.Wait"
@@ -5595,7 +5713,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 30,
+    "max_hit": 25,
     "next": [
       "FR.Seen",
       "FR.Ahead",
@@ -5624,6 +5742,7 @@
         "all_of": [
           "Sig.World",
           "Read.AutoExit",
+          "Hd.East",
           "Tree.C"
         ]
       },
@@ -5770,16 +5889,9 @@
       },
       "type": "Custom"
     },
-    "max_hit": 15,
+    "max_hit": 20,
     "next": [
-      "FR.Seen",
-      "FR.Ahead",
-      "FR.Left",
-      "FR.Right",
-      "FR.TurnRight",
-      "FR.TurnLeft",
-      "FR.Blind",
-      "FR.Wait"
+      "FR.Nudge"
     ],
     "on_error": [
       "FR.Seen",
@@ -5799,6 +5911,7 @@
         "all_of": [
           "Sig.World",
           "Read.AutoExit",
+          "Hd.East",
           "Tree.L"
         ]
       },
@@ -6003,16 +6116,9 @@
       },
       "type": "Custom"
     },
-    "max_hit": 15,
+    "max_hit": 20,
     "next": [
-      "FR.Seen",
-      "FR.Ahead",
-      "FR.Left",
-      "FR.Right",
-      "FR.TurnRight",
-      "FR.TurnLeft",
-      "FR.Blind",
-      "FR.Wait"
+      "FR.Nudge"
     ],
     "on_error": [
       "FR.Seen",
@@ -6032,6 +6138,7 @@
         "all_of": [
           "Sig.World",
           "Read.AutoExit",
+          "Hd.East",
           "Tree.R"
         ]
       },
@@ -6288,6 +6395,7 @@
       "type": "DoNothing"
     },
     "next": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -7039,7 +7147,7 @@
       "param": {
         "all_of": [
           "Sig.World",
-          "Party.Healthy"
+          "Party.Alive"
         ]
       },
       "type": "And"
@@ -7711,7 +7819,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 1,
+    "max_hit": 2,
     "next": [
       "HL.Done",
       "HL.Settle",
@@ -8067,6 +8175,27 @@
             "node": "Read.HpCur2",
             "kind": "number"
           }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Hp.Alive": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "cur",
+            "node": "Read.HpCur",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "1"
         }
       },
       "type": "Custom"
@@ -9226,6 +9355,23 @@
       "type": "DirectHit"
     }
   },
+  "Party.Alive": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Alive1",
+          "Alive2",
+          "Alive3",
+          "Alive4"
+        ]
+      },
+      "type": "Or"
+    }
+  },
   "Party.Healthy": {
     "action": {
       "param": {},
@@ -9293,7 +9439,7 @@
       "param": {
         "all_of": [
           "Sig.World",
-          "Party.Healthy"
+          "Party.Alive"
         ]
       },
       "type": "And"
@@ -12655,9 +12801,9 @@
       "param": {
         "count": 40,
         "roi": [
-          480,
+          660,
           0,
-          640,
+          280,
           520
         ],
         "template": [
@@ -12680,7 +12826,7 @@
         "roi": [
           0,
           0,
-          640,
+          700,
           520
         ],
         "template": [
@@ -12701,9 +12847,9 @@
       "param": {
         "count": 40,
         "roi": [
-          960,
+          900,
           0,
-          640,
+          700,
           520
         ],
         "template": [

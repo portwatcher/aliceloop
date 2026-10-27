@@ -68,9 +68,13 @@ def find():
     left → A, right → D, nowhere while facing east → W (it comes into view
     on the way east); until the F 领取奖励 prompt shows. Every step is one
     gated input on a fresh frame; nothing is held between frames."""
-    for name, x in (("L", 0), ("C", 480), ("R", 960)):
-        add({"name": f"Tree.{name}", "recognition": {"type": "FeatureMatch", "roi": [x, 0, 640, 520],
-             "image": {"templates": TREE, "count": TREE_COUNT}}, "action": {"type": "DoNothing"}})
+    # A narrow centre band: with a wide one (x 480–1120, 2026-10-27 19:53)
+    # the walk went straight at a tree that stood left of centre and ran
+    # into the pedestal beside the stairs, thirty steps long. The same
+    # count everywhere: at 25 the strip matched a brazier (19:59).
+    for name, x, w, count in (("L", 0, 700, TREE_COUNT), ("C", 660, 280, TREE_COUNT), ("R", 900, 700, TREE_COUNT)):
+        add({"name": f"Tree.{name}", "recognition": {"type": "FeatureMatch", "roi": [x, 0, w, 520],
+             "image": {"templates": TREE, "count": count}}, "action": {"type": "DoNothing"}})
     combo("Rw.Done", "And", ["Sig.World", "Read.ClaimPrompt"])
     lst = refs("FR.Seen", "FR.Ahead", "FR.Left", "FR.Right", "FR.TurnRight", "FR.TurnLeft", "FR.Blind", "FR.Wait")
     err = refs("RW.Blocked")
@@ -86,9 +90,15 @@ def find():
     gated("FR.Reset", {"type": "And", "all_of": live}, dict(guard, key=MMB), lst, err, post=1200, max_hit=1)
     # A tree in the centre: walk; to one side: strafe toward it. A guard
     # refused on the fresh frame returns to the list, never stops the run.
-    gated("FR.Ahead", {"type": "And", "all_of": [*live, "Tree.C"]}, dict(guard, key=KEY_W, hold_ms=600), lst, lst, post=400, max_hit=30)
-    gated("FR.Left", {"type": "And", "all_of": [*live, "Tree.L"]}, dict(guard, key=KEY_A, hold_ms=300), lst, lst, post=300, max_hit=15)
-    gated("FR.Right", {"type": "And", "all_of": [*live, "Tree.R"]}, dict(guard, key=KEY_D, hold_ms=300), lst, lst, post=300, max_hit=15)
+    # A strafe turns the character, not the camera: the W nudge after it
+    # puts the minimap arrow back on the camera before any heading is read.
+    # Walking and strafing happen only while the camera faces east (the
+    # stairs to the tree face west): on 2026-10-27 a walk begun facing
+    # north went up the stairs' side into a pedestal; BetterGI locks the
+    # camera east before it steers, and so does this.
+    gated("FR.Ahead", {"type": "And", "all_of": [*live, "Hd.East", "Tree.C"]}, dict(guard, key=KEY_W, hold_ms=600), lst, lst, post=400, max_hit=25)
+    gated("FR.Left", {"type": "And", "all_of": [*live, "Hd.East", "Tree.L"]}, dict(guard, key=KEY_A, hold_ms=300), refs("FR.Nudge"), lst, post=300, max_hit=20)
+    gated("FR.Right", {"type": "And", "all_of": [*live, "Hd.East", "Tree.R"]}, dict(guard, key=KEY_D, hold_ms=300), refs("FR.Nudge"), lst, post=300, max_hit=20)
     # No tree in view: face east, the shorter way round, one step per frame.
     # The heading bands are recognitions (AliceCompare on the heading), so
     # the node that fires is the one whose band holds on Maa's frame.

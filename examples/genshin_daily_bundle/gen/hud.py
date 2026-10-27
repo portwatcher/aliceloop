@@ -44,6 +44,16 @@ def build():
         bars = [f"Bar{m}.Full" for m in SLOTS if m != n]
         combo(f"Healthy{n}", "And", [f"Active{n}", "Hp.Agree", "Hp.Full", *bars])
     combo("Party.Healthy", "Or", [f"Healthy{n}" for n in SLOTS])
+    # The owner's rule is a statue when a character has fallen, not when a
+    # bar is short (2026-10-27 19:38: bars at 70–96 % read as hurt and the
+    # detour ended in a lake). Alive: every inactive bar shows some green
+    # and the active HP reads above zero.
+    add({"name": "Hp.Alive", "recognition": {"type": "AliceCompare", "compare": {
+        "left": num("cur", "Read.HpCur"), "op": "gte", "value": "1"}}, "action": {"type": "DoNothing"}})
+    for n in SLOTS:
+        bars = [f"Bar{m}.Alive" for m in SLOTS if m != n]
+        combo(f"Alive{n}", "And", [f"Active{n}", "Hp.Agree", "Hp.Alive", *bars])
+    combo("Party.Alive", "Or", [f"Alive{n}" for n in SLOTS])
     ocr("Read.Prompt", ".+", R_PROMPT)
     ocr("Read.Timer", r"\d{2}:\d{2}", R_TIMER)  # the clock icon joins the line at times ("①o 04:53")
     # The minimap's player arrow (cyan, ~175 px at (138,104)): its apex gives

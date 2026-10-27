@@ -53,7 +53,7 @@ def menus(after):
     gated("DM.Teleport", scr("map_domain"),
           {"readings": [text("rewards", "Lbl.DomainRewards"), text("go", "Lbl.Teleport")],
            "when": {"all": [{"roi": "rewards", "contains": "奖励"}, {"roi": "go", "equals": "传送"}]}, "click": "go"},
-          after, err, post=8000, max_hit=1)
+          after, err, post=8000, max_hit=2)  # a first 传送 click went unanswered twice on 2026-10-27; the panel stays, so click once more
     wait("DM.A.Wait", lst, err, 20)
     blocked("DM.A.Blocked", "unknown_screen", "domain: no menu step toward the recommended set's source matched", lst)
 

@@ -1,4 +1,4 @@
-"""Stage heal: skip on an observed healthy party; otherwise M, the statue
+"""Stage heal: skip when nobody has fallen; otherwise M, the statue
 icon on the map (TemplateMatch per map tile; a tile with several statues
 is refused, the next tile is tried), 七天神像 detail → 传送, then wait on
 the landing point and judge the party; the landing point is outside the
@@ -20,8 +20,10 @@ def build():
     after = refs("HL.Done", "HL.Settle", "HL.StepIn", "HL.B.Wait")
     err = refs("HL.Blocked")
     entry("Heal", lst, err)
-    # Healthy: every inactive bar full and the active HP read twice, cur = max.
-    add({"name": "HL.Done", "recognition": {"type": "And", "all_of": ["Sig.World", "Party.Healthy"]},
+    # Done: nobody has fallen (every inactive bar shows green, the active HP
+    # reads above zero twice); the owner's rule sends the party to a statue
+    # only for a fallen character.
+    add({"name": "HL.Done", "recognition": {"type": "And", "all_of": ["Sig.World", "Party.Alive"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "healthy", "readings": [
              {"name": "hp", "node": "Read.HpCur", "kind": "number"}, {"name": "max", "node": "Read.HpMax", "kind": "number"}]}},
          "post_delay_ms": 0})
@@ -36,7 +38,7 @@ def build():
     gated("HL.Teleport", scr("map_statue"),
           {"readings": [text("title", "Lbl.StatueTitle"), text("go", "Lbl.Teleport")],
            "when": {"all": [{"roi": "title", "contains": "七天神像"}, {"roi": "go", "equals": "传送"}]}, "click": "go"},
-          after, err, post=8000, max_hit=1)
+          after, err, post=8000, max_hit=2)  # a first 传送 click went unanswered on 2026-10-27; the panel stays, so click once more
     # On the landing point: let the statue act for five seconds (once).
     add({"name": "HL.Settle", "recognition": scr("world"), "action": {"type": "DoNothing"},
          "next": after, "on_error": err, "timeout_ms": 30000, "pre_delay_ms": 0, "post_delay_ms": 5000, "max_hit": 1})
@@ -63,6 +65,6 @@ def build():
     add({"name": "PartyProbe", "recognition": scr("world"), "action": {"type": "AliceSnapshot", "snapshot": {"id": "probe", "readings": [
         {"name": "hp", "node": "Read.HpCur", "kind": "number"}, {"name": "max", "node": "Read.HpMax", "kind": "number"}]}},
         "next": refs("PartyProbe.Healthy", "PartyProbe.Hurt"), "timeout_ms": 20000, "post_delay_ms": 0})
-    done("PartyProbe.Healthy", {"type": "And", "all_of": ["Sig.World", "Party.Healthy"]})
+    done("PartyProbe.Healthy", {"type": "And", "all_of": ["Sig.World", "Party.Alive"]})
     done("PartyProbe.Hurt", {"type": "DirectHit"})
     blocked("HL.Blocked", "unknown_screen", "heal: no step matched (party still hurt after the statue, or an unfamiliar screen)", lst)
