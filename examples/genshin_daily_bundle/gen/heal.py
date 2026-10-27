@@ -52,7 +52,7 @@ def build():
     wait("HL.B.Wait", after, err, 40)
     # Step probes: one guarded finite hold on the world, three seconds of
     # settling, a snapshot (frame) and the end: observation of one step.
-    for key_name, code in (("S", KEY_S), ("W", KEY_W)):
+    for key_name, code in (("S", KEY_S), ("W", KEY_W), ("A", 65), ("D", 68)):
         gated(f"Step{key_name}", scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": code, "hold_ms": 1000},
               refs(f"Step{key_name}.Seen"), refs("HL.Blocked"), post=3000, max_hit=1)
         add({"name": f"Step{key_name}.Seen", "recognition": scr("world"), "action": {"type": "AliceSnapshot", "snapshot": {

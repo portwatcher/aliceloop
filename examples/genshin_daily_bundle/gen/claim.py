@@ -3,7 +3,7 @@
 point. `ToReward`: W 600 ms steps until an F prompt shows, then stop and
 record the frame (no F)."""
 
-from genshin import F_KEY, KEY_W, add, combo, number, screen, blocked, entry, gated, ocr, refs, scr, text, wait
+from genshin import F_KEY, KEY_S, KEY_W, MMB, add, color, combo, number, screen, blocked, entry, gated, ocr, refs, scr, text, wait
 
 WORLD = {"roi": "party", "not_empty": True}
 
@@ -20,10 +20,78 @@ def build():
            "when": {"all": [WORLD, {"roi": "exit", "contains": "自动退出"}]}, "key": KEY_W, "hold_ms": 600},
           lst, err, post=600, max_hit=10)
     wait("RW.Wait", lst, err, 20)
+    # ToRewardBack: the same walk with S, for a fight that ended facing
+    # away from the tree (round 2, 2026-10-27: the open vista ahead).
+    b_list = refs("RW.Seen", "RW.WalkBack", "RW.B.Wait")
+    entry("ToRewardBack", b_list, err)
+    gated("RW.WalkBack", {"type": "And", "all_of": ["Sig.World", "Read.AutoExit"]},
+          {"readings": [text("party", "Read.Party"), text("exit", "Read.AutoExit")],
+           "when": {"all": [WORLD, {"roi": "exit", "contains": "自动退出"}]}, "key": KEY_S, "hold_ms": 600},
+          b_list, err, post=600, max_hit=14)
+    wait("RW.B.Wait", b_list, err, 20)
+    # CamReset: the middle button with no enemy near puts the camera behind
+    # the character; snapshot the result (observation entry).
+    entry("CamReset", refs("RW.Center"), err)
+    gated("RW.Center", {"type": "And", "all_of": ["Sig.World"]}, {"readings": [text("party", "Read.Party")], "when": WORLD, "key": MMB},
+          refs("RW.Centered"), err, post=1500, max_hit=1)
+    add({"name": "RW.Centered", "recognition": scr("world"), "action": {"type": "AliceSnapshot", "snapshot": {
+        "id": "camera", "readings": [number("hp", "Read.HpCur")]}}, "post_delay_ms": 0})
     blocked("RW.Blocked", "unknown_screen", "reward: no F prompt within ten 600 ms steps toward the reward", [])
     open_claim()
+    find()
     result()
     claim()
+
+
+def find():
+    """FindReward: after a fight the character faces anywhere. The 石化古树's
+    pale trunk fills one third of the upper screen when in view (2026-10-27
+    frames: 20555–70944 pale pixels in that third; without the tree every
+    third stays below 15000). Steer: centre → W, left → A, right → D,
+    none → turn right (D 300 ms, then the middle button puts the camera
+    behind the character), until the F 领取奖励 prompt shows."""
+    pale = ([175, 180, 185], [235, 240, 245])
+    for name, x in (("L", 0), ("C", 533), ("R", 1067)):
+        color(f"Tree.{name}", [x, 0, 533, 380], *pale, 20000)
+    color("Tree.Centre", [533, 0, 534, 380], *pale, 30000)
+    combo("Rw.Done", "And", ["Sig.World", "Read.ClaimPrompt"])
+    lst = refs("FR.Seen", "FR.Ahead", "FR.Left", "FR.Right", "FR.Ahead2", "FR.Turn", "FR.Wait")
+    err = refs("RW.Blocked")
+    entry("FindReward", lst, err)
+    add({"name": "FR.Seen", "recognition": {"type": "And", "all_of": ["Rw.Done"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "reward_prompt", "readings": [number("hp", "Read.HpCur")]}},
+         "post_delay_ms": 0})
+    guard = {"readings": [text("party", "Read.Party"), text("exit", "Read.AutoExit")],
+             "when": {"all": [WORLD, {"roi": "exit", "contains": "自动退出"}]}}
+    live = ["Sig.World", "Read.AutoExit"]
+    # A strong centre walks; a trunk to one side turns toward it (a short
+    # strafe, then the middle button puts the camera behind the character);
+    # a weak centre still walks; nothing in view turns right.
+    gated("FR.Ahead", {"type": "And", "all_of": [*live, "Tree.Centre"]}, dict(guard, key=KEY_W, hold_ms=600),
+          lst, err, post=500, max_hit=25)
+    for name, tree, key in (("FR.Left", "Tree.L", 65), ("FR.Right", "Tree.R", 68)):
+        gated(name, {"type": "And", "all_of": [*live, tree]}, dict(guard, key=key, hold_ms=250),
+              refs(name + ".Centre"), err, post=300, max_hit=10)
+        gated(name + ".Centre", {"type": "And", "all_of": ["Sig.World"]}, dict(guard, key=MMB), lst, err, post=1200, max_hit=10)
+    gated("FR.Ahead2", {"type": "And", "all_of": [*live, "Tree.C"]}, dict(guard, key=KEY_W, hold_ms=600),
+          lst, err, post=500, max_hit=10)
+    gated("FR.Turn", {"type": "And", "all_of": live}, dict(guard, key=68, hold_ms=300),
+          refs("FR.Center"), err, post=300, max_hit=8)
+    gated("FR.Center", {"type": "And", "all_of": ["Sig.World"]}, dict(guard, key=MMB), lst, err, post=1200, max_hit=8)
+    wait("FR.Wait", lst, err, 20)
+    # ExitDomain: after a won challenge whose reward is not claimed, ESC
+    # and 确认 退出秘境 (no resin is spent on an unclaimed reward).
+    ocr("Read.LeaveUnclaimed", "尚未领取当前秘境的奖励", [450, 380, 700, 100])
+    x_list = refs("XD.Out", "XD.Confirm", "XD.Esc", "XD.Wait")
+    gated("XD.Confirm", scr("confirm_dialog"),
+          {"readings": [text("ask", "Read.LeaveUnclaimed"), text("confirm", "Lbl.Confirm")],
+           "when": {"all": [{"roi": "ask", "contains": "是否退出"}, {"roi": "confirm", "equals": "确认"}]}, "click": "confirm"},
+          x_list, err, post=6000, max_hit=1)
+    entry("ExitDomain", x_list, err)
+    gated("XD.Esc", {"type": "And", "all_of": live}, dict(guard, key=27), x_list, err, post=1000, max_hit=2)
+    add({"name": "XD.Out", "recognition": {"type": "And", "all_of": ["Sig.World", "Read.Prompt"]}, "action": {"type": "DoNothing"},
+         "post_delay_ms": 0})
+    wait("XD.Wait", x_list, err, 30)
 
 
 def open_claim():
@@ -81,7 +149,7 @@ def claim():
     ocr("Lbl.Tree", "^石化古树$", [650, 200, 300, 60])
     ocr("Read.CondensedRow", "浓缩树脂", [550, 495, 320, 45])
     ocr("Read.CondensedUse", "^使用$", [985, 490, 160, 55])
-    for name, r in (("Read.TreeCondensed", [990, 18, 320, 46]), ("Read.TreeCondensed2", [985, 14, 330, 54])):
+    for name, r in (("Read.TreeCondensed", [990, 18, 320, 46]), ("Read.TreeCondensed2", [1025, 22, 45, 36])):
         ocr(name, r"^\d+$", r)
     combo("Sig.Tree", "And", ["Lbl.Tree", "Read.CondensedRow"])
     add({"name": "Cl.Agree", "recognition": {"type": "AliceCompare", "compare": {

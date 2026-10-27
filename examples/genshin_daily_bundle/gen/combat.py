@@ -57,10 +57,10 @@ def build():
     step("CB.Shield", KEY_E, ["CB.Lock"], hold=1000)
     # 2026-10-27, third attempt: the flying enemies left the view and no
     # attack reached them (击败怪物 0/2 after 2.5 minutes). The middle button
-    # locks the camera on the nearest enemy (the game's 锁定辅助) and W then
-    # closes the distance before the skills.
-    step("CB.Lock", MMB, ["CB.Approach"])
-    step("CB.Approach", KEY_W, ["CB.ToYae"], hold=800)
+    # locks the camera on the nearest enemy (the game's 锁定辅助). The W
+    # approach that went with it left the character anywhere in the arena,
+    # far from the reward tree; it was dropped after the III win.
+    step("CB.Lock", MMB, ["CB.ToYae"])
     step("CB.ToYae", KEY_4, ["CB.YaeE1"])
     seq = [("CB.YaeE1", [KEY_E], 700), ("CB.YaeE2", [KEY_E], 700), ("CB.YaeE3", [KEY_E], 500)]
     for i, (name, keys, post) in enumerate(seq):

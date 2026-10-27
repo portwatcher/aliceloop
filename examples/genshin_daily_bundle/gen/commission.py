@@ -98,6 +98,13 @@ def build():
     blocked("CM.Blocked", "unknown_screen",
             "commission: below 4/4 without a claimable gift and a full resin allowance, or an unfamiliar screen", [])
 
+    # CloseBook: ESC on the commission page back to the world.
+    entry("CloseBook", refs("CB2.Esc"), refs("CM.Blocked"))
+    gated("CB2.Esc", scr("handbook_commission"), {"readings": [text("page", "Lbl.DailyReward")],
+          "when": {"roi": "page", "contains": "每日委托奖励"}, "key": 27}, refs("CB2.Done", "CB2.Wait"), refs("CM.Blocked"),
+          post=1500, max_hit=1)
+    add({"name": "CB2.Done", "recognition": scr("world"), "action": {"type": "DoNothing"}, "post_delay_ms": 0})
+    wait("CB2.Wait", refs("CB2.Done", "CB2.Wait"), refs("CM.Blocked"), 20)
     # Guild: 领取奖励 → 冒险家协会 detail → 传送至蒙德城 → the city.
     ocr("Read.ClaimEntry", "^领取奖励$", [410, 680, 140, 44])
     g_list, g_err = refs("GD.ToCity", "GD.Entry", "CM.Tab", "CM.Open", "GD.Wait"), refs("GD.Blocked")

@@ -14,6 +14,7 @@ import combat
 import commission
 import craft
 import domain
+import expedition
 import heal
 import hud
 from genshin import nodes, refs, screens
@@ -27,6 +28,7 @@ commission.build()
 combat.build()
 domain.build(refs(*combat.FIGHT))
 claim.build()
+expedition.build()
 catalog.observe()
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

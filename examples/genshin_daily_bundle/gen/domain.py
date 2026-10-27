@@ -124,7 +124,7 @@ def entrance(fight):
     add({"name": "DM.EntranceIII", "recognition": {"type": "And", "all_of": ["Sig.DomainEntrance", "Dm.CondensedAgree"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "entrance", "readings": [
              number("condensed", "Read.Condensed"), number("resin", "Read.EntranceResin")]}},
-         "next": refs("DM.NoResin", "DM.PickIII"), "on_error": err, "timeout_ms": 20000, "post_delay_ms": 0, "max_hit": 1})
+         "next": refs("DM.NoResin", "DM.SoloIII", "DM.PickIII"), "on_error": err, "timeout_ms": 20000, "post_delay_ms": 0, "max_hit": 1})
     gated("DM.PickIII", {"type": "And", "all_of": ["Sig.DomainEntrance", "Read.Level80"]},
           {"readings": [text("row", "Read.Level80"), text("level", "Read.LevelTitle")],
            "when": {"all": [{"roi": "row", "equals": "推荐队伍等级80"}, {"roi": "level", "contains": "IV"}]}, "click": "row"},
@@ -135,6 +135,7 @@ def entrance(fight):
                             {"roi": "condensed", "min": 1}]},
            "click": "solo"}, l3, err, post=2500, max_hit=1)
     wait("DM.C3.Wait", l3, err, 40)
+    entry("DomainEnterIII", l3, err)  # the entrance already remembers III
     blocked("DM.C.Blocked", "unknown_screen", "domain: no entry step matched (entrance, party, notice or the 启动 prompt)", lst)
     return lst
 
