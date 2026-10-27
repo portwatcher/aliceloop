@@ -183,6 +183,13 @@ def result():
            "when": {"all": [{"roi": "leave", "equals": "退出秘境"}, {"roi": "condensed", "max": 0}]}, "click": "leave"},
           refs("RS.Out", "RS.O.Wait"), c_err, post=6000, max_hit=1)
     add({"name": "RS.Out", "recognition": scr("world"), "action": {"type": "DoNothing"}, "post_delay_ms": 0})
+    # LeaveAny: 退出秘境 whatever remains, to heal at a statue before the
+    # next challenge (HP carries over; 2026-10-28 02:56).
+    entry("LeaveAny", refs("RS.LeaveAny"), c_err)
+    gated("RS.LeaveAny", {"type": "And", "all_of": ["Sig.Result"]},
+          {"readings": [text("leave", "Lbl.ResultLeave"), text("go", "Lbl.ResultContinue")],
+           "when": {"all": [{"roi": "leave", "equals": "退出秘境"}, {"roi": "go", "equals": "继续挑战"}]}, "click": "leave"},
+          refs("RS.Out", "RS.O.Wait"), c_err, post=6000, max_hit=1)
     wait("RS.O.Wait", refs("RS.Out", "RS.O.Wait"), c_err, 40)
 
 

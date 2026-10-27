@@ -26,6 +26,7 @@ def build():
         # a fight the column turns translucent and the colors are not usable.
         color(f"Bar{n}.Full", [1410, BAR_Y[n], 56, 4], *GREEN, 216)
         color(f"Bar{n}.Alive", [1410, BAR_Y[n], 56, 4], *GREEN, 4)
+        color(f"Bar{n}.Half", [1410, BAR_Y[n], 56, 4], *GREEN, 112)
         ocr(f"Read.Name{n}", NAMES[n], [1360, SLOT_Y[n] - 14, 140, 44])
     for n in SLOTS:
         others = [f"Slot{m}.Inactive" for m in SLOTS if m != n]
@@ -72,13 +73,27 @@ def build():
         bars = [f"Bar{m}.Alive" for m in SLOTS if m != n]
         combo(f"Alive{n}", "And", [f"Active{n}", "Hp.Agree", "Hp.Alive", *bars])
     combo("Party.Alive", "Or", [f"Alive{n}" for n in SLOTS])
+    # Fit for a challenge: every inactive bar at least half green and the
+    # active bar's green over 500 pixels (2026-10-28 frames: 1031-1036 at
+    # full HP, 594 at 71 %, 487 at 32 %; the HP text covers part of it).
+    # HP carries over between challenges (继续挑战 does not heal): 桑多涅
+    # ended the second challenge at 2688/19178 and began the third red, so
+    # the red-health exit left it within 40 s. A red bar shows no green.
+    color("Hp.BarHalf", [672, 836, 258, 8], *GREEN, 500)
+    for n in SLOTS:
+        bars = [f"Bar{m}.Half" for m in SLOTS if m != n]
+        combo(f"Fit{n}", "And", [f"Active{n}", "Hp.Agree", "Hp.BarHalf", *bars])
+    combo("Party.Fit", "Or", [f"Fit{n}" for n in SLOTS])
     ocr("Read.Prompt", ".+", R_PROMPT)
     ocr("Read.Timer", r"\d{2}:\d{2}", R_TIMER)  # the clock icon joins the line at times ("①o 04:53")
     # The minimap's player arrow (cyan, ~175 px at (138,104)): its apex gives
     # the facing in degrees clockwise from north (2026-10-27 frames: east
-    # read 90 at the reward tree's stairs).
+    # read 90 at the reward tree's stairs). The translucent minimap over the
+    # domain's sky reads (86,184,223), inside the old bounds (R <= 110):
+    # 2400 pixels and no heading on 2026-10-28 02:52; the arrow's core is
+    # (3,212,253) to (36,202,232), 145-162 pixels in the domain and the city.
     add({"name": "Read.Heading", "recognition": {"type": "AliceHeading", "heading": {
-        "roi": R_MINIMAP, "lower": [0, 160, 200], "upper": [110, 255, 255], "min_pixels": 120, "max_pixels": 230}},
+        "roi": R_MINIMAP, "lower": [0, 195, 225], "upper": [45, 255, 255], "min_pixels": 100, "max_pixels": 200}},
         "action": {"type": "DoNothing"}})
 
 

@@ -60,9 +60,13 @@ def build():
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "low", "readings": [
              {"name": "hp", "node": "Read.HpCur", "kind": "number"}]}},
          "next": refs("DM.ExitAsk"), "on_error": refs("DM.ExitAsk"), "timeout_ms": 5000, "post_delay_ms": 0, "max_hit": 1})
-    gated("CB.Heal", {"type": "And", "all_of": ["Cb.Low"]}, {"readings": readings, "when": {"all": [WORLD, timer]}, "key": KEY_3},
-          refs("CB.ReviveCancel", "CB.HealQ"), err, post=300, max_hit=2, timeout=10000)
-    tap("CB.HealQ", [KEY_Q], lst, err, post=1500)
+    # 迪奥娜's burst, her switch verified like the rotation's (2026-10-28
+    # 02:48: the plain 3 landed during 桑多涅's charge, the game showed
+    # 现在不能切换角色 and the Q went to 桑多涅); a switch that does not
+    # verify returns to the fight list instead of stopping the run.
+    gated("CB.Heal", {"type": "And", "all_of": ["Cb.Low"]}, {"readings": readings, "when": {"all": [WORLD, timer]}, "macro": [
+        {"key": KEY_3, "until": "Cur3", "until_ms": 3000, "retry_ms": 500}, wait_step(300), tap_step(KEY_Q), wait_step(1500)]},
+          lst, lst, post=100, max_hit=2, timeout=10000)
 
     def step(name, key, nxt, hold=None, post=100):
         """One gated press on a fresh frame of the running challenge; a
@@ -134,8 +138,3 @@ def build():
     wait("CB.B.Wait", b_list, b_err, 20)
     blocked("CB.F.Blocked", "unknown_screen", "combat: no running challenge (countdown absent) or an unfamiliar screen; see the frame", [])
 
-
-def tap(name, keys, nxt, err, post):
-    add({"name": name, "recognition": {"type": "DirectHit"}, "action": {"type": "ClickKey", "keys": keys},
-         "next": nxt, "on_error": err, "pre_delay_ms": 0, "post_delay_ms": post, "rate_limit_ms": 0, "timeout_ms": 10000,
-         "max_hit": 400})

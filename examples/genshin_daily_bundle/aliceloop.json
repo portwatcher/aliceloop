@@ -128,6 +128,39 @@
       }
     },
     {
+      "name": "Bar1.Half",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1410,
+          240,
+          56,
+          4
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              120,
+              190,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              185,
+              240,
+              90
+            ]
+          ],
+          "count": 112
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Read.Name1",
       "recognition": {
         "type": "OCR",
@@ -240,6 +273,39 @@
             ]
           ],
           "count": 4
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bar2.Half",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1410,
+          316,
+          56,
+          4
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              120,
+              190,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              185,
+              240,
+              90
+            ]
+          ],
+          "count": 112
         }
       },
       "action": {
@@ -366,6 +432,39 @@
       }
     },
     {
+      "name": "Bar3.Half",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1410,
+          392,
+          56,
+          4
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              120,
+              190,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              185,
+              240,
+              90
+            ]
+          ],
+          "count": 112
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Read.Name3",
       "recognition": {
         "type": "OCR",
@@ -478,6 +577,39 @@
             ]
           ],
           "count": 4
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bar4.Half",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1410,
+          468,
+          56,
+          4
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              120,
+              190,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              185,
+              240,
+              90
+            ]
+          ],
+          "count": 112
         }
       },
       "action": {
@@ -1014,6 +1146,122 @@
       }
     },
     {
+      "name": "Hp.BarHalf",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          672,
+          836,
+          258,
+          8
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              120,
+              190,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              185,
+              240,
+              90
+            ]
+          ],
+          "count": 500
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Fit1",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Active1",
+          "Hp.Agree",
+          "Hp.BarHalf",
+          "Bar2.Half",
+          "Bar3.Half",
+          "Bar4.Half"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Fit2",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Active2",
+          "Hp.Agree",
+          "Hp.BarHalf",
+          "Bar1.Half",
+          "Bar3.Half",
+          "Bar4.Half"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Fit3",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Active3",
+          "Hp.Agree",
+          "Hp.BarHalf",
+          "Bar1.Half",
+          "Bar2.Half",
+          "Bar4.Half"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Fit4",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Active4",
+          "Hp.Agree",
+          "Hp.BarHalf",
+          "Bar1.Half",
+          "Bar2.Half",
+          "Bar3.Half"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Party.Fit",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Fit1",
+          "Fit2",
+          "Fit3",
+          "Fit4"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Read.Prompt",
       "recognition": {
         "type": "OCR",
@@ -1066,16 +1314,16 @@
           ],
           "lower": [
             0,
-            160,
-            200
+            195,
+            225
           ],
           "upper": [
-            110,
+            45,
             255,
             255
           ],
-          "min_pixels": 120,
-          "max_pixels": 230
+          "min_pixels": 100,
+          "max_pixels": 200
         }
       },
       "action": {
@@ -1094,7 +1342,7 @@
         ],
         "ocr": {
           "expected": [
-            "^Enter$"
+            "Enter"
           ]
         }
       },
@@ -2187,7 +2435,7 @@
         "type": "And",
         "all_of": [
           "Sig.World",
-          "Party.Alive"
+          "Party.Fit"
         ]
       },
       "action": {
@@ -8389,38 +8637,24 @@
               }
             ]
           },
-          "key": 51
+          "macro": [
+            {
+              "key": 51,
+              "until": "Cur3",
+              "until_ms": 3000,
+              "retry_ms": 500
+            },
+            {
+              "wait_ms": 300
+            },
+            {
+              "key": 81
+            },
+            {
+              "wait_ms": 1500
+            }
+          ]
         }
-      },
-      "next": [
-        {
-          "node": "CB.ReviveCancel"
-        },
-        {
-          "node": "CB.HealQ"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "CB.F.Blocked"
-        }
-      ],
-      "timeout_ms": 10000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 300,
-      "max_hit": 2
-    },
-    {
-      "name": "CB.HealQ",
-      "recognition": {
-        "type": "DirectHit"
-      },
-      "action": {
-        "type": "ClickKey",
-        "keys": [
-          81
-        ]
       },
       "next": [
         {
@@ -8450,14 +8684,35 @@
       ],
       "on_error": [
         {
-          "node": "CB.F.Blocked"
+          "node": "CB.Won"
+        },
+        {
+          "node": "CB.ReviveCancel"
+        },
+        {
+          "node": "CB.FailedLeave"
+        },
+        {
+          "node": "DM.ExitConfirm"
+        },
+        {
+          "node": "CB.Heal"
+        },
+        {
+          "node": "CB.Exit"
+        },
+        {
+          "node": "CB.Gate"
+        },
+        {
+          "node": "CB.F.Wait"
         }
       ],
       "timeout_ms": 10000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 1500,
-      "max_hit": 400
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 100,
+      "max_hit": 2
     },
     {
       "name": "CB.Gate",
@@ -13399,6 +13654,84 @@
         "type": "DoNothing"
       },
       "post_delay_ms": 0
+    },
+    {
+      "name": "LeaveAny",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "RS.LeaveAny"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CLM.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "RS.LeaveAny",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Result"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "leave",
+              "node": "Lbl.ResultLeave",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Lbl.ResultContinue",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "leave",
+                "equals": "退出秘境"
+              },
+              {
+                "roi": "go",
+                "equals": "继续挑战"
+              }
+            ]
+          },
+          "click": "leave"
+        }
+      },
+      "next": [
+        {
+          "node": "RS.Out"
+        },
+        {
+          "node": "RS.O.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CLM.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 6000,
+      "max_hit": 1
     },
     {
       "name": "RS.O.Wait",

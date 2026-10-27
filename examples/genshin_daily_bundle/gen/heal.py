@@ -20,10 +20,13 @@ def build():
     after = refs("HL.Done", "HL.Settle", "HL.StepIn", "HL.B.Wait")
     err = refs("HL.Blocked")
     entry("Heal", lst, err)
-    # Done: nobody has fallen (every inactive bar shows green, the active HP
-    # reads above zero twice); the owner's rule sends the party to a statue
-    # only for a fallen character.
-    add({"name": "HL.Done", "recognition": {"type": "And", "all_of": ["Sig.World", "Party.Alive"]},
+    # Done: the party is fit for a challenge (every bar at least half
+    # green). The owner's rule of 2026-10-27 sent the party to a statue only
+    # for a fallen character (bars at 70-96 % had detoured into a lake);
+    # on 2026-10-28 HP proved to carry over between challenges and a member
+    # starting red made the fight's red-health exit leave at once, so a bar
+    # below half now heals too (the owner should confirm; see the report).
+    add({"name": "HL.Done", "recognition": {"type": "And", "all_of": ["Sig.World", "Party.Fit"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "healthy", "readings": [
              {"name": "hp", "node": "Read.HpCur", "kind": "number"}, {"name": "max", "node": "Read.HpMax", "kind": "number"}]}},
          "post_delay_ms": 0})

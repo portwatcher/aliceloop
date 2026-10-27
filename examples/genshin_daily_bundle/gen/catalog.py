@@ -11,7 +11,10 @@ def define():
     overnight evidence under .research/genshin-live) unless noted."""
     # World (also inside a domain): the party column and the chat hint, with
     # no 取消/确认 dialog over it.
-    ocr("Lbl.Enter", "^Enter$", [20, 838, 130, 44])
+    # The chat key's label; the key cap's left edge reads as "[" at times
+    # ("[Enter" on 2026-10-28 02:50 failed Sig.World for 40 s and the walk
+    # to the reward stopped), so the label only has to contain Enter.
+    ocr("Lbl.Enter", "Enter", [20, 838, 130, 44])
     ocr("Lbl.Cancel", "^取消$", R_FULL)
     ocr("Lbl.Confirm", "^确认$", R_FULL)
     # A dialog dims the HUD: at least one inactive slot's number box must

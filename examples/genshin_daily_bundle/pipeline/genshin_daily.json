@@ -1042,6 +1042,39 @@
       "type": "ColorMatch"
     }
   },
+  "Bar1.Half": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 112,
+        "lower": [
+          [
+            120,
+            190,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1410,
+          240,
+          56,
+          4
+        ],
+        "upper": [
+          [
+            185,
+            240,
+            90
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
   "Bar2.Alive": {
     "action": {
       "param": {},
@@ -1083,6 +1116,39 @@
     "recognition": {
       "param": {
         "count": 216,
+        "lower": [
+          [
+            120,
+            190,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1410,
+          316,
+          56,
+          4
+        ],
+        "upper": [
+          [
+            185,
+            240,
+            90
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Bar2.Half": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 112,
         "lower": [
           [
             120,
@@ -1174,6 +1240,39 @@
       "type": "ColorMatch"
     }
   },
+  "Bar3.Half": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 112,
+        "lower": [
+          [
+            120,
+            190,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1410,
+          392,
+          56,
+          4
+        ],
+        "upper": [
+          [
+            185,
+            240,
+            90
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
   "Bar4.Alive": {
     "action": {
       "param": {},
@@ -1215,6 +1314,39 @@
     "recognition": {
       "param": {
         "count": 216,
+        "lower": [
+          [
+            120,
+            190,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1410,
+          468,
+          56,
+          4
+        ],
+        "upper": [
+          [
+            185,
+            240,
+            90
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Bar4.Half": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 112,
         "lower": [
           [
             120,
@@ -2015,7 +2147,23 @@
               }
             ]
           },
-          "key": 51,
+          "macro": [
+            {
+              "key": 51,
+              "until": "Cur3",
+              "until_ms": 3000,
+              "retry_ms": 500
+            },
+            {
+              "wait_ms": 300
+            },
+            {
+              "key": 81
+            },
+            {
+              "wait_ms": 1500
+            }
+          ],
           "avoid": [
             "原石",
             "脆弱树脂",
@@ -2032,36 +2180,6 @@
     },
     "max_hit": 2,
     "next": [
-      "CB.ReviveCancel",
-      "CB.HealQ"
-    ],
-    "on_error": [
-      "CB.F.Blocked"
-    ],
-    "post_delay": 300,
-    "pre_delay": 300,
-    "rate_limit": 800,
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Cb.Low"
-        ]
-      },
-      "type": "And"
-    },
-    "timeout": 10000
-  },
-  "CB.HealQ": {
-    "action": {
-      "param": {
-        "key": [
-          81
-        ]
-      },
-      "type": "ClickKey"
-    },
-    "max_hit": 400,
-    "next": [
       "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
@@ -2072,14 +2190,25 @@
       "CB.F.Wait"
     ],
     "on_error": [
-      "CB.F.Blocked"
+      "CB.Won",
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Heal",
+      "CB.Exit",
+      "CB.Gate",
+      "CB.F.Wait"
     ],
-    "post_delay": 1500,
-    "pre_delay": 0,
-    "rate_limit": 0,
+    "post_delay": 100,
+    "pre_delay": 300,
+    "rate_limit": 800,
     "recognition": {
-      "param": {},
-      "type": "DirectHit"
+      "param": {
+        "all_of": [
+          "Cb.Low"
+        ]
+      },
+      "type": "And"
     },
     "timeout": 10000
   },
@@ -8258,6 +8387,82 @@
     },
     "timeout": 30000
   },
+  "Fit1": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Active1",
+          "Hp.Agree",
+          "Hp.BarHalf",
+          "Bar2.Half",
+          "Bar3.Half",
+          "Bar4.Half"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Fit2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Active2",
+          "Hp.Agree",
+          "Hp.BarHalf",
+          "Bar1.Half",
+          "Bar3.Half",
+          "Bar4.Half"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Fit3": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Active3",
+          "Hp.Agree",
+          "Hp.BarHalf",
+          "Bar1.Half",
+          "Bar2.Half",
+          "Bar4.Half"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Fit4": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Active4",
+          "Hp.Agree",
+          "Hp.BarHalf",
+          "Bar1.Half",
+          "Bar2.Half",
+          "Bar3.Half"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "GD.A.Wait": {
     "action": {
       "param": {},
@@ -8971,7 +9176,7 @@
       "param": {
         "all_of": [
           "Sig.World",
-          "Party.Alive"
+          "Party.Fit"
         ]
       },
       "type": "And"
@@ -10025,6 +10230,39 @@
       "type": "Custom"
     }
   },
+  "Hp.BarHalf": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 500,
+        "lower": [
+          [
+            120,
+            190,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          672,
+          836,
+          258,
+          8
+        ],
+        "upper": [
+          [
+            185,
+            240,
+            90
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
   "Hp.Full": {
     "action": {
       "param": {},
@@ -10431,7 +10669,7 @@
     "recognition": {
       "param": {
         "expected": [
-          "^Enter$"
+          "Enter"
         ],
         "roi": [
           20,
@@ -10963,6 +11201,24 @@
     },
     "next": [
       "RS.Leave"
+    ],
+    "on_error": [
+      "CLM.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "LeaveAny": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "RS.LeaveAny"
     ],
     "on_error": [
       "CLM.Blocked"
@@ -11537,6 +11793,23 @@
       "type": "Or"
     }
   },
+  "Party.Fit": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Fit1",
+          "Fit2",
+          "Fit3",
+          "Fit4"
+        ]
+      },
+      "type": "Or"
+    }
+  },
   "Party.Healthy": {
     "action": {
       "param": {},
@@ -11901,6 +12174,71 @@
           "Sig.Result",
           "Rs.Agree",
           "Rs.Zero"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "RS.LeaveAny": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "leave",
+              "node": "Lbl.ResultLeave",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Lbl.ResultContinue",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "leave",
+                "equals": "退出秘境"
+              },
+              {
+                "roi": "go",
+                "equals": "继续挑战"
+              }
+            ]
+          },
+          "click": "leave",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "RS.Out",
+      "RS.O.Wait"
+    ],
+    "on_error": [
+      "CLM.Blocked"
+    ],
+    "post_delay": 6000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Result"
         ]
       },
       "type": "And"
@@ -12859,16 +13197,16 @@
           ],
           "lower": [
             0,
-            160,
-            200
+            195,
+            225
           ],
           "upper": [
-            110,
+            45,
             255,
             255
           ],
-          "min_pixels": 120,
-          "max_pixels": 230
+          "min_pixels": 100,
+          "max_pixels": 200
         }
       },
       "type": "Custom"
