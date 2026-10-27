@@ -5162,6 +5162,26 @@
     },
     "timeout": 30000
   },
+  "CloseEntrance": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "DM.X.Out",
+      "DM.X.Esc",
+      "DM.X.Wait"
+    ],
+    "on_error": [
+      "DM.C.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
   "CloseMap": {
     "action": {
       "param": {},
@@ -7630,6 +7650,106 @@
         "custom_recognition_param": {
           "expect": [
             "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "DM.X.Esc": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "solo",
+              "node": "Lbl.Solo",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "solo",
+            "equals": "单人挑战"
+          },
+          "key": 27,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "DM.X.Out",
+      "DM.X.Esc",
+      "DM.X.Wait"
+    ],
+    "on_error": [
+      "DM.C.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.DomainEntrance"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "DM.X.Out": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "DM.X.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "DM.X.Out",
+      "DM.X.Esc",
+      "DM.X.Wait"
+    ],
+    "on_error": [
+      "DM.C.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
           ]
         }
       },

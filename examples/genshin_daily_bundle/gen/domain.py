@@ -163,6 +163,13 @@ def entrance(fight):
            "click": "solo"}, l3, err, post=2500, max_hit=1)
     wait("DM.C3.Wait", l3, err, 40)
     entry("DomainEnterIII", l3, err)  # the entrance already remembers III
+    # CloseEntrance: ESC on an entrance left open (DM.NoResin ends there).
+    x_list = refs("DM.X.Out", "DM.X.Esc", "DM.X.Wait")
+    entry("CloseEntrance", x_list, err)
+    gated("DM.X.Esc", {"type": "And", "all_of": ["Sig.DomainEntrance"]}, {"readings": [text("solo", "Lbl.Solo")],
+          "when": {"roi": "solo", "equals": "单人挑战"}, "key": ESC}, x_list, err, post=2000, max_hit=2)
+    done("DM.X.Out", scr("world"))
+    wait("DM.X.Wait", x_list, err, 20)
     blocked("DM.C.Blocked", "unknown_screen", "domain: no entry step matched (entrance, party, notice or the 启动 prompt)", lst)
     return lst
 

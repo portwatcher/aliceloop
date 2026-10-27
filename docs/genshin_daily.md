@@ -984,19 +984,19 @@ python examples/genshin_daily_bundle/gen/generate.py examples/genshin_daily_bund
 | `Observe` / `Glance` | Classify every frame (or one frame) against the screen catalog; never send input. `Observe` only ends on `--timeout`; on 2026-10-27 that deadline cost the console its helper (fixed the same day in the console, see below), so prefer `Glance` for one look | — |
 | `PartyProbe` | Snapshot the active HP on the world; end on `PartyProbe.Healthy` or `.Hurt`; no input | — |
 | `Close` | Close any 获得 receipt (the login's welkin moon) by its 点击空白区域继续 text | the world |
-| `Heal` | Skip when nobody has fallen (every inactive bar shows green and the active HP reads above zero twice: the owner's rule is a statue for a fallen character, not for a short bar); otherwise M, a statue icon (`image/map_statue.png`, one map tile at a time), 七天神像 → 传送 (clicked once more when the first click goes unanswered), five seconds on the landing point, then S 1 s toward the statue, three at most (at 星落湖 that walks into the lake) | nobody fallen, or a stop with the party on the frame |
+| `Heal` | Skip when the party is at full health (every inactive bar full, slot 4's bar being two rows of green; the active HP reads cur = max twice). Since 2026-10-28 a short bar heals too: HP carries over between challenges and the IV fight was won only when it began at full health (the owner's earlier rule was a statue only for a fallen character; to be confirmed). Otherwise M, a statue icon (`image/map_statue.png`, one map tile at a time), 七天神像 → 传送 (clicked once more when the first click goes unanswered), five seconds on the landing point, then S 1 s toward the statue, three at most (at 星落湖 that walks into the lake) | nobody fallen, or a stop with the party on the frame |
 | `Craft` | M, read the condensed count left of the original resin in the map's top bar (two crops agree) | five or more: map closed, skipped; below five: a stop that hands over to `ToMondstadt` → `BenchWalk` → `CraftOpen` → `CraftMake` → `CraftClose` |
-| `ToMondstadt` | M → the map's 探索派遣奖励 entry → the 冒险家协会 detail → 传送至蒙德城 (clicked once more when unanswered) | the city waypoint |
-| `BenchWalk` | Dead reckoning along BetterGI's community route `传送至指定合成台/assets/蒙德合成台.json` (an external reference, never vendored): 15.7 m at 123° then 3.8 m at 83°; per leg the camera is turned by relative mouse moves until the minimap arrow (`AliceHeading`) sits within 10° of the bearing, a short W after each move puts the arrow on the camera, then 1.5 s strides for the leg's length | the F 合成 prompt at Timaeus's bench |
+| `ToMondstadt` | M → the map's 探索派遣奖励 entry → the 冒险家协会 detail → 传送至蒙德城 (clicked once more when unanswered); without that entry (no expedition finished) the map's region button → 蒙德 → the gate's pin (800,448) → 传送锚点 in the chooser it shares with the 冒险家协会 icon → 传送 | the city waypoint |
+| `BenchWalk` | Dead reckoning along BetterGI's community route `传送至指定合成台/assets/蒙德合成台.json` (an external reference, never vendored): 15.7 m at 123° then 3.8 m at 83°; per leg the camera is turned by relative mouse moves until the minimap arrow (`AliceHeading`) sits within 10° of the bearing, a short W after each move puts the arrow on the camera, then 1.5 s strides for the leg's length (a leg finishes its strides before the next; an unreadable heading turns the camera a little; Mondstadt reads the arrow with the wider bounds `Read.HeadingCity`); once Timaeus's name tag is in view an observed macro aims at it and strides until the prompt | the F 合成 prompt at Timaeus's bench |
 | `CraftOpen` | Click the 合成 row (a lower row moves up), F on it, SPACE through the bench's own line (合成台 "地水火风，领我敕命…") | the 合成 panel with 浓缩树脂 selected |
 | `CraftMake` | Snapshot condensed, resin and the count; + until the count stops rising (the slider caps at what the resin allows, 60 per craft); 合成 | the 获得 receipt |
 | `CraftClose` | 确认 on the receipt, ESC on the panel | the world |
 | `Domain` | C → 桑多涅 (her avatar if another character is shown) → 圣遗物 → 替换 → 圣遗物推荐 → the first recommended set → its 来源 → 传送 | landing at the domain |
-| `DomainDoor` | 600 ms W steps until the door's F prompt, F; the entrance's condensed count read by two crops (0: stop at the entrance); the IV row by its 推荐队伍等级 90 text when the entrance remembers another level (the owner forbids any lower level), 单人挑战, 开始挑战, 地脉异常 closed, W steps to the pillar, F on 启动, then the fight | the won state (812秒后自动退出), or the countdown gone |
-| `Fight` | Inside a running challenge (countdown "04:58"): one observed macro repeated for the whole fight. Each switch is verified on the HUD (`until Cur{n}`: the other three badges white, BetterGI's `Avatar.IsActive`) and pressed again every 500 ms, since a press during an animation the game does not cancel is dropped. 迪奥娜 3, E held 1 s; 八重神子 4, E E E, Q; 奥黛塔 2, E, E; 桑多涅 1, E, middle button, the camera aimed at the nearest enemy health bar (`Enemy.Bar`, red pixels in the world view), LMB held 3.1 s. The watch stops the rotation on the 使用道具复苏角色 dialog, on 自动退出 (won) and on red health; then 迪奥娜 Q (twice), red a third time: ESC → 退出秘境 → 确认. The owner's rule: the rotation must end before 迪奥娜's shield (about 11.5 s) | the won state, or the countdown gone |
-| `FindReward` | After BetterGI's AutoDomain: middle button, the camera turned east (78–102) by the minimap arrow with a W nudge after each move, the 石化古树 found by FeatureMatch (three crops, strict thirds, 40 matches, 60 at the sides) and centred by A/D strafes, W strides until the F 领取奖励 prompt | the prompt |
-| `ClaimOpen` / `Claim` / `ClaimResin` | F on the prompt; 使用 on the 浓缩树脂 row, verified −1 on the result page; or 使用 on the 40 原粹树脂 row, verified −40 | the result page |
-| `Continue` / `ContinueResin` / `Leave` / `LeaveResin` / `ExitDomain` | 继续挑战 while condensed (or 40 resin) remains, 退出秘境 otherwise; ESC → 确认 to leave a won challenge unclaimed | the world |
+| `DomainDoor` | 600 ms W steps until the door's F prompt, F; the entrance's condensed count read by two recognition-only crops (0 with less than 40 original resin: stop at the entrance; 0 with 40 or more: enter for a 40-resin claim); the IV row by its 推荐队伍等级 90 text when the entrance remembers another level (the owner forbids any lower level), 单人挑战, 开始挑战, 地脉异常 closed, W steps to the pillar, F on 启动, then the fight | the won state (812秒后自动退出), or the countdown gone |
+| `Fight` | Inside a running challenge (countdown "04:58"): one observed macro repeated for the whole fight. Each switch is verified on the HUD (`until Cur{n}`: the other three badges white, BetterGI's `Avatar.IsActive`) and pressed again every 500 ms, since a press during an animation the game does not cancel is dropped. 迪奥娜 3, E held 1 s; 八重神子 4, E E E, Q; 奥黛塔 2, E, E; 桑多涅 1, E, middle button, the camera aimed at the nearest enemy health bar (`Enemy.Bar`, red pixels in the world view), LMB held 4.2 s (the third beam at about 3.5 s). The watch stops the rotation on the 使用道具复苏角色 dialog, on 自动退出 (won) and on red health; then 迪奥娜 Q after a verified switch (twice), red a third time: ESC → 退出秘境 → 确认. The owner's rule: the rotation must end before 迪奥娜's shield (about 11.5 s) | the won state, or the countdown gone |
+| `FindReward` | After BetterGI's AutoDomain: middle button; with the 石化古树 in view (one full-width FeatureMatch, 30 matches) an observed macro aims the camera at its box and strides 1.2 s, the 领取奖励 prompt stopping it; with no tree in view the camera is turned east (78–102) by the minimap arrow with a W nudge after each move, then W strides east | the prompt |
+| `ClaimOpen` / `Claim` / `ClaimResin` | F on the prompt; 使用 on the 浓缩树脂 row, verified −1 on the result page (the last one cannot be verified: the result page hides the condensed entry at 0, so it ends on the page and records the resin); or 使用 on the 40 原粹树脂 row, verified −40 | the result page |
+| `Continue` / `ContinueResin` / `Leave` / `LeaveResin` / `LeaveAny` / `ExitDomain` / `CloseEntrance` | 继续挑战 while condensed (or 40 resin) remains, 退出秘境 otherwise; `LeaveAny` 退出秘境 whatever remains (to heal before the next challenge); ESC → 确认 to leave a won challenge unclaimed; ESC on an entrance left open | the world |
 | `Commission` | F1 → 委托: 每日委托奖励 x/4 and 原粹树脂消耗 a/b; below 4/4 with a = b and the red gift: one tap on the gift (长效历练点), close the 获得 receipt by its text | an observed 4/4 |
 | `Guild` | 领取奖励 → 冒险家协会 detail → 传送至蒙德城 | the city |
 
@@ -1117,3 +1117,30 @@ Rotation speed, 2026-10-27 22:00–22:45 JST (no run reached the fight):
 - The live test did not happen: at 22:40 the `Glance` frame was 1920×1080 in
   the Serenitea Pot (the owner playing, the client no longer at 1600×900);
   at 22:43 the game was closed and the console's helper went with it.
+
+Overnight run, 2026-10-28 02:30–05:00 JST (the elevated runner executing
+queued `bundle run --native` requests; no prompt, no helper, no model):
+
+- Frame cost, measured in `maa/maafw.log`: screencap 49–53 ms median
+  (p90 59 ms); a screen signature 63–67 ms; the fight's observed macro ran
+  652 frames in 55.8 s (86 ms a frame) with two OCR watches every 600 ms
+  (66–67 ms each). FeatureMatch costs about 1 s per crop of three
+  templates, so a step of the old three-strip FindReward took 5.4 s.
+- The rotation (`CB.Gate`, about 11.2 s a run, every switch verified) won
+  IV in 54–58 s at 02:37, 03:06 and 03:52 (each begun at full health after
+  a statue) and at 02:48 (begun after the 02:37 win, with two heals on red
+  health). HP carries over between
+  challenges (继续挑战 heals nobody): a challenge begun with 桑多涅 red
+  (02:56) or at 70 % (03:42, 奥黛塔 red within 20 s) ended on the
+  red-health exit. Hence `LeaveAny` and a statue before every challenge.
+  Whether the 4.2 s hold fires three beams is not observable: frames
+  inside a macro are not saved.
+- Switch verification failed eleven times in a row once (03:43, the switch
+  to 八重神子 refused for 2 s each, the enemies cryo); a one-off so far.
+- Readings fixed with data: the HP crops' slash read as 7; `[Enter`; the
+  minimap over the domain's sky inside the arrow's bounds; a lone
+  condensed "1" never detected (recognition-only crops); "?0" beside the
+  craft panel's icon; slot 4's HP bar two rows high.
+- The commission page read 4/4, 原粹树脂消耗 120/120 and 今日奖励已领取
+  before the 05:00 JST reset: the game day's commission reward had been
+  claimed. Crafting at 03:39 (resin 93 → 33) counted toward that day.
