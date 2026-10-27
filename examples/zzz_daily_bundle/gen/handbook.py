@@ -25,6 +25,8 @@ def readings():
     ocr("Read.VideoLater", "^暂时不用$", R_MENU)
     ocr("Read.Battery", r"^\d+(/\d+)?$", [882, 32, 96, 34], replace=[["/.*$", ""]])
     add({"name": "Is.Handbook", "recognition": scr("handbook_daily"), "action": {"type": "DoNothing"}})
+    add({"name": "Is.Obtained", "recognition": scr("obtained"), "action": {"type": "DoNothing"}})
+    add({"name": "Is.Lottery", "recognition": scr("lottery"), "action": {"type": "DoNothing"}})
     add({"name": "Is.City", "recognition": scr("city"), "action": {"type": "DoNothing"}})
 
 
@@ -79,7 +81,7 @@ def chain(prefix, done_node, reason, extra=()):
     """From the title or the city (or a leftover dialogue) to the handbook's
     daily page; `done_node` (a name or a list) is tried first. `extra` are leave handlers the
     caller defines as prefix + suffix, tried after OpenHandbook."""
-    steps = [".OpenHandbook", *extra, ".LeaveVideo", ".LeaveVideoTalk", ".LeaveCoffee", ".CoffeeTalk", ".CloseHint", ".ClaimMonthly", ".CloseLogin", ".Enter", ".Wait"]
+    steps = [".OpenHandbook", *extra, ".LeaveVideo", ".LeaveVideoTalk", ".LeaveLottery", ".LeaveCoffee", ".CoffeeTalk", ".CloseHint", ".ClaimMonthly", ".CloseLogin", ".Enter", ".Wait"]
     dones = [done_node] if isinstance(done_node, str) else list(done_node)
     lst = refs(*dones, *[prefix + x for x in steps])
     err = refs(prefix + ".Blocked")
@@ -93,6 +95,10 @@ def chain(prefix, done_node, reason, extra=()):
     gated(prefix + ".LeaveVideo", {"type": "And", "all_of": ["Sig.Video", "Read.VideoOpenNow"]},
           {"readings": [text("open", "Read.VideoOpenNow"), presence("back", "Pt.Back")],
            "when": {"all": [{"roi": "open", "contains": "营业"}, {"roi": "back", "not_empty": True}]}, "click": "back"}, lst, err)
+    # The snack shop's shelf (legacy *_leave_lottery): its back arrow.
+    gated(prefix + ".LeaveLottery", {"type": "And", "all_of": ["Is.Lottery"]},
+          {"readings": [text("shelf", "Lbl.LotteryCards"), presence("back", "Pt.Back")],
+           "when": {"all": [{"roi": "shelf", "contains": "集卡兑换"}, {"roi": "back", "not_empty": True}]}, "click": "back"}, lst, err)
     gated(prefix + ".LeaveVideoTalk", {"type": "And", "all_of": ["Read.VideoView", "Read.VideoLater"]},
           {"readings": [text("view", "Read.VideoView"), text("later", "Read.VideoLater")],
            "when": {"all": [{"roi": "view", "equals": "查看经营状况"}, {"roi": "later", "equals": "暂时不用"}]}, "click": "later"}, lst, err)

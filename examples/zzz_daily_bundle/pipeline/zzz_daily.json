@@ -12,9 +12,11 @@
     },
     "next": [
       "CF.Snapshot",
+      "CF.Skip",
       "CF.A.OpenHandbook",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
@@ -63,7 +65,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -72,9 +75,11 @@
     "max_hit": 3,
     "next": [
       "CF.Snapshot",
+      "CF.Skip",
       "CF.A.OpenHandbook",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
@@ -123,7 +128,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -132,9 +138,11 @@
     "max_hit": 3,
     "next": [
       "CF.Snapshot",
+      "CF.Skip",
       "CF.A.OpenHandbook",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
@@ -193,7 +201,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -202,9 +211,11 @@
     "max_hit": 3,
     "next": [
       "CF.Snapshot",
+      "CF.Skip",
       "CF.A.OpenHandbook",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
@@ -266,7 +277,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -275,9 +287,11 @@
     "max_hit": 6,
     "next": [
       "CF.Snapshot",
+      "CF.Skip",
       "CF.A.OpenHandbook",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
@@ -324,7 +338,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -333,9 +348,11 @@
     "max_hit": 3,
     "next": [
       "CF.Snapshot",
+      "CF.Skip",
       "CF.A.OpenHandbook",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
@@ -384,7 +401,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -393,9 +411,11 @@
     "max_hit": 3,
     "next": [
       "CF.Snapshot",
+      "CF.Skip",
       "CF.A.OpenHandbook",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
@@ -415,6 +435,79 @@
         "all_of": [
           "Sig.Coffee",
           "Read.CoffeeLeave"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CF.A.LeaveLottery": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "shelf",
+              "node": "Lbl.LotteryCards",
+              "kind": "text"
+            },
+            {
+              "name": "back",
+              "node": "Pt.Back",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "shelf",
+                "contains": "集卡兑换"
+              },
+              {
+                "roi": "back",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "back",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CF.Snapshot",
+      "CF.Skip",
+      "CF.A.OpenHandbook",
+      "CF.A.LeaveVideo",
+      "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
+      "CF.A.LeaveCoffee",
+      "CF.A.CoffeeTalk",
+      "CF.A.CloseHint",
+      "CF.A.ClaimMonthly",
+      "CF.A.CloseLogin",
+      "CF.A.Enter",
+      "CF.A.Wait"
+    ],
+    "on_error": [
+      "CF.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Lottery"
         ]
       },
       "type": "And"
@@ -455,7 +548,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -464,9 +558,11 @@
     "max_hit": 3,
     "next": [
       "CF.Snapshot",
+      "CF.Skip",
       "CF.A.OpenHandbook",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
@@ -526,7 +622,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -535,9 +632,11 @@
     "max_hit": 3,
     "next": [
       "CF.Snapshot",
+      "CF.Skip",
       "CF.A.OpenHandbook",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
@@ -584,7 +683,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -593,9 +693,11 @@
     "max_hit": 4,
     "next": [
       "CF.Snapshot",
+      "CF.Skip",
       "CF.A.OpenHandbook",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
@@ -631,9 +733,11 @@
     "max_hit": 40,
     "next": [
       "CF.Snapshot",
+      "CF.Skip",
       "CF.A.OpenHandbook",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
@@ -768,7 +872,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -821,7 +926,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -888,7 +994,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -944,7 +1051,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -1013,7 +1121,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -1113,7 +1222,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -1192,7 +1302,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -1268,7 +1379,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -1344,7 +1456,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -1411,7 +1524,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -1465,7 +1579,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -1497,6 +1612,21 @@
       "type": "And"
     },
     "timeout": 30000
+  },
+  "CF.Skip": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Coffee.Done"
+        ]
+      },
+      "type": "Or"
+    }
   },
   "CF.Snapshot": {
     "action": {
@@ -1573,7 +1703,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -1652,9 +1783,11 @@
     },
     "next": [
       "CF.Snapshot",
+      "CF.Skip",
       "CF.A.OpenHandbook",
       "CF.A.LeaveVideo",
       "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
@@ -1672,6 +1805,22 @@
       "type": "DirectHit"
     },
     "timeout": 30000
+  },
+  "Coffee.Done": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Col2.CoffeeDone",
+          "Col3.CoffeeDone",
+          "Col4.CoffeeDone"
+        ]
+      },
+      "type": "Or"
+    }
   },
   "Coffee.Open": {
     "action": {
@@ -1722,6 +1871,22 @@
         ]
       },
       "type": "OCR"
+    }
+  },
+  "Col2.CoffeeDone": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Handbook",
+          "Col2.Coffee",
+          "Col2.Done"
+        ]
+      },
+      "type": "And"
     }
   },
   "Col2.CoffeeOpen": {
@@ -1779,6 +1944,59 @@
         ]
       },
       "type": "OCR"
+    }
+  },
+  "Col2.Lottery": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "刮刮乐|盲盒"
+        ],
+        "roi": [
+          545,
+          310,
+          193,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Col2.LotteryDone": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Handbook",
+          "Col2.Lottery",
+          "Col2.Done"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Col2.LotteryOpen": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Handbook",
+          "Col2.Lottery",
+          "Col2.Open",
+          "Col2.Go"
+        ]
+      },
+      "type": "And"
     }
   },
   "Col2.Open": {
@@ -1874,6 +2092,22 @@
       "type": "OCR"
     }
   },
+  "Col3.CoffeeDone": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Handbook",
+          "Col3.Coffee",
+          "Col3.Done"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Col3.CoffeeOpen": {
     "action": {
       "param": {},
@@ -1929,6 +2163,59 @@
         ]
       },
       "type": "OCR"
+    }
+  },
+  "Col3.Lottery": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "刮刮乐|盲盒"
+        ],
+        "roi": [
+          758,
+          310,
+          187,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Col3.LotteryDone": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Handbook",
+          "Col3.Lottery",
+          "Col3.Done"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Col3.LotteryOpen": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Handbook",
+          "Col3.Lottery",
+          "Col3.Open",
+          "Col3.Go"
+        ]
+      },
+      "type": "And"
     }
   },
   "Col3.Open": {
@@ -2024,6 +2311,22 @@
       "type": "OCR"
     }
   },
+  "Col4.CoffeeDone": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Handbook",
+          "Col4.Coffee",
+          "Col4.Done"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Col4.CoffeeOpen": {
     "action": {
       "param": {},
@@ -2079,6 +2382,59 @@
         ]
       },
       "type": "OCR"
+    }
+  },
+  "Col4.Lottery": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "刮刮乐|盲盒"
+        ],
+        "roi": [
+          970,
+          310,
+          150,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Col4.LotteryDone": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Handbook",
+          "Col4.Lottery",
+          "Col4.Done"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Col4.LotteryOpen": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Handbook",
+          "Col4.Lottery",
+          "Col4.Open",
+          "Col4.Go"
+        ]
+      },
+      "type": "And"
     }
   },
   "Col4.Open": {
@@ -2170,6 +2526,7 @@
       "HB.OpenHandbook",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
@@ -2218,7 +2575,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -2230,6 +2588,7 @@
       "HB.OpenHandbook",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
@@ -2278,7 +2637,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -2290,6 +2650,7 @@
       "HB.OpenHandbook",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
@@ -2348,7 +2709,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -2360,6 +2722,7 @@
       "HB.OpenHandbook",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
@@ -2421,7 +2784,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -2433,6 +2797,7 @@
       "HB.OpenHandbook",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
@@ -2497,7 +2862,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -2509,6 +2875,7 @@
       "HB.OpenHandbook",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
@@ -2557,7 +2924,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -2569,6 +2937,7 @@
       "HB.OpenHandbook",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
@@ -2588,6 +2957,78 @@
         "all_of": [
           "Sig.Coffee",
           "Read.CoffeeLeave"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "HB.LeaveLottery": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "shelf",
+              "node": "Lbl.LotteryCards",
+              "kind": "text"
+            },
+            {
+              "name": "back",
+              "node": "Pt.Back",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "shelf",
+                "contains": "集卡兑换"
+              },
+              {
+                "roi": "back",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "back",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "HB.Done",
+      "HB.OpenHandbook",
+      "HB.LeaveVideo",
+      "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
+      "HB.LeaveCoffee",
+      "HB.CoffeeTalk",
+      "HB.CloseHint",
+      "HB.ClaimMonthly",
+      "HB.CloseLogin",
+      "HB.Enter",
+      "HB.Wait"
+    ],
+    "on_error": [
+      "HB.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Lottery"
         ]
       },
       "type": "And"
@@ -2628,7 +3069,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -2640,6 +3082,7 @@
       "HB.OpenHandbook",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
@@ -2699,7 +3142,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -2711,6 +3155,7 @@
       "HB.OpenHandbook",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
@@ -2757,7 +3202,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -2769,6 +3215,7 @@
       "HB.OpenHandbook",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
@@ -2807,6 +3254,7 @@
       "HB.OpenHandbook",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
@@ -2843,6 +3291,7 @@
       "HB.OpenHandbook",
       "HB.LeaveVideo",
       "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
@@ -2895,6 +3344,40 @@
       "type": "Custom"
     }
   },
+  "Is.Lottery": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "lottery"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Is.Obtained": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Is.Video": {
     "action": {
       "param": {},
@@ -2910,6 +3393,1799 @@
         }
       },
       "type": "Custom"
+    }
+  },
+  "LT.A.Blocked": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "lottery: the handbook with the lottery card was not reached"
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "LT.A.ClaimMonthly": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.MonthlyCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Pt.MonthlyCardClaim",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日到账"
+              },
+              {
+                "roi": "claim",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "claim",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "monthly_card"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.A.CloseHint": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hint",
+              "node": "Read.CloseHint",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hint",
+            "contains": "点击"
+          },
+          "click": "hint",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Read.CloseHint"
+        ]
+      },
+      "type": "Or"
+    },
+    "timeout": 30000
+  },
+  "LT.A.CloseLogin": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginEvent",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "全新放送"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "login_event"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.A.CoffeeTalk": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "speaker",
+              "node": "Read.CoffeeSpeaker",
+              "kind": "text"
+            },
+            {
+              "name": "next",
+              "node": "Pt.DialogueAdvance",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "speaker",
+                "contains": "曼大师"
+              },
+              {
+                "roi": "next",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "next",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 6,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 1200,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeSpeaker"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "LT.A.Enter": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "enter",
+              "node": "Read.Title",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "enter",
+            "contains": "点击进入游戏"
+          },
+          "click": "enter",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 5000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "title"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.A.LeaveCoffee": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "leave",
+              "node": "Read.CoffeeLeave",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "leave",
+            "equals": "不喝了"
+          },
+          "click": "leave",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeLeave"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "LT.A.LeaveLottery": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "shelf",
+              "node": "Lbl.LotteryCards",
+              "kind": "text"
+            },
+            {
+              "name": "back",
+              "node": "Pt.Back",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "shelf",
+                "contains": "集卡兑换"
+              },
+              {
+                "roi": "back",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "back",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Lottery"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "LT.A.LeaveVideo": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "open",
+              "node": "Read.VideoOpenNow",
+              "kind": "text"
+            },
+            {
+              "name": "back",
+              "node": "Pt.Back",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "open",
+                "contains": "营业"
+              },
+              {
+                "roi": "back",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "back",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Video",
+          "Read.VideoOpenNow"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "LT.A.LeaveVideoTalk": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "view",
+              "node": "Read.VideoView",
+              "kind": "text"
+            },
+            {
+              "name": "later",
+              "node": "Read.VideoLater",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "view",
+                "equals": "查看经营状况"
+              },
+              {
+                "roi": "later",
+                "equals": "暂时不用"
+              }
+            ]
+          },
+          "click": "later",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Read.VideoView",
+          "Read.VideoLater"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "LT.A.OpenHandbook": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Read.Hud",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "contains": "快捷轮盘"
+          },
+          "key": 113,
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 4,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "city"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.A.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 40,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.B.Blocked": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "lottery: no calibrated step matched (new screen observed; see the last frame)"
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.Wait"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "LT.B.ClaimMonthly": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.MonthlyCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Pt.MonthlyCardClaim",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日到账"
+              },
+              {
+                "roi": "claim",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "claim",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "monthly_card"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.B.CloseLogin": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginEvent",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "全新放送"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "login_event"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.B.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.C.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 10,
+    "next": [
+      "LT.Shelf",
+      "LT.CardOK",
+      "LT.C.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.CardOK": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "ok",
+              "node": "Read.CardOK",
+              "kind": "text"
+            },
+            {
+              "name": "share",
+              "node": "Read.Share",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ok",
+                "equals": "确定"
+              },
+              {
+                "roi": "share",
+                "contains": "分享"
+              }
+            ]
+          },
+          "click": "ok",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "LT.Shelf",
+      "LT.C.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "lottery_card"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.Choose": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "daily",
+              "node": "Read.LotteryDaily",
+              "kind": "text"
+            },
+            {
+              "name": "box",
+              "node": "Pt.LotteryBox",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "daily",
+                "contains": "每日可领取一次"
+              },
+              {
+                "roi": "box",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "box",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 1800,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Lottery",
+          "Read.LotteryDaily"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "LT.Claimed": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Lottery",
+          "Read.LotteryClaimed"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "LT.ConfirmTeleport": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "ask",
+              "node": "Read.TeleportAsk",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ask",
+                "contains": "是否立即传送"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 6000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "teleport_confirm"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.Go.Col2": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Col2.Lottery",
+              "kind": "text"
+            },
+            {
+              "name": "open",
+              "node": "Col2.Open",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Col2.Go",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "盲盒"
+              },
+              {
+                "roi": "open",
+                "contains": "0/1"
+              },
+              {
+                "roi": "go",
+                "equals": "前往"
+              }
+            ]
+          },
+          "click": "go",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Col2.LotteryOpen"
+        ]
+      },
+      "type": "Or"
+    },
+    "timeout": 30000
+  },
+  "LT.Go.Col3": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Col3.Lottery",
+              "kind": "text"
+            },
+            {
+              "name": "open",
+              "node": "Col3.Open",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Col3.Go",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "盲盒"
+              },
+              {
+                "roi": "open",
+                "contains": "0/1"
+              },
+              {
+                "roi": "go",
+                "equals": "前往"
+              }
+            ]
+          },
+          "click": "go",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Col3.LotteryOpen"
+        ]
+      },
+      "type": "Or"
+    },
+    "timeout": 30000
+  },
+  "LT.Go.Col4": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Col4.Lottery",
+              "kind": "text"
+            },
+            {
+              "name": "open",
+              "node": "Col4.Open",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Col4.Go",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "盲盒"
+              },
+              {
+                "roi": "open",
+                "contains": "0/1"
+              },
+              {
+                "roi": "go",
+                "equals": "前往"
+              }
+            ]
+          },
+          "click": "go",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Col4.LotteryOpen"
+        ]
+      },
+      "type": "Or"
+    },
+    "timeout": 30000
+  },
+  "LT.Interact": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Read.Hud",
+              "kind": "text"
+            },
+            {
+              "name": "prompt",
+              "node": "Read.LotteryPrompt",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "hud",
+                "contains": "快捷轮盘"
+              },
+              {
+                "roi": "prompt",
+                "contains": "先生"
+              }
+            ]
+          },
+          "key": 70,
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lottery.Prompt"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "LT.OpenBox": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hint",
+              "node": "Read.OpenBoxHint",
+              "kind": "text"
+            },
+            {
+              "name": "box",
+              "node": "Pt.BoxCenter",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "hint",
+                "contains": "点击盲盒"
+              },
+              {
+                "roi": "box",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "box",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "lottery_box"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.Result": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "LT.CardOK",
+      "LT.C.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Obtained",
+          "Read.BoxReward"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "LT.Shelf": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "lottery"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "LT.Skip": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Lottery.Done"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "LT.Start": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Lottery.Open"
+        ]
+      },
+      "type": "Or"
+    },
+    "timeout": 30000
+  },
+  "Lbl.CardOK": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^确定$"
+        ],
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ]
+      },
+      "type": "OCR"
     }
   },
   "Lbl.CoffeeAsk": {
@@ -3132,6 +5408,89 @@
       "type": "OCR"
     }
   },
+  "Lottery": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "Lottery.Done": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Col2.LotteryDone",
+          "Col3.LotteryDone",
+          "Col4.LotteryDone"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Lottery.Open": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Col2.LotteryOpen",
+          "Col3.LotteryOpen",
+          "Col4.LotteryOpen"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Lottery.Prompt": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.City",
+          "Read.LotteryPrompt"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "MenuProbe": {
     "action": {
       "param": {},
@@ -3182,7 +5541,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -3241,6 +5601,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -3281,6 +5643,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -3390,6 +5754,23 @@
       "type": "DirectHit"
     }
   },
+  "Pt.BoxCenter": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          634,
+          354,
+          12,
+          12
+        ]
+      },
+      "type": "DirectHit"
+    }
+  },
   "Pt.Catalog": {
     "action": {
       "param": {},
@@ -3451,6 +5832,23 @@
         "roi": [
           70,
           29,
+          12,
+          12
+        ]
+      },
+      "type": "DirectHit"
+    }
+  },
+  "Pt.LotteryBox": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          920,
+          327,
           12,
           12
         ]
@@ -3527,6 +5925,46 @@
       "param": {
         "expected": [
           "^额外奖励$"
+        ],
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.BoxReward": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "菲林|丁尼"
+        ],
+        "roi": [
+          0,
+          0,
+          1280,
+          720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.CardOK": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^确定$"
         ],
         "roi": [
           102,
@@ -3758,6 +6196,66 @@
       "type": "OCR"
     }
   },
+  "Read.LotteryClaimed": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "今日已领取同类型奖励"
+        ],
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.LotteryDaily": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日可领取一次"
+        ],
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.LotteryPrompt": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "先生$"
+        ],
+        "roi": [
+          380,
+          30,
+          520,
+          90
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Read.MonthlyCard": {
     "action": {
       "param": {},
@@ -3787,6 +6285,26 @@
       "param": {
         "expected": [
           "^获得"
+        ],
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.OpenBoxHint": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "点击盲盒"
         ],
         "roi": [
           102,
@@ -3867,6 +6385,26 @@
       "param": {
         "expected": [
           "^推荐上架$"
+        ],
+        "roi": [
+          0,
+          0,
+          1280,
+          720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.Share": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^分享$"
         ],
         "roi": [
           0,
@@ -4096,6 +6634,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4139,6 +6679,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4182,6 +6724,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4225,6 +6769,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4268,6 +6814,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4311,6 +6859,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4336,6 +6886,96 @@
     },
     "timeout": 15000
   },
+  "Seen.lottery_box": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.title",
+      "Seen.city",
+      "Seen.handbook_daily",
+      "Seen.teleport_confirm",
+      "Seen.coffee_shop",
+      "Seen.video_store",
+      "Seen.video_ledger",
+      "Seen.video_promoter",
+      "Seen.video_catalog",
+      "Seen.video_confirm",
+      "Seen.video_opened",
+      "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
+      "Seen.obtained",
+      "Seen.login_event",
+      "Seen.monthly_card",
+      "Seen.battery_refill",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "lottery_box"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
+  "Seen.lottery_card": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.title",
+      "Seen.city",
+      "Seen.handbook_daily",
+      "Seen.teleport_confirm",
+      "Seen.coffee_shop",
+      "Seen.video_store",
+      "Seen.video_ledger",
+      "Seen.video_promoter",
+      "Seen.video_catalog",
+      "Seen.video_confirm",
+      "Seen.video_opened",
+      "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
+      "Seen.obtained",
+      "Seen.login_event",
+      "Seen.monthly_card",
+      "Seen.battery_refill",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "lottery_card"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
   "Seen.monthly_card": {
     "action": {
       "param": {},
@@ -4354,6 +6994,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4397,6 +7039,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4440,6 +7084,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4483,6 +7129,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4526,6 +7174,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4569,6 +7219,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4612,6 +7264,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4655,6 +7309,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4698,6 +7354,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4741,6 +7399,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4784,6 +7444,8 @@
       "Seen.video_confirm",
       "Seen.video_opened",
       "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
       "Seen.obtained",
       "Seen.login_event",
       "Seen.monthly_card",
@@ -4899,6 +7561,21 @@
         ]
       },
       "type": "Or"
+    }
+  },
+  "Sig.LotteryCard": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Read.Share",
+          "Lbl.CardOK"
+        ]
+      },
+      "type": "And"
     }
   },
   "Sig.MonthlyCard": {
@@ -5078,6 +7755,7 @@
       "VD.A.OpenHandbook",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
@@ -5126,7 +7804,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -5139,6 +7818,7 @@
       "VD.A.OpenHandbook",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
@@ -5187,7 +7867,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -5200,6 +7881,7 @@
       "VD.A.OpenHandbook",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
@@ -5258,7 +7940,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -5271,6 +7954,7 @@
       "VD.A.OpenHandbook",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
@@ -5332,7 +8016,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -5345,6 +8030,7 @@
       "VD.A.OpenHandbook",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
@@ -5391,7 +8077,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -5404,6 +8091,7 @@
       "VD.A.OpenHandbook",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
@@ -5452,7 +8140,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -5465,6 +8154,7 @@
       "VD.A.OpenHandbook",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
@@ -5484,6 +8174,79 @@
         "all_of": [
           "Sig.Coffee",
           "Read.CoffeeLeave"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "VD.A.LeaveLottery": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "shelf",
+              "node": "Lbl.LotteryCards",
+              "kind": "text"
+            },
+            {
+              "name": "back",
+              "node": "Pt.Back",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "shelf",
+                "contains": "集卡兑换"
+              },
+              {
+                "roi": "back",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "back",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "VD.Start",
+      "VD.Skip",
+      "VD.A.OpenHandbook",
+      "VD.A.LeaveVideo",
+      "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
+      "VD.A.LeaveCoffee",
+      "VD.A.CoffeeTalk",
+      "VD.A.CloseHint",
+      "VD.A.ClaimMonthly",
+      "VD.A.CloseLogin",
+      "VD.A.Enter",
+      "VD.A.Wait"
+    ],
+    "on_error": [
+      "VD.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Lottery"
         ]
       },
       "type": "And"
@@ -5524,7 +8287,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -5537,6 +8301,7 @@
       "VD.A.OpenHandbook",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
@@ -5596,7 +8361,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -5609,6 +8375,7 @@
       "VD.A.OpenHandbook",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
@@ -5655,7 +8422,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -5668,6 +8436,7 @@
       "VD.A.OpenHandbook",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
@@ -5707,6 +8476,7 @@
       "VD.A.OpenHandbook",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
@@ -5805,7 +8575,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -5886,7 +8657,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -6039,7 +8811,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -6140,7 +8913,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -6221,7 +8995,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -6302,7 +9077,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -6383,7 +9159,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -6489,7 +9266,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -6576,7 +9354,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -6663,7 +9442,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -6741,7 +9521,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -6819,7 +9600,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -6900,7 +9682,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -6990,7 +9773,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -7057,7 +9841,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -7193,7 +9978,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -7258,7 +10044,8 @@
             "菲林",
             "以太电池",
             "储备电量",
-            "调频"
+            "调频",
+            "分享"
           ]
         }
       },
@@ -7325,6 +10112,7 @@
       "VD.A.OpenHandbook",
       "VD.A.LeaveVideo",
       "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",

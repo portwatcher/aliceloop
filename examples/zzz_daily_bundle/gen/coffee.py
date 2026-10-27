@@ -3,7 +3,7 @@ is open, 前往, F on the barista (汀曼大师), order 汀曼特调, confirm �
 the handbook and verify battery +80 (AliceVerifyDelta)."""
 
 from handbook import COLS, chain, close_hint, talk
-from zzz import (F2, F_KEY, R_MENU, add, blocked, combo, entry, gated, number, ocr, point, presence,
+from zzz import (F2, F_KEY, R_MENU, add, blocked, combo, done, entry, gated, number, ocr, point, presence,
                  refs, scr, text, wait)
 
 
@@ -17,13 +17,18 @@ def build():
     ocr("Read.Obtained", "^获得", R_MENU)
     point("Pt.DialogueAdvance", 960, 930)
     combo("Coffee.Open", "Or", [f"Col{c}.CoffeeOpen" for c in COLS])
+    for c in COLS:
+        combo(f"Col{c}.CoffeeDone", "And", ["Is.Handbook", f"Col{c}.Coffee", f"Col{c}.Done"])
+    combo("Coffee.Done", "Or", [f"Col{c}.CoffeeDone" for c in COLS])
     combo("Coffee.Prompt", "And", ["Is.City", "Read.CoffeePrompt"])
 
     b_list = refs("CF.Order", "CF.Talk", "CF.Interact", "CF.ConfirmTeleport", *[f"CF.Go.Col{c}" for c in COLS], "CF.B.Wait")
     c_list = refs("CF.Verify", "CF.C.Obtained", "CF.C.CloseHint", "CF.C.Leave", "CF.C.Talk", "CF.C.OpenHandbook", "CF.C.Wait")
     b_err, c_err = refs("CF.B.Blocked"), refs("CF.C.Blocked")
 
-    a_list, a_err = chain("CF.A", "CF.Snapshot", "coffee: the handbook with an open coffee card was not reached")
+    # Skip only on the observed complete card (1/1).
+    a_list, a_err = chain("CF.A", ["CF.Snapshot", "CF.Skip"], "coffee: the handbook with an open coffee card was not reached")
+    done("CF.Skip", {"type": "Or", "any_of": ["Coffee.Done"]})
     entry("Coffee", a_list, a_err)
     add({"name": "CF.Snapshot", "recognition": {"type": "Or", "any_of": ["Coffee.Open"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "coffee_before", "readings": [number("battery", "Read.Battery")]}},
