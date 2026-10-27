@@ -12,7 +12,7 @@ func TestKeyBatchDelayedTickDoesNotRestartInputWindow(t *testing.T) {
 	close(o.tick)
 	ctx, cancel := context.WithCancelCause(context.Background())
 	defer cancel(nil)
-	stop := o.watchInputDeadline(ctx, cancel)
+	stop := o.watchInputDeadline(ctx, cancel, time.Second)
 	defer stop()
 	select {
 	case <-ctx.Done():
@@ -27,7 +27,7 @@ func TestKeyBatchDelayedTickDoesNotRestartInputWindow(t *testing.T) {
 func TestKeyBatchLateFinishedCannotHideOverrun(t *testing.T) {
 	start := time.Now().Add(-2 * time.Second)
 	o := &diagnostics{tickTime: start, finished: finishReceipt{Time: start.Add(1001 * time.Millisecond)}}
-	if err := o.batchInputTiming(); !errors.Is(err, context.DeadlineExceeded) {
+	if err := o.batchInputTiming(time.Second); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("late finish accepted: %v", err)
 	}
 }

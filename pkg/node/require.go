@@ -40,19 +40,38 @@ type RequireParams struct {
 	// finite hold such as walking forward or a charged attack. The release
 	// is part of the same input; nothing is observed while the key is down.
 	HoldMS *int `json:"hold_ms,omitempty"`
+	// Move sends a relative mouse movement instead of a click or key: a
+	// camera turn in a 3D game, bounded by MaxMoveDelta per axis.
+	Move *MoveParams `json:"move,omitempty"`
+	// Macro sends a short timed sequence of key presses and released-key
+	// waits as one input (a combat rotation at the game's own rhythm). Like
+	// a held key it is blind: nothing is observed until it ends.
+	Macro []MacroStep `json:"macro,omitempty"`
 	// Avoid lists labels the click target must never contain.
 	Avoid []string `json:"avoid,omitempty"`
 }
 
-// Input is the one authorized input.
-type Input struct {
-	Click  *Box `json:"click,omitempty"`
-	Key    *int `json:"key,omitempty"`
-	HoldMS *int `json:"hold_ms,omitempty"`
+// MoveParams is a relative mouse movement in device units.
+type MoveParams struct {
+	DX int `json:"dx"`
+	DY int `json:"dy"`
 }
 
-// MaxHoldMS bounds one held key of AliceRequire.
-const MaxHoldMS = 10000
+// Input is the one authorized input.
+type Input struct {
+	Click  *Box        `json:"click,omitempty"`
+	Key    *int        `json:"key,omitempty"`
+	HoldMS *int        `json:"hold_ms,omitempty"`
+	Move   *MoveParams `json:"move,omitempty"`
+	Macro  []MacroStep `json:"macro,omitempty"`
+}
+
+// MaxHoldMS bounds one held key of AliceRequire; MaxMoveDelta bounds one
+// relative mouse movement per axis.
+const (
+	MaxHoldMS    = 10000
+	MaxMoveDelta = 4000
+)
 
 func (p RequireParams) Validate() error {
 	rois, err := validateReadings(p.Readings)
@@ -62,8 +81,22 @@ func (p RequireParams) Validate() error {
 	if err := p.When.ValidateInputGuard(rois); err != nil {
 		return fmt.Errorf("%s: %w", Require, err)
 	}
-	if (p.Click == "") == (p.Key == nil) {
-		return fmt.Errorf("%s needs exactly one of click or key", Require)
+	inputs := 0
+	for _, present := range []bool{p.Click != "", p.Key != nil, p.Move != nil, len(p.Macro) > 0} {
+		if present {
+			inputs++
+		}
+	}
+	if inputs != 1 {
+		return fmt.Errorf("%s needs exactly one of click, key, move or macro", Require)
+	}
+	if p.Move != nil && (abs(p.Move.DX) > MaxMoveDelta || abs(p.Move.DY) > MaxMoveDelta || (p.Move.DX == 0 && p.Move.DY == 0)) {
+		return fmt.Errorf("%s move needs a nonzero delta within ±%d per axis", Require, MaxMoveDelta)
+	}
+	if len(p.Macro) > 0 {
+		if _, err := ValidateMacro(p.Macro); err != nil {
+			return fmt.Errorf("%s: %w", Require, err)
+		}
 	}
 	if p.Click != "" {
 		if _, ok := rois[p.Click]; !ok {
@@ -112,6 +145,13 @@ func (p RequireParams) Authorize(o Observed) (Input, error) {
 		}
 		return in, nil
 	}
+	if p.Move != nil {
+		m := *p.Move
+		return Input{Move: &m}, nil
+	}
+	if len(p.Macro) > 0 {
+		return Input{Macro: append([]MacroStep(nil), p.Macro...)}, nil
+	}
 	boxes := o.Observations[p.Click].Boxes
 	if len(boxes) != 1 {
 		return Input{}, fmt.Errorf("%w: click target %s has %d boxes, need exactly one", ErrUnknown, p.Click, len(boxes))
@@ -131,6 +171,13 @@ func (p RequireParams) Authorize(o Observed) (Input, error) {
 		}
 	}
 	return Input{Click: &target}, nil
+}
+
+func abs(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
 }
 
 func avoided(text string, avoid []string) string {

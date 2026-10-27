@@ -36,6 +36,11 @@ type Components struct {
 	// Hold presses one key code for ms milliseconds and releases it
 	// (AliceRequire hold_ms); nil uses Maa's LongPressKey.
 	Hold func(code, ms int) error
+	// Move sends one relative mouse movement (AliceRequire move) and Macro
+	// one timed key sequence (AliceRequire macro) through the same driver;
+	// nil sends them through Maa's controller and actions.
+	Move  func(dx, dy int) error
+	Macro func(steps []node.MacroStep) error
 	// Navigation supplies AliceNavigate's per-game data; nil refuses legs.
 	Navigation NavigationData
 	Recorder   evidence.Recorder
@@ -72,7 +77,7 @@ func (c *Components) Register(res *maa.Resource) error {
 			return err
 		}
 	}
-	recognitions := map[string]maa.CustomRecognitionFunc{node.Screen: c.screen, node.Compare: c.compare, node.Decide: c.decide}
+	recognitions := map[string]maa.CustomRecognitionFunc{node.Screen: c.screen, node.Compare: c.compare, node.Decide: c.decide, node.Heading: c.heading}
 	actions := map[string]maa.CustomActionFunc{node.Require: c.require, node.Snapshot: c.snapshot, node.VerifyDelta: c.verifyDelta, node.Navigate: c.navigate, node.Resolve: c.resolve}
 	for name, f := range recognitions {
 		if err := res.RegisterCustomRecognition(name, f); err != nil {
@@ -178,9 +183,21 @@ func resultBox(r *maa.RecognitionResult) (node.Box, bool) {
 		return rectBox(v.Box, v.Label), true
 	}
 	if v, ok := r.AsCustom(); ok {
-		return rectBox(v.Box, ""), true
+		return rectBox(v.Box, customText(v.Detail)), true
 	}
 	return node.Box{}, false
+}
+
+// customText is the "text" a custom recognition put in its detail (an
+// AliceHeading degree), so a reading of kind text or number can use it.
+func customText(detail string) string {
+	var d struct {
+		Text string `json:"text"`
+	}
+	if json.Unmarshal([]byte(detail), &d) != nil {
+		return ""
+	}
+	return d.Text
 }
 
 func rectBox(r maa.Rect, text string) node.Box {

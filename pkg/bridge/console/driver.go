@@ -222,10 +222,13 @@ func (d *Driver) execute(ctx context.Context, step recipe.Step, capturedPixels b
 }
 
 func (d *Driver) run(ctx context.Context, step recipe.Step) (_ image.Image, _ []byte, err error) {
-	return d.runSteps(ctx, []recipe.Step{step}, false)
+	return d.runSteps(ctx, []recipe.Step{step}, 0)
 }
 
-func (d *Driver) runSteps(ctx context.Context, steps []recipe.Step, batch bool) (_ image.Image, _ []byte, err error) {
+// runSteps posts one run. A positive budget makes it a timed batch: the
+// console's own tick timestamp must follow within the budget and the run
+// must finish within it after that tick.
+func (d *Driver) runSteps(ctx context.Context, steps []recipe.Step, budget time.Duration) (_ image.Image, _ []byte, err error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	defer func() { err = batchContextError(ctx, err) }()
@@ -255,8 +258,8 @@ func (d *Driver) runSteps(ctx context.Context, steps []recipe.Step, batch bool) 
 		return nil, nil, err
 	}
 	defer observation.close()
-	if batch {
-		defer observation.watchInputDeadline(ctx, cancel)()
+	if budget > 0 {
+		defer observation.watchInputDeadline(ctx, cancel, budget)()
 	}
 	defer func() {
 		if err == nil {
@@ -321,12 +324,12 @@ func (d *Driver) runSteps(ctx context.Context, steps []recipe.Step, batch bool) 
 	if err != nil {
 		return nil, nil, err
 	}
-	if batch {
-		if err := observation.batchInputTiming(); err != nil {
+	if budget > 0 {
+		if err := observation.batchInputTiming(budget); err != nil {
 			return nil, nil, err
 		}
 	}
-	if batch || len(steps) != 1 || steps[0].Action != "wait" {
+	if budget > 0 || len(steps) != 1 || steps[0].Action != "wait" {
 		// Action-run caches may precede the input if its optional final capture
 		// failed. Only an explicit Screencap run returns image evidence.
 		return nil, nil, nil

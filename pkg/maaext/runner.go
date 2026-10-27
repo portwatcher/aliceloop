@@ -41,6 +41,8 @@ func (r *Runner) Run(ctx context.Context, spec agent.RunSpec) (agent.RunReport, 
 	components := &Components{Catalog: spec.Bundle.Catalog(), Decider: r.Decider, Resolvers: r.Resolvers, Notify: r.Notify, Navigation: spec.Bundle}
 	if dc, ok := custom.(*DriverController); ok {
 		components.Hold = dc.HoldKey
+		components.Move = dc.Move
+		components.Macro = dc.Macro
 	}
 	s, err := Open(SessionOptions{Runtime: rt, Bundles: []string{spec.Bundle.Dir}, Custom: custom, Controller: ctrl, Components: components, Recorder: spec.Run})
 	if err != nil {

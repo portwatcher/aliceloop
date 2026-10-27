@@ -93,6 +93,7 @@ type Recognition struct {
 	Screen  *node.ScreenParams  `json:"screen,omitempty"`
 	Compare *node.CompareParams `json:"compare,omitempty"`
 	Decide  *node.DecideParams  `json:"decide,omitempty"`
+	Heading *node.HeadingParams `json:"heading,omitempty"`
 }
 
 // OCRParams mirror Maa's OCR fields. Expected entries are regular

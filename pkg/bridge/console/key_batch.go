@@ -45,7 +45,7 @@ func (d *Driver) TimedKeyTapBatch(ctx context.Context, key string, intervalsMS [
 	defer cancel()
 	stop := context.AfterFunc(lifetime, cancel)
 	defer stop()
-	_, _, err := d.runSteps(ctx, steps, true)
+	_, _, err := d.runSteps(ctx, steps, bridge.MaxTimedInputMS*time.Millisecond)
 	return err
 }
 
@@ -54,12 +54,12 @@ func (d *Driver) TimedKeyTapBatch(ctx context.Context, key string, intervalsMS [
 // and a delayed WS delivery cannot extend it. Completion stops the input timer;
 // the separate terminal cleanup handshake is still mandatory. This is a normal
 // cancellation deadline, not a real-time operating-system scheduling guarantee.
-func (o *diagnostics) watchInputDeadline(ctx context.Context, cancel context.CancelCauseFunc) func() {
+func (o *diagnostics) watchInputDeadline(ctx context.Context, cancel context.CancelCauseFunc, budget time.Duration) func() {
 	watchCtx, stop := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		startup := time.NewTimer(bridge.MaxTimedInputMS * time.Millisecond)
+		startup := time.NewTimer(budget)
 		defer startup.Stop()
 		select {
 		case <-o.tick:
@@ -79,12 +79,12 @@ func (o *diagnostics) watchInputDeadline(ctx context.Context, cancel context.Can
 			cancel(fmt.Errorf("key batch has an invalid observed start time"))
 			return
 		}
-		deadline := tickTime.Add(bridge.MaxTimedInputMS * time.Millisecond)
+		deadline := tickTime.Add(budget)
 		timer := time.NewTimer(time.Until(deadline))
 		defer timer.Stop()
 		select {
 		case <-o.inputFinished:
-			if err := o.batchInputTiming(); err != nil {
+			if err := o.batchInputTiming(budget); err != nil {
 				cancel(err)
 			}
 			return
@@ -98,10 +98,10 @@ func (o *diagnostics) watchInputDeadline(ctx context.Context, cancel context.Can
 	return func() { stop(); <-done }
 }
 
-func (o *diagnostics) batchInputTiming() error {
+func (o *diagnostics) batchInputTiming(budget time.Duration) error {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	if o.tickTime.IsZero() || o.tickTime.After(time.Now()) || o.finished.Time.Sub(o.tickTime) > bridge.MaxTimedInputMS*time.Millisecond {
+	if o.tickTime.IsZero() || o.tickTime.After(time.Now()) || o.finished.Time.Sub(o.tickTime) > budget {
 		return fmt.Errorf("key batch input deadline: %w", context.DeadlineExceeded)
 	}
 	return nil

@@ -50,15 +50,25 @@ func (c *Components) require(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 }
 
 // act sends the authorized input through Maa, so it appears in the task's
-// action details. A click targets the exact center pixel. A held key goes to
-// the session's Hold when it has one (a custom controller whose driver owns
-// press and release timing); otherwise through Maa's LongPressKey.
+// action details. A click targets the exact center pixel. A held key, a
+// mouse movement and a macro go to the session's Hold, Move and Macro when
+// it has them (a custom controller whose driver owns the timing); otherwise
+// through Maa's LongPressKey, the controller's relative move, and key
+// actions with local waits.
 func (c *Components) act(ctx *maa.Context, in node.Input) error {
 	var detail *maa.ActionDetail
 	var err error
 	switch {
 	case in.Key != nil && in.HoldMS != nil && c.Hold != nil:
 		return c.Hold(*in.Key, *in.HoldMS)
+	case in.Move != nil && c.Move != nil:
+		return c.Move(in.Move.DX, in.Move.DY)
+	case in.Move != nil:
+		return relativeMove(ctx, in.Move.DX, in.Move.DY)
+	case len(in.Macro) > 0 && c.Macro != nil:
+		return c.Macro(in.Macro)
+	case len(in.Macro) > 0:
+		return c.macroThroughMaa(ctx, in.Macro)
 	case in.Key != nil && in.HoldMS != nil:
 		hold := time.Duration(*in.HoldMS) * time.Millisecond
 		detail, err = ctx.RunActionDirect(maa.ActionTypeLongPressKey, &maa.LongPressKeyParam{Key: []int{*in.Key}, Duration: &hold}, maa.Rect{}, nil)

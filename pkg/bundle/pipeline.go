@@ -91,10 +91,10 @@ func (b Bundle) recognition(r Recognition) map[string]any {
 		param["all_of"] = r.AllOf
 	case Or:
 		param["any_of"] = r.AnyOf
-	case node.Screen, node.Compare, node.Decide:
+	case node.Screen, node.Compare, node.Decide, node.Heading:
 		typ = "Custom"
 		param["custom_recognition"] = r.Type
-		param["custom_recognition_param"] = firstNonNil(r.Screen, r.Compare, r.Decide)
+		param["custom_recognition_param"] = firstNonNil(r.Screen, r.Compare, r.Decide, r.Heading)
 	}
 	return map[string]any{"type": typ, "param": param}
 }
@@ -174,6 +174,8 @@ func isNil(v any) bool {
 	case *node.CompareParams:
 		return p == nil
 	case *node.DecideParams:
+		return p == nil
+	case *node.HeadingParams:
 		return p == nil
 	case *node.SnapshotParams:
 		return p == nil

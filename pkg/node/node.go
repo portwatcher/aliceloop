@@ -23,6 +23,7 @@ const (
 	Screen  = "AliceScreen"  // recognition: frame belongs to an expected catalog screen
 	Compare = "AliceCompare" // recognition: strict numeric comparison on this frame
 	Decide  = "AliceDecide"  // recognition: pick one eligible next candidate
+	Heading = "AliceHeading" // recognition: the facing a HUD marker shows, in degrees
 
 	Require     = "AliceRequire"     // action: input authorized on one fresh frame
 	Snapshot    = "AliceSnapshot"    // action: capture exact decimals before spending
@@ -33,7 +34,7 @@ const (
 
 // Recognitions and Actions list the component names by kind.
 var (
-	Recognitions = []string{Screen, Compare, Decide}
+	Recognitions = []string{Screen, Compare, Decide, Heading}
 	Actions      = []string{Require, Snapshot, VerifyDelta, Navigate, Resolve}
 )
 
