@@ -15,13 +15,49 @@ type connectionDriver struct {
 	connects, closes int
 	held             map[string]bool
 	broken           bool
+	stopDuringProbe  context.CancelFunc
 }
 
 func (d *connectionDriver) Screencap(ctx context.Context) (image.Image, []byte, error) {
 	if d.broken {
 		return nil, nil, errors.New("original window disappeared")
 	}
+	if d.stopDuringProbe != nil {
+		// The run is stopped while this capture is in flight.
+		d.stopDuringProbe()
+		d.stopDuringProbe = nil
+		return nil, nil, ctx.Err()
+	}
 	return d.Driver.Screencap(ctx)
+}
+
+func TestStoppedRunKeepsRetainedController(t *testing.T) {
+	d := &connectionDriver{Driver: sim.New(nil, 4), held: map[string]bool{}}
+	c := &consoleConnection{TargetDriver: d, held: map[string]bool{}}
+	if err := c.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	d.stopDuringProbe = cancel
+	if err := c.Connect(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("probe interrupted by the stop returned %v", err)
+	}
+	if !c.connected || d.closes != 0 {
+		t.Fatalf("stop during the probe dropped the helper: connected=%t closes=%d", c.connected, d.closes)
+	}
+	if err := c.Connect(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("probe of a stopped run returned %v", err)
+	}
+	if !c.connected || d.closes != 0 {
+		t.Fatalf("stop before the probe dropped the helper: connected=%t closes=%d", c.connected, d.closes)
+	}
+	if err := c.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if d.connects != 1 || d.closes != 0 {
+		t.Fatalf("next run did not reuse the helper: connects=%d closes=%d", d.connects, d.closes)
+	}
 }
 
 func TestChangingTargetDisconnectsRetainedController(t *testing.T) {

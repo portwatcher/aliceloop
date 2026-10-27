@@ -28,7 +28,11 @@ func (c *consoleConnection) Connect(ctx context.Context) error {
 	}
 	if c.connected {
 		_, _, err := c.TargetDriver.Screencap(ctx)
-		if err != nil {
+		if err != nil && ctx.Err() == nil {
+			// A failed probe means the window or helper is gone. A probe that
+			// the run's own stop interrupted says nothing about the connection:
+			// dropping it there cost the approved helper, and the next run a
+			// permission prompt (2026-10-27). The next probe decides.
 			c.connected = false
 			_ = c.TargetDriver.Close()
 			c.held = map[string]bool{}

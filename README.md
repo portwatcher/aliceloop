@@ -153,7 +153,8 @@ every bundle run:
 The first run that captures through the console shows the permission prompt
 and waits for it (one prompt per run, bounded by `--timeout`; an unanswered
 prompt was declined after about two minutes on 2026-10-27, so approve it at
-the PC); later runs reuse the helper. The game must be able to take the foreground for
+the PC); later runs reuse the helper, including after a run that `--timeout` or
+Ctrl+C stopped mid-capture. The game must be able to take the foreground for
 input: `bundle run` activates it before each click or key. Each console call
 takes about 330–380 ms, enough for menus but not for combat reflexes.
 [examples/zzz_daily_bundle](examples/zzz_daily_bundle) completed the whole
@@ -239,7 +240,8 @@ An opt-in `aliceloop serve --keep-connected` console retains one Windows target
 connection between runs, so repeated tests against that same window can reuse
 the approved helper. Held keys are released after each run. Changing the target,
 losing the original window, or exiting the console closes the retained connection;
-it never silently attaches to a replacement window. The console remains unelevated.
+a run that its caller stops keeps it. It never silently attaches to a replacement
+window. The console remains unelevated.
 Current helpers cancel one request through an ID-bound release acknowledgement:
 the canceled operation must finish and session-held input must be released before
 another request can use the connection. Cleanup is independently bounded; missing,
