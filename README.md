@@ -47,7 +47,7 @@ The deterministic self-test runs four offline scenarios: a coordinate patrol tha
 | `serve [--port 7788] [--no-browser] [--keep-connected]` | Standalone console with recipe loading and run/stop controls |
 | `bundle check DIR` | Validate a compiled pipeline bundle: references, parameters, attachment digests, generated pipeline |
 | `bundle generate DIR` | Validate a hand-edited `aliceloop.json` and regenerate `pipeline/<name>.json` from it |
-| `bundle run DIR (--window TITLE [--native] \| --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--stop-on-blocker] [--evidence-root PATH] [--timeout 10m]` | Run a bundle, one entry node of it, or a sequence of entries through one connection, through Maa's Tasker, and write the evidence; no model calls |
+| `bundle run DIR (--window TITLE [--native] \| --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--stop-on-blocker] [--evidence-root PATH] [--timeout 10m] [--queue DIR]` | Run a bundle, one entry node of it, or a sequence of entries through one connection, through Maa's Tasker, and write the evidence; no model calls |
 | `import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` | Convert a local bettergi-scripts-list checkout into an attachment pack: routes, the Teyvat map frame, combat macros and a report of which routes can run ([details](docs/bettergi_import.md)) |
 | `selftest` | Offline closed-loop acceptance test, nonzero exit on failure |
 
@@ -162,6 +162,19 @@ PC. The native driver holds keys as down/up events and captures while a key
 is down, which combat macros need. The console adapter this replaced
 (`--controller-url`, about 330–380 ms per call, blind during holds) was
 removed on 2026-10-28.
+
+`--queue DIR` keeps the process and its connection after the `--entry`
+sequence (which may be omitted) and runs request files posted to `DIR` in
+filename order, once a second, without another approval. A request
+`<name>.json` is `{"entries": ["Domain:150s"], "stop_on_blocker": true,
+"stop_app": false, "quit": false}`; write it under another name and rename it,
+so it is never read half-written. Each request reloads the bundle, runs its
+entries as one sequence, writes `<name>.result.json` (the request, the run
+reports, `error`, `started`, `ended`) and deletes the request; a request whose
+result file exists is skipped. A failed sequence is an ordinary result.
+`stop_app` closes the game through the helper after the entries and ends the
+queue; `quit` ends it leaving the game running. Unverified live.
+
 [examples/zzz_daily_bundle](examples/zzz_daily_bundle) completed the whole
 Zenless Zone Zero daily through that adapter on 2026-10-27: video store, free snack box,
 coffee (+80 battery verified), the four activity rewards, and four combat runs

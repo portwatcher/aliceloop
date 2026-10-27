@@ -19,6 +19,7 @@ import (
 	maaadb "github.com/MaaXYZ/maa-framework-go/v4/controller/adb"
 	maawin32 "github.com/MaaXYZ/maa-framework-go/v4/controller/win32"
 
+	"github.com/portwatcher/aliceloop/pkg/agent"
 	legacymaa "github.com/portwatcher/aliceloop/pkg/bridge/maa"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/bundle"
@@ -28,7 +29,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
-const bundleUsage = "usage: aliceloop bundle check DIR | aliceloop bundle generate DIR | aliceloop bundle run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--evidence-root PATH] [--stop-on-blocker] [--timeout 10m]"
+const bundleUsage = "usage: aliceloop bundle check DIR | aliceloop bundle generate DIR | aliceloop bundle run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--evidence-root PATH] [--stop-on-blocker] [--timeout 10m] [--queue DIR]"
 
 // bundleCommand checks or runs a compiled bundle through Maa's Tasker. A run
 // makes no model calls: AliceDecide with several eligible candidates fails
@@ -64,30 +65,30 @@ func bundleRun(ctx context.Context, dir string, args []string, c config.Config) 
 	root := fs.String("evidence-root", "", "evidence root (default ~/.aliceloop/runs)")
 	stop := fs.Bool("stop-on-blocker", false, "stop on the first unresolved blocker instead of pausing for the user")
 	timeout := fs.Duration("timeout", 10*time.Minute, "wall-time cap of each entry without one of its own")
+	queue := fs.String("queue", "", "after the --entry sequence, keep the controller connected and run the request files posted to this directory")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if (*window == "") == (*serial == "") {
 		return errors.New(bundleUsage)
 	}
-	l, err := bundle.Load(dir)
+	load := func() (*bundle.Loaded, error) {
+		l, err := bundle.Load(dir)
+		if err == nil {
+			l.SetAndroid(*serial != "")
+		}
+		return l, err
+	}
+	l, err := load()
 	if err != nil {
 		return err
 	}
-	l.SetAndroid(*serial != "")
-	if len(entries) == 0 {
+	if len(entries) == 0 && *queue == "" {
 		entries = entryFlag{{Name: l.Entry}}
 	}
-	var total time.Duration
-	for i := range entries {
-		name := entries[i].Name
-		if !slices.ContainsFunc(l.Nodes, func(n bundle.Node) bool { return n.Name == name }) {
-			return fmt.Errorf("entry node %q is not defined", name)
-		}
-		if entries[i].Timeout <= 0 {
-			entries[i].Timeout = *timeout
-		}
-		total += entries[i].Timeout
+	total, err := checkEntries(l, entries, *timeout)
+	if err != nil {
+		return err
 	}
 	if *root == "" {
 		home, err := os.UserHomeDir()
@@ -97,33 +98,81 @@ func bundleRun(ctx context.Context, dir string, args []string, c config.Config) 
 		*root = filepath.Join(home, ".aliceloop", "runs")
 	}
 	rt := maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}
+	factory := targetController(c, rt, *window, *native, *serial)
+	if *queue != "" {
+		return serveQueue(ctx, queueSetup{Dir: *queue, Root: *root, Timeout: *timeout, StopOnBlocker: *stop,
+			Runtime: rt, Load: load, Factory: factory}, l, entries)
+	}
 	// The whole sequence, the controller connection included, ends with
 	// the sum of its entries' caps.
 	ctx, cancel := context.WithTimeout(ctx, total)
 	defer cancel()
-	runner := &maaext.Runner{Runtime: rt, NewController: targetController(c, rt, *window, *native, *serial),
+	reports, err := newBundleRunner(rt, factory, *stop).RunSequence(ctx, l, entries, evidenceRuns(*root, l.Name))
+	if err = printSequence(entries, reports, err); err != nil {
+		return err
+	}
+	fmt.Println("run passed")
+	return nil
+}
+
+// checkEntries refuses entries the bundle does not define, gives the
+// entries without a cap of their own def, and returns the sum of the caps.
+func checkEntries(l *bundle.Loaded, entries []maaext.Entry, def time.Duration) (time.Duration, error) {
+	var total time.Duration
+	for i := range entries {
+		name := entries[i].Name
+		if !slices.ContainsFunc(l.Nodes, func(n bundle.Node) bool { return n.Name == name }) {
+			return 0, fmt.Errorf("entry node %q is not defined", name)
+		}
+		if entries[i].Timeout <= 0 {
+			entries[i].Timeout = def
+		}
+		total += entries[i].Timeout
+	}
+	return total, nil
+}
+
+func newBundleRunner(rt maaext.Runtime, factory func(context.Context) (maa.CustomController, *maa.Controller, error), stopOnBlocker bool) *maaext.Runner {
+	runner := &maaext.Runner{Runtime: rt, NewController: factory,
 		Notify: resolver.LogNotifier{Printf: func(f string, a ...any) { fmt.Fprintf(os.Stderr, f+"\n", a...) }}}
-	if *stop {
+	if stopOnBlocker {
 		runner.Resolvers.Last = resolver.Stop{}
 	}
-	newRun := func(string) (*evidence.Run, error) {
-		return evidence.Open(*root, l.Name, evidence.NewRunID(time.Now()))
+	return runner
+}
+
+// evidenceRuns opens one evidence run per entry under root.
+func evidenceRuns(root, name string) func(string) (*evidence.Run, error) {
+	return func(string) (*evidence.Run, error) {
+		return evidence.Open(root, name, evidence.NewRunID(time.Now()))
 	}
-	reports, err := runner.RunSequence(ctx, l, entries, newRun)
+}
+
+// printSequence prints each entry's evidence directory and returns err
+// joined with the failure of the entry that failed.
+func printSequence(entries []maaext.Entry, reports []agent.RunReport, err error) error {
 	for i, report := range reports {
 		label := ""
 		if len(entries) > 1 {
 			label = entries[i].Name + " "
 		}
 		fmt.Printf("%sevidence: %s\n", label, report.Dir)
-		if !report.Success {
-			err = errors.Join(err, fmt.Errorf("%srun failed at %s (%s): %s", label, report.FailedNode, report.FailedKind, firstNonEmpty(report.FailedText, report.Error)))
+	}
+	return errors.Join(err, sequenceFailure(entries, reports))
+}
+
+// sequenceFailure describes the failed entry of a sequence, or is nil.
+func sequenceFailure(entries []maaext.Entry, reports []agent.RunReport) error {
+	for i, report := range reports {
+		if report.Success {
+			continue
 		}
+		label := ""
+		if len(entries) > 1 {
+			label = entries[i].Name + " "
+		}
+		return fmt.Errorf("%srun failed at %s (%s): %s", label, report.FailedNode, report.FailedKind, firstNonEmpty(report.FailedText, report.Error))
 	}
-	if err != nil {
-		return err
-	}
-	fmt.Println("run passed")
 	return nil
 }
 
