@@ -1834,41 +1834,59 @@
           },
           "macro": [
             {
-              "key": 51
-            },
-            {
-              "wait_ms": 700
+              "key": 51,
+              "until": "Cur3",
+              "until_ms": 2000,
+              "retry_ms": 500
             },
             {
               "key": 69,
               "hold_ms": 1000
             },
             {
-              "wait_ms": 100
+              "wait_ms": 300
             },
             {
-              "key": 4
-            },
-            {
-              "wait_ms": 100
-            },
-            {
-              "key": 52
-            },
-            {
-              "wait_ms": 700
+              "key": 52,
+              "until": "Cur4",
+              "until_ms": 2000,
+              "retry_ms": 500
             },
             {
               "key": 69
             },
             {
-              "wait_ms": 700
+              "wait_ms": 500
             },
             {
               "key": 69
             },
             {
-              "wait_ms": 700
+              "wait_ms": 500
+            },
+            {
+              "key": 69
+            },
+            {
+              "wait_ms": 400
+            },
+            {
+              "key": 81
+            },
+            {
+              "wait_ms": 600
+            },
+            {
+              "key": 50,
+              "until": "Cur2",
+              "until_ms": 2000,
+              "retry_ms": 500
+            },
+            {
+              "key": 69
+            },
+            {
+              "wait_ms": 500
             },
             {
               "key": 69
@@ -1877,40 +1895,16 @@
               "wait_ms": 300
             },
             {
-              "key": 81
-            },
-            {
-              "wait_ms": 200
-            },
-            {
-              "key": 50
-            },
-            {
-              "wait_ms": 700
-            },
-            {
-              "key": 69
-            },
-            {
-              "wait_ms": 600
+              "key": 49,
+              "until": "Cur1",
+              "until_ms": 2000,
+              "retry_ms": 500
             },
             {
               "key": 69
             },
             {
               "wait_ms": 200
-            },
-            {
-              "key": 49
-            },
-            {
-              "wait_ms": 700
-            },
-            {
-              "key": 69
-            },
-            {
-              "wait_ms": 150
             },
             {
               "key": 4
@@ -1919,10 +1913,29 @@
               "wait_ms": 100
             },
             {
+              "aim": "Enemy.Bar",
+              "aim_ms": 1200,
+              "gain": 0.3,
+              "aim_tolerance": 60,
+              "aim_sweep": 300
+            },
+            {
               "key": 1,
-              "hold_ms": 3200
+              "hold_ms": 3100
             }
           ],
+          "watch": [
+            {
+              "node": "Read.ReviveAsk"
+            },
+            {
+              "node": "Read.AutoExit"
+            },
+            {
+              "node": "Hp.Red"
+            }
+          ],
+          "repeat": 40,
           "avoid": [
             "原石",
             "脆弱树脂",
@@ -5009,6 +5022,70 @@
     },
     "timeout": 30000
   },
+  "Cur1": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Slot2.Inactive",
+          "Slot3.Inactive",
+          "Slot4.Inactive"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Cur2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Slot1.Inactive",
+          "Slot3.Inactive",
+          "Slot4.Inactive"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Cur3": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Slot1.Inactive",
+          "Slot2.Inactive",
+          "Slot4.Inactive"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Cur4": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Slot1.Inactive",
+          "Slot2.Inactive",
+          "Slot3.Inactive"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "DM.A.Blocked": {
     "action": {
       "param": {
@@ -7473,6 +7550,40 @@
       "type": "Custom"
     },
     "timeout": 30000
+  },
+  "Enemy.Bar": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "connected": true,
+        "count": 150,
+        "lower": [
+          [
+            200,
+            30,
+            40
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          0,
+          120,
+          1360,
+          560
+        ],
+        "upper": [
+          [
+            255,
+            110,
+            110
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
   },
   "ExitDomain": {
     "action": {

@@ -30,10 +30,13 @@ def ocr(name, expected, r, **kw):
     add({"name": name, "recognition": {"type": "OCR", "roi": r, "ocr": o}, "action": {"type": "DoNothing"}})
 
 
-def color(name, r, lower, upper, count, method=4):
-    add({"name": name, "recognition": {"type": "ColorMatch", "roi": r,
-         "color": {"method": method, "lower": [lower], "upper": [upper], "count": count}},
-         "action": {"type": "DoNothing"}})
+def color(name, r, lower, upper, count, method=4, connected=False):
+    """Pixels in the RGB range; with connected, each run of adjacent pixels
+    of at least count is its own box (a health bar), else the ROI's total."""
+    c = {"method": method, "lower": [lower], "upper": [upper], "count": count}
+    if connected:
+        c["connected"] = True
+    add({"name": name, "recognition": {"type": "ColorMatch", "roi": r, "color": c}, "action": {"type": "DoNothing"}})
 
 
 def combo(name, typ, refs_):

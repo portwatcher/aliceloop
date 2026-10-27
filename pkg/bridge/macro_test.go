@@ -12,7 +12,7 @@ func TestMacroDurationBoundsTheSequence(t *testing.T) {
 		"key with wait": {{Key: "E", WaitMS: 5}},
 		"negative hold": {{Key: "E", HoldMS: -1}},
 		"blank step":    {{}},
-		"too long":      {{WaitMS: 8000}, {WaitMS: 8000}},
+		"too long":      {{WaitMS: 8000}, {WaitMS: 8000}, {WaitMS: 8000}},
 	} {
 		if _, err := MacroDuration(steps); err == nil {
 			t.Errorf("%s accepted", name)

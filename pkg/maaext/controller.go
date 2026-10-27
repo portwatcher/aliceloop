@@ -51,7 +51,15 @@ func (c *DriverController) LastError() error {
 }
 
 func (c *DriverController) call(f func(context.Context) error) bool {
-	parent := c.Ctx
+	return c.callFrom(nil, f)
+}
+
+// callFrom bounds one driver call by CallTimeout under parent, or under
+// the controller's own context when parent is nil.
+func (c *DriverController) callFrom(parent context.Context, f func(context.Context) error) bool {
+	if parent == nil {
+		parent = c.Ctx
+	}
 	if parent == nil {
 		parent = context.Background()
 	}

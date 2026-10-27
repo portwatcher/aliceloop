@@ -1451,132 +1451,6 @@
     },
     "timeout": 30000
   },
-  "CB.Combo1": {
-    "action": {
-      "param": {
-        "key": [
-          1,
-          1,
-          1
-        ]
-      },
-      "type": "ClickKey"
-    },
-    "next": [
-      "CB.Combo2"
-    ],
-    "on_error": [
-      "CB.F.Blocked"
-    ],
-    "post_delay": 100,
-    "pre_delay": 0,
-    "rate_limit": 0,
-    "recognition": {
-      "param": {},
-      "type": "DirectHit"
-    },
-    "timeout": 10000
-  },
-  "CB.Combo2": {
-    "action": {
-      "param": {
-        "key": [
-          1
-        ]
-      },
-      "type": "ClickKey"
-    },
-    "next": [
-      "CB.Combo3"
-    ],
-    "on_error": [
-      "CB.F.Blocked"
-    ],
-    "post_delay": 100,
-    "pre_delay": 0,
-    "rate_limit": 0,
-    "recognition": {
-      "param": {},
-      "type": "DirectHit"
-    },
-    "timeout": 10000
-  },
-  "CB.Combo3": {
-    "action": {
-      "param": {
-        "key": [
-          69
-        ]
-      },
-      "type": "ClickKey"
-    },
-    "next": [
-      "CB.Combo4"
-    ],
-    "on_error": [
-      "CB.F.Blocked"
-    ],
-    "post_delay": 100,
-    "pre_delay": 0,
-    "rate_limit": 0,
-    "recognition": {
-      "param": {},
-      "type": "DirectHit"
-    },
-    "timeout": 10000
-  },
-  "CB.Combo4": {
-    "action": {
-      "param": {
-        "key": [
-          32
-        ]
-      },
-      "type": "ClickKey"
-    },
-    "next": [
-      "CB.Combo5"
-    ],
-    "on_error": [
-      "CB.F.Blocked"
-    ],
-    "post_delay": 100,
-    "pre_delay": 0,
-    "rate_limit": 0,
-    "recognition": {
-      "param": {},
-      "type": "DirectHit"
-    },
-    "timeout": 10000
-  },
-  "CB.Combo5": {
-    "action": {
-      "param": {
-        "key": [
-          1,
-          1,
-          1
-        ]
-      },
-      "type": "ClickKey"
-    },
-    "next": [
-      "CB.Verify",
-      "CB.Fight",
-      "CB.F.Wait"
-    ],
-    "on_error": [
-      "CB.F.Blocked"
-    ],
-    "post_delay": 100,
-    "pre_delay": 0,
-    "rate_limit": 0,
-    "recognition": {
-      "param": {},
-      "type": "DirectHit"
-    },
-    "timeout": 10000
-  },
   "CB.Complete": {
     "action": {
       "param": {
@@ -1934,7 +1808,78 @@
             "roi": "hp",
             "contains": "/"
           },
-          "key": 1,
+          "macro": [
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 140
+            },
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 140
+            },
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 140
+            },
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 100
+            },
+            {
+              "key": 69
+            },
+            {
+              "wait_ms": 100
+            },
+            {
+              "key": 32
+            },
+            {
+              "wait_ms": 100
+            },
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 140
+            },
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 140
+            },
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 140
+            }
+          ],
+          "watch": [
+            {
+              "node": "Zz.Gold",
+              "key": 32,
+              "cooldown_ms": 650
+            },
+            {
+              "node": "Zz.Red",
+              "key": 2,
+              "cooldown_ms": 450
+            },
+            {
+              "node": "Read.ResultDone"
+            }
+          ],
+          "repeat": 8,
           "avoid": [
             "菲林",
             "以太电池",
@@ -1949,7 +1894,9 @@
     },
     "max_hit": 3000,
     "next": [
-      "CB.Combo1"
+      "CB.Verify",
+      "CB.Fight",
+      "CB.F.Wait"
     ],
     "on_error": [
       "CB.F.Blocked"
@@ -17477,6 +17424,72 @@
         ]
       },
       "type": "Or"
+    }
+  },
+  "Zz.Gold": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 6000,
+        "lower": [
+          [
+            204,
+            173,
+            13
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          320,
+          144,
+          640,
+          396
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            115
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Zz.Red": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 6000,
+        "lower": [
+          [
+            204,
+            0,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          320,
+          144,
+          640,
+          396
+        ],
+        "upper": [
+          [
+            255,
+            99,
+            99
+          ]
+        ]
+      },
+      "type": "ColorMatch"
     }
   }
 }

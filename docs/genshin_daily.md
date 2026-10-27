@@ -990,7 +990,7 @@ python examples/genshin_daily_bundle/gen/generate.py examples/genshin_daily_bund
 | `CraftClose` | 确认 on the receipt, ESC on the panel | the world |
 | `Domain` | C → 桑多涅 (her avatar if another character is shown) → 圣遗物 → 替换 → 圣遗物推荐 → the first recommended set → its 来源 → 传送 | landing at the domain |
 | `DomainDoor` | 600 ms W steps until the door's F prompt, F; the entrance's condensed count read by two crops (0: stop at the entrance); the IV row by its 推荐队伍等级 90 text when the entrance remembers another level (the owner forbids any lower level), 单人挑战, 开始挑战, 地脉异常 closed, W steps to the pillar, F on 启动, then the fight | the won state (812秒后自动退出), or the countdown gone |
-| `Fight` | Inside a running challenge (countdown "04:58"): one macro per cycle at the game's rhythm, 迪奥娜 3, E held 1 s, middle button; 八重神子 4, E E E, Q; 奥黛塔 2, E, E; then 桑多涅's switch as a step of its own and her macro E, middle button (the lock-on, so the charge faces an enemy), LMB held 3.2 s; the revive dialog check between; red health: 迪奥娜 Q (twice), red a third time: ESC → 退出秘境 → 确认 | the won state, or the countdown gone |
+| `Fight` | Inside a running challenge (countdown "04:58"): one observed macro repeated for the whole fight. Each switch is verified on the HUD (`until Cur{n}`: the other three badges white, BetterGI's `Avatar.IsActive`) and pressed again every 500 ms, since a press during an animation the game does not cancel is dropped. 迪奥娜 3, E held 1 s; 八重神子 4, E E E, Q; 奥黛塔 2, E, E; 桑多涅 1, E, middle button, the camera aimed at the nearest enemy health bar (`Enemy.Bar`, red pixels in the world view), LMB held 3.1 s. The watch stops the rotation on the 使用道具复苏角色 dialog, on 自动退出 (won) and on red health; then 迪奥娜 Q (twice), red a third time: ESC → 退出秘境 → 确认. The owner's rule: the rotation must end before 迪奥娜's shield (about 11.5 s) | the won state, or the countdown gone |
 | `FindReward` | After BetterGI's AutoDomain: middle button, the camera turned east (78–102) by the minimap arrow with a W nudge after each move, the 石化古树 found by FeatureMatch (three crops, strict thirds, 40 matches, 60 at the sides) and centred by A/D strafes, W strides until the F 领取奖励 prompt | the prompt |
 | `ClaimOpen` / `Claim` / `ClaimResin` | F on the prompt; 使用 on the 浓缩树脂 row, verified −1 on the result page; or 使用 on the 40 原粹树脂 row, verified −40 | the result page |
 | `Continue` / `ContinueResin` / `Leave` / `LeaveResin` / `ExitDomain` | 继续挑战 while condensed (or 40 resin) remains, 退出秘境 otherwise; ESC → 确认 to leave a won challenge unclaimed | the world |
@@ -1022,10 +1022,11 @@ taps the gift on the 0/4 page, closes the receipt and ends on 4/4, and skips
 on a 4/4 page; `Guild` reaches the city.
 
 Status after 2026-10-27: every entry above except the walk to Katheryne has
-run against the game. Engine pieces the day added: `AliceHeading` (the minimap
-arrow), `AliceBearing` (map geometry), `AliceRequire` `move` and `macro`, the
-console keeping its helper through a stopped run, the elevated helper
-restoring a minimized window. Not built: the walk to Katheryne (expeditions,
+run against the game; the observed rotation of `Fight` (below) has not.
+Engine pieces the day added: `AliceHeading` (the minimap arrow),
+`AliceBearing` (map geometry), `AliceRequire` `move` and `macro`, observed
+macros (`watch`, `repeat`, `until`, `aim`), the console keeping its helper
+through a stopped run, the elevated helper restoring a minimized window. Not built: the walk to Katheryne (expeditions,
 the commission bonus, which also needs 120 original resin spent); BetterGI's
 route `蒙德合成台-凯瑟琳` (its own `合成台_蒙德.json`) continues from the bench
 to her and is the next external reference to follow.
@@ -1081,3 +1082,30 @@ are under `~/.aliceloop/runs/genshin_daily/`):
   the map at its default zoom draws the city 100 px wide; BetterGI's community
   route reached Timaeus's bench on the first try (21:27). 浓缩树脂 ×2 crafted
   (resin 167 → 47, 60 each), condensed 1 → 3.
+
+Rotation speed, 2026-10-27 22:00–22:45 JST (no run reached the fight):
+
+- The level IV losses were speed, as the owner said: the evidence of the
+  21:57 fight shows `CB.Gate` macros 19.8 s and 21.6 s apart against 11.4 s
+  planned, while 迪奥娜's held shield lasts about 11.5 s (2.3 s per paw at
+  talent level 6, five paws), so the party stood unshielded for half of every
+  cycle. The cause was in the code: `win32.Foreground` embeds only the
+  TargetDriver interface, so the console's `TimedMacro` was never reached and
+  the 28 steps went through the console one by one at about 0.3 s each.
+  `Foreground.TimedMacro` now forwards after one activation.
+- A press that lands during an animation the game does not cancel is dropped
+  (迪奥娜 pressed E twice at 21:42: the switch to 八重神子 fell into her paws'
+  recovery and the next E went to 迪奥娜). The rotation now verifies every
+  switch on the HUD (`until Cur{n}`, the other three badges white, as
+  BetterGI's `Avatar.Switch` does) and taps again every 500 ms; the dialog,
+  the won state and red health are watched on every frame; the rotation
+  repeats without a pipeline round; 桑多涅's charge is aimed at the nearest
+  enemy health bar (`Enemy.Bar`: 1283 red pixels in the left bar of frame
+  0017; the badges read 438/395/403 white against 0 for the active one).
+- Through the console a frame costs about 0.5 s (capture 0.35 s, two small
+  OCR crops), so a rotation is about 14 s there; `bundle run --native` (one
+  permission prompt per run, frames at ~0.1 s, holds as down/up events) is
+  the path to about 12 s and the one the ZZZ flash reflexes need.
+- The live test did not happen: at 22:40 the `Glance` frame was 1920×1080 in
+  the Serenitea Pot (the owner playing, the client no longer at 1600×900);
+  at 22:43 the game was closed and the console's helper went with it.

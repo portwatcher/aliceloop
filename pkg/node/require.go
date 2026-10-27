@@ -44,9 +44,17 @@ type RequireParams struct {
 	// camera turn in a 3D game, bounded by MaxMoveDelta per axis.
 	Move *MoveParams `json:"move,omitempty"`
 	// Macro sends a short timed sequence of key presses and released-key
-	// waits as one input (a combat rotation at the game's own rhythm). Like
-	// a held key it is blind: nothing is observed until it ends.
+	// waits as one input (a combat rotation at the game's own rhythm). Alone
+	// it is blind like a held key: nothing is observed until it ends. With
+	// Watch, Repeat or an observed step the session captures while it runs.
 	Macro []MacroStep `json:"macro,omitempty"`
+	// Watch lists recognition nodes observed on fresh frames while the macro
+	// runs and between its repeats: a hit stops it, or taps the item's key.
+	Watch []WatchItem `json:"watch,omitempty"`
+	// Repeat runs the macro this many times (1–MaxMacroRepeat; 0 is once),
+	// a fresh frame observed between runs, so a fight's rotations follow one
+	// another without a pipeline round between them.
+	Repeat int `json:"repeat,omitempty"`
 	// Avoid lists labels the click target must never contain.
 	Avoid []string `json:"avoid,omitempty"`
 }
@@ -64,6 +72,8 @@ type Input struct {
 	HoldMS *int        `json:"hold_ms,omitempty"`
 	Move   *MoveParams `json:"move,omitempty"`
 	Macro  []MacroStep `json:"macro,omitempty"`
+	Watch  []WatchItem `json:"watch,omitempty"`
+	Repeat int         `json:"repeat,omitempty"`
 }
 
 // MaxHoldMS bounds one held key of AliceRequire; MaxMoveDelta bounds one
@@ -97,6 +107,14 @@ func (p RequireParams) Validate() error {
 		if _, err := ValidateMacro(p.Macro); err != nil {
 			return fmt.Errorf("%s: %w", Require, err)
 		}
+		if err := ValidateWatch(p.Watch); err != nil {
+			return fmt.Errorf("%s: %w", Require, err)
+		}
+		if p.Repeat < 0 || p.Repeat > MaxMacroRepeat {
+			return fmt.Errorf("%s repeat must be 0–%d", Require, MaxMacroRepeat)
+		}
+	} else if len(p.Watch) > 0 || p.Repeat != 0 {
+		return fmt.Errorf("%s watch and repeat need a macro", Require)
 	}
 	if p.Click != "" {
 		if _, ok := rois[p.Click]; !ok {
@@ -150,7 +168,7 @@ func (p RequireParams) Authorize(o Observed) (Input, error) {
 		return Input{Move: &m}, nil
 	}
 	if len(p.Macro) > 0 {
-		return Input{Macro: append([]MacroStep(nil), p.Macro...)}, nil
+		return Input{Macro: append([]MacroStep(nil), p.Macro...), Watch: append([]WatchItem(nil), p.Watch...), Repeat: p.Repeat}, nil
 	}
 	boxes := o.Observations[p.Click].Boxes
 	if len(boxes) != 1 {

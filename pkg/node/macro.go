@@ -1,55 +1,222 @@
 package node
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // MacroStep is one step of an AliceRequire macro: a key tapped, a key held
 // for hold_ms, or a wait with every key released. Keys are controller key
 // codes as in Input.Key.
 //
 //	[{"key": 52}, {"wait_ms": 300}, {"key": 69}, {"wait_ms": 700}, {"key": 69}]
+//
+// Two kinds of step are observed rather than timed, so the macro follows the
+// game instead of a guess at its rhythm (BetterGI's Avatar.Switch verifies a
+// switch on the HUD and retries it every 250 ms):
+//
+//   - "until" on a tapped key names a recognition node that must hit on a
+//     fresh frame after the tap (the HUD showing the switched-to character);
+//     the key is tapped again every retry_ms until it does, and the macro
+//     fails after until_ms.
+//   - "aim" is a step of its own: the camera turns toward the box of the
+//     named node nearest the screen's vertical centre line (an enemy's
+//     health bar), gain mouse units per pixel of offset per fresh frame,
+//     until the offset is within aim_tolerance pixels or aim_ms has passed
+//     (the macro goes on); with no box the camera sweeps aim_sweep units.
+//
+// Both need a session driver that captures while keys are sent.
 type MacroStep struct {
 	Key    *int `json:"key,omitempty"`
 	HoldMS int  `json:"hold_ms,omitempty"`
 	WaitMS int  `json:"wait_ms,omitempty"`
+
+	Until   string `json:"until,omitempty"`
+	UntilMS int    `json:"until_ms,omitempty"`
+	RetryMS int    `json:"retry_ms,omitempty"`
+
+	Aim          string  `json:"aim,omitempty"`
+	AimMS        int     `json:"aim_ms,omitempty"`
+	Gain         float64 `json:"gain,omitempty"`
+	AimTolerance int     `json:"aim_tolerance,omitempty"`
+	AimSweep     int     `json:"aim_sweep,omitempty"`
+}
+
+// WatchItem is one recognition node observed on fresh frames while a macro
+// runs and between its repeats. A hit stops the macro at once (what the
+// frame after a blind macro would have shown: a dialog, the end of the
+// fight, red health), or, with a key, taps or holds that key while the
+// macro goes on: a reflex, such as a parry on a gold flash, not repeated
+// within cooldown_ms.
+type WatchItem struct {
+	Node       string `json:"node"`
+	Key        *int   `json:"key,omitempty"`
+	HoldMS     int    `json:"hold_ms,omitempty"`
+	CooldownMS int    `json:"cooldown_ms,omitempty"`
+}
+
+// MacroOutcome is the evidence of an observed macro.
+type MacroOutcome struct {
+	// Runs counts the completed repeats.
+	Runs int `json:"runs"`
+	// Interrupted names the watch node whose hit stopped the macro.
+	Interrupted string `json:"interrupted,omitempty"`
+	// Reflexes counts the taps each watch node with a key caused.
+	Reflexes map[string]int `json:"reflexes,omitempty"`
+	// Frames counts the frames observed while the macro ran.
+	Frames int `json:"frames"`
+	// Aimed lists each aim step's final horizontal offset in pixels; an
+	// offset beyond its tolerance means the step gave up.
+	Aimed []int `json:"aimed,omitempty"`
 }
 
 const (
-	// MaxMacroSteps and MaxMacroMS bound one macro: one rotation of a
-	// four-character party (about 11 s with the switch settles the game
-	// needs), not a whole fight. Nothing is observed while it runs.
-	MaxMacroSteps = 40
-	MaxMacroMS    = 15000
+	// MaxMacroSteps and MaxMacroMS bound one run of a macro: one rotation of
+	// a four-character party (about 11 s with the switch settles the game
+	// needs), not a whole fight; Repeat runs it again, up to MaxMacroRepeat
+	// times, with a fresh frame observed between runs.
+	MaxMacroSteps  = 40
+	MaxMacroMS     = 20000
+	MaxMacroRepeat = 60
 	// macroTapMS is the finite press a tapped key takes in the budget.
 	macroTapMS = 40
+	// The observed steps' defaults (BetterGI retries a switch every 250 ms
+	// and gives up after 30 tries; a charged attack waits for no aim).
+	DefaultUntilMS      = 2000
+	DefaultRetryMS      = 500
+	DefaultAimMS        = 1500
+	DefaultAimGain      = 0.3
+	DefaultAimTolerance = 60
+	DefaultAimSweep     = 300
 )
 
-// ValidateMacro checks the steps and returns the macro's planned duration.
+// Observed reports whether the step needs frames while the macro runs.
+func (s MacroStep) Observed() bool { return s.Until != "" || s.Aim != "" }
+
+// UntilBudget is the step's until_ms and retry_ms with the defaults applied.
+func (s MacroStep) UntilBudget() (untilMS, retryMS int) {
+	untilMS, retryMS = s.UntilMS, s.RetryMS
+	if untilMS == 0 {
+		untilMS = DefaultUntilMS
+	}
+	if retryMS == 0 {
+		retryMS = DefaultRetryMS
+	}
+	return untilMS, retryMS
+}
+
+// AimBudget is the step's aim parameters with the defaults applied.
+func (s MacroStep) AimBudget() (aimMS int, gain float64, tolerance, sweep int) {
+	aimMS, gain, tolerance, sweep = s.AimMS, s.Gain, s.AimTolerance, s.AimSweep
+	if aimMS == 0 {
+		aimMS = DefaultAimMS
+	}
+	if gain == 0 {
+		gain = DefaultAimGain
+	}
+	if tolerance == 0 {
+		tolerance = DefaultAimTolerance
+	}
+	if sweep == 0 {
+		sweep = DefaultAimSweep
+	}
+	return aimMS, gain, tolerance, sweep
+}
+
+// ValidateMacro checks the steps and returns one run's planned duration,
+// an observed step counting as its whole budget.
 func ValidateMacro(steps []MacroStep) (int, error) {
 	if len(steps) == 0 || len(steps) > MaxMacroSteps {
 		return 0, fmt.Errorf("macro needs 1–%d steps", MaxMacroSteps)
 	}
 	total := 0
 	for i, s := range steps {
-		switch {
-		case s.Key != nil && s.WaitMS == 0:
-			if *s.Key < 0 {
-				return 0, fmt.Errorf("macro step %d: key code must be nonnegative", i+1)
-			}
-			if s.HoldMS < 0 || s.HoldMS > MaxHoldMS {
-				return 0, fmt.Errorf("macro step %d: hold_ms must be 0–%d", i+1, MaxHoldMS)
-			}
-			total += max(s.HoldMS, macroTapMS)
-		case s.Key == nil && s.HoldMS == 0 && s.WaitMS > 0:
-			if s.WaitMS > MaxHoldMS {
-				return 0, fmt.Errorf("macro step %d: wait_ms must be 1–%d", i+1, MaxHoldMS)
-			}
-			total += s.WaitMS
-		default:
-			return 0, fmt.Errorf("macro step %d needs a key (with an optional hold_ms) or a wait_ms", i+1)
+		ms, err := s.validate()
+		if err != nil {
+			return 0, fmt.Errorf("macro step %d: %w", i+1, err)
 		}
+		total += ms
 	}
 	if total > MaxMacroMS {
 		return 0, fmt.Errorf("macro lasts %d ms, more than %d", total, MaxMacroMS)
 	}
 	return total, nil
+}
+
+func (s MacroStep) validate() (int, error) {
+	switch {
+	case s.Aim != "":
+		if s.Key != nil || s.HoldMS != 0 || s.WaitMS != 0 || s.Until != "" {
+			return 0, fmt.Errorf("aim is a step of its own")
+		}
+		if strings.TrimSpace(s.Aim) == "" {
+			return 0, fmt.Errorf("aim names a recognition node")
+		}
+		aimMS, gain, tolerance, sweep := s.AimBudget()
+		if aimMS < 1 || aimMS > MaxHoldMS || gain <= 0 || gain > 10 || tolerance < 1 || tolerance > 1000 || sweep < -MaxMoveDelta || sweep > MaxMoveDelta {
+			return 0, fmt.Errorf("aim needs aim_ms 1–%d, a gain within 10, aim_tolerance 1–1000 and aim_sweep within ±%d", MaxHoldMS, MaxMoveDelta)
+		}
+		return aimMS, nil
+	case s.Key != nil && s.WaitMS == 0:
+		if *s.Key < 0 {
+			return 0, fmt.Errorf("key code must be nonnegative")
+		}
+		if s.HoldMS < 0 || s.HoldMS > MaxHoldMS {
+			return 0, fmt.Errorf("hold_ms must be 0–%d", MaxHoldMS)
+		}
+		if s.Until == "" {
+			if s.UntilMS != 0 || s.RetryMS != 0 {
+				return 0, fmt.Errorf("until_ms and retry_ms need an until node")
+			}
+			return max(s.HoldMS, macroTapMS), nil
+		}
+		if strings.TrimSpace(s.Until) == "" || s.HoldMS != 0 {
+			return 0, fmt.Errorf("until names a recognition node a tapped key must make true")
+		}
+		untilMS, retryMS := s.UntilBudget()
+		if untilMS < 1 || untilMS > MaxHoldMS || retryMS < 1 || retryMS > untilMS {
+			return 0, fmt.Errorf("until needs until_ms 1–%d and retry_ms 1–until_ms", MaxHoldMS)
+		}
+		return untilMS, nil
+	case s.Key == nil && s.HoldMS == 0 && s.WaitMS > 0 && s.Until == "" && s.UntilMS == 0 && s.RetryMS == 0:
+		if s.WaitMS > MaxHoldMS {
+			return 0, fmt.Errorf("wait_ms must be 1–%d", MaxHoldMS)
+		}
+		return s.WaitMS, nil
+	default:
+		return 0, fmt.Errorf("needs a key (with an optional hold_ms or until), a wait_ms or an aim")
+	}
+}
+
+// ValidateWatch checks the watch items.
+func ValidateWatch(items []WatchItem) error {
+	for i, w := range items {
+		if strings.TrimSpace(w.Node) == "" {
+			return fmt.Errorf("watch item %d names a recognition node", i+1)
+		}
+		if w.Key != nil && *w.Key < 0 {
+			return fmt.Errorf("watch item %d: key code must be nonnegative", i+1)
+		}
+		if w.HoldMS < 0 || w.HoldMS > MaxHoldMS || w.HoldMS > 0 && w.Key == nil {
+			return fmt.Errorf("watch item %d: hold_ms needs a key and 0–%d ms", i+1, MaxHoldMS)
+		}
+		if w.CooldownMS < 0 || w.CooldownMS > 60000 || w.CooldownMS > 0 && w.Key == nil {
+			return fmt.Errorf("watch item %d: cooldown_ms needs a key and 0–60000 ms", i+1)
+		}
+	}
+	return nil
+}
+
+// MacroObserved reports whether the input needs frames while its macro
+// runs: a watch, more than one run, or an observed step.
+func (in Input) MacroObserved() bool {
+	if len(in.Watch) > 0 || in.Repeat > 1 {
+		return true
+	}
+	for _, s := range in.Macro {
+		if s.Observed() {
+			return true
+		}
+	}
+	return false
 }

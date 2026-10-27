@@ -2,8 +2,10 @@ package win32
 
 import (
 	"context"
+	"errors"
 	"testing"
 
+	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
@@ -25,4 +27,26 @@ func TestForegroundRefusesInputWithoutItsWindow(t *testing.T) {
 	if _, _, err := f.Screencap(ctx); err != nil {
 		t.Fatalf("captures need no focus: %v", err)
 	}
+	// The wrapped simulator has no timed macro: the wrapper says so before
+	// activating, so the caller falls back to primitives.
+	if err := f.TimedMacro(ctx, []bridge.MacroStep{{Key: "E"}}); !errors.Is(err, bridge.ErrUnsupported) {
+		t.Fatalf("timed macro without an inner one: %v", err)
+	}
+	// A wrapped driver with one gets the whole macro, after activation,
+	// which fails here without the window: nothing is forwarded.
+	timed := &timedSim{Driver: inner}
+	g := &Foreground{TargetDriver: timed, Title: f.Title}
+	if err := g.TimedMacro(ctx, []bridge.MacroStep{{Key: "E"}}); err == nil || errors.Is(err, bridge.ErrUnsupported) || timed.got != 0 {
+		t.Fatalf("timed macro without the target window: %v got=%d", err, timed.got)
+	}
+}
+
+type timedSim struct {
+	*sim.Driver
+	got int
+}
+
+func (d *timedSim) TimedMacro(_ context.Context, steps []bridge.MacroStep) error {
+	d.got += len(steps)
+	return nil
 }

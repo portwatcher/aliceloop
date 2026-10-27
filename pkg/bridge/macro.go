@@ -2,6 +2,7 @@ package bridge
 
 import (
 	"context"
+	"errors"
 	"fmt"
 )
 
@@ -18,7 +19,7 @@ type MacroStep struct {
 // a key batch because it carries a game's own rhythm (a combat rotation),
 // and like a held key it is blind until it ends.
 const (
-	MaxMacroMS   = 15000
+	MaxMacroMS   = 20000
 	MaxMacroKeys = 40
 	MacroTapMS   = KeyTapPulseMS
 )
@@ -28,10 +29,16 @@ const (
 // capture. Implementations must validate the steps with MacroDuration, honor
 // cancellation, and confirm cleanup (every key released) before reporting
 // success. A failed macro is never replayed by the driver; the caller checks
-// fresh observations before and after it.
+// fresh observations before and after it. A wrapper whose inner driver has
+// no timed macro returns ErrUnsupported before sending anything, and the
+// caller falls back to primitives.
 type TimedMacro interface {
 	TimedMacro(ctx context.Context, steps []MacroStep) error
 }
+
+// ErrUnsupported is returned by an optional capability a wrapping driver
+// exposes but its inner driver lacks; nothing was sent.
+var ErrUnsupported = errors.New("unsupported by this driver")
 
 // MacroDuration validates the steps and returns the planned time in ms.
 func MacroDuration(steps []MacroStep) (int, error) {

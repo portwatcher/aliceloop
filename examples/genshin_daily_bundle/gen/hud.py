@@ -30,6 +30,17 @@ def build():
     for n in SLOTS:
         others = [f"Slot{m}.Inactive" for m in SLOTS if m != n]
         combo(f"Active{n}", "And", ["Read.Party", *others])
+        # The same by the badges alone, for a switch verified inside a
+        # rotation (BetterGI's Avatar.IsActive counts the badge's white
+        # pixels too): colour only, so a frame costs no OCR. In a fight the
+        # inactive badges stayed white (438/395/403 of 528 on 2026-10-27's
+        # frame 0017; the active one 0).
+        combo(f"Cur{n}", "And", others)
+    # Enemy health bars: screen-space red bars above enemies (223,85,84
+    # live), each a connected run of red pixels in the world view, the party
+    # column and the own bar excluded; a bar at 15 % still counts. The aim
+    # step of a rotation turns the camera toward the one nearest the centre.
+    color("Enemy.Bar", [0, 120, 1360, 560], [200, 30, 40], [255, 110, 110], 150, connected=True)
     hp = r"^\s*(\d+)\s*/\s*(\d+)\s*$"
     ocr("Read.HpCur", r"^\d+$", R_HP, replace=[[hp, "$1"]])
     ocr("Read.HpMax", r"^\d+$", R_HP, replace=[[hp, "$2"]])

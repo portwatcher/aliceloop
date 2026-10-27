@@ -18972,6 +18972,72 @@
       "post_delay_ms": 0
     },
     {
+      "name": "Zz.Gold",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          320,
+          144,
+          640,
+          396
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              204,
+              173,
+              13
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              115
+            ]
+          ],
+          "count": 6000
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Zz.Red",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          320,
+          144,
+          640,
+          396
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              204,
+              0,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              99,
+              99
+            ]
+          ],
+          "count": 6000
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "CB.Fight",
       "recognition": {
         "type": "AliceScreen",
@@ -18995,143 +19061,79 @@
             "roi": "hp",
             "contains": "/"
           },
-          "key": 1
+          "macro": [
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 140
+            },
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 140
+            },
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 140
+            },
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 100
+            },
+            {
+              "key": 69
+            },
+            {
+              "wait_ms": 100
+            },
+            {
+              "key": 32
+            },
+            {
+              "wait_ms": 100
+            },
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 140
+            },
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 140
+            },
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 140
+            }
+          ],
+          "watch": [
+            {
+              "node": "Zz.Gold",
+              "key": 32,
+              "cooldown_ms": 650
+            },
+            {
+              "node": "Zz.Red",
+              "key": 2,
+              "cooldown_ms": 450
+            },
+            {
+              "node": "Read.ResultDone"
+            }
+          ],
+          "repeat": 8
         }
-      },
-      "next": [
-        {
-          "node": "CB.Combo1"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "CB.F.Blocked"
-        }
-      ],
-      "timeout_ms": 60000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 0,
-      "max_hit": 3000
-    },
-    {
-      "name": "CB.Combo1",
-      "recognition": {
-        "type": "DirectHit"
-      },
-      "action": {
-        "type": "ClickKey",
-        "keys": [
-          1,
-          1,
-          1
-        ]
-      },
-      "next": [
-        {
-          "node": "CB.Combo2"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "CB.F.Blocked"
-        }
-      ],
-      "timeout_ms": 10000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 100
-    },
-    {
-      "name": "CB.Combo2",
-      "recognition": {
-        "type": "DirectHit"
-      },
-      "action": {
-        "type": "ClickKey",
-        "keys": [
-          1
-        ]
-      },
-      "next": [
-        {
-          "node": "CB.Combo3"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "CB.F.Blocked"
-        }
-      ],
-      "timeout_ms": 10000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 100
-    },
-    {
-      "name": "CB.Combo3",
-      "recognition": {
-        "type": "DirectHit"
-      },
-      "action": {
-        "type": "ClickKey",
-        "keys": [
-          69
-        ]
-      },
-      "next": [
-        {
-          "node": "CB.Combo4"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "CB.F.Blocked"
-        }
-      ],
-      "timeout_ms": 10000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 100
-    },
-    {
-      "name": "CB.Combo4",
-      "recognition": {
-        "type": "DirectHit"
-      },
-      "action": {
-        "type": "ClickKey",
-        "keys": [
-          32
-        ]
-      },
-      "next": [
-        {
-          "node": "CB.Combo5"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "CB.F.Blocked"
-        }
-      ],
-      "timeout_ms": 10000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 100
-    },
-    {
-      "name": "CB.Combo5",
-      "recognition": {
-        "type": "DirectHit"
-      },
-      "action": {
-        "type": "ClickKey",
-        "keys": [
-          1,
-          1,
-          1
-        ]
       },
       "next": [
         {
@@ -19149,10 +19151,11 @@
           "node": "CB.F.Blocked"
         }
       ],
-      "timeout_ms": 10000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 100
+      "timeout_ms": 60000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 0,
+      "max_hit": 3000
     },
     {
       "name": "CB.F.Wait",

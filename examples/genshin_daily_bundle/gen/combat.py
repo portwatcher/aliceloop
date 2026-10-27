@@ -80,22 +80,33 @@ def build():
         gated(name, {"type": "And", "all_of": ["Cb.Running"]}, {"readings": readings, "when": {"all": [WORLD, timer]}, "macro": steps},
               refs("CB.ReviveCancel", *nxt), lst, post=post, max_hit=200, timeout=15000, pre=0, rate=0)
 
-    # One cycle (2026-10-27: 迪奥娜's shield first, after 奥黛塔 and 迪奥娜
-    # fell in the first live attempt). The middle button locks the camera
-    # on the nearest enemy (the game's 锁定辅助): without it the flying
-    # enemies left the view (击败怪物 0/2 after 2.5 minutes).
-    # One macro per cycle, like a BetterGI combat script (21:42, level IV:
-    # 迪奥娜 switched in and out with no shield, since her E followed the
-    # switch by 250 ms, before the game accepted input; a member fell).
-    # Every switch now settles 700 ms before the first press; the whole
-    # rotation runs blind at the game's rhythm, about 11 s; the dialog
-    # check runs between cycles. 桑多涅: E, the middle button (the lock-on,
-    # so the charge faces an enemy), LMB held 3.2 s.
+    # One rotation (2026-10-27: 迪奥娜's shield first, after 奥黛塔 and 迪奥娜
+    # fell in the first live attempt), as one observed macro that repeats
+    # for the whole fight. The owner's rule: the whole rotation must end
+    # before 迪奥娜's shield does (about 11.5 s: 2.3 s per paw, five paws
+    # held), so every rotation starts shielded; with the 20 s rotations of
+    # 21:57 (the console wrapper sent the 28 steps one by one, 0.3 s each)
+    # the party stood unshielded half the time and fell.
+    #   - A switch is verified on the HUD (until Cur{n}, BetterGI's
+    #     Avatar.Switch) and pressed again every 500 ms: a press during an
+    #     animation that cannot be cancelled (迪奥娜's paws, 八重神子's Q) is
+    #     dropped by the game, which is how 迪奥娜 pressed E twice and the
+    #     presses went to the wrong characters at 21:42.
+    #   - The watch stops the rotation on the 使用道具复苏角色 dialog, on the
+    #     won state (自动退出) and on red health; the fight list then acts.
+    #   - 桑多涅: E, the middle button (camera behind her), aim at the
+    #     nearest enemy health bar (Enemy.Bar: camera turned 0.3 units per
+    #     pixel of offset per frame), then LMB held 3.1 s ("at least 3 s").
+    def switch(key, n):
+        return {"key": key, "until": f"Cur{n}", "until_ms": 2000, "retry_ms": 500}
+
     gated("CB.Gate", {"type": "And", "all_of": ["Cb.Running"]}, {"readings": readings, "when": {"all": [WORLD, timer]}, "macro": [
-        tap_step(KEY_3), wait_step(700), hold_step(KEY_E, 1000), wait_step(100), tap_step(MMB), wait_step(100),
-        tap_step(KEY_4), wait_step(700), tap_step(KEY_E), wait_step(700), tap_step(KEY_E), wait_step(700), tap_step(KEY_E), wait_step(300), tap_step(KEY_Q),
-        wait_step(200), tap_step(KEY_2), wait_step(700), tap_step(KEY_E), wait_step(600), tap_step(KEY_E),
-        wait_step(200), tap_step(KEY_1), wait_step(700), tap_step(KEY_E), wait_step(150), tap_step(MMB), wait_step(100), hold_step(LMB, 3200)]},
+        switch(KEY_3, 3), hold_step(KEY_E, 1000), wait_step(300),
+        switch(KEY_4, 4), tap_step(KEY_E), wait_step(500), tap_step(KEY_E), wait_step(500), tap_step(KEY_E), wait_step(400), tap_step(KEY_Q), wait_step(600),
+        switch(KEY_2, 2), tap_step(KEY_E), wait_step(500), tap_step(KEY_E), wait_step(300),
+        switch(KEY_1, 1), tap_step(KEY_E), wait_step(200), tap_step(MMB), wait_step(100),
+        {"aim": "Enemy.Bar", "aim_ms": 1200, "gain": 0.3, "aim_tolerance": 60, "aim_sweep": 300}, hold_step(LMB, 3100)],
+        "watch": [{"node": "Read.ReviveAsk"}, {"node": "Read.AutoExit"}, {"node": "Hp.Red"}], "repeat": 40},  # small OCR crops and a colour: a frame must stay cheap, every verified switch waits for one (Lbl.Cancel reads the whole frame, so Cb.Revive is for the handler)
           lst, lst, post=100, max_hit=40, timeout=60000, pre=0, rate=0)  # next = the whole list: with only the dialog check there, a cycle without a dialog waited out the 60 s timeout (21:51, three members fell meanwhile)
     # A world frame whose countdown is hidden (effects) is waited on too;
     # after the fight ends this waits 60 rounds, then stops.

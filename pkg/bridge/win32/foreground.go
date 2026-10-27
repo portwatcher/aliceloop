@@ -63,6 +63,21 @@ func (f *Foreground) MouseMoveRel(ctx context.Context, dx, dy int) error {
 	return f.TargetDriver.MouseMoveRel(ctx, dx, dy)
 }
 
+// TimedMacro forwards a whole macro to the wrapped driver's own timed run
+// after one activation. Without it, every step went through the wrapped
+// driver one by one, each with the console's round trip: a 28-step
+// rotation planned at 11 s took 20 s live (2026-10-27).
+func (f *Foreground) TimedMacro(ctx context.Context, steps []bridge.MacroStep) error {
+	m, ok := f.TargetDriver.(bridge.TimedMacro)
+	if !ok {
+		return bridge.ErrUnsupported
+	}
+	if err := f.activate(); err != nil {
+		return err
+	}
+	return m.TimedMacro(ctx, steps)
+}
+
 func (f *Foreground) Wheel(ctx context.Context, at *image.Point, notches int) error {
 	w, ok := f.TargetDriver.(bridge.WheelInput)
 	if !ok {

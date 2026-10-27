@@ -38,9 +38,10 @@ type Components struct {
 	Hold func(code, ms int) error
 	// Move sends one relative mouse movement (AliceRequire move) and Macro
 	// one timed key sequence (AliceRequire macro) through the same driver;
-	// nil sends them through Maa's controller and actions.
+	// nil sends them through Maa's controller and actions. An observed
+	// macro (watch, repeat, until, aim) needs all three hooks.
 	Move  func(dx, dy int) error
-	Macro func(steps []node.MacroStep) error
+	Macro func(ctx context.Context, steps []node.MacroStep) error
 	// Navigation supplies AliceNavigate's per-game data; nil refuses legs.
 	Navigation NavigationData
 	Recorder   evidence.Recorder

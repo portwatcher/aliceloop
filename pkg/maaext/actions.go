@@ -14,8 +14,9 @@ import (
 )
 
 type requireDetail struct {
-	Values map[string]string `json:"values,omitempty"`
-	Input  *node.Input       `json:"input,omitempty"`
+	Values map[string]string  `json:"values,omitempty"`
+	Input  *node.Input        `json:"input,omitempty"`
+	Macro  *node.MacroOutcome `json:"macro,omitempty"`
 }
 
 // require is AliceRequire: capture, observe, authorize and act on one frame.
@@ -43,7 +44,13 @@ func (c *Components) require(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	}
 	if err == nil {
 		detail.Input = &in
-		err = c.act(ctx, in)
+		if in.MacroObserved() {
+			var outcome node.MacroOutcome
+			outcome, err = c.observedMacro(ctx, in)
+			detail.Macro = &outcome
+		} else {
+			err = c.act(ctx, in)
+		}
 	}
 	c.record(node.Require, arg.CurrentTaskName, err == nil, detail, err, img)
 	return err == nil
@@ -66,7 +73,7 @@ func (c *Components) act(ctx *maa.Context, in node.Input) error {
 	case in.Move != nil:
 		return relativeMove(ctx, in.Move.DX, in.Move.DY)
 	case len(in.Macro) > 0 && c.Macro != nil:
-		return c.Macro(in.Macro)
+		return c.Macro(c.context(), in.Macro)
 	case len(in.Macro) > 0:
 		return c.macroThroughMaa(ctx, in.Macro)
 	case in.Key != nil && in.HoldMS != nil:

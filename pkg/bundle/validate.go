@@ -50,6 +50,29 @@ func readingRefs(rs []node.Reading, ref func(string, string) error) error {
 	return nil
 }
 
+// macroRefs checks the recognition nodes an observed macro names: its
+// watch items and its until and aim steps.
+func macroRefs(p node.RequireParams, ref func(string, string) error) error {
+	for _, w := range p.Watch {
+		if err := ref("watch", w.Node); err != nil {
+			return err
+		}
+	}
+	for i, s := range p.Macro {
+		if s.Until != "" {
+			if err := ref(fmt.Sprintf("macro step %d until", i+1), s.Until); err != nil {
+				return err
+			}
+		}
+		if s.Aim != "" {
+			if err := ref(fmt.Sprintf("macro step %d aim", i+1), s.Aim); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // only reports whether exactly the named parameter block is present.
 func only(want string, blocks map[string]bool) error {
 	for name, present := range blocks {
@@ -175,7 +198,10 @@ func (b Bundle) validateAction(n *Node, ref func(string, string) error, attachme
 		if err := p.Validate(); err != nil {
 			return err
 		}
-		return readingRefs(p.Readings, ref)
+		if err := readingRefs(p.Readings, ref); err != nil {
+			return err
+		}
+		return macroRefs(p, ref)
 	case node.Snapshot:
 		if err := a.Snapshot.Validate(); err != nil {
 			return err

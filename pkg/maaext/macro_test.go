@@ -1,0 +1,148 @@
+package maaext
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"github.com/portwatcher/aliceloop/pkg/node"
+)
+
+// scriptedIO serves, per node, its scripted observations in order (the
+// last repeats) after a delay per frame, and logs the inputs.
+type scriptedIO struct {
+	script     map[string][]node.Observation
+	delay      time.Duration
+	macroDelay time.Duration
+
+	mu     sync.Mutex
+	served map[string]int
+	log    []string
+}
+
+func (f *scriptedIO) observe(nodes []string) (macroFrame, error) {
+	time.Sleep(f.delay)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.served == nil {
+		f.served = map[string]int{}
+	}
+	frame := macroFrame{nodes: map[string]node.Observation{}, width: 1600}
+	for _, n := range nodes {
+		seq := f.script[n]
+		if len(seq) > 0 {
+			frame.nodes[n] = seq[min(f.served[n], len(seq)-1)]
+		} else {
+			frame.nodes[n] = node.Observation{}
+		}
+		f.served[n]++
+	}
+	frame.at = time.Now()
+	return frame, nil
+}
+
+func (f *scriptedIO) macro(ctx context.Context, steps []node.MacroStep) error {
+	f.logf("macro %d", len(steps))
+	return bridge.Wait(ctx, f.macroDelay)
+}
+
+func (f *scriptedIO) tap(_ context.Context, key, _ int) error {
+	f.logf("tap %d", key)
+	return nil
+}
+
+func (f *scriptedIO) move(_ context.Context, dx, _ int) error {
+	f.logf("move %d", dx)
+	return nil
+}
+
+func (f *scriptedIO) logf(format string, a ...any) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.log = append(f.log, fmt.Sprintf(format, a...))
+}
+
+func (f *scriptedIO) entries() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return strings.Join(f.log, ",")
+}
+
+var (
+	hit  = node.Observation{Hit: true, Boxes: []node.Box{{X: 0, Y: 0, W: 4, H: 4}}}
+	miss = node.Observation{}
+)
+
+func TestObservedMacroRepeatsWithAFrameBetweenRuns(t *testing.T) {
+	io := &scriptedIO{script: map[string][]node.Observation{"Dlg": {miss}}, delay: 5 * time.Millisecond, macroDelay: 20 * time.Millisecond}
+	e := 69
+	m := newObservedMacro(io, node.Input{Macro: []node.MacroStep{{Key: &e}, {WaitMS: 10}}, Watch: []node.WatchItem{{Node: "Dlg"}}, Repeat: 3})
+	out, err := m.run(context.Background())
+	if err != nil || out.Runs != 3 || out.Interrupted != "" || io.entries() != "macro 2,macro 2,macro 2" || out.Frames < 2 {
+		t.Fatalf("%+v %v %s", out, err, io.entries())
+	}
+}
+
+func TestObservedMacroStopsOnAWatchHit(t *testing.T) {
+	io := &scriptedIO{script: map[string][]node.Observation{"Dlg": {miss, hit}}, delay: 5 * time.Millisecond, macroDelay: 2 * time.Second}
+	e := 69
+	m := newObservedMacro(io, node.Input{Macro: []node.MacroStep{{Key: &e}}, Watch: []node.WatchItem{{Node: "Dlg"}}, Repeat: 5})
+	start := time.Now()
+	out, err := m.run(context.Background())
+	if err != nil || out.Interrupted != "Dlg" || out.Runs != 0 || time.Since(start) > time.Second {
+		t.Fatalf("%+v %v after %s", out, err, time.Since(start))
+	}
+}
+
+func TestObservedMacroReflexTapsOncePerCooldown(t *testing.T) {
+	io := &scriptedIO{script: map[string][]node.Observation{"Flash": {hit}}, delay: 2 * time.Millisecond, macroDelay: 100 * time.Millisecond}
+	e, space := 69, 32
+	m := newObservedMacro(io, node.Input{Macro: []node.MacroStep{{Key: &e}}, Watch: []node.WatchItem{{Node: "Flash", Key: &space, CooldownMS: 5000}}})
+	out, err := m.run(context.Background())
+	if err != nil || strings.Count(io.entries(), "tap 32") != 1 || out.Reflexes["Flash"] != 1 || out.Runs != 1 {
+		t.Fatalf("%+v %v %s", out, err, io.entries())
+	}
+}
+
+func TestObservedMacroUntilWaitsRetriesAndFails(t *testing.T) {
+	three := 51
+	io := &scriptedIO{script: map[string][]node.Observation{"Cur3": {miss, miss, hit}}, delay: 5 * time.Millisecond}
+	m := newObservedMacro(io, node.Input{Macro: []node.MacroStep{{Key: &three, Until: "Cur3"}}})
+	out, err := m.run(context.Background())
+	if err != nil || io.entries() != "tap 51" || out.Runs != 1 {
+		t.Fatalf("%+v %v %s", out, err, io.entries())
+	}
+	// Never observed: a tap per retry, then the macro fails.
+	io = &scriptedIO{script: map[string][]node.Observation{"Cur3": {miss}}, delay: 2 * time.Millisecond}
+	m = newObservedMacro(io, node.Input{Macro: []node.MacroStep{{Key: &three, Until: "Cur3", UntilMS: 150, RetryMS: 50}}, Repeat: 2})
+	out, err = m.run(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "Cur3") || strings.Count(io.entries(), "tap 51") < 2 || out.Runs != 0 {
+		t.Fatalf("%+v %v %s", out, err, io.entries())
+	}
+}
+
+func TestObservedMacroAimsAtTheNearestBox(t *testing.T) {
+	// Boxes centred at 1100 (300 right of centre) and 220: the nearer one
+	// is aimed at with gain 0.3, then a box 20 px off is within tolerance.
+	far := node.Observation{Hit: true, Boxes: []node.Box{{X: 1080, Y: 180, W: 40, H: 6}, {X: 200, Y: 180, W: 40, H: 6}}}
+	near := node.Observation{Hit: true, Boxes: []node.Box{{X: 800, Y: 180, W: 40, H: 6}}}
+	io := &scriptedIO{script: map[string][]node.Observation{"Enemy": {far, near}}, delay: 5 * time.Millisecond}
+	m := newObservedMacro(io, node.Input{Macro: []node.MacroStep{{Aim: "Enemy"}}})
+	out, err := m.run(context.Background())
+	if err != nil || io.entries() != "move 90" || len(out.Aimed) != 1 || out.Aimed[0] != 20 {
+		t.Fatalf("%+v %v %s", out, err, io.entries())
+	}
+	// No box: a sweep per frame until the budget ends, recorded as unseen;
+	// the macro goes on.
+	io = &scriptedIO{script: map[string][]node.Observation{"Enemy": {miss}}, delay: 5 * time.Millisecond}
+	e := 69
+	m = newObservedMacro(io, node.Input{Macro: []node.MacroStep{{Aim: "Enemy", AimMS: 60}, {Key: &e}}})
+	out, err = m.run(context.Background())
+	if err != nil || !strings.Contains(io.entries(), "move 300") || !strings.HasSuffix(io.entries(), "macro 1") || len(out.Aimed) != 1 || out.Aimed[0] != AimUnseen {
+		t.Fatalf("%+v %v %s", out, err, io.entries())
+	}
+}

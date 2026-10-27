@@ -5,7 +5,7 @@ screen, and again until the observed battery is below 20. Each enemy card
 costs 20 battery."""
 
 from handbook import chain, popups
-from zzz import KEY_E, LMB, R_MENU, SPACE, add, blocked, color, combo, done, entry, gated, number, ocr, presence, refs, scr, text, wait
+from zzz import KEY_E, LMB, R_MENU, RMB, SPACE, add, blocked, color, combo, done, entry, gated, number, ocr, presence, refs, roi, scr, text, wait
 
 
 def build():
@@ -115,20 +115,35 @@ def build():
 
 
 def fight():
-    """The legacy fixed combo, gated on the agent HP text containing "/"
-    (legacy combat_hp ROI). Held inputs (W during the taps, the 750 ms LMB
-    hold) are taps here: the console controller has no held keys."""
+    """The legacy fixed combo as one observed macro, gated on the agent HP
+    text containing "/" (legacy combat_hp ROI) and repeated with a fresh
+    frame between runs. The legacy reflexes ride on it as watch items:
+    SPACE on a gold flash (defensive assist, legacy cooldown 650 ms), RMB
+    on a red flash (dodge, 450 ms); the result screen's 完成 stops it. A
+    reflex lands within a frame only through the native driver (`bundle
+    run --native`, as the legacy recipe ran): the console runs one thing at
+    a time, so there the flash is seen between segments at best. Held
+    inputs (W during the taps, the 750 ms LMB hold) stay taps. Added
+    2026-10-27 after the Genshin rotation work; not run live (the day's
+    battery was spent)."""
     f_list = refs("CB.Verify", "CB.Fight", "CB.F.Wait")
     f_err = refs("CB.F.Blocked")
+    # Legacy gold_flash (255,224,64) and red_flash (255,48,48) within 20 %
+    # per channel over the centre of the frame, 2.5 % of its pixels; the
+    # legacy min_increase (a flash, not a standing colour) has no ColorMatch
+    # equivalent, so the cooldowns bound a standing false positive.
+    r_flash = roi(0.25, 0.2, 0.5, 0.55)
+    color("Zz.Gold", r_flash, [204, 173, 13], [255, 255, 115], 6000)
+    color("Zz.Red", r_flash, [204, 0, 0], [255, 99, 99], 6000)
+    combo = []
+    for keys, gap in (([LMB, LMB, LMB], 140), ([LMB], 100), ([KEY_E], 100), ([SPACE], 100), ([LMB, LMB, LMB], 140)):
+        for k in keys:
+            combo += [{"key": k}, {"wait_ms": gap}]
     gated("CB.Fight", scr("combat"),
-          {"readings": [text("hp", "Sig.Combat")], "when": {"roi": "hp", "contains": "/"}, "key": LMB},
-          refs("CB.Combo1"), f_err, post=0, max_hit=3000, timeout=60000)
-    combo_steps = [("CB.Combo1", [LMB, LMB, LMB]), ("CB.Combo2", [LMB]), ("CB.Combo3", [KEY_E]),
-                   ("CB.Combo4", [SPACE]), ("CB.Combo5", [LMB, LMB, LMB])]
-    for i, (name, keys) in enumerate(combo_steps):
-        nxt = refs(combo_steps[i + 1][0]) if i + 1 < len(combo_steps) else f_list
-        add({"name": name, "recognition": {"type": "DirectHit"}, "action": {"type": "ClickKey", "keys": keys},
-             "next": nxt, "on_error": f_err, "pre_delay_ms": 0, "post_delay_ms": 100, "rate_limit_ms": 0, "timeout_ms": 10000})
+          {"readings": [text("hp", "Sig.Combat")], "when": {"roi": "hp", "contains": "/"}, "macro": combo,
+           "watch": [{"node": "Zz.Gold", "key": SPACE, "cooldown_ms": 650}, {"node": "Zz.Red", "key": RMB, "cooldown_ms": 450},
+                     {"node": "Read.ResultDone"}], "repeat": 8},
+          f_list, f_err, post=0, max_hit=3000, timeout=60000)
     wait("CB.F.Wait", f_list, f_err, 600)
     blocked("CB.F.Blocked", "unknown_screen", "combat: no fight step matched (new screen observed; see the last frame)", f_list)
 
