@@ -981,11 +981,19 @@ python examples/genshin_daily_bundle/gen/generate.py examples/genshin_daily_bund
 | `Observe` / `Glance` | Classify every frame (or one frame) against the screen catalog; never send input. `Observe` only ends on `--timeout`; on 2026-10-27 that deadline cost the console its helper (fixed the same day in the console, see below), so prefer `Glance` for one look | — |
 | `PartyProbe` | Snapshot the active HP on the world; end on `PartyProbe.Healthy` or `.Hurt`; no input | — |
 | `Close` | Close any 获得 receipt (the login's welkin moon) by its 点击空白区域继续 text | the world |
-| `Heal` | Skip on an observed healthy party (every inactive bar full, the active HP read by two crops with cur = max); otherwise M, a statue icon (`image/map_statue.png`, one map tile at a time, a tile with two statues is refused), 七天神像 → 传送, five seconds on the landing point, then W 1.5 s out and S 1.5 s back (twice at most) | the healthy party, or a stop with the hurt party on the frame |
-| `Craft` | M, read the condensed resin count left of the original resin in the map's top bar (two crops agree) | five or more: map closed, skipped on that evidence; below five: stop before any spend (the walk to the bench is not built) |
+| `Heal` | Skip when nobody has fallen (every inactive bar shows green and the active HP reads above zero twice: the owner's rule is a statue for a fallen character, not for a short bar); otherwise M, a statue icon (`image/map_statue.png`, one map tile at a time), 七天神像 → 传送 (clicked once more when the first click goes unanswered), five seconds on the landing point, then S 1 s toward the statue, three at most (at 星落湖 that walks into the lake) | nobody fallen, or a stop with the party on the frame |
+| `Craft` | M, read the condensed count left of the original resin in the map's top bar (two crops agree) | five or more: map closed, skipped; below five: a stop that hands over to `ToMondstadt` → `BenchWalk` → `CraftOpen` → `CraftMake` → `CraftClose` |
+| `ToMondstadt` | M → the map's 探索派遣奖励 entry → the 冒险家协会 detail → 传送至蒙德城 (clicked once more when unanswered) | the city waypoint |
+| `BenchWalk` | Dead reckoning along BetterGI's community route `传送至指定合成台/assets/蒙德合成台.json` (an external reference, never vendored): 15.7 m at 123° then 3.8 m at 83°; per leg the camera is turned by relative mouse moves until the minimap arrow (`AliceHeading`) sits within 10° of the bearing, a short W after each move puts the arrow on the camera, then 1.5 s strides for the leg's length | the F 合成 prompt at Timaeus's bench |
+| `CraftOpen` | Click the 合成 row (a lower row moves up), F on it, SPACE through the bench's own line (合成台 "地水火风，领我敕命…") | the 合成 panel with 浓缩树脂 selected |
+| `CraftMake` | Snapshot condensed, resin and the count; + until the count stops rising (the slider caps at what the resin allows, 60 per craft); 合成 | the 获得 receipt |
+| `CraftClose` | 确认 on the receipt, ESC on the panel | the world |
 | `Domain` | C → 桑多涅 (her avatar if another character is shown) → 圣遗物 → 替换 → 圣遗物推荐 → the first recommended set → its 来源 → 传送 | landing at the domain |
-| `DomainDoor` | 600 ms W steps until the door's F prompt, F; the entrance's condensed count read by two crops (0: stop at the entrance), the preselected IV, 单人挑战, 开始挑战, 地脉异常 closed, W steps to the pillar, F on 启动, then the fight | a fight that ended (countdown gone) |
-| `Fight` | Inside a running challenge (countdown "04:58"): gated cycles 八重神子 E×3, 桑多涅 E + 2 s held LMB, 奥黛塔 E, E, 迪奥娜 E held 1 s; red health: 迪奥娜 Q (twice), red a third time: ESC → 退出秘境 → 确认 | countdown gone |
+| `DomainDoor` | 600 ms W steps until the door's F prompt, F; the entrance's condensed count read by two crops (0: stop at the entrance); the IV row by its 推荐队伍等级 90 text when the entrance remembers another level (the owner forbids any lower level), 单人挑战, 开始挑战, 地脉异常 closed, W steps to the pillar, F on 启动, then the fight | the won state (812秒后自动退出), or the countdown gone |
+| `Fight` | Inside a running challenge (countdown "04:58"): one macro per cycle at the game's rhythm, 迪奥娜 3, E held 1 s, middle button; 八重神子 4, E E E, Q; 奥黛塔 2, E, E; then 桑多涅's switch as a step of its own and her macro E, middle button (the lock-on, so the charge faces an enemy), LMB held 3.2 s; the revive dialog check between; red health: 迪奥娜 Q (twice), red a third time: ESC → 退出秘境 → 确认 | the won state, or the countdown gone |
+| `FindReward` | After BetterGI's AutoDomain: middle button, the camera turned east (78–102) by the minimap arrow with a W nudge after each move, the 石化古树 found by FeatureMatch (three crops, strict thirds, 40 matches, 60 at the sides) and centred by A/D strafes, W strides until the F 领取奖励 prompt | the prompt |
+| `ClaimOpen` / `Claim` / `ClaimResin` | F on the prompt; 使用 on the 浓缩树脂 row, verified −1 on the result page; or 使用 on the 40 原粹树脂 row, verified −40 | the result page |
+| `Continue` / `ContinueResin` / `Leave` / `LeaveResin` / `ExitDomain` | 继续挑战 while condensed (or 40 resin) remains, 退出秘境 otherwise; ESC → 确认 to leave a won challenge unclaimed | the world |
 | `Commission` | F1 → 委托: 每日委托奖励 x/4 and 原粹树脂消耗 a/b; below 4/4 with a = b and the red gift: one tap on the gift (长效历练点), close the 获得 receipt by its text | an observed 4/4 |
 | `Guild` | 领取奖励 → 冒险家协会 detail → 传送至蒙德城 | the city |
 
@@ -1013,26 +1021,14 @@ the still-hurt party; `Craft` reads 5 and 92 and closes the map; `Commission`
 taps the gift on the 0/4 page, closes the receipt and ends on 4/4, and skips
 on a 4/4 page; `Guild` reaches the city.
 
-Not verified live: no stage of this bundle has run against the game. On
-2026-10-27 the console's elevated connection was approved once (13:08 JST,
-after 13 one-prompt retries); its only frames were the daily welkin-moon
-animation and its 获得 90 原石 receipt (the `Close` entry handles that receipt
-by its 点击空白区域继续 text, offline). The next run, `Observe` with a 40 s
-`--timeout`, ended by its deadline during a capture and the helper exited with
-it; 28 further prompts over 60 minutes were declined, each about two minutes
-after it appeared. Cause, found offline afterwards: the console probes its
-retained connection with one capture before every run, and treated any probe
-error as a lost window, including the cancellation of a run that was stopped
-during that probe; it closed the pipe, and the helper exits with its pipe.
-`consoleConnection.Connect` now keeps the helper when the run's own context
-is cancelled and lets the next probe decide
-(`TestStoppedRunKeepsRetainedController`). A console started from an older
-binary still has the old behaviour: restart it from this build before the
-next live session. Every step above is offline evidence only. Not built: the walk to the crafting bench, the walk to
-Katheryne and her dialogue (expeditions, the commission bonus), the reward
-claim after a won challenge (the reward object, its dialogue and the
-浓缩树脂 option have never been observed), and repeating the challenge until
-the condensed count is 0.
+Status after 2026-10-27: every entry above except the walk to Katheryne has
+run against the game. Engine pieces the day added: `AliceHeading` (the minimap
+arrow), `AliceBearing` (map geometry), `AliceRequire` `move` and `macro`, the
+console keeping its helper through a stopped run, the elevated helper
+restoring a minimized window. Not built: the walk to Katheryne (expeditions,
+the commission bonus, which also needs 120 original resin spent); BetterGI's
+route `蒙德合成台-凯瑟琳` (its own `合成台_蒙德.json`) continues from the bench
+to her and is the next external reference to follow.
 
 Live run, 2026-10-27 16:04–18:20 JST (one approved helper, no model, the
 run ids are in `.research/genshin-bundle/report.md`):
@@ -1059,3 +1055,29 @@ run ids are in `.research/genshin-bundle/report.md`):
   not built. The commission page read 0/4 with 原粹树脂消耗 0/120:
   condensed-resin claims do not count, so the 长效历练点 claim and her bonus
   need 120 original resin spent first (two crafts at the bench, another walk).
+
+Live run, 2026-10-27 19:36–21:36 JST (the same helper all evening; the run ids
+are under `~/.aliceloop/runs/genshin_daily/`):
+
+- The retained helper survived every stopped run after the console fix; the
+  game minimized itself once (full screen losing focus) and the elevated
+  helper restored it before capturing.
+- `Heal`: bars at 70–96 % read as hurt and the statue detour at 星落湖 walked
+  into the lake; the stage now acts only for a fallen member.
+- `Domain` / `DomainDoor`: a first 传送 click went unanswered on three panels
+  (statue, domain, guild); each clicks once more. The IV row is picked by its
+  推荐队伍等级 90 text; 继续挑战 restarts the same level, so the level is
+  decided at the entrance only.
+- Fights: with one macro per cycle the level III challenge took 45–100 s
+  (the console's gated cycles had taken 2.5 minutes and lost at IV).
+- `FindReward`: the wide centre band walked into the stairs' pedestal, the
+  left strip matched a brazier at 40 and strafed into the arena's edge, a walk
+  begun facing north went up the stairs' side; with the east lock, strict
+  thirds and the nudge after strafes the walk reached the tree in 2 of 3 runs
+  (one won challenge auto-exited unclaimed). Claims: condensed 3 → 2 → 1 (one
+  per round, verified), 40 original resin once (200 → 160) before the owner
+  ruled crafting first and the highest level only.
+- Bench: a guessed bearing walked into a house and up its wall (`DropWall`);
+  the map at its default zoom draws the city 100 px wide; BetterGI's community
+  route reached Timaeus's bench on the first try (21:27). 浓缩树脂 ×2 crafted
+  (resin 167 → 47, 60 each), condensed 1 → 3.
