@@ -77,7 +77,7 @@ func (c *Components) Register(res *maa.Resource) error {
 			return err
 		}
 	}
-	recognitions := map[string]maa.CustomRecognitionFunc{node.Screen: c.screen, node.Compare: c.compare, node.Decide: c.decide, node.Heading: c.heading}
+	recognitions := map[string]maa.CustomRecognitionFunc{node.Screen: c.screen, node.Compare: c.compare, node.Decide: c.decide, node.Heading: c.heading, node.Bearing: c.bearing}
 	actions := map[string]maa.CustomActionFunc{node.Require: c.require, node.Snapshot: c.snapshot, node.VerifyDelta: c.verifyDelta, node.Navigate: c.navigate, node.Resolve: c.resolve}
 	for name, f := range recognitions {
 		if err := res.RegisterCustomRecognition(name, f); err != nil {

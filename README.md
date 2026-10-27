@@ -119,6 +119,7 @@ AliceLoop registers these custom nodes once the Maa runtime has loaded:
 | `AliceScreen` | recognition | Classify the frame against the bundle's screen catalog; `unknown` is a real state, ambiguity never matches |
 | `AliceCompare` | recognition | Exact decimal comparison of current numbers; unknown never matches |
 | `AliceHeading` | recognition | The facing a HUD marker (a minimap arrow) shows, in degrees clockwise from up, as a number reading |
+| `AliceBearing` | recognition | Bearing, distance or signed turn between two boxes on the frame (a map's player marker and an icon), as a number reading |
 | `AliceDecide` | recognition | Choose among eligible next candidates; a decider is called only when two or more are eligible |
 | `AliceRequire` | action | Authorize and locate one click, key, finite key hold (`hold_ms`), relative mouse `move` or short timed key `macro` on a fresh frame; refuse avoided labels and ambiguous targets |
 | `AliceSnapshot` / `AliceVerifyDelta` | action | Record exact decimals before spending and verify the exact change afterwards |

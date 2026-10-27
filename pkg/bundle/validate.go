@@ -65,9 +65,9 @@ func only(want string, blocks map[string]bool) error {
 
 func (b Bundle) validateRecognition(r Recognition, ref func(string, string) error) error {
 	blocks := map[string]bool{"ocr": r.OCR != nil, "image": r.Image != nil, "color": r.Color != nil, "all_of": len(r.AllOf) > 0, "any_of": len(r.AnyOf) > 0,
-		"screen": r.Screen != nil, "compare": r.Compare != nil, "decide": r.Decide != nil, "heading": r.Heading != nil}
+		"screen": r.Screen != nil, "compare": r.Compare != nil, "decide": r.Decide != nil, "heading": r.Heading != nil, "bearing": r.Bearing != nil}
 	want := map[string]string{DirectHit: "", OCR: "ocr", TemplateMatch: "image", FeatureMatch: "image", ColorMatch: "color", And: "all_of", Or: "any_of",
-		node.Screen: "screen", node.Compare: "compare", node.Decide: "decide", node.Heading: "heading"}
+		node.Screen: "screen", node.Compare: "compare", node.Decide: "decide", node.Heading: "heading", node.Bearing: "bearing"}
 	block, ok := want[r.Type]
 	if !ok {
 		return fmt.Errorf("unknown recognition type %q", r.Type)
@@ -99,6 +99,15 @@ func (b Bundle) validateRecognition(r Recognition, ref func(string, string) erro
 		return r.Screen.Validate(b.Catalog())
 	case node.Heading:
 		return r.Heading.Validate()
+	case node.Bearing:
+		if err := r.Bearing.Validate(); err != nil {
+			return err
+		}
+		for _, name := range r.Bearing.Nodes() {
+			if err := ref("bearing", name); err != nil {
+				return err
+			}
+		}
 	case node.Compare:
 		if err := r.Compare.Validate(); err != nil {
 			return err
