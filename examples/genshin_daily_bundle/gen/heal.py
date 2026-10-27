@@ -1,0 +1,49 @@
+"""Stage heal: skip on an observed healthy party; otherwise M, the statue
+icon on the map (TemplateMatch per map tile; a tile with several statues
+is refused, the next tile is tried), 七天神像 detail → 传送, then wait on
+the landing point and judge the party. If the landing point does not heal
+(2026-10-26: neither at 风起地 nor at 星落湖), step out of the statue's
+area and back (W then S, finite holds) and judge again, twice at most."""
+
+from genshin import KEY_M, KEY_S, KEY_W, add, blocked, combo, done, entry, gated, presence, refs, scr, text, wait
+
+# Map tiles right of the notification column, in reading order.
+TILES = [[300 + 400 * c, 90 + 385 * r, 400, 385] for r in (0, 1) for c in (0, 1, 2)]
+
+
+def build():
+    for i, t in enumerate(TILES):
+        add({"name": f"Statue.Tile{i}", "recognition": {"type": "TemplateMatch", "roi": t,
+             "image": {"templates": ["map_statue.png"], "threshold": [0.85], "method": 5}}, "action": {"type": "DoNothing"}})
+    lst = refs("HL.Done", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))], "HL.OpenMap",
+               "HL.Settle", "HL.StepOut", "HL.Wait")
+    err = refs("HL.Blocked")
+    entry("Heal", lst, err)
+    # Healthy: every inactive bar full and the active HP read twice, cur = max.
+    add({"name": "HL.Done", "recognition": {"type": "And", "all_of": ["Sig.World", "Party.Healthy"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "healthy", "readings": [
+             {"name": "hp", "node": "Read.HpCur", "kind": "number"}, {"name": "max", "node": "Read.HpMax", "kind": "number"}]}},
+         "post_delay_ms": 0})
+    world = {"roi": "party", "not_empty": True}
+    gated("HL.OpenMap", scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": KEY_M},
+          lst, err, post=2500, max_hit=1)
+    for i in range(len(TILES)):
+        gated(f"HL.Pick{i}", {"type": "And", "all_of": ["Sig.Map", f"Statue.Tile{i}"]},
+              {"readings": [text("resin", "Lbl.MapResin"), presence("statue", f"Statue.Tile{i}")],
+               "when": {"all": [{"roi": "resin", "contains": "/"}, {"roi": "statue", "not_empty": True}]}, "click": "statue"},
+              lst, err, post=2000, max_hit=1)
+    gated("HL.Teleport", scr("map_statue"),
+          {"readings": [text("title", "Lbl.StatueTitle"), text("go", "Lbl.Teleport")],
+           "when": {"all": [{"roi": "title", "contains": "七天神像"}, {"roi": "go", "equals": "传送"}]}, "click": "go"},
+          lst, err, post=8000, max_hit=1)
+    # On the landing point: let the statue act for five seconds (once).
+    add({"name": "HL.Settle", "recognition": scr("world"), "action": {"type": "DoNothing"},
+         "next": lst, "on_error": err, "timeout_ms": 30000, "pre_delay_ms": 0, "post_delay_ms": 5000, "max_hit": 1})
+    gated("HL.StepOut", scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": KEY_W, "hold_ms": 1500},
+          refs("HL.StepBack"), err, post=500, max_hit=2)
+    gated("HL.StepBack", scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": KEY_S, "hold_ms": 1500},
+          refs("HL.Settle2"), err, post=500, max_hit=2)
+    add({"name": "HL.Settle2", "recognition": scr("world"), "action": {"type": "DoNothing"},
+         "next": lst, "on_error": err, "timeout_ms": 30000, "pre_delay_ms": 0, "post_delay_ms": 5000, "max_hit": 2})
+    wait("HL.Wait", lst, err, 40)
+    blocked("HL.Blocked", "unknown_screen", "heal: no step matched (party still hurt after the statue, or an unfamiliar screen)", lst)

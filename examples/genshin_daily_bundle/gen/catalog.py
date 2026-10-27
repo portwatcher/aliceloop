@@ -1,0 +1,80 @@
+"""The screen catalog, the Observe entry (classifies every frame, never
+sends input) and Glance (classifies one frame and ends). Signatures are
+ordinary OCR/And/Or nodes; exactly one hit names the screen, none is
+`unknown`."""
+
+from genshin import R_FULL, add, color, combo, ocr, refs, scr, screen, screens
+
+
+def define():
+    """Screens observed on the account's native frames (2026-10-26
+    overnight evidence under .research/genshin-live) unless noted."""
+    # World (also inside a domain): the party column and the chat hint, with
+    # no 取消/确认 dialog over it.
+    ocr("Lbl.Enter", "^Enter$", [20, 838, 130, 44])
+    ocr("Lbl.Cancel", "^取消$", R_FULL)
+    ocr("Lbl.Confirm", "^确认$", R_FULL)
+    # A dialog dims the HUD: at least one inactive slot's number box must
+    # read white (inverse nodes cannot be combined with And in Maa).
+    combo("Slots.Lit", "Or", ["Slot1.Inactive", "Slot2.Inactive", "Slot3.Inactive", "Slot4.Inactive"])
+    combo("Sig.World", "And", ["Read.Party", "Lbl.Enter", "Slots.Lit"]); screen("world", "Sig.World")
+    combo("Sig.Dialog", "And", ["Lbl.Cancel", "Lbl.Confirm"]); screen("confirm_dialog", "Sig.Dialog")
+    # Map: original resin "92/200" in the top bar (the domain entrance shows
+    # its own further right); a detail panel hides the bar.
+    ocr("Lbl.MapResin", r"^\d+/\d+$", [1030, 18, 140, 44])
+    ocr("Lbl.MapZoomPlus", ".", [20, 350, 40, 40])
+    combo("Sig.Map", "And", ["Lbl.MapResin"]); screen("map", "Sig.Map")
+    ocr("Lbl.Teleport", "^传送$", [1340, 810, 140, 55])
+    ocr("Lbl.StatueTitle", "七天神像", [1230, 5, 260, 50])
+    combo("Sig.MapStatue", "And", ["Lbl.Teleport", "Lbl.StatueTitle"]); screen("map_statue", "Sig.MapStatue")
+    ocr("Lbl.DomainRewards", "可能获得奖励", [1200, 480, 200, 40])
+    combo("Sig.MapDomain", "And", ["Lbl.Teleport", "Lbl.DomainRewards"]); screen("map_domain", "Sig.MapDomain")
+    # Character screen (C): the left menu.
+    for name, label in (("Attr", "属性"), ("Artifact", "圣遗物"), ("Data", "资料")):
+        ocr(f"Lbl.Menu{name}", label, [80, 95, 180, 345])
+    ocr("Lbl.ArtifactReplace", "^替换$", [1395, 815, 90, 40])
+    combo("Sig.Character", "And", ["Lbl.MenuAttr", "Lbl.MenuArtifact", "Lbl.MenuData"]); screen("character", "Sig.Character")
+    # Artifact inventory (替换), its recommendation panel, and a set detail.
+    ocr("Lbl.SetFilter", "^套装筛选$", [180, 812, 130, 42])
+    ocr("Lbl.Recommend", "^圣遗物推荐$", [1225, 16, 140, 34])
+    combo("Sig.Inventory", "And", ["Lbl.SetFilter", "Lbl.Recommend"]); screen("artifact_inventory", "Sig.Inventory")
+    ocr("Lbl.RecommendPanel", "推荐套装搭配", [725, 22, 170, 46])
+    ocr("Lbl.SetTitle", "^圣遗物套装$", [600, 125, 150, 40])
+    # The recommendation panel alone: its first row's orange set icon (386
+    # of 1600 pixels; the set detail covers it: 73).
+    color("Lbl.FirstSetIcon", [755, 90, 40, 40], [170, 110, 30], [230, 175, 110], 250)
+    combo("Sig.Recommend", "And", ["Lbl.SetFilter", "Lbl.RecommendPanel", "Lbl.FirstSetIcon"]); screen("artifact_recommend", "Sig.Recommend")
+    ocr("Lbl.Source", "^来源$", [605, 748, 110, 42])
+    combo("Sig.SetDetail", "And", ["Lbl.SetTitle", "Lbl.Source"]); screen("set_detail", "Sig.SetDetail")
+    # Domain entrance panel, party setup, the ley-line notice.
+    ocr("Lbl.DomainEntrance", "^秘境入口$", [100, 12, 140, 42])
+    ocr("Lbl.Solo", "^单人挑战$", [1365, 818, 160, 48])
+    combo("Sig.DomainEntrance", "And", ["Lbl.DomainEntrance", "Lbl.Solo"]); screen("domain_entrance", "Sig.DomainEntrance")
+    ocr("Lbl.StartChallenge", "^开始挑战$", [1345, 820, 160, 50])
+    ocr("Lbl.QuickTeam", "^快速编队$", [1055, 820, 160, 50])
+    combo("Sig.PartySetup", "And", ["Lbl.StartChallenge", "Lbl.QuickTeam"]); screen("party_setup", "Sig.PartySetup")
+    ocr("Lbl.LeyNotice", "^地脉异常$", [670, 325, 200, 60])
+    ocr("Lbl.CloseAnywhere", "关闭$", [600, 520, 500, 80])
+    combo("Sig.LeyNotice", "And", ["Lbl.LeyNotice", "Lbl.CloseAnywhere"]); screen("ley_notice", "Sig.LeyNotice")
+
+
+def observe():
+    """Observe: classify every frame against the catalog, never input."""
+    seen = [{"node": "Seen." + s["name"]} for s in screens] + [{"node": "Seen.unknown"}]
+    add({"name": "Observe", "recognition": {"type": "DirectHit"}, "action": {"type": "DoNothing"},
+         "next": seen, "on_error": refs("Observe.Ambiguous"), "timeout_ms": 15000, "post_delay_ms": 0})
+    for s in [x["name"] for x in screens] + ["unknown"]:
+        add({"name": "Seen." + s, "recognition": scr(s), "action": {"type": "DoNothing"}, "next": seen,
+             "on_error": refs("Observe.Ambiguous"), "timeout_ms": 15000, "rate_limit_ms": 1500, "pre_delay_ms": 0, "post_delay_ms": 0})
+    add({"name": "Observe.Ambiguous", "recognition": {"type": "DirectHit"},
+         "action": {"type": "AliceResolve", "resolve": {"kind": "ambiguous_screen", "reason": "no single catalog screen matched within 15 s (ambiguous or failing signatures)"}},
+         "next": seen, "post_delay_ms": 0})
+    # Glance: one classification (its frame is saved as the first
+    # transition), then the run ends. Its long timeout (renewed through
+    # on_error until the run's --timeout) lets the first
+    # capture wait for the elevated helper's permission prompt.
+    once = [{"node": "Glance." + s["name"]} for s in screens] + [{"node": "Glance.unknown"}]
+    add({"name": "Glance", "recognition": {"type": "DirectHit"}, "action": {"type": "DoNothing"},
+         "next": once, "on_error": refs("Glance"), "timeout_ms": 3600 * 1000, "post_delay_ms": 0})
+    for s in [x["name"] for x in screens] + ["unknown"]:
+        add({"name": "Glance." + s, "recognition": scr(s), "action": {"type": "DoNothing"}, "post_delay_ms": 0})

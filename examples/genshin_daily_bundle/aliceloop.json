@@ -1,0 +1,8669 @@
+{
+  "version": "aliceloop.bundle/1",
+  "name": "genshin_daily",
+  "game": "Genshin Impact (CN PC client, 1600x900 client area)",
+  "entry": "Observe",
+  "nodes": [
+    {
+      "name": "Read.Party",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1360,
+          195,
+          140,
+          290
+        ],
+        "ocr": {
+          "expected": [
+            "桑多|奥黛塔|迪奥娜|八重神子"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Slot1.Inactive",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1548,
+          219,
+          24,
+          22
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              235,
+              235,
+              235
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bar1.Full",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1410,
+          240,
+          56,
+          4
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              120,
+              190,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              185,
+              240,
+              90
+            ]
+          ],
+          "count": 216
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bar1.Alive",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1410,
+          240,
+          56,
+          4
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              120,
+              190,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              185,
+              240,
+              90
+            ]
+          ],
+          "count": 4
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Name1",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1360,
+          205,
+          140,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "桑多"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Slot2.Inactive",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1548,
+          295,
+          24,
+          22
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              235,
+              235,
+              235
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bar2.Full",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1410,
+          316,
+          56,
+          4
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              120,
+              190,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              185,
+              240,
+              90
+            ]
+          ],
+          "count": 216
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bar2.Alive",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1410,
+          316,
+          56,
+          4
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              120,
+              190,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              185,
+              240,
+              90
+            ]
+          ],
+          "count": 4
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Name2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1360,
+          281,
+          140,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "奥黛塔"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Slot3.Inactive",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1548,
+          371,
+          24,
+          22
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              235,
+              235,
+              235
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bar3.Full",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1410,
+          392,
+          56,
+          4
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              120,
+              190,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              185,
+              240,
+              90
+            ]
+          ],
+          "count": 216
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bar3.Alive",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1410,
+          392,
+          56,
+          4
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              120,
+              190,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              185,
+              240,
+              90
+            ]
+          ],
+          "count": 4
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Name3",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1360,
+          357,
+          140,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "迪奥娜"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Slot4.Inactive",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1548,
+          447,
+          24,
+          22
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              235,
+              235,
+              235
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bar4.Full",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1410,
+          468,
+          56,
+          4
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              120,
+              190,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              185,
+              240,
+              90
+            ]
+          ],
+          "count": 216
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bar4.Alive",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1410,
+          468,
+          56,
+          4
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              120,
+              190,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              185,
+              240,
+              90
+            ]
+          ],
+          "count": 4
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Name4",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1360,
+          433,
+          140,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "八重神子"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Active1",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.Party",
+          "Slot2.Inactive",
+          "Slot3.Inactive",
+          "Slot4.Inactive"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Active2",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.Party",
+          "Slot1.Inactive",
+          "Slot3.Inactive",
+          "Slot4.Inactive"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Active3",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.Party",
+          "Slot1.Inactive",
+          "Slot2.Inactive",
+          "Slot4.Inactive"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Active4",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.Party",
+          "Slot1.Inactive",
+          "Slot2.Inactive",
+          "Slot3.Inactive"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.HpCur",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          700,
+          828,
+          250,
+          28
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.HpMax",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          700,
+          828,
+          250,
+          28
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "$2"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.HpCur2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          720,
+          826,
+          200,
+          30
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hp.Agree",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "cur",
+            "node": "Read.HpCur",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "cur2",
+            "node": "Read.HpCur2",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hp.Full",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "cur",
+            "node": "Read.HpCur",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "max",
+            "node": "Read.HpMax",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hp.Red",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          672,
+          836,
+          258,
+          8
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              225,
+              60,
+              60
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              125,
+              125
+            ]
+          ],
+          "count": 20
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Healthy1",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Active1",
+          "Hp.Agree",
+          "Hp.Full",
+          "Bar2.Full",
+          "Bar3.Full",
+          "Bar4.Full"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Healthy2",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Active2",
+          "Hp.Agree",
+          "Hp.Full",
+          "Bar1.Full",
+          "Bar3.Full",
+          "Bar4.Full"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Healthy3",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Active3",
+          "Hp.Agree",
+          "Hp.Full",
+          "Bar1.Full",
+          "Bar2.Full",
+          "Bar4.Full"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Healthy4",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Active4",
+          "Hp.Agree",
+          "Hp.Full",
+          "Bar1.Full",
+          "Bar2.Full",
+          "Bar3.Full"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Party.Healthy",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Healthy1",
+          "Healthy2",
+          "Healthy3",
+          "Healthy4"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Prompt",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          960,
+          415,
+          330,
+          55
+        ],
+        "ocr": {
+          "expected": [
+            ".+"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Timer",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          700,
+          25,
+          200,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "\\d{2}:\\d{2}"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.Enter",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          20,
+          838,
+          130,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "^Enter$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.Cancel",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          0,
+          0,
+          1600,
+          900
+        ],
+        "ocr": {
+          "expected": [
+            "^取消$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.Confirm",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          0,
+          0,
+          1600,
+          900
+        ],
+        "ocr": {
+          "expected": [
+            "^确认$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Slots.Lit",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Slot1.Inactive",
+          "Slot2.Inactive",
+          "Slot3.Inactive",
+          "Slot4.Inactive"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.World",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.Party",
+          "Lbl.Enter",
+          "Slots.Lit"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Dialog",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.Cancel",
+          "Lbl.Confirm"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.MapResin",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1030,
+          18,
+          140,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+/\\d+$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.MapZoomPlus",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          20,
+          350,
+          40,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "."
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Map",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.MapResin"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.Teleport",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1340,
+          810,
+          140,
+          55
+        ],
+        "ocr": {
+          "expected": [
+            "^传送$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.StatueTitle",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1230,
+          5,
+          260,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "七天神像"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.MapStatue",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.Teleport",
+          "Lbl.StatueTitle"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.DomainRewards",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1200,
+          480,
+          200,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "可能获得奖励"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.MapDomain",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.Teleport",
+          "Lbl.DomainRewards"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.MenuAttr",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          80,
+          95,
+          180,
+          345
+        ],
+        "ocr": {
+          "expected": [
+            "属性"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.MenuArtifact",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          80,
+          95,
+          180,
+          345
+        ],
+        "ocr": {
+          "expected": [
+            "圣遗物"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.MenuData",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          80,
+          95,
+          180,
+          345
+        ],
+        "ocr": {
+          "expected": [
+            "资料"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.ArtifactReplace",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1395,
+          815,
+          90,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^替换$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Character",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.MenuAttr",
+          "Lbl.MenuArtifact",
+          "Lbl.MenuData"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.SetFilter",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          180,
+          812,
+          130,
+          42
+        ],
+        "ocr": {
+          "expected": [
+            "^套装筛选$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.Recommend",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1225,
+          16,
+          140,
+          34
+        ],
+        "ocr": {
+          "expected": [
+            "^圣遗物推荐$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Inventory",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.SetFilter",
+          "Lbl.Recommend"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.RecommendPanel",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          725,
+          22,
+          170,
+          46
+        ],
+        "ocr": {
+          "expected": [
+            "推荐套装搭配"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.SetTitle",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          600,
+          125,
+          150,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^圣遗物套装$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.FirstSetIcon",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          755,
+          90,
+          40,
+          40
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              170,
+              110,
+              30
+            ]
+          ],
+          "upper": [
+            [
+              230,
+              175,
+              110
+            ]
+          ],
+          "count": 250
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Recommend",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.SetFilter",
+          "Lbl.RecommendPanel",
+          "Lbl.FirstSetIcon"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.Source",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          605,
+          748,
+          110,
+          42
+        ],
+        "ocr": {
+          "expected": [
+            "^来源$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.SetDetail",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.SetTitle",
+          "Lbl.Source"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.DomainEntrance",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          100,
+          12,
+          140,
+          42
+        ],
+        "ocr": {
+          "expected": [
+            "^秘境入口$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.Solo",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1365,
+          818,
+          160,
+          48
+        ],
+        "ocr": {
+          "expected": [
+            "^单人挑战$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.DomainEntrance",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.DomainEntrance",
+          "Lbl.Solo"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.StartChallenge",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1345,
+          820,
+          160,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "^开始挑战$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.QuickTeam",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1055,
+          820,
+          160,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "^快速编队$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.PartySetup",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.StartChallenge",
+          "Lbl.QuickTeam"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.LeyNotice",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          670,
+          325,
+          200,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "^地脉异常$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.CloseAnywhere",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          600,
+          520,
+          500,
+          80
+        ],
+        "ocr": {
+          "expected": [
+            "关闭$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.LeyNotice",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.LeyNotice",
+          "Lbl.CloseAnywhere"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.BookSeen",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          195,
+          170,
+          110,
+          470
+        ],
+        "ocr": {
+          "expected": [
+            "^见闻$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.BookDomains",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          195,
+          170,
+          110,
+          470
+        ],
+        "ocr": {
+          "expected": [
+            "^秘境$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.BookBosses",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          195,
+          170,
+          110,
+          470
+        ],
+        "ocr": {
+          "expected": [
+            "^讨伐$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.DailyReward",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          320,
+          280,
+          180,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^每日委托奖励$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.ResinSpent",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          320,
+          325,
+          180,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^原粹树脂消耗$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Commission",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.BookSeen",
+          "Lbl.BookDomains",
+          "Lbl.DailyReward",
+          "Lbl.ResinSpent"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.Obtained",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          700,
+          200,
+          200,
+          70
+        ],
+        "ocr": {
+          "expected": [
+            "^获得$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.ClickBlank",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          600,
+          580,
+          400,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "点击空白区域继续"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Receipt",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.Obtained",
+          "Lbl.ClickBlank"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.Guild",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1195,
+          5,
+          220,
+          46
+        ],
+        "ocr": {
+          "expected": [
+            "^冒险家协会$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.ToCity",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1300,
+          812,
+          220,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "^传送至蒙德城$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.GuildMap",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.Guild",
+          "Lbl.ToCity"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.BookCommissionTab",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          200,
+          255,
+          110,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^委托$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Statue.Tile0",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          300,
+          90,
+          400,
+          385
+        ],
+        "image": {
+          "templates": [
+            "map_statue.png"
+          ],
+          "threshold": [
+            0.85
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Statue.Tile1",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          700,
+          90,
+          400,
+          385
+        ],
+        "image": {
+          "templates": [
+            "map_statue.png"
+          ],
+          "threshold": [
+            0.85
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Statue.Tile2",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          1100,
+          90,
+          400,
+          385
+        ],
+        "image": {
+          "templates": [
+            "map_statue.png"
+          ],
+          "threshold": [
+            0.85
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Statue.Tile3",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          300,
+          475,
+          400,
+          385
+        ],
+        "image": {
+          "templates": [
+            "map_statue.png"
+          ],
+          "threshold": [
+            0.85
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Statue.Tile4",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          700,
+          475,
+          400,
+          385
+        ],
+        "image": {
+          "templates": [
+            "map_statue.png"
+          ],
+          "threshold": [
+            0.85
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Statue.Tile5",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          1100,
+          475,
+          400,
+          385
+        ],
+        "image": {
+          "templates": [
+            "map_statue.png"
+          ],
+          "threshold": [
+            0.85
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Heal",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepOut"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "HL.Done",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Party.Healthy"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "healthy",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            },
+            {
+              "name": "max",
+              "node": "Read.HpMax",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "HL.OpenMap",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 77
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepOut"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Pick0",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile0"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile0",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepOut"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Pick1",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile1"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile1",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepOut"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Pick2",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile2"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile2",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepOut"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Pick3",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile3"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile3",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepOut"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Pick4",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile4"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile4",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepOut"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Pick5",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile5"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile5",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepOut"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Teleport",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map_statue"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.StatueTitle",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Lbl.Teleport",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "七天神像"
+              },
+              {
+                "roi": "go",
+                "equals": "传送"
+              }
+            ]
+          },
+          "click": "go"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepOut"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 8000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Settle",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepOut"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 5000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.StepOut",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 1500
+        }
+      },
+      "next": [
+        {
+          "node": "HL.StepBack"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 500,
+      "max_hit": 2
+    },
+    {
+      "name": "HL.StepBack",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 83,
+          "hold_ms": 1500
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Settle2"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 500,
+      "max_hit": 2
+    },
+    {
+      "name": "HL.Settle2",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepOut"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 5000,
+      "max_hit": 2
+    },
+    {
+      "name": "HL.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepOut"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 40
+    },
+    {
+      "name": "HL.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "heal: no step matched (party still hurt after the statue, or an unfamiliar screen)"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepOut"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Read.MapCondensed",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          945,
+          22,
+          45,
+          36
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.MapCondensed2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          940,
+          18,
+          56,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.MapResin",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1030,
+          18,
+          140,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/\\d+$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cr.Agree",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.MapCondensed",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "condensed2",
+            "node": "Read.MapCondensed2",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cr.Full",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.MapCondensed",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "5"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Craft",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CR.Skip"
+        },
+        {
+          "node": "CR.Below"
+        },
+        {
+          "node": "CR.OpenMap"
+        },
+        {
+          "node": "CR.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CR.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CR.OpenMap",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 77
+        }
+      },
+      "next": [
+        {
+          "node": "CR.Skip"
+        },
+        {
+          "node": "CR.Below"
+        },
+        {
+          "node": "CR.OpenMap"
+        },
+        {
+          "node": "CR.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CR.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "CR.Skip",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Cr.Agree",
+          "Cr.Full"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "craft_skip",
+          "readings": [
+            {
+              "name": "condensed",
+              "node": "Read.MapCondensed",
+              "kind": "number"
+            },
+            {
+              "name": "resin",
+              "node": "Read.MapResin",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "CR.CloseMap"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CR.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "post_delay_ms": 0,
+      "max_hit": 1
+    },
+    {
+      "name": "CR.CloseMap",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "resin",
+            "contains": "/"
+          },
+          "key": 27
+        }
+      },
+      "next": [
+        {
+          "node": "CR.Closed"
+        },
+        {
+          "node": "CR.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CR.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 1
+    },
+    {
+      "name": "CR.Closed",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CR.C.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CR.Closed"
+        },
+        {
+          "node": "CR.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CR.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "CR.Below",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Cr.Agree"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "craft_below",
+          "readings": [
+            {
+              "name": "condensed",
+              "node": "Read.MapCondensed",
+              "kind": "number"
+            },
+            {
+              "name": "resin",
+              "node": "Read.MapResin",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "CR.NoBench"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CR.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "post_delay_ms": 0,
+      "max_hit": 1
+    },
+    {
+      "name": "CR.NoBench",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "engine_gap",
+          "reason": "craft: condensed resin below five; the walk to the crafting bench is not built"
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CR.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CR.Skip"
+        },
+        {
+          "node": "CR.Below"
+        },
+        {
+          "node": "CR.OpenMap"
+        },
+        {
+          "node": "CR.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CR.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "CR.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "craft: the map with both condensed readings agreeing was not reached"
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Read.Daily",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          545,
+          282,
+          75,
+          36
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Daily2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          535,
+          278,
+          95,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Spent",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          525,
+          326,
+          110,
+          36
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Spent2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          515,
+          322,
+          130,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.SpentMax",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          525,
+          326,
+          110,
+          36
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "$2"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Points",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          700,
+          676,
+          140,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "[\\d.]+"
+          ],
+          "replace": [
+            [
+              "^\\D*([\\d.]+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Gift.Claimable",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1268,
+          605,
+          44,
+          44
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              150,
+              60,
+              40
+            ]
+          ],
+          "upper": [
+            [
+              200,
+              110,
+              90
+            ]
+          ],
+          "count": 600
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.Gift",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          1284,
+          621,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cm.DailyAgree",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "a",
+            "node": "Read.Daily",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "b",
+            "node": "Read.Daily2",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cm.SpentAgree",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "a",
+            "node": "Read.Spent",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "b",
+            "node": "Read.Spent2",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cm.SpentFull",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "a",
+            "node": "Read.Spent",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "b",
+            "node": "Read.SpentMax",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cm.All4",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "daily",
+            "node": "Read.Daily",
+            "kind": "number"
+          },
+          "op": "eq",
+          "value": "4"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cm.Done",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Commission",
+          "Cm.DailyAgree",
+          "Cm.All4"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Commission",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CM.Done"
+        },
+        {
+          "node": "CM.Snap"
+        },
+        {
+          "node": "CM.Close"
+        },
+        {
+          "node": "CM.Tab"
+        },
+        {
+          "node": "CM.Open"
+        },
+        {
+          "node": "CM.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CM.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CM.Done",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Cm.Done"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "commission_done",
+          "readings": [
+            {
+              "name": "daily",
+              "node": "Read.Daily",
+              "kind": "number"
+            },
+            {
+              "name": "spent",
+              "node": "Read.Spent",
+              "kind": "number"
+            },
+            {
+              "name": "spent_max",
+              "node": "Read.SpentMax",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CM.Open",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 112
+        }
+      },
+      "next": [
+        {
+          "node": "CM.Done"
+        },
+        {
+          "node": "CM.Snap"
+        },
+        {
+          "node": "CM.Close"
+        },
+        {
+          "node": "CM.Tab"
+        },
+        {
+          "node": "CM.Open"
+        },
+        {
+          "node": "CM.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CM.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "CM.Tab",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.BookSeen",
+          "Lbl.BookDomains",
+          "Lbl.BookCommissionTab"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "seen",
+              "node": "Lbl.BookSeen",
+              "kind": "text"
+            },
+            {
+              "name": "tab",
+              "node": "Lbl.BookCommissionTab",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "seen",
+                "equals": "见闻"
+              },
+              {
+                "roi": "tab",
+                "equals": "委托"
+              }
+            ]
+          },
+          "click": "tab"
+        }
+      },
+      "next": [
+        {
+          "node": "CM.Done"
+        },
+        {
+          "node": "CM.Snap"
+        },
+        {
+          "node": "CM.Close"
+        },
+        {
+          "node": "CM.Tab"
+        },
+        {
+          "node": "CM.Open"
+        },
+        {
+          "node": "CM.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CM.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "CM.Snap",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Commission",
+          "Cm.DailyAgree",
+          "Cm.SpentAgree",
+          "Cm.SpentFull",
+          "Gift.Claimable"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "commission_before",
+          "readings": [
+            {
+              "name": "daily",
+              "node": "Read.Daily",
+              "kind": "number"
+            },
+            {
+              "name": "spent",
+              "node": "Read.Spent",
+              "kind": "number"
+            },
+            {
+              "name": "spent_max",
+              "node": "Read.SpentMax",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "CM.Claim"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CM.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "post_delay_ms": 0,
+      "max_hit": 1
+    },
+    {
+      "name": "CM.Claim",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Commission",
+          "Cm.SpentFull",
+          "Gift.Claimable"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "daily",
+              "node": "Read.Daily",
+              "kind": "number"
+            },
+            {
+              "name": "red",
+              "node": "Gift.Claimable",
+              "kind": "presence"
+            },
+            {
+              "name": "gift",
+              "node": "Pt.Gift",
+              "kind": "presence"
+            },
+            {
+              "name": "spent",
+              "node": "Read.Spent",
+              "kind": "number"
+            },
+            {
+              "name": "spent_max",
+              "node": "Read.SpentMax",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "daily",
+                "min": 0,
+                "max": 3
+              },
+              {
+                "roi": "red",
+                "not_empty": true
+              },
+              {
+                "roi": "gift",
+                "not_empty": true
+              },
+              {
+                "roi": "spent",
+                "min": 1
+              }
+            ]
+          },
+          "click": "gift"
+        }
+      },
+      "next": [
+        {
+          "node": "CM.Close"
+        },
+        {
+          "node": "CM.Done"
+        },
+        {
+          "node": "CM.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CM.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "CM.Close",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "receipt"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "blank",
+              "node": "Lbl.ClickBlank",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "equals": "获得"
+              },
+              {
+                "roi": "blank",
+                "contains": "点击空白区域继续"
+              }
+            ]
+          },
+          "click": "blank"
+        }
+      },
+      "next": [
+        {
+          "node": "CM.Done"
+        },
+        {
+          "node": "CM.Snap"
+        },
+        {
+          "node": "CM.Close"
+        },
+        {
+          "node": "CM.Tab"
+        },
+        {
+          "node": "CM.Open"
+        },
+        {
+          "node": "CM.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CM.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 2
+    },
+    {
+      "name": "CM.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CM.Done"
+        },
+        {
+          "node": "CM.Snap"
+        },
+        {
+          "node": "CM.Close"
+        },
+        {
+          "node": "CM.Tab"
+        },
+        {
+          "node": "CM.Open"
+        },
+        {
+          "node": "CM.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CM.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "CM.C.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CM.Close"
+        },
+        {
+          "node": "CM.Done"
+        },
+        {
+          "node": "CM.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CM.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "CM.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "commission: below 4/4 without a claimable gift and a full resin allowance, or an unfamiliar screen"
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Read.ClaimEntry",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          410,
+          680,
+          140,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "^领取奖励$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Guild",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "GD.ToCity"
+        },
+        {
+          "node": "GD.Entry"
+        },
+        {
+          "node": "CM.Tab"
+        },
+        {
+          "node": "CM.Open"
+        },
+        {
+          "node": "GD.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "GD.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "GD.Entry",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_commission"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "entry",
+              "node": "Read.ClaimEntry",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "entry",
+            "equals": "领取奖励"
+          },
+          "click": "entry"
+        }
+      },
+      "next": [
+        {
+          "node": "GD.ToCity"
+        },
+        {
+          "node": "GD.Entry"
+        },
+        {
+          "node": "CM.Tab"
+        },
+        {
+          "node": "CM.Open"
+        },
+        {
+          "node": "GD.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "GD.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "GD.ToCity",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "guild_map"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "guild",
+              "node": "Lbl.Guild",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Lbl.ToCity",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "guild",
+                "equals": "冒险家协会"
+              },
+              {
+                "roi": "go",
+                "equals": "传送至蒙德城"
+              }
+            ]
+          },
+          "click": "go"
+        }
+      },
+      "next": [
+        {
+          "node": "GD.Arrived"
+        },
+        {
+          "node": "GD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "GD.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 8000,
+      "max_hit": 1
+    },
+    {
+      "name": "GD.Arrived",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "city",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "GD.A.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "GD.Arrived"
+        },
+        {
+          "node": "GD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "GD.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 40
+    },
+    {
+      "name": "GD.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "GD.ToCity"
+        },
+        {
+          "node": "GD.Entry"
+        },
+        {
+          "node": "CM.Tab"
+        },
+        {
+          "node": "CM.Open"
+        },
+        {
+          "node": "GD.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "GD.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "GD.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "guild: the 冒险家协会 detail or its 传送至蒙德城 was not reached"
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Fight",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "DM.ExitConfirm"
+        },
+        {
+          "node": "CB.Heal"
+        },
+        {
+          "node": "CB.Exit"
+        },
+        {
+          "node": "CB.Gate"
+        },
+        {
+          "node": "CB.F.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Cb.Running",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.Timer"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cb.Low",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Cb.Running",
+          "Hp.Red"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.ExitAsk",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          300,
+          150,
+          1000,
+          400
+        ],
+        "ocr": {
+          "expected": [
+            "退出秘境"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "DM.ExitAsk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.Timer"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "timer",
+              "node": "Read.Timer",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "timer",
+                "contains": ":"
+              }
+            ]
+          },
+          "key": 27
+        }
+      },
+      "next": [
+        {
+          "node": "DM.ExitConfirm"
+        },
+        {
+          "node": "CB.Heal"
+        },
+        {
+          "node": "CB.Exit"
+        },
+        {
+          "node": "CB.Gate"
+        },
+        {
+          "node": "CB.F.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1000,
+      "max_hit": 2
+    },
+    {
+      "name": "DM.ExitConfirm",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "confirm_dialog"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "ask",
+              "node": "Read.ExitAsk",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Lbl.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ask",
+                "contains": "退出秘境"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.ExitConfirm"
+        },
+        {
+          "node": "CB.Heal"
+        },
+        {
+          "node": "CB.Exit"
+        },
+        {
+          "node": "CB.Gate"
+        },
+        {
+          "node": "CB.F.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 6000,
+      "max_hit": 2
+    },
+    {
+      "name": "CB.Exit",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Cb.Low"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "low",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "DM.ExitAsk"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.ExitAsk"
+        }
+      ],
+      "timeout_ms": 5000,
+      "post_delay_ms": 0,
+      "max_hit": 1
+    },
+    {
+      "name": "CB.Heal",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Cb.Low"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "timer",
+              "node": "Read.Timer",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "timer",
+                "contains": ":"
+              }
+            ]
+          },
+          "key": 51
+        }
+      },
+      "next": [
+        {
+          "node": "CB.HealQ"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 2
+    },
+    {
+      "name": "CB.HealQ",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          81
+        ]
+      },
+      "next": [
+        {
+          "node": "DM.ExitConfirm"
+        },
+        {
+          "node": "CB.Heal"
+        },
+        {
+          "node": "CB.Exit"
+        },
+        {
+          "node": "CB.Gate"
+        },
+        {
+          "node": "CB.F.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 1500,
+      "max_hit": 400
+    },
+    {
+      "name": "CB.Gate",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Cb.Running"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "timer",
+              "node": "Read.Timer",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "timer",
+                "contains": ":"
+              }
+            ]
+          },
+          "key": 52
+        }
+      },
+      "next": [
+        {
+          "node": "CB.YaeE1"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 60000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 40
+    },
+    {
+      "name": "CB.YaeE1",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          69
+        ]
+      },
+      "next": [
+        {
+          "node": "CB.YaeE2"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 700,
+      "max_hit": 400
+    },
+    {
+      "name": "CB.YaeE2",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          69
+        ]
+      },
+      "next": [
+        {
+          "node": "CB.YaeE3"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 700,
+      "max_hit": 400
+    },
+    {
+      "name": "CB.YaeE3",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          69
+        ]
+      },
+      "next": [
+        {
+          "node": "CB.ToSandrone"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 500,
+      "max_hit": 400
+    },
+    {
+      "name": "CB.ToSandrone",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          49
+        ]
+      },
+      "next": [
+        {
+          "node": "CB.SandroneE"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 300,
+      "max_hit": 400
+    },
+    {
+      "name": "CB.SandroneE",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          69
+        ]
+      },
+      "next": [
+        {
+          "node": "CB.Charge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 500,
+      "max_hit": 400
+    },
+    {
+      "name": "CB.Charge",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "timer",
+              "node": "Read.Timer",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "timer",
+                "contains": ":"
+              }
+            ]
+          },
+          "key": 1,
+          "hold_ms": 2000
+        }
+      },
+      "next": [
+        {
+          "node": "CB.ToOdette"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 200,
+      "max_hit": 200
+    },
+    {
+      "name": "CB.ToOdette",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          50
+        ]
+      },
+      "next": [
+        {
+          "node": "CB.OdetteE1"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 300,
+      "max_hit": 400
+    },
+    {
+      "name": "CB.OdetteE1",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          69
+        ]
+      },
+      "next": [
+        {
+          "node": "CB.OdetteE2"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 1200,
+      "max_hit": 400
+    },
+    {
+      "name": "CB.OdetteE2",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          69
+        ]
+      },
+      "next": [
+        {
+          "node": "CB.ToDiona"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 600,
+      "max_hit": 400
+    },
+    {
+      "name": "CB.ToDiona",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          51
+        ]
+      },
+      "next": [
+        {
+          "node": "CB.Shield"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 300,
+      "max_hit": 400
+    },
+    {
+      "name": "CB.Shield",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "timer",
+              "node": "Read.Timer",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "timer",
+                "contains": ":"
+              }
+            ]
+          },
+          "key": 69,
+          "hold_ms": 1000
+        }
+      },
+      "next": [
+        {
+          "node": "DM.ExitConfirm"
+        },
+        {
+          "node": "CB.Heal"
+        },
+        {
+          "node": "CB.Exit"
+        },
+        {
+          "node": "CB.Gate"
+        },
+        {
+          "node": "CB.F.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 10000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 200
+    },
+    {
+      "name": "CB.F.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "DM.ExitConfirm"
+        },
+        {
+          "node": "CB.Heal"
+        },
+        {
+          "node": "CB.Exit"
+        },
+        {
+          "node": "CB.Gate"
+        },
+        {
+          "node": "CB.F.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.F.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 60
+    },
+    {
+      "name": "CB.F.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "combat: no running challenge (countdown absent) or an unfamiliar screen; see the frame"
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "DM.Door",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.Prompt"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "prompt",
+              "node": "Read.Prompt",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "prompt",
+                "not_empty": true
+              }
+            ]
+          },
+          "key": 70
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Entrance"
+        },
+        {
+          "node": "DM.NoResin"
+        },
+        {
+          "node": "DM.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 1
+    },
+    {
+      "name": "DM.ToDoor",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 600
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Door"
+        },
+        {
+          "node": "DM.ToDoor"
+        },
+        {
+          "node": "DM.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 600,
+      "max_hit": 8
+    },
+    {
+      "name": "DM.B.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "DM.Door"
+        },
+        {
+          "node": "DM.ToDoor"
+        },
+        {
+          "node": "DM.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 30
+    },
+    {
+      "name": "DM.B.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "domain: the door's prompt was not reached within eight 600 ms steps"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Door"
+        },
+        {
+          "node": "DM.ToDoor"
+        },
+        {
+          "node": "DM.B.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Read.CharTitle",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          110,
+          18,
+          230,
+          42
+        ],
+        "ocr": {
+          "expected": [
+            ".+"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.Avatar1",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          470,
+          34,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.FirstSet",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          769,
+          104,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.SourceDomain",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          605,
+          790,
+          420,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "秘境"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "DM.OpenChar",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 67
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Teleport"
+        },
+        {
+          "node": "DM.Source"
+        },
+        {
+          "node": "DM.FirstSet"
+        },
+        {
+          "node": "DM.Recommend"
+        },
+        {
+          "node": "DM.Replace"
+        },
+        {
+          "node": "DM.ArtifactTab"
+        },
+        {
+          "node": "DM.Sandrone"
+        },
+        {
+          "node": "DM.OpenChar"
+        },
+        {
+          "node": "DM.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "DM.Sandrone",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Character"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.CharTitle",
+              "kind": "text"
+            },
+            {
+              "name": "avatar",
+              "node": "Pt.Avatar1",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "元素"
+              },
+              {
+                "roi": "title",
+                "not_contains": "桑多"
+              },
+              {
+                "roi": "avatar",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "avatar"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Teleport"
+        },
+        {
+          "node": "DM.Source"
+        },
+        {
+          "node": "DM.FirstSet"
+        },
+        {
+          "node": "DM.Recommend"
+        },
+        {
+          "node": "DM.Replace"
+        },
+        {
+          "node": "DM.ArtifactTab"
+        },
+        {
+          "node": "DM.Sandrone"
+        },
+        {
+          "node": "DM.OpenChar"
+        },
+        {
+          "node": "DM.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "DM.ArtifactTab",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Character"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.CharTitle",
+              "kind": "text"
+            },
+            {
+              "name": "tab",
+              "node": "Lbl.MenuArtifact",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "桑多"
+              },
+              {
+                "roi": "tab",
+                "contains": "圣遗物"
+              }
+            ]
+          },
+          "click": "tab"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Teleport"
+        },
+        {
+          "node": "DM.Source"
+        },
+        {
+          "node": "DM.FirstSet"
+        },
+        {
+          "node": "DM.Recommend"
+        },
+        {
+          "node": "DM.Replace"
+        },
+        {
+          "node": "DM.ArtifactTab"
+        },
+        {
+          "node": "DM.Sandrone"
+        },
+        {
+          "node": "DM.OpenChar"
+        },
+        {
+          "node": "DM.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "DM.Replace",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Character",
+          "Lbl.ArtifactReplace"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.CharTitle",
+              "kind": "text"
+            },
+            {
+              "name": "replace",
+              "node": "Lbl.ArtifactReplace",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "桑多"
+              },
+              {
+                "roi": "replace",
+                "equals": "替换"
+              }
+            ]
+          },
+          "click": "replace"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Teleport"
+        },
+        {
+          "node": "DM.Source"
+        },
+        {
+          "node": "DM.FirstSet"
+        },
+        {
+          "node": "DM.Recommend"
+        },
+        {
+          "node": "DM.Replace"
+        },
+        {
+          "node": "DM.ArtifactTab"
+        },
+        {
+          "node": "DM.Sandrone"
+        },
+        {
+          "node": "DM.OpenChar"
+        },
+        {
+          "node": "DM.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 2
+    },
+    {
+      "name": "DM.Recommend",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "artifact_inventory"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "rec",
+              "node": "Lbl.Recommend",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "rec",
+            "equals": "圣遗物推荐"
+          },
+          "click": "rec"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Teleport"
+        },
+        {
+          "node": "DM.Source"
+        },
+        {
+          "node": "DM.FirstSet"
+        },
+        {
+          "node": "DM.Recommend"
+        },
+        {
+          "node": "DM.Replace"
+        },
+        {
+          "node": "DM.ArtifactTab"
+        },
+        {
+          "node": "DM.Sandrone"
+        },
+        {
+          "node": "DM.OpenChar"
+        },
+        {
+          "node": "DM.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "DM.FirstSet",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "artifact_recommend"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "panel",
+              "node": "Lbl.RecommendPanel",
+              "kind": "text"
+            },
+            {
+              "name": "icon",
+              "node": "Lbl.FirstSetIcon",
+              "kind": "presence"
+            },
+            {
+              "name": "set",
+              "node": "Pt.FirstSet",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "panel",
+                "contains": "推荐套装搭配"
+              },
+              {
+                "roi": "icon",
+                "not_empty": true
+              },
+              {
+                "roi": "set",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "set"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Teleport"
+        },
+        {
+          "node": "DM.Source"
+        },
+        {
+          "node": "DM.FirstSet"
+        },
+        {
+          "node": "DM.Recommend"
+        },
+        {
+          "node": "DM.Replace"
+        },
+        {
+          "node": "DM.ArtifactTab"
+        },
+        {
+          "node": "DM.Sandrone"
+        },
+        {
+          "node": "DM.OpenChar"
+        },
+        {
+          "node": "DM.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "DM.Source",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "set_detail"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "source",
+              "node": "Lbl.Source",
+              "kind": "text"
+            },
+            {
+              "name": "domain",
+              "node": "Read.SourceDomain",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "source",
+                "equals": "来源"
+              },
+              {
+                "roi": "domain",
+                "contains": "秘境"
+              }
+            ]
+          },
+          "click": "domain"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Teleport"
+        },
+        {
+          "node": "DM.Source"
+        },
+        {
+          "node": "DM.FirstSet"
+        },
+        {
+          "node": "DM.Recommend"
+        },
+        {
+          "node": "DM.Replace"
+        },
+        {
+          "node": "DM.ArtifactTab"
+        },
+        {
+          "node": "DM.Sandrone"
+        },
+        {
+          "node": "DM.OpenChar"
+        },
+        {
+          "node": "DM.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 2
+    },
+    {
+      "name": "DM.Teleport",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map_domain"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "rewards",
+              "node": "Lbl.DomainRewards",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Lbl.Teleport",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "rewards",
+                "contains": "奖励"
+              },
+              {
+                "roi": "go",
+                "equals": "传送"
+              }
+            ]
+          },
+          "click": "go"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Door"
+        },
+        {
+          "node": "DM.ToDoor"
+        },
+        {
+          "node": "DM.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 8000,
+      "max_hit": 1
+    },
+    {
+      "name": "DM.A.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "DM.Teleport"
+        },
+        {
+          "node": "DM.Source"
+        },
+        {
+          "node": "DM.FirstSet"
+        },
+        {
+          "node": "DM.Recommend"
+        },
+        {
+          "node": "DM.Replace"
+        },
+        {
+          "node": "DM.ArtifactTab"
+        },
+        {
+          "node": "DM.Sandrone"
+        },
+        {
+          "node": "DM.OpenChar"
+        },
+        {
+          "node": "DM.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "DM.A.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "domain: no menu step toward the recommended set's source matched"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Teleport"
+        },
+        {
+          "node": "DM.Source"
+        },
+        {
+          "node": "DM.FirstSet"
+        },
+        {
+          "node": "DM.Recommend"
+        },
+        {
+          "node": "DM.Replace"
+        },
+        {
+          "node": "DM.ArtifactTab"
+        },
+        {
+          "node": "DM.Sandrone"
+        },
+        {
+          "node": "DM.OpenChar"
+        },
+        {
+          "node": "DM.A.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Read.Condensed",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1225,
+          18,
+          50,
+          32
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Condensed2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1220,
+          14,
+          62,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.EntranceResin",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1330,
+          18,
+          140,
+          34
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/\\d+$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.LevelTitle",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1055,
+          112,
+          400,
+          46
+        ],
+        "ocr": {
+          "expected": [
+            "秘境"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.StartPrompt",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          960,
+          415,
+          330,
+          55
+        ],
+        "ocr": {
+          "expected": [
+            "^启动$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Dm.CondensedAgree",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.Condensed",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "condensed2",
+            "node": "Read.Condensed2",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Dm.NoCondensed",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.Condensed",
+            "kind": "number"
+          },
+          "op": "eq",
+          "value": "0"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "DM.Entrance",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.DomainEntrance",
+          "Dm.CondensedAgree"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "entrance",
+          "readings": [
+            {
+              "name": "condensed",
+              "node": "Read.Condensed",
+              "kind": "number"
+            },
+            {
+              "name": "resin",
+              "node": "Read.EntranceResin",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "DM.NoResin"
+        },
+        {
+          "node": "DM.Solo"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.C.Blocked"
+        }
+      ],
+      "timeout_ms": 20000,
+      "post_delay_ms": 0,
+      "max_hit": 1
+    },
+    {
+      "name": "DM.NoResin",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.DomainEntrance",
+          "Dm.CondensedAgree",
+          "Dm.NoCondensed"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "DM.Solo",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.DomainEntrance",
+          "Dm.CondensedAgree"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "level",
+              "node": "Read.LevelTitle",
+              "kind": "text"
+            },
+            {
+              "name": "solo",
+              "node": "Lbl.Solo",
+              "kind": "text"
+            },
+            {
+              "name": "condensed",
+              "node": "Read.Condensed",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "level",
+                "contains": "IV"
+              },
+              {
+                "roi": "solo",
+                "equals": "单人挑战"
+              },
+              {
+                "roi": "condensed",
+                "min": 1
+              }
+            ]
+          },
+          "click": "solo"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Pillar"
+        },
+        {
+          "node": "DM.Notice"
+        },
+        {
+          "node": "DM.Start"
+        },
+        {
+          "node": "DM.Solo"
+        },
+        {
+          "node": "DM.WalkIn"
+        },
+        {
+          "node": "DM.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "DM.Start",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "party_setup"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "start",
+              "node": "Lbl.StartChallenge",
+              "kind": "text"
+            },
+            {
+              "name": "team",
+              "node": "Lbl.QuickTeam",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "start",
+                "equals": "开始挑战"
+              },
+              {
+                "roi": "team",
+                "equals": "快速编队"
+              }
+            ]
+          },
+          "click": "start"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Pillar"
+        },
+        {
+          "node": "DM.Notice"
+        },
+        {
+          "node": "DM.Start"
+        },
+        {
+          "node": "DM.Solo"
+        },
+        {
+          "node": "DM.WalkIn"
+        },
+        {
+          "node": "DM.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 6000,
+      "max_hit": 1
+    },
+    {
+      "name": "DM.Notice",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "ley_notice"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "notice",
+              "node": "Lbl.LeyNotice",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Lbl.CloseAnywhere",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "notice",
+                "equals": "地脉异常"
+              },
+              {
+                "roi": "close",
+                "contains": "关闭"
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Pillar"
+        },
+        {
+          "node": "DM.Notice"
+        },
+        {
+          "node": "DM.Start"
+        },
+        {
+          "node": "DM.Solo"
+        },
+        {
+          "node": "DM.WalkIn"
+        },
+        {
+          "node": "DM.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "DM.Pillar",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.StartPrompt"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "start",
+              "node": "Read.StartPrompt",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "start",
+                "equals": "启动"
+              }
+            ]
+          },
+          "key": 70
+        }
+      },
+      "next": [
+        {
+          "node": "DM.ExitConfirm"
+        },
+        {
+          "node": "CB.Heal"
+        },
+        {
+          "node": "CB.Exit"
+        },
+        {
+          "node": "CB.Gate"
+        },
+        {
+          "node": "CB.F.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 1
+    },
+    {
+      "name": "DM.WalkIn",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 600
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Pillar"
+        },
+        {
+          "node": "DM.Notice"
+        },
+        {
+          "node": "DM.Start"
+        },
+        {
+          "node": "DM.Solo"
+        },
+        {
+          "node": "DM.WalkIn"
+        },
+        {
+          "node": "DM.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 600,
+      "max_hit": 12
+    },
+    {
+      "name": "DM.C.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "DM.Pillar"
+        },
+        {
+          "node": "DM.Notice"
+        },
+        {
+          "node": "DM.Start"
+        },
+        {
+          "node": "DM.Solo"
+        },
+        {
+          "node": "DM.WalkIn"
+        },
+        {
+          "node": "DM.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 40
+    },
+    {
+      "name": "DM.C.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "domain: no entry step matched (entrance, party, notice or the 启动 prompt)"
+        }
+      },
+      "next": [
+        {
+          "node": "DM.Pillar"
+        },
+        {
+          "node": "DM.Notice"
+        },
+        {
+          "node": "DM.Start"
+        },
+        {
+          "node": "DM.Solo"
+        },
+        {
+          "node": "DM.WalkIn"
+        },
+        {
+          "node": "DM.C.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Domain",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "DM.Teleport"
+        },
+        {
+          "node": "DM.Source"
+        },
+        {
+          "node": "DM.FirstSet"
+        },
+        {
+          "node": "DM.Recommend"
+        },
+        {
+          "node": "DM.Replace"
+        },
+        {
+          "node": "DM.ArtifactTab"
+        },
+        {
+          "node": "DM.Sandrone"
+        },
+        {
+          "node": "DM.OpenChar"
+        },
+        {
+          "node": "DM.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "DomainDoor",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "DM.Door"
+        },
+        {
+          "node": "DM.ToDoor"
+        },
+        {
+          "node": "DM.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "DomainEnter",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "DM.Entrance"
+        },
+        {
+          "node": "DM.NoResin"
+        },
+        {
+          "node": "DM.Pillar"
+        },
+        {
+          "node": "DM.Notice"
+        },
+        {
+          "node": "DM.Start"
+        },
+        {
+          "node": "DM.Solo"
+        },
+        {
+          "node": "DM.WalkIn"
+        },
+        {
+          "node": "DM.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "DM.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Observe",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.world",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.confirm_dialog",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "confirm_dialog"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.map",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.map_statue",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map_statue"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.map_domain",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map_domain"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.character",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "character"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.artifact_inventory",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "artifact_inventory"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.artifact_recommend",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "artifact_recommend"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.set_detail",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "set_detail"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.domain_entrance",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "domain_entrance"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.party_setup",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "party_setup"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.ley_notice",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "ley_notice"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.handbook_commission",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_commission"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.receipt",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "receipt"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.guild_map",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "guild_map"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.unknown",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Observe.Ambiguous",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "ambiguous_screen",
+          "reason": "no single catalog screen matched within 15 s (ambiguous or failing signatures)"
+        }
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Glance.world"
+        },
+        {
+          "node": "Glance.confirm_dialog"
+        },
+        {
+          "node": "Glance.map"
+        },
+        {
+          "node": "Glance.map_statue"
+        },
+        {
+          "node": "Glance.map_domain"
+        },
+        {
+          "node": "Glance.character"
+        },
+        {
+          "node": "Glance.artifact_inventory"
+        },
+        {
+          "node": "Glance.artifact_recommend"
+        },
+        {
+          "node": "Glance.set_detail"
+        },
+        {
+          "node": "Glance.domain_entrance"
+        },
+        {
+          "node": "Glance.party_setup"
+        },
+        {
+          "node": "Glance.ley_notice"
+        },
+        {
+          "node": "Glance.handbook_commission"
+        },
+        {
+          "node": "Glance.receipt"
+        },
+        {
+          "node": "Glance.guild_map"
+        },
+        {
+          "node": "Glance.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Glance"
+        }
+      ],
+      "timeout_ms": 3600000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.world",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.confirm_dialog",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "confirm_dialog"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.map",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.map_statue",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map_statue"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.map_domain",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map_domain"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.character",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "character"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.artifact_inventory",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "artifact_inventory"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.artifact_recommend",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "artifact_recommend"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.set_detail",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "set_detail"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.domain_entrance",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "domain_entrance"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.party_setup",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "party_setup"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.ley_notice",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "ley_notice"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.handbook_commission",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_commission"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.receipt",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "receipt"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.guild_map",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "guild_map"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.unknown",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    }
+  ],
+  "screens": [
+    {
+      "name": "world",
+      "signature": "Sig.World"
+    },
+    {
+      "name": "confirm_dialog",
+      "signature": "Sig.Dialog"
+    },
+    {
+      "name": "map",
+      "signature": "Sig.Map"
+    },
+    {
+      "name": "map_statue",
+      "signature": "Sig.MapStatue"
+    },
+    {
+      "name": "map_domain",
+      "signature": "Sig.MapDomain"
+    },
+    {
+      "name": "character",
+      "signature": "Sig.Character"
+    },
+    {
+      "name": "artifact_inventory",
+      "signature": "Sig.Inventory"
+    },
+    {
+      "name": "artifact_recommend",
+      "signature": "Sig.Recommend"
+    },
+    {
+      "name": "set_detail",
+      "signature": "Sig.SetDetail"
+    },
+    {
+      "name": "domain_entrance",
+      "signature": "Sig.DomainEntrance"
+    },
+    {
+      "name": "party_setup",
+      "signature": "Sig.PartySetup"
+    },
+    {
+      "name": "ley_notice",
+      "signature": "Sig.LeyNotice"
+    },
+    {
+      "name": "handbook_commission",
+      "signature": "Sig.Commission"
+    },
+    {
+      "name": "receipt",
+      "signature": "Sig.Receipt"
+    },
+    {
+      "name": "guild_map",
+      "signature": "Sig.GuildMap"
+    }
+  ],
+  "avoid": [
+    "原石",
+    "脆弱树脂",
+    "刹那树脂",
+    "补充",
+    "祈愿",
+    "分解",
+    "强化"
+  ],
+  "attachments": [
+    {
+      "id": "image.map_statue",
+      "kind": "image",
+      "path": "image/map_statue.png",
+      "sha256": "dc8bd8515343970f161c44770c770152827babce0c3928ea2be9bcc151045c82",
+      "source": "cropped from the account's native 1600x900 frames (.research/genshin-live)"
+    }
+  ]
+}

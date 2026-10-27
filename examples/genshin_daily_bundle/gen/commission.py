@@ -1,0 +1,105 @@
+"""Stages 4–5 prerequisites (the handbook's 委托 page, F1):
+
+- `Commission`: read 每日委托奖励 x/4 and 原粹树脂消耗 a/b (each read by two
+  crops that must agree); skip on an observed 4/4. Otherwise, while the
+  right end of the 历练点阶段奖励 row shows its red gift and the day's resin
+  allowance is full (a = b), tap the gift once (spends 长效历练点; it
+  claimed 0/4 → 4/4 in one tap on 2026-10-26), close the 获得 receipt by its
+  点击空白区域继续 text, and finish on an observed 4/4.
+- `Guild`: 领取奖励 on that page opens the 冒险家协会 detail on the map, whose
+  pending list names both 每日委托奖励 and 探索派遣奖励 (expeditions are
+  claimed at Katheryne in this client: the handbook has no 探索派遣 tab);
+  传送至蒙德城, then stop in the city. The walk from the landing point to
+  Katheryne is not built: no frame of that walk exists yet.
+"""
+
+from genshin import (F1, add, blocked, color, combo, entry, gated, number, ocr, point, presence, refs, scr, screen, text,
+                     wait)
+
+WORLD = {"roi": "party", "not_empty": True}
+
+
+def screens():
+    for name, label in (("Seen", "^见闻$"), ("Domains", "^秘境$"), ("Bosses", "^讨伐$")):
+        ocr(f"Lbl.Book{name}", label, [195, 170, 110, 470])
+    ocr("Lbl.DailyReward", "^每日委托奖励$", [320, 280, 180, 40])
+    ocr("Lbl.ResinSpent", "^原粹树脂消耗$", [320, 325, 180, 40])
+    combo("Sig.Commission", "And", ["Lbl.BookSeen", "Lbl.BookDomains", "Lbl.DailyReward", "Lbl.ResinSpent"])
+    screen("handbook_commission", "Sig.Commission")
+    ocr("Lbl.Obtained", "^获得$", [700, 200, 200, 70])
+    ocr("Lbl.ClickBlank", "点击空白区域继续", [600, 580, 400, 60])
+    combo("Sig.Receipt", "And", ["Lbl.Obtained", "Lbl.ClickBlank"]); screen("receipt", "Sig.Receipt")
+    ocr("Lbl.Guild", "^冒险家协会$", [1195, 5, 220, 46])
+    ocr("Lbl.ToCity", "^传送至蒙德城$", [1300, 812, 220, 50])
+    combo("Sig.GuildMap", "And", ["Lbl.Guild", "Lbl.ToCity"]); screen("guild_map", "Sig.GuildMap")
+    # Any other handbook tab: the left column without the commission page.
+    ocr("Lbl.BookCommissionTab", "^委托$", [200, 255, 110, 40])
+
+
+def build():
+    ratio = r"^(\d+)\s*/\s*(\d+)$"
+    for name, r in (("Read.Daily", [545, 282, 75, 36]), ("Read.Daily2", [535, 278, 95, 44])):
+        ocr(name, r"^\d+$", r, replace=[[ratio, "$1"]])
+    for name, r in (("Read.Spent", [525, 326, 110, 36]), ("Read.Spent2", [515, 322, 130, 44])):
+        ocr(name, r"^\d+$", r, replace=[[ratio, "$1"]])
+    ocr("Read.SpentMax", r"^\d+$", [525, 326, 110, 36], replace=[[ratio, "$2"]])
+    ocr("Read.Points", r"[\d.]+", [700, 676, 140, 40], replace=[[r"^\D*([\d.]+)$", "$1"]])
+    color("Gift.Claimable", [1268, 605, 44, 44], [150, 60, 40], [200, 110, 90], 600)
+    point("Pt.Gift", 1290, 627)
+    for name, left, right in (("Cm.DailyAgree", "Read.Daily", "Read.Daily2"), ("Cm.SpentAgree", "Read.Spent", "Read.Spent2"),
+                              ("Cm.SpentFull", "Read.Spent", "Read.SpentMax")):
+        add({"name": name, "recognition": {"type": "AliceCompare", "compare": {
+            "left": number("a", left), "op": "eq", "right": number("b", right)}}, "action": {"type": "DoNothing"}})
+    add({"name": "Cm.All4", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("daily", "Read.Daily"), "op": "eq", "value": "4"}}, "action": {"type": "DoNothing"}})
+    combo("Cm.Done", "And", ["Sig.Commission", "Cm.DailyAgree", "Cm.All4"])
+    readings = [number("daily", "Read.Daily"), number("spent", "Read.Spent"), number("spent_max", "Read.SpentMax")]
+
+    lst = refs("CM.Done", "CM.Snap", "CM.Close", "CM.Tab", "CM.Open", "CM.Wait")
+    err = refs("CM.Blocked")
+    entry("Commission", lst, err)
+    add({"name": "CM.Done", "recognition": {"type": "And", "all_of": ["Cm.Done"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "commission_done", "readings": readings}}, "post_delay_ms": 0})
+    gated("CM.Open", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": F1},
+          lst, err, post=2500, max_hit=1)
+    gated("CM.Tab", {"type": "And", "all_of": ["Lbl.BookSeen", "Lbl.BookDomains", "Lbl.BookCommissionTab"]},
+          {"readings": [text("seen", "Lbl.BookSeen"), text("tab", "Lbl.BookCommissionTab")],
+           "when": {"all": [{"roi": "seen", "equals": "见闻"}, {"roi": "tab", "equals": "委托"}]}, "click": "tab"},
+          lst, err, post=1500, max_hit=2)
+    # Below 4/4 with the day's allowance full and the gift red: snapshot,
+    # then one tap on the gift.
+    add({"name": "CM.Snap", "recognition": {"type": "And", "all_of": ["Sig.Commission", "Cm.DailyAgree", "Cm.SpentAgree",
+                                                                    "Cm.SpentFull", "Gift.Claimable"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "commission_before", "readings": readings}},
+         "next": refs("CM.Claim"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
+    gated("CM.Claim", {"type": "And", "all_of": ["Sig.Commission", "Cm.SpentFull", "Gift.Claimable"]},
+          {"readings": [number("daily", "Read.Daily"), presence("red", "Gift.Claimable"), presence("gift", "Pt.Gift"),
+                        number("spent", "Read.Spent"), number("spent_max", "Read.SpentMax")],
+           "when": {"all": [{"roi": "daily", "min": 0, "max": 3}, {"roi": "red", "not_empty": True}, {"roi": "gift", "not_empty": True},
+                            {"roi": "spent", "min": 1}]},
+           "click": "gift"}, refs("CM.Close", "CM.Done", "CM.C.Wait"), err, post=2000, max_hit=1)
+    gated("CM.Close", scr("receipt"),
+          {"readings": [text("title", "Lbl.Obtained"), text("blank", "Lbl.ClickBlank")],
+           "when": {"all": [{"roi": "title", "equals": "获得"}, {"roi": "blank", "contains": "点击空白区域继续"}]}, "click": "blank"},
+          lst, err, post=2000, max_hit=2)
+    wait("CM.Wait", lst, err, 20)
+    wait("CM.C.Wait", refs("CM.Close", "CM.Done", "CM.C.Wait"), err, 20)
+    blocked("CM.Blocked", "unknown_screen",
+            "commission: below 4/4 without a claimable gift and a full resin allowance, or an unfamiliar screen", [])
+
+    # Guild: 领取奖励 → 冒险家协会 detail → 传送至蒙德城 → the city.
+    ocr("Read.ClaimEntry", "^领取奖励$", [410, 680, 140, 44])
+    g_list, g_err = refs("GD.ToCity", "GD.Entry", "CM.Tab", "CM.Open", "GD.Wait"), refs("GD.Blocked")
+    entry("Guild", g_list, g_err)
+    gated("GD.Entry", scr("handbook_commission"),
+          {"readings": [text("entry", "Read.ClaimEntry")], "when": {"roi": "entry", "equals": "领取奖励"}, "click": "entry"},
+          g_list, g_err, post=2500, max_hit=1)
+    gated("GD.ToCity", scr("guild_map"),
+          {"readings": [text("guild", "Lbl.Guild"), text("go", "Lbl.ToCity")],
+           "when": {"all": [{"roi": "guild", "equals": "冒险家协会"}, {"roi": "go", "equals": "传送至蒙德城"}]}, "click": "go"},
+          refs("GD.Arrived", "GD.A.Wait"), g_err, post=8000, max_hit=1)
+    add({"name": "GD.Arrived", "recognition": scr("world"),
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "city", "readings": [number("hp", "Read.HpCur")]}}, "post_delay_ms": 0})
+    wait("GD.A.Wait", refs("GD.Arrived", "GD.A.Wait"), g_err, 40)
+    wait("GD.Wait", g_list, g_err, 20)
+    blocked("GD.Blocked", "unknown_screen", "guild: the 冒险家协会 detail or its 传送至蒙德城 was not reached", [])

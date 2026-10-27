@@ -1,0 +1,137 @@
+"""Stage domain, part 1: the menu chain that passed live on 2026-10-26
+(C → 桑多涅 → 圣遗物 → 替换 → 圣遗物推荐 → first set → 来源 → 传送), the
+walk from the landing point to the door (finite W holds until the door's F
+prompt; the 2026-10-26 run needed two 600 ms probes), the entrance panel
+(highest level; condensed resin read twice), 单人挑战, 开始挑战, the
+ley-line notice, and the walk to the pillar (F on 启动). Combat follows in
+combat.py."""
+
+from genshin import (ESC, F_KEY, KEY_C, KEY_W, add, blocked, done, entry, gated, number, ocr, point, presence, refs,
+                     scr, text, wait)
+
+WORLD = {"roi": "party", "not_empty": True}
+A_NAMES = ["DM.Teleport", "DM.Source", "DM.FirstSet", "DM.Recommend", "DM.Replace", "DM.ArtifactTab", "DM.Sandrone",
+           "DM.OpenChar", "DM.A.Wait"]
+
+
+def menus(after):
+    """C to the domain detail's 传送; after the teleport `after` takes over."""
+    ocr("Read.CharTitle", ".+", [110, 18, 230, 42])
+    point("Pt.Avatar1", 476, 40)        # the party's first avatar (桑多涅) in the character screen's top bar
+    point("Pt.FirstSet", 775, 110)      # the first recommended set's icon (2026-10-26: 775,109)
+    ocr("Read.SourceDomain", "秘境", [605, 790, 420, 50])
+    lst, err = refs(*A_NAMES), refs("DM.A.Blocked")
+    gated("DM.OpenChar", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_C},
+          lst, err, post=2500, max_hit=1)
+    gated("DM.Sandrone", {"type": "And", "all_of": ["Sig.Character"]},
+          {"readings": [text("title", "Read.CharTitle"), presence("avatar", "Pt.Avatar1")],
+           "when": {"all": [{"roi": "title", "contains": "元素"}, {"roi": "title", "not_contains": "桑多"},
+                            {"roi": "avatar", "not_empty": True}]},
+           "click": "avatar"}, lst, err, post=1500, max_hit=2)
+    gated("DM.ArtifactTab", {"type": "And", "all_of": ["Sig.Character"]},
+          {"readings": [text("title", "Read.CharTitle"), text("tab", "Lbl.MenuArtifact")],
+           "when": {"all": [{"roi": "title", "contains": "桑多"}, {"roi": "tab", "contains": "圣遗物"}]}, "click": "tab"},
+          lst, err, post=1500, max_hit=2)
+    gated("DM.Replace", {"type": "And", "all_of": ["Sig.Character", "Lbl.ArtifactReplace"]},
+          {"readings": [text("title", "Read.CharTitle"), text("replace", "Lbl.ArtifactReplace")],
+           "when": {"all": [{"roi": "title", "contains": "桑多"}, {"roi": "replace", "equals": "替换"}]}, "click": "replace"},
+          lst, err, post=2000, max_hit=2)
+    gated("DM.Recommend", scr("artifact_inventory"),
+          {"readings": [text("rec", "Lbl.Recommend")], "when": {"roi": "rec", "equals": "圣遗物推荐"}, "click": "rec"},
+          lst, err, post=1500, max_hit=2)
+    gated("DM.FirstSet", scr("artifact_recommend"),
+          {"readings": [text("panel", "Lbl.RecommendPanel"), presence("icon", "Lbl.FirstSetIcon"), presence("set", "Pt.FirstSet")],
+           "when": {"all": [{"roi": "panel", "contains": "推荐套装搭配"}, {"roi": "icon", "not_empty": True},
+                            {"roi": "set", "not_empty": True}]},
+           "click": "set"}, lst, err, post=1500, max_hit=2)
+    gated("DM.Source", scr("set_detail"),
+          {"readings": [text("source", "Lbl.Source"), text("domain", "Read.SourceDomain")],
+           "when": {"all": [{"roi": "source", "equals": "来源"}, {"roi": "domain", "contains": "秘境"}]}, "click": "domain"},
+          lst, err, post=3000, max_hit=2)
+    gated("DM.Teleport", scr("map_domain"),
+          {"readings": [text("rewards", "Lbl.DomainRewards"), text("go", "Lbl.Teleport")],
+           "when": {"all": [{"roi": "rewards", "contains": "奖励"}, {"roi": "go", "equals": "传送"}]}, "click": "go"},
+          after, err, post=8000, max_hit=1)
+    wait("DM.A.Wait", lst, err, 20)
+    blocked("DM.A.Blocked", "unknown_screen", "domain: no menu step toward the recommended set's source matched", lst)
+
+
+def door():
+    """From the landing point to the domain door; F opens the entrance."""
+    lst, err = refs("DM.Door", "DM.ToDoor", "DM.B.Wait"), refs("DM.B.Blocked")
+    gated("DM.Door", {"type": "And", "all_of": ["Sig.World", "Read.Prompt"]},
+          {"readings": [text("party", "Read.Party"), text("prompt", "Read.Prompt")],
+           "when": {"all": [WORLD, {"roi": "prompt", "not_empty": True}]}, "key": F_KEY},
+          refs("DM.Entrance", "DM.NoResin", "DM.C.Wait"), err, post=3000, max_hit=1)
+    gated("DM.ToDoor", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_W, "hold_ms": 600},
+          lst, err, post=600, max_hit=8)
+    wait("DM.B.Wait", lst, err, 30)
+    blocked("DM.B.Blocked", "unknown_screen", "domain: the door's prompt was not reached within eight 600 ms steps", lst)
+    return lst
+
+
+def entrance(fight):
+    """Entrance panel → party → notice → pillar; `fight` takes over after 启动."""
+    for name, r in (("Read.Condensed", [1225, 18, 50, 32]), ("Read.Condensed2", [1220, 14, 62, 40])):
+        ocr(name, r"^\d+$", r)
+    ocr("Read.EntranceResin", r"^\d+$", [1330, 18, 140, 34], replace=[[r"^(\d+)/\d+$", "$1"]])
+    ocr("Read.LevelTitle", "秘境", [1055, 112, 400, 46])
+    ocr("Read.StartPrompt", "^启动$", [960, 415, 330, 55])
+    add({"name": "Dm.CondensedAgree", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("condensed", "Read.Condensed"), "op": "eq", "right": number("condensed2", "Read.Condensed2")}},
+        "action": {"type": "DoNothing"}})
+    add({"name": "Dm.NoCondensed", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("condensed", "Read.Condensed"), "op": "eq", "value": "0"}}, "action": {"type": "DoNothing"}})
+    lst = refs("DM.Pillar", "DM.Notice", "DM.Start", "DM.Solo", "DM.WalkIn", "DM.C.Wait")
+    err = refs("DM.C.Blocked")
+    # The entrance opened by F: record the condensed count (two crops agree).
+    add({"name": "DM.Entrance", "recognition": {"type": "And", "all_of": ["Sig.DomainEntrance", "Dm.CondensedAgree"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "entrance", "readings": [
+             number("condensed", "Read.Condensed"), number("resin", "Read.EntranceResin")]}},
+         "next": refs("DM.NoResin", "DM.Solo"), "on_error": err, "timeout_ms": 20000, "post_delay_ms": 0, "max_hit": 1})
+    # Nothing to claim with: stop at the entrance without entering.
+    done("DM.NoResin", {"type": "And", "all_of": ["Sig.DomainEntrance", "Dm.CondensedAgree", "Dm.NoCondensed"]})
+    # The highest level is preselected (2026-10-26: 花筵 IV, the last row).
+    gated("DM.Solo", {"type": "And", "all_of": ["Sig.DomainEntrance", "Dm.CondensedAgree"]},
+          {"readings": [text("level", "Read.LevelTitle"), text("solo", "Lbl.Solo"), number("condensed", "Read.Condensed")],
+           "when": {"all": [{"roi": "level", "contains": "IV"}, {"roi": "solo", "equals": "单人挑战"}, {"roi": "condensed", "min": 1}]},
+           "click": "solo"}, lst, err, post=2500, max_hit=1)
+    gated("DM.Start", scr("party_setup"),
+          {"readings": [text("start", "Lbl.StartChallenge"), text("team", "Lbl.QuickTeam")],
+           "when": {"all": [{"roi": "start", "equals": "开始挑战"}, {"roi": "team", "equals": "快速编队"}]}, "click": "start"},
+          lst, err, post=6000, max_hit=1)
+    gated("DM.Notice", scr("ley_notice"),
+          {"readings": [text("notice", "Lbl.LeyNotice"), text("close", "Lbl.CloseAnywhere")],
+           "when": {"all": [{"roi": "notice", "equals": "地脉异常"}, {"roi": "close", "contains": "关闭"}]}, "click": "close"},
+          lst, err, post=1500, max_hit=2)
+    gated("DM.Pillar", {"type": "And", "all_of": ["Sig.World", "Read.StartPrompt"]},
+          {"readings": [text("party", "Read.Party"), text("start", "Read.StartPrompt")],
+           "when": {"all": [WORLD, {"roi": "start", "equals": "启动"}]}, "key": F_KEY},
+          fight, err, post=1500, max_hit=1)
+    # Inside, the pillar is straight ahead of the spawn point (2026-10-26).
+    gated("DM.WalkIn", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_W, "hold_ms": 600},
+          lst, err, post=600, max_hit=12)
+    wait("DM.C.Wait", lst, err, 40)
+    blocked("DM.C.Blocked", "unknown_screen", "domain: no entry step matched (entrance, party, notice or the 启动 prompt)", lst)
+    return lst
+
+
+def leave(lst, err):
+    """ESC in a running challenge asks 退出秘境; 确认 leaves."""
+    ocr("Read.ExitAsk", "退出秘境", [300, 150, 1000, 400])
+    gated("DM.ExitAsk", {"type": "And", "all_of": ["Sig.World", "Read.Timer"]},
+          {"readings": [text("party", "Read.Party"), text("timer", "Read.Timer")],
+           "when": {"all": [WORLD, {"roi": "timer", "contains": ":"}]}, "key": ESC}, lst, err, post=1000, max_hit=2)
+    gated("DM.ExitConfirm", scr("confirm_dialog"),
+          {"readings": [text("ask", "Read.ExitAsk"), text("confirm", "Lbl.Confirm")],
+           "when": {"all": [{"roi": "ask", "contains": "退出秘境"}, {"roi": "confirm", "equals": "确认"}]}, "click": "confirm"},
+          lst, err, post=6000, max_hit=2)
+
+
+def build(fight):
+    door_list = door()
+    menus(door_list)
+    inside = entrance(fight)
+    entry("Domain", refs(*A_NAMES), refs("DM.A.Blocked"))
+    entry("DomainDoor", door_list, refs("DM.B.Blocked"))
+    entry("DomainEnter", refs("DM.Entrance", "DM.NoResin", *[r["node"] for r in inside]), refs("DM.C.Blocked"))

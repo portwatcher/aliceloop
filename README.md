@@ -119,7 +119,7 @@ AliceLoop registers these custom nodes once the Maa runtime has loaded:
 | `AliceScreen` | recognition | Classify the frame against the bundle's screen catalog; `unknown` is a real state, ambiguity never matches |
 | `AliceCompare` | recognition | Exact decimal comparison of current numbers; unknown never matches |
 | `AliceDecide` | recognition | Choose among eligible next candidates; a decider is called only when two or more are eligible |
-| `AliceRequire` | action | Authorize and locate one click or key on a fresh frame; refuse avoided labels and ambiguous targets |
+| `AliceRequire` | action | Authorize and locate one click or key (or a finite key hold, `hold_ms`) on a fresh frame; refuse avoided labels and ambiguous targets |
 | `AliceSnapshot` / `AliceVerifyDelta` | action | Record exact decimals before spending and verify the exact change afterwards |
 | `AliceNavigate` | action | One closed-loop navigation leg (HUD coordinates and a coordinate route in this build) |
 | `AliceResolve` | action | Hand a blocker to the resolver chain; the default pauses, notifies and resumes when the screen changes |
@@ -150,8 +150,10 @@ every bundle run:
 ./aliceloop bundle run examples/zzz_daily_bundle --entry Coffee --window ZenlessZoneZero --controller-url http://127.0.0.1:7788 --stop-on-blocker
 ```
 
-The first run that captures through the console shows the permission prompt;
-later runs reuse the helper. The game must be able to take the foreground for
+The first run that captures through the console shows the permission prompt
+and waits for it (one prompt per run, bounded by `--timeout`; an unanswered
+prompt was declined after about two minutes on 2026-10-27, so approve it at
+the PC); later runs reuse the helper. The game must be able to take the foreground for
 input: `bundle run` activates it before each click or key. Each console call
 takes about 330–380 ms, enough for menus but not for combat reflexes.
 [examples/zzz_daily_bundle](examples/zzz_daily_bundle) completed the whole
@@ -159,6 +161,10 @@ Zenless Zone Zero daily this way on 2026-10-27: video store, free snack box,
 coffee (+80 battery verified), the four activity rewards, and four combat runs
 on the 丁尼 template until the battery read 1 (each spend verified); see
 [zzz_daily.md](docs/zzz_daily.md#pipeline-bundle-2026-10-27).
+[examples/genshin_daily_bundle](examples/genshin_daily_bundle) ports the Genshin
+menus, domain entry, rotation and commission claim the same way; it is checked
+offline against the saved native frames only, see
+[genshin_daily.md](docs/genshin_daily.md#pipeline-bundle-2026-10-27).
 Other pipeline paths are verified against the simulator through MaaFramework
 v5.14.3 on Windows. See
 [design §8](docs/design.md#8-aliceloop-as-a-maaframework-extension-pipeline-path)

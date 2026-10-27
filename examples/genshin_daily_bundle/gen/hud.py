@@ -1,0 +1,51 @@
+"""World HUD readings shared by every stage: the party column (names, slot
+number boxes, the inactive slots' HP bars), the active character's HP text
+and bar, the interaction prompt, and the challenge timer. Measured on the
+account's 1600x900 native frames of 2026-10-26."""
+
+from genshin import R_PARTY, add, color, combo, ocr
+
+SLOTS = (1, 2, 3, 4)
+SLOT_Y = {1: 219, 2: 295, 3: 371, 4: 447}   # slot number box top (box 24x22 at x 1548)
+BAR_Y = {1: 240, 2: 316, 3: 392, 4: 468}    # inactive slot HP bar rows (x 1410-1466)
+NAMES = {1: "桑多", 2: "奥黛塔", 3: "迪奥娜", 4: "八重神子"}  # 桑多涅 reads 桑多湿 at times
+GREEN = ([120, 190, 0], [185, 240, 90])      # HP bar fill (150,215,34)
+R_PROMPT = [960, 415, 330, 55]               # the F interaction prompt's label
+R_HP = [700, 828, 250, 28]                   # active HP "cur/max"
+R_TIMER = [700, 25, 200, 40]                 # challenge countdown "04:58"
+
+
+def build():
+    ocr("Read.Party", "桑多|奥黛塔|迪奥娜|八重神子", R_PARTY)
+    for n in SLOTS:
+        # The active slot's number box is translucent (0 white pixels of
+        # 528), the others white (~400).
+        color(f"Slot{n}.Inactive", [1548, SLOT_Y[n], 24, 22], [235, 235, 235], [255, 255, 255], 300)
+        # A full inactive bar is 56x4 green (150,215,34) outside a fight; in
+        # a fight the column turns translucent and the colors are not usable.
+        color(f"Bar{n}.Full", [1410, BAR_Y[n], 56, 4], *GREEN, 216)
+        color(f"Bar{n}.Alive", [1410, BAR_Y[n], 56, 4], *GREEN, 4)
+        ocr(f"Read.Name{n}", NAMES[n], [1360, SLOT_Y[n] - 14, 140, 44])
+    for n in SLOTS:
+        others = [f"Slot{m}.Inactive" for m in SLOTS if m != n]
+        combo(f"Active{n}", "And", ["Read.Party", *others])
+    hp = r"^(\d+)\s*/\s*(\d+)$"
+    ocr("Read.HpCur", r"^\d+$", R_HP, replace=[[hp, "$1"]])
+    ocr("Read.HpMax", r"^\d+$", R_HP, replace=[[hp, "$2"]])
+    ocr("Read.HpCur2", r"^\d+$", [720, 826, 200, 30], replace=[[hp, "$1"]])
+    add({"name": "Hp.Agree", "recognition": {"type": "AliceCompare", "compare": {
+        "left": num("cur", "Read.HpCur"), "op": "eq", "right": num("cur2", "Read.HpCur2")}}, "action": {"type": "DoNothing"}})
+    add({"name": "Hp.Full", "recognition": {"type": "AliceCompare", "compare": {
+        "left": num("cur", "Read.HpCur"), "op": "eq", "right": num("max", "Read.HpMax")}}, "action": {"type": "DoNothing"}})
+    # Low health: the active bar turns red (255,90,90; observed at 2571/16902).
+    color("Hp.Red", [672, 836, 258, 8], [225, 60, 60], [255, 125, 125], 20)
+    for n in SLOTS:
+        bars = [f"Bar{m}.Full" for m in SLOTS if m != n]
+        combo(f"Healthy{n}", "And", [f"Active{n}", "Hp.Agree", "Hp.Full", *bars])
+    combo("Party.Healthy", "Or", [f"Healthy{n}" for n in SLOTS])
+    ocr("Read.Prompt", ".+", R_PROMPT)
+    ocr("Read.Timer", r"\d{2}:\d{2}", R_TIMER)  # the clock icon joins the line at times ("①o 04:53")
+
+
+def num(name, node):
+    return {"name": name, "node": node, "kind": "number"}

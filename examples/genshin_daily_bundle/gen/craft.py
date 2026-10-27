@@ -1,0 +1,42 @@
+"""Stage craft (浓缩树脂): the map's top bar shows the condensed resin count
+left of the original resin ("5" and "92/200" on 2026-10-26). With five
+(the owner's target) the stage is skipped on that evidence and the map is
+closed. Below five the crafting bench in Mondstadt is needed, and the walk
+from a waypoint to the bench is not built on the pipeline path (the legacy
+map navigation reached it in three repair rounds; AliceNavigate's
+map_marker/map_poi are not implemented): the run stops at the map with the
+counts recorded, before any spend."""
+
+from genshin import ESC, KEY_M, add, blocked, done, entry, gated, number, ocr, refs, scr, text, wait
+
+WORLD = {"roi": "party", "not_empty": True}
+
+
+def build():
+    for name, r in (("Read.MapCondensed", [945, 22, 45, 36]), ("Read.MapCondensed2", [940, 18, 56, 44])):
+        ocr(name, r"^\d+$", r)
+    ocr("Read.MapResin", r"^\d+$", [1030, 18, 140, 44], replace=[[r"^(\d+)/\d+$", "$1"]])
+    add({"name": "Cr.Agree", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("condensed", "Read.MapCondensed"), "op": "eq", "right": number("condensed2", "Read.MapCondensed2")}},
+        "action": {"type": "DoNothing"}})
+    add({"name": "Cr.Full", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("condensed", "Read.MapCondensed"), "op": "gte", "value": "5"}}, "action": {"type": "DoNothing"}})
+    readings = [number("condensed", "Read.MapCondensed"), number("resin", "Read.MapResin")]
+    lst, err = refs("CR.Skip", "CR.Below", "CR.OpenMap", "CR.Wait"), refs("CR.Blocked")
+    entry("Craft", lst, err)
+    gated("CR.OpenMap", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_M},
+          lst, err, post=2500, max_hit=1)
+    add({"name": "CR.Skip", "recognition": {"type": "And", "all_of": ["Sig.Map", "Cr.Agree", "Cr.Full"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "craft_skip", "readings": readings}},
+         "next": refs("CR.CloseMap"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
+    gated("CR.CloseMap", scr("map"), {"readings": [text("resin", "Lbl.MapResin")], "when": {"roi": "resin", "contains": "/"}, "key": ESC},
+          refs("CR.Closed", "CR.C.Wait"), err, post=1500, max_hit=1)
+    done("CR.Closed", scr("world"))
+    wait("CR.C.Wait", refs("CR.Closed", "CR.C.Wait"), err, 20)
+    # Below five: record the counts, then stop (bench walk not built).
+    add({"name": "CR.Below", "recognition": {"type": "And", "all_of": ["Sig.Map", "Cr.Agree"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "craft_below", "readings": readings}},
+         "next": refs("CR.NoBench"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
+    blocked("CR.NoBench", "engine_gap", "craft: condensed resin below five; the walk to the crafting bench is not built", [])
+    wait("CR.Wait", lst, err, 20)
+    blocked("CR.Blocked", "unknown_screen", "craft: the map with both condensed readings agreeing was not reached", [])
