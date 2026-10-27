@@ -29,10 +29,10 @@ def build():
     for n in SLOTS:
         others = [f"Slot{m}.Inactive" for m in SLOTS if m != n]
         combo(f"Active{n}", "And", ["Read.Party", *others])
-    hp = r"^(\d+)\s*/\s*(\d+)$"
+    hp = r"^\s*(\d+)\s*/\s*(\d+)\s*$"
     ocr("Read.HpCur", r"^\d+$", R_HP, replace=[[hp, "$1"]])
     ocr("Read.HpMax", r"^\d+$", R_HP, replace=[[hp, "$2"]])
-    ocr("Read.HpCur2", r"^\d+$", [720, 826, 200, 30], replace=[[hp, "$1"]])
+    ocr("Read.HpCur2", r"^\d+$", [730, 828, 170, 28], replace=[[hp, "$1"]])  # [720,826,200,30] read the slash as 7 live
     add({"name": "Hp.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": num("cur", "Read.HpCur"), "op": "eq", "right": num("cur2", "Read.HpCur2")}}, "action": {"type": "DoNothing"}})
     add({"name": "Hp.Full", "recognition": {"type": "AliceCompare", "compare": {

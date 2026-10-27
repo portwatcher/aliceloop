@@ -39,4 +39,13 @@ def build():
          "next": refs("CR.NoBench"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
     blocked("CR.NoBench", "engine_gap", "craft: condensed resin below five; the walk to the crafting bench is not built", [])
     wait("CR.Wait", lst, err, 20)
+    # MapProbe: M, then record both counts on the map and end there.
+    m_list, m_err = refs("MP.Seen", "MP.Open", "MP.Wait"), refs("MP.Blocked")
+    entry("MapProbe", m_list, m_err)
+    gated("MP.Open", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_M},
+          m_list, m_err, post=2500, max_hit=1)
+    add({"name": "MP.Seen", "recognition": {"type": "And", "all_of": ["Sig.Map"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "map", "readings": readings}}, "post_delay_ms": 0})
+    wait("MP.Wait", m_list, m_err, 20)
+    blocked("MP.Blocked", "unknown_screen", "map probe: the map was not reached", [])
     blocked("CR.Blocked", "unknown_screen", "craft: the map with both condensed readings agreeing was not reached", [])

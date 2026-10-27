@@ -4206,6 +4206,36 @@
     },
     "timeout": 30000
   },
+  "HL.B.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 40,
+    "next": [
+      "HL.Done",
+      "HL.Settle",
+      "HL.StepIn",
+      "HL.B.Wait"
+    ],
+    "on_error": [
+      "HL.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
   "HL.Blocked": {
     "action": {
       "param": {
@@ -4227,8 +4257,6 @@
       "HL.Pick4",
       "HL.Pick5",
       "HL.OpenMap",
-      "HL.Settle",
-      "HL.StepOut",
       "HL.Wait"
     ],
     "post_delay": 0,
@@ -4311,8 +4339,6 @@
       "HL.Pick4",
       "HL.Pick5",
       "HL.OpenMap",
-      "HL.Settle",
-      "HL.StepOut",
       "HL.Wait"
     ],
     "on_error": [
@@ -4388,8 +4414,6 @@
       "HL.Pick4",
       "HL.Pick5",
       "HL.OpenMap",
-      "HL.Settle",
-      "HL.StepOut",
       "HL.Wait"
     ],
     "on_error": [
@@ -4463,8 +4487,6 @@
       "HL.Pick4",
       "HL.Pick5",
       "HL.OpenMap",
-      "HL.Settle",
-      "HL.StepOut",
       "HL.Wait"
     ],
     "on_error": [
@@ -4538,8 +4560,6 @@
       "HL.Pick4",
       "HL.Pick5",
       "HL.OpenMap",
-      "HL.Settle",
-      "HL.StepOut",
       "HL.Wait"
     ],
     "on_error": [
@@ -4613,8 +4633,6 @@
       "HL.Pick4",
       "HL.Pick5",
       "HL.OpenMap",
-      "HL.Settle",
-      "HL.StepOut",
       "HL.Wait"
     ],
     "on_error": [
@@ -4688,8 +4706,6 @@
       "HL.Pick4",
       "HL.Pick5",
       "HL.OpenMap",
-      "HL.Settle",
-      "HL.StepOut",
       "HL.Wait"
     ],
     "on_error": [
@@ -4763,8 +4779,6 @@
       "HL.Pick4",
       "HL.Pick5",
       "HL.OpenMap",
-      "HL.Settle",
-      "HL.StepOut",
       "HL.Wait"
     ],
     "on_error": [
@@ -4792,17 +4806,9 @@
     "max_hit": 1,
     "next": [
       "HL.Done",
-      "HL.Teleport",
-      "HL.Pick0",
-      "HL.Pick1",
-      "HL.Pick2",
-      "HL.Pick3",
-      "HL.Pick4",
-      "HL.Pick5",
-      "HL.OpenMap",
       "HL.Settle",
-      "HL.StepOut",
-      "HL.Wait"
+      "HL.StepIn",
+      "HL.B.Wait"
     ],
     "on_error": [
       "HL.Blocked"
@@ -4827,25 +4833,17 @@
       "param": {},
       "type": "DoNothing"
     },
-    "max_hit": 2,
+    "max_hit": 3,
     "next": [
       "HL.Done",
-      "HL.Teleport",
-      "HL.Pick0",
-      "HL.Pick1",
-      "HL.Pick2",
-      "HL.Pick3",
-      "HL.Pick4",
-      "HL.Pick5",
-      "HL.OpenMap",
       "HL.Settle",
-      "HL.StepOut",
-      "HL.Wait"
+      "HL.StepIn",
+      "HL.B.Wait"
     ],
     "on_error": [
       "HL.Blocked"
     ],
-    "post_delay": 5000,
+    "post_delay": 3000,
     "pre_delay": 0,
     "recognition": {
       "param": {
@@ -4860,7 +4858,7 @@
     },
     "timeout": 30000
   },
-  "HL.StepBack": {
+  "HL.StepIn": {
     "action": {
       "param": {
         "custom_action": "AliceRequire",
@@ -4877,7 +4875,7 @@
             "not_empty": true
           },
           "key": 83,
-          "hold_ms": 1500,
+          "hold_ms": 1000,
           "avoid": [
             "原石",
             "脆弱树脂",
@@ -4891,63 +4889,9 @@
       },
       "type": "Custom"
     },
-    "max_hit": 2,
+    "max_hit": 3,
     "next": [
       "HL.Settle2"
-    ],
-    "on_error": [
-      "HL.Blocked"
-    ],
-    "post_delay": 500,
-    "pre_delay": 300,
-    "rate_limit": 800,
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceScreen",
-        "custom_recognition_param": {
-          "expect": [
-            "world"
-          ]
-        }
-      },
-      "type": "Custom"
-    },
-    "timeout": 30000
-  },
-  "HL.StepOut": {
-    "action": {
-      "param": {
-        "custom_action": "AliceRequire",
-        "custom_action_param": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "roi": "party",
-            "not_empty": true
-          },
-          "key": 87,
-          "hold_ms": 1500,
-          "avoid": [
-            "原石",
-            "脆弱树脂",
-            "刹那树脂",
-            "补充",
-            "祈愿",
-            "分解",
-            "强化"
-          ]
-        }
-      },
-      "type": "Custom"
-    },
-    "max_hit": 2,
-    "next": [
-      "HL.StepBack"
     ],
     "on_error": [
       "HL.Blocked"
@@ -5014,17 +4958,9 @@
     "max_hit": 1,
     "next": [
       "HL.Done",
-      "HL.Teleport",
-      "HL.Pick0",
-      "HL.Pick1",
-      "HL.Pick2",
-      "HL.Pick3",
-      "HL.Pick4",
-      "HL.Pick5",
-      "HL.OpenMap",
       "HL.Settle",
-      "HL.StepOut",
-      "HL.Wait"
+      "HL.StepIn",
+      "HL.B.Wait"
     ],
     "on_error": [
       "HL.Blocked"
@@ -5061,8 +4997,6 @@
       "HL.Pick4",
       "HL.Pick5",
       "HL.OpenMap",
-      "HL.Settle",
-      "HL.StepOut",
       "HL.Wait"
     ],
     "on_error": [
@@ -5098,8 +5032,6 @@
       "HL.Pick4",
       "HL.Pick5",
       "HL.OpenMap",
-      "HL.Settle",
-      "HL.StepOut",
       "HL.Wait"
     ],
     "on_error": [
@@ -5964,6 +5896,159 @@
       "type": "OCR"
     }
   },
+  "MP.Blocked": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "map probe: the map was not reached"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "MP.Open": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 77,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "MP.Seen",
+      "MP.Open",
+      "MP.Wait"
+    ],
+    "on_error": [
+      "MP.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "MP.Seen": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "map",
+          "readings": [
+            {
+              "name": "condensed",
+              "node": "Read.MapCondensed",
+              "kind": "number"
+            },
+            {
+              "name": "resin",
+              "node": "Read.MapResin",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Map"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MP.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "MP.Seen",
+      "MP.Open",
+      "MP.Wait"
+    ],
+    "on_error": [
+      "MP.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "MapProbe": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "MP.Seen",
+      "MP.Open",
+      "MP.Wait"
+    ],
+    "on_error": [
+      "MP.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
   "Observe": {
     "action": {
       "param": {},
@@ -6357,7 +6442,7 @@
         ],
         "replace": [
           [
-            "^(\\d+)\\s*/\\s*(\\d+)$",
+            "^\\s*(\\d+)\\s*/\\s*(\\d+)\\s*$",
             "$1"
           ]
         ],
@@ -6383,15 +6468,15 @@
         ],
         "replace": [
           [
-            "^(\\d+)\\s*/\\s*(\\d+)$",
+            "^\\s*(\\d+)\\s*/\\s*(\\d+)\\s*$",
             "$1"
           ]
         ],
         "roi": [
-          720,
-          826,
-          200,
-          30
+          730,
+          828,
+          170,
+          28
         ]
       },
       "type": "OCR"
@@ -6409,7 +6494,7 @@
         ],
         "replace": [
           [
-            "^(\\d+)\\s*/\\s*(\\d+)$",
+            "^\\s*(\\d+)\\s*/\\s*(\\d+)\\s*$",
             "$2"
           ]
         ],
@@ -7986,5 +8071,183 @@
       },
       "type": "TemplateMatch"
     }
+  },
+  "StepS": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 83,
+          "hold_ms": 1000,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "StepS.Seen"
+    ],
+    "on_error": [
+      "HL.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "StepS.Seen": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "step",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "PartyProbe.Healthy",
+      "PartyProbe.Hurt"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 20000
+  },
+  "StepW": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 1000,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "StepW.Seen"
+    ],
+    "on_error": [
+      "HL.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "StepW.Seen": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "step",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "PartyProbe.Healthy",
+      "PartyProbe.Hurt"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 20000
   }
 }

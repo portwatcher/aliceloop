@@ -1,9 +1,9 @@
 """Stage heal: skip on an observed healthy party; otherwise M, the statue
 icon on the map (TemplateMatch per map tile; a tile with several statues
 is refused, the next tile is tried), 七天神像 detail → 传送, then wait on
-the landing point and judge the party. If the landing point does not heal
-(2026-10-26: neither at 风起地 nor at 星落湖), step out of the statue's
-area and back (W then S, finite holds) and judge again, twice at most."""
+the landing point and judge the party; the landing point is outside the
+statue's healing area, so S (toward the statue behind the camera) one
+second at a time, judging after each, three times at most."""
 
 from genshin import KEY_M, KEY_S, KEY_W, add, blocked, combo, done, entry, gated, presence, refs, scr, text, wait
 
@@ -15,8 +15,9 @@ def build():
     for i, t in enumerate(TILES):
         add({"name": f"Statue.Tile{i}", "recognition": {"type": "TemplateMatch", "roi": t,
              "image": {"templates": ["map_statue.png"], "threshold": [0.85], "method": 5}}, "action": {"type": "DoNothing"}})
-    lst = refs("HL.Done", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))], "HL.OpenMap",
-               "HL.Settle", "HL.StepOut", "HL.Wait")
+    lst = refs("HL.Done", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))], "HL.OpenMap", "HL.Wait")
+    # After the teleport: wait on the landing point, then step out and back.
+    after = refs("HL.Done", "HL.Settle", "HL.StepIn", "HL.B.Wait")
     err = refs("HL.Blocked")
     entry("Heal", lst, err)
     # Healthy: every inactive bar full and the active HP read twice, cur = max.
@@ -35,17 +36,28 @@ def build():
     gated("HL.Teleport", scr("map_statue"),
           {"readings": [text("title", "Lbl.StatueTitle"), text("go", "Lbl.Teleport")],
            "when": {"all": [{"roi": "title", "contains": "七天神像"}, {"roi": "go", "equals": "传送"}]}, "click": "go"},
-          lst, err, post=8000, max_hit=1)
+          after, err, post=8000, max_hit=1)
     # On the landing point: let the statue act for five seconds (once).
     add({"name": "HL.Settle", "recognition": scr("world"), "action": {"type": "DoNothing"},
-         "next": lst, "on_error": err, "timeout_ms": 30000, "pre_delay_ms": 0, "post_delay_ms": 5000, "max_hit": 1})
-    gated("HL.StepOut", scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": KEY_W, "hold_ms": 1500},
-          refs("HL.StepBack"), err, post=500, max_hit=2)
-    gated("HL.StepBack", scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": KEY_S, "hold_ms": 1500},
-          refs("HL.Settle2"), err, post=500, max_hit=2)
+         "next": after, "on_error": err, "timeout_ms": 30000, "pre_delay_ms": 0, "post_delay_ms": 5000, "max_hit": 1})
+    # The landing point is a few metres in front of the statue, outside its
+    # healing area (2026-10-27 at 风起地: five seconds there, and W/S out and
+    # back, did not heal); one second of S toward the statue behind the
+    # camera revived slots 1 and 4 and filled every bar.
+    gated("HL.StepIn", scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": KEY_S, "hold_ms": 1000},
+          refs("HL.Settle2"), err, post=500, max_hit=3)
     add({"name": "HL.Settle2", "recognition": scr("world"), "action": {"type": "DoNothing"},
-         "next": lst, "on_error": err, "timeout_ms": 30000, "pre_delay_ms": 0, "post_delay_ms": 5000, "max_hit": 2})
+         "next": after, "on_error": err, "timeout_ms": 30000, "pre_delay_ms": 0, "post_delay_ms": 3000, "max_hit": 3})
     wait("HL.Wait", lst, err, 40)
+    wait("HL.B.Wait", after, err, 40)
+    # Step probes: one guarded finite hold on the world, three seconds of
+    # settling, a snapshot (frame) and the end: observation of one step.
+    for key_name, code in (("S", KEY_S), ("W", KEY_W)):
+        gated(f"Step{key_name}", scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": code, "hold_ms": 1000},
+              refs(f"Step{key_name}.Seen"), refs("HL.Blocked"), post=3000, max_hit=1)
+        add({"name": f"Step{key_name}.Seen", "recognition": scr("world"), "action": {"type": "AliceSnapshot", "snapshot": {
+            "id": "step", "readings": [{"name": "hp", "node": "Read.HpCur", "kind": "number"}]}},
+            "next": refs("PartyProbe.Healthy", "PartyProbe.Hurt"), "timeout_ms": 20000, "post_delay_ms": 0})
     # PartyProbe: no input; snapshot the active HP on the world and end on
     # Healthy or Hurt (which one is in the task detail).
     add({"name": "PartyProbe", "recognition": scr("world"), "action": {"type": "AliceSnapshot", "snapshot": {"id": "probe", "readings": [

@@ -576,7 +576,7 @@
           ],
           "replace": [
             [
-              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "^\\s*(\\d+)\\s*/\\s*(\\d+)\\s*$",
               "$1"
             ]
           ]
@@ -602,7 +602,7 @@
           ],
           "replace": [
             [
-              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "^\\s*(\\d+)\\s*/\\s*(\\d+)\\s*$",
               "$2"
             ]
           ]
@@ -617,10 +617,10 @@
       "recognition": {
         "type": "OCR",
         "roi": [
-          720,
-          826,
-          200,
-          30
+          730,
+          828,
+          170,
+          28
         ],
         "ocr": {
           "expected": [
@@ -628,7 +628,7 @@
           ],
           "replace": [
             [
-              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "^\\s*(\\d+)\\s*/\\s*(\\d+)\\s*$",
               "$1"
             ]
           ]
@@ -1926,12 +1926,6 @@
           "node": "HL.OpenMap"
         },
         {
-          "node": "HL.Settle"
-        },
-        {
-          "node": "HL.StepOut"
-        },
-        {
           "node": "HL.Wait"
         }
       ],
@@ -2028,12 +2022,6 @@
           "node": "HL.OpenMap"
         },
         {
-          "node": "HL.Settle"
-        },
-        {
-          "node": "HL.StepOut"
-        },
-        {
           "node": "HL.Wait"
         }
       ],
@@ -2114,12 +2102,6 @@
         },
         {
           "node": "HL.OpenMap"
-        },
-        {
-          "node": "HL.Settle"
-        },
-        {
-          "node": "HL.StepOut"
         },
         {
           "node": "HL.Wait"
@@ -2204,12 +2186,6 @@
           "node": "HL.OpenMap"
         },
         {
-          "node": "HL.Settle"
-        },
-        {
-          "node": "HL.StepOut"
-        },
-        {
           "node": "HL.Wait"
         }
       ],
@@ -2290,12 +2266,6 @@
         },
         {
           "node": "HL.OpenMap"
-        },
-        {
-          "node": "HL.Settle"
-        },
-        {
-          "node": "HL.StepOut"
         },
         {
           "node": "HL.Wait"
@@ -2380,12 +2350,6 @@
           "node": "HL.OpenMap"
         },
         {
-          "node": "HL.Settle"
-        },
-        {
-          "node": "HL.StepOut"
-        },
-        {
           "node": "HL.Wait"
         }
       ],
@@ -2466,12 +2430,6 @@
         },
         {
           "node": "HL.OpenMap"
-        },
-        {
-          "node": "HL.Settle"
-        },
-        {
-          "node": "HL.StepOut"
         },
         {
           "node": "HL.Wait"
@@ -2556,12 +2514,6 @@
           "node": "HL.OpenMap"
         },
         {
-          "node": "HL.Settle"
-        },
-        {
-          "node": "HL.StepOut"
-        },
-        {
           "node": "HL.Wait"
         }
       ],
@@ -2621,37 +2573,13 @@
           "node": "HL.Done"
         },
         {
-          "node": "HL.Teleport"
-        },
-        {
-          "node": "HL.Pick0"
-        },
-        {
-          "node": "HL.Pick1"
-        },
-        {
-          "node": "HL.Pick2"
-        },
-        {
-          "node": "HL.Pick3"
-        },
-        {
-          "node": "HL.Pick4"
-        },
-        {
-          "node": "HL.Pick5"
-        },
-        {
-          "node": "HL.OpenMap"
-        },
-        {
           "node": "HL.Settle"
         },
         {
-          "node": "HL.StepOut"
+          "node": "HL.StepIn"
         },
         {
-          "node": "HL.Wait"
+          "node": "HL.B.Wait"
         }
       ],
       "on_error": [
@@ -2683,37 +2611,13 @@
           "node": "HL.Done"
         },
         {
-          "node": "HL.Teleport"
-        },
-        {
-          "node": "HL.Pick0"
-        },
-        {
-          "node": "HL.Pick1"
-        },
-        {
-          "node": "HL.Pick2"
-        },
-        {
-          "node": "HL.Pick3"
-        },
-        {
-          "node": "HL.Pick4"
-        },
-        {
-          "node": "HL.Pick5"
-        },
-        {
-          "node": "HL.OpenMap"
-        },
-        {
           "node": "HL.Settle"
         },
         {
-          "node": "HL.StepOut"
+          "node": "HL.StepIn"
         },
         {
-          "node": "HL.Wait"
+          "node": "HL.B.Wait"
         }
       ],
       "on_error": [
@@ -2727,51 +2631,7 @@
       "max_hit": 1
     },
     {
-      "name": "HL.StepOut",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "world"
-          ]
-        }
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "roi": "party",
-            "not_empty": true
-          },
-          "key": 87,
-          "hold_ms": 1500
-        }
-      },
-      "next": [
-        {
-          "node": "HL.StepBack"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "HL.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 500,
-      "max_hit": 2
-    },
-    {
-      "name": "HL.StepBack",
+      "name": "HL.StepIn",
       "recognition": {
         "type": "AliceScreen",
         "screen": {
@@ -2795,7 +2655,7 @@
             "not_empty": true
           },
           "key": 83,
-          "hold_ms": 1500
+          "hold_ms": 1000
         }
       },
       "next": [
@@ -2812,7 +2672,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 500,
-      "max_hit": 2
+      "max_hit": 3
     },
     {
       "name": "HL.Settle2",
@@ -2832,37 +2692,13 @@
           "node": "HL.Done"
         },
         {
-          "node": "HL.Teleport"
-        },
-        {
-          "node": "HL.Pick0"
-        },
-        {
-          "node": "HL.Pick1"
-        },
-        {
-          "node": "HL.Pick2"
-        },
-        {
-          "node": "HL.Pick3"
-        },
-        {
-          "node": "HL.Pick4"
-        },
-        {
-          "node": "HL.Pick5"
-        },
-        {
-          "node": "HL.OpenMap"
-        },
-        {
           "node": "HL.Settle"
         },
         {
-          "node": "HL.StepOut"
+          "node": "HL.StepIn"
         },
         {
-          "node": "HL.Wait"
+          "node": "HL.B.Wait"
         }
       ],
       "on_error": [
@@ -2872,8 +2708,8 @@
       ],
       "timeout_ms": 30000,
       "pre_delay_ms": 0,
-      "post_delay_ms": 5000,
-      "max_hit": 2
+      "post_delay_ms": 3000,
+      "max_hit": 3
     },
     {
       "name": "HL.Wait",
@@ -2917,12 +2753,6 @@
           "node": "HL.OpenMap"
         },
         {
-          "node": "HL.Settle"
-        },
-        {
-          "node": "HL.StepOut"
-        },
-        {
           "node": "HL.Wait"
         }
       ],
@@ -2935,6 +2765,199 @@
       "rate_limit_ms": 1500,
       "post_delay_ms": 0,
       "max_hit": 40
+    },
+    {
+      "name": "HL.B.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepIn"
+        },
+        {
+          "node": "HL.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 40
+    },
+    {
+      "name": "StepS",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 83,
+          "hold_ms": 1000
+        }
+      },
+      "next": [
+        {
+          "node": "StepS.Seen"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 1
+    },
+    {
+      "name": "StepS.Seen",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "step",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "PartyProbe.Healthy"
+        },
+        {
+          "node": "PartyProbe.Hurt"
+        }
+      ],
+      "timeout_ms": 20000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "StepW",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 1000
+        }
+      },
+      "next": [
+        {
+          "node": "StepW.Seen"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 1
+    },
+    {
+      "name": "StepW.Seen",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "step",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "PartyProbe.Healthy"
+        },
+        {
+          "node": "PartyProbe.Hurt"
+        }
+      ],
+      "timeout_ms": 20000,
+      "post_delay_ms": 0
     },
     {
       "name": "PartyProbe",
@@ -3038,12 +3061,6 @@
         },
         {
           "node": "HL.OpenMap"
-        },
-        {
-          "node": "HL.Settle"
-        },
-        {
-          "node": "HL.StepOut"
         },
         {
           "node": "HL.Wait"
@@ -3464,6 +3481,158 @@
       "rate_limit_ms": 1500,
       "post_delay_ms": 0,
       "max_hit": 20
+    },
+    {
+      "name": "MapProbe",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "MP.Seen"
+        },
+        {
+          "node": "MP.Open"
+        },
+        {
+          "node": "MP.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MP.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "MP.Open",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 77
+        }
+      },
+      "next": [
+        {
+          "node": "MP.Seen"
+        },
+        {
+          "node": "MP.Open"
+        },
+        {
+          "node": "MP.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MP.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "MP.Seen",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "map",
+          "readings": [
+            {
+              "name": "condensed",
+              "node": "Read.MapCondensed",
+              "kind": "number"
+            },
+            {
+              "name": "resin",
+              "node": "Read.MapResin",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "MP.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "MP.Seen"
+        },
+        {
+          "node": "MP.Open"
+        },
+        {
+          "node": "MP.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MP.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "MP.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "map probe: the map was not reached"
+        }
+      },
+      "post_delay_ms": 0
     },
     {
       "name": "CR.Blocked",
