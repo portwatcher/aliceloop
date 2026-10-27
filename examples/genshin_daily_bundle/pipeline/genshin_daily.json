@@ -918,6 +918,138 @@
     },
     "timeout": 10000
   },
+  "CL.Blocked": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "close: neither a receipt nor the world"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "CL.Done": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "CL.Receipt": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "blank",
+              "node": "Lbl.ClickBlank",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "equals": "获得"
+              },
+              {
+                "roi": "blank",
+                "contains": "点击空白区域继续"
+              }
+            ]
+          },
+          "click": "blank",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CL.Done",
+      "CL.Receipt",
+      "CL.Wait"
+    ],
+    "on_error": [
+      "CL.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "receipt"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CL.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "CL.Done",
+      "CL.Receipt",
+      "CL.Wait"
+    ],
+    "on_error": [
+      "CL.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
   "CM.Blocked": {
     "action": {
       "param": {
@@ -1704,6 +1836,26 @@
       },
       "type": "And"
     }
+  },
+  "Close": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "CL.Done",
+      "CL.Receipt",
+      "CL.Wait"
+    ],
+    "on_error": [
+      "CL.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
   },
   "Cm.All4": {
     "action": {
@@ -5250,10 +5402,10 @@
           "点击空白区域继续"
         ],
         "roi": [
-          600,
-          580,
-          400,
-          60
+          550,
+          560,
+          500,
+          260
         ]
       },
       "type": "OCR"
@@ -5563,10 +5715,10 @@
           "^获得$"
         ],
         "roi": [
-          700,
-          200,
-          200,
-          70
+          650,
+          180,
+          300,
+          160
         ]
       },
       "type": "OCR"
@@ -5895,6 +6047,73 @@
         ]
       },
       "type": "Or"
+    }
+  },
+  "PartyProbe": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "probe",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            },
+            {
+              "name": "max",
+              "node": "Read.HpMax",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "PartyProbe.Healthy",
+      "PartyProbe.Hurt"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 20000
+  },
+  "PartyProbe.Healthy": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Party.Healthy"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "PartyProbe.Hurt": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
     }
   },
   "Pt.Avatar1": {

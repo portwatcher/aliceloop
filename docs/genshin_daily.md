@@ -978,7 +978,9 @@ python examples/genshin_daily_bundle/gen/generate.py examples/genshin_daily_bund
 
 | Entry | What it does | Ends on |
 | --- | --- | --- |
-| `Observe` / `Glance` | Classify every frame (or one frame) against the screen catalog; never send input | — |
+| `Observe` / `Glance` | Classify every frame (or one frame) against the screen catalog; never send input. `Observe` only ends on `--timeout`, which lost the console's helper on 2026-10-27: use `Glance` | — |
+| `PartyProbe` | Snapshot the active HP on the world; end on `PartyProbe.Healthy` or `.Hurt`; no input | — |
+| `Close` | Close any 获得 receipt (the login's welkin moon) by its 点击空白区域继续 text | the world |
 | `Heal` | Skip on an observed healthy party (every inactive bar full, the active HP read by two crops with cur = max); otherwise M, a statue icon (`image/map_statue.png`, one map tile at a time, a tile with two statues is refused), 七天神像 → 传送, five seconds on the landing point, then W 1.5 s out and S 1.5 s back (twice at most) | the healthy party, or a stop with the hurt party on the frame |
 | `Craft` | M, read the condensed resin count left of the original resin in the map's top bar (two crops agree) | five or more: map closed, skipped on that evidence; below five: stop before any spend (the walk to the bench is not built) |
 | `Domain` | C → 桑多涅 (her avatar if another character is shown) → 圣遗物 → 替换 → 圣遗物推荐 → the first recommended set → its 来源 → 传送 | landing at the domain |
@@ -1012,9 +1014,15 @@ taps the gift on the 0/4 page, closes the receipt and ends on 4/4, and skips
 on a 4/4 page; `Guild` reaches the city.
 
 Not verified live: no stage of this bundle has run against the game. On
-2026-10-27 the console's elevated connection was never approved (attempts and
-the prompt behaviour are in the design §8.8 gap table), so every step above is
-offline evidence only. Not built: the walk to the crafting bench, the walk to
+2026-10-27 the console's elevated connection was approved once (13:08 JST,
+after 13 one-prompt retries); its only frames were the daily welkin-moon
+animation and its 获得 90 原石 receipt (the `Close` entry handles that receipt
+by its 点击空白区域继续 text, offline). The next run, `Observe` with a 40 s
+`--timeout`, ended by its deadline during a capture and the helper exited with
+it; 28 further prompts over 60 minutes were declined, each about two minutes
+after it appeared. Use only entries that end themselves (`Glance`,
+`PartyProbe`, the stages) through the console, never a run that ends on its
+deadline. Every step above is offline evidence only. Not built: the walk to the crafting bench, the walk to
 Katheryne and her dialogue (expeditions, the commission bonus), the reward
 claim after a won challenge (the reward object, its dialogue and the
 浓缩树脂 option have never been observed), and repeating the challenge until

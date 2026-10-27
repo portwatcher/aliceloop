@@ -46,4 +46,11 @@ def build():
     add({"name": "HL.Settle2", "recognition": scr("world"), "action": {"type": "DoNothing"},
          "next": lst, "on_error": err, "timeout_ms": 30000, "pre_delay_ms": 0, "post_delay_ms": 5000, "max_hit": 2})
     wait("HL.Wait", lst, err, 40)
+    # PartyProbe: no input; snapshot the active HP on the world and end on
+    # Healthy or Hurt (which one is in the task detail).
+    add({"name": "PartyProbe", "recognition": scr("world"), "action": {"type": "AliceSnapshot", "snapshot": {"id": "probe", "readings": [
+        {"name": "hp", "node": "Read.HpCur", "kind": "number"}, {"name": "max", "node": "Read.HpMax", "kind": "number"}]}},
+        "next": refs("PartyProbe.Healthy", "PartyProbe.Hurt"), "timeout_ms": 20000, "post_delay_ms": 0})
+    done("PartyProbe.Healthy", {"type": "And", "all_of": ["Sig.World", "Party.Healthy"]})
+    done("PartyProbe.Hurt", {"type": "DirectHit"})
     blocked("HL.Blocked", "unknown_screen", "heal: no step matched (party still hurt after the statue, or an unfamiliar screen)", lst)

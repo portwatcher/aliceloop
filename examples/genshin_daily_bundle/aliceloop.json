@@ -1624,10 +1624,10 @@
       "recognition": {
         "type": "OCR",
         "roi": [
-          700,
-          200,
-          200,
-          70
+          650,
+          180,
+          300,
+          160
         ],
         "ocr": {
           "expected": [
@@ -1644,10 +1644,10 @@
       "recognition": {
         "type": "OCR",
         "roi": [
-          600,
-          580,
-          400,
-          60
+          550,
+          560,
+          500,
+          260
         ],
         "ocr": {
           "expected": [
@@ -2937,6 +2937,69 @@
       "max_hit": 40
     },
     {
+      "name": "PartyProbe",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "probe",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            },
+            {
+              "name": "max",
+              "node": "Read.HpMax",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "PartyProbe.Healthy"
+        },
+        {
+          "node": "PartyProbe.Hurt"
+        }
+      ],
+      "timeout_ms": 20000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "PartyProbe.Healthy",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Party.Healthy"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "PartyProbe.Hurt",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
       "name": "HL.Blocked",
       "recognition": {
         "type": "DirectHit"
@@ -4164,6 +4227,158 @@
       "rate_limit_ms": 1500,
       "post_delay_ms": 0,
       "max_hit": 20
+    },
+    {
+      "name": "Close",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CL.Done"
+        },
+        {
+          "node": "CL.Receipt"
+        },
+        {
+          "node": "CL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CL.Done",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CL.Receipt",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "receipt"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "blank",
+              "node": "Lbl.ClickBlank",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "equals": "获得"
+              },
+              {
+                "roi": "blank",
+                "contains": "点击空白区域继续"
+              }
+            ]
+          },
+          "click": "blank"
+        }
+      },
+      "next": [
+        {
+          "node": "CL.Done"
+        },
+        {
+          "node": "CL.Receipt"
+        },
+        {
+          "node": "CL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 3
+    },
+    {
+      "name": "CL.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CL.Done"
+        },
+        {
+          "node": "CL.Receipt"
+        },
+        {
+          "node": "CL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "CL.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "close: neither a receipt nor the world"
+        }
+      },
+      "post_delay_ms": 0
     },
     {
       "name": "CM.C.Wait",

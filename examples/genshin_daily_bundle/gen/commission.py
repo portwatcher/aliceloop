@@ -13,7 +13,7 @@
   Katheryne is not built: no frame of that walk exists yet.
 """
 
-from genshin import (F1, add, blocked, color, combo, entry, gated, number, ocr, point, presence, refs, scr, screen, text,
+from genshin import (F1, add, blocked, color, combo, done, entry, gated, number, ocr, point, presence, refs, scr, screen, text,
                      wait)
 
 WORLD = {"roi": "party", "not_empty": True}
@@ -26,8 +26,8 @@ def screens():
     ocr("Lbl.ResinSpent", "^原粹树脂消耗$", [320, 325, 180, 40])
     combo("Sig.Commission", "And", ["Lbl.BookSeen", "Lbl.BookDomains", "Lbl.DailyReward", "Lbl.ResinSpent"])
     screen("handbook_commission", "Sig.Commission")
-    ocr("Lbl.Obtained", "^获得$", [700, 200, 200, 70])
-    ocr("Lbl.ClickBlank", "点击空白区域继续", [600, 580, 400, 60])
+    ocr("Lbl.Obtained", "^获得$", [650, 180, 300, 160])  # 229 (commission), 268 (welkin moon)
+    ocr("Lbl.ClickBlank", "点击空白区域继续", [550, 560, 500, 260])  # 608 or 769
     combo("Sig.Receipt", "And", ["Lbl.Obtained", "Lbl.ClickBlank"]); screen("receipt", "Sig.Receipt")
     ocr("Lbl.Guild", "^冒险家协会$", [1195, 5, 220, 46])
     ocr("Lbl.ToCity", "^传送至蒙德城$", [1300, 812, 220, 50])
@@ -83,6 +83,17 @@ def build():
            "when": {"all": [{"roi": "title", "equals": "获得"}, {"roi": "blank", "contains": "点击空白区域继续"}]}, "click": "blank"},
           lst, err, post=2000, max_hit=2)
     wait("CM.Wait", lst, err, 20)
+    # Close: any 获得 receipt (the daily welkin moon 90 原石 at login,
+    # 2026-10-27) by its own 点击空白区域继续 text, until the world shows.
+    c_list, c_err = refs("CL.Done", "CL.Receipt", "CL.Wait"), refs("CL.Blocked")
+    entry("Close", c_list, c_err)
+    done("CL.Done", scr("world"))
+    gated("CL.Receipt", scr("receipt"),
+          {"readings": [text("title", "Lbl.Obtained"), text("blank", "Lbl.ClickBlank")],
+           "when": {"all": [{"roi": "title", "equals": "获得"}, {"roi": "blank", "contains": "点击空白区域继续"}]}, "click": "blank"},
+          c_list, c_err, post=2000, max_hit=3)
+    wait("CL.Wait", c_list, c_err, 20)
+    blocked("CL.Blocked", "unknown_screen", "close: neither a receipt nor the world", [])
     wait("CM.C.Wait", refs("CM.Close", "CM.Done", "CM.C.Wait"), err, 20)
     blocked("CM.Blocked", "unknown_screen",
             "commission: below 4/4 without a claimable gift and a full resin allowance, or an unfamiliar screen", [])
