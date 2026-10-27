@@ -4336,7 +4336,47 @@
         "type": "OCR",
         "roi": [
           960,
+          400,
+          330,
+          110
+        ],
+        "ocr": {
+          "expected": [
+            "^合成$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.BenchTop",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          960,
           415,
+          330,
+          55
+        ],
+        "ocr": {
+          "expected": [
+            "合成"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.BenchLower",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          960,
+          455,
           330,
           55
         ],
@@ -4364,491 +4404,7 @@
       }
     },
     {
-      "name": "Map.Player",
-      "recognition": {
-        "type": "AliceHeading",
-        "heading": {
-          "roi": [
-            0,
-            0,
-            1190,
-            900
-          ],
-          "lower": [
-            0,
-            185,
-            225
-          ],
-          "upper": [
-            110,
-            255,
-            255
-          ],
-          "min_pixels": 150,
-          "max_pixels": 800
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Map.Bench",
-      "recognition": {
-        "type": "TemplateMatch",
-        "roi": [
-          0,
-          0,
-          1190,
-          900
-        ],
-        "image": {
-          "templates": [
-            "map_bench.png"
-          ],
-          "threshold": [
-            0.8
-          ],
-          "method": 5
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Map.Turn",
-      "recognition": {
-        "type": "AliceBearing",
-        "bearing": {
-          "from": "Map.Player",
-          "to": "Map.Bench",
-          "facing": "Map.Player",
-          "output": "turn",
-          "to_offset": [
-            0,
-            0
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Map.Dist",
-      "recognition": {
-        "type": "AliceBearing",
-        "bearing": {
-          "from": "Map.Player",
-          "to": "Map.Bench",
-          "output": "distance",
-          "to_offset": [
-            0,
-            0
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.GoLo",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "turn",
-            "node": "Map.Turn",
-            "kind": "number"
-          },
-          "op": "gte",
-          "value": "-8"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.GoHi",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "turn",
-            "node": "Map.Turn",
-            "kind": "number"
-          },
-          "op": "lte",
-          "value": "8"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.Go",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Bd.GoLo",
-          "Bd.GoHi"
-        ]
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.R1Lo",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "turn",
-            "node": "Map.Turn",
-            "kind": "number"
-          },
-          "op": "gte",
-          "value": "9"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.R1Hi",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "turn",
-            "node": "Map.Turn",
-            "kind": "number"
-          },
-          "op": "lte",
-          "value": "25"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.R1",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Bd.R1Lo",
-          "Bd.R1Hi"
-        ]
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.R2Lo",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "turn",
-            "node": "Map.Turn",
-            "kind": "number"
-          },
-          "op": "gte",
-          "value": "26"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.R2Hi",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "turn",
-            "node": "Map.Turn",
-            "kind": "number"
-          },
-          "op": "lte",
-          "value": "60"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.R2",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Bd.R2Lo",
-          "Bd.R2Hi"
-        ]
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.R3Lo",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "turn",
-            "node": "Map.Turn",
-            "kind": "number"
-          },
-          "op": "gte",
-          "value": "61"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.R3Hi",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "turn",
-            "node": "Map.Turn",
-            "kind": "number"
-          },
-          "op": "lte",
-          "value": "180"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.R3",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Bd.R3Lo",
-          "Bd.R3Hi"
-        ]
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.L1Lo",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "turn",
-            "node": "Map.Turn",
-            "kind": "number"
-          },
-          "op": "gte",
-          "value": "-25"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.L1Hi",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "turn",
-            "node": "Map.Turn",
-            "kind": "number"
-          },
-          "op": "lte",
-          "value": "-9"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.L1",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Bd.L1Lo",
-          "Bd.L1Hi"
-        ]
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.L2Lo",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "turn",
-            "node": "Map.Turn",
-            "kind": "number"
-          },
-          "op": "gte",
-          "value": "-60"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.L2Hi",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "turn",
-            "node": "Map.Turn",
-            "kind": "number"
-          },
-          "op": "lte",
-          "value": "-26"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.L2",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Bd.L2Lo",
-          "Bd.L2Hi"
-        ]
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.L3Lo",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "turn",
-            "node": "Map.Turn",
-            "kind": "number"
-          },
-          "op": "gte",
-          "value": "-180"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.L3Hi",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "turn",
-            "node": "Map.Turn",
-            "kind": "number"
-          },
-          "op": "lte",
-          "value": "-61"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Bd.L3",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Bd.L3Lo",
-          "Bd.L3Hi"
-        ]
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "BenchNav",
-      "recognition": {
-        "type": "DirectHit"
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "BN.Seen"
-        },
-        {
-          "node": "BN.Map.Go"
-        },
-        {
-          "node": "BN.Map.R1"
-        },
-        {
-          "node": "BN.Map.R2"
-        },
-        {
-          "node": "BN.Map.R3"
-        },
-        {
-          "node": "BN.Map.L1"
-        },
-        {
-          "node": "BN.Map.L2"
-        },
-        {
-          "node": "BN.Map.L3"
-        },
-        {
-          "node": "BN.Map.Blind"
-        },
-        {
-          "node": "BN.Open"
-        },
-        {
-          "node": "BN.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "post_delay_ms": 0
-    },
-    {
-      "name": "BN.Seen",
+      "name": "BW.Seen",
       "recognition": {
         "type": "And",
         "all_of": [
@@ -4871,14 +4427,193 @@
       "post_delay_ms": 0
     },
     {
-      "name": "BN.Open",
+      "name": "Bd1.Ge113",
       "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "world"
-          ]
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "113"
         }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd1.Le133",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "133"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd1.Lt113",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "112"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd1.GeOpp",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "303"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd1.Gt133",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "134"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd1.LeOpp",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "302"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd1.Facing",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Bd1.Ge113",
+          "Bd1.Le133"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd1.Right",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Bd1.Lt113",
+          "Bd1.GeOpp"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd1.Left",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Bd1.Gt133",
+          "Bd1.LeOpp"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "BW1.Start",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "BW.Seen"
+        },
+        {
+          "node": "BW1.Walk"
+        },
+        {
+          "node": "BW1.TurnRight"
+        },
+        {
+          "node": "BW1.TurnLeft"
+        },
+        {
+          "node": "BW1.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "BW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "BW1.TurnRight",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Bd1.Right"
+        ]
       },
       "action": {
         "type": "AliceRequire",
@@ -4888,332 +4623,75 @@
               "name": "party",
               "node": "Read.Party",
               "kind": "text"
-            }
-          ],
-          "when": {
-            "roi": "party",
-            "not_empty": true
-          },
-          "key": 77
-        }
-      },
-      "next": [
-        {
-          "node": "BN.Seen"
-        },
-        {
-          "node": "BN.Map.Go"
-        },
-        {
-          "node": "BN.Map.R1"
-        },
-        {
-          "node": "BN.Map.R2"
-        },
-        {
-          "node": "BN.Map.R3"
-        },
-        {
-          "node": "BN.Map.L1"
-        },
-        {
-          "node": "BN.Map.L2"
-        },
-        {
-          "node": "BN.Map.L3"
-        },
-        {
-          "node": "BN.Map.Blind"
-        },
-        {
-          "node": "BN.Open"
-        },
-        {
-          "node": "BN.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 2500,
-      "max_hit": 12
-    },
-    {
-      "name": "BN.Map.Go",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.Map",
-          "Bd.Go"
-        ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "resin",
-              "node": "Lbl.MapResin",
-              "kind": "text"
             },
             {
-              "name": "turn",
-              "node": "Map.Turn",
+              "name": "heading",
+              "node": "Read.Heading",
               "kind": "number"
             }
           ],
           "when": {
             "all": [
               {
-                "roi": "resin",
-                "contains": "/"
+                "roi": "party",
+                "not_empty": true
               },
               {
-                "roi": "turn",
-                "min": -8
-              },
-              {
-                "roi": "turn",
-                "max": 8
+                "any": [
+                  {
+                    "roi": "heading",
+                    "max": 112
+                  },
+                  {
+                    "roi": "heading",
+                    "min": 303
+                  }
+                ]
               }
             ]
-          },
-          "key": 27
-        }
-      },
-      "next": [
-        {
-          "node": "BN.Walk"
-        },
-        {
-          "node": "BN.M.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 1500,
-      "max_hit": 12
-    },
-    {
-      "name": "BN.Map.R1",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.Map",
-          "Bd.R1"
-        ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "resin",
-              "node": "Lbl.MapResin",
-              "kind": "text"
-            },
-            {
-              "name": "turn",
-              "node": "Map.Turn",
-              "kind": "number"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "resin",
-                "contains": "/"
-              },
-              {
-                "roi": "turn",
-                "min": 9
-              },
-              {
-                "roi": "turn",
-                "max": 25
-              }
-            ]
-          },
-          "key": 27
-        }
-      },
-      "next": [
-        {
-          "node": "BN.Move.R1"
-        },
-        {
-          "node": "BN.M.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 1500,
-      "max_hit": 12
-    },
-    {
-      "name": "BN.Move.R1",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "world"
-          ]
-        }
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "roi": "party",
-            "not_empty": true
           },
           "move": {
-            "dx": 150,
+            "dx": 60,
             "dy": 0
           }
         }
       },
       "next": [
         {
-          "node": "BN.Nudge"
+          "node": "BW1.Nudge"
         }
       ],
       "on_error": [
         {
-          "node": "BN.Seen"
+          "node": "BW.Seen"
         },
         {
-          "node": "BN.Map.Go"
+          "node": "BW1.Walk"
         },
         {
-          "node": "BN.Map.R1"
+          "node": "BW1.TurnRight"
         },
         {
-          "node": "BN.Map.R2"
+          "node": "BW1.TurnLeft"
         },
         {
-          "node": "BN.Map.R3"
-        },
-        {
-          "node": "BN.Map.L1"
-        },
-        {
-          "node": "BN.Map.L2"
-        },
-        {
-          "node": "BN.Map.L3"
-        },
-        {
-          "node": "BN.Map.Blind"
-        },
-        {
-          "node": "BN.Open"
-        },
-        {
-          "node": "BN.Wait"
+          "node": "BW1.Wait"
         }
       ],
-      "timeout_ms": 30000,
+      "timeout_ms": 20000,
       "rate_limit_ms": 0,
       "pre_delay_ms": 0,
       "post_delay_ms": 150,
-      "max_hit": 12
+      "max_hit": 40
     },
     {
-      "name": "BN.Map.R2",
+      "name": "BW1.TurnLeft",
       "recognition": {
         "type": "And",
         "all_of": [
-          "Sig.Map",
-          "Bd.R2"
+          "Sig.World",
+          "Bd1.Left"
         ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "resin",
-              "node": "Lbl.MapResin",
-              "kind": "text"
-            },
-            {
-              "name": "turn",
-              "node": "Map.Turn",
-              "kind": "number"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "resin",
-                "contains": "/"
-              },
-              {
-                "roi": "turn",
-                "min": 26
-              },
-              {
-                "roi": "turn",
-                "max": 60
-              }
-            ]
-          },
-          "key": 27
-        }
-      },
-      "next": [
-        {
-          "node": "BN.Move.R2"
-        },
-        {
-          "node": "BN.M.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 1500,
-      "max_hit": 12
-    },
-    {
-      "name": "BN.Move.R2",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "world"
-          ]
-        }
       },
       "action": {
         "type": "AliceRequire",
@@ -5223,663 +4701,69 @@
               "name": "party",
               "node": "Read.Party",
               "kind": "text"
-            }
-          ],
-          "when": {
-            "roi": "party",
-            "not_empty": true
-          },
-          "move": {
-            "dx": 400,
-            "dy": 0
-          }
-        }
-      },
-      "next": [
-        {
-          "node": "BN.Nudge"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Seen"
-        },
-        {
-          "node": "BN.Map.Go"
-        },
-        {
-          "node": "BN.Map.R1"
-        },
-        {
-          "node": "BN.Map.R2"
-        },
-        {
-          "node": "BN.Map.R3"
-        },
-        {
-          "node": "BN.Map.L1"
-        },
-        {
-          "node": "BN.Map.L2"
-        },
-        {
-          "node": "BN.Map.L3"
-        },
-        {
-          "node": "BN.Map.Blind"
-        },
-        {
-          "node": "BN.Open"
-        },
-        {
-          "node": "BN.Wait"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 150,
-      "max_hit": 12
-    },
-    {
-      "name": "BN.Map.R3",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.Map",
-          "Bd.R3"
-        ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "resin",
-              "node": "Lbl.MapResin",
-              "kind": "text"
             },
             {
-              "name": "turn",
-              "node": "Map.Turn",
+              "name": "heading",
+              "node": "Read.Heading",
               "kind": "number"
             }
           ],
           "when": {
             "all": [
               {
-                "roi": "resin",
-                "contains": "/"
+                "roi": "party",
+                "not_empty": true
               },
               {
-                "roi": "turn",
-                "min": 61
-              },
-              {
-                "roi": "turn",
-                "max": 180
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 134
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 302
+                  }
+                ]
               }
             ]
           },
-          "key": 27
-        }
-      },
-      "next": [
-        {
-          "node": "BN.Move.R3"
-        },
-        {
-          "node": "BN.M.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 1500,
-      "max_hit": 12
-    },
-    {
-      "name": "BN.Move.R3",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "world"
-          ]
-        }
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "roi": "party",
-            "not_empty": true
-          },
           "move": {
-            "dx": 900,
+            "dx": -60,
             "dy": 0
           }
         }
       },
       "next": [
         {
-          "node": "BN.Nudge"
+          "node": "BW1.Nudge"
         }
       ],
       "on_error": [
         {
-          "node": "BN.Seen"
+          "node": "BW.Seen"
         },
         {
-          "node": "BN.Map.Go"
+          "node": "BW1.Walk"
         },
         {
-          "node": "BN.Map.R1"
+          "node": "BW1.TurnRight"
         },
         {
-          "node": "BN.Map.R2"
+          "node": "BW1.TurnLeft"
         },
         {
-          "node": "BN.Map.R3"
-        },
-        {
-          "node": "BN.Map.L1"
-        },
-        {
-          "node": "BN.Map.L2"
-        },
-        {
-          "node": "BN.Map.L3"
-        },
-        {
-          "node": "BN.Map.Blind"
-        },
-        {
-          "node": "BN.Open"
-        },
-        {
-          "node": "BN.Wait"
+          "node": "BW1.Wait"
         }
       ],
-      "timeout_ms": 30000,
+      "timeout_ms": 20000,
       "rate_limit_ms": 0,
       "pre_delay_ms": 0,
       "post_delay_ms": 150,
-      "max_hit": 12
+      "max_hit": 40
     },
     {
-      "name": "BN.Map.L1",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.Map",
-          "Bd.L1"
-        ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "resin",
-              "node": "Lbl.MapResin",
-              "kind": "text"
-            },
-            {
-              "name": "turn",
-              "node": "Map.Turn",
-              "kind": "number"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "resin",
-                "contains": "/"
-              },
-              {
-                "roi": "turn",
-                "min": -25
-              },
-              {
-                "roi": "turn",
-                "max": -9
-              }
-            ]
-          },
-          "key": 27
-        }
-      },
-      "next": [
-        {
-          "node": "BN.Move.L1"
-        },
-        {
-          "node": "BN.M.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 1500,
-      "max_hit": 12
-    },
-    {
-      "name": "BN.Move.L1",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "world"
-          ]
-        }
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "roi": "party",
-            "not_empty": true
-          },
-          "move": {
-            "dx": -150,
-            "dy": 0
-          }
-        }
-      },
-      "next": [
-        {
-          "node": "BN.Nudge"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Seen"
-        },
-        {
-          "node": "BN.Map.Go"
-        },
-        {
-          "node": "BN.Map.R1"
-        },
-        {
-          "node": "BN.Map.R2"
-        },
-        {
-          "node": "BN.Map.R3"
-        },
-        {
-          "node": "BN.Map.L1"
-        },
-        {
-          "node": "BN.Map.L2"
-        },
-        {
-          "node": "BN.Map.L3"
-        },
-        {
-          "node": "BN.Map.Blind"
-        },
-        {
-          "node": "BN.Open"
-        },
-        {
-          "node": "BN.Wait"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 150,
-      "max_hit": 12
-    },
-    {
-      "name": "BN.Map.L2",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.Map",
-          "Bd.L2"
-        ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "resin",
-              "node": "Lbl.MapResin",
-              "kind": "text"
-            },
-            {
-              "name": "turn",
-              "node": "Map.Turn",
-              "kind": "number"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "resin",
-                "contains": "/"
-              },
-              {
-                "roi": "turn",
-                "min": -60
-              },
-              {
-                "roi": "turn",
-                "max": -26
-              }
-            ]
-          },
-          "key": 27
-        }
-      },
-      "next": [
-        {
-          "node": "BN.Move.L2"
-        },
-        {
-          "node": "BN.M.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 1500,
-      "max_hit": 12
-    },
-    {
-      "name": "BN.Move.L2",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "world"
-          ]
-        }
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "roi": "party",
-            "not_empty": true
-          },
-          "move": {
-            "dx": -400,
-            "dy": 0
-          }
-        }
-      },
-      "next": [
-        {
-          "node": "BN.Nudge"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Seen"
-        },
-        {
-          "node": "BN.Map.Go"
-        },
-        {
-          "node": "BN.Map.R1"
-        },
-        {
-          "node": "BN.Map.R2"
-        },
-        {
-          "node": "BN.Map.R3"
-        },
-        {
-          "node": "BN.Map.L1"
-        },
-        {
-          "node": "BN.Map.L2"
-        },
-        {
-          "node": "BN.Map.L3"
-        },
-        {
-          "node": "BN.Map.Blind"
-        },
-        {
-          "node": "BN.Open"
-        },
-        {
-          "node": "BN.Wait"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 150,
-      "max_hit": 12
-    },
-    {
-      "name": "BN.Map.L3",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.Map",
-          "Bd.L3"
-        ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "resin",
-              "node": "Lbl.MapResin",
-              "kind": "text"
-            },
-            {
-              "name": "turn",
-              "node": "Map.Turn",
-              "kind": "number"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "resin",
-                "contains": "/"
-              },
-              {
-                "roi": "turn",
-                "min": -180
-              },
-              {
-                "roi": "turn",
-                "max": -61
-              }
-            ]
-          },
-          "key": 27
-        }
-      },
-      "next": [
-        {
-          "node": "BN.Move.L3"
-        },
-        {
-          "node": "BN.M.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 1500,
-      "max_hit": 12
-    },
-    {
-      "name": "BN.Move.L3",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "world"
-          ]
-        }
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "roi": "party",
-            "not_empty": true
-          },
-          "move": {
-            "dx": -900,
-            "dy": 0
-          }
-        }
-      },
-      "next": [
-        {
-          "node": "BN.Nudge"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Seen"
-        },
-        {
-          "node": "BN.Map.Go"
-        },
-        {
-          "node": "BN.Map.R1"
-        },
-        {
-          "node": "BN.Map.R2"
-        },
-        {
-          "node": "BN.Map.R3"
-        },
-        {
-          "node": "BN.Map.L1"
-        },
-        {
-          "node": "BN.Map.L2"
-        },
-        {
-          "node": "BN.Map.L3"
-        },
-        {
-          "node": "BN.Map.Blind"
-        },
-        {
-          "node": "BN.Open"
-        },
-        {
-          "node": "BN.Wait"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 150,
-      "max_hit": 12
-    },
-    {
-      "name": "BN.Map.Blind",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.Map",
-          "Map.Player"
-        ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "resin",
-              "node": "Lbl.MapResin",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "roi": "resin",
-            "contains": "/"
-          },
-          "key": 27
-        }
-      },
-      "next": [
-        {
-          "node": "BN.Walk"
-        },
-        {
-          "node": "BN.M.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 1500,
-      "max_hit": 4
-    },
-    {
-      "name": "BN.Nudge",
+      "name": "BW1.Nudge",
       "recognition": {
         "type": "AliceScreen",
         "screen": {
@@ -5908,82 +4792,507 @@
       },
       "next": [
         {
-          "node": "BN.Seen"
+          "node": "BW.Seen"
         },
         {
-          "node": "BN.Map.Go"
+          "node": "BW1.Walk"
         },
         {
-          "node": "BN.Map.R1"
+          "node": "BW1.TurnRight"
         },
         {
-          "node": "BN.Map.R2"
+          "node": "BW1.TurnLeft"
         },
         {
-          "node": "BN.Map.R3"
-        },
-        {
-          "node": "BN.Map.L1"
-        },
-        {
-          "node": "BN.Map.L2"
-        },
-        {
-          "node": "BN.Map.L3"
-        },
-        {
-          "node": "BN.Map.Blind"
-        },
-        {
-          "node": "BN.Open"
-        },
-        {
-          "node": "BN.Wait"
+          "node": "BW1.Wait"
         }
       ],
       "on_error": [
         {
-          "node": "BN.Seen"
+          "node": "BW.Seen"
         },
         {
-          "node": "BN.Map.Go"
+          "node": "BW1.Walk"
         },
         {
-          "node": "BN.Map.R1"
+          "node": "BW1.TurnRight"
         },
         {
-          "node": "BN.Map.R2"
+          "node": "BW1.TurnLeft"
         },
         {
-          "node": "BN.Map.R3"
+          "node": "BW1.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 80
+    },
+    {
+      "name": "BW1.Walk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Bd1.Facing"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.Heading",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 113
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 133
+                  }
+                ]
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 1500
+        }
+      },
+      "next": [
+        {
+          "node": "BW.Seen"
         },
         {
-          "node": "BN.Map.L1"
+          "node": "BW1.Walk"
         },
         {
-          "node": "BN.Map.L2"
+          "node": "BW2.Start"
         },
         {
-          "node": "BN.Map.L3"
+          "node": "BW1.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "BW.Seen"
         },
         {
-          "node": "BN.Map.Blind"
+          "node": "BW1.Walk"
         },
         {
-          "node": "BN.Open"
+          "node": "BW1.TurnRight"
         },
         {
-          "node": "BN.Wait"
+          "node": "BW1.TurnLeft"
+        },
+        {
+          "node": "BW1.Wait"
         }
       ],
       "timeout_ms": 30000,
       "rate_limit_ms": 0,
       "pre_delay_ms": 0,
       "post_delay_ms": 150,
-      "max_hit": 24
+      "max_hit": 2
     },
     {
-      "name": "BN.Walk",
+      "name": "BW1.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "BW.Seen"
+        },
+        {
+          "node": "BW1.Walk"
+        },
+        {
+          "node": "BW1.TurnRight"
+        },
+        {
+          "node": "BW1.TurnLeft"
+        },
+        {
+          "node": "BW1.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "BW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "Bd2.Ge73",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "73"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd2.Le93",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "93"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd2.Lt73",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "72"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd2.GeOpp",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "263"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd2.Gt93",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "94"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd2.LeOpp",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "262"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd2.Facing",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Bd2.Ge73",
+          "Bd2.Le93"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd2.Right",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Bd2.Lt73",
+          "Bd2.GeOpp"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Bd2.Left",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Bd2.Gt93",
+          "Bd2.LeOpp"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "BW2.Start",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "BW.Seen"
+        },
+        {
+          "node": "BW2.Walk"
+        },
+        {
+          "node": "BW2.TurnRight"
+        },
+        {
+          "node": "BW2.TurnLeft"
+        },
+        {
+          "node": "BW2.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "BW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "BW2.TurnRight",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Bd2.Right"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.Heading",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "any": [
+                  {
+                    "roi": "heading",
+                    "max": 72
+                  },
+                  {
+                    "roi": "heading",
+                    "min": 263
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": 60,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "BW2.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "BW.Seen"
+        },
+        {
+          "node": "BW2.Walk"
+        },
+        {
+          "node": "BW2.TurnRight"
+        },
+        {
+          "node": "BW2.TurnLeft"
+        },
+        {
+          "node": "BW2.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 40
+    },
+    {
+      "name": "BW2.TurnLeft",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Bd2.Left"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.Heading",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 94
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 262
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": -60,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "BW2.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "BW.Seen"
+        },
+        {
+          "node": "BW2.Walk"
+        },
+        {
+          "node": "BW2.TurnRight"
+        },
+        {
+          "node": "BW2.TurnLeft"
+        },
+        {
+          "node": "BW2.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 40
+    },
+    {
+      "name": "BW2.Nudge",
       "recognition": {
         "type": "AliceScreen",
         "screen": {
@@ -6007,87 +5316,133 @@
             "not_empty": true
           },
           "key": 87,
+          "hold_ms": 150
+        }
+      },
+      "next": [
+        {
+          "node": "BW.Seen"
+        },
+        {
+          "node": "BW2.Walk"
+        },
+        {
+          "node": "BW2.TurnRight"
+        },
+        {
+          "node": "BW2.TurnLeft"
+        },
+        {
+          "node": "BW2.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "BW.Seen"
+        },
+        {
+          "node": "BW2.Walk"
+        },
+        {
+          "node": "BW2.TurnRight"
+        },
+        {
+          "node": "BW2.TurnLeft"
+        },
+        {
+          "node": "BW2.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 80
+    },
+    {
+      "name": "BW2.Walk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Bd2.Facing"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.Heading",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 73
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 93
+                  }
+                ]
+              }
+            ]
+          },
+          "key": 87,
           "hold_ms": 1500
         }
       },
       "next": [
         {
-          "node": "BN.Seen"
+          "node": "BW.Seen"
         },
         {
-          "node": "BN.Map.Go"
+          "node": "BW2.Walk"
         },
         {
-          "node": "BN.Map.R1"
-        },
-        {
-          "node": "BN.Map.R2"
-        },
-        {
-          "node": "BN.Map.R3"
-        },
-        {
-          "node": "BN.Map.L1"
-        },
-        {
-          "node": "BN.Map.L2"
-        },
-        {
-          "node": "BN.Map.L3"
-        },
-        {
-          "node": "BN.Map.Blind"
-        },
-        {
-          "node": "BN.Open"
-        },
-        {
-          "node": "BN.Wait"
+          "node": "BW2.Wait"
         }
       ],
       "on_error": [
         {
-          "node": "BN.Seen"
+          "node": "BW.Seen"
         },
         {
-          "node": "BN.Map.Go"
+          "node": "BW2.Walk"
         },
         {
-          "node": "BN.Map.R1"
+          "node": "BW2.TurnRight"
         },
         {
-          "node": "BN.Map.R2"
+          "node": "BW2.TurnLeft"
         },
         {
-          "node": "BN.Map.R3"
-        },
-        {
-          "node": "BN.Map.L1"
-        },
-        {
-          "node": "BN.Map.L2"
-        },
-        {
-          "node": "BN.Map.L3"
-        },
-        {
-          "node": "BN.Map.Blind"
-        },
-        {
-          "node": "BN.Open"
-        },
-        {
-          "node": "BN.Wait"
+          "node": "BW2.Wait"
         }
       ],
       "timeout_ms": 30000,
       "rate_limit_ms": 0,
       "pre_delay_ms": 0,
       "post_delay_ms": 150,
-      "max_hit": 12
+      "max_hit": 4
     },
     {
-      "name": "BN.M.Wait",
+      "name": "BW2.Wait",
       "recognition": {
         "type": "AliceScreen",
         "screen": {
@@ -6101,91 +5456,24 @@
       },
       "next": [
         {
-          "node": "BN.Walk"
+          "node": "BW.Seen"
         },
         {
-          "node": "BN.Move.R1"
+          "node": "BW2.Walk"
         },
         {
-          "node": "BN.Move.R2"
+          "node": "BW2.TurnRight"
         },
         {
-          "node": "BN.Move.R3"
+          "node": "BW2.TurnLeft"
         },
         {
-          "node": "BN.Move.L1"
-        },
-        {
-          "node": "BN.Move.L2"
-        },
-        {
-          "node": "BN.Move.L3"
-        },
-        {
-          "node": "BN.M.Wait"
+          "node": "BW2.Wait"
         }
       ],
       "on_error": [
         {
-          "node": "BN.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 1500,
-      "post_delay_ms": 0,
-      "max_hit": 10
-    },
-    {
-      "name": "BN.Wait",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "unknown"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "BN.Seen"
-        },
-        {
-          "node": "BN.Map.Go"
-        },
-        {
-          "node": "BN.Map.R1"
-        },
-        {
-          "node": "BN.Map.R2"
-        },
-        {
-          "node": "BN.Map.R3"
-        },
-        {
-          "node": "BN.Map.L1"
-        },
-        {
-          "node": "BN.Map.L2"
-        },
-        {
-          "node": "BN.Map.L3"
-        },
-        {
-          "node": "BN.Map.Blind"
-        },
-        {
-          "node": "BN.Open"
-        },
-        {
-          "node": "BN.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "BN.Blocked"
+          "node": "BW.Blocked"
         }
       ],
       "timeout_ms": 30000,
@@ -6194,7 +5482,74 @@
       "max_hit": 20
     },
     {
-      "name": "BN.Blocked",
+      "name": "BenchWalk",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "BW.Seen"
+        },
+        {
+          "node": "BW.Reset"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "BW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "BW.Reset",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 4
+        }
+      },
+      "next": [
+        {
+          "node": "BW1.Start"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "BW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 1
+    },
+    {
+      "name": "BW.Blocked",
       "recognition": {
         "type": "DirectHit"
       },
@@ -6202,7 +5557,7 @@
         "type": "AliceResolve",
         "resolve": {
           "kind": "unknown_screen",
-          "reason": "bench: neither the 合成 prompt nor the map with the player marker and the bench icon"
+          "reason": "bench: no 合成 prompt at the end of BetterGI's route from the city waypoint"
         }
       },
       "post_delay_ms": 0
@@ -6394,12 +5749,148 @@
       }
     },
     {
+      "name": "Lbl.BenchIntro",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          640,
+          700,
+          320,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "^合成台$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "CraftOpen",
       "recognition": {
         "type": "DirectHit"
       },
       "action": {
         "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CF.Panel"
+        },
+        {
+          "node": "CF.Intro"
+        },
+        {
+          "node": "CF.Pick"
+        },
+        {
+          "node": "CF.O.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CF.Intro",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.BenchIntro"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.BenchIntro",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "title",
+            "equals": "合成台"
+          },
+          "key": 32
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Panel"
+        },
+        {
+          "node": "CF.Intro"
+        },
+        {
+          "node": "CF.O.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.Panel"
+        },
+        {
+          "node": "CF.Intro"
+        },
+        {
+          "node": "CF.Pick"
+        },
+        {
+          "node": "CF.O.Wait"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 4
+    },
+    {
+      "name": "CF.Pick",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Bw.Seen"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "prompt",
+              "node": "Read.BenchPrompt",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "prompt",
+                "contains": "合成"
+              }
+            ]
+          },
+          "click": "prompt"
+        }
       },
       "next": [
         {
@@ -6414,11 +5905,23 @@
       ],
       "on_error": [
         {
-          "node": "CF.Blocked"
+          "node": "CF.Panel"
+        },
+        {
+          "node": "CF.Intro"
+        },
+        {
+          "node": "CF.Pick"
+        },
+        {
+          "node": "CF.O.Wait"
         }
       ],
       "timeout_ms": 30000,
-      "post_delay_ms": 0
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
     },
     {
       "name": "CF.F",
@@ -6463,19 +5966,31 @@
           "node": "CF.Panel"
         },
         {
+          "node": "CF.Intro"
+        },
+        {
           "node": "CF.O.Wait"
         }
       ],
       "on_error": [
         {
-          "node": "CF.Blocked"
+          "node": "CF.Panel"
+        },
+        {
+          "node": "CF.Intro"
+        },
+        {
+          "node": "CF.Pick"
+        },
+        {
+          "node": "CF.O.Wait"
         }
       ],
       "timeout_ms": 30000,
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 2500,
-      "max_hit": 1
+      "max_hit": 3
     },
     {
       "name": "CF.Panel",
@@ -6849,6 +6364,242 @@
         }
       },
       "post_delay_ms": 0
+    },
+    {
+      "name": "Lbl.CraftConfirm",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          700,
+          728,
+          200,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "^确认$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.Obtained2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          720,
+          300,
+          160,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "^获得$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CraftClose",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CF.Out"
+        },
+        {
+          "node": "CF.Confirm"
+        },
+        {
+          "node": "CF.Esc"
+        },
+        {
+          "node": "CF.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CF.Confirm",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.Obtained2",
+          "Lbl.CraftConfirm"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "got",
+              "node": "Lbl.Obtained2",
+              "kind": "text"
+            },
+            {
+              "name": "ok",
+              "node": "Lbl.CraftConfirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "got",
+                "equals": "获得"
+              },
+              {
+                "roi": "ok",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "ok"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Out"
+        },
+        {
+          "node": "CF.Confirm"
+        },
+        {
+          "node": "CF.Esc"
+        },
+        {
+          "node": "CF.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 2
+    },
+    {
+      "name": "CF.Esc",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.CraftPanel"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.CraftPanel",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "title",
+            "equals": "合成"
+          },
+          "key": 27
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Out"
+        },
+        {
+          "node": "CF.Confirm"
+        },
+        {
+          "node": "CF.Esc"
+        },
+        {
+          "node": "CF.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.Out",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CF.C.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CF.Out"
+        },
+        {
+          "node": "CF.Confirm"
+        },
+        {
+          "node": "CF.Esc"
+        },
+        {
+          "node": "CF.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
     },
     {
       "name": "Read.Daily",
@@ -15133,7 +14884,7 @@
           "node": "TM.Tap"
         },
         {
-          "node": "EX.OpenMap"
+          "node": "TM.OpenMap"
         },
         {
           "node": "TM.Wait"
@@ -15146,6 +14897,58 @@
       ],
       "timeout_ms": 30000,
       "post_delay_ms": 0
+    },
+    {
+      "name": "TM.OpenMap",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 77
+        }
+      },
+      "next": [
+        {
+          "node": "GD.ToCity"
+        },
+        {
+          "node": "TM.Tap"
+        },
+        {
+          "node": "TM.OpenMap"
+        },
+        {
+          "node": "TM.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "EX.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
     },
     {
       "name": "TM.Tap",
@@ -15194,7 +14997,7 @@
           "node": "TM.Tap"
         },
         {
-          "node": "EX.OpenMap"
+          "node": "TM.OpenMap"
         },
         {
           "node": "TM.Wait"
@@ -15232,7 +15035,7 @@
           "node": "TM.Tap"
         },
         {
-          "node": "EX.OpenMap"
+          "node": "TM.OpenMap"
         },
         {
           "node": "TM.Wait"

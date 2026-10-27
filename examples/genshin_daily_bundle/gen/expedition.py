@@ -33,8 +33,11 @@ def build():
     # ToMondstadt: the plain teleport to the city through the same detail
     # (M → 探索派遣奖励 → 传送至蒙德城); Guild needs a claimable commission
     # reward first and stops without one (2026-10-27 20:44).
-    tm = refs("GD.ToCity", "TM.Tap", "EX.OpenMap", "TM.Wait")
+    tm = refs("GD.ToCity", "TM.Tap", "TM.OpenMap", "TM.Wait")
     entry("ToMondstadt", tm, err)
+    # Its own M step: EX.OpenMap's list ends on the detail (21:24).
+    gated("TM.OpenMap", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_M},
+          tm, err, post=2500, max_hit=1)
     gated("TM.Tap", {"type": "And", "all_of": ["Sig.Map", "Read.ExpeditionEntry"]},
           {"readings": [text("resin", "Lbl.MapResin"), text("entry", "Read.ExpeditionEntry")],
            "when": {"all": [{"roi": "resin", "contains": "/"}, {"roi": "entry", "equals": "探索派遣奖励"}]}, "click": "entry"},

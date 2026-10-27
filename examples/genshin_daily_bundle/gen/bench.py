@@ -8,7 +8,9 @@ The crafting panel (legacy frame of 2026-10-26, 1600x900): 浓缩树脂 is the
 first item; 合成次数 with − / + and a slider; 需要 mora; 合成材料 pairs
 owned / required; the 合成 button (F) bottom right."""
 
-from genshin import ESC, F_KEY, KEY_M, KEY_W, add, blocked, combo, entry, gated, number, ocr, point, refs, scr, text, wait
+import math
+
+from genshin import F_KEY, KEY_W, MMB, SPACE, add, blocked, combo, done, entry, gated, number, ocr, point, refs, scr, text, wait
 
 WORLD = {"roi": "party", "not_empty": True}
 R_PROMPT = [960, 415, 330, 55]
@@ -48,60 +50,77 @@ def build():
     craft()
 
 
+# BetterGI's route to the Mondstadt bench (bettergi-scripts-list,
+# repo/js/传送至指定合成台/assets/蒙德合成台.json by naralan, bgi 0.42.3; an
+# external reference, read here, never vendored): teleport (-872.75,
+# 2275.5) → (-886, 2267) → (-889.8, 2267.5) in BetterGI's game units (x
+# grows west, y north, metres). From the landing point: 15.7 m at 123°,
+# then 3.8 m at 83°.
+ROUTE = [(-872.75, 2275.5), (-886.0, 2267.0), (-889.8, 2267.5)]
+STRIDE_MS, METRES_PER_SECOND = 1500, 4.5
+
+
+def legs():
+    out = []
+    for (x0, y0), (x1, y1) in zip(ROUTE, ROUTE[1:]):
+        east, north = -(x1 - x0), y1 - y0
+        bearing = round(math.degrees(math.atan2(east, north))) % 360
+        metres = math.hypot(east, north)
+        out.append((bearing, metres))
+    return out
+
+
 def walk():
-    """BenchNav, the map way (the legacy engine and BetterGI both steer by
-    the map): on the map the player marker (AliceHeading: its box and its
-    facing) and the bench icon (TemplateMatch of map_bench.png) give the
-    turn from the facing to the bench (AliceBearing); the map is closed and
-    the camera turned by a step sized to that turn, a short W puts the
-    character on the camera, and once the turn is small a 1.5 s stride;
-    then the map again, until the F 合成 prompt shows. Dead reckoning at a
-    fixed bearing (20:49) walked into a house and up its wall."""
-    ocr("Read.BenchPrompt", "合成", R_PROMPT)
+    """BenchWalk: dead reckoning along BetterGI's route from the city
+    waypoint. For each leg the camera is turned until the minimap arrow
+    sits within 10° of the leg's bearing (a W nudge after each relative
+    mouse move puts the arrow on the camera), then W strides of 1.5 s for
+    the leg's length at about 4.5 m/s; the last leg strides until the F
+    合成 prompt shows, which ends the walk. A fixed 18° guess (20:49) was
+    the wrong direction altogether and climbed a house."""
+    # Two options at the bench (21:27 frame): 蒂玛乌斯 highlighted on the
+    # first row and 合成 on the second, so the crop spans both rows and the
+    # 合成 row is clicked rather than F pressed on the highlighted one.
+    ocr("Read.BenchPrompt", "^合成$", [960, 400, 330, 110])
+    # The highlighted row (F acts on it) and the row below it: clicking the
+    # lower 合成 only moves it up (21:29), F then activates it.
+    ocr("Read.BenchTop", "合成", R_PROMPT)
+    ocr("Read.BenchLower", "合成", [960, 455, 330, 55])
     combo("Bw.Seen", "And", ["Sig.World", "Read.BenchPrompt"])
-    map_roi = [0, 0, 1190, 900]
-    add({"name": "Map.Player", "recognition": {"type": "AliceHeading", "heading": {
-        "roi": map_roi, "lower": [0, 185, 225], "upper": [110, 255, 255], "min_pixels": 150, "max_pixels": 800}},
-        "action": {"type": "DoNothing"}})
-    add({"name": "Map.Bench", "recognition": {"type": "TemplateMatch", "roi": map_roi,
-         "image": {"templates": ["map_bench.png"], "threshold": [0.8], "method": 5}}, "action": {"type": "DoNothing"}})
-    add({"name": "Map.Turn", "recognition": {"type": "AliceBearing", "bearing": {
-        "from": "Map.Player", "to": "Map.Bench", "facing": "Map.Player", "output": "turn"}}, "action": {"type": "DoNothing"}})
-    add({"name": "Map.Dist", "recognition": {"type": "AliceBearing", "bearing": {
-        "from": "Map.Player", "to": "Map.Bench", "output": "distance"}}, "action": {"type": "DoNothing"}})
-    bands = [("Go", -8, 8, 0), ("R1", 9, 25, 150), ("R2", 26, 60, 400), ("R3", 61, 180, 900),
-             ("L1", -25, -9, -150), ("L2", -60, -26, -400), ("L3", -180, -61, -900)]
-    for name, lo, hi, _ in bands:
-        for suffix, op, value in (("Lo", "gte", str(lo)), ("Hi", "lte", str(hi))):
-            add({"name": f"Bd.{name}{suffix}", "recognition": {"type": "AliceCompare", "compare": {
-                "left": number("turn", "Map.Turn"), "op": op, "value": value}}, "action": {"type": "DoNothing"}})
-        combo(f"Bd.{name}", "And", [f"Bd.{name}Lo", f"Bd.{name}Hi"])
-    world_guard = {"readings": [text("party", "Read.Party")], "when": WORLD}
-    lst = refs("BN.Seen", *[f"BN.Map.{n}" for n, *_ in bands], "BN.Map.Blind", "BN.Open", "BN.Wait")
-    err = refs("BN.Blocked")
-    entry("BenchNav", lst, err)
-    add({"name": "BN.Seen", "recognition": {"type": "And", "all_of": ["Bw.Seen"]},
+    guard = {"readings": [text("party", "Read.Party")], "when": WORLD}
+    head = [text("party", "Read.Party"), number("heading", "Read.Heading")]
+    err = refs("BW.Blocked")
+    add({"name": "BW.Seen", "recognition": {"type": "And", "all_of": ["Bw.Seen"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "bench_prompt", "readings": [number("hp", "Read.HpCur")]}}, "post_delay_ms": 0})
-    gated("BN.Open", scr("world"), dict(world_guard, key=KEY_M), lst, err, post=2500, max_hit=12, pre=0, rate=0)
-    for name, lo, hi, dx in bands:
-        guard = {"readings": [text("resin", "Lbl.MapResin"), number("turn", "Map.Turn")],
-                 "when": {"all": [{"roi": "resin", "contains": "/"}, {"roi": "turn", "min": lo}, {"roi": "turn", "max": hi}]}, "key": ESC}
-        after = "BN.Walk" if dx == 0 else f"BN.Move.{name}"
-        gated(f"BN.Map.{name}", {"type": "And", "all_of": ["Sig.Map", f"Bd.{name}"]}, guard, refs(after, "BN.M.Wait"), err,
-              post=1500, max_hit=12, pre=0, rate=0)
-        if dx:
-            gated(f"BN.Move.{name}", scr("world"), dict(world_guard, move={"dx": dx, "dy": 0}), refs("BN.Nudge"), lst,
-                  post=150, max_hit=12, pre=0, rate=0)
-    # The marker hides the icon when they overlap: with the player seen
-    # and no bench, walk one stride and look again.
-    gated("BN.Map.Blind", {"type": "And", "all_of": ["Sig.Map", "Map.Player"]},
-          {"readings": [text("resin", "Lbl.MapResin")], "when": {"roi": "resin", "contains": "/"}, "key": ESC},
-          refs("BN.Walk", "BN.M.Wait"), err, post=1500, max_hit=4, pre=0, rate=0)
-    gated("BN.Nudge", scr("world"), dict(world_guard, key=KEY_W, hold_ms=NUDGE_MS), lst, lst, post=150, max_hit=24, pre=0, rate=0)
-    gated("BN.Walk", scr("world"), dict(world_guard, key=KEY_W, hold_ms=1500), lst, lst, post=150, max_hit=12, pre=0, rate=0)
-    wait("BN.M.Wait", refs("BN.Walk", *[f"BN.Move.{n}" for n, _, _, d in bands if d], "BN.M.Wait"), err, 10)
-    wait("BN.Wait", lst, err, 20)
-    blocked("BN.Blocked", "unknown_screen", "bench: neither the 合成 prompt nor the map with the player marker and the bench icon", [])
+    route = legs()
+    first = None
+    for i, (bearing, metres) in enumerate(route):
+        p = f"BW{i + 1}"
+        last = i == len(route) - 1
+        facing, right, left = band(f"Bd{i + 1}", bearing - 10, bearing + 10)
+        strides = max(1, round(metres / (METRES_PER_SECOND * STRIDE_MS / 1000)))
+        nxt = f"BW{i + 2}.Start" if not last else None
+        walk_next = refs("BW.Seen", f"{p}.Walk", f"{p}.Wait") if last else refs("BW.Seen", f"{p}.Walk", nxt, f"{p}.Wait")
+        lst = refs("BW.Seen", f"{p}.Walk", f"{p}.TurnRight", f"{p}.TurnLeft", f"{p}.Wait")
+        add({"name": f"{p}.Start", "recognition": {"type": "DirectHit"}, "action": {"type": "DoNothing"},
+             "next": lst, "on_error": err, "timeout_ms": 30000, "post_delay_ms": 0})
+        if first is None:
+            first = f"{p}.Start"
+        gated(f"{p}.TurnRight", {"type": "And", "all_of": ["Sig.World", f"Bd{i + 1}.Right"]},
+              {"readings": head, "when": {"all": [WORLD, right]}, "move": {"dx": TURN, "dy": 0}},
+              refs(f"{p}.Nudge"), lst, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
+        gated(f"{p}.TurnLeft", {"type": "And", "all_of": ["Sig.World", f"Bd{i + 1}.Left"]},
+              {"readings": head, "when": {"all": [WORLD, left]}, "move": {"dx": -TURN, "dy": 0}},
+              refs(f"{p}.Nudge"), lst, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
+        gated(f"{p}.Nudge", scr("world"), dict(guard, key=KEY_W, hold_ms=NUDGE_MS), lst, lst, post=150, max_hit=80, timeout=20000, pre=0, rate=0)
+        # Facing the leg: its strides; the last leg strides until the prompt.
+        gated(f"{p}.Walk", {"type": "And", "all_of": ["Sig.World", f"Bd{i + 1}.Facing"]},
+              {"readings": head, "when": {"all": [WORLD, facing]}, "key": KEY_W, "hold_ms": STRIDE_MS},
+              walk_next, lst, post=150, max_hit=strides if not last else strides + 3, pre=0, rate=0)
+        wait(f"{p}.Wait", lst, err, 20)
+    entry("BenchWalk", refs("BW.Seen", "BW.Reset"), err)
+    gated("BW.Reset", scr("world"), dict(guard, key=MMB), refs(first), err, post=1200, max_hit=1)
+    blocked("BW.Blocked", "unknown_screen", "bench: no 合成 prompt at the end of BetterGI's route from the city waypoint", [])
 
 
 def craft():
@@ -121,11 +140,26 @@ def craft():
     ocr("Lbl.CraftGo", "^合成$", [1390, 828, 140, 40])
     point("Pt.CraftPlus", 1343, 559)
     err = refs("CF.Blocked")
-    entry("CraftOpen", refs("CF.Panel", "CF.F", "CF.O.Wait"), err)
+    # The two-row crop reads 合成 on a fresh frame where the single-row
+    # crop stayed empty four times (21:31). Click the 合成 row first (a
+    # lower row moves up; the highlighted row may open the panel), then F
+    # on the highlighted row.
+    # F opens the bench's own line first (21:33: 合成台 "地水火风，领我敕命…"
+    # as a dialogue); SPACE advances it to the panel.
+    ocr("Lbl.BenchIntro", "^合成台$", [640, 700, 320, 50])
+    o_list = refs("CF.Panel", "CF.Intro", "CF.Pick", "CF.O.Wait")
+    entry("CraftOpen", o_list, err)
+    gated("CF.Intro", {"type": "And", "all_of": ["Lbl.BenchIntro"]},
+          {"readings": [text("title", "Lbl.BenchIntro")], "when": {"roi": "title", "equals": "合成台"}, "key": SPACE},
+          refs("CF.Panel", "CF.Intro", "CF.O.Wait"), o_list, post=2000, max_hit=4)
+    gated("CF.Pick", {"type": "And", "all_of": ["Bw.Seen"]},
+          {"readings": [text("party", "Read.Party"), text("prompt", "Read.BenchPrompt")],
+           "when": {"all": [WORLD, {"roi": "prompt", "contains": "合成"}]}, "click": "prompt"},
+          refs("CF.Panel", "CF.F", "CF.O.Wait"), o_list, post=1500, max_hit=3)
     gated("CF.F", {"type": "And", "all_of": ["Bw.Seen"]},
           {"readings": [text("party", "Read.Party"), text("prompt", "Read.BenchPrompt")],
            "when": {"all": [WORLD, {"roi": "prompt", "contains": "合成"}]}, "key": F_KEY},
-          refs("CF.Panel", "CF.O.Wait"), err, post=2500, max_hit=1)
+          refs("CF.Panel", "CF.Intro", "CF.O.Wait"), o_list, post=2500, max_hit=3)
     add({"name": "CF.Panel", "recognition": {"type": "And", "all_of": ["Sig.CraftPanel"]}, "action": {"type": "AliceSnapshot", "snapshot": {
         "id": "craft_panel", "readings": [number("condensed", "Read.CraftCondensed"), number("resin", "Read.CraftResin")]}}, "post_delay_ms": 0})
     wait("CF.O.Wait", refs("CF.Panel", "CF.O.Wait"), err, 20)
@@ -152,3 +186,18 @@ def craft():
     add({"name": "CF.Done", "recognition": scr("receipt", "unknown", "world"), "action": {"type": "DoNothing"}, "post_delay_ms": 0})
     wait("CF.G.Wait", refs("CF.Done", "CF.G.Wait"), err, 20)
     blocked("CF.Blocked", "unknown_screen", "craft: the 合成 panel with 浓缩树脂 and its count was not reached", [])
+    # CraftClose: the 获得 receipt's 确认 (21:36: 浓缩树脂 ×2, resin 167 → 47),
+    # then ESC on the panel, ending on the world.
+    ocr("Lbl.CraftConfirm", "^确认$", [700, 728, 200, 52])
+    ocr("Lbl.Obtained2", "^获得$", [720, 300, 160, 60])
+    c_list = refs("CF.Out", "CF.Confirm", "CF.Esc", "CF.C.Wait")
+    entry("CraftClose", c_list, err)
+    gated("CF.Confirm", {"type": "And", "all_of": ["Lbl.Obtained2", "Lbl.CraftConfirm"]},
+          {"readings": [text("got", "Lbl.Obtained2"), text("ok", "Lbl.CraftConfirm")],
+           "when": {"all": [{"roi": "got", "equals": "获得"}, {"roi": "ok", "equals": "确认"}]}, "click": "ok"},
+          c_list, err, post=2000, max_hit=2)
+    gated("CF.Esc", {"type": "And", "all_of": ["Sig.CraftPanel"]},
+          {"readings": [text("title", "Lbl.CraftPanel")], "when": {"roi": "title", "equals": "合成"}, "key": 27},
+          c_list, err, post=2000, max_hit=3)
+    done("CF.Out", scr("world"))
+    wait("CF.C.Wait", c_list, err, 20)
