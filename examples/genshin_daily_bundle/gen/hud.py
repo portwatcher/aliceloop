@@ -42,9 +42,16 @@ def build():
     # step of a rotation turns the camera toward the one nearest the centre.
     color("Enemy.Bar", [0, 120, 1360, 560], [200, 30, 40], [255, 110, 110], 150, connected=True)
     hp = r"^\s*(\d+)\s*/\s*(\d+)\s*$"
-    ocr("Read.HpCur", r"^\d+$", R_HP, replace=[[hp, "$1"]])
-    ocr("Read.HpMax", r"^\d+$", R_HP, replace=[[hp, "$2"]])
-    ocr("Read.HpCur2", r"^\d+$", [730, 828, 170, 28], replace=[[hp, "$1"]])  # [720,826,200,30] read the slash as 7 live
+    # Both crops read the slash as 7 at times (2026-10-28 02:35:
+    # "16902716902" for 16902/16902, "2970716902" for 12970/16902, and
+    # the narrow crop "169027"); the account's maxima have five digits, so
+    # a 7 before the last five digits, or a sixth digit 7, is taken for the
+    # slash. A wrong split only makes the crops disagree, which fails closed.
+    slash7 = r"^(\d{1,5})7(\d{5})$"
+    cut7 = r"^(\d{5})7$"
+    ocr("Read.HpCur", r"^\d+$", R_HP, replace=[[hp, "$1"], [slash7, "$1"], [cut7, "$1"]])
+    ocr("Read.HpMax", r"^\d+$", R_HP, replace=[[hp, "$2"], [slash7, "$2"]])
+    ocr("Read.HpCur2", r"^\d+$", [730, 828, 170, 28], replace=[[hp, "$1"], [slash7, "$1"], [cut7, "$1"]])  # [720,826,200,30] read the slash as 7 live
     add({"name": "Hp.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": num("cur", "Read.HpCur"), "op": "eq", "right": num("cur2", "Read.HpCur2")}}, "action": {"type": "DoNothing"}})
     add({"name": "Hp.Full", "recognition": {"type": "AliceCompare", "compare": {
