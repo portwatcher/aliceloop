@@ -44,6 +44,13 @@ type RawCapturer interface {
 	CaptureRaw(context.Context) (*image.RGBA, error)
 }
 
+// AppStopper ends the target application: the game's process is
+// terminated, through the elevated helper when the game is elevated, so
+// an unattended run can close the game without another permission prompt.
+type AppStopper interface {
+	StopApp(context.Context) error
+}
+
 // KeyToggle presses and releases keys separately. Mouse buttons (LMB, RMB,
 // MMB) are keys here, so a press can last until an observed condition.
 type KeyToggle interface {

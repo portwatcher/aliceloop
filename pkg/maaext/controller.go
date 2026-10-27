@@ -123,7 +123,18 @@ func (c *DriverController) StartApp(string) bool {
 	return c.fail(fmt.Errorf("start_app is not supported by %s", c.Driver.Name()))
 }
 func (c *DriverController) StopApp(string) bool {
-	return c.fail(fmt.Errorf("stop_app is not supported by %s", c.Driver.Name()))
+	return c.call(func(ctx context.Context) error { return c.StopTarget(ctx) })
+}
+
+// StopTarget terminates the target application through the driver (an
+// elevated game through the elevated helper), so an unattended run can
+// close the game without another permission prompt.
+func (c *DriverController) StopTarget(ctx context.Context) error {
+	s, ok := c.Driver.(bridge.AppStopper)
+	if !ok {
+		return fmt.Errorf("stop_app is not supported by %s", c.Driver.Name())
+	}
+	return s.StopApp(ctx)
 }
 
 // Screencap waits FailureBackoff after a failure before reporting it: Maa

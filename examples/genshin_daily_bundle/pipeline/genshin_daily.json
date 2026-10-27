@@ -1921,15 +1921,17 @@
             },
             {
               "key": 1,
-              "hold_ms": 3100
+              "hold_ms": 4200
             }
           ],
           "watch": [
             {
-              "node": "Read.ReviveAsk"
+              "node": "Read.ReviveAsk",
+              "every_ms": 600
             },
             {
-              "node": "Read.AutoExit"
+              "node": "Read.AutoExit",
+              "every_ms": 600
             },
             {
               "node": "Hp.Red"

@@ -105,8 +105,8 @@ def build():
         switch(KEY_4, 4), tap_step(KEY_E), wait_step(500), tap_step(KEY_E), wait_step(500), tap_step(KEY_E), wait_step(400), tap_step(KEY_Q), wait_step(600),
         switch(KEY_2, 2), tap_step(KEY_E), wait_step(500), tap_step(KEY_E), wait_step(300),
         switch(KEY_1, 1), tap_step(KEY_E), wait_step(200), tap_step(MMB), wait_step(100),
-        {"aim": "Enemy.Bar", "aim_ms": 1200, "gain": 0.3, "aim_tolerance": 60, "aim_sweep": 300}, hold_step(LMB, 3100)],
-        "watch": [{"node": "Read.ReviveAsk"}, {"node": "Read.AutoExit"}, {"node": "Hp.Red"}], "repeat": 40},  # small OCR crops and a colour: a frame must stay cheap, every verified switch waits for one (Lbl.Cancel reads the whole frame, so Cb.Revive is for the handler)
+        {"aim": "Enemy.Bar", "aim_ms": 1200, "gain": 0.3, "aim_tolerance": 60, "aim_sweep": 300}, hold_step(LMB, 4200)],
+        "watch": [{"node": "Read.ReviveAsk", "every_ms": 600}, {"node": "Read.AutoExit", "every_ms": 600}, {"node": "Hp.Red"}], "repeat": 40},  # small OCR crops and a colour: a frame must stay cheap, every verified switch waits for one (Lbl.Cancel reads the whole frame, so Cb.Revive is for the handler)
           lst, lst, post=100, max_hit=40, timeout=60000, pre=0, rate=0)  # next = the whole list: with only the dialog check there, a cycle without a dialog waited out the 60 s timeout (21:51, three members fell meanwhile)
     # A world frame whose countdown is hidden (effects) is waited on too;
     # after the fight ends this waits 60 rounds, then stops.

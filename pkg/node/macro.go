@@ -53,6 +53,11 @@ type WatchItem struct {
 	Key        *int   `json:"key,omitempty"`
 	HoldMS     int    `json:"hold_ms,omitempty"`
 	CooldownMS int    `json:"cooldown_ms,omitempty"`
+	// EveryMS runs the node on a frame only when that long has passed since
+	// it last ran, for a state that persists for seconds (a dialog, the won
+	// banner) read by a costly recognition (OCR, 68 ms a frame on
+	// 2026-10-28); zero runs it on every frame.
+	EveryMS int `json:"every_ms,omitempty"`
 }
 
 // MacroOutcome is the evidence of an observed macro.
@@ -202,6 +207,9 @@ func ValidateWatch(items []WatchItem) error {
 		}
 		if w.CooldownMS < 0 || w.CooldownMS > 60000 || w.CooldownMS > 0 && w.Key == nil {
 			return fmt.Errorf("watch item %d: cooldown_ms needs a key and 0–60000 ms", i+1)
+		}
+		if w.EveryMS < 0 || w.EveryMS > 60000 {
+			return fmt.Errorf("watch item %d: every_ms must be 0–60000", i+1)
 		}
 	}
 	return nil

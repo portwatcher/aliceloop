@@ -59,6 +59,12 @@ func (d *Driver) Connect(ctx context.Context) error {
 	if e := ctx.Err(); e != nil {
 		return e
 	}
+	if d.hwnd != 0 {
+		// Connected already: a session reusing this driver (a queue of
+		// sequences on one permission prompt) must not start another
+		// helper. Close resets the window.
+		return nil
+	}
 	h, e := FindWindow(d.Title)
 	if e != nil {
 		return e

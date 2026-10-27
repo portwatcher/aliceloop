@@ -195,3 +195,18 @@ func TestMacroStepsThroughTheControllerHoldWithDownAndUp(t *testing.T) {
 		t.Fatalf("cancelled hold: %v %v", err, p.log)
 	}
 }
+
+// A watch item with every_ms runs on a frame only once that long has
+// passed; the other watch items still run on every frame.
+func TestObservedMacroThrottlesAWatchNode(t *testing.T) {
+	io := &scriptedIO{delay: 20 * time.Millisecond, macroDelay: 300 * time.Millisecond}
+	in := node.Input{Macro: []node.MacroStep{{WaitMS: 300}}, Watch: []node.WatchItem{{Node: "Dlg", EveryMS: 1000}, {Node: "Red"}}}
+	if _, err := newObservedMacro(io, in).run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	io.mu.Lock()
+	defer io.mu.Unlock()
+	if io.served["Dlg"] != 1 || io.served["Red"] < 4 {
+		t.Fatalf("Dlg ran %d times, Red %d times", io.served["Dlg"], io.served["Red"])
+	}
+}

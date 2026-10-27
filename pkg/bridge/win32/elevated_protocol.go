@@ -171,6 +171,13 @@ func (d *elevatedController) MouseMoveRel(ctx context.Context, x, y int) error {
 	_, err := d.call(ctx, controllerRequest{Operation: "mouse", X: x, Y: y})
 	return err
 }
+
+// StopApp has the helper terminate the target process, which the elevated
+// game lets only an elevated process do.
+func (d *elevatedController) StopApp(ctx context.Context) error {
+	_, err := d.call(ctx, controllerRequest{Operation: "stop_app"})
+	return err
+}
 func (d *elevatedController) Wheel(ctx context.Context, at *image.Point, notches int) error {
 	request := controllerRequest{Operation: "wheel", Notches: notches}
 	if at != nil {
@@ -237,6 +244,13 @@ func controllerOperation(ctx context.Context, driver bridge.TargetDriver, r cont
 		}
 	case "mouse":
 		err = driver.MouseMoveRel(ctx, r.X, r.Y)
+	case "stop_app":
+		s, ok := driver.(bridge.AppStopper)
+		if !ok {
+			err = fmt.Errorf("controller cannot stop the target")
+			break
+		}
+		err = s.StopApp(ctx)
 	case "wheel":
 		w, ok := driver.(bridge.WheelInput)
 		if !ok {

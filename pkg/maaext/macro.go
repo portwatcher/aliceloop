@@ -57,11 +57,13 @@ type observedMacro struct {
 	wanted     map[string]int // nodes an observed step currently waits for
 	outcome    node.MacroOutcome
 	lastReflex map[string]time.Time
+	// lastWatch is when each throttled watch node (every_ms) last ran.
+	lastWatch map[string]time.Time
 }
 
 func newObservedMacro(io macroIO, in node.Input) *observedMacro {
 	return &observedMacro{io: io, in: in, notify: make(chan struct{}), wanted: map[string]int{},
-		outcome: node.MacroOutcome{Reflexes: map[string]int{}}, lastReflex: map[string]time.Time{}}
+		outcome: node.MacroOutcome{Reflexes: map[string]int{}}, lastReflex: map[string]time.Time{}, lastWatch: map[string]time.Time{}}
 }
 
 // observedMacro runs the input's macro with its watch through this session:
@@ -125,18 +127,26 @@ func (m *observedMacro) finish(err error) (node.MacroOutcome, error) {
 	return out, err
 }
 
-// nodes lists what the next frame must carry: the watch and the steps'
-// current requests.
+// nodes lists what the next frame must carry: the watch (a throttled item
+// only when its every_ms has passed) and the steps' current requests.
 func (m *observedMacro) nodes() []string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	seen := map[string]bool{}
 	var out []string
+	now := time.Now()
 	for _, w := range m.in.Watch {
-		if !seen[w.Node] {
-			seen[w.Node] = true
-			out = append(out, w.Node)
+		if seen[w.Node] {
+			continue
 		}
+		if w.EveryMS > 0 {
+			if last, ok := m.lastWatch[w.Node]; ok && now.Sub(last) < time.Duration(w.EveryMS)*time.Millisecond {
+				continue
+			}
+			m.lastWatch[w.Node] = now
+		}
+		seen[w.Node] = true
+		out = append(out, w.Node)
 	}
 	for n := range m.wanted {
 		if !seen[n] {
@@ -148,10 +158,11 @@ func (m *observedMacro) nodes() []string {
 }
 
 // watch acts on the frame's watch hits: the first keyless hit stops the
-// macro; a hit with a key taps it, once per cooldown.
+// macro; a hit with a key taps it, once per cooldown. A throttled node
+// absent from this frame is not a miss.
 func (m *observedMacro) watch(ctx context.Context, frame macroFrame) string {
 	for _, w := range m.in.Watch {
-		if !frame.nodes[w.Node].Hit {
+		if obs, ok := frame.nodes[w.Node]; !ok || !obs.Hit {
 			continue
 		}
 		if w.Key == nil {
