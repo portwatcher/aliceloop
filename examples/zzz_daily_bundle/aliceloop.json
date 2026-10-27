@@ -11258,6 +11258,1988 @@
       "post_delay_ms": 0
     },
     {
+      "name": "Act100.Badge",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          480,
+          170,
+          14,
+          16
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              180,
+              0,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              70,
+              70
+            ]
+          ],
+          "count": 80
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Act100.Claimed",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          488,
+          185,
+          24,
+          24
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              40,
+              160,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              90,
+              230,
+              50
+            ]
+          ],
+          "count": 100
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.Act100",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          494,
+          194,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Act200.Badge",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          662,
+          170,
+          14,
+          16
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              180,
+              0,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              70,
+              70
+            ]
+          ],
+          "count": 80
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Act200.Claimed",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          670,
+          185,
+          24,
+          24
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              40,
+              160,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              90,
+              230,
+              50
+            ]
+          ],
+          "count": 100
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.Act200",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          676,
+          194,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Act300.Badge",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          844,
+          170,
+          14,
+          16
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              180,
+              0,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              70,
+              70
+            ]
+          ],
+          "count": 80
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Act300.Claimed",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          852,
+          185,
+          24,
+          24
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              40,
+              160,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              90,
+              230,
+              50
+            ]
+          ],
+          "count": 100
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.Act300",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          858,
+          194,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Act400.Badge",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1026,
+          170,
+          14,
+          16
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              180,
+              0,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              70,
+              70
+            ]
+          ],
+          "count": 80
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Act400.Claimed",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1034,
+          185,
+          24,
+          24
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              40,
+              160,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              90,
+              230,
+              50
+            ]
+          ],
+          "count": 100
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.Act400",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          1040,
+          194,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "RW.Done",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Handbook",
+          "Act100.Claimed",
+          "Act200.Claimed",
+          "Act300.Claimed",
+          "Act400.Claimed"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "RW.A.LeaveCoffee",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeLeave"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "leave",
+              "node": "Read.CoffeeLeave",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "leave",
+            "equals": "不喝了"
+          },
+          "click": "leave"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.CoffeeTalk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Coffee",
+          "Read.CoffeeSpeaker"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "speaker",
+              "node": "Read.CoffeeSpeaker",
+              "kind": "text"
+            },
+            {
+              "name": "next",
+              "node": "Pt.DialogueAdvance",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "speaker",
+                "contains": "曼大师"
+              },
+              {
+                "roi": "next",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "next"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 6
+    },
+    {
+      "name": "RW.A.LeaveVideo",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Video",
+          "Read.VideoOpenNow"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "open",
+              "node": "Read.VideoOpenNow",
+              "kind": "text"
+            },
+            {
+              "name": "back",
+              "node": "Pt.Back",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "open",
+                "contains": "营业"
+              },
+              {
+                "roi": "back",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "back"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.LeaveLottery",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Lottery"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "shelf",
+              "node": "Lbl.LotteryCards",
+              "kind": "text"
+            },
+            {
+              "name": "back",
+              "node": "Pt.Back",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "shelf",
+                "contains": "集卡兑换"
+              },
+              {
+                "roi": "back",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "back"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.LeaveVideoTalk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.VideoView",
+          "Read.VideoLater"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "view",
+              "node": "Read.VideoView",
+              "kind": "text"
+            },
+            {
+              "name": "later",
+              "node": "Read.VideoLater",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "view",
+                "equals": "查看经营状况"
+              },
+              {
+                "roi": "later",
+                "equals": "暂时不用"
+              }
+            ]
+          },
+          "click": "later"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.CloseHint",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Read.CloseHint"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hint",
+              "node": "Read.CloseHint",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hint",
+            "contains": "点击"
+          },
+          "click": "hint"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.OpenHandbook",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "city"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Read.Hud",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "contains": "快捷轮盘"
+          },
+          "key": 113
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 4
+    },
+    {
+      "name": "RW.A.ClaimMonthly",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "monthly_card"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.MonthlyCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Pt.MonthlyCardClaim",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日到账"
+              },
+              {
+                "roi": "claim",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.CloseLogin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_event"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginEvent",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "全新放送"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.Enter",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "title"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "enter",
+              "node": "Read.Title",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "enter",
+            "contains": "点击进入游戏"
+          },
+          "click": "enter"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 5000,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 40
+    },
+    {
+      "name": "RW.A.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "rewards: the handbook's daily page was not reached"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Rewards",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "RW.Obtained"
+        },
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "RW.Claim100",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Handbook",
+          "Act100.Badge"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Sig.Handbook",
+              "kind": "text"
+            },
+            {
+              "name": "badge",
+              "node": "Act100.Badge",
+              "kind": "presence"
+            },
+            {
+              "name": "node",
+              "node": "Pt.Act100",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日最大活跃度"
+              },
+              {
+                "roi": "badge",
+                "not_empty": true
+              },
+              {
+                "roi": "node",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "node"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Obtained"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "RW.Claim200",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Handbook",
+          "Act200.Badge"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Sig.Handbook",
+              "kind": "text"
+            },
+            {
+              "name": "badge",
+              "node": "Act200.Badge",
+              "kind": "presence"
+            },
+            {
+              "name": "node",
+              "node": "Pt.Act200",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日最大活跃度"
+              },
+              {
+                "roi": "badge",
+                "not_empty": true
+              },
+              {
+                "roi": "node",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "node"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Obtained"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "RW.Claim300",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Handbook",
+          "Act300.Badge"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Sig.Handbook",
+              "kind": "text"
+            },
+            {
+              "name": "badge",
+              "node": "Act300.Badge",
+              "kind": "presence"
+            },
+            {
+              "name": "node",
+              "node": "Pt.Act300",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日最大活跃度"
+              },
+              {
+                "roi": "badge",
+                "not_empty": true
+              },
+              {
+                "roi": "node",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "node"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Obtained"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "RW.Claim400",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Handbook",
+          "Act400.Badge"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Sig.Handbook",
+              "kind": "text"
+            },
+            {
+              "name": "badge",
+              "node": "Act400.Badge",
+              "kind": "presence"
+            },
+            {
+              "name": "node",
+              "node": "Pt.Act400",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "今日最大活跃度"
+              },
+              {
+                "roi": "badge",
+                "not_empty": true
+              },
+              {
+                "roi": "node",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "node"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Obtained"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "RW.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Obtained"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 4
+    },
+    {
+      "name": "RW.C.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Obtained"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.C.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.C.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 10
+    },
+    {
+      "name": "RW.C.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "rewards: no calibrated step matched (new screen observed; see the last frame)"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Obtained"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.C.Wait"
+        }
+      ],
+      "post_delay_ms": 0
+    },
+    {
       "name": "Observe",
       "recognition": {
         "type": "DirectHit"

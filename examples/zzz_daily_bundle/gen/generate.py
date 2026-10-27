@@ -10,6 +10,7 @@ import catalog
 import coffee
 import handbook
 import lottery
+import rewards
 import video
 from zzz import nodes, screens
 
@@ -22,6 +23,7 @@ handbook.probe()
 coffee.build()
 video.build()
 lottery.build()
+rewards.build()
 catalog.observe()
 
 bundle = {"version": "aliceloop.bundle/1", "name": "zzz_daily", "game": "Zenless Zone Zero (CN PC client, 1280x720 client area)",
