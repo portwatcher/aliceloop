@@ -84,25 +84,19 @@ def build():
     # fell in the first live attempt). The middle button locks the camera
     # on the nearest enemy (the game's 锁定辅助): without it the flying
     # enemies left the view (击败怪物 0/2 after 2.5 minutes).
-    # The owner watched the 20:10 fight: a switch, then five seconds before
-    # the first press; the charged attack half a second after E and too
-    # short (it must be held at least three seconds); 迪奥娜's shield gone
-    # by the time the next switch came. One macro now carries 迪奥娜 (3, E
-    # held 1 s, the middle button), 八重神子 (4, E E E, Q) and 奥黛塔 (2, E, E)
-    # with the switches inside it, 4.9 s at the game's rhythm; those keys
-    # do nothing to a revive dialog. 桑多涅's switch stays a step of its own,
-    # since her macro holds the mouse button for 3.2 s right after E; the
-    # dialog check runs before it.
+    # One macro per cycle, like a BetterGI combat script (21:42, level IV:
+    # 迪奥娜 switched in and out with no shield, since her E followed the
+    # switch by 250 ms, before the game accepted input; a member fell).
+    # Every switch now settles 700 ms before the first press; the whole
+    # rotation runs blind at the game's rhythm, about 11 s; the dialog
+    # check runs between cycles. 桑多涅: E, the middle button (the lock-on,
+    # so the charge faces an enemy), LMB held 3.2 s.
     gated("CB.Gate", {"type": "And", "all_of": ["Cb.Running"]}, {"readings": readings, "when": {"all": [WORLD, timer]}, "macro": [
-        tap_step(KEY_3), wait_step(250), hold_step(KEY_E, 1000), wait_step(100), tap_step(MMB), wait_step(100),
-        tap_step(KEY_4), wait_step(250), tap_step(KEY_E), wait_step(700), tap_step(KEY_E), wait_step(700), tap_step(KEY_E), wait_step(300), tap_step(KEY_Q),
-        wait_step(200), tap_step(KEY_2), wait_step(250), tap_step(KEY_E), wait_step(600), tap_step(KEY_E)]},
-          refs("CB.ReviveCancel", "CB.ToSandrone"), lst, post=100, max_hit=40, timeout=60000, pre=0, rate=0)
-    step("CB.ToSandrone", KEY_1, ["CB.Sandrone"])
-    # The charge must face an enemy (the owner, 20:40): the middle button
-    # (the game's 锁定辅助, on) turns the camera to the nearest one right
-    # before the 3.2 s hold; BetterGI keeps a targeting loop for the same.
-    macro("CB.Sandrone", [tap_step(KEY_E), wait_step(150), tap_step(MMB), wait_step(100), hold_step(LMB, 3200)], [])
+        tap_step(KEY_3), wait_step(700), hold_step(KEY_E, 1000), wait_step(100), tap_step(MMB), wait_step(100),
+        tap_step(KEY_4), wait_step(700), tap_step(KEY_E), wait_step(700), tap_step(KEY_E), wait_step(700), tap_step(KEY_E), wait_step(300), tap_step(KEY_Q),
+        wait_step(200), tap_step(KEY_2), wait_step(700), tap_step(KEY_E), wait_step(600), tap_step(KEY_E),
+        wait_step(200), tap_step(KEY_1), wait_step(700), tap_step(KEY_E), wait_step(150), tap_step(MMB), wait_step(100), hold_step(LMB, 3200)]},
+          refs("CB.ReviveCancel"), lst, post=100, max_hit=40, timeout=60000, pre=0, rate=0)
     # A world frame whose countdown is hidden (effects) is waited on too;
     # after the fight ends this waits 60 rounds, then stops.
     add({"name": "CB.F.Wait", "recognition": scr("world", "unknown"), "action": {"type": "DoNothing"},

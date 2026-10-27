@@ -32,7 +32,7 @@ func TestRequireMoveAndMacroAreOneInputEach(t *testing.T) {
 		"zero move":                    {Readings: readings, When: when, Move: &MoveParams{}},
 		"move too far":                 {Readings: readings, When: when, Move: &MoveParams{DX: MaxMoveDelta + 1}},
 		"macro step with key and wait": {Readings: readings, When: when, Macro: []MacroStep{{Key: &key, WaitMS: 10}}},
-		"macro too long":               {Readings: readings, When: when, Macro: []MacroStep{{WaitMS: 5000}, {WaitMS: 5000}}},
+		"macro too long":               {Readings: readings, When: when, Macro: []MacroStep{{WaitMS: 8000}, {WaitMS: 8000}}},
 		"empty macro step":             {Readings: readings, When: when, Macro: []MacroStep{{}}},
 	} {
 		if err := p.Validate(); err == nil {

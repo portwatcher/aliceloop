@@ -18,8 +18,8 @@ type MacroStep struct {
 // a key batch because it carries a game's own rhythm (a combat rotation),
 // and like a held key it is blind until it ends.
 const (
-	MaxMacroMS   = 8000
-	MaxMacroKeys = 32
+	MaxMacroMS   = 15000
+	MaxMacroKeys = 40
 	MacroTapMS   = KeyTapPulseMS
 )
 

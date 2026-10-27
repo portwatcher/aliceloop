@@ -14,10 +14,11 @@ type MacroStep struct {
 }
 
 const (
-	// MaxMacroSteps and MaxMacroMS bound one macro: a few seconds of a
-	// rotation, not a whole fight. Nothing is observed while it runs.
-	MaxMacroSteps = 32
-	MaxMacroMS    = 8000
+	// MaxMacroSteps and MaxMacroMS bound one macro: one rotation of a
+	// four-character party (about 11 s with the switch settles the game
+	// needs), not a whole fight. Nothing is observed while it runs.
+	MaxMacroSteps = 40
+	MaxMacroMS    = 15000
 	// macroTapMS is the finite press a tapped key takes in the budget.
 	macroTapMS = 40
 )

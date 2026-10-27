@@ -1837,7 +1837,7 @@
               "key": 51
             },
             {
-              "wait_ms": 250
+              "wait_ms": 700
             },
             {
               "key": 69,
@@ -1856,7 +1856,7 @@
               "key": 52
             },
             {
-              "wait_ms": 250
+              "wait_ms": 700
             },
             {
               "key": 69
@@ -1886,7 +1886,7 @@
               "key": 50
             },
             {
-              "wait_ms": 250
+              "wait_ms": 700
             },
             {
               "key": 69
@@ -1896,6 +1896,31 @@
             },
             {
               "key": 69
+            },
+            {
+              "wait_ms": 200
+            },
+            {
+              "key": 49
+            },
+            {
+              "wait_ms": 700
+            },
+            {
+              "key": 69
+            },
+            {
+              "wait_ms": 150
+            },
+            {
+              "key": 4
+            },
+            {
+              "wait_ms": 100
+            },
+            {
+              "key": 1,
+              "hold_ms": 3200
             }
           ],
           "avoid": [
@@ -1914,8 +1939,7 @@
     },
     "max_hit": 40,
     "next": [
-      "CB.ReviveCancel",
-      "CB.ToSandrone"
+      "CB.ReviveCancel"
     ],
     "on_error": [
       "CB.Won",
@@ -2172,166 +2196,6 @@
       "type": "And"
     },
     "timeout": 30000
-  },
-  "CB.Sandrone": {
-    "action": {
-      "param": {
-        "custom_action": "AliceRequire",
-        "custom_action_param": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            },
-            {
-              "name": "timer",
-              "node": "Read.Timer",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "party",
-                "not_empty": true
-              },
-              {
-                "roi": "timer",
-                "contains": ":"
-              }
-            ]
-          },
-          "macro": [
-            {
-              "key": 69
-            },
-            {
-              "wait_ms": 150
-            },
-            {
-              "key": 4
-            },
-            {
-              "wait_ms": 100
-            },
-            {
-              "key": 1,
-              "hold_ms": 3200
-            }
-          ],
-          "avoid": [
-            "原石",
-            "脆弱树脂",
-            "刹那树脂",
-            "补充",
-            "祈愿",
-            "分解",
-            "强化",
-            "复苏"
-          ]
-        }
-      },
-      "type": "Custom"
-    },
-    "max_hit": 200,
-    "next": [
-      "CB.ReviveCancel"
-    ],
-    "on_error": [
-      "CB.Won",
-      "CB.ReviveCancel",
-      "CB.FailedLeave",
-      "DM.ExitConfirm",
-      "CB.Heal",
-      "CB.Exit",
-      "CB.Gate",
-      "CB.F.Wait"
-    ],
-    "post_delay": 100,
-    "pre_delay": 0,
-    "rate_limit": 0,
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Cb.Running"
-        ]
-      },
-      "type": "And"
-    },
-    "timeout": 15000
-  },
-  "CB.ToSandrone": {
-    "action": {
-      "param": {
-        "custom_action": "AliceRequire",
-        "custom_action_param": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            },
-            {
-              "name": "timer",
-              "node": "Read.Timer",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "party",
-                "not_empty": true
-              },
-              {
-                "roi": "timer",
-                "contains": ":"
-              }
-            ]
-          },
-          "key": 49,
-          "avoid": [
-            "原石",
-            "脆弱树脂",
-            "刹那树脂",
-            "补充",
-            "祈愿",
-            "分解",
-            "强化",
-            "复苏"
-          ]
-        }
-      },
-      "type": "Custom"
-    },
-    "max_hit": 200,
-    "next": [
-      "CB.ReviveCancel",
-      "CB.Sandrone"
-    ],
-    "on_error": [
-      "CB.Won",
-      "CB.ReviveCancel",
-      "CB.FailedLeave",
-      "DM.ExitConfirm",
-      "CB.Heal",
-      "CB.Exit",
-      "CB.Gate",
-      "CB.F.Wait"
-    ],
-    "post_delay": 100,
-    "pre_delay": 0,
-    "rate_limit": 0,
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Cb.Running"
-        ]
-      },
-      "type": "And"
-    },
-    "timeout": 10000
   },
   "CB.Won": {
     "action": {
@@ -5370,8 +5234,8 @@
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
-      "DM.Solo",
       "DM.PickIV",
+      "DM.Solo",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
@@ -5392,8 +5256,8 @@
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
-      "DM.Solo",
       "DM.PickIV",
+      "DM.Solo",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
@@ -5607,8 +5471,8 @@
     "max_hit": 1,
     "next": [
       "DM.NoResin",
-      "DM.Solo",
-      "DM.PickIV"
+      "DM.PickIV",
+      "DM.Solo"
     ],
     "on_error": [
       "DM.C.Blocked"
@@ -6023,8 +5887,8 @@
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
-      "DM.Solo",
       "DM.PickIV",
+      "DM.Solo",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
@@ -6229,19 +6093,20 @@
       },
       "type": "Custom"
     },
-    "max_hit": 1,
+    "max_hit": 2,
     "next": [
       "DM.Entrance",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
-      "DM.Solo",
       "DM.PickIV",
+      "DM.Solo",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
     "on_error": [
-      "DM.C.Blocked"
+      "DM.Solo",
+      "DM.C.Wait"
     ],
     "post_delay": 1500,
     "pre_delay": 300,
@@ -6591,8 +6456,8 @@
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
-      "DM.Solo",
       "DM.PickIV",
+      "DM.Solo",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
@@ -6823,8 +6688,8 @@
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
-      "DM.Solo",
       "DM.PickIV",
+      "DM.Solo",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
@@ -7067,8 +6932,8 @@
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
-      "DM.Solo",
       "DM.PickIV",
+      "DM.Solo",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
@@ -7215,8 +7080,8 @@
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
-      "DM.Solo",
       "DM.PickIV",
+      "DM.Solo",
       "DM.WalkIn",
       "DM.C.Wait"
     ],
