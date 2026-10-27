@@ -10954,6 +10954,26 @@
       "type": "OCR"
     }
   },
+  "Lbl.RegionPanel": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^地图$"
+        ],
+        "roi": [
+          1080,
+          10,
+          120,
+          44
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Lbl.ResinSpent": {
     "action": {
       "param": {},
@@ -11685,6 +11705,27 @@
     },
     "timeout": 30000
   },
+  "MapRegionProbe": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "RP.Mond",
+      "RP.Click",
+      "RP.Open",
+      "RP.Wait"
+    ],
+    "on_error": [
+      "EX.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
   "MapZoomIn": {
     "action": {
       "param": {},
@@ -11945,6 +11986,23 @@
       "type": "DirectHit"
     }
   },
+  "Pt.MapRegion": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          1523,
+          836,
+          24,
+          24
+        ]
+      },
+      "type": "DirectHit"
+    }
+  },
   "Pt.MapZoomIn": {
     "action": {
       "param": {},
@@ -11961,6 +12019,257 @@
       },
       "type": "DirectHit"
     }
+  },
+  "Pt.MondGatePin": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          792,
+          440,
+          16,
+          16
+        ]
+      },
+      "type": "DirectHit"
+    }
+  },
+  "RP.Click": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "region",
+              "node": "Pt.MapRegion",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "resin",
+            "contains": "/"
+          },
+          "click": "region",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "RP.Mond",
+      "RP.Seen"
+    ],
+    "on_error": [
+      "EX.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "map"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "RP.Mond": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "panel",
+              "node": "Lbl.RegionPanel",
+              "kind": "text"
+            },
+            {
+              "name": "mond",
+              "node": "Read.RegionMond",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "panel",
+                "equals": "地图"
+              },
+              {
+                "roi": "mond",
+                "equals": "蒙德"
+              }
+            ]
+          },
+          "click": "mond",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "RP.Seen"
+    ],
+    "on_error": [
+      "EX.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.RegionPanel",
+          "Read.RegionMond"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "RP.Open": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 77,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "RP.Mond",
+      "RP.Click",
+      "RP.Open",
+      "RP.Wait"
+    ],
+    "on_error": [
+      "EX.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "RP.Seen": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown",
+            "map",
+            "map_statue",
+            "map_domain",
+            "guild_map"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "RP.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "RP.Mond",
+      "RP.Click",
+      "RP.Open",
+      "RP.Wait"
+    ],
+    "on_error": [
+      "EX.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
   },
   "RS.Back": {
     "action": {
@@ -13570,6 +13879,26 @@
       "type": "OCR"
     }
   },
+  "Read.PinWaypoint": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^传送锚点$"
+        ],
+        "roi": [
+          1095,
+          590,
+          200,
+          44
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Read.Points": {
     "action": {
       "param": {},
@@ -13611,6 +13940,26 @@
           415,
           330,
           55
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.RegionMond": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^蒙德$"
+        ],
+        "roi": [
+          1090,
+          110,
+          240,
+          80
         ]
       },
       "type": "OCR"
@@ -14001,6 +14350,26 @@
           18,
           150,
           46
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.WaypointTitle": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "传送锚点"
+        ],
+        "roi": [
+          1230,
+          5,
+          260,
+          50
         ]
       },
       "type": "OCR"
@@ -15754,6 +16123,138 @@
     },
     "timeout": 20000
   },
+  "TM.Choose": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "choice",
+              "node": "Read.PinWaypoint",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "choice",
+                "equals": "传送锚点"
+              }
+            ]
+          },
+          "click": "choice",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "TM.Teleport",
+      "TM.Wait"
+    ],
+    "on_error": [
+      "EX.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Map",
+          "Read.PinWaypoint"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "TM.Mond": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "panel",
+              "node": "Lbl.RegionPanel",
+              "kind": "text"
+            },
+            {
+              "name": "mond",
+              "node": "Read.RegionMond",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "panel",
+                "equals": "地图"
+              },
+              {
+                "roi": "mond",
+                "equals": "蒙德"
+              }
+            ]
+          },
+          "click": "mond",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "TM.Pin",
+      "TM.Wait"
+    ],
+    "on_error": [
+      "EX.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.RegionPanel",
+          "Read.RegionMond"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
   "TM.OpenMap": {
     "action": {
       "param": {
@@ -15788,7 +16289,11 @@
     "max_hit": 1,
     "next": [
       "GD.ToCity",
+      "TM.Teleport",
+      "TM.Choose",
+      "TM.Mond",
       "TM.Tap",
+      "TM.Region",
       "TM.OpenMap",
       "TM.Wait"
     ],
@@ -15804,6 +16309,133 @@
         "custom_recognition_param": {
           "expect": [
             "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "TM.Pin": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "pin",
+              "node": "Pt.MondGatePin",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "resin",
+            "contains": "/"
+          },
+          "click": "pin",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "TM.Teleport",
+      "TM.Choose",
+      "TM.Wait"
+    ],
+    "on_error": [
+      "EX.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "map"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "TM.Region": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "region",
+              "node": "Pt.MapRegion",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "resin",
+            "contains": "/"
+          },
+          "click": "region",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "GD.ToCity",
+      "TM.Teleport",
+      "TM.Choose",
+      "TM.Mond",
+      "TM.Tap",
+      "TM.Region",
+      "TM.OpenMap",
+      "TM.Wait"
+    ],
+    "on_error": [
+      "EX.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "map"
           ]
         }
       },
@@ -15858,7 +16490,11 @@
     "max_hit": 1,
     "next": [
       "GD.ToCity",
+      "TM.Teleport",
+      "TM.Choose",
+      "TM.Mond",
       "TM.Tap",
+      "TM.Region",
       "TM.OpenMap",
       "TM.Wait"
     ],
@@ -15879,6 +16515,72 @@
     },
     "timeout": 30000
   },
+  "TM.Teleport": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.WaypointTitle",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Lbl.Teleport",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "传送锚点"
+              },
+              {
+                "roi": "go",
+                "equals": "传送"
+              }
+            ]
+          },
+          "click": "go",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "GD.Arrived",
+      "GD.A.Wait"
+    ],
+    "on_error": [
+      "EX.Blocked"
+    ],
+    "post_delay": 8000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.Teleport",
+          "Read.WaypointTitle"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
   "TM.Wait": {
     "action": {
       "param": {},
@@ -15887,7 +16589,11 @@
     "max_hit": 20,
     "next": [
       "GD.ToCity",
+      "TM.Teleport",
+      "TM.Choose",
+      "TM.Mond",
       "TM.Tap",
+      "TM.Region",
       "TM.OpenMap",
       "TM.Wait"
     ],
@@ -15916,7 +16622,11 @@
     },
     "next": [
       "GD.ToCity",
+      "TM.Teleport",
+      "TM.Choose",
+      "TM.Mond",
       "TM.Tap",
+      "TM.Region",
       "TM.OpenMap",
       "TM.Wait"
     ],

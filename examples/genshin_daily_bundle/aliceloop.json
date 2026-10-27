@@ -14999,7 +14999,19 @@
           "node": "GD.ToCity"
         },
         {
+          "node": "TM.Teleport"
+        },
+        {
+          "node": "TM.Choose"
+        },
+        {
+          "node": "TM.Mond"
+        },
+        {
           "node": "TM.Tap"
+        },
+        {
+          "node": "TM.Region"
         },
         {
           "node": "TM.OpenMap"
@@ -15048,7 +15060,19 @@
           "node": "GD.ToCity"
         },
         {
+          "node": "TM.Teleport"
+        },
+        {
+          "node": "TM.Choose"
+        },
+        {
+          "node": "TM.Mond"
+        },
+        {
           "node": "TM.Tap"
+        },
+        {
+          "node": "TM.Region"
         },
         {
           "node": "TM.OpenMap"
@@ -15112,7 +15136,19 @@
           "node": "GD.ToCity"
         },
         {
+          "node": "TM.Teleport"
+        },
+        {
+          "node": "TM.Choose"
+        },
+        {
+          "node": "TM.Mond"
+        },
+        {
           "node": "TM.Tap"
+        },
+        {
+          "node": "TM.Region"
         },
         {
           "node": "TM.OpenMap"
@@ -15150,13 +15186,676 @@
           "node": "GD.ToCity"
         },
         {
+          "node": "TM.Teleport"
+        },
+        {
+          "node": "TM.Choose"
+        },
+        {
+          "node": "TM.Mond"
+        },
+        {
           "node": "TM.Tap"
+        },
+        {
+          "node": "TM.Region"
         },
         {
           "node": "TM.OpenMap"
         },
         {
           "node": "TM.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "EX.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "Pt.MondGatePin",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          792,
+          440,
+          16,
+          16
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.WaypointTitle",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1230,
+          5,
+          260,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "传送锚点"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "TM.Region",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "region",
+              "node": "Pt.MapRegion",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "resin",
+            "contains": "/"
+          },
+          "click": "region"
+        }
+      },
+      "next": [
+        {
+          "node": "GD.ToCity"
+        },
+        {
+          "node": "TM.Teleport"
+        },
+        {
+          "node": "TM.Choose"
+        },
+        {
+          "node": "TM.Mond"
+        },
+        {
+          "node": "TM.Tap"
+        },
+        {
+          "node": "TM.Region"
+        },
+        {
+          "node": "TM.OpenMap"
+        },
+        {
+          "node": "TM.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "EX.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "TM.Mond",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.RegionPanel",
+          "Read.RegionMond"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "panel",
+              "node": "Lbl.RegionPanel",
+              "kind": "text"
+            },
+            {
+              "name": "mond",
+              "node": "Read.RegionMond",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "panel",
+                "equals": "地图"
+              },
+              {
+                "roi": "mond",
+                "equals": "蒙德"
+              }
+            ]
+          },
+          "click": "mond"
+        }
+      },
+      "next": [
+        {
+          "node": "TM.Pin"
+        },
+        {
+          "node": "TM.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "EX.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 1
+    },
+    {
+      "name": "TM.Pin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "pin",
+              "node": "Pt.MondGatePin",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "resin",
+            "contains": "/"
+          },
+          "click": "pin"
+        }
+      },
+      "next": [
+        {
+          "node": "TM.Teleport"
+        },
+        {
+          "node": "TM.Choose"
+        },
+        {
+          "node": "TM.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "EX.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "Read.PinWaypoint",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1095,
+          590,
+          200,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "^传送锚点$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "TM.Choose",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Read.PinWaypoint"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "choice",
+              "node": "Read.PinWaypoint",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "choice",
+                "equals": "传送锚点"
+              }
+            ]
+          },
+          "click": "choice"
+        }
+      },
+      "next": [
+        {
+          "node": "TM.Teleport"
+        },
+        {
+          "node": "TM.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "EX.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "TM.Teleport",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.Teleport",
+          "Read.WaypointTitle"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.WaypointTitle",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Lbl.Teleport",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "传送锚点"
+              },
+              {
+                "roi": "go",
+                "equals": "传送"
+              }
+            ]
+          },
+          "click": "go"
+        }
+      },
+      "next": [
+        {
+          "node": "GD.Arrived"
+        },
+        {
+          "node": "GD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "EX.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 8000,
+      "max_hit": 2
+    },
+    {
+      "name": "Pt.MapRegion",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          1523,
+          836,
+          24,
+          24
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "MapRegionProbe",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "RP.Mond"
+        },
+        {
+          "node": "RP.Click"
+        },
+        {
+          "node": "RP.Open"
+        },
+        {
+          "node": "RP.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "EX.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "RP.Open",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 77
+        }
+      },
+      "next": [
+        {
+          "node": "RP.Mond"
+        },
+        {
+          "node": "RP.Click"
+        },
+        {
+          "node": "RP.Open"
+        },
+        {
+          "node": "RP.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "EX.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "RP.Click",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "region",
+              "node": "Pt.MapRegion",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "resin",
+            "contains": "/"
+          },
+          "click": "region"
+        }
+      },
+      "next": [
+        {
+          "node": "RP.Mond"
+        },
+        {
+          "node": "RP.Seen"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "EX.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "Lbl.RegionPanel",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1080,
+          10,
+          120,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "^地图$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.RegionMond",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1090,
+          110,
+          240,
+          80
+        ],
+        "ocr": {
+          "expected": [
+            "^蒙德$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "RP.Mond",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.RegionPanel",
+          "Read.RegionMond"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "panel",
+              "node": "Lbl.RegionPanel",
+              "kind": "text"
+            },
+            {
+              "name": "mond",
+              "node": "Read.RegionMond",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "panel",
+                "equals": "地图"
+              },
+              {
+                "roi": "mond",
+                "equals": "蒙德"
+              }
+            ]
+          },
+          "click": "mond"
+        }
+      },
+      "next": [
+        {
+          "node": "RP.Seen"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "EX.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 1
+    },
+    {
+      "name": "RP.Seen",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown",
+            "map",
+            "map_statue",
+            "map_domain",
+            "guild_map"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "RP.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "RP.Mond"
+        },
+        {
+          "node": "RP.Click"
+        },
+        {
+          "node": "RP.Open"
+        },
+        {
+          "node": "RP.Wait"
         }
       ],
       "on_error": [
