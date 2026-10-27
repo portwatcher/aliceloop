@@ -974,7 +974,7 @@
             "all": [
               {
                 "roi": "title",
-                "equals": "获得"
+                "contains": "获得"
               },
               {
                 "roi": "blank",
@@ -1208,7 +1208,7 @@
             "all": [
               {
                 "roi": "title",
-                "equals": "获得"
+                "contains": "获得"
               },
               {
                 "roi": "blank",
@@ -5712,7 +5712,7 @@
     "recognition": {
       "param": {
         "expected": [
-          "^获得$"
+          "^\\W?获得$"
         ],
         "roi": [
           650,

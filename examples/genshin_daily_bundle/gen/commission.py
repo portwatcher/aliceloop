@@ -26,7 +26,7 @@ def screens():
     ocr("Lbl.ResinSpent", "^原粹树脂消耗$", [320, 325, 180, 40])
     combo("Sig.Commission", "And", ["Lbl.BookSeen", "Lbl.BookDomains", "Lbl.DailyReward", "Lbl.ResinSpent"])
     screen("handbook_commission", "Sig.Commission")
-    ocr("Lbl.Obtained", "^获得$", [650, 180, 300, 160])  # 229 (commission), 268 (welkin moon)
+    ocr("Lbl.Obtained", r"^\W?获得$", [650, 180, 300, 160])  # 229 (commission), 268 (welkin moon)
     ocr("Lbl.ClickBlank", "点击空白区域继续", [550, 560, 500, 260])  # 608 or 769
     combo("Sig.Receipt", "And", ["Lbl.Obtained", "Lbl.ClickBlank"]); screen("receipt", "Sig.Receipt")
     ocr("Lbl.Guild", "^冒险家协会$", [1195, 5, 220, 46])
@@ -80,7 +80,7 @@ def build():
            "click": "gift"}, refs("CM.Close", "CM.Done", "CM.C.Wait"), err, post=2000, max_hit=1)
     gated("CM.Close", scr("receipt"),
           {"readings": [text("title", "Lbl.Obtained"), text("blank", "Lbl.ClickBlank")],
-           "when": {"all": [{"roi": "title", "equals": "获得"}, {"roi": "blank", "contains": "点击空白区域继续"}]}, "click": "blank"},
+           "when": {"all": [{"roi": "title", "contains": "获得"}, {"roi": "blank", "contains": "点击空白区域继续"}]}, "click": "blank"},
           lst, err, post=2000, max_hit=2)
     wait("CM.Wait", lst, err, 20)
     # Close: any 获得 receipt (the daily welkin moon 90 原石 at login,
@@ -90,7 +90,7 @@ def build():
     done("CL.Done", scr("world"))
     gated("CL.Receipt", scr("receipt"),
           {"readings": [text("title", "Lbl.Obtained"), text("blank", "Lbl.ClickBlank")],
-           "when": {"all": [{"roi": "title", "equals": "获得"}, {"roi": "blank", "contains": "点击空白区域继续"}]}, "click": "blank"},
+           "when": {"all": [{"roi": "title", "contains": "获得"}, {"roi": "blank", "contains": "点击空白区域继续"}]}, "click": "blank"},
           c_list, c_err, post=2000, max_hit=3)
     wait("CL.Wait", c_list, c_err, 20)
     blocked("CL.Blocked", "unknown_screen", "close: neither a receipt nor the world", [])

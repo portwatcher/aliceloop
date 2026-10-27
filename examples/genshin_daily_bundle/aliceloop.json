@@ -1631,7 +1631,7 @@
         ],
         "ocr": {
           "expected": [
-            "^获得$"
+            "^\\W?获得$"
           ]
         }
       },
@@ -4143,7 +4143,7 @@
             "all": [
               {
                 "roi": "title",
-                "equals": "获得"
+                "contains": "获得"
               },
               {
                 "roi": "blank",
@@ -4299,7 +4299,7 @@
             "all": [
               {
                 "roi": "title",
-                "equals": "获得"
+                "contains": "获得"
               },
               {
                 "roi": "blank",
