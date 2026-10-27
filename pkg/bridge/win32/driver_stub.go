@@ -17,6 +17,7 @@ func (d *Driver) Connect(context.Context) error         { return unavailable() }
 func (d *Driver) Screencap(context.Context) (image.Image, []byte, error) {
 	return nil, nil, unavailable()
 }
+func (d *Driver) CaptureRaw(context.Context) (*image.RGBA, error)      { return nil, unavailable() }
 func (d *Driver) Tap(context.Context, int, int) error                  { return unavailable() }
 func (d *Driver) Swipe(context.Context, int, int, int, int, int) error { return unavailable() }
 func (d *Driver) KeyTap(context.Context, string) error                 { return unavailable() }

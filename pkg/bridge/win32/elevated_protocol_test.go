@@ -111,3 +111,55 @@ func TestElevatedControllerRejectsReplacedTargetAndUnboundedPackets(t *testing.T
 		t.Fatal("unknown privileged operation accepted")
 	}
 }
+
+// rawController captures raw frames with a known pattern.
+type rawController struct {
+	*sim.Driver
+	raws int
+}
+
+func (d *rawController) CaptureRaw(context.Context) (*image.RGBA, error) {
+	d.raws++
+	img := image.NewRGBA(image.Rect(0, 0, 64, 48))
+	for i := range img.Pix {
+		img.Pix[i] = byte(i * 7)
+	}
+	return img, nil
+}
+
+// capture_raw carries the frame across the pipe as pixels: same size, same
+// bytes, no PNG; the PNG capture still works beside it.
+func TestElevatedControllerCarriesRawFrames(t *testing.T) {
+	parent, child := net.Pipe()
+	driver := &rawController{Driver: sim.New(nil, 4)}
+	if err := driver.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- serveController(context.Background(), child, driver, func() error { return nil }) }()
+	remote := &elevatedController{connection: parent}
+	defer remote.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := remote.Connect(ctx); err != nil {
+		t.Fatal(err)
+	}
+	img, err := remote.CaptureRaw(ctx)
+	if err != nil || img.Rect != image.Rect(0, 0, 64, 48) || img.Stride != 64*4 || driver.raws != 1 {
+		t.Fatalf("raw capture: %v %+v raws=%d", err, img.Rect, driver.raws)
+	}
+	for i, b := range img.Pix {
+		if b != byte(i*7) {
+			t.Fatalf("pixel byte %d is %d", i, b)
+		}
+	}
+	if png, data, err := remote.Screencap(ctx); err != nil || png == nil || !bytes.HasPrefix(data, []byte{137, 80, 78, 71}) {
+		t.Fatalf("png capture beside raw: %v", err)
+	}
+	remote.Close()
+	select {
+	case <-done:
+	case <-ctx.Done():
+		t.Fatal("worker did not exit")
+	}
+}

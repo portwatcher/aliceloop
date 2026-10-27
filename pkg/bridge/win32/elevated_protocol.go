@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"image"
+	"image/draw"
 	"image/png"
 	"io"
 	"net"
@@ -30,11 +31,49 @@ type controllerRequest struct {
 }
 
 type controllerResponse struct {
-	ID           uint64 `json:"id"`
-	Kind         string `json:"kind"`
-	Error        string `json:"error,omitempty"`
-	PNG          []byte `json:"png,omitempty"`
-	operationErr error
+	ID    uint64 `json:"id"`
+	Kind  string `json:"kind"`
+	Error string `json:"error,omitempty"`
+	PNG   []byte `json:"png,omitempty"`
+	// Width and Height announce a raw RGBA frame of that size following
+	// the packet (capture_raw); raw holds it on either side of the pipe.
+	Width, Height int `json:",omitempty"`
+	raw           []byte
+	operationErr  error
+}
+
+// writeFrame and readFrame carry a raw frame after a response that
+// announces one: a length prefix and the pixels, no encoding.
+func writeFrame(w io.Writer, pix []byte) error {
+	if err := binary.Write(w, binary.LittleEndian, uint32(len(pix))); err != nil {
+		return err
+	}
+	_, err := w.Write(pix)
+	return err
+}
+
+func readFrame(r io.Reader, width, height int, limit uint32) ([]byte, error) {
+	var size uint32
+	if err := binary.Read(r, binary.LittleEndian, &size); err != nil {
+		return nil, err
+	}
+	if size == 0 || size > limit || width <= 0 || height <= 0 || uint64(size) != uint64(width)*uint64(height)*4 {
+		return nil, fmt.Errorf("invalid controller frame: %dx%d, %d bytes", width, height, size)
+	}
+	pix := make([]byte, size)
+	_, err := io.ReadFull(r, pix)
+	return pix, err
+}
+
+// packRGBA returns img with its pixels tightly packed from the origin, as
+// the pipe carries them; a tight RGBA image is returned as is.
+func packRGBA(img image.Image) *image.RGBA {
+	if rgba, ok := img.(*image.RGBA); ok && rgba.Rect.Min == (image.Point{}) && rgba.Stride == 4*rgba.Rect.Dx() {
+		return rgba
+	}
+	out := image.NewRGBA(image.Rect(0, 0, img.Bounds().Dx(), img.Bounds().Dy()))
+	draw.Draw(out, out.Bounds(), img, img.Bounds().Min, draw.Src)
+	return out
 }
 
 func writePacket(w io.Writer, v any) error {
@@ -88,6 +127,19 @@ func (d *elevatedController) Screencap(ctx context.Context) (image.Image, []byte
 	}
 	img, err := png.Decode(bytes.NewReader(r.PNG))
 	return img, r.PNG, err
+}
+
+// CaptureRaw asks the helper for the frame as raw pixels: no PNG on either
+// side of the pipe.
+func (d *elevatedController) CaptureRaw(ctx context.Context) (*image.RGBA, error) {
+	r, err := d.call(ctx, controllerRequest{Operation: "capture_raw"})
+	if err != nil {
+		return nil, err
+	}
+	if r.raw == nil {
+		return nil, fmt.Errorf("Windows controller returned no frame")
+	}
+	return &image.RGBA{Pix: r.raw, Stride: 4 * r.Width, Rect: image.Rect(0, 0, r.Width, r.Height)}, nil
 }
 func (d *elevatedController) RecognizeROI(ctx context.Context, img image.Image, roi [4]float64, kind string) (string, []bridge.TextBlock, error) {
 	return (bridge.NoOCR{}).RecognizeROI(ctx, img, roi, kind)
@@ -150,6 +202,17 @@ func controllerOperation(ctx context.Context, driver bridge.TargetDriver, r cont
 	case "ready":
 	case "capture":
 		_, response.PNG, err = driver.Screencap(ctx)
+	case "capture_raw":
+		rc, ok := driver.(bridge.RawCapturer)
+		if !ok {
+			err = fmt.Errorf("controller does not support raw capture")
+			break
+		}
+		var img *image.RGBA
+		if img, err = rc.CaptureRaw(ctx); err == nil {
+			img = packRGBA(img)
+			response.Width, response.Height, response.raw = img.Rect.Dx(), img.Rect.Dy(), img.Pix
+		}
 	case "tap":
 		if foreground, ok := driver.(interface {
 			controllerForegroundTap(context.Context, int, int) error

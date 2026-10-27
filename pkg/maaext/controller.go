@@ -134,6 +134,15 @@ func (c *DriverController) Screencap() (image.Image, bool) {
 	var img image.Image
 	ok := c.call(func(ctx context.Context) error {
 		var err error
+		if rc, ok := c.Driver.(bridge.RawCapturer); ok {
+			// Maa takes a raw buffer, so the PNG Screencap also makes is
+			// wasted; through the elevated helper it cost ~0.3 s a frame.
+			var raw *image.RGBA
+			if raw, err = rc.CaptureRaw(ctx); err == nil && raw != nil {
+				img = raw
+			}
+			return err
+		}
 		img, _, err = c.Driver.Screencap(ctx)
 		return err
 	})

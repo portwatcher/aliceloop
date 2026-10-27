@@ -80,19 +80,48 @@ func (d *Driver) Connect(ctx context.Context) error {
 	}
 	return e
 }
+
+// Screencap captures the client area and encodes it as PNG too, for the
+// legacy engine's evidence; CaptureRaw is the capture alone.
 func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
 	if d.remote != nil {
 		return d.remote.Screencap(ctx)
 	}
+	img, err := d.captureRaw(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	var b bytes.Buffer
+	err = png.Encode(&b, img)
+	return img, b.Bytes(), err
+}
+
+// CaptureRaw captures the client area without encoding it; through the
+// elevated helper the frame crosses the pipe as raw pixels.
+func (d *Driver) CaptureRaw(ctx context.Context) (*image.RGBA, error) {
+	if d.remote != nil {
+		if rc, ok := d.remote.(bridge.RawCapturer); ok {
+			return rc.CaptureRaw(ctx)
+		}
+		img, _, err := d.remote.Screencap(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return packRGBA(img), nil
+	}
+	return d.captureRaw(ctx)
+}
+
+func (d *Driver) captureRaw(ctx context.Context) (*image.RGBA, error) {
 	if e := ctx.Err(); e != nil {
-		return nil, nil, e
+		return nil, e
 	}
 	if d.hwnd == 0 {
-		return nil, nil, fmt.Errorf("window is not connected")
+		return nil, fmt.Errorf("window is not connected")
 	}
 	var wr rect
 	if ok, _, _ := user.NewProc("GetWindowRect").Call(d.hwnd, uintptr(unsafe.Pointer(&wr))); ok == 0 {
-		return nil, nil, fmt.Errorf("target window no longer exists")
+		return nil, fmt.Errorf("target window no longer exists")
 	}
 	// A minimized window has no client area. This process may be the
 	// elevated helper, the only one Windows lets restore an elevated game
@@ -101,25 +130,25 @@ func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
 	restoreMinimized(ctx, d.hwnd)
 	var r rect
 	if ok, _, _ := user.NewProc("GetClientRect").Call(d.hwnd, uintptr(unsafe.Pointer(&r))); ok == 0 {
-		return nil, nil, fmt.Errorf("GetClientRect failed")
+		return nil, fmt.Errorf("GetClientRect failed")
 	}
 	w, h := int(r.Right-r.Left), int(r.Bottom-r.Top)
 	if w <= 0 || h <= 0 || w*h > 32_000_000 {
-		return nil, nil, fmt.Errorf("window has invalid dimensions")
+		return nil, fmt.Errorf("window has invalid dimensions")
 	}
 	dc, _, _ := user.NewProc("GetDC").Call(d.hwnd)
 	if dc == 0 {
-		return nil, nil, fmt.Errorf("GetDC failed")
+		return nil, fmt.Errorf("GetDC failed")
 	}
 	defer user.NewProc("ReleaseDC").Call(d.hwnd, dc)
 	mem, _, _ := gdi.NewProc("CreateCompatibleDC").Call(dc)
 	if mem == 0 {
-		return nil, nil, fmt.Errorf("CreateCompatibleDC failed")
+		return nil, fmt.Errorf("CreateCompatibleDC failed")
 	}
 	defer gdi.NewProc("DeleteDC").Call(mem)
 	bmp, _, _ := gdi.NewProc("CreateCompatibleBitmap").Call(dc, uintptr(w), uintptr(h))
 	if bmp == 0 {
-		return nil, nil, fmt.Errorf("CreateCompatibleBitmap failed")
+		return nil, fmt.Errorf("CreateCompatibleBitmap failed")
 	}
 	defer gdi.NewProc("DeleteObject").Call(bmp)
 	old, _, _ := gdi.NewProc("SelectObject").Call(mem, bmp)
@@ -129,7 +158,7 @@ func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
 	}
 	gdi.NewProc("SelectObject").Call(mem, old)
 	if ok == 0 {
-		return nil, nil, fmt.Errorf("PrintWindow and BitBlt failed")
+		return nil, fmt.Errorf("PrintWindow and BitBlt failed")
 	}
 	type bitmapInfo struct {
 		Size                   uint32
@@ -143,15 +172,13 @@ func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 	lines, _, _ := gdi.NewProc("GetDIBits").Call(dc, bmp, 0, uintptr(h), uintptr(unsafe.Pointer(&img.Pix[0])), uintptr(unsafe.Pointer(&info)), 0)
 	if lines != uintptr(h) {
-		return nil, nil, fmt.Errorf("GetDIBits failed")
+		return nil, fmt.Errorf("GetDIBits failed")
 	}
 	for i := 0; i < len(img.Pix); i += 4 {
 		img.Pix[i], img.Pix[i+2] = img.Pix[i+2], img.Pix[i]
 		img.Pix[i+3] = 255
 	}
-	var b bytes.Buffer
-	e := png.Encode(&b, img)
-	return img, b.Bytes(), e
+	return img, nil
 }
 func (d *Driver) post(msg, w, l uintptr) error {
 	ok, _, e := user.NewProc("PostMessageW").Call(d.hwnd, msg, w, l)

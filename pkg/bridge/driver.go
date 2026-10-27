@@ -35,6 +35,15 @@ type TextInput interface {
 	InputText(context.Context, string) error
 }
 
+// RawCapturer captures without the PNG that Screencap also returns, for a
+// caller that wants the pixels only: the pipeline path hands Maa a raw
+// buffer. Through the elevated helper the frame then crosses the pipe as
+// raw pixels instead of a PNG inside JSON, which cost about 0.3 s per
+// 1080p frame (Genshin, 2026-10-28).
+type RawCapturer interface {
+	CaptureRaw(context.Context) (*image.RGBA, error)
+}
+
 // KeyToggle presses and releases keys separately. Mouse buttons (LMB, RMB,
 // MMB) are keys here, so a press can last until an observed condition.
 type KeyToggle interface {

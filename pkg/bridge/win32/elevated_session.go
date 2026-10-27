@@ -82,7 +82,13 @@ func serveControllerSession(parent context.Context, connection net.Conn, driver 
 		if err := connection.SetWriteDeadline(time.Now().Add(timeout)); err != nil {
 			return err
 		}
-		return writePacket(connection, response)
+		if err := writePacket(connection, response); err != nil {
+			return err
+		}
+		if response.Width > 0 && response.Height > 0 {
+			return writeFrame(connection, response.raw)
+		}
+		return nil
 	}
 	acknowledge := func() error {
 		releaseErr := held.release(driver, timeout)

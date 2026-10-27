@@ -2,9 +2,11 @@ package maaext
 
 import (
 	"context"
+	"errors"
 	"image"
 	"testing"
 
+	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
@@ -74,5 +76,31 @@ func TestDriverControllerKeepsTheConnectionLifetime(t *testing.T) {
 	cancel()
 	if _, ok := c.Screencap(); ok {
 		t.Fatal("the connection outlived the run's context")
+	}
+}
+
+// rawDriver captures raw frames; its PNG capture must stay unused.
+type rawDriver struct {
+	bridge.TargetDriver
+	raws int
+}
+
+func (d *rawDriver) CaptureRaw(context.Context) (*image.RGBA, error) {
+	d.raws++
+	return image.NewRGBA(image.Rect(0, 0, 320, 200)), nil
+}
+func (d *rawDriver) Screencap(context.Context) (image.Image, []byte, error) {
+	return nil, nil, errors.New("the PNG capture must not be used")
+}
+
+func TestDriverControllerCapturesRawWhenTheDriverCan(t *testing.T) {
+	d := &rawDriver{TargetDriver: sim.New(nil, 4)}
+	c := &DriverController{Driver: d, Ctx: context.Background()}
+	if !c.Connect() {
+		t.Fatal(c.LastError())
+	}
+	img, ok := c.Screencap()
+	if !ok || img.Bounds().Dx() != 320 || d.raws != 1 {
+		t.Fatalf("raw capture: ok=%v raws=%d err=%v", ok, d.raws, c.LastError())
 	}
 }

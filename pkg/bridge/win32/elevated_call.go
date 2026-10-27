@@ -42,6 +42,9 @@ func (d *elevatedController) call(ctx context.Context, request controllerRequest
 		if err == nil {
 			err = readPacket(d.connection, &response, 192<<20)
 		}
+		if err == nil && response.Width > 0 && response.Height > 0 {
+			response.raw, err = readFrame(d.connection, response.Width, response.Height, 192<<20)
+		}
 		result <- controllerCallResult{response, err}
 	}()
 	select {
