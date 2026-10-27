@@ -839,6 +839,35 @@
       }
     },
     {
+      "name": "Read.Heading",
+      "recognition": {
+        "type": "AliceHeading",
+        "heading": {
+          "roi": [
+            108,
+            72,
+            64,
+            64
+          ],
+          "lower": [
+            0,
+            160,
+            200
+          ],
+          "upper": [
+            110,
+            255,
+            255
+          ],
+          "min_pixels": 120,
+          "max_pixels": 230
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Lbl.Enter",
       "recognition": {
         "type": "OCR",
@@ -5781,7 +5810,7 @@
           "node": "CB.ReviveCancel"
         },
         {
-          "node": "CB.YaeE1"
+          "node": "CB.Yae"
         }
       ],
       "on_error": [
@@ -5814,69 +5843,64 @@
       "max_hit": 200
     },
     {
-      "name": "CB.YaeE1",
+      "name": "CB.Yae",
       "recognition": {
-        "type": "DirectHit"
-      },
-      "action": {
-        "type": "ClickKey",
-        "keys": [
-          69
+        "type": "And",
+        "all_of": [
+          "Cb.Running"
         ]
       },
-      "next": [
-        {
-          "node": "CB.YaeE2"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "CB.F.Blocked"
-        }
-      ],
-      "timeout_ms": 10000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 700,
-      "max_hit": 400
-    },
-    {
-      "name": "CB.YaeE2",
-      "recognition": {
-        "type": "DirectHit"
-      },
       "action": {
-        "type": "ClickKey",
-        "keys": [
-          69
-        ]
-      },
-      "next": [
-        {
-          "node": "CB.YaeE3"
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "timer",
+              "node": "Read.Timer",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "timer",
+                "contains": ":"
+              }
+            ]
+          },
+          "macro": [
+            {
+              "key": 69
+            },
+            {
+              "wait_ms": 700
+            },
+            {
+              "key": 69
+            },
+            {
+              "wait_ms": 700
+            },
+            {
+              "key": 69
+            },
+            {
+              "wait_ms": 300
+            },
+            {
+              "key": 81
+            }
+          ]
         }
-      ],
-      "on_error": [
-        {
-          "node": "CB.F.Blocked"
-        }
-      ],
-      "timeout_ms": 10000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 700,
-      "max_hit": 400
-    },
-    {
-      "name": "CB.YaeE3",
-      "recognition": {
-        "type": "DirectHit"
-      },
-      "action": {
-        "type": "ClickKey",
-        "keys": [
-          69
-        ]
       },
       "next": [
         {
@@ -5888,14 +5912,32 @@
       ],
       "on_error": [
         {
-          "node": "CB.F.Blocked"
+          "node": "CB.ReviveCancel"
+        },
+        {
+          "node": "CB.FailedLeave"
+        },
+        {
+          "node": "DM.ExitConfirm"
+        },
+        {
+          "node": "CB.Heal"
+        },
+        {
+          "node": "CB.Exit"
+        },
+        {
+          "node": "CB.Gate"
+        },
+        {
+          "node": "CB.F.Wait"
         }
       ],
-      "timeout_ms": 10000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 500,
-      "max_hit": 400
+      "timeout_ms": 15000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 200,
+      "max_hit": 200
     },
     {
       "name": "CB.ToSandrone",
@@ -5940,7 +5982,7 @@
           "node": "CB.ReviveCancel"
         },
         {
-          "node": "CB.SandroneE"
+          "node": "CB.Sandrone"
         }
       ],
       "on_error": [
@@ -5973,37 +6015,7 @@
       "max_hit": 200
     },
     {
-      "name": "CB.SandroneE",
-      "recognition": {
-        "type": "DirectHit"
-      },
-      "action": {
-        "type": "ClickKey",
-        "keys": [
-          69
-        ]
-      },
-      "next": [
-        {
-          "node": "CB.ReviveCancel"
-        },
-        {
-          "node": "CB.Charge"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "CB.F.Blocked"
-        }
-      ],
-      "timeout_ms": 10000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 500,
-      "max_hit": 400
-    },
-    {
-      "name": "CB.Charge",
+      "name": "CB.Sandrone",
       "recognition": {
         "type": "And",
         "all_of": [
@@ -6037,8 +6049,18 @@
               }
             ]
           },
-          "key": 1,
-          "hold_ms": 2000
+          "macro": [
+            {
+              "key": 69
+            },
+            {
+              "wait_ms": 500
+            },
+            {
+              "key": 1,
+              "hold_ms": 2000
+            }
+          ]
         }
       },
       "next": [
@@ -6072,7 +6094,7 @@
           "node": "CB.F.Wait"
         }
       ],
-      "timeout_ms": 10000,
+      "timeout_ms": 15000,
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 200,
@@ -6121,7 +6143,7 @@
           "node": "CB.ReviveCancel"
         },
         {
-          "node": "CB.OdetteE1"
+          "node": "CB.Odette"
         }
       ],
       "on_error": [
@@ -6154,44 +6176,59 @@
       "max_hit": 200
     },
     {
-      "name": "CB.OdetteE1",
+      "name": "CB.Odette",
       "recognition": {
-        "type": "DirectHit"
+        "type": "And",
+        "all_of": [
+          "Cb.Running"
+        ]
       },
       "action": {
-        "type": "ClickKey",
-        "keys": [
-          69
-        ]
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "timer",
+              "node": "Read.Timer",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "timer",
+                "contains": ":"
+              }
+            ]
+          },
+          "macro": [
+            {
+              "key": 69
+            },
+            {
+              "wait_ms": 1200
+            },
+            {
+              "key": 69
+            }
+          ]
+        }
       },
       "next": [
         {
-          "node": "CB.OdetteE2"
+          "node": "CB.ReviveCancel"
         }
       ],
       "on_error": [
-        {
-          "node": "CB.F.Blocked"
-        }
-      ],
-      "timeout_ms": 10000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 1200,
-      "max_hit": 400
-    },
-    {
-      "name": "CB.OdetteE2",
-      "recognition": {
-        "type": "DirectHit"
-      },
-      "action": {
-        "type": "ClickKey",
-        "keys": [
-          69
-        ]
-      },
-      "next": [
         {
           "node": "CB.ReviveCancel"
         },
@@ -6214,16 +6251,11 @@
           "node": "CB.F.Wait"
         }
       ],
-      "on_error": [
-        {
-          "node": "CB.F.Blocked"
-        }
-      ],
-      "timeout_ms": 10000,
-      "rate_limit_ms": 0,
-      "pre_delay_ms": 0,
-      "post_delay_ms": 600,
-      "max_hit": 400
+      "timeout_ms": 15000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 200,
+      "max_hit": 200
     },
     {
       "name": "CB.F.Wait",
@@ -9254,6 +9286,11 @@
               "name": "hp",
               "node": "Read.HpCur",
               "kind": "number"
+            },
+            {
+              "name": "heading",
+              "node": "Read.Heading",
+              "kind": "number"
             }
           ]
         }
@@ -9406,30 +9443,20 @@
     {
       "name": "Tree.L",
       "recognition": {
-        "type": "ColorMatch",
+        "type": "FeatureMatch",
         "roi": [
           0,
           0,
-          533,
-          380
+          640,
+          520
         ],
-        "color": {
-          "method": 4,
-          "lower": [
-            [
-              175,
-              180,
-              185
-            ]
+        "image": {
+          "templates": [
+            "tree_near.png",
+            "tree_mid.png",
+            "tree_far.png"
           ],
-          "upper": [
-            [
-              235,
-              240,
-              245
-            ]
-          ],
-          "count": 20000
+          "count": 40
         }
       },
       "action": {
@@ -9439,30 +9466,20 @@
     {
       "name": "Tree.C",
       "recognition": {
-        "type": "ColorMatch",
+        "type": "FeatureMatch",
         "roi": [
-          533,
+          480,
           0,
-          533,
-          380
+          640,
+          520
         ],
-        "color": {
-          "method": 4,
-          "lower": [
-            [
-              175,
-              180,
-              185
-            ]
+        "image": {
+          "templates": [
+            "tree_near.png",
+            "tree_mid.png",
+            "tree_far.png"
           ],
-          "upper": [
-            [
-              235,
-              240,
-              245
-            ]
-          ],
-          "count": 20000
+          "count": 40
         }
       },
       "action": {
@@ -9472,63 +9489,20 @@
     {
       "name": "Tree.R",
       "recognition": {
-        "type": "ColorMatch",
+        "type": "FeatureMatch",
         "roi": [
-          1067,
+          960,
           0,
-          533,
-          380
+          640,
+          520
         ],
-        "color": {
-          "method": 4,
-          "lower": [
-            [
-              175,
-              180,
-              185
-            ]
+        "image": {
+          "templates": [
+            "tree_near.png",
+            "tree_mid.png",
+            "tree_far.png"
           ],
-          "upper": [
-            [
-              235,
-              240,
-              245
-            ]
-          ],
-          "count": 20000
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Tree.Centre",
-      "recognition": {
-        "type": "ColorMatch",
-        "roi": [
-          533,
-          0,
-          534,
-          380
-        ],
-        "color": {
-          "method": 4,
-          "lower": [
-            [
-              175,
-              180,
-              185
-            ]
-          ],
-          "upper": [
-            [
-              235,
-              240,
-              245
-            ]
-          ],
-          "count": 30000
+          "count": 40
         }
       },
       "action": {
@@ -9561,19 +9535,7 @@
           "node": "FR.Seen"
         },
         {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
-        },
-        {
-          "node": "FR.Ahead2"
-        },
-        {
-          "node": "FR.Turn"
+          "node": "FR.Reset"
         },
         {
           "node": "FR.Wait"
@@ -9611,340 +9573,83 @@
       "post_delay_ms": 0
     },
     {
+      "name": "FR.Reset",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "exit",
+              "node": "Read.AutoExit",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "exit",
+                "contains": "自动退出"
+              }
+            ]
+          },
+          "key": 4
+        }
+      },
+      "next": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Ahead"
+        },
+        {
+          "node": "FR.Left"
+        },
+        {
+          "node": "FR.Right"
+        },
+        {
+          "node": "FR.TurnRight"
+        },
+        {
+          "node": "FR.TurnLeft"
+        },
+        {
+          "node": "FR.Blind"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 1
+    },
+    {
       "name": "FR.Ahead",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.World",
-          "Read.AutoExit",
-          "Tree.Centre"
-        ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            },
-            {
-              "name": "exit",
-              "node": "Read.AutoExit",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "party",
-                "not_empty": true
-              },
-              {
-                "roi": "exit",
-                "contains": "自动退出"
-              }
-            ]
-          },
-          "key": 87,
-          "hold_ms": 600
-        }
-      },
-      "next": [
-        {
-          "node": "FR.Seen"
-        },
-        {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
-        },
-        {
-          "node": "FR.Ahead2"
-        },
-        {
-          "node": "FR.Turn"
-        },
-        {
-          "node": "FR.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "RW.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 500,
-      "max_hit": 25
-    },
-    {
-      "name": "FR.Left",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.World",
-          "Read.AutoExit",
-          "Tree.L"
-        ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            },
-            {
-              "name": "exit",
-              "node": "Read.AutoExit",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "party",
-                "not_empty": true
-              },
-              {
-                "roi": "exit",
-                "contains": "自动退出"
-              }
-            ]
-          },
-          "key": 65,
-          "hold_ms": 250
-        }
-      },
-      "next": [
-        {
-          "node": "FR.Left.Centre"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "RW.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 300,
-      "max_hit": 10
-    },
-    {
-      "name": "FR.Left.Centre",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.World"
-        ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            },
-            {
-              "name": "exit",
-              "node": "Read.AutoExit",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "party",
-                "not_empty": true
-              },
-              {
-                "roi": "exit",
-                "contains": "自动退出"
-              }
-            ]
-          },
-          "key": 4
-        }
-      },
-      "next": [
-        {
-          "node": "FR.Seen"
-        },
-        {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
-        },
-        {
-          "node": "FR.Ahead2"
-        },
-        {
-          "node": "FR.Turn"
-        },
-        {
-          "node": "FR.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "RW.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 1200,
-      "max_hit": 10
-    },
-    {
-      "name": "FR.Right",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.World",
-          "Read.AutoExit",
-          "Tree.R"
-        ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            },
-            {
-              "name": "exit",
-              "node": "Read.AutoExit",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "party",
-                "not_empty": true
-              },
-              {
-                "roi": "exit",
-                "contains": "自动退出"
-              }
-            ]
-          },
-          "key": 68,
-          "hold_ms": 250
-        }
-      },
-      "next": [
-        {
-          "node": "FR.Right.Centre"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "RW.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 300,
-      "max_hit": 10
-    },
-    {
-      "name": "FR.Right.Centre",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.World"
-        ]
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "party",
-              "node": "Read.Party",
-              "kind": "text"
-            },
-            {
-              "name": "exit",
-              "node": "Read.AutoExit",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "party",
-                "not_empty": true
-              },
-              {
-                "roi": "exit",
-                "contains": "自动退出"
-              }
-            ]
-          },
-          "key": 4
-        }
-      },
-      "next": [
-        {
-          "node": "FR.Seen"
-        },
-        {
-          "node": "FR.Ahead"
-        },
-        {
-          "node": "FR.Left"
-        },
-        {
-          "node": "FR.Right"
-        },
-        {
-          "node": "FR.Ahead2"
-        },
-        {
-          "node": "FR.Turn"
-        },
-        {
-          "node": "FR.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "RW.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 1200,
-      "max_hit": 10
-    },
-    {
-      "name": "FR.Ahead2",
       "recognition": {
         "type": "And",
         "all_of": [
@@ -9998,10 +9703,13 @@
           "node": "FR.Right"
         },
         {
-          "node": "FR.Ahead2"
+          "node": "FR.TurnRight"
         },
         {
-          "node": "FR.Turn"
+          "node": "FR.TurnLeft"
+        },
+        {
+          "node": "FR.Blind"
         },
         {
           "node": "FR.Wait"
@@ -10009,22 +9717,143 @@
       ],
       "on_error": [
         {
-          "node": "RW.Blocked"
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Ahead"
+        },
+        {
+          "node": "FR.Left"
+        },
+        {
+          "node": "FR.Right"
+        },
+        {
+          "node": "FR.TurnRight"
+        },
+        {
+          "node": "FR.TurnLeft"
+        },
+        {
+          "node": "FR.Blind"
+        },
+        {
+          "node": "FR.Wait"
         }
       ],
       "timeout_ms": 30000,
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
-      "post_delay_ms": 500,
-      "max_hit": 10
+      "post_delay_ms": 400,
+      "max_hit": 30
     },
     {
-      "name": "FR.Turn",
+      "name": "FR.Left",
       "recognition": {
         "type": "And",
         "all_of": [
           "Sig.World",
-          "Read.AutoExit"
+          "Read.AutoExit",
+          "Tree.L"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "exit",
+              "node": "Read.AutoExit",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "exit",
+                "contains": "自动退出"
+              }
+            ]
+          },
+          "key": 65,
+          "hold_ms": 300
+        }
+      },
+      "next": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Ahead"
+        },
+        {
+          "node": "FR.Left"
+        },
+        {
+          "node": "FR.Right"
+        },
+        {
+          "node": "FR.TurnRight"
+        },
+        {
+          "node": "FR.TurnLeft"
+        },
+        {
+          "node": "FR.Blind"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Ahead"
+        },
+        {
+          "node": "FR.Left"
+        },
+        {
+          "node": "FR.Right"
+        },
+        {
+          "node": "FR.TurnRight"
+        },
+        {
+          "node": "FR.TurnLeft"
+        },
+        {
+          "node": "FR.Blind"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 15
+    },
+    {
+      "name": "FR.Right",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit",
+          "Tree.R"
         ]
       },
       "action": {
@@ -10060,26 +9889,406 @@
       },
       "next": [
         {
-          "node": "FR.Center"
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Ahead"
+        },
+        {
+          "node": "FR.Left"
+        },
+        {
+          "node": "FR.Right"
+        },
+        {
+          "node": "FR.TurnRight"
+        },
+        {
+          "node": "FR.TurnLeft"
+        },
+        {
+          "node": "FR.Blind"
+        },
+        {
+          "node": "FR.Wait"
         }
       ],
       "on_error": [
         {
-          "node": "RW.Blocked"
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Ahead"
+        },
+        {
+          "node": "FR.Left"
+        },
+        {
+          "node": "FR.Right"
+        },
+        {
+          "node": "FR.TurnRight"
+        },
+        {
+          "node": "FR.TurnLeft"
+        },
+        {
+          "node": "FR.Blind"
+        },
+        {
+          "node": "FR.Wait"
         }
       ],
       "timeout_ms": 30000,
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 300,
-      "max_hit": 8
+      "max_hit": 15
     },
     {
-      "name": "FR.Center",
+      "name": "Hd.Lt78",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "77"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hd.Ge270",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "270"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hd.Ge103",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "103"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hd.Le269",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "269"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hd.Ge78",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "78"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hd.Le102",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.Heading",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "102"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hd.Right",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Hd.Lt78",
+          "Hd.Ge270"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hd.Left",
       "recognition": {
         "type": "And",
         "all_of": [
-          "Sig.World"
+          "Hd.Ge103",
+          "Hd.Le269"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hd.East",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hd.Ge78",
+          "Hd.Le102"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "FR.TurnRight",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit",
+          "Hd.Right"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "exit",
+              "node": "Read.AutoExit",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.Heading",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "exit",
+                "contains": "自动退出"
+              },
+              {
+                "any": [
+                  {
+                    "roi": "heading",
+                    "max": 77
+                  },
+                  {
+                    "roi": "heading",
+                    "min": 270
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": 60,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "FR.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Ahead"
+        },
+        {
+          "node": "FR.Left"
+        },
+        {
+          "node": "FR.Right"
+        },
+        {
+          "node": "FR.TurnRight"
+        },
+        {
+          "node": "FR.TurnLeft"
+        },
+        {
+          "node": "FR.Blind"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 40
+    },
+    {
+      "name": "FR.TurnLeft",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit",
+          "Hd.Left"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "exit",
+              "node": "Read.AutoExit",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.Heading",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "exit",
+                "contains": "自动退出"
+              },
+              {
+                "roi": "heading",
+                "min": 103
+              },
+              {
+                "roi": "heading",
+                "max": 269
+              }
+            ]
+          },
+          "move": {
+            "dx": -60,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "FR.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Ahead"
+        },
+        {
+          "node": "FR.Left"
+        },
+        {
+          "node": "FR.Right"
+        },
+        {
+          "node": "FR.TurnRight"
+        },
+        {
+          "node": "FR.TurnLeft"
+        },
+        {
+          "node": "FR.Blind"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 40
+    },
+    {
+      "name": "FR.Nudge",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit"
         ]
       },
       "action": {
@@ -10109,7 +10318,8 @@
               }
             ]
           },
-          "key": 4
+          "key": 87,
+          "hold_ms": 150
         }
       },
       "next": [
@@ -10126,10 +10336,13 @@
           "node": "FR.Right"
         },
         {
-          "node": "FR.Ahead2"
+          "node": "FR.TurnRight"
         },
         {
-          "node": "FR.Turn"
+          "node": "FR.TurnLeft"
+        },
+        {
+          "node": "FR.Blind"
         },
         {
           "node": "FR.Wait"
@@ -10137,13 +10350,146 @@
       ],
       "on_error": [
         {
-          "node": "RW.Blocked"
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Ahead"
+        },
+        {
+          "node": "FR.Left"
+        },
+        {
+          "node": "FR.Right"
+        },
+        {
+          "node": "FR.TurnRight"
+        },
+        {
+          "node": "FR.TurnLeft"
+        },
+        {
+          "node": "FR.Blind"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 400,
+      "max_hit": 80
+    },
+    {
+      "name": "FR.Blind",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit",
+          "Hd.East"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "exit",
+              "node": "Read.AutoExit",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.Heading",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "exit",
+                "contains": "自动退出"
+              },
+              {
+                "roi": "heading",
+                "min": 78
+              },
+              {
+                "roi": "heading",
+                "max": 102
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 600
+        }
+      },
+      "next": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Ahead"
+        },
+        {
+          "node": "FR.Left"
+        },
+        {
+          "node": "FR.Right"
+        },
+        {
+          "node": "FR.TurnRight"
+        },
+        {
+          "node": "FR.TurnLeft"
+        },
+        {
+          "node": "FR.Blind"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Ahead"
+        },
+        {
+          "node": "FR.Left"
+        },
+        {
+          "node": "FR.Right"
+        },
+        {
+          "node": "FR.TurnRight"
+        },
+        {
+          "node": "FR.TurnLeft"
+        },
+        {
+          "node": "FR.Blind"
+        },
+        {
+          "node": "FR.Wait"
         }
       ],
       "timeout_ms": 30000,
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
-      "post_delay_ms": 1200,
+      "post_delay_ms": 400,
       "max_hit": 8
     },
     {
@@ -10173,10 +10519,13 @@
           "node": "FR.Right"
         },
         {
-          "node": "FR.Ahead2"
+          "node": "FR.TurnRight"
         },
         {
-          "node": "FR.Turn"
+          "node": "FR.TurnLeft"
+        },
+        {
+          "node": "FR.Blind"
         },
         {
           "node": "FR.Wait"
@@ -13381,6 +13730,27 @@
       "kind": "image",
       "path": "image/map_statue.png",
       "sha256": "dc8bd8515343970f161c44770c770152827babce0c3928ea2be9bcc151045c82",
+      "source": "cropped from the account's native 1600x900 frames (.research/genshin-live)"
+    },
+    {
+      "id": "image.tree_far",
+      "kind": "image",
+      "path": "image/tree_far.png",
+      "sha256": "5a06d03d271bb9d6f39ccf3ba3fc1a8706ee24c7c4a94fec7025d45e058bff2e",
+      "source": "cropped from the account's native 1600x900 frames (.research/genshin-live)"
+    },
+    {
+      "id": "image.tree_mid",
+      "kind": "image",
+      "path": "image/tree_mid.png",
+      "sha256": "61bff781192ce1033fb00fc9bdcaae76fc26bdd9d83666881d260f075581a94c",
+      "source": "cropped from the account's native 1600x900 frames (.research/genshin-live)"
+    },
+    {
+      "id": "image.tree_near",
+      "kind": "image",
+      "path": "image/tree_near.png",
+      "sha256": "9e9419378e5ef48b08a63de2cdcc0a37c8322c2fc8330cb3f569887ffc4c5c2c",
       "source": "cropped from the account's native 1600x900 frames (.research/genshin-live)"
     }
   ]

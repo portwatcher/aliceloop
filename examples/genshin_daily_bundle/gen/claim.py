@@ -1,11 +1,25 @@
 """Stage domain, part 3: after a won challenge (the countdown is replaced by
-"804秒后自动退出", 2026-10-27) the reward tree stands ahead of the spawn
-point. `ToReward`: W 600 ms steps until an F prompt shows, then stop and
-record the frame (no F)."""
+"804秒后自动退出", 2026-10-27) the reward tree stands east of the arena, up
+the stairs. `ToReward`: W 600 ms steps until an F prompt shows, then stop
+and record the frame (no F); `FindReward` finds the tree from anywhere."""
 
-from genshin import F_KEY, KEY_S, KEY_W, MMB, add, color, combo, number, screen, blocked, entry, gated, ocr, refs, scr, text, wait
+from genshin import F_KEY, KEY_S, KEY_W, MMB, add, combo, number, screen, blocked, entry, gated, ocr, refs, scr, text, wait
 
 WORLD = {"roi": "party", "not_empty": True}
+KEY_A, KEY_D = 65, 68
+# Three crops of the 石化古树 (near, at the stairs; mid; far, from the spawn
+# point) for Maa's FeatureMatch (SIFT). On the 2026-10-27 frames the tree
+# scored 62–614 matches wherever it was in view and at any angle; frames
+# without it (the gate, the white dead tree beside it, the arena) at most
+# 29, one at 45. The count threshold sits between.
+TREE = ["tree_near.png", "tree_mid.png", "tree_far.png"]
+TREE_COUNT = 40
+# One relative mouse move per turn step, followed by a short W so the
+# character turns to face the camera (the minimap arrow shows the character,
+# not the camera; a strafe or a camera turn leaves them apart). The heading
+# is read again before the next step, so the size only sets the speed.
+TURN = 60
+NUDGE_MS = 150
 
 
 def build():
@@ -35,7 +49,7 @@ def build():
     gated("RW.Center", {"type": "And", "all_of": ["Sig.World"]}, {"readings": [text("party", "Read.Party")], "when": WORLD, "key": MMB},
           refs("RW.Centered"), err, post=1500, max_hit=1)
     add({"name": "RW.Centered", "recognition": scr("world"), "action": {"type": "AliceSnapshot", "snapshot": {
-        "id": "camera", "readings": [number("hp", "Read.HpCur")]}}, "post_delay_ms": 0})
+        "id": "camera", "readings": [number("hp", "Read.HpCur"), number("heading", "Read.Heading")]}}, "post_delay_ms": 0})
     blocked("RW.Blocked", "unknown_screen", "reward: no F prompt within ten 600 ms steps toward the reward", [])
     open_claim()
     find()
@@ -44,40 +58,58 @@ def build():
 
 
 def find():
-    """FindReward: after a fight the character faces anywhere. The 石化古树's
-    pale trunk fills one third of the upper screen when in view (2026-10-27
-    frames: 20555–70944 pale pixels in that third; without the tree every
-    third stays below 15000). Steer: centre → W, left → A, right → D,
-    none → turn right (D 300 ms, then the middle button puts the camera
-    behind the character), until the F 领取奖励 prompt shows."""
-    pale = ([175, 180, 185], [235, 240, 245])
-    for name, x in (("L", 0), ("C", 533), ("R", 1067)):
-        color(f"Tree.{name}", [x, 0, 533, 380], *pale, 20000)
-    color("Tree.Centre", [533, 0, 534, 380], *pale, 30000)
+    """FindReward, after BetterGI's AutoDomain (2026-10-27): after a won
+    challenge the character faces anywhere. The middle button puts the
+    camera behind the character; the minimap arrow (`Read.Heading`) says
+    where that is, and relative mouse moves turn the camera until it faces
+    east (78–102: the 石化古树 stands east of the arena, up the stairs; the
+    spawn point faced it at 65–90). The tree itself is found by feature
+    matching in the left, centre or right of the upper view: centre → W,
+    left → A, right → D, nowhere while facing east → W (it comes into view
+    on the way east); until the F 领取奖励 prompt shows. Every step is one
+    gated input on a fresh frame; nothing is held between frames."""
+    for name, x in (("L", 0), ("C", 480), ("R", 960)):
+        add({"name": f"Tree.{name}", "recognition": {"type": "FeatureMatch", "roi": [x, 0, 640, 520],
+             "image": {"templates": TREE, "count": TREE_COUNT}}, "action": {"type": "DoNothing"}})
     combo("Rw.Done", "And", ["Sig.World", "Read.ClaimPrompt"])
-    lst = refs("FR.Seen", "FR.Ahead", "FR.Left", "FR.Right", "FR.Ahead2", "FR.Turn", "FR.Wait")
+    lst = refs("FR.Seen", "FR.Ahead", "FR.Left", "FR.Right", "FR.TurnRight", "FR.TurnLeft", "FR.Blind", "FR.Wait")
     err = refs("RW.Blocked")
-    entry("FindReward", lst, err)
+    entry("FindReward", refs("FR.Seen", "FR.Reset", "FR.Wait"), err)
     add({"name": "FR.Seen", "recognition": {"type": "And", "all_of": ["Rw.Done"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "reward_prompt", "readings": [number("hp", "Read.HpCur")]}},
          "post_delay_ms": 0})
-    guard = {"readings": [text("party", "Read.Party"), text("exit", "Read.AutoExit")],
-             "when": {"all": [WORLD, {"roi": "exit", "contains": "自动退出"}]}}
     live = ["Sig.World", "Read.AutoExit"]
-    # A strong centre walks; a trunk to one side turns toward it (a short
-    # strafe, then the middle button puts the camera behind the character);
-    # a weak centre still walks; nothing in view turns right.
-    gated("FR.Ahead", {"type": "And", "all_of": [*live, "Tree.Centre"]}, dict(guard, key=KEY_W, hold_ms=600),
-          lst, err, post=500, max_hit=25)
-    for name, tree, key in (("FR.Left", "Tree.L", 65), ("FR.Right", "Tree.R", 68)):
-        gated(name, {"type": "And", "all_of": [*live, tree]}, dict(guard, key=key, hold_ms=250),
-              refs(name + ".Centre"), err, post=300, max_hit=10)
-        gated(name + ".Centre", {"type": "And", "all_of": ["Sig.World"]}, dict(guard, key=MMB), lst, err, post=1200, max_hit=10)
-    gated("FR.Ahead2", {"type": "And", "all_of": [*live, "Tree.C"]}, dict(guard, key=KEY_W, hold_ms=600),
-          lst, err, post=500, max_hit=10)
-    gated("FR.Turn", {"type": "And", "all_of": live}, dict(guard, key=68, hold_ms=300),
-          refs("FR.Center"), err, post=300, max_hit=8)
-    gated("FR.Center", {"type": "And", "all_of": ["Sig.World"]}, dict(guard, key=MMB), lst, err, post=1200, max_hit=8)
+    exit_shown = {"roi": "exit", "contains": "自动退出"}
+    guard = {"readings": [text("party", "Read.Party"), text("exit", "Read.AutoExit")], "when": {"all": [WORLD, exit_shown]}}
+    head = [text("party", "Read.Party"), text("exit", "Read.AutoExit"), number("heading", "Read.Heading")]
+    # The camera behind the character, once; then the heading is read.
+    gated("FR.Reset", {"type": "And", "all_of": live}, dict(guard, key=MMB), lst, err, post=1200, max_hit=1)
+    # A tree in the centre: walk; to one side: strafe toward it. A guard
+    # refused on the fresh frame returns to the list, never stops the run.
+    gated("FR.Ahead", {"type": "And", "all_of": [*live, "Tree.C"]}, dict(guard, key=KEY_W, hold_ms=600), lst, lst, post=400, max_hit=30)
+    gated("FR.Left", {"type": "And", "all_of": [*live, "Tree.L"]}, dict(guard, key=KEY_A, hold_ms=300), lst, lst, post=300, max_hit=15)
+    gated("FR.Right", {"type": "And", "all_of": [*live, "Tree.R"]}, dict(guard, key=KEY_D, hold_ms=300), lst, lst, post=300, max_hit=15)
+    # No tree in view: face east, the shorter way round, one step per frame.
+    # The heading bands are recognitions (AliceCompare on the heading), so
+    # the node that fires is the one whose band holds on Maa's frame.
+    for name, op, value in (("Hd.Lt78", "lte", "77"), ("Hd.Ge270", "gte", "270"), ("Hd.Ge103", "gte", "103"), ("Hd.Le269", "lte", "269"),
+                            ("Hd.Ge78", "gte", "78"), ("Hd.Le102", "lte", "102")):
+        add({"name": name, "recognition": {"type": "AliceCompare", "compare": {"left": number("heading", "Read.Heading"), "op": op, "value": value}},
+             "action": {"type": "DoNothing"}})
+    combo("Hd.Right", "Or", ["Hd.Lt78", "Hd.Ge270"])
+    combo("Hd.Left", "And", ["Hd.Ge103", "Hd.Le269"])
+    combo("Hd.East", "And", ["Hd.Ge78", "Hd.Le102"])
+    right = {"all": [WORLD, exit_shown, {"any": [{"roi": "heading", "max": 77}, {"roi": "heading", "min": 270}]}]}
+    left = {"all": [WORLD, exit_shown, {"roi": "heading", "min": 103}, {"roi": "heading", "max": 269}]}
+    east = {"all": [WORLD, exit_shown, {"roi": "heading", "min": 78}, {"roi": "heading", "max": 102}]}
+    gated("FR.TurnRight", {"type": "And", "all_of": [*live, "Hd.Right"]}, {"readings": head, "when": right, "move": {"dx": TURN, "dy": 0}},
+          refs("FR.Nudge"), lst, post=300, max_hit=40, timeout=20000)
+    gated("FR.TurnLeft", {"type": "And", "all_of": [*live, "Hd.Left"]}, {"readings": head, "when": left, "move": {"dx": -TURN, "dy": 0}},
+          refs("FR.Nudge"), lst, post=300, max_hit=40, timeout=20000)
+    gated("FR.Nudge", {"type": "And", "all_of": live}, dict(guard, key=KEY_W, hold_ms=NUDGE_MS), lst, lst, post=400, max_hit=80, timeout=20000)
+    # Facing east with no tree in view: walk east until it shows.
+    gated("FR.Blind", {"type": "And", "all_of": [*live, "Hd.East"]}, {"readings": head, "when": east, "key": KEY_W, "hold_ms": 600},
+          lst, lst, post=400, max_hit=8)
     wait("FR.Wait", lst, err, 20)
     # ExitDomain: after a won challenge whose reward is not claimed, ESC
     # and 确认 退出秘境 (no resin is spent on an unclaimed reward).

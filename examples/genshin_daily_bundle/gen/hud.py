@@ -13,6 +13,7 @@ GREEN = ([120, 190, 0], [185, 240, 90])      # HP bar fill (150,215,34)
 R_PROMPT = [960, 415, 330, 55]               # the F interaction prompt's label
 R_HP = [700, 828, 250, 28]                   # active HP "cur/max"
 R_TIMER = [680, 18, 260, 62]                 # challenge countdown "04:58"
+R_MINIMAP = [108, 72, 64, 64]                # the minimap's player arrow, centre (140,104)
 
 
 def build():
@@ -45,6 +46,12 @@ def build():
     combo("Party.Healthy", "Or", [f"Healthy{n}" for n in SLOTS])
     ocr("Read.Prompt", ".+", R_PROMPT)
     ocr("Read.Timer", r"\d{2}:\d{2}", R_TIMER)  # the clock icon joins the line at times ("①o 04:53")
+    # The minimap's player arrow (cyan, ~175 px at (138,104)): its apex gives
+    # the facing in degrees clockwise from north (2026-10-27 frames: east
+    # read 90 at the reward tree's stairs).
+    add({"name": "Read.Heading", "recognition": {"type": "AliceHeading", "heading": {
+        "roi": R_MINIMAP, "lower": [0, 160, 200], "upper": [110, 255, 255], "min_pixels": 120, "max_pixels": 230}},
+        "action": {"type": "DoNothing"}})
 
 
 def num(name, node):

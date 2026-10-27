@@ -1,27 +1,44 @@
 """Stage domain, part 2: the owner's rotation inside a running challenge
 (the countdown "04:58" is the in-combat signal), as gated cycles:
 
+  迪奥娜 (3): E held 1 s (shield), then the middle button (lock-on);
   八重神子 (4): E three times (the cue for the next E is a 杀生樱 on the
-  field; not perceived here, so the presses are spaced by the cast time);
-  桑多涅 (1): E, then a held LMB (charged attack; the fill bar left of
-  center is not perceived, the hold is 2 s); 奥黛塔 (2): E, and a second E
-  after the first animation; 迪奥娜 (3): E held 1 s (shield).
+  field; not perceived here, so the presses are spaced by the cast time),
+  then Q; 桑多涅 (1): E, then a held LMB (charged attack; the fill bar left
+  of center is not perceived, the hold is 2 s); 奥黛塔 (2): E, and a second
+  E after the first animation.
 
-Each cycle starts only on a fresh frame with the countdown. Low health
-(the active bar turns red; the owner's rule is 30 %): 迪奥娜 and Q, twice
-at most; red health a third time: ESC and 确认 退出秘境 at once. The
-owner's "leave when a member falls" is not perceivable in a fight: the
-party column turns translucent (2026-10-26 frames: a standing member's bar
-read as empty), so that rule is approximated by the red-health exit. The
-game's own 300 s countdown caps the challenge; 40 cycles cap the run. When
-the countdown is gone (won, failed or left) nothing matches and the run
-stops on the frame; claiming the reward is a separate, not yet observed
-step."""
+Each character's switch is its own gated step on a fresh frame with the
+countdown, so a 使用道具复苏角色 dialog (opened by switching to a fallen
+member) is seen before anything else is pressed; the character's own
+presses then run as one macro at the game's rhythm (BetterGI's combat
+scripts do the same: the controller keeps the timing, not the console
+round trips of 2026-10-27, which stretched a cycle to about ten seconds).
+Low health (the active bar turns red; the owner's rule is 30 %): 迪奥娜
+and Q, twice at most; red health a third time: ESC and 确认 退出秘境 at
+once. The owner's "leave when a member falls" is not perceivable in a
+fight: the party column turns translucent (2026-10-26 frames: a standing
+member's bar read as empty), so that rule is approximated by the red-health
+exit. The game's own 300 s countdown caps the challenge; 40 cycles cap the
+run. When the countdown is gone (won, failed or left) nothing matches and
+the run stops on the frame; claiming the reward is claim.py's part."""
 
 from domain import WORLD, leave
-from genshin import ESC, KEY_1, KEY_2, KEY_3, KEY_4, KEY_E, KEY_Q, KEY_W, LMB, MMB, add, blocked, combo, entry, gated, ocr, refs, scr, text, wait
+from genshin import ESC, KEY_1, KEY_2, KEY_3, KEY_4, KEY_E, KEY_Q, LMB, MMB, add, blocked, combo, entry, gated, ocr, refs, scr, text, wait
 
 FIGHT = ["CB.ReviveCancel", "CB.FailedLeave", "DM.ExitConfirm", "CB.Heal", "CB.Exit", "CB.Gate", "CB.F.Wait"]
+
+
+def tap_step(key):
+    return {"key": key}
+
+
+def hold_step(key, ms):
+    return {"key": key, "hold_ms": ms}
+
+
+def wait_step(ms):
+    return {"wait_ms": ms}
 
 
 def build():
@@ -40,37 +57,37 @@ def build():
     gated("CB.Heal", {"type": "And", "all_of": ["Cb.Low"]}, {"readings": readings, "when": {"all": [WORLD, timer]}, "key": KEY_3},
           refs("CB.ReviveCancel", "CB.HealQ"), err, post=300, max_hit=2, timeout=10000)
     tap("CB.HealQ", [KEY_Q], lst, err, post=1500)
-    # One cycle (2026-10-27: 迪奥娜's shield first, after 奥黛塔 and 迪奥娜
-    # fell in the first live attempt): every character switch and hold is
-    # gated on a fresh frame of the running challenge, and a 使用道具复苏角色
-    # dialog (opened by switching to a fallen member) is checked first.
+
     def step(name, key, nxt, hold=None, post=300):
+        """One gated press on a fresh frame of the running challenge; a
+        refused step (the countdown hidden by an effect) returns to the
+        fight list, never stops the run."""
         req = {"readings": readings, "when": {"all": [WORLD, timer]}, "key": key}
         if hold:
             req["hold_ms"] = hold
-        # A refused step (the countdown hidden by an effect on the fresh
-        # frame, 2026-10-27) returns to the fight list, never stops the run.
         gated(name, {"type": "And", "all_of": ["Cb.Running"]}, req, refs("CB.ReviveCancel", *nxt), lst,
               post=post, max_hit=200, timeout=10000)
+
+    def macro(name, steps, nxt, post=200):
+        """One character's presses as one timed macro, gated like a step."""
+        gated(name, {"type": "And", "all_of": ["Cb.Running"]}, {"readings": readings, "when": {"all": [WORLD, timer]}, "macro": steps},
+              refs("CB.ReviveCancel", *nxt), lst, post=post, max_hit=200, timeout=15000)
+
+    # One cycle (2026-10-27: 迪奥娜's shield first, after 奥黛塔 and 迪奥娜
+    # fell in the first live attempt). The middle button locks the camera
+    # on the nearest enemy (the game's 锁定辅助): without it the flying
+    # enemies left the view (击败怪物 0/2 after 2.5 minutes).
     gated("CB.Gate", {"type": "And", "all_of": ["Cb.Running"]}, {"readings": readings, "when": {"all": [WORLD, timer]}, "key": KEY_3},
           refs("CB.ReviveCancel", "CB.Shield"), lst, post=300, max_hit=40, timeout=60000)
     step("CB.Shield", KEY_E, ["CB.Lock"], hold=1000)
-    # 2026-10-27, third attempt: the flying enemies left the view and no
-    # attack reached them (击败怪物 0/2 after 2.5 minutes). The middle button
-    # locks the camera on the nearest enemy (the game's 锁定辅助). The W
-    # approach that went with it left the character anywhere in the arena,
-    # far from the reward tree; it was dropped after the III win.
     step("CB.Lock", MMB, ["CB.ToYae"])
-    step("CB.ToYae", KEY_4, ["CB.YaeE1"])
-    seq = [("CB.YaeE1", [KEY_E], 700), ("CB.YaeE2", [KEY_E], 700), ("CB.YaeE3", [KEY_E], 500)]
-    for i, (name, keys, post) in enumerate(seq):
-        tap(name, keys, refs(seq[i + 1][0]) if i + 1 < len(seq) else refs("CB.ReviveCancel", "CB.ToSandrone"), err, post)
-    step("CB.ToSandrone", KEY_1, ["CB.SandroneE"])
-    tap("CB.SandroneE", [KEY_E], refs("CB.ReviveCancel", "CB.Charge"), err, 500)
-    step("CB.Charge", LMB, ["CB.ToOdette"], hold=2000, post=200)
-    step("CB.ToOdette", KEY_2, ["CB.OdetteE1"])
-    tap("CB.OdetteE1", [KEY_E], refs("CB.OdetteE2"), err, 1200)
-    tap("CB.OdetteE2", [KEY_E], lst, err, 600)
+    step("CB.ToYae", KEY_4, ["CB.Yae"])
+    macro("CB.Yae", [tap_step(KEY_E), wait_step(700), tap_step(KEY_E), wait_step(700), tap_step(KEY_E), wait_step(300), tap_step(KEY_Q)],
+          ["CB.ToSandrone"])
+    step("CB.ToSandrone", KEY_1, ["CB.Sandrone"])
+    macro("CB.Sandrone", [tap_step(KEY_E), wait_step(500), hold_step(LMB, 2000)], ["CB.ToOdette"])
+    step("CB.ToOdette", KEY_2, ["CB.Odette"])
+    macro("CB.Odette", [tap_step(KEY_E), wait_step(1200), tap_step(KEY_E)], [])
     # A world frame whose countdown is hidden (effects) is waited on too;
     # after the fight ends this waits 60 rounds, then stops.
     add({"name": "CB.F.Wait", "recognition": scr("world", "unknown"), "action": {"type": "DoNothing"},
