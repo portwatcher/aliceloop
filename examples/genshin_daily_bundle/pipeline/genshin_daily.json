@@ -143,6 +143,109 @@
       "type": "And"
     }
   },
+  "BW.A.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 10,
+    "next": [
+      "BW.Seen",
+      "BW.Approach",
+      "BW.A.Wait"
+    ],
+    "on_error": [
+      "BW.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "BW.Approach": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "macro": [
+            {
+              "aim": "Read.Timaeus",
+              "aim_ms": 3000,
+              "gain": 0.25,
+              "aim_tolerance": 60,
+              "aim_sweep": 1
+            },
+            {
+              "key": 87,
+              "hold_ms": 700
+            }
+          ],
+          "watch": [
+            {
+              "node": "Read.BenchPrompt"
+            }
+          ],
+          "repeat": 12,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 6,
+    "next": [
+      "BW.Seen",
+      "BW.Approach",
+      "BW.A.Wait"
+    ],
+    "on_error": [
+      "BW.Seen",
+      "BW.Approach",
+      "BW.A.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Read.Timaeus"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 60000
+  },
   "BW.Blocked": {
     "action": {
       "param": {
@@ -241,6 +344,70 @@
       "type": "And"
     }
   },
+  "BW1.Jiggle": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "move": {
+            "dx": 25,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "BW1.Nudge"
+    ],
+    "on_error": [
+      "BW.Seen",
+      "BW.Approach",
+      "BW1.Walk",
+      "BW1.TurnRight",
+      "BW1.TurnLeft",
+      "BW2.Start",
+      "BW1.Jiggle",
+      "BW1.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 20000
+  },
   "BW1.Nudge": {
     "action": {
       "param": {
@@ -276,16 +443,22 @@
     "max_hit": 80,
     "next": [
       "BW.Seen",
+      "BW.Approach",
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
+      "BW2.Start",
+      "BW1.Jiggle",
       "BW1.Wait"
     ],
     "on_error": [
       "BW.Seen",
+      "BW.Approach",
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
+      "BW2.Start",
+      "BW1.Jiggle",
       "BW1.Wait"
     ],
     "post_delay": 150,
@@ -311,9 +484,12 @@
     },
     "next": [
       "BW.Seen",
+      "BW.Approach",
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
+      "BW2.Start",
+      "BW1.Jiggle",
       "BW1.Wait"
     ],
     "on_error": [
@@ -339,7 +515,7 @@
             },
             {
               "name": "heading",
-              "node": "Read.Heading",
+              "node": "Read.HeadingCity",
               "kind": "number"
             }
           ],
@@ -387,9 +563,12 @@
     ],
     "on_error": [
       "BW.Seen",
+      "BW.Approach",
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
+      "BW2.Start",
+      "BW1.Jiggle",
       "BW1.Wait"
     ],
     "post_delay": 150,
@@ -419,7 +598,7 @@
             },
             {
               "name": "heading",
-              "node": "Read.Heading",
+              "node": "Read.HeadingCity",
               "kind": "number"
             }
           ],
@@ -467,9 +646,12 @@
     ],
     "on_error": [
       "BW.Seen",
+      "BW.Approach",
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
+      "BW2.Start",
+      "BW1.Jiggle",
       "BW1.Wait"
     ],
     "post_delay": 150,
@@ -494,9 +676,12 @@
     "max_hit": 20,
     "next": [
       "BW.Seen",
+      "BW.Approach",
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
+      "BW2.Start",
+      "BW1.Jiggle",
       "BW1.Wait"
     ],
     "on_error": [
@@ -530,7 +715,7 @@
             },
             {
               "name": "heading",
-              "node": "Read.Heading",
+              "node": "Read.HeadingCity",
               "kind": "number"
             }
           ],
@@ -573,15 +758,22 @@
     "max_hit": 2,
     "next": [
       "BW.Seen",
+      "BW.Approach",
       "BW1.Walk",
+      "BW1.TurnRight",
+      "BW1.TurnLeft",
       "BW2.Start",
+      "BW1.Jiggle",
       "BW1.Wait"
     ],
     "on_error": [
       "BW.Seen",
+      "BW.Approach",
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
+      "BW2.Start",
+      "BW1.Jiggle",
       "BW1.Wait"
     ],
     "post_delay": 150,
@@ -597,6 +789,69 @@
       "type": "And"
     },
     "timeout": 30000
+  },
+  "BW2.Jiggle": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "move": {
+            "dx": 25,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "BW2.Nudge"
+    ],
+    "on_error": [
+      "BW.Seen",
+      "BW.Approach",
+      "BW2.Walk",
+      "BW2.TurnRight",
+      "BW2.TurnLeft",
+      "BW2.Jiggle",
+      "BW2.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 20000
   },
   "BW2.Nudge": {
     "action": {
@@ -633,16 +888,20 @@
     "max_hit": 80,
     "next": [
       "BW.Seen",
+      "BW.Approach",
       "BW2.Walk",
       "BW2.TurnRight",
       "BW2.TurnLeft",
+      "BW2.Jiggle",
       "BW2.Wait"
     ],
     "on_error": [
       "BW.Seen",
+      "BW.Approach",
       "BW2.Walk",
       "BW2.TurnRight",
       "BW2.TurnLeft",
+      "BW2.Jiggle",
       "BW2.Wait"
     ],
     "post_delay": 150,
@@ -668,9 +927,11 @@
     },
     "next": [
       "BW.Seen",
+      "BW.Approach",
       "BW2.Walk",
       "BW2.TurnRight",
       "BW2.TurnLeft",
+      "BW2.Jiggle",
       "BW2.Wait"
     ],
     "on_error": [
@@ -696,7 +957,7 @@
             },
             {
               "name": "heading",
-              "node": "Read.Heading",
+              "node": "Read.HeadingCity",
               "kind": "number"
             }
           ],
@@ -744,9 +1005,11 @@
     ],
     "on_error": [
       "BW.Seen",
+      "BW.Approach",
       "BW2.Walk",
       "BW2.TurnRight",
       "BW2.TurnLeft",
+      "BW2.Jiggle",
       "BW2.Wait"
     ],
     "post_delay": 150,
@@ -776,7 +1039,7 @@
             },
             {
               "name": "heading",
-              "node": "Read.Heading",
+              "node": "Read.HeadingCity",
               "kind": "number"
             }
           ],
@@ -824,9 +1087,11 @@
     ],
     "on_error": [
       "BW.Seen",
+      "BW.Approach",
       "BW2.Walk",
       "BW2.TurnRight",
       "BW2.TurnLeft",
+      "BW2.Jiggle",
       "BW2.Wait"
     ],
     "post_delay": 150,
@@ -851,9 +1116,11 @@
     "max_hit": 20,
     "next": [
       "BW.Seen",
+      "BW.Approach",
       "BW2.Walk",
       "BW2.TurnRight",
       "BW2.TurnLeft",
+      "BW2.Jiggle",
       "BW2.Wait"
     ],
     "on_error": [
@@ -887,7 +1154,7 @@
             },
             {
               "name": "heading",
-              "node": "Read.Heading",
+              "node": "Read.HeadingCity",
               "kind": "number"
             }
           ],
@@ -930,14 +1197,20 @@
     "max_hit": 4,
     "next": [
       "BW.Seen",
+      "BW.Approach",
       "BW2.Walk",
+      "BW2.TurnRight",
+      "BW2.TurnLeft",
+      "BW2.Jiggle",
       "BW2.Wait"
     ],
     "on_error": [
       "BW.Seen",
+      "BW.Approach",
       "BW2.Walk",
       "BW2.TurnRight",
       "BW2.TurnLeft",
+      "BW2.Jiggle",
       "BW2.Wait"
     ],
     "post_delay": 150,
@@ -1398,7 +1671,7 @@
         "custom_recognition_param": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "gte",
@@ -1419,7 +1692,7 @@
         "custom_recognition_param": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "gte",
@@ -1440,7 +1713,7 @@
         "custom_recognition_param": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "gte",
@@ -1461,7 +1734,7 @@
         "custom_recognition_param": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "lte",
@@ -1482,7 +1755,7 @@
         "custom_recognition_param": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "lte",
@@ -1518,7 +1791,7 @@
         "custom_recognition_param": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "lte",
@@ -1569,7 +1842,7 @@
         "custom_recognition_param": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "gte",
@@ -1590,7 +1863,7 @@
         "custom_recognition_param": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "gte",
@@ -1611,7 +1884,7 @@
         "custom_recognition_param": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "gte",
@@ -1632,7 +1905,7 @@
         "custom_recognition_param": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "lte",
@@ -1653,7 +1926,7 @@
         "custom_recognition_param": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "lte",
@@ -1689,7 +1962,7 @@
         "custom_recognition_param": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "lte",
@@ -3380,6 +3653,62 @@
       "type": "DirectHit"
     }
   },
+  "CLM.L.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "CLM.LastDone",
+      "CLM.L.Wait"
+    ],
+    "on_error": [
+      "CLM.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CLM.LastDone": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "claim_last",
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Read.ResultResin",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Result"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 10000
+  },
   "CLM.Snap": {
     "action": {
       "param": {
@@ -3399,7 +3728,8 @@
     },
     "max_hit": 1,
     "next": [
-      "CLM.Use"
+      "CLM.Use",
+      "CLM.UseLast"
     ],
     "on_error": [
       "CLM.Blocked"
@@ -3459,7 +3789,7 @@
               },
               {
                 "roi": "condensed",
-                "min": 1
+                "min": 2
               }
             ]
           },
@@ -3482,6 +3812,91 @@
     "next": [
       "CLM.Verify",
       "CLM.Wait"
+    ],
+    "on_error": [
+      "CLM.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Tree",
+          "Cl.Agree"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CLM.UseLast": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.Tree",
+              "kind": "text"
+            },
+            {
+              "name": "row",
+              "node": "Read.CondensedRow",
+              "kind": "text"
+            },
+            {
+              "name": "use",
+              "node": "Read.CondensedUse",
+              "kind": "text"
+            },
+            {
+              "name": "condensed",
+              "node": "Read.TreeCondensed",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "equals": "石化古树"
+              },
+              {
+                "roi": "row",
+                "contains": "1个浓缩树脂"
+              },
+              {
+                "roi": "use",
+                "equals": "使用"
+              },
+              {
+                "roi": "condensed",
+                "min": 1,
+                "max": 1
+              }
+            ]
+          },
+          "click": "use",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "CLM.LastDone",
+      "CLM.L.Wait"
     ],
     "on_error": [
       "CLM.Blocked"
@@ -13263,6 +13678,12 @@
         "expected": [
           "^\\d+$"
         ],
+        "replace": [
+          [
+            "[^0-9]",
+            ""
+          ]
+        ],
         "roi": [
           1060,
           24,
@@ -13530,6 +13951,38 @@
           ],
           "min_pixels": 100,
           "max_pixels": 200
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Read.HeadingCity": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceHeading",
+        "custom_recognition_param": {
+          "roi": [
+            108,
+            72,
+            64,
+            64
+          ],
+          "lower": [
+            0,
+            160,
+            200
+          ],
+          "upper": [
+            110,
+            255,
+            255
+          ],
+          "min_pixels": 120,
+          "max_pixels": 230
         }
       },
       "type": "Custom"
@@ -14230,6 +14683,26 @@
           415,
           330,
           55
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.Timaeus": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "蒂玛乌斯"
+        ],
+        "roi": [
+          0,
+          120,
+          1340,
+          420
         ]
       },
       "type": "OCR"

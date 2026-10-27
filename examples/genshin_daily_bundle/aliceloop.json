@@ -1331,6 +1331,35 @@
       }
     },
     {
+      "name": "Read.HeadingCity",
+      "recognition": {
+        "type": "AliceHeading",
+        "heading": {
+          "roi": [
+            108,
+            72,
+            64,
+            64
+          ],
+          "lower": [
+            0,
+            160,
+            200
+          ],
+          "upper": [
+            110,
+            255,
+            255
+          ],
+          "min_pixels": 120,
+          "max_pixels": 230
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Lbl.Enter",
       "recognition": {
         "type": "OCR",
@@ -4789,13 +4818,139 @@
       "post_delay_ms": 0
     },
     {
+      "name": "Read.Timaeus",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          0,
+          120,
+          1340,
+          420
+        ],
+        "ocr": {
+          "expected": [
+            "蒂玛乌斯"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "BW.Approach",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.Timaeus"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "macro": [
+            {
+              "aim": "Read.Timaeus",
+              "aim_ms": 3000,
+              "gain": 0.25,
+              "aim_tolerance": 60,
+              "aim_sweep": 1
+            },
+            {
+              "key": 87,
+              "hold_ms": 700
+            }
+          ],
+          "watch": [
+            {
+              "node": "Read.BenchPrompt"
+            }
+          ],
+          "repeat": 12
+        }
+      },
+      "next": [
+        {
+          "node": "BW.Seen"
+        },
+        {
+          "node": "BW.Approach"
+        },
+        {
+          "node": "BW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "BW.Seen"
+        },
+        {
+          "node": "BW.Approach"
+        },
+        {
+          "node": "BW.A.Wait"
+        }
+      ],
+      "timeout_ms": 60000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 6
+    },
+    {
+      "name": "BW.A.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "BW.Seen"
+        },
+        {
+          "node": "BW.Approach"
+        },
+        {
+          "node": "BW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "BW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 10
+    },
+    {
       "name": "Bd1.Ge113",
       "recognition": {
         "type": "AliceCompare",
         "compare": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "gte",
@@ -4813,7 +4968,7 @@
         "compare": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "lte",
@@ -4831,7 +4986,7 @@
         "compare": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "lte",
@@ -4849,7 +5004,7 @@
         "compare": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "gte",
@@ -4867,7 +5022,7 @@
         "compare": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "gte",
@@ -4885,7 +5040,7 @@
         "compare": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "lte",
@@ -4948,6 +5103,9 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW1.Walk"
         },
         {
@@ -4955,6 +5113,12 @@
         },
         {
           "node": "BW1.TurnLeft"
+        },
+        {
+          "node": "BW2.Start"
+        },
+        {
+          "node": "BW1.Jiggle"
         },
         {
           "node": "BW1.Wait"
@@ -4988,7 +5152,7 @@
             },
             {
               "name": "heading",
-              "node": "Read.Heading",
+              "node": "Read.HeadingCity",
               "kind": "number"
             }
           ],
@@ -5028,6 +5192,9 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW1.Walk"
         },
         {
@@ -5035,6 +5202,12 @@
         },
         {
           "node": "BW1.TurnLeft"
+        },
+        {
+          "node": "BW2.Start"
+        },
+        {
+          "node": "BW1.Jiggle"
         },
         {
           "node": "BW1.Wait"
@@ -5066,7 +5239,7 @@
             },
             {
               "name": "heading",
-              "node": "Read.Heading",
+              "node": "Read.HeadingCity",
               "kind": "number"
             }
           ],
@@ -5106,6 +5279,9 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW1.Walk"
         },
         {
@@ -5113,6 +5289,12 @@
         },
         {
           "node": "BW1.TurnLeft"
+        },
+        {
+          "node": "BW2.Start"
+        },
+        {
+          "node": "BW1.Jiggle"
         },
         {
           "node": "BW1.Wait"
@@ -5157,6 +5339,9 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW1.Walk"
         },
         {
@@ -5164,6 +5349,12 @@
         },
         {
           "node": "BW1.TurnLeft"
+        },
+        {
+          "node": "BW2.Start"
+        },
+        {
+          "node": "BW1.Jiggle"
         },
         {
           "node": "BW1.Wait"
@@ -5174,6 +5365,9 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW1.Walk"
         },
         {
@@ -5181,6 +5375,12 @@
         },
         {
           "node": "BW1.TurnLeft"
+        },
+        {
+          "node": "BW2.Start"
+        },
+        {
+          "node": "BW1.Jiggle"
         },
         {
           "node": "BW1.Wait"
@@ -5191,6 +5391,73 @@
       "pre_delay_ms": 0,
       "post_delay_ms": 150,
       "max_hit": 80
+    },
+    {
+      "name": "BW1.Jiggle",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "move": {
+            "dx": 25,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "BW1.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "BW.Seen"
+        },
+        {
+          "node": "BW.Approach"
+        },
+        {
+          "node": "BW1.Walk"
+        },
+        {
+          "node": "BW1.TurnRight"
+        },
+        {
+          "node": "BW1.TurnLeft"
+        },
+        {
+          "node": "BW2.Start"
+        },
+        {
+          "node": "BW1.Jiggle"
+        },
+        {
+          "node": "BW1.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 20
     },
     {
       "name": "BW1.Walk",
@@ -5212,7 +5479,7 @@
             },
             {
               "name": "heading",
-              "node": "Read.Heading",
+              "node": "Read.HeadingCity",
               "kind": "number"
             }
           ],
@@ -5245,10 +5512,22 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW1.Walk"
         },
         {
+          "node": "BW1.TurnRight"
+        },
+        {
+          "node": "BW1.TurnLeft"
+        },
+        {
           "node": "BW2.Start"
+        },
+        {
+          "node": "BW1.Jiggle"
         },
         {
           "node": "BW1.Wait"
@@ -5259,6 +5538,9 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW1.Walk"
         },
         {
@@ -5266,6 +5548,12 @@
         },
         {
           "node": "BW1.TurnLeft"
+        },
+        {
+          "node": "BW2.Start"
+        },
+        {
+          "node": "BW1.Jiggle"
         },
         {
           "node": "BW1.Wait"
@@ -5295,6 +5583,9 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW1.Walk"
         },
         {
@@ -5302,6 +5593,12 @@
         },
         {
           "node": "BW1.TurnLeft"
+        },
+        {
+          "node": "BW2.Start"
+        },
+        {
+          "node": "BW1.Jiggle"
         },
         {
           "node": "BW1.Wait"
@@ -5324,7 +5621,7 @@
         "compare": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "gte",
@@ -5342,7 +5639,7 @@
         "compare": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "lte",
@@ -5360,7 +5657,7 @@
         "compare": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "lte",
@@ -5378,7 +5675,7 @@
         "compare": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "gte",
@@ -5396,7 +5693,7 @@
         "compare": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "gte",
@@ -5414,7 +5711,7 @@
         "compare": {
           "left": {
             "name": "heading",
-            "node": "Read.Heading",
+            "node": "Read.HeadingCity",
             "kind": "number"
           },
           "op": "lte",
@@ -5477,6 +5774,9 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW2.Walk"
         },
         {
@@ -5484,6 +5784,9 @@
         },
         {
           "node": "BW2.TurnLeft"
+        },
+        {
+          "node": "BW2.Jiggle"
         },
         {
           "node": "BW2.Wait"
@@ -5517,7 +5820,7 @@
             },
             {
               "name": "heading",
-              "node": "Read.Heading",
+              "node": "Read.HeadingCity",
               "kind": "number"
             }
           ],
@@ -5557,6 +5860,9 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW2.Walk"
         },
         {
@@ -5564,6 +5870,9 @@
         },
         {
           "node": "BW2.TurnLeft"
+        },
+        {
+          "node": "BW2.Jiggle"
         },
         {
           "node": "BW2.Wait"
@@ -5595,7 +5904,7 @@
             },
             {
               "name": "heading",
-              "node": "Read.Heading",
+              "node": "Read.HeadingCity",
               "kind": "number"
             }
           ],
@@ -5635,6 +5944,9 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW2.Walk"
         },
         {
@@ -5642,6 +5954,9 @@
         },
         {
           "node": "BW2.TurnLeft"
+        },
+        {
+          "node": "BW2.Jiggle"
         },
         {
           "node": "BW2.Wait"
@@ -5686,6 +6001,9 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW2.Walk"
         },
         {
@@ -5693,6 +6011,9 @@
         },
         {
           "node": "BW2.TurnLeft"
+        },
+        {
+          "node": "BW2.Jiggle"
         },
         {
           "node": "BW2.Wait"
@@ -5703,6 +6024,9 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW2.Walk"
         },
         {
@@ -5710,6 +6034,9 @@
         },
         {
           "node": "BW2.TurnLeft"
+        },
+        {
+          "node": "BW2.Jiggle"
         },
         {
           "node": "BW2.Wait"
@@ -5720,6 +6047,70 @@
       "pre_delay_ms": 0,
       "post_delay_ms": 150,
       "max_hit": 80
+    },
+    {
+      "name": "BW2.Jiggle",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "move": {
+            "dx": 25,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "BW2.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "BW.Seen"
+        },
+        {
+          "node": "BW.Approach"
+        },
+        {
+          "node": "BW2.Walk"
+        },
+        {
+          "node": "BW2.TurnRight"
+        },
+        {
+          "node": "BW2.TurnLeft"
+        },
+        {
+          "node": "BW2.Jiggle"
+        },
+        {
+          "node": "BW2.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 20
     },
     {
       "name": "BW2.Walk",
@@ -5741,7 +6132,7 @@
             },
             {
               "name": "heading",
-              "node": "Read.Heading",
+              "node": "Read.HeadingCity",
               "kind": "number"
             }
           ],
@@ -5774,7 +6165,19 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW2.Walk"
+        },
+        {
+          "node": "BW2.TurnRight"
+        },
+        {
+          "node": "BW2.TurnLeft"
+        },
+        {
+          "node": "BW2.Jiggle"
         },
         {
           "node": "BW2.Wait"
@@ -5785,6 +6188,9 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW2.Walk"
         },
         {
@@ -5792,6 +6198,9 @@
         },
         {
           "node": "BW2.TurnLeft"
+        },
+        {
+          "node": "BW2.Jiggle"
         },
         {
           "node": "BW2.Wait"
@@ -5821,6 +6230,9 @@
           "node": "BW.Seen"
         },
         {
+          "node": "BW.Approach"
+        },
+        {
           "node": "BW2.Walk"
         },
         {
@@ -5828,6 +6240,9 @@
         },
         {
           "node": "BW2.TurnLeft"
+        },
+        {
+          "node": "BW2.Jiggle"
         },
         {
           "node": "BW2.Wait"
@@ -6016,6 +6431,12 @@
         "ocr": {
           "expected": [
             "^\\d+$"
+          ],
+          "replace": [
+            [
+              "[^0-9]",
+              ""
+            ]
           ]
         }
       },
@@ -13973,6 +14394,9 @@
       "next": [
         {
           "node": "CLM.Use"
+        },
+        {
+          "node": "CLM.UseLast"
         }
       ],
       "on_error": [
@@ -14034,7 +14458,7 @@
               },
               {
                 "roi": "condensed",
-                "min": 1
+                "min": 2
               }
             ]
           },
@@ -14059,6 +14483,138 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 3000,
       "max_hit": 1
+    },
+    {
+      "name": "CLM.UseLast",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Tree",
+          "Cl.Agree"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.Tree",
+              "kind": "text"
+            },
+            {
+              "name": "row",
+              "node": "Read.CondensedRow",
+              "kind": "text"
+            },
+            {
+              "name": "use",
+              "node": "Read.CondensedUse",
+              "kind": "text"
+            },
+            {
+              "name": "condensed",
+              "node": "Read.TreeCondensed",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "equals": "石化古树"
+              },
+              {
+                "roi": "row",
+                "contains": "1个浓缩树脂"
+              },
+              {
+                "roi": "use",
+                "equals": "使用"
+              },
+              {
+                "roi": "condensed",
+                "min": 1,
+                "max": 1
+              }
+            ]
+          },
+          "click": "use"
+        }
+      },
+      "next": [
+        {
+          "node": "CLM.LastDone"
+        },
+        {
+          "node": "CLM.L.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CLM.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 1
+    },
+    {
+      "name": "CLM.LastDone",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Result"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "claim_last",
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Read.ResultResin",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "timeout_ms": 10000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CLM.L.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CLM.LastDone"
+        },
+        {
+          "node": "CLM.L.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CLM.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
     },
     {
       "name": "CLM.Verify",

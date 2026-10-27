@@ -95,6 +95,14 @@ def build():
     add({"name": "Read.Heading", "recognition": {"type": "AliceHeading", "heading": {
         "roi": R_MINIMAP, "lower": [0, 195, 225], "upper": [45, 255, 255], "min_pixels": 100, "max_pixels": 200}},
         "action": {"type": "DoNothing"}})
+    # In Mondstadt the core-only bounds read erratic headings (2026-10-28
+    # 03:20: 139, 150, 142, 122, 94 while turning one way; the shape's skew
+    # is weaker without the arrow's edge), and the city's minimap has no
+    # sky behind it, so BenchWalk keeps the bounds that walked it on
+    # 2026-10-27.
+    add({"name": "Read.HeadingCity", "recognition": {"type": "AliceHeading", "heading": {
+        "roi": R_MINIMAP, "lower": [0, 160, 200], "upper": [110, 255, 255], "min_pixels": 120, "max_pixels": 230}},
+        "action": {"type": "DoNothing"}})
 
 
 def num(name, node):

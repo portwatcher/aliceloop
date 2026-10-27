@@ -26,7 +26,7 @@ def band(prefix, lo, hi):
     for name, op, value in ((f"{prefix}.Ge{lo}", "gte", str(lo)), (f"{prefix}.Le{hi}", "lte", str(hi)),
                             (f"{prefix}.Lt{lo}", "lte", str(lo - 1)), (f"{prefix}.GeOpp", "gte", str(opposite)),
                             (f"{prefix}.Gt{hi}", "gte", str(hi + 1)), (f"{prefix}.LeOpp", "lte", str(opposite - 1))):
-        add({"name": name, "recognition": {"type": "AliceCompare", "compare": {"left": number("heading", "Read.Heading"), "op": op, "value": value}},
+        add({"name": name, "recognition": {"type": "AliceCompare", "compare": {"left": number("heading", "Read.HeadingCity"), "op": op, "value": value}},
              "action": {"type": "DoNothing"}})
     combo(f"{prefix}.Facing", "And", [f"{prefix}.Ge{lo}", f"{prefix}.Le{hi}"])
     if opposite > hi:
@@ -88,10 +88,22 @@ def walk():
     ocr("Read.BenchLower", "合成", [960, 455, 330, 55])
     combo("Bw.Seen", "And", ["Sig.World", "Read.BenchPrompt"])
     guard = {"readings": [text("party", "Read.Party")], "when": WORLD}
-    head = [text("party", "Read.Party"), number("heading", "Read.Heading")]
+    head = [text("party", "Read.Party"), number("heading", "Read.HeadingCity")]
     err = refs("BW.Blocked")
     add({"name": "BW.Seen", "recognition": {"type": "And", "all_of": ["Bw.Seen"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "bench_prompt", "readings": [number("hp", "Read.HpCur")]}}, "post_delay_ms": 0})
+    # Timaeus's name tag (蒂玛乌斯, 炼金学者) stands beside the bench: once it
+    # is in view, the camera is aimed at it and W strides close in until the
+    # 合成 prompt, as FindReward does with the reward tree. Dead reckoning
+    # alone ended in the general store's corner three times on 2026-10-28
+    # (03:21-03:36), a few metres from the bench, the arrow's heading
+    # unreadable at some facings.
+    ocr("Read.Timaeus", "蒂玛乌斯", [0, 120, 1340, 420])
+    approach = {"aim": "Read.Timaeus", "aim_ms": 3000, "gain": 0.25, "aim_tolerance": 60, "aim_sweep": 1}
+    gated("BW.Approach", {"type": "And", "all_of": ["Sig.World", "Read.Timaeus"]},
+          dict(guard, macro=[approach, {"key": KEY_W, "hold_ms": 700}], watch=[{"node": "Read.BenchPrompt"}], repeat=12),
+          refs("BW.Seen", "BW.Approach", "BW.A.Wait"), refs("BW.Seen", "BW.Approach", "BW.A.Wait"), post=150, max_hit=6, timeout=60000, pre=0, rate=0)
+    wait("BW.A.Wait", refs("BW.Seen", "BW.Approach", "BW.A.Wait"), err, 10, expect="world")
     route = legs()
     first = None
     for i, (bearing, metres) in enumerate(route):
@@ -100,8 +112,15 @@ def walk():
         facing, right, left = band(f"Bd{i + 1}", bearing - 10, bearing + 10)
         strides = max(1, round(metres / (METRES_PER_SECOND * STRIDE_MS / 1000)))
         nxt = f"BW{i + 2}.Start" if not last else None
-        walk_next = refs("BW.Seen", f"{p}.Walk", f"{p}.Wait") if last else refs("BW.Seen", f"{p}.Walk", nxt, f"{p}.Wait")
-        lst = refs("BW.Seen", f"{p}.Walk", f"{p}.TurnRight", f"{p}.TurnLeft", f"{p}.Wait")
+        # A stride can leave the arrow outside the band (2026-10-28 03:28:
+        # 109 after the first of leg 1's two strides): the leg turns back
+        # and finishes its strides; the next leg starts only once they are
+        # spent (Maa skips a node past its max_hit) and the arrow faces.
+        # The arrow's shape is ambiguous at some facings (03:32: 192 pixels,
+        # a 20x17 box, no heading for 30 s): with no heading, a small turn
+        # and a nudge change the facing; a readable heading never gets here.
+        lst = refs("BW.Seen", "BW.Approach", f"{p}.Walk", f"{p}.TurnRight", f"{p}.TurnLeft", f"{p}.Jiggle", f"{p}.Wait") if last else             refs("BW.Seen", "BW.Approach", f"{p}.Walk", f"{p}.TurnRight", f"{p}.TurnLeft", nxt, f"{p}.Jiggle", f"{p}.Wait")
+        walk_next = lst
         add({"name": f"{p}.Start", "recognition": {"type": "DirectHit"}, "action": {"type": "DoNothing"},
              "next": lst, "on_error": err, "timeout_ms": 30000, "post_delay_ms": 0})
         if first is None:
@@ -113,6 +132,7 @@ def walk():
               {"readings": head, "when": {"all": [WORLD, left]}, "move": {"dx": -TURN, "dy": 0}},
               refs(f"{p}.Nudge"), lst, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
         gated(f"{p}.Nudge", scr("world"), dict(guard, key=KEY_W, hold_ms=NUDGE_MS), lst, lst, post=150, max_hit=80, timeout=20000, pre=0, rate=0)
+        gated(f"{p}.Jiggle", scr("world"), dict(guard, move={"dx": 25, "dy": 0}), refs(f"{p}.Nudge"), lst, post=150, max_hit=20, timeout=20000, pre=0, rate=0)
         # Facing the leg: its strides; the last leg strides until the prompt.
         gated(f"{p}.Walk", {"type": "And", "all_of": ["Sig.World", f"Bd{i + 1}.Facing"]},
               {"readings": head, "when": {"all": [WORLD, facing]}, "key": KEY_W, "hold_ms": STRIDE_MS},
@@ -134,7 +154,7 @@ def craft():
     ocr("Lbl.CraftItem", "浓缩树脂", [1030, 92, 180, 40])
     combo("Sig.CraftPanel", "And", ["Lbl.CraftPanel", "Lbl.CraftItem"])
     ocr("Read.CraftCount", r"^\d+$", [1050, 508, 160, 38], replace=[[r"^合成次数\s*(\d+)$", "$1"]])
-    ocr("Read.CraftCondensed", r"^\d+$", [1060, 24, 60, 34])
+    ocr("Read.CraftCondensed", r"^\d+$", [1060, 24, 60, 34], replace=[[r"[^0-9]", ""]])  # the icon joins the digit: "?0" (2026-10-28 03:39)
     ocr("Read.CraftResin", r"^\d+$", [1150, 24, 130, 34], replace=[[r"^(\d+)\s*/\s*\d+$", "$1"]])
     ocr("Read.ResinPer", r"^\d+$", [975, 758, 90, 30], replace=[[r"^\d+\s*/\s*(\d+)$", "$1"]])
     ocr("Lbl.CraftGo", "^合成$", [1390, 828, 140, 40])

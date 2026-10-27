@@ -217,13 +217,24 @@ def claim():
     entry("Claim", lst, err)
     add({"name": "CLM.Snap", "recognition": {"type": "And", "all_of": ["Sig.Tree", "Cl.Agree"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "claim_before", "readings": [number("condensed", "Read.TreeCondensed")]}},
-         "next": refs("CLM.Use"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
+         "next": refs("CLM.Use", "CLM.UseLast"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
+    use_reads = [text("title", "Lbl.Tree"), text("row", "Read.CondensedRow"), text("use", "Read.CondensedUse"),
+                 number("condensed", "Read.TreeCondensed")]
+    use_when = [{"roi": "title", "equals": "石化古树"}, {"roi": "row", "contains": "1个浓缩树脂"}, {"roi": "use", "equals": "使用"}]
     gated("CLM.Use", {"type": "And", "all_of": ["Sig.Tree", "Cl.Agree"]},
-          {"readings": [text("title", "Lbl.Tree"), text("row", "Read.CondensedRow"), text("use", "Read.CondensedUse"),
-                        number("condensed", "Read.TreeCondensed")],
-           "when": {"all": [{"roi": "title", "equals": "石化古树"}, {"roi": "row", "contains": "1个浓缩树脂"},
-                            {"roi": "use", "equals": "使用"}, {"roi": "condensed", "min": 1}]}, "click": "use"},
+          {"readings": use_reads, "when": {"all": [*use_when, {"roi": "condensed", "min": 2}]}, "click": "use"},
           refs("CLM.Verify", "CLM.Wait"), err, post=3000, max_hit=1)
+    # The last one: the result page hides the condensed entry at 0
+    # (2026-10-28 03:10, only 脆弱 1 and the resin shown), so −1 cannot be
+    # read there; the page itself (获得, 退出秘境 / 继续挑战) ends the claim
+    # and its resin count is recorded.
+    gated("CLM.UseLast", {"type": "And", "all_of": ["Sig.Tree", "Cl.Agree"]},
+          {"readings": use_reads, "when": {"all": [*use_when, {"roi": "condensed", "min": 1, "max": 1}]}, "click": "use"},
+          refs("CLM.LastDone", "CLM.L.Wait"), err, post=3000, max_hit=1)
+    add({"name": "CLM.LastDone", "recognition": {"type": "And", "all_of": ["Sig.Result"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "claim_last", "readings": [number("resin", "Read.ResultResin")]}},
+         "timeout_ms": 10000, "post_delay_ms": 0})
+    wait("CLM.L.Wait", refs("CLM.LastDone", "CLM.L.Wait"), err, 20)
     # The result after a claim (2026-10-27): 获得 drops, the condensed count
     # in the top bar ("4" after 5), 退出秘境 / 继续挑战. The count is read by
     # two crops that must agree, and must be the snapshot minus exactly 1.
