@@ -185,7 +185,11 @@ func targetController(c config.Config, rt maaext.Runtime, window string, native 
 			return nil, nil, err
 		}
 		if window != "" && native {
-			return &maaext.DriverController{Driver: &win32.Driver{Title: window}, Ctx: ctx}, nil, nil
+			// InputMethod 1 sends foreground clicks (the cursor moved, a
+			// real button event) through the elevated helper; the default
+			// posts window messages, which a game ignores (Genshin,
+			// 2026-10-28: C opened the menu, the tab clicks did nothing).
+			return &maaext.DriverController{Driver: &win32.Driver{Title: window, InputMethod: 1}, Ctx: ctx}, nil, nil
 		}
 		if window != "" {
 			hwnd, err := win32.FindWindow(window)
