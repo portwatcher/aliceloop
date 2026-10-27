@@ -4,7 +4,7 @@ client this account runs at (the legacy native frames of 2026-10-26)."""
 
 W, H = 1600, 900
 F1, F_KEY, ESC, KEY_M, KEY_C, KEY_B = 112, 70, 27, 77, 67, 66
-LMB, RMB, SPACE, KEY_E, KEY_Q, KEY_W, KEY_S = 1, 2, 32, 69, 81, 87, 83
+LMB, RMB, MMB, SPACE, KEY_E, KEY_Q, KEY_W, KEY_S = 1, 2, 4, 32, 69, 81, 87, 83
 KEY_1, KEY_2, KEY_3, KEY_4 = 49, 50, 51, 52
 
 nodes, screens = [], []

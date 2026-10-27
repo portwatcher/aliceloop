@@ -9,6 +9,7 @@ import os
 import sys
 
 import catalog
+import claim
 import combat
 import commission
 import craft
@@ -25,6 +26,7 @@ craft.build()
 commission.build()
 combat.build()
 domain.build(refs(*combat.FIGHT))
+claim.build()
 catalog.observe()
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -43,6 +45,6 @@ def attachments():
 
 bundle = {"version": "aliceloop.bundle/1", "name": "genshin_daily", "game": "Genshin Impact (CN PC client, 1600x900 client area)",
           "entry": "Observe", "nodes": nodes, "screens": screens,
-          "attachments": attachments(), "avoid": ["原石", "脆弱树脂", "刹那树脂", "补充", "祈愿", "分解", "强化"]}
+          "attachments": attachments(), "avoid": ["原石", "脆弱树脂", "刹那树脂", "补充", "祈愿", "分解", "强化", "复苏"]}
 with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
     json.dump(bundle, f, ensure_ascii=False, indent=2)

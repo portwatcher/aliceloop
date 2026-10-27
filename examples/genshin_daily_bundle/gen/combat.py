@@ -19,9 +19,9 @@ stops on the frame; claiming the reward is a separate, not yet observed
 step."""
 
 from domain import WORLD, leave
-from genshin import KEY_1, KEY_2, KEY_3, KEY_4, KEY_E, KEY_Q, LMB, add, blocked, combo, entry, gated, refs, text, wait
+from genshin import ESC, KEY_1, KEY_2, KEY_3, KEY_4, KEY_E, KEY_Q, KEY_W, LMB, MMB, add, blocked, combo, entry, gated, ocr, refs, scr, text, wait
 
-FIGHT = ["DM.ExitConfirm", "CB.Heal", "CB.Exit", "CB.Gate", "CB.F.Wait"]
+FIGHT = ["CB.ReviveCancel", "CB.FailedLeave", "DM.ExitConfirm", "CB.Heal", "CB.Exit", "CB.Gate", "CB.F.Wait"]
 
 
 def build():
@@ -38,26 +38,63 @@ def build():
              {"name": "hp", "node": "Read.HpCur", "kind": "number"}]}},
          "next": refs("DM.ExitAsk"), "on_error": refs("DM.ExitAsk"), "timeout_ms": 5000, "post_delay_ms": 0, "max_hit": 1})
     gated("CB.Heal", {"type": "And", "all_of": ["Cb.Low"]}, {"readings": readings, "when": {"all": [WORLD, timer]}, "key": KEY_3},
-          refs("CB.HealQ"), err, post=300, max_hit=2, timeout=10000)
+          refs("CB.ReviveCancel", "CB.HealQ"), err, post=300, max_hit=2, timeout=10000)
     tap("CB.HealQ", [KEY_Q], lst, err, post=1500)
-    # One cycle: gate on a fresh frame, then the four characters in turn.
-    gated("CB.Gate", {"type": "And", "all_of": ["Cb.Running"]}, {"readings": readings, "when": {"all": [WORLD, timer]}, "key": KEY_4},
-          refs("CB.YaeE1"), err, post=300, max_hit=40, timeout=60000)
-    seq = [("CB.YaeE1", [KEY_E], 700), ("CB.YaeE2", [KEY_E], 700), ("CB.YaeE3", [KEY_E], 500),
-           ("CB.ToSandrone", [KEY_1], 300), ("CB.SandroneE", [KEY_E], 500)]
+    # One cycle (2026-10-27: 迪奥娜's shield first, after 奥黛塔 and 迪奥娜
+    # fell in the first live attempt): every character switch and hold is
+    # gated on a fresh frame of the running challenge, and a 使用道具复苏角色
+    # dialog (opened by switching to a fallen member) is checked first.
+    def step(name, key, nxt, hold=None, post=300):
+        req = {"readings": readings, "when": {"all": [WORLD, timer]}, "key": key}
+        if hold:
+            req["hold_ms"] = hold
+        # A refused step (the countdown hidden by an effect on the fresh
+        # frame, 2026-10-27) returns to the fight list, never stops the run.
+        gated(name, {"type": "And", "all_of": ["Cb.Running"]}, req, refs("CB.ReviveCancel", *nxt), lst,
+              post=post, max_hit=200, timeout=10000)
+    gated("CB.Gate", {"type": "And", "all_of": ["Cb.Running"]}, {"readings": readings, "when": {"all": [WORLD, timer]}, "key": KEY_3},
+          refs("CB.ReviveCancel", "CB.Shield"), lst, post=300, max_hit=40, timeout=60000)
+    step("CB.Shield", KEY_E, ["CB.Lock"], hold=1000)
+    # 2026-10-27, third attempt: the flying enemies left the view and no
+    # attack reached them (击败怪物 0/2 after 2.5 minutes). The middle button
+    # locks the camera on the nearest enemy (the game's 锁定辅助) and W then
+    # closes the distance before the skills.
+    step("CB.Lock", MMB, ["CB.Approach"])
+    step("CB.Approach", KEY_W, ["CB.ToYae"], hold=800)
+    step("CB.ToYae", KEY_4, ["CB.YaeE1"])
+    seq = [("CB.YaeE1", [KEY_E], 700), ("CB.YaeE2", [KEY_E], 700), ("CB.YaeE3", [KEY_E], 500)]
     for i, (name, keys, post) in enumerate(seq):
-        nxt = refs(seq[i + 1][0]) if i + 1 < len(seq) else refs("CB.Charge")
-        tap(name, keys, nxt, err, post)
-    gated("CB.Charge", {"type": "DirectHit"}, {"readings": readings, "when": {"all": [WORLD, timer]}, "key": LMB, "hold_ms": 2000},
-          refs("CB.ToOdette"), err, post=200, max_hit=200, timeout=10000)
-    seq = [("CB.ToOdette", [KEY_2], 300), ("CB.OdetteE1", [KEY_E], 1200), ("CB.OdetteE2", [KEY_E], 600),
-           ("CB.ToDiona", [KEY_3], 300)]
-    for i, (name, keys, post) in enumerate(seq):
-        nxt = refs(seq[i + 1][0]) if i + 1 < len(seq) else refs("CB.Shield")
-        tap(name, keys, nxt, err, post)
-    gated("CB.Shield", {"type": "DirectHit"}, {"readings": readings, "when": {"all": [WORLD, timer]}, "key": KEY_E, "hold_ms": 1000},
-          lst, err, post=300, max_hit=200, timeout=10000)
-    wait("CB.F.Wait", lst, err, 60)
+        tap(name, keys, refs(seq[i + 1][0]) if i + 1 < len(seq) else refs("CB.ReviveCancel", "CB.ToSandrone"), err, post)
+    step("CB.ToSandrone", KEY_1, ["CB.SandroneE"])
+    tap("CB.SandroneE", [KEY_E], refs("CB.ReviveCancel", "CB.Charge"), err, 500)
+    step("CB.Charge", LMB, ["CB.ToOdette"], hold=2000, post=200)
+    step("CB.ToOdette", KEY_2, ["CB.OdetteE1"])
+    tap("CB.OdetteE1", [KEY_E], refs("CB.OdetteE2"), err, 1200)
+    tap("CB.OdetteE2", [KEY_E], lst, err, 600)
+    # A world frame whose countdown is hidden (effects) is waited on too;
+    # after the fight ends this waits 60 rounds, then stops.
+    add({"name": "CB.F.Wait", "recognition": scr("world", "unknown"), "action": {"type": "DoNothing"},
+         "next": lst, "on_error": err, "timeout_ms": 30000, "rate_limit_ms": 500, "post_delay_ms": 0, "max_hit": 60})
+    # Switching to a fallen member opens 使用道具复苏角色 (revive with food;
+    # 2026-10-27): never 确认 — 取消, then leave the domain (a member fell).
+    ocr("Read.ReviveAsk", "使用道具复苏角色", [500, 170, 600, 90])
+    combo("Cb.Revive", "And", ["Read.ReviveAsk", "Lbl.Cancel"])
+    b_list, b_err = refs("CB.ReviveCancel", "CB.FailedLeave", "DM.ExitConfirm", "CB.Leave", "CB.B.Wait"), refs("CB.F.Blocked")
+    entry("Bail", b_list, b_err)
+    gated("CB.ReviveCancel", {"type": "And", "all_of": ["Cb.Revive"]},
+          {"readings": [text("ask", "Read.ReviveAsk"), text("cancel", "Lbl.Cancel")],
+           "when": {"all": [{"roi": "ask", "contains": "复苏"}, {"roi": "cancel", "equals": "取消"}]}, "click": "cancel"},
+          b_list, b_err, post=1000, max_hit=2)
+    # 挑战失败: 退出秘境 (never 复苏; the page also gives up by itself).
+    ocr("Read.Failed", "挑战失败", [600, 190, 400, 100])
+    ocr("Read.FailedLeave", "^退出秘境$", [520, 795, 240, 60])
+    gated("CB.FailedLeave", {"type": "And", "all_of": ["Read.Failed", "Read.FailedLeave"]},
+          {"readings": [text("failed", "Read.Failed"), text("leave", "Read.FailedLeave")],
+           "when": {"all": [{"roi": "failed", "contains": "挑战失败"}, {"roi": "leave", "equals": "退出秘境"}]}, "click": "leave"},
+          b_list, b_err, post=6000, max_hit=1)
+    gated("CB.Leave", {"type": "And", "all_of": ["Cb.Running"]}, {"readings": readings, "when": {"all": [WORLD, timer]}, "key": ESC},
+          b_list, b_err, post=1000, max_hit=2)
+    wait("CB.B.Wait", b_list, b_err, 20)
     blocked("CB.F.Blocked", "unknown_screen", "combat: no running challenge (countdown absent) or an unfamiliar screen; see the frame", [])
 
 

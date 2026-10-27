@@ -1,12 +1,12 @@
 """Stage domain, part 1: the menu chain that passed live on 2026-10-26
-(C → 桑多涅 → 圣遗物 → 替换 → 圣遗物推荐 → first set → 来源 → 传送), the
+(C → 桑多涅 (Q) → 圣遗物 → 替换 → 圣遗物推荐 → first set → 来源 → 传送), the
 walk from the landing point to the door (finite W holds until the door's F
 prompt; the 2026-10-26 run needed two 600 ms probes), the entrance panel
 (highest level; condensed resin read twice), 单人挑战, 开始挑战, the
 ley-line notice, and the walk to the pillar (F on 启动). Combat follows in
 combat.py."""
 
-from genshin import (ESC, F_KEY, KEY_C, KEY_W, add, blocked, done, entry, gated, number, ocr, point, presence, refs,
+from genshin import (ESC, F_KEY, KEY_C, KEY_Q, KEY_W, add, blocked, done, entry, gated, number, ocr, point, presence, refs,
                      scr, text, wait)
 
 WORLD = {"roi": "party", "not_empty": True}
@@ -17,22 +17,24 @@ A_NAMES = ["DM.Teleport", "DM.Source", "DM.FirstSet", "DM.Recommend", "DM.Replac
 def menus(after):
     """C to the domain detail's 传送; after the teleport `after` takes over."""
     ocr("Read.CharTitle", ".+", [110, 18, 230, 42])
-    point("Pt.Avatar1", 476, 40)        # the party's first avatar (桑多涅) in the character screen's top bar
+    ocr("Read.TitleSandrone", "桑多", [110, 18, 230, 42])
     point("Pt.FirstSet", 775, 110)      # the first recommended set's icon (2026-10-26: 775,109)
     ocr("Read.SourceDomain", "秘境", [605, 790, 420, 50])
     lst, err = refs(*A_NAMES), refs("DM.A.Blocked")
     gated("DM.OpenChar", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_C},
           lst, err, post=2500, max_hit=1)
+    # The top bar's avatars shift with the selection (2026-10-27: 443 with
+    # the third selected, 476 with the first), so Q (the bar's own key for
+    # the previous character) steps back to 桑多涅, slot 1.
     gated("DM.Sandrone", {"type": "And", "all_of": ["Sig.Character"]},
-          {"readings": [text("title", "Read.CharTitle"), presence("avatar", "Pt.Avatar1")],
-           "when": {"all": [{"roi": "title", "contains": "元素"}, {"roi": "title", "not_contains": "桑多"},
-                            {"roi": "avatar", "not_empty": True}]},
-           "click": "avatar"}, lst, err, post=1500, max_hit=2)
-    gated("DM.ArtifactTab", {"type": "And", "all_of": ["Sig.Character"]},
+          {"readings": [text("title", "Read.CharTitle")],
+           "when": {"all": [{"roi": "title", "contains": "元素"}, {"roi": "title", "not_contains": "桑多"}]},
+           "key": KEY_Q}, lst, err, post=1500, max_hit=4)
+    gated("DM.ArtifactTab", {"type": "And", "all_of": ["Sig.Character", "Read.TitleSandrone"]},
           {"readings": [text("title", "Read.CharTitle"), text("tab", "Lbl.MenuArtifact")],
            "when": {"all": [{"roi": "title", "contains": "桑多"}, {"roi": "tab", "contains": "圣遗物"}]}, "click": "tab"},
           lst, err, post=1500, max_hit=2)
-    gated("DM.Replace", {"type": "And", "all_of": ["Sig.Character", "Lbl.ArtifactReplace"]},
+    gated("DM.Replace", {"type": "And", "all_of": ["Sig.Character", "Read.TitleSandrone", "Lbl.ArtifactReplace"]},
           {"readings": [text("title", "Read.CharTitle"), text("replace", "Lbl.ArtifactReplace")],
            "when": {"all": [{"roi": "title", "contains": "桑多"}, {"roi": "replace", "equals": "替换"}]}, "click": "replace"},
           lst, err, post=2000, max_hit=2)
@@ -72,7 +74,9 @@ def door():
 
 def entrance(fight):
     """Entrance panel → party → notice → pillar; `fight` takes over after 启动."""
-    for name, r in (("Read.Condensed", [1225, 18, 50, 32]), ("Read.Condensed2", [1220, 14, 62, 40])):
+    # Like the map's bar: both crops span the count and the resin ratio (the
+    # 脆弱树脂 count "34" stays left of them); only the digit line passes.
+    for name, r in (("Read.Condensed", [1222, 15, 250, 45]), ("Read.Condensed2", [1218, 12, 262, 52])):
         ocr(name, r"^\d+$", r)
     ocr("Read.EntranceResin", r"^\d+$", [1330, 18, 140, 34], replace=[[r"^(\d+)/\d+$", "$1"]])
     ocr("Read.LevelTitle", "秘境", [1055, 112, 400, 46])
@@ -82,7 +86,7 @@ def entrance(fight):
         "action": {"type": "DoNothing"}})
     add({"name": "Dm.NoCondensed", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.Condensed"), "op": "eq", "value": "0"}}, "action": {"type": "DoNothing"}})
-    lst = refs("DM.Pillar", "DM.Notice", "DM.Start", "DM.Solo", "DM.WalkIn", "DM.C.Wait")
+    lst = refs("DM.Entrance", "DM.Pillar", "DM.Notice", "DM.Start", "DM.Solo", "DM.WalkIn", "DM.C.Wait")
     err = refs("DM.C.Blocked")
     # The entrance opened by F: record the condensed count (two crops agree).
     add({"name": "DM.Entrance", "recognition": {"type": "And", "all_of": ["Sig.DomainEntrance", "Dm.CondensedAgree"]},
@@ -112,6 +116,25 @@ def entrance(fight):
     gated("DM.WalkIn", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_W, "hold_ms": 600},
           lst, err, post=600, max_hit=12)
     wait("DM.C.Wait", lst, err, 40)
+    # The task book's rule: after two failed challenges at one level, one
+    # level lower (IV → III, recommended level 80). DomainDoorIII selects the
+    # III row by its 推荐队伍等级80 text, then 单人挑战 on the III panel.
+    ocr("Read.Level80", "^推荐队伍等级80$", [40, 340, 260, 40])
+    l3 = refs("DM.EntranceIII", "DM.Pillar", "DM.Notice", "DM.Start", "DM.SoloIII", "DM.PickIII", "DM.WalkIn", "DM.C3.Wait")
+    add({"name": "DM.EntranceIII", "recognition": {"type": "And", "all_of": ["Sig.DomainEntrance", "Dm.CondensedAgree"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "entrance", "readings": [
+             number("condensed", "Read.Condensed"), number("resin", "Read.EntranceResin")]}},
+         "next": refs("DM.NoResin", "DM.PickIII"), "on_error": err, "timeout_ms": 20000, "post_delay_ms": 0, "max_hit": 1})
+    gated("DM.PickIII", {"type": "And", "all_of": ["Sig.DomainEntrance", "Read.Level80"]},
+          {"readings": [text("row", "Read.Level80"), text("level", "Read.LevelTitle")],
+           "when": {"all": [{"roi": "row", "equals": "推荐队伍等级80"}, {"roi": "level", "contains": "IV"}]}, "click": "row"},
+          l3, err, post=1500, max_hit=1)
+    gated("DM.SoloIII", {"type": "And", "all_of": ["Sig.DomainEntrance", "Dm.CondensedAgree"]},
+          {"readings": [text("level", "Read.LevelTitle"), text("solo", "Lbl.Solo"), number("condensed", "Read.Condensed")],
+           "when": {"all": [{"roi": "level", "contains": "秘境"}, {"roi": "level", "not_contains": "IV"}, {"roi": "solo", "equals": "单人挑战"},
+                            {"roi": "condensed", "min": 1}]},
+           "click": "solo"}, l3, err, post=2500, max_hit=1)
+    wait("DM.C3.Wait", l3, err, 40)
     blocked("DM.C.Blocked", "unknown_screen", "domain: no entry step matched (entrance, party, notice or the 启动 prompt)", lst)
     return lst
 
@@ -130,8 +153,21 @@ def leave(lst, err):
 
 def build(fight):
     door_list = door()
-    menus(door_list)
+    # Domain ends on the landing point; DomainDoor continues from there.
+    menus(refs("DM.Landed", "DM.L.Wait"))
+    add({"name": "DM.Landed", "recognition": scr("world"), "action": {"type": "AliceSnapshot", "snapshot": {"id": "landed", "readings": [
+        number("hp", "Read.HpCur")]}}, "post_delay_ms": 0})
+    wait("DM.L.Wait", refs("DM.Landed", "DM.L.Wait"), refs("DM.A.Blocked"), 40)
     inside = entrance(fight)
     entry("Domain", refs(*A_NAMES), refs("DM.A.Blocked"))
     entry("DomainDoor", door_list, refs("DM.B.Blocked"))
+    lst3 = refs("DM.DoorIII", "DM.ToDoorIII", "DM.B3.Wait")
+    gated("DM.DoorIII", {"type": "And", "all_of": ["Sig.World", "Read.Prompt"]},
+          {"readings": [text("party", "Read.Party"), text("prompt", "Read.Prompt")],
+           "when": {"all": [WORLD, {"roi": "prompt", "not_empty": True}]}, "key": F_KEY},
+          refs("DM.EntranceIII", "DM.C3.Wait"), refs("DM.B.Blocked"), post=3000, max_hit=1)
+    gated("DM.ToDoorIII", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_W, "hold_ms": 600},
+          lst3, refs("DM.B.Blocked"), post=600, max_hit=8)
+    wait("DM.B3.Wait", lst3, refs("DM.B.Blocked"), 30)
+    entry("DomainDoorIII", lst3, refs("DM.B.Blocked"))
     entry("DomainEnter", refs("DM.Entrance", "DM.NoResin", *[r["node"] for r in inside]), refs("DM.C.Blocked"))

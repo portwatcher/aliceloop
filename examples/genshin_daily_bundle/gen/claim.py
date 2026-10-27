@@ -1,0 +1,110 @@
+"""Stage domain, part 3: after a won challenge (the countdown is replaced by
+"804秒后自动退出", 2026-10-27) the reward tree stands ahead of the spawn
+point. `ToReward`: W 600 ms steps until an F prompt shows, then stop and
+record the frame (no F)."""
+
+from genshin import F_KEY, KEY_W, add, combo, number, screen, blocked, entry, gated, ocr, refs, scr, text, wait
+
+WORLD = {"roi": "party", "not_empty": True}
+
+
+def build():
+    ocr("Read.AutoExit", "秒后自动退出", [500, 770, 600, 60])
+    lst, err = refs("RW.Seen", "RW.Walk", "RW.Wait"), refs("RW.Blocked")
+    entry("ToReward", lst, err)
+    add({"name": "RW.Seen", "recognition": {"type": "And", "all_of": ["Sig.World", "Read.Prompt"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "reward_prompt", "readings": [
+             {"name": "hp", "node": "Read.HpCur", "kind": "number"}]}}, "post_delay_ms": 0})
+    gated("RW.Walk", {"type": "And", "all_of": ["Sig.World", "Read.AutoExit"]},
+          {"readings": [text("party", "Read.Party"), text("exit", "Read.AutoExit")],
+           "when": {"all": [WORLD, {"roi": "exit", "contains": "自动退出"}]}, "key": KEY_W, "hold_ms": 600},
+          lst, err, post=600, max_hit=10)
+    wait("RW.Wait", lst, err, 20)
+    blocked("RW.Blocked", "unknown_screen", "reward: no F prompt within ten 600 ms steps toward the reward", [])
+    open_claim()
+    result()
+    claim()
+
+
+def open_claim():
+    """ClaimOpen: F on the observed 领取奖励 prompt, then stop on the next
+    screen (its frame is saved as a classification change)."""
+    ocr("Read.ClaimPrompt", "领取奖励", [960, 415, 330, 55])
+    entry("ClaimOpen", refs("CO.F"), refs("RW.Blocked"))
+    gated("CO.F", {"type": "And", "all_of": ["Sig.World", "Read.ClaimPrompt"]},
+          {"readings": [text("party", "Read.Party"), text("prompt", "Read.ClaimPrompt")],
+           "when": {"all": [WORLD, {"roi": "prompt", "contains": "领取奖励"}]}, "key": F_KEY},
+          refs("CO.Seen", "CO.World"), refs("RW.Blocked"), post=2000, max_hit=1)
+    add({"name": "CO.Seen", "recognition": scr("unknown"), "action": {"type": "DoNothing"}, "post_delay_ms": 0})
+    add({"name": "CO.World", "recognition": scr("world"), "action": {"type": "DoNothing"}, "post_delay_ms": 0})
+
+
+def result():
+    ocr("Lbl.ResultLeave", "^退出秘境$", [470, 800, 320, 65])
+    ocr("Lbl.ResultContinue", "^继续挑战$", [820, 800, 320, 65])
+    combo("Sig.Result", "And", ["Lbl.ResultLeave", "Lbl.ResultContinue"])
+    screen("domain_result", "Sig.Result")
+    for name, r in (("Read.ResultCondensed", [1100, 15, 320, 50]), ("Read.ResultCondensed2", [1160, 20, 50, 40])):
+        ocr(name, r"^\d+$", r)
+    add({"name": "Rs.Agree", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("condensed", "Read.ResultCondensed"), "op": "eq", "right": number("condensed2", "Read.ResultCondensed2")}},
+        "action": {"type": "DoNothing"}})
+    add({"name": "Rs.Zero", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("condensed", "Read.ResultCondensed"), "op": "eq", "value": "0"}}, "action": {"type": "DoNothing"}})
+    readings = [number("condensed", "Read.ResultCondensed")]
+    # ResultProbe: no input, record the count on the result screen.
+    add({"name": "ResultProbe", "recognition": {"type": "And", "all_of": ["Sig.Result", "Rs.Agree"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "result", "readings": readings}}, "timeout_ms": 10000, "post_delay_ms": 0})
+    # Continue: 继续挑战 while condensed resin remains; Leave: 退出秘境 at 0.
+    c_err = refs("CLM.Blocked")
+    entry("Continue", refs("RS.Continue"), c_err)
+    gated("RS.Continue", {"type": "And", "all_of": ["Sig.Result", "Rs.Agree"]},
+          {"readings": [text("go", "Lbl.ResultContinue"), number("condensed", "Read.ResultCondensed")],
+           "when": {"all": [{"roi": "go", "equals": "继续挑战"}, {"roi": "condensed", "min": 1}]}, "click": "go"},
+          refs("RS.Back", "RS.Wait"), c_err, post=4000, max_hit=1)
+    add({"name": "RS.Back", "recognition": scr("world", "ley_notice"), "action": {"type": "DoNothing"}, "post_delay_ms": 0})
+    wait("RS.Wait", refs("RS.Back", "RS.Wait"), c_err, 40)
+    entry("Leave", refs("RS.Leave"), c_err)
+    gated("RS.Leave", {"type": "And", "all_of": ["Sig.Result", "Rs.Agree", "Rs.Zero"]},
+          {"readings": [text("leave", "Lbl.ResultLeave"), number("condensed", "Read.ResultCondensed")],
+           "when": {"all": [{"roi": "leave", "equals": "退出秘境"}, {"roi": "condensed", "max": 0}]}, "click": "leave"},
+          refs("RS.Out", "RS.O.Wait"), c_err, post=6000, max_hit=1)
+    add({"name": "RS.Out", "recognition": scr("world"), "action": {"type": "DoNothing"}, "post_delay_ms": 0})
+    wait("RS.O.Wait", refs("RS.Out", "RS.O.Wait"), c_err, 40)
+
+
+def claim():
+    """The 石化古树 dialog (2026-10-27): 40 原粹树脂 (2 outputs today, a
+    double-output event), 1 浓缩树脂 (3 outputs), 50 原石 (never). Claim:
+    snapshot the condensed count in the dialog's top bar (two crops spanning
+    the count and the resin ratio), then 使用 on the 浓缩树脂 row only."""
+    ocr("Lbl.Tree", "^石化古树$", [650, 200, 300, 60])
+    ocr("Read.CondensedRow", "浓缩树脂", [550, 495, 320, 45])
+    ocr("Read.CondensedUse", "^使用$", [985, 490, 160, 55])
+    for name, r in (("Read.TreeCondensed", [990, 18, 320, 46]), ("Read.TreeCondensed2", [985, 14, 330, 54])):
+        ocr(name, r"^\d+$", r)
+    combo("Sig.Tree", "And", ["Lbl.Tree", "Read.CondensedRow"])
+    add({"name": "Cl.Agree", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("condensed", "Read.TreeCondensed"), "op": "eq", "right": number("condensed2", "Read.TreeCondensed2")}},
+        "action": {"type": "DoNothing"}})
+    lst, err = refs("CLM.Snap"), refs("CLM.Blocked")
+    entry("Claim", lst, err)
+    add({"name": "CLM.Snap", "recognition": {"type": "And", "all_of": ["Sig.Tree", "Cl.Agree"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "claim_before", "readings": [number("condensed", "Read.TreeCondensed")]}},
+         "next": refs("CLM.Use"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
+    gated("CLM.Use", {"type": "And", "all_of": ["Sig.Tree", "Cl.Agree"]},
+          {"readings": [text("title", "Lbl.Tree"), text("row", "Read.CondensedRow"), text("use", "Read.CondensedUse"),
+                        number("condensed", "Read.TreeCondensed")],
+           "when": {"all": [{"roi": "title", "equals": "石化古树"}, {"roi": "row", "contains": "1个浓缩树脂"},
+                            {"roi": "use", "equals": "使用"}, {"roi": "condensed", "min": 1}]}, "click": "use"},
+          refs("CLM.Verify", "CLM.Wait"), err, post=3000, max_hit=1)
+    # The result after a claim (2026-10-27): 获得 drops, the condensed count
+    # in the top bar ("4" after 5), 退出秘境 / 继续挑战. The count is read by
+    # two crops that must agree, and must be the snapshot minus exactly 1.
+    add({"name": "CLM.Verify", "recognition": {"type": "And", "all_of": ["Sig.Result", "Rs.Agree"]},
+         "action": {"type": "AliceVerifyDelta", "verify_delta": {"readings": [number("condensed", "Read.ResultCondensed")],
+                    "checks": [{"snapshot": "claim_before", "roi": "condensed", "equals": {"value": "-1"}}]}},
+         "on_error": refs("CLM.Delta"), "timeout_ms": 10000, "post_delay_ms": 0})
+    blocked("CLM.Delta", "resource_delta", "claim: the condensed count did not fall by exactly 1", [])
+    wait("CLM.Wait", refs("CLM.Verify", "CLM.Wait"), err, 20)
+    blocked("CLM.Blocked", "unknown_screen", "claim: the 石化古树 dialog with an agreeing condensed count was not reached", [])

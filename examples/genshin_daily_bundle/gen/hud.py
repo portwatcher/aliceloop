@@ -12,7 +12,7 @@ NAMES = {1: "桑多", 2: "奥黛塔", 3: "迪奥娜", 4: "八重神子"}  # 桑�
 GREEN = ([120, 190, 0], [185, 240, 90])      # HP bar fill (150,215,34)
 R_PROMPT = [960, 415, 330, 55]               # the F interaction prompt's label
 R_HP = [700, 828, 250, 28]                   # active HP "cur/max"
-R_TIMER = [700, 25, 200, 40]                 # challenge countdown "04:58"
+R_TIMER = [680, 18, 260, 62]                 # challenge countdown "04:58"
 
 
 def build():

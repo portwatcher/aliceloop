@@ -67,6 +67,28 @@
       "type": "And"
     }
   },
+  "Bail": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Leave",
+      "CB.B.Wait"
+    ],
+    "on_error": [
+      "CB.F.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
   "Bar1.Alive": {
     "action": {
       "param": {},
@@ -331,6 +353,109 @@
       "type": "ColorMatch"
     }
   },
+  "CB.Approach": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "timer",
+              "node": "Read.Timer",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "timer",
+                "contains": ":"
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 800,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 200,
+    "next": [
+      "CB.ReviveCancel",
+      "CB.ToYae"
+    ],
+    "on_error": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Heal",
+      "CB.Exit",
+      "CB.Gate",
+      "CB.F.Wait"
+    ],
+    "post_delay": 300,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Cb.Running"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 10000
+  },
+  "CB.B.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Leave",
+      "CB.B.Wait"
+    ],
+    "on_error": [
+      "CB.F.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
   "CB.Charge": {
     "action": {
       "param": {
@@ -369,7 +494,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -377,17 +503,28 @@
     },
     "max_hit": 200,
     "next": [
+      "CB.ReviveCancel",
       "CB.ToOdette"
     ],
     "on_error": [
-      "CB.F.Blocked"
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Heal",
+      "CB.Exit",
+      "CB.Gate",
+      "CB.F.Wait"
     ],
     "post_delay": 200,
     "pre_delay": 300,
     "rate_limit": 800,
     "recognition": {
-      "param": {},
-      "type": "DirectHit"
+      "param": {
+        "all_of": [
+          "Cb.Running"
+        ]
+      },
+      "type": "And"
     },
     "timeout": 10000
   },
@@ -450,6 +587,8 @@
     },
     "max_hit": 60,
     "next": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
       "DM.ExitConfirm",
       "CB.Heal",
       "CB.Exit",
@@ -460,17 +599,87 @@
       "CB.F.Blocked"
     ],
     "post_delay": 0,
-    "rate_limit": 1500,
+    "rate_limit": 500,
     "recognition": {
       "param": {
         "custom_recognition": "AliceScreen",
         "custom_recognition_param": {
           "expect": [
+            "world",
             "unknown"
           ]
         }
       },
       "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.FailedLeave": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "failed",
+              "node": "Read.Failed",
+              "kind": "text"
+            },
+            {
+              "name": "leave",
+              "node": "Read.FailedLeave",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "failed",
+                "contains": "挑战失败"
+              },
+              {
+                "roi": "leave",
+                "equals": "退出秘境"
+              }
+            ]
+          },
+          "click": "leave",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Leave",
+      "CB.B.Wait"
+    ],
+    "on_error": [
+      "CB.F.Blocked"
+    ],
+    "post_delay": 6000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Read.Failed",
+          "Read.FailedLeave"
+        ]
+      },
+      "type": "And"
     },
     "timeout": 30000
   },
@@ -503,7 +712,7 @@
               }
             ]
           },
-          "key": 52,
+          "key": 51,
           "avoid": [
             "原石",
             "脆弱树脂",
@@ -511,7 +720,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -519,10 +729,17 @@
     },
     "max_hit": 40,
     "next": [
-      "CB.YaeE1"
+      "CB.ReviveCancel",
+      "CB.Shield"
     ],
     "on_error": [
-      "CB.F.Blocked"
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Heal",
+      "CB.Exit",
+      "CB.Gate",
+      "CB.F.Wait"
     ],
     "post_delay": 300,
     "pre_delay": 300,
@@ -574,7 +791,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -582,6 +800,7 @@
     },
     "max_hit": 2,
     "next": [
+      "CB.ReviveCancel",
       "CB.HealQ"
     ],
     "on_error": [
@@ -611,6 +830,8 @@
     },
     "max_hit": 400,
     "next": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
       "DM.ExitConfirm",
       "CB.Heal",
       "CB.Exit",
@@ -626,6 +847,145 @@
     "recognition": {
       "param": {},
       "type": "DirectHit"
+    },
+    "timeout": 10000
+  },
+  "CB.Leave": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "timer",
+              "node": "Read.Timer",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "timer",
+                "contains": ":"
+              }
+            ]
+          },
+          "key": 27,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Leave",
+      "CB.B.Wait"
+    ],
+    "on_error": [
+      "CB.F.Blocked"
+    ],
+    "post_delay": 1000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Cb.Running"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CB.Lock": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "timer",
+              "node": "Read.Timer",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "timer",
+                "contains": ":"
+              }
+            ]
+          },
+          "key": 4,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 200,
+    "next": [
+      "CB.ReviveCancel",
+      "CB.Approach"
+    ],
+    "on_error": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Heal",
+      "CB.Exit",
+      "CB.Gate",
+      "CB.F.Wait"
+    ],
+    "post_delay": 300,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Cb.Running"
+        ]
+      },
+      "type": "And"
     },
     "timeout": 10000
   },
@@ -665,7 +1025,13 @@
     },
     "max_hit": 400,
     "next": [
-      "CB.ToDiona"
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Heal",
+      "CB.Exit",
+      "CB.Gate",
+      "CB.F.Wait"
     ],
     "on_error": [
       "CB.F.Blocked"
@@ -679,6 +1045,74 @@
     },
     "timeout": 10000
   },
+  "CB.ReviveCancel": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "ask",
+              "node": "Read.ReviveAsk",
+              "kind": "text"
+            },
+            {
+              "name": "cancel",
+              "node": "Lbl.Cancel",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ask",
+                "contains": "复苏"
+              },
+              {
+                "roi": "cancel",
+                "equals": "取消"
+              }
+            ]
+          },
+          "click": "cancel",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Leave",
+      "CB.B.Wait"
+    ],
+    "on_error": [
+      "CB.F.Blocked"
+    ],
+    "post_delay": 1000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Cb.Revive"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
   "CB.SandroneE": {
     "action": {
       "param": {
@@ -690,6 +1124,7 @@
     },
     "max_hit": 400,
     "next": [
+      "CB.ReviveCancel",
       "CB.Charge"
     ],
     "on_error": [
@@ -742,7 +1177,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -750,96 +1186,241 @@
     },
     "max_hit": 200,
     "next": [
+      "CB.ReviveCancel",
+      "CB.Lock"
+    ],
+    "on_error": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
       "DM.ExitConfirm",
       "CB.Heal",
       "CB.Exit",
       "CB.Gate",
       "CB.F.Wait"
     ],
-    "on_error": [
-      "CB.F.Blocked"
-    ],
     "post_delay": 300,
     "pre_delay": 300,
     "rate_limit": 800,
     "recognition": {
-      "param": {},
-      "type": "DirectHit"
-    },
-    "timeout": 10000
-  },
-  "CB.ToDiona": {
-    "action": {
       "param": {
-        "key": [
-          51
+        "all_of": [
+          "Cb.Running"
         ]
       },
-      "type": "ClickKey"
-    },
-    "max_hit": 400,
-    "next": [
-      "CB.Shield"
-    ],
-    "on_error": [
-      "CB.F.Blocked"
-    ],
-    "post_delay": 300,
-    "pre_delay": 0,
-    "rate_limit": 0,
-    "recognition": {
-      "param": {},
-      "type": "DirectHit"
+      "type": "And"
     },
     "timeout": 10000
   },
   "CB.ToOdette": {
     "action": {
       "param": {
-        "key": [
-          50
-        ]
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "timer",
+              "node": "Read.Timer",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "timer",
+                "contains": ":"
+              }
+            ]
+          },
+          "key": 50,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
       },
-      "type": "ClickKey"
+      "type": "Custom"
     },
-    "max_hit": 400,
+    "max_hit": 200,
     "next": [
+      "CB.ReviveCancel",
       "CB.OdetteE1"
     ],
     "on_error": [
-      "CB.F.Blocked"
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Heal",
+      "CB.Exit",
+      "CB.Gate",
+      "CB.F.Wait"
     ],
     "post_delay": 300,
-    "pre_delay": 0,
-    "rate_limit": 0,
+    "pre_delay": 300,
+    "rate_limit": 800,
     "recognition": {
-      "param": {},
-      "type": "DirectHit"
+      "param": {
+        "all_of": [
+          "Cb.Running"
+        ]
+      },
+      "type": "And"
     },
     "timeout": 10000
   },
   "CB.ToSandrone": {
     "action": {
       "param": {
-        "key": [
-          49
-        ]
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "timer",
+              "node": "Read.Timer",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "timer",
+                "contains": ":"
+              }
+            ]
+          },
+          "key": 49,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
       },
-      "type": "ClickKey"
+      "type": "Custom"
     },
-    "max_hit": 400,
+    "max_hit": 200,
     "next": [
+      "CB.ReviveCancel",
       "CB.SandroneE"
     ],
     "on_error": [
-      "CB.F.Blocked"
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Heal",
+      "CB.Exit",
+      "CB.Gate",
+      "CB.F.Wait"
     ],
     "post_delay": 300,
-    "pre_delay": 0,
-    "rate_limit": 0,
+    "pre_delay": 300,
+    "rate_limit": 800,
     "recognition": {
-      "param": {},
-      "type": "DirectHit"
+      "param": {
+        "all_of": [
+          "Cb.Running"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 10000
+  },
+  "CB.ToYae": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "timer",
+              "node": "Read.Timer",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "timer",
+                "contains": ":"
+              }
+            ]
+          },
+          "key": 52,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 200,
+    "next": [
+      "CB.ReviveCancel",
+      "CB.YaeE1"
+    ],
+    "on_error": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
+      "DM.ExitConfirm",
+      "CB.Heal",
+      "CB.Exit",
+      "CB.Gate",
+      "CB.F.Wait"
+    ],
+    "post_delay": 300,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Cb.Running"
+        ]
+      },
+      "type": "And"
     },
     "timeout": 10000
   },
@@ -904,6 +1485,7 @@
     },
     "max_hit": 400,
     "next": [
+      "CB.ReviveCancel",
       "CB.ToSandrone"
     ],
     "on_error": [
@@ -990,7 +1572,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -1034,6 +1617,228 @@
     ],
     "on_error": [
       "CL.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CLM.Blocked": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "claim: the 石化古树 dialog with an agreeing condensed count was not reached"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "CLM.Delta": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "resource_delta",
+          "reason": "claim: the condensed count did not fall by exactly 1"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "CLM.Snap": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "claim_before",
+          "readings": [
+            {
+              "name": "condensed",
+              "node": "Read.TreeCondensed",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "CLM.Use"
+    ],
+    "on_error": [
+      "CLM.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Tree",
+          "Cl.Agree"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 10000
+  },
+  "CLM.Use": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.Tree",
+              "kind": "text"
+            },
+            {
+              "name": "row",
+              "node": "Read.CondensedRow",
+              "kind": "text"
+            },
+            {
+              "name": "use",
+              "node": "Read.CondensedUse",
+              "kind": "text"
+            },
+            {
+              "name": "condensed",
+              "node": "Read.TreeCondensed",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "equals": "石化古树"
+              },
+              {
+                "roi": "row",
+                "contains": "1个浓缩树脂"
+              },
+              {
+                "roi": "use",
+                "equals": "使用"
+              },
+              {
+                "roi": "condensed",
+                "min": 1
+              }
+            ]
+          },
+          "click": "use",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "CLM.Verify",
+      "CLM.Wait"
+    ],
+    "on_error": [
+      "CLM.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Tree",
+          "Cl.Agree"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CLM.Verify": {
+    "action": {
+      "param": {
+        "custom_action": "AliceVerifyDelta",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "condensed",
+              "node": "Read.ResultCondensed",
+              "kind": "number"
+            }
+          ],
+          "checks": [
+            {
+              "snapshot": "claim_before",
+              "roi": "condensed",
+              "equals": {
+                "value": "-1"
+              }
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "on_error": [
+      "CLM.Delta"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Result",
+          "Rs.Agree"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 10000
+  },
+  "CLM.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "CLM.Verify",
+      "CLM.Wait"
+    ],
+    "on_error": [
+      "CLM.Blocked"
     ],
     "post_delay": 0,
     "rate_limit": 1500,
@@ -1157,7 +1962,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -1224,7 +2030,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -1319,7 +2126,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -1439,7 +2247,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -1503,6 +2312,108 @@
       "type": "Custom"
     },
     "timeout": 30000
+  },
+  "CO.F": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "prompt",
+              "node": "Read.ClaimPrompt",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "prompt",
+                "contains": "领取奖励"
+              }
+            ]
+          },
+          "key": 70,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "CO.Seen",
+      "CO.World"
+    ],
+    "on_error": [
+      "RW.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Read.ClaimPrompt"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CO.Seen": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "CO.World": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
   },
   "CR.Below": {
     "action": {
@@ -1614,7 +2525,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -1703,7 +2615,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -1822,6 +2735,21 @@
       "type": "And"
     }
   },
+  "Cb.Revive": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Read.ReviveAsk",
+          "Lbl.Cancel"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Cb.Running": {
     "action": {
       "param": {},
@@ -1836,6 +2764,67 @@
       },
       "type": "And"
     }
+  },
+  "Cl.Agree": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.TreeCondensed",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "condensed2",
+            "node": "Read.TreeCondensed2",
+            "kind": "number"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Claim": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "CLM.Snap"
+    ],
+    "on_error": [
+      "CLM.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "ClaimOpen": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "CO.F"
+    ],
+    "on_error": [
+      "RW.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
   },
   "Close": {
     "action": {
@@ -1984,6 +2973,24 @@
     ],
     "on_error": [
       "CM.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "Continue": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "RS.Continue"
+    ],
+    "on_error": [
+      "CLM.Blocked"
     ],
     "post_delay": 0,
     "recognition": {
@@ -2159,7 +3166,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -2186,7 +3194,8 @@
     "recognition": {
       "param": {
         "all_of": [
-          "Sig.Character"
+          "Sig.Character",
+          "Read.TitleSandrone"
         ]
       },
       "type": "And"
@@ -2244,6 +3253,35 @@
     },
     "timeout": 30000
   },
+  "DM.B3.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 30,
+    "next": [
+      "DM.DoorIII",
+      "DM.ToDoorIII",
+      "DM.B3.Wait"
+    ],
+    "on_error": [
+      "DM.B.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
   "DM.C.Blocked": {
     "action": {
       "param": {
@@ -2256,6 +3294,7 @@
       "type": "Custom"
     },
     "next": [
+      "DM.Entrance",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
@@ -2276,12 +3315,47 @@
     },
     "max_hit": 40,
     "next": [
+      "DM.Entrance",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
       "DM.Solo",
       "DM.WalkIn",
       "DM.C.Wait"
+    ],
+    "on_error": [
+      "DM.C.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "DM.C3.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 40,
+    "next": [
+      "DM.EntranceIII",
+      "DM.Pillar",
+      "DM.Notice",
+      "DM.Start",
+      "DM.SoloIII",
+      "DM.PickIII",
+      "DM.WalkIn",
+      "DM.C3.Wait"
     ],
     "on_error": [
       "DM.C.Blocked"
@@ -2338,7 +3412,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -2349,6 +3424,72 @@
       "DM.Entrance",
       "DM.NoResin",
       "DM.C.Wait"
+    ],
+    "on_error": [
+      "DM.B.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Read.Prompt"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "DM.DoorIII": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "prompt",
+              "node": "Read.Prompt",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "prompt",
+                "not_empty": true
+              }
+            ]
+          },
+          "key": 70,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "DM.EntranceIII",
+      "DM.C3.Wait"
     ],
     "on_error": [
       "DM.B.Blocked"
@@ -2409,6 +3550,48 @@
     },
     "timeout": 20000
   },
+  "DM.EntranceIII": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "entrance",
+          "readings": [
+            {
+              "name": "condensed",
+              "node": "Read.Condensed",
+              "kind": "number"
+            },
+            {
+              "name": "resin",
+              "node": "Read.EntranceResin",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "DM.NoResin",
+      "DM.PickIII"
+    ],
+    "on_error": [
+      "DM.C.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.DomainEntrance",
+          "Dm.CondensedAgree"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
+  },
   "DM.ExitAsk": {
     "action": {
       "param": {
@@ -2446,7 +3629,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -2454,6 +3638,8 @@
     },
     "max_hit": 2,
     "next": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
       "DM.ExitConfirm",
       "CB.Heal",
       "CB.Exit",
@@ -2514,7 +3700,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -2522,6 +3709,8 @@
     },
     "max_hit": 2,
     "next": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
       "DM.ExitConfirm",
       "CB.Heal",
       "CB.Exit",
@@ -2593,7 +3782,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -2629,6 +3819,64 @@
       "type": "Custom"
     },
     "timeout": 30000
+  },
+  "DM.L.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 40,
+    "next": [
+      "DM.Landed",
+      "DM.L.Wait"
+    ],
+    "on_error": [
+      "DM.A.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "DM.Landed": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "landed",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
   },
   "DM.NoResin": {
     "action": {
@@ -2684,7 +3932,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -2692,6 +3941,7 @@
     },
     "max_hit": 2,
     "next": [
+      "DM.Entrance",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
@@ -2742,7 +3992,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -2776,6 +4027,78 @@
         }
       },
       "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "DM.PickIII": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "row",
+              "node": "Read.Level80",
+              "kind": "text"
+            },
+            {
+              "name": "level",
+              "node": "Read.LevelTitle",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "row",
+                "equals": "推荐队伍等级80"
+              },
+              {
+                "roi": "level",
+                "contains": "IV"
+              }
+            ]
+          },
+          "click": "row",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "DM.EntranceIII",
+      "DM.Pillar",
+      "DM.Notice",
+      "DM.Start",
+      "DM.SoloIII",
+      "DM.PickIII",
+      "DM.WalkIn",
+      "DM.C3.Wait"
+    ],
+    "on_error": [
+      "DM.C.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.DomainEntrance",
+          "Read.Level80"
+        ]
+      },
+      "type": "And"
     },
     "timeout": 30000
   },
@@ -2816,7 +4139,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -2824,6 +4148,8 @@
     },
     "max_hit": 1,
     "next": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
       "DM.ExitConfirm",
       "CB.Heal",
       "CB.Exit",
@@ -2871,7 +4197,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -2945,7 +4272,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -2973,6 +4301,7 @@
       "param": {
         "all_of": [
           "Sig.Character",
+          "Read.TitleSandrone",
           "Lbl.ArtifactReplace"
         ]
       },
@@ -2990,11 +4319,6 @@
               "name": "title",
               "node": "Read.CharTitle",
               "kind": "text"
-            },
-            {
-              "name": "avatar",
-              "node": "Pt.Avatar1",
-              "kind": "presence"
             }
           ],
           "when": {
@@ -3006,14 +4330,10 @@
               {
                 "roi": "title",
                 "not_contains": "桑多"
-              },
-              {
-                "roi": "avatar",
-                "not_empty": true
               }
             ]
           },
-          "click": "avatar",
+          "key": 81,
           "avoid": [
             "原石",
             "脆弱树脂",
@@ -3021,13 +4341,14 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
       "type": "Custom"
     },
-    "max_hit": 2,
+    "max_hit": 4,
     "next": [
       "DM.Teleport",
       "DM.Source",
@@ -3101,7 +4422,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -3109,12 +4431,98 @@
     },
     "max_hit": 1,
     "next": [
+      "DM.Entrance",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
       "DM.Solo",
       "DM.WalkIn",
       "DM.C.Wait"
+    ],
+    "on_error": [
+      "DM.C.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.DomainEntrance",
+          "Dm.CondensedAgree"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "DM.SoloIII": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "level",
+              "node": "Read.LevelTitle",
+              "kind": "text"
+            },
+            {
+              "name": "solo",
+              "node": "Lbl.Solo",
+              "kind": "text"
+            },
+            {
+              "name": "condensed",
+              "node": "Read.Condensed",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "level",
+                "contains": "秘境"
+              },
+              {
+                "roi": "level",
+                "not_contains": "IV"
+              },
+              {
+                "roi": "solo",
+                "equals": "单人挑战"
+              },
+              {
+                "roi": "condensed",
+                "min": 1
+              }
+            ]
+          },
+          "click": "solo",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "DM.EntranceIII",
+      "DM.Pillar",
+      "DM.Notice",
+      "DM.Start",
+      "DM.SoloIII",
+      "DM.PickIII",
+      "DM.WalkIn",
+      "DM.C3.Wait"
     ],
     "on_error": [
       "DM.C.Blocked"
@@ -3170,7 +4578,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -3244,7 +4653,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -3252,6 +4662,7 @@
     },
     "max_hit": 1,
     "next": [
+      "DM.Entrance",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
@@ -3315,7 +4726,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -3323,9 +4735,8 @@
     },
     "max_hit": 1,
     "next": [
-      "DM.Door",
-      "DM.ToDoor",
-      "DM.B.Wait"
+      "DM.Landed",
+      "DM.L.Wait"
     ],
     "on_error": [
       "DM.A.Blocked"
@@ -3371,7 +4782,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -3382,6 +4794,63 @@
       "DM.Door",
       "DM.ToDoor",
       "DM.B.Wait"
+    ],
+    "on_error": [
+      "DM.B.Blocked"
+    ],
+    "post_delay": 600,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "DM.ToDoorIII": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 600,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 8,
+    "next": [
+      "DM.DoorIII",
+      "DM.ToDoorIII",
+      "DM.B3.Wait"
     ],
     "on_error": [
       "DM.B.Blocked"
@@ -3427,7 +4896,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -3435,6 +4905,7 @@
     },
     "max_hit": 12,
     "next": [
+      "DM.Entrance",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
@@ -3553,6 +5024,26 @@
     },
     "timeout": 30000
   },
+  "DomainDoorIII": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "DM.DoorIII",
+      "DM.ToDoorIII",
+      "DM.B3.Wait"
+    ],
+    "on_error": [
+      "DM.B.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
   "DomainEnter": {
     "action": {
       "param": {},
@@ -3561,6 +5052,7 @@
     "next": [
       "DM.Entrance",
       "DM.NoResin",
+      "DM.Entrance",
       "DM.Pillar",
       "DM.Notice",
       "DM.Start",
@@ -3584,6 +5076,8 @@
       "type": "DoNothing"
     },
     "next": [
+      "CB.ReviveCancel",
+      "CB.FailedLeave",
       "DM.ExitConfirm",
       "CB.Heal",
       "CB.Exit",
@@ -3699,7 +5193,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -3769,7 +5264,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -3884,6 +5380,7 @@
       "Glance.handbook_commission",
       "Glance.receipt",
       "Glance.guild_map",
+      "Glance.domain_result",
       "Glance.unknown"
     ],
     "on_error": [
@@ -3980,6 +5477,24 @@
         "custom_recognition_param": {
           "expect": [
             "domain_entrance"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Glance.domain_result": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "domain_result"
           ]
         }
       },
@@ -4322,7 +5837,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -4397,7 +5913,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -4470,7 +5987,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -4543,7 +6061,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -4616,7 +6135,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -4689,7 +6209,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -4762,7 +6283,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -4883,7 +6405,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -4949,7 +6472,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -5736,6 +7260,46 @@
       "type": "OCR"
     }
   },
+  "Lbl.ResultContinue": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^继续挑战$"
+        ],
+        "roi": [
+          820,
+          800,
+          320,
+          65
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Lbl.ResultLeave": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^退出秘境$"
+        ],
+        "roi": [
+          470,
+          800,
+          320,
+          65
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Lbl.SetFilter": {
     "action": {
       "param": {},
@@ -5896,6 +7460,44 @@
       "type": "OCR"
     }
   },
+  "Lbl.Tree": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^石化古树$"
+        ],
+        "roi": [
+          650,
+          200,
+          300,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Leave": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "RS.Leave"
+    ],
+    "on_error": [
+      "CLM.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
   "MP.Blocked": {
     "action": {
       "param": {
@@ -5937,7 +7539,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -6070,6 +7673,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -6109,6 +7713,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "post_delay": 0,
@@ -6201,23 +7806,6 @@
       "type": "DirectHit"
     }
   },
-  "Pt.Avatar1": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "roi": [
-          470,
-          34,
-          12,
-          12
-        ]
-      },
-      "type": "DirectHit"
-    }
-  },
   "Pt.FirstSet": {
     "action": {
       "param": {},
@@ -6250,6 +7838,394 @@
         ]
       },
       "type": "DirectHit"
+    }
+  },
+  "RS.Back": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world",
+            "ley_notice"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "RS.Continue": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "go",
+              "node": "Lbl.ResultContinue",
+              "kind": "text"
+            },
+            {
+              "name": "condensed",
+              "node": "Read.ResultCondensed",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "go",
+                "equals": "继续挑战"
+              },
+              {
+                "roi": "condensed",
+                "min": 1
+              }
+            ]
+          },
+          "click": "go",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "RS.Back",
+      "RS.Wait"
+    ],
+    "on_error": [
+      "CLM.Blocked"
+    ],
+    "post_delay": 4000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Result",
+          "Rs.Agree"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "RS.Leave": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "leave",
+              "node": "Lbl.ResultLeave",
+              "kind": "text"
+            },
+            {
+              "name": "condensed",
+              "node": "Read.ResultCondensed",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "leave",
+                "equals": "退出秘境"
+              },
+              {
+                "roi": "condensed",
+                "max": 0
+              }
+            ]
+          },
+          "click": "leave",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "RS.Out",
+      "RS.O.Wait"
+    ],
+    "on_error": [
+      "CLM.Blocked"
+    ],
+    "post_delay": 6000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Result",
+          "Rs.Agree",
+          "Rs.Zero"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "RS.O.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 40,
+    "next": [
+      "RS.Out",
+      "RS.O.Wait"
+    ],
+    "on_error": [
+      "CLM.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "RS.Out": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "RS.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 40,
+    "next": [
+      "RS.Back",
+      "RS.Wait"
+    ],
+    "on_error": [
+      "CLM.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "RW.Blocked": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "reward: no F prompt within ten 600 ms steps toward the reward"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "RW.Seen": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "reward_prompt",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Read.Prompt"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "RW.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "RW.Seen",
+      "RW.Walk",
+      "RW.Wait"
+    ],
+    "on_error": [
+      "RW.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "RW.Walk": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "exit",
+              "node": "Read.AutoExit",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "exit",
+                "contains": "自动退出"
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 600,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "RW.Seen",
+      "RW.Walk",
+      "RW.Wait"
+    ],
+    "on_error": [
+      "RW.Blocked"
+    ],
+    "post_delay": 600,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "Read.AutoExit": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "秒后自动退出"
+        ],
+        "roi": [
+          500,
+          770,
+          600,
+          60
+        ]
+      },
+      "type": "OCR"
     }
   },
   "Read.CharTitle": {
@@ -6292,6 +8268,26 @@
       "type": "OCR"
     }
   },
+  "Read.ClaimPrompt": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "领取奖励"
+        ],
+        "roi": [
+          960,
+          415,
+          330,
+          55
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Read.Condensed": {
     "action": {
       "param": {},
@@ -6303,10 +8299,10 @@
           "^\\d+$"
         ],
         "roi": [
-          1225,
-          18,
-          50,
-          32
+          1222,
+          15,
+          250,
+          45
         ]
       },
       "type": "OCR"
@@ -6323,10 +8319,50 @@
           "^\\d+$"
         ],
         "roi": [
-          1220,
-          14,
-          62,
-          40
+          1218,
+          12,
+          262,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.CondensedRow": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "浓缩树脂"
+        ],
+        "roi": [
+          550,
+          495,
+          320,
+          45
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.CondensedUse": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^使用$"
+        ],
+        "roi": [
+          985,
+          490,
+          160,
+          55
         ]
       },
       "type": "OCR"
@@ -6430,6 +8466,46 @@
       "type": "OCR"
     }
   },
+  "Read.Failed": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "挑战失败"
+        ],
+        "roi": [
+          600,
+          190,
+          400,
+          100
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.FailedLeave": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^退出秘境$"
+        ],
+        "roi": [
+          520,
+          795,
+          240,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Read.HpCur": {
     "action": {
       "param": {},
@@ -6503,6 +8579,26 @@
           828,
           250,
           28
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.Level80": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^推荐队伍等级80$"
+        ],
+        "roi": [
+          40,
+          340,
+          260,
+          40
         ]
       },
       "type": "OCR"
@@ -6740,6 +8836,66 @@
       "type": "OCR"
     }
   },
+  "Read.ResultCondensed": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "roi": [
+          1100,
+          15,
+          320,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.ResultCondensed2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "roi": [
+          1160,
+          20,
+          50,
+          40
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.ReviveAsk": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "使用道具复苏角色"
+        ],
+        "roi": [
+          500,
+          170,
+          600,
+          90
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Read.SourceDomain": {
     "action": {
       "param": {},
@@ -6869,13 +9025,148 @@
           "\\d{2}:\\d{2}"
         ],
         "roi": [
-          700,
-          25,
-          200,
-          40
+          680,
+          18,
+          260,
+          62
         ]
       },
       "type": "OCR"
+    }
+  },
+  "Read.TitleSandrone": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "桑多"
+        ],
+        "roi": [
+          110,
+          18,
+          230,
+          42
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.TreeCondensed": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "roi": [
+          990,
+          18,
+          320,
+          46
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.TreeCondensed2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "roi": [
+          985,
+          14,
+          330,
+          54
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "ResultProbe": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "result",
+          "readings": [
+            {
+              "name": "condensed",
+              "node": "Read.ResultCondensed",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Result",
+          "Rs.Agree"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 10000
+  },
+  "Rs.Agree": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.ResultCondensed",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "condensed2",
+            "node": "Read.ResultCondensed2",
+            "kind": "number"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Rs.Zero": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.ResultCondensed",
+            "kind": "number"
+          },
+          "op": "eq",
+          "value": "0"
+        }
+      },
+      "type": "Custom"
     }
   },
   "Seen.artifact_inventory": {
@@ -6899,6 +9190,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -6941,6 +9233,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -6983,6 +9276,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -7025,6 +9319,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -7067,6 +9362,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -7081,6 +9377,49 @@
         "custom_recognition_param": {
           "expect": [
             "domain_entrance"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
+  "Seen.domain_result": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.world",
+      "Seen.confirm_dialog",
+      "Seen.map",
+      "Seen.map_statue",
+      "Seen.map_domain",
+      "Seen.character",
+      "Seen.artifact_inventory",
+      "Seen.artifact_recommend",
+      "Seen.set_detail",
+      "Seen.domain_entrance",
+      "Seen.party_setup",
+      "Seen.ley_notice",
+      "Seen.handbook_commission",
+      "Seen.receipt",
+      "Seen.guild_map",
+      "Seen.domain_result",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "domain_result"
           ]
         }
       },
@@ -7109,6 +9448,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -7151,6 +9491,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -7193,6 +9534,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -7235,6 +9577,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -7277,6 +9620,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -7319,6 +9663,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -7361,6 +9706,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -7403,6 +9749,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -7445,6 +9792,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -7487,6 +9835,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -7529,6 +9878,7 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.domain_result",
       "Seen.unknown"
     ],
     "on_error": [
@@ -7748,6 +10098,21 @@
       "type": "And"
     }
   },
+  "Sig.Result": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.ResultLeave",
+          "Lbl.ResultContinue"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Sig.SetDetail": {
     "action": {
       "param": {},
@@ -7758,6 +10123,21 @@
         "all_of": [
           "Lbl.SetTitle",
           "Lbl.Source"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Sig.Tree": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.Tree",
+          "Read.CondensedRow"
         ]
       },
       "type": "And"
@@ -8097,7 +10477,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -8186,7 +10567,8 @@
             "补充",
             "祈愿",
             "分解",
-            "强化"
+            "强化",
+            "复苏"
           ]
         }
       },
@@ -8249,5 +10631,25 @@
       "type": "Custom"
     },
     "timeout": 20000
+  },
+  "ToReward": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "RW.Seen",
+      "RW.Walk",
+      "RW.Wait"
+    ],
+    "on_error": [
+      "RW.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
   }
 }
