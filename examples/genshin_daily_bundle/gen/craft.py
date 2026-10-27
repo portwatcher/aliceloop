@@ -18,7 +18,7 @@ def build():
     # the ratio; only a whole-digit line ("5") passes the pattern.
     for name, r in (("Read.MapCondensed", [900, 15, 250, 50]), ("Read.MapCondensed2", [895, 12, 260, 56])):
         ocr(name, r"^\d+$", r)
-    ocr("Read.MapResin", r"^\d+$", [1030, 18, 140, 44], replace=[[r"^(\d+)/\d+$", "$1"]])
+    ocr("Read.MapResin", r"^\d+$", [1030, 18, 140, 44], replace=[[r"^(\d+)/\d+.*$", "$1"]])
     add({"name": "Cr.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.MapCondensed"), "op": "eq", "right": number("condensed2", "Read.MapCondensed2")}},
         "action": {"type": "DoNothing"}})
@@ -51,4 +51,10 @@ def build():
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "map", "readings": readings}}, "post_delay_ms": 0})
     wait("MP.Wait", m_list, m_err, 20)
     blocked("MP.Blocked", "unknown_screen", "map probe: the map was not reached", [])
+    # CloseMap: ESC on an open map (a probe or a stopped run left it open).
+    entry("CloseMap", refs("MX.Closed", "MX.Esc", "MX.Wait"), refs("MP.Blocked"))
+    gated("MX.Esc", scr("map"), {"readings": [text("resin", "Lbl.MapResin")], "when": {"roi": "resin", "contains": "/"}, "key": ESC},
+          refs("MX.Closed", "MX.Wait"), refs("MP.Blocked"), post=1500, max_hit=2)
+    done("MX.Closed", scr("world"))
+    wait("MX.Wait", refs("MX.Closed", "MX.Wait"), refs("MP.Blocked"), 20)
     blocked("CR.Blocked", "unknown_screen", "craft: the map with both condensed readings agreeing was not reached", [])

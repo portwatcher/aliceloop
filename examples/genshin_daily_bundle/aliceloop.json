@@ -981,7 +981,7 @@
         ],
         "ocr": {
           "expected": [
-            "^\\d+/\\d+$"
+            "\\d+/\\d+"
           ]
         }
       },
@@ -3309,7 +3309,7 @@
           ],
           "replace": [
             [
-              "^(\\d+)/\\d+$",
+              "^(\\d+)/\\d+.*$",
               "$1"
             ]
           ]
@@ -3818,6 +3818,125 @@
         }
       },
       "post_delay_ms": 0
+    },
+    {
+      "name": "CloseMap",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "MX.Closed"
+        },
+        {
+          "node": "MX.Esc"
+        },
+        {
+          "node": "MX.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MP.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "MX.Esc",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "resin",
+            "contains": "/"
+          },
+          "key": 27
+        }
+      },
+      "next": [
+        {
+          "node": "MX.Closed"
+        },
+        {
+          "node": "MX.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MP.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "MX.Closed",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "MX.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "MX.Closed"
+        },
+        {
+          "node": "MX.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MP.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
     },
     {
       "name": "CR.Blocked",

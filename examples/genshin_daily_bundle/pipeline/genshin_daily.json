@@ -2936,6 +2936,26 @@
     },
     "timeout": 30000
   },
+  "CloseMap": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "MX.Closed",
+      "MX.Esc",
+      "MX.Wait"
+    ],
+    "on_error": [
+      "MP.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
   "Cm.All4": {
     "action": {
       "param": {},
@@ -8451,7 +8471,7 @@
     "recognition": {
       "param": {
         "expected": [
-          "^\\d+/\\d+$"
+          "\\d+/\\d+"
         ],
         "roi": [
           1030,
@@ -8996,6 +9016,107 @@
       "MP.Seen",
       "MP.Open",
       "MP.Wait"
+    ],
+    "on_error": [
+      "MP.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "MX.Closed": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MX.Esc": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "resin",
+            "contains": "/"
+          },
+          "key": 27,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "MX.Closed",
+      "MX.Wait"
+    ],
+    "on_error": [
+      "MP.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "map"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "MX.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "MX.Closed",
+      "MX.Wait"
     ],
     "on_error": [
       "MP.Blocked"
@@ -10334,7 +10455,7 @@
         ],
         "replace": [
           [
-            "^(\\d+)/\\d+$",
+            "^(\\d+)/\\d+.*$",
             "$1"
           ]
         ],

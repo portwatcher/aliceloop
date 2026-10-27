@@ -21,7 +21,7 @@ def define():
     combo("Sig.Dialog", "And", ["Lbl.Cancel", "Lbl.Confirm"]); screen("confirm_dialog", "Sig.Dialog")
     # Map: original resin "92/200" in the top bar (the domain entrance shows
     # its own further right); a detail panel hides the bar.
-    ocr("Lbl.MapResin", r"^\d+/\d+$", [1030, 18, 140, 44])
+    ocr("Lbl.MapResin", r"\d+/\d+", [1030, 18, 140, 44])  # a region label can sit behind the bar ("200/200 地", 2026-10-27)
     ocr("Lbl.MapZoomPlus", ".", [20, 350, 40, 40])
     combo("Sig.Map", "And", ["Lbl.MapResin"]); screen("map", "Sig.Map")
     ocr("Lbl.Teleport", "^传送$", [1340, 810, 140, 55])
