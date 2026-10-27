@@ -30,3 +30,13 @@ def build():
            "when": {"all": [{"roi": "guild", "equals": "冒险家协会"}, {"roi": "row", "contains": "探索派遣奖励"}]}, "click": "row"},
           refs("EX.Seen", "EX.S.Wait"), err, post=2500, max_hit=1)
     blocked("EX.Blocked", "unknown_screen", "expedition: the map's 探索派遣奖励 entry was not reached", [])
+    # ToMondstadt: the plain teleport to the city through the same detail
+    # (M → 探索派遣奖励 → 传送至蒙德城); Guild needs a claimable commission
+    # reward first and stops without one (2026-10-27 20:44).
+    tm = refs("GD.ToCity", "TM.Tap", "EX.OpenMap", "TM.Wait")
+    entry("ToMondstadt", tm, err)
+    gated("TM.Tap", {"type": "And", "all_of": ["Sig.Map", "Read.ExpeditionEntry"]},
+          {"readings": [text("resin", "Lbl.MapResin"), text("entry", "Read.ExpeditionEntry")],
+           "when": {"all": [{"roi": "resin", "contains": "/"}, {"roi": "entry", "equals": "探索派遣奖励"}]}, "click": "entry"},
+          tm, err, post=2500, max_hit=1)
+    wait("TM.Wait", tm, err, 20)

@@ -8,6 +8,7 @@ import json
 import os
 import sys
 
+import bench
 import catalog
 import claim
 import combat
@@ -24,6 +25,7 @@ catalog.define()
 commission.screens()
 heal.build()
 craft.build()
+bench.build()
 commission.build()
 combat.build()
 domain.build(refs(*combat.FIGHT))

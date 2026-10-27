@@ -115,7 +115,7 @@ def build():
     gated("GD.ToCity", scr("guild_map"),
           {"readings": [text("guild", "Lbl.Guild"), text("go", "Lbl.ToCity")],
            "when": {"all": [{"roi": "guild", "equals": "冒险家协会"}, {"roi": "go", "equals": "传送至蒙德城"}]}, "click": "go"},
-          refs("GD.Arrived", "GD.A.Wait"), g_err, post=8000, max_hit=1)
+          refs("GD.Arrived", "GD.A.Wait"), g_err, post=8000, max_hit=2)  # a first 传送至蒙德城 click went unanswered at 20:47
     add({"name": "GD.Arrived", "recognition": scr("world"),
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "city", "readings": [number("hp", "Read.HpCur")]}}, "post_delay_ms": 0})
     wait("GD.A.Wait", refs("GD.Arrived", "GD.A.Wait"), g_err, 40)

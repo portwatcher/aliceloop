@@ -60,6 +60,14 @@ def build():
         add({"name": f"Step{key_name}.Seen", "recognition": scr("world"), "action": {"type": "AliceSnapshot", "snapshot": {
             "id": "step", "readings": [{"name": "hp", "node": "Read.HpCur", "kind": "number"}]}},
             "next": refs("PartyProbe.Healthy", "PartyProbe.Hurt"), "timeout_ms": 20000, "post_delay_ms": 0})
+    # DropWall: X lets go of a wall the character is climbing (2026-10-27
+    # 20:52, a house wall in Mondstadt); ungated, since the climbing HUD
+    # hides the party names, then a snapshot of the frame.
+    add({"name": "DropWall", "recognition": {"type": "DirectHit"}, "action": {"type": "ClickKey", "keys": [88]},
+         "next": refs("DropWall.Seen"), "on_error": refs("HL.Blocked"), "pre_delay_ms": 0, "post_delay_ms": 2500, "timeout_ms": 10000, "max_hit": 1})
+    add({"name": "DropWall.Seen", "recognition": {"type": "DirectHit"}, "action": {"type": "AliceSnapshot", "snapshot": {
+        "id": "drop", "readings": [{"name": "hp", "node": "Read.HpCur", "kind": "number"}]}}, "on_error": refs("DropWall.Any"), "timeout_ms": 10000, "post_delay_ms": 0})
+    add({"name": "DropWall.Any", "recognition": {"type": "DirectHit"}, "action": {"type": "DoNothing"}, "post_delay_ms": 0})
     # PartyProbe: no input; snapshot the active HP on the world and end on
     # Healthy or Hurt (which one is in the task detail).
     add({"name": "PartyProbe", "recognition": scr("world"), "action": {"type": "AliceSnapshot", "snapshot": {"id": "probe", "readings": [

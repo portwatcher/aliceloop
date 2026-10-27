@@ -72,11 +72,14 @@ def refs(*names):
     return [{"node": n} for n in names]
 
 
-def gated(name, recognition, require, nxt, err, post=1500, max_hit=3, timeout=30000):
+def gated(name, recognition, require, nxt, err, post=1500, max_hit=3, timeout=30000, pre=300, rate=800):
     """A step: Maa recognizes the state, AliceRequire re-authorizes and
-    locates the one input on a fresh frame (a key may carry hold_ms)."""
+    locates the one input on a fresh frame (a key may carry hold_ms, a
+    move or a macro). Menus keep the default settle delays; a fight or a
+    walk passes pre=0, rate=0 and a short post, since every step already
+    costs a capture and its readings (about 1.5 s on 2026-10-27)."""
     add({"name": name, "recognition": recognition, "action": {"type": "AliceRequire", "require": require},
-         "next": nxt, "on_error": err, "timeout_ms": timeout, "rate_limit_ms": 800, "pre_delay_ms": 300,
+         "next": nxt, "on_error": err, "timeout_ms": timeout, "rate_limit_ms": rate, "pre_delay_ms": pre,
          "post_delay_ms": post, "max_hit": max_hit})
 
 

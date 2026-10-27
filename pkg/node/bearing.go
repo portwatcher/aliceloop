@@ -21,6 +21,9 @@ type BearingParams struct {
 	To     string `json:"to"`
 	Facing string `json:"facing,omitempty"`
 	Output string `json:"output"`
+	// ToOffset shifts the target from To's centre by (dx, dy) pixels: a
+	// waypoint beside an icon, around what stands between.
+	ToOffset [2]int `json:"to_offset,omitempty"`
 }
 
 const (
@@ -74,6 +77,7 @@ func (p BearingParams) Compute(from, to Box, facing int) (BearingReading, error)
 	}
 	fx, fy := from.Center()
 	tx, ty := to.Center()
+	tx, ty = tx+p.ToOffset[0], ty+p.ToOffset[1]
 	dx, dy := float64(tx-fx), float64(ty-fy)
 	if dx == 0 && dy == 0 {
 		return BearingReading{}, fmt.Errorf("%s: the two boxes share a centre", Bearing)

@@ -7,7 +7,7 @@ map navigation reached it in three repair rounds; AliceNavigate's
 map_marker/map_poi are not implemented): the run stops at the map with the
 counts recorded, before any spend."""
 
-from genshin import ESC, KEY_M, add, blocked, done, entry, gated, number, ocr, refs, scr, text, wait
+from genshin import ESC, KEY_M, add, blocked, done, entry, gated, number, ocr, point, refs, scr, text, wait
 
 WORLD = {"roi": "party", "not_empty": True}
 
@@ -51,6 +51,19 @@ def build():
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "map", "readings": readings}}, "post_delay_ms": 0})
     wait("MP.Wait", m_list, m_err, 20)
     blocked("MP.Blocked", "unknown_screen", "map probe: the map was not reached", [])
+    # MapZoomIn: the map's + button (left edge, 2026-10-27 frame) four
+    # times, then a snapshot: the default zoom draws the city 100 px wide,
+    # too coarse to steer between houses.
+    point("Pt.MapZoomIn", 40, 370)
+    z_list = refs("MZ.Seen", "MZ.Plus", "MZ.Open", "MZ.Wait")
+    entry("MapZoomIn", z_list, refs("MP.Blocked"))
+    gated("MZ.Open", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_M},
+          z_list, refs("MP.Blocked"), post=2500, max_hit=1)
+    gated("MZ.Plus", scr("map"), {"readings": [text("resin", "Lbl.MapResin"), text("plus", "Pt.MapZoomIn")],
+          "when": {"roi": "resin", "contains": "/"}, "click": "plus"}, refs("MZ.Plus", "MZ.Seen"), refs("MZ.Seen"), post=700, max_hit=4)
+    add({"name": "MZ.Seen", "recognition": scr("map"), "action": {"type": "AliceSnapshot", "snapshot": {"id": "map_zoomed", "readings": readings}},
+         "post_delay_ms": 0})
+    wait("MZ.Wait", z_list, refs("MP.Blocked"), 20)
     # CloseMap: ESC on an open map (a probe or a stopped run left it open).
     entry("CloseMap", refs("MX.Closed", "MX.Esc", "MX.Wait"), refs("MP.Blocked"))
     gated("MX.Esc", scr("map"), {"readings": [text("resin", "Lbl.MapResin")], "when": {"roi": "resin", "contains": "/"}, "key": ESC},

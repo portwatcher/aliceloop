@@ -30,6 +30,10 @@ func TestBearingComputesDirectionDistanceAndTurn(t *testing.T) {
 	if _, err := d.Compute(player, player, 0); err == nil {
 		t.Fatal("equal centres computed a bearing")
 	}
+	shifted := BearingParams{From: "a", To: "b", Output: BearingOutputBearing, ToOffset: [2]int{-40, 0}}
+	if r, err := shifted.Compute(player, Box{X: 790, Y: 400, W: 20, H: 20}, 0); err != nil || r.Bearing != 315 {
+		t.Fatalf("offset target: %+v %v", r, err)
+	}
 	for _, bad := range []BearingParams{{From: "a", To: "a", Output: "bearing"}, {From: "a", To: "b", Output: "turn"},
 		{From: "a", To: "b", Output: "angle"}, {From: "a", To: "b", Facing: "a", Output: "distance"}} {
 		if bad.Validate() == nil {

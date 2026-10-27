@@ -72,7 +72,10 @@ def find():
     # the walk went straight at a tree that stood left of centre and ran
     # into the pedestal beside the stairs, thirty steps long. The same
     # count everywhere: at 25 the strip matched a brazier (19:59).
-    for name, x, w, count in (("L", 0, 700, TREE_COUNT), ("C", 660, 280, TREE_COUNT), ("R", 900, 700, TREE_COUNT)):
+    # Strict thirds, and the side strips need 60 matches (20:27: the left
+    # strip matched the pedestal and sky beside the tree at 40 and the walk
+    # strafed left into the arena's edge, with the stairs on the right).
+    for name, x, w, count in (("L", 0, 660, 60), ("C", 660, 280, TREE_COUNT), ("R", 940, 660, 60)):
         add({"name": f"Tree.{name}", "recognition": {"type": "FeatureMatch", "roi": [x, 0, w, 520],
              "image": {"templates": TREE, "count": count}}, "action": {"type": "DoNothing"}})
     combo("Rw.Done", "And", ["Sig.World", "Read.ClaimPrompt"])
@@ -96,9 +99,12 @@ def find():
     # stairs to the tree face west): on 2026-10-27 a walk begun facing
     # north went up the stairs' side into a pedestal; BetterGI locks the
     # camera east before it steers, and so does this.
-    gated("FR.Ahead", {"type": "And", "all_of": [*live, "Hd.East", "Tree.C"]}, dict(guard, key=KEY_W, hold_ms=600), lst, lst, post=400, max_hit=25)
-    gated("FR.Left", {"type": "And", "all_of": [*live, "Hd.East", "Tree.L"]}, dict(guard, key=KEY_A, hold_ms=300), refs("FR.Nudge"), lst, post=300, max_hit=20)
-    gated("FR.Right", {"type": "And", "all_of": [*live, "Hd.East", "Tree.R"]}, dict(guard, key=KEY_D, hold_ms=300), refs("FR.Nudge"), lst, post=300, max_hit=20)
+    # Longer strides and no settle delays (the owner watched 600 ms steps
+    # five seconds apart at 20:12): the capture and readings between steps
+    # are the only pause.
+    gated("FR.Ahead", {"type": "And", "all_of": [*live, "Hd.East", "Tree.C"]}, dict(guard, key=KEY_W, hold_ms=1500), lst, lst, post=150, max_hit=20, pre=0, rate=0)
+    gated("FR.Left", {"type": "And", "all_of": [*live, "Hd.East", "Tree.L"]}, dict(guard, key=KEY_A, hold_ms=400), refs("FR.Nudge"), lst, post=150, max_hit=20, pre=0, rate=0)
+    gated("FR.Right", {"type": "And", "all_of": [*live, "Hd.East", "Tree.R"]}, dict(guard, key=KEY_D, hold_ms=400), refs("FR.Nudge"), lst, post=150, max_hit=20, pre=0, rate=0)
     # No tree in view: face east, the shorter way round, one step per frame.
     # The heading bands are recognitions (AliceCompare on the heading), so
     # the node that fires is the one whose band holds on Maa's frame.
@@ -113,13 +119,13 @@ def find():
     left = {"all": [WORLD, exit_shown, {"roi": "heading", "min": 103}, {"roi": "heading", "max": 269}]}
     east = {"all": [WORLD, exit_shown, {"roi": "heading", "min": 78}, {"roi": "heading", "max": 102}]}
     gated("FR.TurnRight", {"type": "And", "all_of": [*live, "Hd.Right"]}, {"readings": head, "when": right, "move": {"dx": TURN, "dy": 0}},
-          refs("FR.Nudge"), lst, post=300, max_hit=40, timeout=20000)
+          refs("FR.Nudge"), lst, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
     gated("FR.TurnLeft", {"type": "And", "all_of": [*live, "Hd.Left"]}, {"readings": head, "when": left, "move": {"dx": -TURN, "dy": 0}},
-          refs("FR.Nudge"), lst, post=300, max_hit=40, timeout=20000)
-    gated("FR.Nudge", {"type": "And", "all_of": live}, dict(guard, key=KEY_W, hold_ms=NUDGE_MS), lst, lst, post=400, max_hit=80, timeout=20000)
+          refs("FR.Nudge"), lst, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
+    gated("FR.Nudge", {"type": "And", "all_of": live}, dict(guard, key=KEY_W, hold_ms=NUDGE_MS), lst, lst, post=150, max_hit=80, timeout=20000, pre=0, rate=0)
     # Facing east with no tree in view: walk east until it shows.
-    gated("FR.Blind", {"type": "And", "all_of": [*live, "Hd.East"]}, {"readings": head, "when": east, "key": KEY_W, "hold_ms": 600},
-          lst, lst, post=400, max_hit=8)
+    gated("FR.Blind", {"type": "And", "all_of": [*live, "Hd.East"]}, {"readings": head, "when": east, "key": KEY_W, "hold_ms": 1500},
+          lst, lst, post=150, max_hit=8, pre=0, rate=0)
     wait("FR.Wait", lst, err, 20)
     # ExitDomain: after a won challenge whose reward is not claimed, ESC
     # and 确认 退出秘境 (no resin is spent on an unclaimed reward).
@@ -131,8 +137,9 @@ def find():
           x_list, err, post=6000, max_hit=1)
     entry("ExitDomain", x_list, err)
     gated("XD.Esc", {"type": "And", "all_of": live}, dict(guard, key=27), x_list, err, post=1000, max_hit=2)
-    add({"name": "XD.Out", "recognition": {"type": "And", "all_of": ["Sig.World", "Read.Prompt"]}, "action": {"type": "DoNothing"},
-         "post_delay_ms": 0})
+    # Outside the domain the world shows no prompt (20:43: the exit worked
+    # but the run reported a blocker), so the plain world ends the run.
+    add({"name": "XD.Out", "recognition": scr("world"), "action": {"type": "DoNothing"}, "post_delay_ms": 0})
     wait("XD.Wait", x_list, err, 30)
 
 
@@ -191,7 +198,9 @@ def claim():
     ocr("Lbl.Tree", "^石化古树$", [650, 200, 300, 60])
     ocr("Read.CondensedRow", "浓缩树脂", [550, 495, 320, 45])
     ocr("Read.CondensedUse", "^使用$", [985, 490, 160, 55])
-    for name, r in (("Read.TreeCondensed", [990, 18, 320, 46]), ("Read.TreeCondensed2", [1025, 22, 45, 36])):
+    # Both crops hold the count only: the wide one read "1" joined to the
+    # resin ratio as one line on 2026-10-27 20:33 and the claim stalled.
+    for name, r in (("Read.TreeCondensed", [1000, 18, 90, 46]), ("Read.TreeCondensed2", [1025, 22, 45, 36])):
         ocr(name, r"^\d+$", r)
     combo("Sig.Tree", "And", ["Lbl.Tree", "Read.CondensedRow"])
     add({"name": "Cl.Agree", "recognition": {"type": "AliceCompare", "compare": {
@@ -218,3 +227,46 @@ def claim():
     blocked("CLM.Delta", "resource_delta", "claim: the condensed count did not fall by exactly 1", [])
     wait("CLM.Wait", refs("CLM.Verify", "CLM.Wait"), err, 20)
     blocked("CLM.Blocked", "unknown_screen", "claim: the 石化古树 dialog with an agreeing condensed count was not reached", [])
+    claim_resin()
+
+
+def claim_resin():
+    """ClaimResin (the owner, 2026-10-27 20:25: clear all the resin, at the
+    highest level only): 使用 on the 40 原粹树脂 row (the first row; 2倍产出
+    today) when the dialog's bar shows at least 40, verified as −40 on the
+    result page. ContinueResin / LeaveResin: 继续挑战 while 40 remain,
+    退出秘境 below that. The bars differ: the dialog shows 脆弱, 浓缩, the
+    ratio and 原石; the result page has no 原石 entry."""
+    ratio = [[r"^(\d+)\s*/\s*\d+$", "$1"]]
+    ocr("Read.TreeResin", r"^\d+$", [1130, 18, 150, 46], replace=ratio)
+    ocr("Read.ResinRow", "原粹树脂", [550, 385, 330, 45])
+    ocr("Read.ResinUse", "^使用$", [985, 388, 160, 52])
+    ocr("Read.ResultResin", r"^\d+$", [1230, 15, 170, 50], replace=ratio)
+    lst, err = refs("CLR.Snap"), refs("CLR.Blocked")
+    entry("ClaimResin", lst, err)
+    add({"name": "CLR.Snap", "recognition": {"type": "And", "all_of": ["Sig.Tree", "Read.TreeResin"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "claim_resin_before", "readings": [number("resin", "Read.TreeResin")]}},
+         "next": refs("CLR.Use"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
+    gated("CLR.Use", {"type": "And", "all_of": ["Sig.Tree", "Read.TreeResin"]},
+          {"readings": [text("title", "Lbl.Tree"), text("row", "Read.ResinRow"), text("use", "Read.ResinUse"), number("resin", "Read.TreeResin")],
+           "when": {"all": [{"roi": "title", "equals": "石化古树"}, {"roi": "row", "contains": "40个原粹树脂"},
+                            {"roi": "use", "equals": "使用"}, {"roi": "resin", "min": 40}]}, "click": "use"},
+          refs("CLR.Verify", "CLR.Wait"), err, post=3000, max_hit=1)
+    add({"name": "CLR.Verify", "recognition": {"type": "And", "all_of": ["Sig.Result", "Read.ResultResin"]},
+         "action": {"type": "AliceVerifyDelta", "verify_delta": {"readings": [number("resin", "Read.ResultResin")],
+                    "checks": [{"snapshot": "claim_resin_before", "roi": "resin", "equals": {"value": "-40"}}]}},
+         "on_error": refs("CLR.Delta"), "timeout_ms": 10000, "post_delay_ms": 0})
+    blocked("CLR.Delta", "resource_delta", "claim: the original resin did not fall by exactly 40", [])
+    wait("CLR.Wait", refs("CLR.Verify", "CLR.Wait"), err, 20)
+    blocked("CLR.Blocked", "unknown_screen", "claim: the 石化古树 dialog with a readable resin count was not reached", [])
+    c_err = refs("CLM.Blocked")
+    entry("ContinueResin", refs("RS.ContinueResin"), c_err)
+    gated("RS.ContinueResin", {"type": "And", "all_of": ["Sig.Result", "Read.ResultResin"]},
+          {"readings": [text("go", "Lbl.ResultContinue"), number("resin", "Read.ResultResin")],
+           "when": {"all": [{"roi": "go", "equals": "继续挑战"}, {"roi": "resin", "min": 40}]}, "click": "go"},
+          refs("RS.Back", "RS.Wait"), c_err, post=4000, max_hit=1)
+    entry("LeaveResin", refs("RS.LeaveResin"), c_err)
+    gated("RS.LeaveResin", {"type": "And", "all_of": ["Sig.Result", "Read.ResultResin"]},
+          {"readings": [text("leave", "Lbl.ResultLeave"), number("resin", "Read.ResultResin")],
+           "when": {"all": [{"roi": "leave", "equals": "退出秘境"}, {"roi": "resin", "max": 39}]}, "click": "leave"},
+          refs("RS.Out", "RS.O.Wait"), c_err, post=6000, max_hit=1)
