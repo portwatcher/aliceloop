@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strconv"
@@ -27,6 +30,7 @@ const (
 	opPutScreen        = "put_screen"
 	opRemoveScreen     = "remove_screen"
 	opSet              = "set"
+	opPutAttachment    = "put_attachment"
 	opRemoveAttachment = "remove_attachment"
 	opJSONPatch        = "json_patch"
 )
@@ -54,8 +58,9 @@ func clone(r *recipe.Recipe) (*recipe.Recipe, error) {
 	return &out, strictDecode(string(b), &out)
 }
 
-// applyOps applies ops to a copy of r and lists what changed.
-func applyOps(r *recipe.Recipe, ops []PatchOp) (*recipe.Recipe, []string, error) {
+// applyOps applies ops to a copy of r and lists what changed. dir is the
+// recipe directory, where put_attachment's files must already be.
+func applyOps(r *recipe.Recipe, dir string, ops []PatchOp) (*recipe.Recipe, []string, error) {
 	out, err := clone(r)
 	if err != nil {
 		return nil, nil, err
@@ -108,6 +113,31 @@ func applyOps(r *recipe.Recipe, ops []PatchOp) (*recipe.Recipe, []string, error)
 				return nil, nil, fail(err)
 			}
 			changes = append(changes, "set "+name)
+		case opPutAttachment:
+			var a struct {
+				ID     string `json:"id"`
+				Kind   string `json:"kind"`
+				Path   string `json:"path"`
+				Source string `json:"source"`
+			}
+			if err := strictDecode(value, &a); err != nil {
+				return nil, nil, fail(err)
+			}
+			clean := path.Clean(a.Path)
+			if clean != a.Path || path.IsAbs(clean) || strings.HasPrefix(clean, "..") {
+				return nil, nil, fail(fmt.Errorf("path must be a clean relative slash path inside the recipe"))
+			}
+			data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(clean)))
+			if err != nil {
+				return nil, nil, fail(fmt.Errorf("the file must already be in the recipe directory: %w", err))
+			}
+			att := recipe.Attachment{ID: a.ID, Kind: a.Kind, Path: a.Path, SHA256: recipe.Hash(data), Source: a.Source}
+			if j := slices.IndexFunc(out.Attachments, func(m recipe.Attachment) bool { return m.ID == a.ID }); j >= 0 {
+				out.Attachments[j] = att
+			} else {
+				out.Attachments = append(out.Attachments, att)
+			}
+			changes = append(changes, "put attachment "+a.ID)
 		case opRemoveAttachment:
 			j := slices.IndexFunc(out.Attachments, func(a recipe.Attachment) bool { return a.ID == name })
 			if j < 0 {

@@ -39,9 +39,9 @@ type VerifyArg struct {
 
 var patchAnnotations = jsonschema.Annotations{
 	"PatchArgs.ops":        {MaxItems: jsonschema.Int(64), Description: "Applied in order to a copy; kept only if the result validates and every new frame-space value is measured or assumed."},
-	"PatchOp.op":           {Enum: []any{opPutNode, opRemoveNode, opPutScreen, opRemoveScreen, opSet, opRemoveAttachment, opJSONPatch}},
+	"PatchOp.op":           {Enum: []any{opPutNode, opRemoveNode, opPutScreen, opRemoveScreen, opSet, opPutAttachment, opRemoveAttachment, opJSONPatch}},
 	"PatchOp.name":         {Description: "remove_node/remove_screen/remove_attachment: the name or id; set: one of name, entry, game, client_size, avoid, entries; otherwise null."},
-	"PatchOp.value":        {Description: "JSON text: put_node a recipe node, put_screen {name, signature}, set the field's value, json_patch an RFC 6902 array; null for removals."},
+	"PatchOp.value":        {Description: "JSON text: put_node a recipe node, put_screen {name, signature}, put_attachment {id, kind, path, source} for a file already in the recipe directory (its digest is computed), set the field's value, json_patch an RFC 6902 array; null for removals."},
 	"NewAssumption.field":  {Description: "The frame-space value this covers, as \"<node>/recognition.roi\", \"<node>/recognition.color\", \"<node>/recognition.image.templates\", \"<node>/recognition.heading.roi\", \"<node>/recognition.heading.color\", \"<node>/action.target.rect\", \"<node>/action.end.rect\" or \"client_size\"; null for a stated fact."},
 	"NewAssumption.verify": {Description: "The observation or run that will confirm it."},
 }
@@ -95,7 +95,7 @@ func (b *Build) recipePatch(_ context.Context, c *Call, a PatchArgs) (any, strin
 	prev := b.recipe
 	var changes []string
 	if len(a.Ops) > 0 {
-		next, ch, err := applyOps(b.draft(), a.Ops)
+		next, ch, err := applyOps(b.draft(), b.S.RecipeDir, a.Ops)
 		if err != nil {
 			return nil, "", refuse("%v", err)
 		}

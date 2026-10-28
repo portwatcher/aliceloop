@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/portwatcher/aliceloop/pkg/agent"
 	"github.com/portwatcher/aliceloop/pkg/clarify"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/spend"
@@ -332,4 +333,45 @@ func pixelKey(img image.Image) uint64 {
 		h.Write(buf)
 	}
 	return h.Sum64()
+}
+
+func TestCompilerIsAnAgentCompiler(t *testing.T) {
+	f := newFixture(t, MenuChainScript())
+	guard, err := spend.Open(f.ledger, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	caps := DefaultCaps()
+	caps.BudgetUSD = 50
+	book := t.TempDir()
+	os.MkdirAll(filepath.Join(book, "routes"), 0o700)
+	os.WriteFile(filepath.Join(book, "routes", "patrol.json"), []byte(`{"waypoints":[]}`), 0o600)
+	c := Compiler{Options: Options{Root: f.root, Backend: f.fake, Model: Endpoint{BaseURL: f.server.URL, Model: "gpt-6-astra", API: "responses"},
+		Guard: guard, Caps: caps, Clarifier: f.answers, Games: f.games, Launcher: NoLauncher{}}}
+	err = c.Compile(context.Background(), agent.CompileRequest{OutDir: f.dir,
+		Book: agent.TaskBook{Name: "menu", Text: "Teleport.", AttachmentDir: book, Attachments: []recipe.Attachment{{ID: "patrol", Kind: recipe.KindRoute, Path: "routes/patrol.json"}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(f.dir, "routes", "patrol.json")); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(f.server.LastBody()), "register them with put_attachment") {
+		t.Fatal("the attachments were not named in the task book")
+	}
+}
+
+func TestPutAttachmentPinsTheFileDigest(t *testing.T) {
+	_, b := started(t)
+	os.MkdirAll(filepath.Join(b.S.RecipeDir, "routes"), 0o700)
+	os.WriteFile(filepath.Join(b.S.RecipeDir, "routes", "r.json"), []byte(`{"waypoints":[]}`), 0o600)
+	value := `{"id":"r","kind":"route","path":"routes/r.json","source":"test"}`
+	c := call(t, b, "recipe_patch", PatchArgs{Ops: []PatchOp{{Op: opPutAttachment, Value: &value}}, Assumptions: []NewAssumption{}, VerifyAssumptions: []VerifyArg{}})
+	if c.Refused || len(b.recipe.Attachments) != 1 || len(b.recipe.Attachments[0].SHA256) != 64 {
+		t.Fatalf("put_attachment: %s", c.Result)
+	}
+	escape := `{"id":"x","kind":"route","path":"../x.json","source":""}`
+	if c = call(t, b, "recipe_patch", PatchArgs{Ops: []PatchOp{{Op: opPutAttachment, Value: &escape}}, Assumptions: []NewAssumption{}, VerifyAssumptions: []VerifyArg{}}); !c.Refused {
+		t.Fatalf("escaping path: %s", c.Result)
+	}
 }
