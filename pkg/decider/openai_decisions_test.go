@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
@@ -33,7 +32,7 @@ func TestDecisionsProtocolImagesAndDistribution(t *testing.T) {
 	}))
 	defer s.Close()
 	d := OpenAIDecisionsDecider{BaseURL: s.URL + "/v1", APIKey: "fixture", IncludeFrame: true}
-	scores, err := (Fallback{Primary: d}).RankVisualChoices(context.Background(), `{"roi_readings":{"menu":"recommended B"}}`, "prefer recommended", []recipe.Choice{{ID: "a"}, {ID: "b"}}, []byte("png"))
+	scores, err := d.RankVisualChoices(context.Background(), `{"roi_readings":{"menu":"recommended B"}}`, "prefer recommended", []recipe.Choice{{ID: "a"}, {ID: "b"}}, []byte("png"))
 	if err != nil || scores[0].ChoiceID != "b" || scores[0].Probability != .9 {
 		t.Fatalf("ranking: %+v %v", scores, err)
 	}
@@ -56,27 +55,5 @@ func TestDecisionsRejectsMalformedAnswers(t *testing.T) {
 				t.Fatal("accepted malformed answer")
 			}
 		})
-	}
-}
-
-func TestDecisionsTimeoutFallsBackInGuardOrderAndCancellationStops(t *testing.T) {
-	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		select {
-		case <-r.Context().Done():
-		case <-time.After(100 * time.Millisecond):
-		}
-	}))
-	defer s.Close()
-	choices := []recipe.Choice{{ID: "custom_a", When: &recipe.Condition{ROI: "menu", NotEmpty: true}}, {ID: "custom_b", When: &recipe.Condition{ROI: "menu", NotEmpty: true}}}
-	warnings := 0
-	f := Fallback{Primary: OpenAIDecisionsDecider{BaseURL: s.URL, Client: &http.Client{Timeout: 20 * time.Millisecond}}, OnError: func(error) { warnings++ }}
-	scores, err := f.RankChoices(context.Background(), `{}`, "", choices)
-	if err != nil || scores[0].ChoiceID != "custom_a" || warnings != 1 {
-		t.Fatalf("timeout fallback: %+v %v warnings=%d", scores, err, warnings)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	if _, err := f.RankChoices(ctx, `{}`, "", choices); err != context.Canceled {
-		t.Fatalf("cancellation: %v", err)
 	}
 }

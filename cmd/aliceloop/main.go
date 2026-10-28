@@ -20,7 +20,6 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bridge/maa"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
-	"github.com/portwatcher/aliceloop/pkg/loop"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
 	"github.com/portwatcher/aliceloop/pkg/planner"
 	"github.com/portwatcher/aliceloop/pkg/sandbox"
@@ -47,7 +46,7 @@ Commands:
   bundle check DIR | bundle generate DIR | bundle run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--stop-on-blocker] [--timeout 10m] [--queue DIR]
   import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]
   serve [--port 7788] [--no-browser]
-  selftest`)
+  selftest [DIR...]`)
 }
 func execute(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -64,7 +63,7 @@ func execute(ctx context.Context, args []string) error {
 		fmt.Printf("AliceLoop %s %s/%s\ndrivers: sim, adb, maa (runtime), win32 (Windows only)\n", version, runtime.GOOS, runtime.GOARCH)
 		return nil
 	case "selftest":
-		return loop.SelfTest(ctx, os.Stdout)
+		return selftest(ctx, os.Stdout, args[1:])
 	case "import":
 		return importCommand(args[1:])
 	}
@@ -205,11 +204,11 @@ func doctor(ctx context.Context, c config.Config) error {
 			fmt.Fprintf(w, "Maa binding\tOK\tmaa-framework-go loaded %s; bundles can run through Maa's Tasker\n", maaext.Version())
 		}
 	}
-	llm := "Not configured; heuristic decisions only"
-	if loop.HasLLM(c) {
+	llm := "Not configured; runs make no model calls"
+	if c.APIKey != "" || os.Getenv("ALICELOOP_BASE_URL") != "" || (c.BaseURL != "" && c.BaseURL != "https://api.openai.com/v1") {
 		llm = fmt.Sprintf("Configured: %s (%s; credentials hidden)", c.Model, c.LLMAPI)
 		if c.PlannerWebSearch {
-			llm += fmt.Sprintf("; compile web search on, at most %d searches per request", planner.MaxWebSearchCalls)
+			llm += fmt.Sprintf("; web search on, at most %d searches per request", planner.MaxWebSearchCalls)
 		}
 	}
 	fmt.Fprintln(w, "LLM\tINFO\t", llm)

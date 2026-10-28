@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/portwatcher/aliceloop/pkg/actuator"
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 	"github.com/portwatcher/aliceloop/pkg/nav"
@@ -17,7 +16,7 @@ import (
 // frame's rendered text metadata, as the selftest does.
 type simLeg struct {
 	d       *sim.Driver
-	runner  *actuator.Runner
+	driver  bridge.TargetDriver
 	clock   time.Time
 	reflex  func(nav.Frame) string
 	arrived []string
@@ -47,7 +46,7 @@ func (s *simLeg) Reflex(_ context.Context, f nav.Frame, _ []string) (string, err
 	return "", nil
 }
 
-func (s *simLeg) Execute(ctx context.Context, c recipe.Choice) error { return s.runner.Execute(ctx, c) }
+func (s *simLeg) Execute(ctx context.Context, c recipe.Choice) error { return nav.Execute(ctx, s.driver, c) }
 
 func (s *simLeg) Arrive(ctx context.Context, w RouteWaypoint) error {
 	s.arrived = append(s.arrived, w.ID)
@@ -76,7 +75,7 @@ func newSimLeg() *simLeg {
 	}
 	d := sim.New(ws, 4)
 	_ = d.Connect(context.Background())
-	return &simLeg{d: d, runner: &actuator.Runner{Driver: d, Humanizer: actuator.NewHumanizer(42)}, clock: time.Unix(0, 0)}
+	return &simLeg{d: d, driver: d, clock: time.Unix(0, 0)}
 }
 
 func TestLegCollectsTheRouteAndRecoversFromTheObstacle(t *testing.T) {
@@ -118,7 +117,7 @@ func TestLegRunsReflexesAndEnforcesCaps(t *testing.T) {
 	p.ProgressTimeoutMS = 1000
 	stuck := newSimLeg()
 	stuck.d.ObstacleTick = 1
-	stuck.runner = &actuator.Runner{Driver: noJump{stuck.d}, Humanizer: actuator.NewHumanizer(1)}
+	stuck.driver = noJump{stuck.d}
 	if _, err := RunLeg(context.Background(), p, route, stuck, nil); !errors.Is(err, ErrLegProgress) {
 		t.Fatalf("progress timeout: %v", err)
 	}

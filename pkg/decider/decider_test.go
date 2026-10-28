@@ -3,19 +3,17 @@ package decider
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"math"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 var candidates = []recipe.Choice{{ID: "move_forward_probe", Description: "forward"}, {ID: "turn_right", Description: "right"}}
 
-func TestJevWireContractAndTimeoutFallback(t *testing.T) {
+func TestJevWireContract(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			State   map[string]any `json:"state"`
@@ -38,20 +36,7 @@ func TestJevWireContractAndTimeoutFallback(t *testing.T) {
 	if e != nil || scores[0].ChoiceID != "turn_right" || math.Abs(scores[0].Probability-.8) > 1e-9 {
 		t.Fatalf("ranking=%v err=%v", scores, e)
 	}
-	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		io.Copy(io.Discard, r.Body)
-		select {
-		case <-r.Context().Done():
-		case <-time.After(200 * time.Millisecond):
-		}
-	}))
-	defer slow.Close()
-	warned := false
-	fallback := Fallback{Primary: JevCloudDecider{Endpoint: slow.URL, Client: &http.Client{Timeout: 20 * time.Millisecond}}, OnError: func(error) { warned = true }}
-	scores, e = fallback.RankChoices(context.Background(), `{"heading_known":false}`, "", candidates)
-	if e != nil || !warned || scores[0].ChoiceID != "move_forward_probe" {
-		t.Fatalf("timeout fallback: %v %v", scores, e)
-	}
+
 }
 func TestLogprobProvider(t *testing.T) {
 	for _, tc := range []struct {
@@ -83,22 +68,7 @@ func TestLogprobProvider(t *testing.T) {
 		})
 	}
 }
-func TestRulesAndInvalidDistributions(t *testing.T) {
-	choices := append(append([]recipe.Choice{}, candidates...), recipe.Choice{ID: "interact_f"}, recipe.Choice{ID: "unstuck_jump_fly"}, recipe.Choice{ID: "turn_left"}, recipe.Choice{ID: "spiral_search_f"}, recipe.Choice{ID: "use_flight_potion"}, recipe.Choice{ID: "fly_up"}, recipe.Choice{ID: "descend_glide"})
-	for _, tc := range []struct{ state, id string }{
-		{`{"is_stuck":true,"roi_readings":{"center_prompt":"[F] Open"}}`, "interact_f"},
-		{`{"is_stuck":true}`, "unstuck_jump_fly"},
-		{`{"roi_readings":{"flight_gauge":"20%"}}`, "use_flight_potion"},
-		{`{"heading_known":true,"distance_to_waypoint":10,"elevation_diff_z":8,"arrival_radius":4}`, "fly_up"},
-		{`{"heading_known":true,"distance_to_waypoint":10,"elevation_diff_z":-8,"arrival_radius":4}`, "descend_glide"},
-		{`{"heading_known":true,"distance_to_waypoint":10,"angle_error_deg":-45}`, "turn_left"},
-		{`{"heading_known":true,"distance_to_waypoint":2,"arrival_radius":4}`, "spiral_search_f"},
-	} {
-		scores, e := (RuleHeuristicDecider{}).RankChoices(context.Background(), tc.state, "", choices)
-		if e != nil || scores[0].ChoiceID != tc.id {
-			t.Fatalf("state=%s scores=%v err=%v", tc.state, scores, e)
-		}
-	}
+func TestInvalidDistributions(t *testing.T) {
 	for _, scores := range [][]ScoredChoice{{{ChoiceID: "unknown", Probability: 1}}, {{ChoiceID: "turn_right", Probability: -1}}, {{ChoiceID: "turn_right", Probability: math.NaN()}}, {{ChoiceID: "turn_right", Probability: 1}, {ChoiceID: "turn_right", Probability: 1}}} {
 		if _, e := Normalize(scores, candidates); e == nil {
 			t.Fatalf("invalid distribution accepted: %v", scores)

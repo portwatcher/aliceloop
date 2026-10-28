@@ -20,8 +20,7 @@ type OpenAIDecisionsDecider struct {
 	OnUsage                func(transport.Usage)
 }
 
-func (OpenAIDecisionsDecider) Name() string        { return "openai_decisions" }
-func (OpenAIDecisionsDecider) CompeteGuards() bool { return true }
+func (OpenAIDecisionsDecider) Name() string { return "openai_decisions" }
 func (d OpenAIDecisionsDecider) RankChoices(ctx context.Context, state, rules string, choices []recipe.Choice) ([]ScoredChoice, error) {
 	return d.RankVisualChoices(ctx, state, rules, choices, nil)
 }
