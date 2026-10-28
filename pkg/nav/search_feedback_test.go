@@ -4,12 +4,10 @@ import (
 	"math"
 	"testing"
 	"time"
-
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 func TestArrivalSearchReportsMeasuredMotion(t *testing.T) {
-	g := Ground{Controls: recipe.Controls{ProbeMS: 400}.Effective()}
+	g := Ground{Controls: Controls{ProbeMS: 400}.Effective()}
 	s := Situation{Yaw: Gain{PerDegree: 4}}
 	cmd := g.Search(s)
 	if !cmd.Synthesized || cmd.YawPx != 180 || cmd.WalkMS != 200 || !Translates(cmd.Choice.ID) {
@@ -21,11 +19,11 @@ func TestArrivalSearchReportsMeasuredMotion(t *testing.T) {
 	for _, knownHeading := range []bool{false, true} {
 		t.Run(map[bool]string{false: "learn heading", true: "calibrate yaw"}[knownHeading], func(t *testing.T) {
 			tr := NewTracker(TrackerConfig{StuckThreshold: .5, StuckTicks: 2}, 4)
-			tr.Observe(Fix{Position: recipe.Point{}, HeadingKnown: knownHeading}, Observation{Now: time.Unix(1, 0)})
+			tr.Observe(Fix{Position: Point{}, HeadingKnown: knownHeading}, Observation{Now: time.Unix(1, 0)})
 			tr.Commanded(cmd.YawPx, cmd.WalkMS)
 			// A measured 30-degree forward displacement after the requested
 			// 45-degree turn corrects the actuator gain; it is not the request.
-			position := recipe.Point{X: 2 * math.Cos(math.Pi/6), Y: 2 * math.Sin(math.Pi/6)}
+			position := Point{X: 2 * math.Cos(math.Pi/6), Y: 2 * math.Sin(math.Pi/6)}
 			tr.Observe(Fix{Position: position}, Observation{LastAction: cmd.Choice.ID, Now: time.Unix(2, 0)})
 			if !tr.HeadingKnown || math.Abs(tr.Heading-30) > .000001 || math.Abs(tr.Speed-.01) > .000001 {
 				t.Fatalf("search failed to learn observed heading/speed: %+v", tr)
@@ -45,12 +43,12 @@ func TestArrivalSearchReportsMeasuredMotion(t *testing.T) {
 }
 
 func TestArrivalSearchOverrideDoesNotInventInputMetadata(t *testing.T) {
-	g := Ground{Controls: recipe.Controls{}.Effective()}
-	s := Situation{Yaw: Gain{PerDegree: 4}, Override: func(id string) (recipe.Choice, bool) {
+	g := Ground{Controls: Controls{}.Effective()}
+	s := Situation{Yaw: Gain{PerDegree: 4}, Override: func(id string) (Choice, bool) {
 		if id == "spiral_search_" {
-			return recipe.Choice{ID: "spiral_search_custom", Steps: []recipe.Step{{Action: "key_tap", Key: "A"}}}, true
+			return Choice{ID: "spiral_search_custom", Steps: []Step{{Action: "key_tap", Key: "A"}}}, true
 		}
-		return recipe.Choice{}, false
+		return Choice{}, false
 	}}
 	cmd := g.Search(s)
 	if cmd.Synthesized || cmd.YawPx != 0 || cmd.WalkMS != 0 || Translates(cmd.Choice.ID) {

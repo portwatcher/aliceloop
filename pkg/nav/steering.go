@@ -3,8 +3,6 @@ package nav
 import (
 	"fmt"
 	"math"
-
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // Situation is what a steering model acts on.
@@ -21,13 +19,13 @@ type Situation struct {
 	// Override returns the recipe's own macro for a conventional ID, or the
 	// first choice with an ID prefix ending in "_" (unstuck_), which then
 	// replaces the synthesized one.
-	Override func(id string) (recipe.Choice, bool)
+	Override func(id string) (Choice, bool)
 }
 
 // Command is one steering decision: the macro to execute, and the inputs it
 // sends so the loop can compare them with what they achieved.
 type Command struct {
-	Choice     recipe.Choice
+	Choice     Choice
 	YawPx      float64
 	PitchInput float64
 	RollMS     float64
@@ -45,12 +43,12 @@ type Steering interface {
 }
 
 // NewSteering returns the declared model with effective controls.
-func NewSteering(name string, c recipe.Controls) (Steering, error) {
+func NewSteering(name string, c Controls) (Steering, error) {
 	c = c.Effective()
 	switch name {
-	case "", recipe.SteeringGround:
+	case "", SteeringGround:
 		return Ground{Controls: c}, nil
-	case recipe.SteeringFree6DOF:
+	case SteeringFree6DOF:
 		return Free6DOF{Controls: c}, nil
 	}
 	return nil, fmt.Errorf("unknown steering model %q", name)
@@ -61,32 +59,32 @@ func clampMagnitude(v, min, max float64) float64 {
 	return math.Copysign(m, v)
 }
 
-func hold(key string, ms int) recipe.Step {
-	return recipe.Step{Action: "key_hold", Key: key, DurationMS: ms}
+func hold(key string, ms int) Step {
+	return Step{Action: "key_hold", Key: key, DurationMS: ms}
 }
 
-func look(dx, dy float64) recipe.Step {
-	return recipe.Step{Action: "mouse_move_rel", DX: int(math.Round(dx)), DY: int(math.Round(dy)), DurationMS: 180}
+func look(dx, dy float64) Step {
+	return Step{Action: "mouse_move_rel", DX: int(math.Round(dx)), DY: int(math.Round(dy)), DurationMS: 180}
 }
 
-func command(s Situation, id, description string, steps ...recipe.Step) Command {
+func command(s Situation, id, description string, steps ...Step) Command {
 	return commandAs(s, id, id, description, steps...)
 }
 
 // commandAs looks the recipe up by key, which may be a prefix such as
 // "unstuck_", and otherwise synthesizes the macro under id.
-func commandAs(s Situation, key, id, description string, steps ...recipe.Step) Command {
+func commandAs(s Situation, key, id, description string, steps ...Step) Command {
 	if s.Override != nil {
 		if c, ok := s.Override(key); ok {
 			return Command{Choice: c}
 		}
 	}
-	return Command{Choice: recipe.Choice{ID: id, Description: description, Moves: true, Steps: steps}, Synthesized: true}
+	return Command{Choice: Choice{ID: id, Description: description, Moves: true, Steps: steps}, Synthesized: true}
 }
 
 // walkFor is the forward hold that covers most of the remaining distance at
 // the learned speed, bounded so the next fix comes soon enough to correct.
-func walkFor(s Situation, c recipe.Controls) int {
+func walkFor(s Situation, c Controls) int {
 	if s.Speed <= 0 || !s.View.DistanceKnown {
 		return min(c.WalkMS, 2*c.ProbeMS)
 	}
@@ -100,20 +98,20 @@ func walkFor(s Situation, c recipe.Controls) int {
 // jump and strafe when the displacement says the walk is blocked. Recipe
 // choices named move_forward_probe, turn_left, turn_right, unstuck_*,
 // ascend_*/fly_up and descend_*/fly_down replace the synthesized macros.
-type Ground struct{ Controls recipe.Controls }
+type Ground struct{ Controls Controls }
 
-func (Ground) Name() string { return recipe.SteeringGround }
+func (Ground) Name() string { return SteeringGround }
 
 func (g Ground) Next(s Situation) (Command, bool) {
 	c, v := g.Controls, s.View
 	if s.Arrived {
 		return Command{}, false
 	}
-	if v.Status.Target == recipe.TargetHUDMarker && !v.Status.BearingKnown {
+	if v.Status.Target == TargetHUDMarker && !v.Status.BearingKnown {
 		return command(s, "search_marker", "Yaw to find the target marker", look(s.Yaw.Input(60), 0)), true
 	}
 	if v.Stuck {
-		return commandAs(s, "unstuck_", "unstuck_jump", "Jump and strafe around the obstacle", recipe.Step{Action: "key_tap", Key: c.Jump, Repeat: 2, IntervalMS: 150}, hold(c.StrafeRight, 400), hold(c.Forward, 400)), true
+		return commandAs(s, "unstuck_", "unstuck_jump", "Jump and strafe around the obstacle", Step{Action: "key_tap", Key: c.Jump, Repeat: 2, IntervalMS: 150}, hold(c.StrafeRight, 400), hold(c.Forward, 400)), true
 	}
 	if !v.PositionKnown || !v.HeadingKnown {
 		cmd := command(s, "move_forward_probe", "Walk forward briefly to measure the camera heading", hold(c.Forward, c.ProbeMS))
@@ -167,9 +165,9 @@ func (g Ground) Search(s Situation) Command {
 // mouse pitch and yaw, rolls it onto the vertical axis first when roll keys
 // are bound and it sits far off-axis, thrusts once it is centered, and
 // reverses when the distance readout stops shrinking.
-type Free6DOF struct{ Controls recipe.Controls }
+type Free6DOF struct{ Controls Controls }
 
-func (Free6DOF) Name() string { return recipe.SteeringFree6DOF }
+func (Free6DOF) Name() string { return SteeringFree6DOF }
 
 func (f Free6DOF) Next(s Situation) (Command, bool) {
 	c, v := f.Controls, s.View

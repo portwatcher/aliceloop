@@ -6,8 +6,6 @@ import (
 	"image/color"
 	"image/draw"
 	"math"
-
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // LocalizerMinimap names the minimap localizer. It is a prototype and is not
@@ -59,7 +57,7 @@ type Minimap struct {
 	MinInliers int
 	Matcher    FeatureMatcher
 	// Previous is the last fix, updated by Locate; nil means lost.
-	Previous *recipe.Point
+	Previous *Point
 }
 
 func (*Minimap) Name() string { return LocalizerMinimap }
@@ -96,22 +94,22 @@ func (m *Minimap) Locate(f Frame) (Fix, bool, error) {
 	return m.fix(p), true, nil
 }
 
-func (m *Minimap) fix(p recipe.Point) Fix {
+func (m *Minimap) fix(p Point) Fix {
 	m.Previous = &p
 	return Fix{Position: p, Absolute: true}
 }
 
 // search matches the template in one map window and returns the player's
 // map position, and whether the box touched a window edge inside the map.
-func (m *Minimap) search(tmpl image.Image, window image.Rectangle) (recipe.Point, bool, bool, error) {
+func (m *Minimap) search(tmpl image.Image, window image.Rectangle) (Point, bool, bool, error) {
 	if window.Empty() {
-		return recipe.Point{}, false, false, nil
+		return Point{}, false, false, nil
 	}
 	scene := image.NewRGBA(image.Rect(0, 0, window.Dx(), window.Dy()))
 	draw.Draw(scene, scene.Bounds(), m.Map, window.Min, draw.Src)
 	hits, err := m.Matcher.MatchFeatures(tmpl, scene)
 	if err != nil {
-		return recipe.Point{}, false, false, err
+		return Point{}, false, false, err
 	}
 	side := float64(tmpl.Bounds().Dx())
 	for _, h := range hits {
@@ -125,9 +123,9 @@ func (m *Minimap) search(tmpl image.Image, window image.Rectangle) (recipe.Point
 		if !clipped && m.Scale > 0 && !sizeFits(box, side*m.Scale) {
 			continue
 		}
-		return recipe.Point{X: float64(box.Min.X+box.Max.X) / 2, Y: float64(box.Min.Y+box.Max.Y) / 2}, clipped, true, nil
+		return Point{X: float64(box.Min.X+box.Max.X) / 2, Y: float64(box.Min.Y+box.Max.Y) / 2}, clipped, true, nil
 	}
-	return recipe.Point{}, false, false, nil
+	return Point{}, false, false, nil
 }
 
 // sizeFits accepts a square box within 20% of the expected side; RANSAC

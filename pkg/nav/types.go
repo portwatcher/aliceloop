@@ -1,0 +1,111 @@
+package nav
+
+// Localizer, target and steering kinds a navigation status reports.
+const (
+	LocalizerHUDCoords = "hud_coords"
+	TargetMapPOI       = "map_poi"
+	TargetHUDMarker    = "hud_marker"
+	SteeringGround     = "ground"
+	SteeringFree6DOF   = "free_6dof"
+)
+
+// Point is a position in a localizer's units.
+type Point struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+	Z float64 `json:"z"`
+}
+
+// Waypoint is a named position.
+type Waypoint struct {
+	ID string  `json:"id"`
+	X  float64 `json:"x"`
+	Y  float64 `json:"y"`
+	Z  float64 `json:"z"`
+}
+
+func (w Waypoint) Point() Point { return Point{w.X, w.Y, w.Z} }
+
+// Step is one input primitive of a command: key_hold and wait last
+// DurationMS, key_tap repeats Repeat times IntervalMS apart, and
+// mouse_move_rel moves the camera by DX, DY.
+type Step struct {
+	Action     string `json:"action"`
+	Key        string `json:"key,omitempty"`
+	DX         int    `json:"dx,omitempty"`
+	DY         int    `json:"dy,omitempty"`
+	Repeat     int    `json:"repeat,omitempty"`
+	DurationMS int    `json:"duration_ms,omitempty"`
+	IntervalMS int    `json:"interval_ms,omitempty"`
+}
+
+// Choice is one candidate command: a steering macro, or a node AliceDecide
+// ranks. Moves marks a command expected to displace the view.
+type Choice struct {
+	ID          string `json:"id"`
+	Description string `json:"description"`
+	Moves       bool   `json:"moves,omitempty"`
+	Steps       []Step `json:"steps,omitempty"`
+}
+
+// Controls are the game's movement bindings and camera gains; zero fields
+// take the defaults Effective fills in.
+type Controls struct {
+	Forward     string `json:"forward,omitempty"`
+	Back        string `json:"back,omitempty"`
+	StrafeLeft  string `json:"strafe_left,omitempty"`
+	StrafeRight string `json:"strafe_right,omitempty"`
+	Jump        string `json:"jump,omitempty"`
+	RollLeft    string `json:"roll_left,omitempty"`
+	RollRight   string `json:"roll_right,omitempty"`
+	// YawPxPerDegree is relative mouse pixels per degree of camera yaw
+	// (default 4); PitchPxPerDegree defaults to the yaw gain.
+	YawPxPerDegree   float64 `json:"yaw_px_per_degree,omitempty"`
+	PitchPxPerDegree float64 `json:"pitch_px_per_degree,omitempty"`
+	InvertPitch      bool    `json:"invert_pitch,omitempty"`
+	RollDegPerSecond float64 `json:"roll_deg_per_second,omitempty"`
+	// ProbeMS is a heading probe and the walk after a turn (default 400);
+	// WalkMS caps one advance toward the target (default 1500).
+	ProbeMS int `json:"probe_ms,omitempty"`
+	WalkMS  int `json:"walk_ms,omitempty"`
+	// TurnToleranceDeg is the bearing error within which the actor advances
+	// instead of turning (default 20).
+	TurnToleranceDeg float64 `json:"turn_tolerance_deg,omitempty"`
+}
+
+func (c Controls) Effective() Controls {
+	if c.Forward == "" {
+		c.Forward = "W"
+	}
+	if c.Back == "" {
+		c.Back = "S"
+	}
+	if c.StrafeLeft == "" {
+		c.StrafeLeft = "A"
+	}
+	if c.StrafeRight == "" {
+		c.StrafeRight = "D"
+	}
+	if c.Jump == "" {
+		c.Jump = "SPACE"
+	}
+	if c.YawPxPerDegree == 0 {
+		c.YawPxPerDegree = 4
+	}
+	if c.PitchPxPerDegree == 0 {
+		c.PitchPxPerDegree = c.YawPxPerDegree
+	}
+	if c.RollDegPerSecond == 0 {
+		c.RollDegPerSecond = 90
+	}
+	if c.ProbeMS == 0 {
+		c.ProbeMS = 400
+	}
+	if c.WalkMS == 0 {
+		c.WalkMS = 1500
+	}
+	if c.TurnToleranceDeg == 0 {
+		c.TurnToleranceDeg = 20
+	}
+	return c
+}

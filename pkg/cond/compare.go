@@ -1,4 +1,4 @@
-package recipe
+package cond
 
 import (
 	"fmt"
@@ -11,9 +11,9 @@ import (
 // only complete signed decimal strings, without extracting a first number.
 // There is no expression evaluation, arithmetic or state from previous frames.
 type NumericCompare struct {
-	LeftROI  string `yaml:"left_roi" json:"left_roi"`
-	RightROI string `yaml:"right_roi" json:"right_roi"`
-	Op       string `yaml:"op" json:"op"`
+	LeftROI  string `json:"left_roi"`
+	RightROI string `json:"right_roi"`
+	Op       string `json:"op"`
 }
 
 const maxCompareNumberChars = 128
@@ -30,8 +30,7 @@ func (c NumericCompare) validate(rois map[string]ROI) error {
 		if strings.TrimSpace(name) == "" {
 			return fmt.Errorf("compare needs left_roi and right_roi")
 		}
-		// A standalone Step validates structure before its containing recipe
-		// supplies declarations and validates both observation types.
+		// Nil declarations validate structure only.
 		if rois == nil {
 			continue
 		}

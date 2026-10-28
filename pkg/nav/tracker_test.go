@@ -4,16 +4,14 @@ import (
 	"math"
 	"testing"
 	"time"
-
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 func TestCoordinateParsing(t *testing.T) {
 	for _, tc := range []struct {
 		input string
-		want  recipe.Point
+		want  Point
 		bad   bool
-	}{{"XYZ: (-12.5, +7, 3.25)", recipe.Point{X: -12.5, Y: 7, Z: 3.25}, false}, {"X: 10 Y: -2", recipe.Point{X: 10, Y: -2}, false}, {"（−1，2，3）", recipe.Point{X: -1, Y: 2, Z: 3}, false}, {"FPS 60 (1,2,3)", recipe.Point{X: 1, Y: 2, Z: 3}, false}, {"78%", recipe.Point{}, true}, {"1,2,3,4", recipe.Point{}, true}, {"", recipe.Point{}, true}} {
+	}{{"XYZ: (-12.5, +7, 3.25)", Point{X: -12.5, Y: 7, Z: 3.25}, false}, {"X: 10 Y: -2", Point{X: 10, Y: -2}, false}, {"（−1，2，3）", Point{X: -1, Y: 2, Z: 3}, false}, {"FPS 60 (1,2,3)", Point{X: 1, Y: 2, Z: 3}, false}, {"78%", Point{}, true}, {"1,2,3,4", Point{}, true}, {"", Point{}, true}} {
 		t.Run(tc.input, func(t *testing.T) {
 			p, e := ParseCoordinates(tc.input)
 			if (e != nil) != tc.bad || !tc.bad && p != tc.want {
@@ -22,7 +20,7 @@ func TestCoordinateParsing(t *testing.T) {
 		})
 	}
 	fix, ok, err := HUDCoords{ROI: "coords"}.Locate(Frame{Readings: map[string]string{"coords": "(3, 4, 5)"}})
-	if err != nil || !ok || !fix.Absolute || fix.Position != (recipe.Point{X: 3, Y: 4, Z: 5}) {
+	if err != nil || !ok || !fix.Absolute || fix.Position != (Point{X: 3, Y: 4, Z: 5}) {
 		t.Fatalf("hud_coords fix %+v %v %v", fix, ok, err)
 	}
 	if _, _, err := (HUDCoords{ROI: "coords"}).Locate(Frame{Readings: map[string]string{"coords": "78%"}}); err == nil {
@@ -36,12 +34,12 @@ func TestCoordinateParsing(t *testing.T) {
 // and strafes never rotate the estimate.
 func TestDifferentialProbing(t *testing.T) {
 	tr := NewTracker(TrackerConfig{StuckThreshold: .6, StuckTicks: 2, MaxSpeed: 100}, 4)
-	target := recipe.Point{X: 10, Y: 10}
+	target := Point{X: 10, Y: 10}
 	now := time.Unix(100, 0)
 	errNow, dist := 0.0, 0.0
 	observe := func(last string, x, y float64) {
 		now = now.Add(time.Second)
-		tr.Observe(Fix{Position: recipe.Point{X: x, Y: y}, Absolute: true}, Observation{LastAction: last, Now: now, Target: &target, PrevError: errNow, PrevDistance: dist, ArrivalRadius: 4})
+		tr.Observe(Fix{Position: Point{X: x, Y: y}, Absolute: true}, Observation{LastAction: last, Now: now, Target: &target, PrevError: errNow, PrevDistance: dist, ArrivalRadius: 4})
 		dist = Distance(tr.Position, target)
 		if tr.HeadingKnown {
 			errNow = BearingError(tr.Position, tr.Heading, tr.Chirality, target)
@@ -71,7 +69,7 @@ func TestDifferentialProbing(t *testing.T) {
 func TestSpikesAndTeleports(t *testing.T) {
 	tr := NewTracker(TrackerConfig{StuckThreshold: .6, StuckTicks: 2, MaxSpeed: 20}, 4)
 	fix := func(x float64, sec int64) {
-		tr.Observe(Fix{Position: recipe.Point{X: x}, Absolute: true}, Observation{LastAction: "move_forward_probe", Now: time.Unix(sec, 0)})
+		tr.Observe(Fix{Position: Point{X: x}, Absolute: true}, Observation{LastAction: "move_forward_probe", Now: time.Unix(sec, 0)})
 	}
 	fix(0, 1)
 	fix(1000, 2)
@@ -89,8 +87,8 @@ func TestSpikesAndTeleports(t *testing.T) {
 	}
 	// Map fixes are relative and skip the plausible-speed filter.
 	m := NewTracker(TrackerConfig{MaxSpeed: 1}, 4)
-	m.Observe(Fix{Position: recipe.Point{X: 0}}, Observation{Now: time.Unix(1, 0)})
-	m.Observe(Fix{Position: recipe.Point{X: 500}}, Observation{Now: time.Unix(2, 0)})
+	m.Observe(Fix{Position: Point{X: 0}}, Observation{Now: time.Unix(1, 0)})
+	m.Observe(Fix{Position: Point{X: 500}}, Observation{Now: time.Unix(2, 0)})
 	if m.Noisy || m.Position.X != 500 {
 		t.Fatal("relative fix filtered as a spike")
 	}
@@ -98,11 +96,11 @@ func TestSpikesAndTeleports(t *testing.T) {
 
 func TestTurnCalibrationAndSpeed(t *testing.T) {
 	tr := NewTracker(TrackerConfig{StuckThreshold: 1, StuckTicks: 3}, 2)
-	tr.Observe(Fix{Position: recipe.Point{}, Heading: 0, HeadingKnown: true}, Observation{Now: time.Unix(1, 0)})
+	tr.Observe(Fix{Position: Point{}, Heading: 0, HeadingKnown: true}, Observation{Now: time.Unix(1, 0)})
 	// 120 px turned the measured heading by 30°: 4 px per degree, half of
 	// it blended into the initial 2.
 	tr.Commanded(120, 400)
-	tr.Observe(Fix{Position: recipe.Point{X: 17.32, Y: 10}, Heading: 30, HeadingKnown: true}, Observation{LastAction: "turn_right", Now: time.Unix(2, 0)})
+	tr.Observe(Fix{Position: Point{X: 17.32, Y: 10}, Heading: 30, HeadingKnown: true}, Observation{LastAction: "turn_right", Now: time.Unix(2, 0)})
 	if math.Abs(tr.Yaw.PerDegree-3) > 1e-9 {
 		t.Fatalf("yaw gain %v", tr.Yaw.PerDegree)
 	}
@@ -111,7 +109,7 @@ func TestTurnCalibrationAndSpeed(t *testing.T) {
 	}
 	// A turn that went the wrong way leaves the gain to chirality.
 	tr.Commanded(120, 0)
-	tr.Observe(Fix{Position: recipe.Point{X: 17.32, Y: 10}, Heading: 10, HeadingKnown: true}, Observation{LastAction: "turn_right", Now: time.Unix(3, 0)})
+	tr.Observe(Fix{Position: Point{X: 17.32, Y: 10}, Heading: 10, HeadingKnown: true}, Observation{LastAction: "turn_right", Now: time.Unix(3, 0)})
 	if math.Abs(tr.Yaw.PerDegree-3) > 1e-9 {
 		t.Fatalf("opposite rotation changed the gain: %v", tr.Yaw.PerDegree)
 	}

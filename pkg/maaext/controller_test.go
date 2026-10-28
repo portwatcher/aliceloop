@@ -6,14 +6,15 @@ import (
 	"image"
 	"testing"
 
+	"github.com/portwatcher/aliceloop/pkg/nav"
+
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // The controller adapter needs no native library; Maa only calls it.
 func TestDriverControllerMapsKeysAndWheel(t *testing.T) {
-	d := sim.New([]recipe.Waypoint{{ID: "a", X: 1}}, 4)
+	d := sim.New([]nav.Waypoint{{ID: "a", X: 1}}, 4)
 	c := &DriverController{Driver: d, Ctx: context.Background()}
 	if !c.Connect() || !c.Connected() {
 		t.Fatalf("connect: %v", c.LastError())
@@ -65,7 +66,7 @@ func (d *lifetimeDriver) Screencap(ctx context.Context) (image.Image, []byte, er
 
 func TestDriverControllerKeepsTheConnectionLifetime(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	d := &lifetimeDriver{Driver: sim.New([]recipe.Waypoint{{ID: "a", X: 1}}, 4)}
+	d := &lifetimeDriver{Driver: sim.New([]nav.Waypoint{{ID: "a", X: 1}}, 4)}
 	c := &DriverController{Driver: d, Ctx: ctx}
 	if !c.Connect() {
 		t.Fatalf("connect: %v", c.LastError())

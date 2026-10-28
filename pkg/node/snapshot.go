@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/cond"
 )
 
 // ErrNumericEvidence is returned by AliceSnapshot and AliceVerifyDelta for
@@ -49,15 +49,15 @@ func (p SnapshotParams) names() []string {
 
 // VerifyDeltaParams is AliceVerifyDelta: on one fresh capture, each check's
 // current reading minus the snapshot's value must equal the expected exact
-// change (recipe.NumericDelta: a constant, or snapshot amount × optional
+// change (cond.NumericDelta: a constant, or snapshot amount × optional
 // factor × sign). Check.Snapshot names a snapshot ID; Check.ROI and the
 // amount/factor operands name readings captured in that snapshot.
 //
 //	{"readings": [{"name": "resin", "node": "Read.Resin", "kind": "number"}],
 //	 "checks": [{"snapshot": "before_buy", "roi": "resin", "equals": {"amount_roi": "cost", "sign": -1}}]}
 type VerifyDeltaParams struct {
-	Readings []Reading             `json:"readings"`
-	Checks   []recipe.NumericDelta `json:"checks"`
+	Readings []Reading           `json:"readings"`
+	Checks   []cond.NumericDelta `json:"checks"`
 }
 
 func (p VerifyDeltaParams) Validate() error {
@@ -93,19 +93,19 @@ type Store struct {
 }
 
 type storedSnapshot struct {
-	recipe.NumericSnapshot
+	cond.NumericSnapshot
 	Generation int  `json:"generation"`
 	Consumed   bool `json:"consumed"`
 }
 
 // Capture records p's readings from one frame.
-func (s *Store) Capture(p SnapshotParams, o Observed) (recipe.NumericSnapshot, error) {
+func (s *Store) Capture(p SnapshotParams, o Observed) (cond.NumericSnapshot, error) {
 	if err := p.Validate(); err != nil {
-		return recipe.NumericSnapshot{}, err
+		return cond.NumericSnapshot{}, err
 	}
-	snap, err := recipe.CaptureNumbers(p.names(), o.Values, 0)
+	snap, err := cond.CaptureNumbers(p.names(), o.Values, 0)
 	if err != nil {
-		return recipe.NumericSnapshot{}, fmt.Errorf("%w: %s: %v", ErrNumericEvidence, p.ID, err)
+		return cond.NumericSnapshot{}, fmt.Errorf("%w: %s: %v", ErrNumericEvidence, p.ID, err)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -119,13 +119,13 @@ func (s *Store) Capture(p SnapshotParams, o Observed) (recipe.NumericSnapshot, e
 
 // Verify checks every delta against unconsumed snapshots on one frame and
 // returns evidence for each check, including a mismatch.
-func (s *Store) Verify(p VerifyDeltaParams, o Observed) ([]recipe.DeltaEvidence, error) {
+func (s *Store) Verify(p VerifyDeltaParams, o Observed) ([]cond.DeltaEvidence, error) {
 	if err := p.Validate(); err != nil {
 		return nil, err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	var evidence []recipe.DeltaEvidence
+	var evidence []cond.DeltaEvidence
 	used := map[string]bool{}
 	for _, check := range p.Checks {
 		snap, found := s.snapshots[check.Snapshot]

@@ -6,10 +6,11 @@ import (
 	"image"
 	"time"
 
+	"github.com/portwatcher/aliceloop/pkg/cond"
+
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 
 	"github.com/portwatcher/aliceloop/pkg/node"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
@@ -98,9 +99,9 @@ func (c *Components) act(ctx *maa.Context, in node.Input) error {
 }
 
 type numericDetail struct {
-	Values   map[string]string       `json:"values,omitempty"`
-	Snapshot *recipe.NumericSnapshot `json:"snapshot,omitempty"`
-	Deltas   []recipe.DeltaEvidence  `json:"deltas,omitempty"`
+	Values   map[string]string     `json:"values,omitempty"`
+	Snapshot *cond.NumericSnapshot `json:"snapshot,omitempty"`
+	Deltas   []cond.DeltaEvidence  `json:"deltas,omitempty"`
 }
 
 // snapshot is AliceSnapshot.
@@ -117,7 +118,7 @@ func (c *Components) snapshot(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 		o, err = node.ObserveAll(p.Readings, frameObserver{ctx, img})
 		detail.Values = o.Values
 		if err == nil {
-			var snap recipe.NumericSnapshot
+			var snap cond.NumericSnapshot
 			snap, err = c.Store.Capture(p, o)
 			if err == nil {
 				detail.Snapshot = &snap

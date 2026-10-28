@@ -7,11 +7,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/portwatcher/aliceloop/pkg/cond"
+
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/node"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
@@ -39,11 +40,11 @@ func shopBundle() bundle.Bundle {
 			{Name: "Buy", Recognition: bundle.Recognition{Type: bundle.DirectHit},
 				Action: bundle.Action{Type: node.Require, Require: &node.RequireParams{
 					Readings: []node.Reading{{Name: "page", Node: "Read.Page", Kind: node.KindText}, {Name: "buy", Node: "Find.Buy", Kind: node.KindText}},
-					When:     recipe.Condition{All: []recipe.Condition{{ROI: "page", Contains: "单价"}, {ROI: "buy", Equals: "购买"}}}, Click: "buy"}},
+					When:     cond.Condition{All: []cond.Condition{{ROI: "page", Contains: "单价"}, {ROI: "buy", Equals: "购买"}}}, Click: "buy"}},
 				Next: []bundle.Ref{{Node: "Verify"}}, TimeoutMS: &five},
 			{Name: "Verify", Recognition: bundle.Recognition{Type: bundle.OCR, OCR: &bundle.OCRParams{Expected: []string{"^购买成功$"}}},
 				Action: bundle.Action{Type: node.VerifyDelta, VerifyDelta: &node.VerifyDeltaParams{Readings: []node.Reading{gems},
-					Checks: []recipe.NumericDelta{{Snapshot: "before", ROI: "gems", Equals: recipe.NumericChange{AmountROI: "price", Sign: -1}}}}}},
+					Checks: []cond.NumericDelta{{Snapshot: "before", ROI: "gems", Equals: cond.NumericChange{AmountROI: "price", Sign: -1}}}}}},
 			number("Read.Gems", [4]int{150, 25, 140, 50}),
 			number("Read.Price", [4]int{150, 105, 140, 50}),
 			{Name: "Read.Page", Recognition: bundle.Recognition{Type: bundle.OCR, OCR: &bundle.OCRParams{}}, Action: bundle.Action{Type: bundle.DoNothing}},

@@ -6,8 +6,6 @@ import (
 	"math"
 	"math/rand"
 	"testing"
-
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // Synthetic world: smooth value noise, so a minimap drawn at another scale
@@ -122,7 +120,7 @@ func minimapFixture(player [2]float64) (*image.RGBA, *image.RGBA, *Minimap, *sca
 	return world, frame, m, matcher
 }
 
-func near(t *testing.T, got recipe.Point, want [2]float64, tol float64) {
+func near(t *testing.T, got Point, want [2]float64, tol float64) {
 	t.Helper()
 	if math.Hypot(got.X-want[0], got.Y-want[1]) > tol {
 		t.Fatalf("fix %+v, want %v within %.1f", got, want, tol)
@@ -148,7 +146,7 @@ func TestMinimapTemplateMasksOutsideAndArrow(t *testing.T) {
 func TestMinimapLocatesInBlockAroundPrevious(t *testing.T) {
 	player := [2]float64{140, 170}
 	_, frame, m, matcher := minimapFixture(player)
-	m.Previous = &recipe.Point{X: 120, Y: 185}
+	m.Previous = &Point{X: 120, Y: 185}
 	fix, ok, err := m.Locate(Frame{Image: frame})
 	if err != nil || !ok {
 		t.Fatal(ok, err)
@@ -180,7 +178,7 @@ func TestMinimapRecentersWhenTheBoxIsClipped(t *testing.T) {
 	player := [2]float64{150, 150}
 	_, frame, m, matcher := minimapFixture(player)
 	// The 60 px footprint pokes out of the 120 px window around (95,150).
-	m.Previous = &recipe.Point{X: 95, Y: 150}
+	m.Previous = &Point{X: 95, Y: 150}
 	fix, ok, err := m.Locate(Frame{Image: frame})
 	if err != nil || !ok {
 		t.Fatal(ok, err)
@@ -194,7 +192,7 @@ func TestMinimapRecentersWhenTheBoxIsClipped(t *testing.T) {
 func TestMinimapFallsBackToWholeMapWhenTheBlockMisses(t *testing.T) {
 	player := [2]float64{60, 240}
 	_, frame, m, matcher := minimapFixture(player)
-	m.Previous = &recipe.Point{X: 240, Y: 60}
+	m.Previous = &Point{X: 240, Y: 60}
 	fix, ok, err := m.Locate(Frame{Image: frame})
 	if err != nil || !ok {
 		t.Fatal(ok, err)
@@ -223,7 +221,7 @@ func TestMinimapRejectsWeakAndMisSizedMatches(t *testing.T) {
 		player := [2]float64{150, 150}
 		_, frame, m, matcher := minimapFixture(player)
 		matcher.result = edit
-		prev := recipe.Point{X: 140, Y: 145}
+		prev := Point{X: 140, Y: 145}
 		m.Previous = &prev
 		if fix, ok, err := m.Locate(Frame{Image: frame}); err != nil || ok {
 			t.Fatalf("%s: accepted %+v (%v)", name, fix, err)

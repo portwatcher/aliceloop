@@ -7,10 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/portwatcher/aliceloop/pkg/nav"
+
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 	"github.com/portwatcher/aliceloop/pkg/node"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // macroDriver exposes only the TargetDriver interface of the simulator (no
@@ -21,7 +22,7 @@ type macroDriver struct {
 }
 
 func newMacroDriver() *macroDriver {
-	return &macroDriver{TargetDriver: sim.New([]recipe.Waypoint{{ID: "a", X: 1}}, 4)}
+	return &macroDriver{TargetDriver: sim.New([]nav.Waypoint{{ID: "a", X: 1}}, 4)}
 }
 
 func (d *macroDriver) KeyTap(_ context.Context, k string) error {

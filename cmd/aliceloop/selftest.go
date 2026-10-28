@@ -14,7 +14,6 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/node"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // selftest runs the checks that need neither Maa, a device nor an API key:
@@ -60,9 +59,9 @@ func simulatedLeg(ctx context.Context) error {
 		Target:        node.TargetSpec{Kind: node.TargetRouteWaypoint, Route: "patrol"},
 		ArrivalRadius: 4, StuckThreshold: .6, StuckObservations: 2, MaxSteps: 120, TimeoutMS: 60000, ProgressTimeoutMS: 30000,
 	}
-	ws := make([]recipe.Waypoint, len(route.Waypoints))
+	ws := make([]nav.Waypoint, len(route.Waypoints))
 	for i, w := range route.Waypoints {
-		ws[i] = recipe.Waypoint{ID: w.ID, X: w.X, Y: w.Y, Z: w.Z}
+		ws[i] = nav.Waypoint{ID: w.ID, X: w.X, Y: w.Y, Z: w.Z}
 	}
 	d := sim.New(ws, 4)
 	if err := d.Connect(ctx); err != nil {
@@ -106,7 +105,7 @@ func (s *simLeg) Observe(ctx context.Context, readings []node.Reading) (nav.Fram
 
 func (s *simLeg) Reflex(context.Context, nav.Frame, []string) (string, error) { return "", nil }
 
-func (s *simLeg) Execute(ctx context.Context, c recipe.Choice) error {
+func (s *simLeg) Execute(ctx context.Context, c nav.Choice) error {
 	return nav.Execute(ctx, s.d, c)
 }
 

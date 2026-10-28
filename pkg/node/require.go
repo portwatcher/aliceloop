@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/cond"
 )
 
 // ErrNotAuthorized means the guard was evaluated on complete current
@@ -29,9 +29,9 @@ var (
 type RequireParams struct {
 	Readings []Reading `json:"readings"`
 	// When must hold positive current evidence on every satisfying path
-	// (recipe.Condition.ValidateInputGuard): no history, no empty or
+	// (cond.Condition.ValidateInputGuard): no history, no empty or
 	// negative-only predicates; numbers are complete decimals.
-	When recipe.Condition `json:"when"`
+	When cond.Condition `json:"when"`
 	// Click names a reading whose single box on the same frame is clicked.
 	Click string `json:"click,omitempty"`
 	// Key is a controller key code tapped instead of a click.
@@ -135,7 +135,7 @@ func (p RequireParams) Validate() error {
 	return nil
 }
 
-func (p RequireParams) rois() map[string]recipe.ROI {
+func (p RequireParams) rois() map[string]cond.ROI {
 	rois, _ := validateReadings(p.Readings)
 	return rois
 }

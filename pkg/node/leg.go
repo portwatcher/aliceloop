@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/nav"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // LegIO is what a navigation leg needs from the controller. The Maa
@@ -22,7 +21,7 @@ type LegIO interface {
 	// frame, returning its name, or "" when none matched.
 	Reflex(ctx context.Context, f nav.Frame, nodes []string) (string, error)
 	// Execute sends one steering macro.
-	Execute(ctx context.Context, c recipe.Choice) error
+	Execute(ctx context.Context, c nav.Choice) error
 	// Arrive runs a waypoint's arrival action node.
 	Arrive(ctx context.Context, w RouteWaypoint) error
 }
@@ -103,7 +102,7 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 			continue
 		}
 		target := waypoints[index]
-		goal := recipe.Point{X: target.X, Y: target.Y, Z: target.Z}
+		goal := nav.Point{X: target.X, Y: target.Y, Z: target.Z}
 		fix, ok, err := localizer.Locate(frame)
 		if err != nil {
 			return out, legErrOr(ctx, err)
@@ -163,7 +162,7 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 
 // legView is the tracker's state against one goal, as the legacy loop's
 // trackedView computes it.
-func legView(t *nav.Tracker, goal recipe.Point, id string, radius, prevError float64) nav.View {
+func legView(t *nav.Tracker, goal nav.Point, id string, radius, prevError float64) nav.View {
 	v := nav.View{Position: t.Position, PositionKnown: t.PositionKnown, Heading: t.Heading, HeadingKnown: t.HeadingKnown, Chirality: t.Chirality, Stuck: t.Stuck, Noisy: t.Noisy, ArrivalRadius: radius, AngleError: prevError}
 	v.Distance = nav.Distance(t.Position, goal)
 	v.DistanceKnown = t.PositionKnown
@@ -171,7 +170,7 @@ func legView(t *nav.Tracker, goal recipe.Point, id string, radius, prevError flo
 	if t.HeadingKnown {
 		v.AngleError = nav.BearingError(t.Position, t.Heading, t.Chirality, goal)
 	}
-	v.Status = nav.Status{Localizer: LocalizerHUDCoords, Target: TargetRouteWaypoint, Steering: recipe.SteeringGround, TargetID: id, Units: "world",
+	v.Status = nav.Status{Localizer: LocalizerHUDCoords, Target: TargetRouteWaypoint, Steering: nav.SteeringGround, TargetID: id, Units: "world",
 		Arrived: v.DistanceKnown && !v.Noisy && v.Distance <= radius, BearingKnown: t.HeadingKnown, YawPxPerDegree: t.Yaw.PerDegree}
 	return v
 }

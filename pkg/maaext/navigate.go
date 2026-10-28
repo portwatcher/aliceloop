@@ -14,7 +14,6 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/node"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // NavigationData resolves AliceNavigate's per-game references.
@@ -126,7 +125,7 @@ func (l *maaLeg) runTask(name string) error {
 // Execute sends ground steering's macro: key holds, key taps, relative
 // mouse moves and waits. Held keys are released even when the leg is
 // canceled mid-hold.
-func (l *maaLeg) Execute(ctx context.Context, c recipe.Choice) error {
+func (l *maaLeg) Execute(ctx context.Context, c nav.Choice) error {
 	ctrl := l.ctx.GetTasker().GetController()
 	if ctrl == nil {
 		return errors.New("no controller bound")

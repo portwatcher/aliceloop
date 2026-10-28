@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/cond"
 )
 
 // CompareParams is AliceCompare: a recognition that hits when two current
@@ -35,28 +35,28 @@ func (p CompareParams) readings() []Reading {
 	return out
 }
 
-func (p CompareParams) condition() (recipe.Condition, map[string]recipe.ROI, error) {
+func (p CompareParams) condition() (cond.Condition, map[string]cond.ROI, error) {
 	rois, err := validateReadings(p.readings())
 	if err != nil {
-		return recipe.Condition{}, nil, fmt.Errorf("%s: %w", Compare, err)
+		return cond.Condition{}, nil, fmt.Errorf("%s: %w", Compare, err)
 	}
 	for _, r := range p.readings() {
 		if r.Kind != KindNumber {
-			return recipe.Condition{}, nil, fmt.Errorf("%s reading %s must be a number", Compare, r.Name)
+			return cond.Condition{}, nil, fmt.Errorf("%s reading %s must be a number", Compare, r.Name)
 		}
 	}
 	right := compareConstant
 	if (p.Right == nil) == (strings.TrimSpace(p.Value) == "") {
-		return recipe.Condition{}, nil, fmt.Errorf("%s needs exactly one of right or value", Compare)
+		return cond.Condition{}, nil, fmt.Errorf("%s needs exactly one of right or value", Compare)
 	}
 	if p.Right != nil {
 		right = p.Right.Name
 	} else {
-		rois[compareConstant] = recipe.ROI{Type: "ocr_number"}
+		rois[compareConstant] = cond.ROI{Type: "ocr_number"}
 	}
-	c := recipe.Condition{Compare: &recipe.NumericCompare{LeftROI: p.Left.Name, RightROI: right, Op: p.Op}}
+	c := cond.Condition{Compare: &cond.NumericCompare{LeftROI: p.Left.Name, RightROI: right, Op: p.Op}}
 	if err := c.ValidateInputGuard(rois); err != nil {
-		return recipe.Condition{}, nil, fmt.Errorf("%s: %w", Compare, err)
+		return cond.Condition{}, nil, fmt.Errorf("%s: %w", Compare, err)
 	}
 	return c, rois, nil
 }
@@ -68,7 +68,7 @@ func (p CompareParams) Validate() error {
 	}
 	if p.Right == nil {
 		// The constant must itself be a complete decimal.
-		if _, err := (recipe.Condition{ROI: compareConstant, NotEmpty: true}).EvaluateInputGuard(map[string]string{compareConstant: p.Value}, rois); err != nil {
+		if _, err := (cond.Condition{ROI: compareConstant, NotEmpty: true}).EvaluateInputGuard(map[string]string{compareConstant: p.Value}, rois); err != nil {
 			return fmt.Errorf("%s value: %w", Compare, err)
 		}
 	}

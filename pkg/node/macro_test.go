@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/cond"
 )
 
 func TestValidateMacroObservedSteps(t *testing.T) {
@@ -33,7 +33,7 @@ func TestValidateMacroObservedSteps(t *testing.T) {
 
 func TestRequireWatchAndRepeat(t *testing.T) {
 	readings := []Reading{{Name: "exit", Node: "Read.Exit", Kind: "text"}}
-	when := recipe.Condition{ROI: "exit", Contains: "退出"}
+	when := cond.Condition{ROI: "exit", Contains: "退出"}
 	key, space := 69, 32
 	macro := []MacroStep{{Key: &key}}
 	p := RequireParams{Readings: readings, When: when, Macro: macro,

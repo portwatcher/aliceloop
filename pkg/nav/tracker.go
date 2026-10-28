@@ -4,8 +4,6 @@ import (
 	"math"
 	"strings"
 	"time"
-
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // TrackerConfig bounds what one fix may change.
@@ -25,7 +23,7 @@ type TrackerConfig struct {
 type Observation struct {
 	LastAction    string
 	Now           time.Time
-	Target        *recipe.Point
+	Target        *Point
 	PrevError     float64
 	PrevDistance  float64
 	ArrivalRadius float64
@@ -37,7 +35,7 @@ type Observation struct {
 // translating commands that do not move the actor count toward Stuck.
 type Tracker struct {
 	cfg           TrackerConfig
-	Position      recipe.Point
+	Position      Point
 	PositionKnown bool
 	Heading       float64
 	HeadingKnown  bool
@@ -51,7 +49,7 @@ type Tracker struct {
 	Speed       float64
 	stuck       int
 	lastTime    time.Time
-	rejected    *recipe.Point
+	rejected    *Point
 	walkMS      int
 	turnHeading float64
 	turnKnown   bool

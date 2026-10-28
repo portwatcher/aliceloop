@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // HUDMarker is the target source for games that draw the goal on the live
@@ -23,7 +22,7 @@ type HUDMarker struct {
 	FOVDeg     float64
 }
 
-func (HUDMarker) Name() string { return recipe.TargetHUDMarker }
+func (HUDMarker) Name() string { return TargetHUDMarker }
 
 func (h HUDMarker) Locate(f Frame, _ *Fix) (Goal, bool, error) {
 	g := Goal{ID: h.Marker}

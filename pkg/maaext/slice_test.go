@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/portwatcher/aliceloop/pkg/nav"
+
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
 
@@ -20,7 +22,6 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
@@ -94,7 +95,7 @@ type preferDecider struct {
 }
 
 func (d *preferDecider) Name() string { return "prefer" }
-func (d *preferDecider) RankChoices(_ context.Context, _, _ string, choices []recipe.Choice) ([]decider.ScoredChoice, error) {
+func (d *preferDecider) RankChoices(_ context.Context, _, _ string, choices []nav.Choice) ([]decider.ScoredChoice, error) {
 	d.calls++
 	out := make([]decider.ScoredChoice, len(choices))
 	for i, c := range choices {

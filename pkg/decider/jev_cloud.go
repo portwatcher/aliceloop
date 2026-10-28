@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/nav"
+
 	"github.com/portwatcher/aliceloop/pkg/transport"
 )
 
@@ -16,7 +17,7 @@ type JevCloudDecider struct {
 }
 
 func (JevCloudDecider) Name() string { return "jev" }
-func (d JevCloudDecider) RankChoices(ctx context.Context, state, rules string, choices []recipe.Choice) ([]ScoredChoice, error) {
+func (d JevCloudDecider) RankChoices(ctx context.Context, state, rules string, choices []nav.Choice) ([]ScoredChoice, error) {
 	if d.Endpoint == "" {
 		return nil, fmt.Errorf("ALICELOOP_JEV_ENDPOINT is required")
 	}

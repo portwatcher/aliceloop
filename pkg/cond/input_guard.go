@@ -1,26 +1,25 @@
-package recipe
+package cond
 
 import (
 	"fmt"
+	"math/big"
+	"strconv"
 	"strings"
 )
 
 // ValidateInputGuard requires positive current evidence on every satisfying
-// path. Nil ROIs is used only for standalone step structural validation.
+// path. Nil ROIs validates structure only.
 func (c Condition) ValidateInputGuard(rois map[string]ROI) error {
 	if err := c.validateDepth(rois, 0); err != nil {
 		return err
 	}
 	var check func(Condition) error
 	check = func(p Condition) error {
-		if p.LastAction != "" || p.ROI == StuckReading || p.Empty {
-			return fmt.Errorf("input guards cannot use history, synthetic or empty predicates")
+		if p.LastAction != "" || p.Empty {
+			return fmt.Errorf("input guards cannot use history or empty predicates")
 		}
 		if p.ROI != "" && rois != nil {
 			roi := rois[p.ROI]
-			if roi.Type == "motion" || roi.MinIncrease != 0 {
-				return fmt.Errorf("input guards need current signals, not historical ROI %s", p.ROI)
-			}
 			if (p.Min != nil || p.Max != nil) && roi.Type != "ocr_number" && roi.Type != "color_fraction" && roi.Type != "color_rank" {
 				return fmt.Errorf("numeric input guard needs a numeric ROI")
 			}
@@ -82,5 +81,43 @@ func (c Condition) EvaluateInputGuard(readings map[string]string, rois map[strin
 			}
 		}
 	}
-	return matchRepeatCondition(c, readings), nil
+	return MatchStrict(c, readings), nil
+}
+
+// MatchStrict is Match with exact numeric bounds: a bounded reading must be
+// one complete decimal, compared without float rounding or first-number
+// extraction.
+func MatchStrict(c Condition, readings map[string]string) bool {
+	local := c
+	local.All, local.Any, local.Min, local.Max = nil, nil, nil, nil
+	if !local.Match(readings, "") {
+		return false
+	}
+	if c.Min != nil || c.Max != nil {
+		number, ok := strictCompareNumber(readings[c.ROI])
+		if !ok {
+			return false
+		}
+		bound := func(v float64) *big.Rat {
+			n, _ := new(big.Rat).SetString(strconv.FormatFloat(v, 'f', -1, 64))
+			return n
+		}
+		if c.Min != nil && number.Cmp(bound(*c.Min)) < 0 || c.Max != nil && number.Cmp(bound(*c.Max)) > 0 {
+			return false
+		}
+	}
+	for _, child := range c.All {
+		if !MatchStrict(child, readings) {
+			return false
+		}
+	}
+	if len(c.Any) > 0 {
+		for _, child := range c.Any {
+			if MatchStrict(child, readings) {
+				return true
+			}
+		}
+		return false
+	}
+	return true
 }

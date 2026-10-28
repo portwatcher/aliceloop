@@ -5,8 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/portwatcher/aliceloop/pkg/nav"
+
 	"github.com/portwatcher/aliceloop/pkg/decider"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // DecideParams is AliceDecide: an optional recognition that chooses one of
@@ -59,7 +60,7 @@ func (p DecideParams) Choose(ctx context.Context, o Observer, d decider.Decider,
 	if err := p.Validate(); err != nil {
 		return Decision{}, err
 	}
-	var eligible []recipe.Choice
+	var eligible []nav.Choice
 	var out Decision
 	for _, c := range p.Candidates {
 		obs, err := o.Observe(c.Node)
@@ -67,7 +68,7 @@ func (p DecideParams) Choose(ctx context.Context, o Observer, d decider.Decider,
 			return out, fmt.Errorf("candidate %s: %w", c.Node, err)
 		}
 		if obs.Hit {
-			eligible = append(eligible, recipe.Choice{ID: c.Node, Description: c.Description})
+			eligible = append(eligible, nav.Choice{ID: c.Node, Description: c.Description})
 			out.Eligible = append(out.Eligible, c.Node)
 		}
 	}

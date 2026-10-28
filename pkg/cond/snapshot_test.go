@@ -1,4 +1,4 @@
-package recipe
+package cond
 
 import (
 	"reflect"

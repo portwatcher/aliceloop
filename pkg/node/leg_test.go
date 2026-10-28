@@ -9,7 +9,6 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 	"github.com/portwatcher/aliceloop/pkg/nav"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // simLeg drives the simulator's 3D patrol world directly. Its OCR reads the
@@ -46,7 +45,9 @@ func (s *simLeg) Reflex(_ context.Context, f nav.Frame, _ []string) (string, err
 	return "", nil
 }
 
-func (s *simLeg) Execute(ctx context.Context, c recipe.Choice) error { return nav.Execute(ctx, s.driver, c) }
+func (s *simLeg) Execute(ctx context.Context, c nav.Choice) error {
+	return nav.Execute(ctx, s.driver, c)
+}
 
 func (s *simLeg) Arrive(ctx context.Context, w RouteWaypoint) error {
 	s.arrived = append(s.arrived, w.ID)
@@ -69,9 +70,9 @@ func patrol() (Route, NavigateParams) {
 
 func newSimLeg() *simLeg {
 	route, _ := patrol()
-	ws := make([]recipe.Waypoint, len(route.Waypoints))
+	ws := make([]nav.Waypoint, len(route.Waypoints))
 	for i, w := range route.Waypoints {
-		ws[i] = recipe.Waypoint{ID: w.ID, X: w.X, Y: w.Y, Z: w.Z}
+		ws[i] = nav.Waypoint{ID: w.ID, X: w.X, Y: w.Y, Z: w.Z}
 	}
 	d := sim.New(ws, 4)
 	_ = d.Connect(context.Background())

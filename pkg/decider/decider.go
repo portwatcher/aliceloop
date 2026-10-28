@@ -6,7 +6,7 @@ import (
 	"math"
 	"sort"
 
-	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/nav"
 )
 
 type ScoredChoice struct {
@@ -16,15 +16,15 @@ type ScoredChoice struct {
 }
 type Decider interface {
 	Name() string
-	RankChoices(context.Context, string, string, []recipe.Choice) ([]ScoredChoice, error)
+	RankChoices(context.Context, string, string, []nav.Choice) ([]ScoredChoice, error)
 }
 
 // VisualDecider optionally consumes the same frame as the tactical state.
 type VisualDecider interface {
-	RankVisualChoices(context.Context, string, string, []recipe.Choice, []byte) ([]ScoredChoice, error)
+	RankVisualChoices(context.Context, string, string, []nav.Choice, []byte) ([]ScoredChoice, error)
 }
 
-func Normalize(scores []ScoredChoice, choices []recipe.Choice) ([]ScoredChoice, error) {
+func Normalize(scores []ScoredChoice, choices []nav.Choice) ([]ScoredChoice, error) {
 	valid := map[string]bool{}
 	for _, c := range choices {
 		valid[c.ID] = true

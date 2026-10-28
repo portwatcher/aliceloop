@@ -6,13 +6,12 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // Execute sends a steering command to an AliceLoop driver: the key holds,
 // key taps, relative mouse moves and waits that ground steering emits. The
 // pipeline path sends the same steps through Maa's controller instead.
-func Execute(ctx context.Context, d bridge.TargetDriver, c recipe.Choice) error {
+func Execute(ctx context.Context, d bridge.TargetDriver, c Choice) error {
 	for _, s := range c.Steps {
 		var err error
 		switch s.Action {

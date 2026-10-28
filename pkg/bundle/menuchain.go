@@ -1,14 +1,14 @@
 package bundle
 
 import (
+	"github.com/portwatcher/aliceloop/pkg/cond"
 	"github.com/portwatcher/aliceloop/pkg/node"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // MenuChain is the simulator's Genshin menu chain 角色 → 圣遗物 → 圣遗物推荐
-// → 来源 → 传送 as a bundle, the same task as pkg/loop's MenuChainRecipe.
+// → 来源 → 传送 as a bundle.
 //
-// The furthest-label rule of the old ui.path becomes the order of one shared
+// The steps share one ordered
 // next list: a page that shows a later step matches that step first, so the
 // page header 圣遗物 loses to the button 圣遗物推荐. The labels are anchored
 // OCR expectations; the resin purchase 补充树脂 is an avoid label that no
@@ -50,7 +50,7 @@ func MenuChain() Bundle {
 			fast(Node{Name: "Teleport", Recognition: Recognition{Type: node.Screen, Screen: &node.ScreenParams{Expect: []string{"source"}}},
 				Action: Action{Type: node.Require, Require: &node.RequireParams{
 					Readings: []node.Reading{{Name: "page", Node: "Read.Page", Kind: node.KindText}, {Name: "teleport", Node: "Find.Teleport", Kind: node.KindText}},
-					When:     recipe.Condition{All: []recipe.Condition{{ROI: "page", Contains: "罪祸的终末"}, {ROI: "teleport", Equals: "传送"}}},
+					When:     cond.Condition{All: []cond.Condition{{ROI: "page", Contains: "罪祸的终末"}, {ROI: "teleport", Equals: "传送"}}},
 					Click:    "teleport"}},
 				Next: chain, OnError: blocked}),
 			tap("Tap.Source", "来源"),

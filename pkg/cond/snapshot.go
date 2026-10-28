@@ -1,4 +1,4 @@
-package recipe
+package cond
 
 import (
 	"fmt"
@@ -17,19 +17,19 @@ type NumericSnapshot struct {
 // NumericDelta checks current(ROI)-snapshot(ROI) against a bounded expected
 // change. It is a mandatory stage verification, not a choice-selection hint.
 type NumericDelta struct {
-	Snapshot string        `yaml:"snapshot" json:"snapshot"`
-	ROI      string        `yaml:"roi" json:"roi"`
-	Equals   NumericChange `yaml:"equals" json:"equals"`
+	Snapshot string        `json:"snapshot"`
+	ROI      string        `json:"roi"`
+	Equals   NumericChange `json:"equals"`
 }
 
 // NumericChange is either one exact decimal literal or a captured amount,
 // optionally multiplied by another captured amount. Sign defaults to +1.
 // There is deliberately no expression evaluator or current-frame operand.
 type NumericChange struct {
-	Value     *string `yaml:"value,omitempty" json:"value,omitempty"`
-	AmountROI string  `yaml:"amount_roi,omitempty" json:"amount_roi,omitempty"`
-	FactorROI string  `yaml:"factor_roi,omitempty" json:"factor_roi,omitempty"`
-	Sign      int     `yaml:"sign,omitempty" json:"sign,omitempty"`
+	Value     *string `json:"value,omitempty"`
+	AmountROI string  `json:"amount_roi,omitempty"`
+	FactorROI string  `json:"factor_roi,omitempty"`
+	Sign      int     `json:"sign,omitempty"`
 }
 
 type DeltaEvidence struct {

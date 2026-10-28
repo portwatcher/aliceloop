@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/portwatcher/aliceloop/pkg/nav"
+
 	"golang.org/x/image/font"
 	"golang.org/x/image/math/fixed"
 
@@ -21,7 +23,6 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/node"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
@@ -89,7 +90,7 @@ func patrolBundle(t *testing.T, dir string) {
 			{Name: "Patrol", Recognition: bundle.Recognition{Type: bundle.DirectHit}, Action: bundle.Action{Type: node.Navigate, Navigate: &node.NavigateParams{
 				Localizer:     node.LocalizerSpec{Kind: node.LocalizerHUDCoords, Coords: &coords},
 				Target:        node.TargetSpec{Kind: node.TargetRouteWaypoint, Route: "patrol"},
-				Controls:      recipe.Controls{YawPxPerDegree: 4},
+				Controls:      nav.Controls{YawPxPerDegree: 4},
 				ArrivalRadius: 40, StuckThreshold: 6, StuckObservations: 2, MaxSteps: 200, TimeoutMS: 240000, ProgressTimeoutMS: 60000}}},
 			{Name: "Interact.F", Recognition: bundle.Recognition{Type: bundle.DirectHit}, Action: bundle.Action{Type: bundle.ClickKey, Keys: []int{70}}},
 			// Recognition-only OCR over the exact HUD line: detection split the
@@ -118,7 +119,7 @@ func TestNavigateLegRunsInsideOneMaaAction(t *testing.T) {
 	}
 	defer run.Close()
 	rt := testRuntime(t, run.MaaLogDir())
-	route := []recipe.Waypoint{{ID: "cube_altamia_01", X: 24}, {ID: "cube_altamia_02", X: 42, Y: 8, Z: 4}, {ID: "ore_mithril_01", X: 58, Z: 4}}
+	route := []nav.Waypoint{{ID: "cube_altamia_01", X: 24}, {ID: "cube_altamia_02", X: 42, Y: 8, Z: 4}, {ID: "ore_mithril_01", X: 58, Z: 4}}
 	world := &hudWorld{Driver: sim.New(route, 4), face: cjkFace(t, 22), down: map[string]time.Time{}}
 	dir := filepath.Join(t.TempDir(), "bundle")
 	patrolBundle(t, dir)

@@ -1,35 +1,44 @@
-package recipe
+// Package cond is the condition grammar of AliceLoop's custom nodes: string
+// and numeric predicates over named readings, exact decimal comparisons,
+// input-guard rules that admit only positive current evidence, and exact
+// before/after numeric snapshots. It has no state between frames and no
+// expression evaluation.
+package cond
 
 import (
 	"fmt"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf8"
 )
 
+// ROI declares a named reading and its type: ocr_text, ocr_number or
+// template, as pkg/node's readings produce them. Only the type matters to a
+// condition: numeric predicates and comparisons need ocr_number.
+type ROI struct {
+	Type string `json:"type"`
+}
+
 var firstNumberPattern = regexp.MustCompile(`[-+]?\d+(?:\.\d+)?`)
 
-// StuckReading is a synthetic observation name. It reads "stuck" while the
-// blackboard's stuck detector is active and is empty otherwise, so reflexes
-// can guard on it without declaring an ROI.
-const StuckReading = "is_stuck"
-
-// Condition evaluates deterministic triggers against current ROI readings and action history.
+// Condition evaluates deterministic triggers against current readings and
+// action history.
 type Condition struct {
-	ROI         string          `yaml:"roi,omitempty" json:"roi,omitempty"`
-	Contains    string          `yaml:"contains,omitempty" json:"contains,omitempty"`
-	NotContains string          `yaml:"not_contains,omitempty" json:"not_contains,omitempty"`
-	Equals      string          `yaml:"equals,omitempty" json:"equals,omitempty"`
-	Matches     string          `yaml:"matches,omitempty" json:"matches,omitempty"`
-	NotEmpty    bool            `yaml:"not_empty,omitempty" json:"not_empty,omitempty"`
-	Empty       bool            `yaml:"empty,omitempty" json:"empty,omitempty"`
-	Min         *float64        `yaml:"min,omitempty" json:"min,omitempty"`
-	Max         *float64        `yaml:"max,omitempty" json:"max,omitempty"`
-	LastAction  string          `yaml:"last_action,omitempty" json:"last_action,omitempty"`
-	Compare     *NumericCompare `yaml:"compare,omitempty" json:"compare,omitempty"`
-	All         []Condition     `yaml:"all,omitempty" json:"all,omitempty"`
-	Any         []Condition     `yaml:"any,omitempty" json:"any,omitempty"`
+	ROI         string          `json:"roi,omitempty"`
+	Contains    string          `json:"contains,omitempty"`
+	NotContains string          `json:"not_contains,omitempty"`
+	Equals      string          `json:"equals,omitempty"`
+	Matches     string          `json:"matches,omitempty"`
+	NotEmpty    bool            `json:"not_empty,omitempty"`
+	Empty       bool            `json:"empty,omitempty"`
+	Min         *float64        `json:"min,omitempty"`
+	Max         *float64        `json:"max,omitempty"`
+	LastAction  string          `json:"last_action,omitempty"`
+	Compare     *NumericCompare `json:"compare,omitempty"`
+	All         []Condition     `json:"all,omitempty"`
+	Any         []Condition     `json:"any,omitempty"`
 }
 
 func (c Condition) Validate(rois map[string]ROI) error {
@@ -60,7 +69,7 @@ func (c Condition) validateDepth(rois map[string]ROI, depth int) error {
 		}
 	}
 	if hasROI {
-		if _, ok := rois[c.ROI]; rois != nil && !ok && c.ROI != StuckReading {
+		if _, ok := rois[c.ROI]; rois != nil && !ok {
 			return fmt.Errorf("condition refers to unknown ROI %q", c.ROI)
 		}
 		if !hasPred {
@@ -215,3 +224,5 @@ func parseFirstNumber(s string) (float64, bool) {
 	}
 	return v, true
 }
+
+func finite(n float64) bool { return !math.IsNaN(n) && !math.IsInf(n, 0) }

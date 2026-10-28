@@ -4,12 +4,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/cond"
 )
 
 func TestRequireMoveAndMacroAreOneInputEach(t *testing.T) {
 	readings := []Reading{{Name: "exit", Node: "Read.Exit", Kind: "text"}}
-	when := recipe.Condition{ROI: "exit", Contains: "退出"}
+	when := cond.Condition{ROI: "exit", Contains: "退出"}
 	o := Observed{Values: map[string]string{"exit": "自动退出"}, Observations: map[string]Observation{
 		"exit": {Hit: true, Boxes: []Box{{X: 1, Y: 1, W: 5, H: 5, Text: "自动退出"}}}}}
 	key := 69

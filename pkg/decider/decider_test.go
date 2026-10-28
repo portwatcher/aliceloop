@@ -8,10 +8,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/nav"
 )
 
-var candidates = []recipe.Choice{{ID: "move_forward_probe", Description: "forward"}, {ID: "turn_right", Description: "right"}}
+var candidates = []nav.Choice{{ID: "move_forward_probe", Description: "forward"}, {ID: "turn_right", Description: "right"}}
 
 func TestJevWireContract(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

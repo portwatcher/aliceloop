@@ -6,8 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/portwatcher/aliceloop/pkg/cond"
+	"github.com/portwatcher/aliceloop/pkg/nav"
+
 	"github.com/portwatcher/aliceloop/pkg/decider"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // frame is one captured frame's recognition results by node name.
@@ -27,7 +29,7 @@ func text(s string, x, y int) Observation {
 func teleportGuard() RequireParams {
 	return RequireParams{
 		Readings: []Reading{{Name: "page", Node: "Read.Page", Kind: KindText}, {Name: "teleport", Node: "Find.Teleport", Kind: KindText}},
-		When:     recipe.Condition{All: []recipe.Condition{{ROI: "page", Contains: "秘境"}, {ROI: "teleport", Contains: "传送"}}},
+		When:     cond.Condition{All: []cond.Condition{{ROI: "page", Contains: "秘境"}, {ROI: "teleport", Contains: "传送"}}},
 		Click:    "teleport",
 		Avoid:    []string{"补充树脂"},
 	}
@@ -100,7 +102,7 @@ func TestRequireHoldsAKeyForABoundedTime(t *testing.T) {
 
 func TestRequireRejectsNegativeOnlyGuards(t *testing.T) {
 	p := teleportGuard()
-	p.When = recipe.Condition{ROI: "page", NotContains: "补充树脂"}
+	p.When = cond.Condition{ROI: "page", NotContains: "补充树脂"}
 	if err := p.Validate(); err == nil {
 		t.Fatal("a negative-only guard authorized input")
 	}
@@ -141,7 +143,7 @@ func TestSnapshotVerifyIsExactAndConsumesTheBaseline(t *testing.T) {
 	}
 	sign := -1
 	check := VerifyDeltaParams{Readings: []Reading{{Name: "resin", Node: "Read.Resin", Kind: KindNumber}},
-		Checks: []recipe.NumericDelta{{Snapshot: "before", ROI: "resin", Equals: recipe.NumericChange{AmountROI: "cost", Sign: sign}}}}
+		Checks: []cond.NumericDelta{{Snapshot: "before", ROI: "resin", Equals: cond.NumericChange{AmountROI: "cost", Sign: sign}}}}
 	if _, err := s.Verify(check, Observed{Values: map[string]string{"resin": "121"}}); !errors.Is(err, ErrNumericEvidence) {
 		t.Fatalf("mismatch accepted: %v", err)
 	}
@@ -183,7 +185,7 @@ func TestScreenUnknownIsARealStateAndAmbiguityFailsClosed(t *testing.T) {
 type countingDecider struct{ calls int }
 
 func (d *countingDecider) Name() string { return "counting" }
-func (d *countingDecider) RankChoices(_ context.Context, state, _ string, choices []recipe.Choice) ([]decider.ScoredChoice, error) {
+func (d *countingDecider) RankChoices(_ context.Context, state, _ string, choices []nav.Choice) ([]decider.ScoredChoice, error) {
 	d.calls++
 	if !strings.Contains(state, "eligible") {
 		return nil, errors.New("state lacks eligibility")

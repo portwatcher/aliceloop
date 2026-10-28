@@ -7,7 +7,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/nav"
+
 	"github.com/portwatcher/aliceloop/pkg/transport"
 )
 
@@ -17,7 +18,7 @@ type OpenAILogprobsDecider struct {
 }
 
 func (OpenAILogprobsDecider) Name() string { return "openai-logprobs" }
-func (d OpenAILogprobsDecider) RankChoices(ctx context.Context, state, rules string, choices []recipe.Choice) ([]ScoredChoice, error) {
+func (d OpenAILogprobsDecider) RankChoices(ctx context.Context, state, rules string, choices []nav.Choice) ([]ScoredChoice, error) {
 	if len(choices) == 0 || len(choices) > 26 {
 		return nil, fmt.Errorf("logprobs ranker supports 1–26 choices")
 	}

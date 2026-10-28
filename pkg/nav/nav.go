@@ -22,7 +22,6 @@ import (
 	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // Frame is one observation the navigation loop reads: the captured image,
@@ -35,7 +34,7 @@ type Frame struct {
 
 // Fix is where a localizer placed the actor on one frame.
 type Fix struct {
-	Position recipe.Point
+	Position Point
 	// Heading is set when the frame shows the facing directly (a view cone,
 	// a rotated marker, a minimap arrow); otherwise the tracker derives it
 	// from the displacement after a forward move.
@@ -57,7 +56,7 @@ type Localizer interface {
 type Goal struct {
 	ID string
 	// Position is in the localizer's space (a waypoint, a map POI).
-	Position      recipe.Point
+	Position      Point
 	PositionKnown bool
 	// Camera-relative goals (HUD markers): degrees right of and above the
 	// screen center, whether the marker sat on the screen edge (direction
@@ -89,16 +88,16 @@ type Status struct {
 	Fixes          int     `json:"fixes"`
 }
 
-// View is what the loop concluded after one observation; the blackboard
+// View is what a navigation leg concluded after one observation; the leg
 // stores it and the steering model acts on it.
 type View struct {
 	Status        Status
-	Position      recipe.Point
+	Position      Point
 	PositionKnown bool
 	Heading       float64
 	HeadingKnown  bool
 	Chirality     float64
-	Waypoint      *recipe.Waypoint
+	Waypoint      *Waypoint
 	Remaining     int
 	Distance      float64
 	DistanceKnown bool
@@ -112,7 +111,7 @@ type View struct {
 	Noisy      bool
 }
 
-func Distance(a, b recipe.Point) float64 {
+func Distance(a, b Point) float64 {
 	return math.Sqrt((a.X-b.X)*(a.X-b.X) + (a.Y-b.Y)*(a.Y-b.Y) + (a.Z-b.Z)*(a.Z-b.Z))
 }
 
@@ -126,7 +125,7 @@ func NormalizeDegrees(v float64) float64 {
 
 // DifferentialHeading is the direction of a displacement, when the
 // displacement is long enough to mean one.
-func DifferentialHeading(a, b recipe.Point) (float64, bool) {
+func DifferentialHeading(a, b Point) (float64, bool) {
 	dx, dy := b.X-a.X, b.Y-a.Y
 	if math.Hypot(dx, dy) < .15 {
 		return 0, false
@@ -136,7 +135,7 @@ func DifferentialHeading(a, b recipe.Point) (float64, bool) {
 
 // BearingError is the signed yaw from heading to the target; chirality maps
 // the localizer's angle convention to "positive turns right".
-func BearingError(p recipe.Point, heading, chirality float64, target recipe.Point) float64 {
+func BearingError(p Point, heading, chirality float64, target Point) float64 {
 	return NormalizeDegrees(math.Atan2(target.Y-p.Y, target.X-p.X)*180/math.Pi-heading) * chirality
 }
 
@@ -161,6 +160,6 @@ func firstNumber(text string) (float64, bool) {
 	return v, err == nil && !math.IsNaN(v) && !math.IsInf(v, 0)
 }
 
-func center(b bridge.TextBlock) recipe.Point {
-	return recipe.Point{X: float64(b.X) + float64(b.W)/2, Y: float64(b.Y) + float64(b.H)/2}
+func center(b bridge.TextBlock) Point {
+	return Point{X: float64(b.X) + float64(b.W)/2, Y: float64(b.Y) + float64(b.H)/2}
 }

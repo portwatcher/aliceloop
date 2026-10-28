@@ -15,7 +15,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/cond"
 )
 
 // Registered component names. Recognitions judge a frame; actions act.
@@ -138,11 +138,11 @@ func ObserveAll(readings []Reading, o Observer) (Observed, error) {
 // validateReadings checks names, kinds and nodes, and returns the ROI table
 // recipe conditions validate against: numbers are ocr_number (strict
 // decimals), presence is a template signal, text is OCR text.
-func validateReadings(readings []Reading) (map[string]recipe.ROI, error) {
+func validateReadings(readings []Reading) (map[string]cond.ROI, error) {
 	if len(readings) == 0 || len(readings) > 16 {
 		return nil, fmt.Errorf("1–16 readings are required")
 	}
-	rois := map[string]recipe.ROI{}
+	rois := map[string]cond.ROI{}
 	for _, r := range readings {
 		if !validName(r.Name) || strings.TrimSpace(r.Node) == "" {
 			return nil, fmt.Errorf("reading needs a name and a recognition node: %+v", r)
@@ -152,11 +152,11 @@ func validateReadings(readings []Reading) (map[string]recipe.ROI, error) {
 		}
 		switch r.Kind {
 		case KindText:
-			rois[r.Name] = recipe.ROI{Type: "ocr_text"}
+			rois[r.Name] = cond.ROI{Type: "ocr_text"}
 		case KindNumber:
-			rois[r.Name] = recipe.ROI{Type: "ocr_number"}
+			rois[r.Name] = cond.ROI{Type: "ocr_number"}
 		case KindPresence:
-			rois[r.Name] = recipe.ROI{Type: "template"}
+			rois[r.Name] = cond.ROI{Type: "template"}
 		default:
 			return nil, fmt.Errorf("reading %s has unknown kind %q", r.Name, r.Kind)
 		}

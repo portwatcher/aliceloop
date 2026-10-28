@@ -1,12 +1,9 @@
-package recipe
+package cond
 
 import (
-	"encoding/json"
 	"reflect"
 	"strings"
 	"testing"
-
-	"gopkg.in/yaml.v3"
 )
 
 func compareCondition(op string) *Condition {
@@ -52,29 +49,10 @@ func TestNumericCompareRejectsAmbiguousAndMissingReadings(t *testing.T) {
 	}
 }
 
-func numericCompareRecipe() *Recipe {
-	r := &Recipe{Version: "1.0", Name: "compare_current_numbers", Target: Target{Driver: "sim"},
-		Perception: Perception{ROIs: map[string]ROI{
-			"owned": {Rect: [4]float64{0, 0, .5, 1}, Type: "ocr_number"}, "required": {Rect: [4]float64{.5, 0, .5, 1}, Type: "ocr_number"},
-		}}, Goal: compareCondition("gte"), Choices: []Choice{{ID: "wait", Description: "Observe current quantities", Steps: []Step{{Action: "wait", DurationMS: 1}}}}}
-	r.Defaults()
-	return r
-}
-
-func TestNumericCompareValidationAndRoundTrip(t *testing.T) {
-	r := numericCompareRecipe()
-	if err := r.Validate(); err != nil {
+func TestNumericCompareValidation(t *testing.T) {
+	rois := map[string]ROI{"owned": {Type: "ocr_number"}, "required": {Type: "ocr_number"}}
+	if err := compareCondition("gte").Validate(rois); err != nil {
 		t.Fatal(err)
-	}
-	for _, encode := range []func(any) ([]byte, error){yaml.Marshal, json.Marshal} {
-		data, err := encode(r)
-		if err != nil {
-			t.Fatal(err)
-		}
-		again, err := Parse(data)
-		if err != nil || !reflect.DeepEqual(again.Goal, r.Goal) {
-			t.Fatalf("compare round trip: %v %+v", err, again)
-		}
 	}
 	for _, change := range []func(*NumericCompare){
 		func(c *NumericCompare) { c.LeftROI = "" }, func(c *NumericCompare) { c.RightROI = " " },
@@ -83,31 +61,18 @@ func TestNumericCompareValidationAndRoundTrip(t *testing.T) {
 	} {
 		c := compareCondition("gte")
 		change(c.Compare)
-		if c.Validate(r.Perception.ROIs) == nil {
+		if c.Validate(rois) == nil {
 			t.Fatalf("invalid compare accepted: %+v", c.Compare)
 		}
 	}
-	for _, name := range []string{"owned", "required"} {
-		for _, kind := range []string{"ocr_text", "screen_text", "color_fraction", "template", ""} {
-			r := numericCompareRecipe()
-			roi := r.Perception.ROIs[name]
-			roi.Type = kind
-			r.Perception.ROIs[name] = roi
-			if r.Goal.Validate(r.Perception.ROIs) == nil {
-				t.Fatalf("compare accepted %s type %q", name, kind)
-			}
+	for _, kind := range []string{"ocr_text", "template", ""} {
+		typed := map[string]ROI{"owned": {Type: "ocr_number"}, "required": {Type: kind}}
+		if compareCondition("gte").Validate(typed) == nil {
+			t.Fatalf("compare accepted type %q", kind)
 		}
 	}
 	if compareCondition("gte").Validate(nil) == nil {
-		t.Fatal("public validation accepted undeclared numeric ROIs")
-	}
-	step := Step{Action: "wait_until", Until: compareCondition("gte"), TimeoutMS: 100}
-	if err := step.Validate(); err != nil {
-		t.Fatalf("standalone structural validation rejected valid comparison: %v", err)
-	}
-	r.Choices[0].Steps = []Step{step}
-	if err := r.Validate(); err != nil {
-		t.Fatal(err)
+		t.Fatal("validation accepted undeclared numeric ROIs")
 	}
 }
 
@@ -119,36 +84,10 @@ func TestNumericCompareComposesAndTracksBothReferences(t *testing.T) {
 	if !c.Match(map[string]string{"owned": "5", "required": "4"}, "") || c.Match(map[string]string{"owned": "3", "required": "4"}, "") {
 		t.Fatal("nested comparison conditions did not compose")
 	}
-	for _, name := range []string{"goal", "when", "until", "wait_until", "anomaly"} {
-		t.Run(name, func(t *testing.T) {
-			r := numericCompareRecipe()
-			bad := compareCondition("gte")
-			bad.Compare.RightROI = "missing"
-			switch name {
-			case "goal":
-				r.Goal = bad
-			case "when":
-				r.Choices[0].When = bad
-			case "until":
-				r.Goal = nil
-				r.Stages = []Stage{{ID: "stage", Until: bad}}
-			case "wait_until":
-				r.Choices[0].Steps = []Step{{Action: "wait_until", Until: bad, TimeoutMS: 100}}
-			case "anomaly":
-				r.Escalation = &Escalation{Anomalies: []Anomaly{{ID: "missing", When: *bad}}}
-			}
-			if err := r.Validate(); err == nil || !strings.Contains(err.Error(), `unknown ROI "missing"`) {
-				t.Fatalf("%s missed comparator reference: %v", name, err)
-			}
-		})
-	}
-	r := numericCompareRecipe()
-	r.Goal = nil
-	r.Stages = []Stage{{ID: "first", Until: compareCondition("gte")}, {ID: "second", Until: compareCondition("gte")}}
-	roi := r.Perception.ROIs["required"]
-	roi.Stages = []string{"second"}
-	r.Perception.ROIs["required"] = roi
-	if err := r.Validate(); err == nil || !strings.Contains(err.Error(), "outside its active stages") {
-		t.Fatalf("stage completion missed inactive right operand: %v", err)
+	bad := compareCondition("gte")
+	bad.Compare.RightROI = "missing"
+	rois := map[string]ROI{"owned": {Type: "ocr_number"}, "required": {Type: "ocr_number"}}
+	if err := (Condition{All: []Condition{*bad}}).Validate(rois); err == nil || !strings.Contains(err.Error(), `unknown ROI "missing"`) {
+		t.Fatalf("nested comparator reference missed: %v", err)
 	}
 }

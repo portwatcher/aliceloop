@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/nav"
 )
 
 func TestDecisionsProtocolImagesAndDistribution(t *testing.T) {
@@ -32,7 +32,7 @@ func TestDecisionsProtocolImagesAndDistribution(t *testing.T) {
 	}))
 	defer s.Close()
 	d := OpenAIDecisionsDecider{BaseURL: s.URL + "/v1", APIKey: "fixture", IncludeFrame: true}
-	scores, err := d.RankVisualChoices(context.Background(), `{"roi_readings":{"menu":"recommended B"}}`, "prefer recommended", []recipe.Choice{{ID: "a"}, {ID: "b"}}, []byte("png"))
+	scores, err := d.RankVisualChoices(context.Background(), `{"roi_readings":{"menu":"recommended B"}}`, "prefer recommended", []nav.Choice{{ID: "a"}, {ID: "b"}}, []byte("png"))
 	if err != nil || scores[0].ChoiceID != "b" || scores[0].Probability != .9 {
 		t.Fatalf("ranking: %+v %v", scores, err)
 	}
@@ -50,7 +50,7 @@ func TestDecisionsRejectsMalformedAnswers(t *testing.T) {
 		t.Run(answer, func(t *testing.T) {
 			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{"answers":[` + answer + `]}`)) }))
 			defer s.Close()
-			_, err := (OpenAIDecisionsDecider{BaseURL: s.URL}).RankChoices(context.Background(), `{}`, "", []recipe.Choice{{ID: "a"}, {ID: "b"}})
+			_, err := (OpenAIDecisionsDecider{BaseURL: s.URL}).RankChoices(context.Background(), `{}`, "", []nav.Choice{{ID: "a"}, {ID: "b"}})
 			if err == nil {
 				t.Fatal("accepted malformed answer")
 			}

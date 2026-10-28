@@ -4,12 +4,10 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // ParseCoordinates accepts labeled or parenthesized OCR tuples, never a lone HUD number.
-func ParseCoordinates(text string) (recipe.Point, error) {
+func ParseCoordinates(text string) (Point, error) {
 	text = strings.NewReplacer("−", "-", "＋", "+", "，", ",", "（", "(", "）", ")").Replace(text)
 	if start := strings.Index(text, "("); start >= 0 {
 		if end := strings.Index(text[start:], ")"); end >= 0 {
@@ -18,17 +16,17 @@ func ParseCoordinates(text string) (recipe.Point, error) {
 	}
 	nums := number.FindAllString(text, -1)
 	if len(nums) != 2 && len(nums) != 3 {
-		return recipe.Point{}, fmt.Errorf("expected 2 or 3 coordinates, got %d in %q", len(nums), text)
+		return Point{}, fmt.Errorf("expected 2 or 3 coordinates, got %d in %q", len(nums), text)
 	}
 	vals := [3]float64{}
 	for i, s := range nums {
 		v, e := strconv.ParseFloat(s, 64)
 		if e != nil {
-			return recipe.Point{}, e
+			return Point{}, e
 		}
 		vals[i] = v
 	}
-	return recipe.Point{X: vals[0], Y: vals[1], Z: vals[2]}, nil
+	return Point{X: vals[0], Y: vals[1], Z: vals[2]}, nil
 }
 
 // HUDCoords localizes from a coordinate readout the game draws on screen,
@@ -36,7 +34,7 @@ func ParseCoordinates(text string) (recipe.Point, error) {
 // after a forward move (differential probing).
 type HUDCoords struct{ ROI string }
 
-func (HUDCoords) Name() string { return recipe.LocalizerHUDCoords }
+func (HUDCoords) Name() string { return LocalizerHUDCoords }
 
 func (h HUDCoords) Locate(f Frame) (Fix, bool, error) {
 	text, ok := f.Readings[h.ROI]

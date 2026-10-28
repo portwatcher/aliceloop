@@ -15,7 +15,6 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/nav"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/basicfont"
 	"golang.org/x/image/math/fixed"
@@ -23,9 +22,9 @@ import (
 
 type Driver struct {
 	mu           sync.Mutex
-	Position     recipe.Point
+	Position     nav.Point
 	Heading      float64
-	Waypoints    []recipe.Waypoint
+	Waypoints    []nav.Waypoint
 	Radius       float64
 	ObstacleTick int
 	ReverseTurns bool
@@ -44,8 +43,8 @@ type hudFrame struct {
 	coords, prompt, gauge string
 }
 
-func New(ws []recipe.Waypoint, radius float64) *Driver {
-	return &Driver{Waypoints: append([]recipe.Waypoint(nil), ws...), Radius: radius, ObstacleTick: 3, collected: map[string]bool{}, gauge: 80}
+func New(ws []nav.Waypoint, radius float64) *Driver {
+	return &Driver{Waypoints: append([]nav.Waypoint(nil), ws...), Radius: radius, ObstacleTick: 3, collected: map[string]bool{}, gauge: 80}
 }
 func (d *Driver) Name() string { return "sim" }
 func (d *Driver) Connect(ctx context.Context) error {

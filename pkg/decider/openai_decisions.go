@@ -7,7 +7,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/nav"
+
 	"github.com/portwatcher/aliceloop/pkg/transport"
 )
 
@@ -21,10 +22,10 @@ type OpenAIDecisionsDecider struct {
 }
 
 func (OpenAIDecisionsDecider) Name() string { return "openai_decisions" }
-func (d OpenAIDecisionsDecider) RankChoices(ctx context.Context, state, rules string, choices []recipe.Choice) ([]ScoredChoice, error) {
+func (d OpenAIDecisionsDecider) RankChoices(ctx context.Context, state, rules string, choices []nav.Choice) ([]ScoredChoice, error) {
 	return d.RankVisualChoices(ctx, state, rules, choices, nil)
 }
-func (d OpenAIDecisionsDecider) RankVisualChoices(ctx context.Context, state, rules string, choices []recipe.Choice, frame []byte) ([]ScoredChoice, error) {
+func (d OpenAIDecisionsDecider) RankVisualChoices(ctx context.Context, state, rules string, choices []nav.Choice, frame []byte) ([]ScoredChoice, error) {
 	if len(choices) == 1 {
 		return []ScoredChoice{{ChoiceID: choices[0].ID, Probability: 1, Reason: "only eligible action"}}, nil
 	}

@@ -3,24 +3,22 @@ package nav
 import (
 	"math"
 	"testing"
-
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 func ground(t *testing.T) Steering {
-	s, err := NewSteering("", recipe.Controls{YawPxPerDegree: 5})
+	s, err := NewSteering("", Controls{YawPxPerDegree: 5})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return s
 }
 
-func steps(c Command) []recipe.Step { return c.Choice.Steps }
+func steps(c Command) []Step { return c.Choice.Steps }
 
 func TestGroundSteering(t *testing.T) {
 	g := ground(t)
 	sit := func(v View) Situation {
-		v.Status.Target = recipe.TargetMapPOI
+		v.Status.Target = TargetMapPOI
 		return Situation{View: v, ArrivalRadius: 10, Yaw: Gain{PerDegree: 5}}
 	}
 	cmd, ok := g.Next(sit(View{PositionKnown: true}))
@@ -53,7 +51,7 @@ func TestGroundSteering(t *testing.T) {
 		t.Fatal("steered after arrival")
 	}
 	hidden := sit(View{})
-	hidden.View.Status.Target = recipe.TargetHUDMarker
+	hidden.View.Status.Target = TargetHUDMarker
 	if cmd, _ = g.Next(hidden); cmd.Choice.ID != "search_marker" || steps(cmd)[0].DX != 300 {
 		t.Fatalf("hidden HUD marker must be searched for: %+v", cmd)
 	}
@@ -63,16 +61,16 @@ func TestGroundSteering(t *testing.T) {
 }
 
 func TestRecipeChoicesOverrideSynthesizedMacros(t *testing.T) {
-	recipeTurn := recipe.Choice{ID: "turn_right", Steps: []recipe.Step{{Action: "mouse_move_rel", DX: 180}}}
-	unstuck := recipe.Choice{ID: "unstuck_jump_fly", Steps: []recipe.Step{{Action: "key_tap", Key: "SPACE"}}}
-	climb := recipe.Choice{ID: "fly_up", Steps: []recipe.Step{{Action: "key_hold", Key: "SPACE", DurationMS: 500}}}
-	override := func(id string) (recipe.Choice, bool) {
-		for _, c := range []recipe.Choice{recipeTurn, unstuck, climb} {
+	recipeTurn := Choice{ID: "turn_right", Steps: []Step{{Action: "mouse_move_rel", DX: 180}}}
+	unstuck := Choice{ID: "unstuck_jump_fly", Steps: []Step{{Action: "key_tap", Key: "SPACE"}}}
+	climb := Choice{ID: "fly_up", Steps: []Step{{Action: "key_hold", Key: "SPACE", DurationMS: 500}}}
+	override := func(id string) (Choice, bool) {
+		for _, c := range []Choice{recipeTurn, unstuck, climb} {
 			if c.ID == id || (id[len(id)-1] == '_' && len(c.ID) > len(id) && c.ID[:len(id)] == id) {
 				return c, true
 			}
 		}
-		return recipe.Choice{}, false
+		return Choice{}, false
 	}
 	g := ground(t)
 	s := Situation{View: View{PositionKnown: true, HeadingKnown: true, AngleError: 40}, Yaw: Gain{PerDegree: 5}, Override: override}
@@ -90,7 +88,7 @@ func TestRecipeChoicesOverrideSynthesizedMacros(t *testing.T) {
 }
 
 func TestFree6DOFSteering(t *testing.T) {
-	f, err := NewSteering(recipe.SteeringFree6DOF, recipe.Controls{YawPxPerDegree: 4, TurnToleranceDeg: 6})
+	f, err := NewSteering(SteeringFree6DOF, Controls{YawPxPerDegree: 4, TurnToleranceDeg: 6})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +114,7 @@ func TestFree6DOFSteering(t *testing.T) {
 	}
 	// With roll keys bound, a marker far to the right rolls onto the
 	// vertical axis first; one straight above is pitched toward.
-	rolled, _ := NewSteering(recipe.SteeringFree6DOF, recipe.Controls{RollLeft: "Q", RollRight: "E", TurnToleranceDeg: 6})
+	rolled, _ := NewSteering(SteeringFree6DOF, Controls{RollLeft: "Q", RollRight: "E", TurnToleranceDeg: 6})
 	cmd, _ = rolled.Next(visible(30, 2))
 	if cmd.Choice.ID != "roll_right" || steps(cmd)[0].Key != "E" || math.Abs(cmd.RollMS-float64(steps(cmd)[0].DurationMS)) > 1 {
 		t.Fatalf("roll onto the axis: %+v", cmd)

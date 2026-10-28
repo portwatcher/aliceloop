@@ -6,7 +6,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/nav"
 )
 
 // Localizer, target and move-mode kinds. Kinds marked reserved validate as
@@ -134,10 +134,10 @@ func (r Route) Validate() error {
 //	 "arrival_radius": 4, "stuck_threshold": 0.6, "stuck_observations": 2,
 //	 "reflexes": ["Popup.Close"], "max_steps": 200, "timeout_ms": 300000}
 type NavigateParams struct {
-	Localizer LocalizerSpec   `json:"localizer"`
-	Target    TargetSpec      `json:"target"`
-	Steering  string          `json:"steering,omitempty"` // ground (default) | free_6dof (reserved)
-	Controls  recipe.Controls `json:"controls,omitempty"`
+	Localizer LocalizerSpec `json:"localizer"`
+	Target    TargetSpec    `json:"target"`
+	Steering  string        `json:"steering,omitempty"` // ground (default) | free_6dof (reserved)
+	Controls  nav.Controls  `json:"controls,omitempty"`
 	// ArrivalRadius and StuckThreshold are in the localizer's units.
 	ArrivalRadius     float64 `json:"arrival_radius"`
 	StuckThreshold    float64 `json:"stuck_threshold,omitempty"`
@@ -194,7 +194,7 @@ func (p NavigateParams) Validate() error {
 	default:
 		return fmt.Errorf("%s has unknown target %q", Navigate, p.Target.Kind)
 	}
-	if p.Steering != "" && p.Steering != recipe.SteeringGround {
+	if p.Steering != "" && p.Steering != nav.SteeringGround {
 		return fmt.Errorf("%s steering %s: %w", Navigate, p.Steering, ErrNotImplemented)
 	}
 	if !(p.ArrivalRadius > 0) || p.StuckThreshold < 0 || p.StuckObservations < 0 || p.StuckObservations > 100 || p.MaxSpeed < 0 {

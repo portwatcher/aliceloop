@@ -1,4 +1,4 @@
-package recipe
+package cond
 
 import (
 	"slices"
@@ -67,29 +67,5 @@ func TestConditionMatchesValidationAndInvalidRuntimeFailClosed(t *testing.T) {
 	}
 	if err := (Condition{ROI: "screen", Matches: strings.Repeat("界", 256)}).Validate(rois); err != nil {
 		t.Fatal("Unicode bound counted bytes:", err)
-	}
-}
-
-func TestConditionMatchesComposesWithBooleanRepeatAndWorldCompletion(t *testing.T) {
-	rois := map[string]ROI{"screen": {Type: "screen_text"}, "count": {Type: "ocr_number"}}
-	one := 1.0
-	c := Condition{All: []Condition{{ROI: "screen", Matches: `(?:^|\s)合成(?:\s|$)`}, {ROI: "count", Min: &one}}}
-	for _, text := range []string{"合成", "合成台"} {
-		want := text == "合成"
-		if got := c.Match(map[string]string{"screen": text, "count": "2"}, ""); got != want {
-			t.Fatal("all did not preserve regex predicate")
-		}
-	}
-	p := StageRepeat{While: Condition{Any: []Condition{{ROI: "screen", Matches: `^继续$`}, {ROI: "count", Min: &one}}}}
-	if got, err := p.Evaluate(map[string]string{"screen": "离开", "count": "0"}, rois); err != nil || got {
-		t.Fatalf("valid observed false: %v %v", got, err)
-	}
-	if _, err := p.Evaluate(map[string]string{"screen": "", "count": "1"}, rois); err == nil {
-		t.Fatal("repeat hid missing regex observation")
-	}
-	r := occlusionRecipe()
-	r.Stages[0].Until = &Condition{ROI: "prompt", Matches: `(?:^|\s)Interact(?:\s|$)`}
-	if err := r.validateMapTargetOcclusion(); err != nil {
-		t.Fatal("regex world observation rejected:", err)
 	}
 }
