@@ -3,210 +3,30 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      name="description"
-      content="Load recipes and monitor local AliceLoop runs, screenshots, and decisions."
-    />
-    <title>AliceLoop control room</title>
+    <meta name="description" content="The local AliceLoop console." />
+    <title>AliceLoop console</title>
     <link rel="stylesheet" href="/style.css" />
-    <script src="/app.js" defer></script>
-    <script src="/compile.js" defer></script>
   </head>
   <body>
-    <a class="skip-link" href="#recipe-panel">Skip to recipe</a>
+    <a class="skip-link" href="#main">Skip to content</a>
     <header>
       <div>
         <h1>AliceLoop</h1>
-        <p class="subtitle">Local control room</p>
-      </div>
-      <div class="connection">
-        <span id="connection" role="status">Connecting…</span
-        ><span id="run-status" class="pill" role="status">Idle</span>
+        <p class="subtitle">Local console</p>
       </div>
     </header>
     <main id="main">
-      <noscript>Enable JavaScript to load a recipe and control a run.</noscript>
-      <section class="workspace" aria-label="Live observation">
-        <div class="panel screen-panel">
-          <div class="panel-title">
-            <h2>Live screen</h2>
-            <span id="tick">Waiting for a run</span>
-          </div>
-          <div class="screen">
-            <img
-              id="frame"
-              data-src="/frame.png"
-              alt="Current screenshot from the connected target"
-              hidden
-            />
-            <div id="empty">
-              <strong>No screen yet</strong>
-              <p>Choose Try simulation, then Start run to see live capture.</p>
-            </div>
-          </div>
+      <section class="panel" aria-labelledby="cli-title">
+        <div class="panel-title">
+          <h2 id="cli-title">Run recipes from the command line</h2>
         </div>
-        <div class="metrics">
-          <div class="metric">
-            <span>Position (X / Y / Z)</span
-            ><strong id="position">Pending</strong>
-          </div>
-          <div class="metric">
-            <span>Heading</span><strong id="heading">Unknown</strong>
-          </div>
-          <div class="metric">
-            <span>Distance to target</span
-            ><strong id="distance">Pending</strong>
-          </div>
-          <div class="metric">
-            <span>Remaining</span><strong id="remaining">Pending</strong>
-          </div>
-        </div>
-        <section class="panel" aria-labelledby="tracker-title">
-          <div class="panel-title">
-            <h2 id="tracker-title">Task tracker</h2>
-            <span id="tracker-summary">No plan loaded</span>
-          </div>
-          <ol id="tracker" aria-label="Macro tasks in execution order">
-            <li class="subtle">
-              Load or compile a recipe to see its macro tasks.
-            </li>
-          </ol>
-        </section>
-        <section class="panel">
-          <div class="panel-title">
-            <h2>Actor activity</h2>
-            <span id="waypoint">No active waypoint</span>
-          </div>
-          <ol
-            id="logs"
-            aria-label="Recent actor activity, newest first"
-            tabindex="0"
-          >
-            <li id="logs-empty">No activity received in this tab yet.</li>
-          </ol>
-        </section>
+        <p>
+          The console is being rewritten with Run, Library and Build pages.
+          Until then, check and run a recipe directory with the CLI:
+        </p>
+        <pre><code>aliceloop recipe check DIR
+aliceloop run DIR --window TITLE --native --entry NODE</code></pre>
       </section>
-      <aside>
-        <section class="panel" aria-labelledby="compile-title">
-          <div class="panel-title">
-            <h2 id="compile-title">Compile from text</h2>
-            <span id="compile-status">Planner idle</span>
-          </div>
-          <label for="task" class="field-label">Task description</label
-          ><textarea
-            id="task"
-            spellcheck="true"
-            aria-describedby="compile-notice"
-            placeholder="Describe the routine, the key bindings, and what each step must show on screen."
-          ></textarea>
-          <label class="check"
-            ><input id="use-base" type="checkbox" disabled /> Adapt the loaded
-            recipe instead of writing a new one</label
-          >
-          <label for="attach" class="field-label"
-            >Attachment folder (optional)</label
-          ><input
-            id="attach"
-            type="text"
-            spellcheck="false"
-            autocomplete="off"
-            placeholder="Folder with manifest.json on the console host"
-          />
-          <p id="compile-notice" role="status" aria-atomic="true">
-            The planner asks here when it needs details only you know, and
-            otherwise records what it assumed.
-          </p>
-          <ul id="assumptions" aria-label="Planner assumptions" hidden></ul>
-          <div class="run-controls">
-            <button id="compile" class="secondary" disabled>Compile</button
-            ><button id="compile-cancel" class="danger" disabled>
-              Cancel
-            </button>
-          </div>
-        </section>
-        <section
-          class="panel"
-          id="clarify-panel"
-          aria-labelledby="clarify-title"
-          aria-live="polite"
-          hidden
-        >
-          <div class="panel-title">
-            <h2 id="clarify-title">Clarification</h2>
-            <span id="clarify-round"></span>
-          </div>
-          <p id="clarify-reason" class="subtle"></p>
-          <form id="clarify-form" onsubmit="return false"></form>
-          <div class="run-controls">
-            <button id="clarify-submit">Submit answers</button
-            ><button id="clarify-skip" class="secondary">Skip all</button>
-          </div>
-        </section>
-        <section
-          class="panel"
-          id="recipe-panel"
-          tabindex="-1"
-          aria-labelledby="recipe-title"
-        >
-          <div class="panel-title">
-            <h2 id="recipe-title">Recipe</h2>
-            <span class="subtle">.alice.yaml</span>
-          </div>
-          <div class="recipe-controls">
-            <label class="file-button"
-              >Choose file<input
-                id="file"
-                type="file"
-                accept=".yaml,.yml,.json" /></label
-            ><button id="demo" class="secondary">Try simulation</button>
-          </div>
-          <label for="recipe" class="field-label">Recipe YAML or JSON</label
-          ><textarea
-            id="recipe"
-            spellcheck="false"
-            aria-describedby="notice"
-          ></textarea>
-          <p id="notice" role="status" aria-atomic="true">
-            Choose a file, paste a recipe, or try the simulation.
-          </p>
-          <div class="run-controls">
-            <button id="load" class="secondary">Load recipe</button
-            ><label class="check" for="no-recovery"
-              ><input id="no-recovery" type="checkbox" checked /> Stop on
-              escalation, never ask the planner</label
-            ><button id="run" disabled>Start run</button
-            ><button id="stop" class="danger" disabled>Stop</button>
-          </div>
-          <p id="control-help" class="subtle">
-            Load a recipe to enable Start run.
-          </p>
-        </section>
-        <section class="panel">
-          <div class="panel-title">
-            <h2>Decision probabilities</h2>
-            <span id="stuck" class="subtle">Ready</span>
-          </div>
-          <div id="choices">
-            <p class="subtle">
-              No decision probabilities received in this tab.
-            </p>
-          </div>
-        </section>
-        <section class="panel">
-          <div class="panel-title">
-            <h2>Perception</h2>
-            <span id="angle">Angle pending</span>
-          </div>
-          <dl id="readings">
-            <dt>Observations</dt>
-            <dd>Readings appear during a run.</dd>
-          </dl>
-        </section>
-      </aside>
     </main>
-    <footer>
-      Screen capture, perception, and actions.
-      <span>Local session on 127.0.0.1</span>
-    </footer>
   </body>
 </html>

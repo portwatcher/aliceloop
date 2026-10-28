@@ -17,14 +17,12 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/internal/webui"
-	"github.com/portwatcher/aliceloop/pkg/actor"
 	"github.com/portwatcher/aliceloop/pkg/bridge/maa"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/loop"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
 	"github.com/portwatcher/aliceloop/pkg/planner"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/sandbox"
 )
 
@@ -39,8 +37,17 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("AliceLoop — embodied task actors\n\nCommands:\n  version\n  doctor\n  runtime install [--dir PATH] [--no-ocr]\n  sandbox [status|up|down] [--name NAME] [--port 5555]\n  compile -i PROMPT_FILE -o RECIPE_YAML [--image SCREENSHOT_PNG] [--base RECIPE_YAML] [--attach DIR] [--answers ANSWERS_JSON] [--no-interactive] [--max-output-tokens N] [--validation-repair-rounds N]\n  run RECIPE_YAML [--ui] [--max-ticks N] [--driver DRIVER] [--resume]\n  bundle check DIR | bundle generate DIR | bundle run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--stop-on-blocker] [--timeout 10m] [--queue DIR]\n  import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]\n  serve [--port 7788] [--no-browser] [--keep-connected]\n  selftest")
-	fmt.Println("\ncompile, run, serve: --budget-usd USD [--spend-ledger PATH] (persistent cumulative API cap)")
+	fmt.Println(`AliceLoop — embodied task actors
+
+Commands:
+  version
+  doctor
+  runtime install [--dir PATH] [--no-ocr]
+  sandbox [status|up|down] [--name NAME] [--port 5555]
+  bundle check DIR | bundle generate DIR | bundle run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--stop-on-blocker] [--timeout 10m] [--queue DIR]
+  import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]
+  serve [--port 7788] [--no-browser]
+  selftest`)
 }
 func execute(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -85,28 +92,16 @@ func execute(ctx context.Context, args []string) error {
 		return e
 	case "sandbox":
 		return runSandbox(ctx, args[1:], c)
-	case "compile":
-		return compile(ctx, args[1:], c)
-	case "run":
-		return run(ctx, args[1:], c)
 	case "bundle":
 		return bundleCommand(ctx, args[1:], c)
 	case "serve":
 		fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 		port := fs.Int("port", 7788, "local port")
 		noBrowser := fs.Bool("no-browser", false, "do not open a browser")
-		keepConnected := fs.Bool("keep-connected", false, "retain one Windows target connection between runs until the console exits")
-		spendFlags(fs, &c)
 		if e = fs.Parse(args[1:]); e != nil {
 			return e
 		}
-		ctx, reportSpend, e := spendingContext(ctx, fs, c)
-		if e != nil {
-			return e
-		}
-		defer reportSpend()
 		s := webui.New(ctx, c)
-		s.KeepConnected = *keepConnected
 		defer s.Close()
 		stop, errs, e := serve(s, *port, !*noBrowser)
 		if e != nil {
@@ -122,121 +117,6 @@ func execute(ctx context.Context, args []string) error {
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
 	}
-}
-func run(ctx context.Context, args []string, c config.Config) error {
-	fs := flag.NewFlagSet("run", flag.ContinueOnError)
-	ui := fs.Bool("ui", false, "show dashboard")
-	maxTicks := fs.Int("max-ticks", 0, "maximum ticks (0 means until complete)")
-	driver := fs.String("driver", "", "override recipe driver")
-	resume := fs.Bool("resume", false, "resume adjacent checkpoint")
-	noRecovery := fs.Bool("no-recovery", false, "stop on every escalation trigger instead of asking the planner; tactical decisions stay enabled")
-	state := fs.String("state", "", "checkpoint path (default: recipe.state.json)")
-	noBrowser := fs.Bool("no-browser", false, "do not open a browser")
-	evidenceDir := fs.String("evidence-dir", "", "new local directory for per-tick screenshots and observation events")
-	spendFlags(fs, &c)
-	path := ""
-	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
-		path = args[0]
-		args = args[1:]
-	}
-	if e := fs.Parse(args); e != nil {
-		return e
-	}
-	if path == "" && fs.NArg() == 1 {
-		path = fs.Arg(0)
-	} else if fs.NArg() > 0 {
-		return fmt.Errorf("unexpected positional arguments")
-	}
-	if path == "" {
-		return fmt.Errorf("run requires a recipe file")
-	}
-	if *maxTicks < 0 {
-		return fmt.Errorf("max-ticks cannot be negative")
-	}
-	ctx, reportSpend, e := spendingContext(ctx, fs, c)
-	if e != nil {
-		return e
-	}
-	defer reportSpend()
-	r, e := recipe.Load(path)
-	if e != nil {
-		return e
-	}
-	if *driver != "" {
-		r.Target.Driver = *driver
-		if e = r.Validate(); e != nil {
-			return e
-		}
-	}
-	if *state == "" {
-		*state = path + ".state.json"
-	}
-	bus := actor.NewBus[loop.Event]()
-	defer bus.Close()
-	var server *webui.Server
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	if *ui {
-		server = webui.New(ctx, c)
-		server.ReadOnly = true
-		defer server.Close()
-		bus = server.Events
-		stop, errs, e := serve(server, 7788, !*noBrowser)
-		if e != nil {
-			return e
-		}
-		defer stop()
-		go func() {
-			select {
-			case e := <-errs:
-				if e != nil {
-					fmt.Fprintln(os.Stderr, e)
-					cancel()
-				}
-			case <-ctx.Done():
-			}
-		}()
-	}
-	events, unsub := bus.Subscribe(128)
-	defer unsub()
-	evidence, err := openEvidence(*evidenceDir)
-	if err != nil {
-		return err
-	}
-	defer evidence.close()
-	done := make(chan struct{})
-	var evidenceError error
-	go func() {
-		defer close(done)
-		for event := range events {
-			if evidenceError == nil {
-				if err := evidence.write(event); err != nil {
-					evidenceError = err
-					cancel()
-				}
-			}
-			if event.Message != "" {
-				fmt.Printf("%s %s\n", event.Time.Format("15:04:05"), event.Message)
-			}
-		}
-	}()
-	defer func() { unsub(); <-done }()
-	warn := func(s string) { bus.Publish(loop.Event{Time: time.Now(), Kind: "log", Message: s}) }
-	d, e := loop.NewDriver(r, c, warn)
-	if e != nil {
-		return e
-	}
-	engine := &loop.Engine{Recipe: r, Driver: d, Decider: loop.NewDecider(c, func(e error) { warn("fallback: " + e.Error()) }), Planner: loop.NewPlanner(c), NoRecovery: *noRecovery, Bus: bus, MaxTicks: *maxTicks, Realtime: true, StatePath: *state, Resume: *resume}
-	var result loop.Result
-	e = actor.Supervise(ctx, actor.Func(func(ctx context.Context) error { var err error; result, err = engine.Run(ctx); return err }))
-	unsub()
-	<-done
-	if evidenceError != nil {
-		return fmt.Errorf("save run evidence: %w", evidenceError)
-	}
-	fmt.Printf("Completed: %t; ticks: %d; visited: %d; tasks: %d\n", result.Completed, result.Ticks, len(result.Visited), result.TasksCompleted)
-	printPlan(os.Stdout, result.Plan)
-	return e
 }
 func serve(s *webui.Server, port int, launch bool) (func(), <-chan error, error) {
 	if port < 1 || port > 65535 {
