@@ -22,9 +22,9 @@ def build():
     # by the minimap before any teleport; a map without a statue tile is
     # closed again.
     lst = refs("HL.Done", "HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))],
-               "HL.MapClose", "HL.OpenMap", "HL.Wait")
+               "HL.MapClose", "HL.OpenMap", "HL.Wake", "HL.Wait")
     # After the teleport: wait on the landing point, then step out and back.
-    after = refs("HL.Done", "HL.Settle", "HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.StepIn", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.B.Wait")
+    after = refs("HL.Done", "HL.Settle", "HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.StepIn", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.Wake", "HL.B.Wait")
     err = refs("HL.Blocked")
     entry("Heal", lst, err)
     # Done: the party is at full health (Party.Healthy). The owner's rule of
@@ -83,7 +83,8 @@ def build():
          "action": {"type": "DoNothing"}})
     add({"name": "HL.Near", "recognition": {"type": "And", "all_of": ["Sig.World", "Mini.Near"]}, "action": {"type": "DoNothing"},
          "next": after, "on_error": err, "timeout_ms": 30000, "pre_delay_ms": 0, "post_delay_ms": 3000, "max_hit": 6})
-    for name, op, value in (("St.Right", "gt", "15"), ("St.Left", "lt", "-15"), ("St.NotLeft", "gte", "-15"), ("St.NotRight", "lte", "15")):
+    for name, op, value in (("St.Right", "gt", "15"), ("St.Left", "lt", "-15"), ("St.NotLeft", "gte", "-15"), ("St.NotRight", "lte", "15"),
+                            ("St.RightBig", "gt", "45"), ("St.LeftBig", "lt", "-45")):
         add({"name": name, "recognition": {"type": "AliceCompare", "compare": {"left": number("turn", "Mini.Turn"), "op": op, "value": value}},
              "action": {"type": "DoNothing"}})
     combo("St.Facing", "And", ["St.NotLeft", "St.NotRight"])
@@ -91,8 +92,10 @@ def build():
     # A 60 px move turns about 5° (04:11: 86, 81, 76, 71), too slow for a
     # statue behind the party before the HUD fades: beyond 45° the move is
     # 200 px, within it 60 px.
-    for name, op, lo, hi, dx in (("HL.TurnRightBig", "St.Right", 46, 180, 200), ("HL.TurnRight", "St.Right", 16, 45, 60),
-                                 ("HL.TurnLeftBig", "St.Left", -180, -46, -200), ("HL.TurnLeft", "St.Left", -45, -16, -60)):
+    # The big node is recognized by its own band (04:16: recognized on
+    # St.Right at 24°, its guard false, forty refusals before the small turn).
+    for name, op, lo, hi, dx in (("HL.TurnRightBig", "St.RightBig", 46, 180, 200), ("HL.TurnRight", "St.Right", 16, 45, 60),
+                                 ("HL.TurnLeftBig", "St.LeftBig", -180, -46, -200), ("HL.TurnLeft", "St.Left", -45, -16, -60)):
         gated(name, {"type": "And", "all_of": ["Sig.World", op]},
               dict(head, when={"all": [world, {"roi": "turn", "min": lo, "max": hi}]}, move={"dx": dx, "dy": 0}),
               refs("HL.Nudge"), after, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
@@ -111,6 +114,15 @@ def build():
               refs("HL.Settle2"), err, post=500, max_hit=hits)
     add({"name": "HL.Settle2", "recognition": scr("world"), "action": {"type": "DoNothing"},
          "next": after, "on_error": err, "timeout_ms": 30000, "pre_delay_ms": 0, "post_delay_ms": 3000, "max_hit": 20})
+    # The party column and the skill icons fade while the party only walks
+    # (2026-10-29: boxes 255 → 232 → 192 → 143 between 03:29 and 04:18, the
+    # chat key cap unchanged), until the slot boxes no longer read lit and
+    # the world is unknown. A faded world (names and the chat hint without
+    # lit boxes) gets one normal attack, which brings the HUD back.
+    combo("Sig.WorldFaded", "And", ["Read.Party", "Lbl.Enter"])
+    gated("HL.Wake", {"type": "And", "all_of": ["Sig.WorldFaded"]},
+          {"readings": [text("party", "Read.Party")], "when": world, "key": 1},
+          lst, err, post=2500, max_hit=10)
     wait("HL.Wait", lst, err, 40)
     wait("HL.B.Wait", after, err, 40)
     # Step probes: one guarded finite hold on the world, three seconds of

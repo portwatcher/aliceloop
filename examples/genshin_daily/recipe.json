@@ -2330,6 +2330,9 @@
           "node": "HL.OpenMap"
         },
         {
+          "node": "HL.Wake"
+        },
+        {
           "node": "HL.Wait"
         }
       ],
@@ -2447,6 +2450,9 @@
           "node": "HL.OpenMap"
         },
         {
+          "node": "HL.Wake"
+        },
+        {
           "node": "HL.Wait"
         }
       ],
@@ -2536,6 +2542,9 @@
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Wake"
         },
         {
           "node": "HL.Wait"
@@ -2641,6 +2650,9 @@
           "node": "HL.OpenMap"
         },
         {
+          "node": "HL.Wake"
+        },
+        {
           "node": "HL.Wait"
         }
       ],
@@ -2742,6 +2754,9 @@
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Wake"
         },
         {
           "node": "HL.Wait"
@@ -2847,6 +2862,9 @@
           "node": "HL.OpenMap"
         },
         {
+          "node": "HL.Wake"
+        },
+        {
           "node": "HL.Wait"
         }
       ],
@@ -2948,6 +2966,9 @@
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Wake"
         },
         {
           "node": "HL.Wait"
@@ -3053,6 +3074,9 @@
           "node": "HL.OpenMap"
         },
         {
+          "node": "HL.Wake"
+        },
+        {
           "node": "HL.Wait"
         }
       ],
@@ -3156,6 +3180,9 @@
           "node": "HL.OpenMap"
         },
         {
+          "node": "HL.Wake"
+        },
+        {
           "node": "HL.Wait"
         }
       ],
@@ -3248,6 +3275,9 @@
           "node": "HL.StepRight"
         },
         {
+          "node": "HL.Wake"
+        },
+        {
           "node": "HL.B.Wait"
         }
       ],
@@ -3311,6 +3341,9 @@
         },
         {
           "node": "HL.StepRight"
+        },
+        {
+          "node": "HL.Wake"
         },
         {
           "node": "HL.B.Wait"
@@ -3514,6 +3547,9 @@
           "node": "HL.StepRight"
         },
         {
+          "node": "HL.Wake"
+        },
+        {
           "node": "HL.B.Wait"
         }
       ],
@@ -3600,6 +3636,42 @@
       }
     },
     {
+      "name": "St.RightBig",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "turn",
+            "node": "Mini.Turn",
+            "kind": "number"
+          },
+          "op": "gt",
+          "value": "45"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "St.LeftBig",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "turn",
+            "node": "Mini.Turn",
+            "kind": "number"
+          },
+          "op": "lt",
+          "value": "-45"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "St.Facing",
       "recognition": {
         "type": "And",
@@ -3618,7 +3690,7 @@
         "type": "And",
         "all_of": [
           "Sig.World",
-          "St.Right"
+          "St.RightBig"
         ]
       },
       "action": {
@@ -3696,6 +3768,9 @@
         },
         {
           "node": "HL.StepRight"
+        },
+        {
+          "node": "HL.Wake"
         },
         {
           "node": "HL.B.Wait"
@@ -3793,6 +3868,9 @@
           "node": "HL.StepRight"
         },
         {
+          "node": "HL.Wake"
+        },
+        {
           "node": "HL.B.Wait"
         }
       ],
@@ -3808,7 +3886,7 @@
         "type": "And",
         "all_of": [
           "Sig.World",
-          "St.Left"
+          "St.LeftBig"
         ]
       },
       "action": {
@@ -3886,6 +3964,9 @@
         },
         {
           "node": "HL.StepRight"
+        },
+        {
+          "node": "HL.Wake"
         },
         {
           "node": "HL.B.Wait"
@@ -3983,6 +4064,9 @@
           "node": "HL.StepRight"
         },
         {
+          "node": "HL.Wake"
+        },
+        {
           "node": "HL.B.Wait"
         }
       ],
@@ -4058,6 +4142,9 @@
           "node": "HL.StepRight"
         },
         {
+          "node": "HL.Wake"
+        },
+        {
           "node": "HL.B.Wait"
         }
       ],
@@ -4097,6 +4184,9 @@
         },
         {
           "node": "HL.StepRight"
+        },
+        {
+          "node": "HL.Wake"
         },
         {
           "node": "HL.B.Wait"
@@ -4190,6 +4280,9 @@
         },
         {
           "node": "HL.StepRight"
+        },
+        {
+          "node": "HL.Wake"
         },
         {
           "node": "HL.B.Wait"
@@ -4384,6 +4477,9 @@
           "node": "HL.StepRight"
         },
         {
+          "node": "HL.Wake"
+        },
+        {
           "node": "HL.B.Wait"
         }
       ],
@@ -4396,6 +4492,111 @@
       "pre_delay_ms": 0,
       "post_delay_ms": 3000,
       "max_hit": 20
+    },
+    {
+      "name": "Sig.WorldFaded",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.Party",
+          "Lbl.Enter"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "HL.Wake",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.WorldFaded"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 1
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 10
     },
     {
       "name": "HL.Wait",
@@ -4460,6 +4661,9 @@
           "node": "HL.OpenMap"
         },
         {
+          "node": "HL.Wake"
+        },
+        {
           "node": "HL.Wait"
         }
       ],
@@ -4522,6 +4726,9 @@
         },
         {
           "node": "HL.StepRight"
+        },
+        {
+          "node": "HL.Wake"
         },
         {
           "node": "HL.B.Wait"
@@ -5034,6 +5241,9 @@
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Wake"
         },
         {
           "node": "HL.Wait"

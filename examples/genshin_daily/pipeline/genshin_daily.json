@@ -9777,6 +9777,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.Wake",
       "HL.B.Wait"
     ],
     "on_error": [
@@ -9825,6 +9826,7 @@
       "HL.Pick5",
       "HL.MapClose",
       "HL.OpenMap",
+      "HL.Wake",
       "HL.Wait"
     ],
     "post_delay": 0,
@@ -9916,6 +9918,7 @@
       "HL.Pick5",
       "HL.MapClose",
       "HL.OpenMap",
+      "HL.Wake",
       "HL.Wait"
     ],
     "on_error": [
@@ -9956,6 +9959,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.Wake",
       "HL.B.Wait"
     ],
     "on_error": [
@@ -10021,6 +10025,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.Wake",
       "HL.B.Wait"
     ],
     "on_error": [
@@ -10036,6 +10041,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.Wake",
       "HL.B.Wait"
     ],
     "post_delay": 150,
@@ -10104,6 +10110,7 @@
       "HL.Pick5",
       "HL.MapClose",
       "HL.OpenMap",
+      "HL.Wake",
       "HL.Wait"
     ],
     "on_error": [
@@ -10188,6 +10195,7 @@
       "HL.Pick5",
       "HL.MapClose",
       "HL.OpenMap",
+      "HL.Wake",
       "HL.Wait"
     ],
     "on_error": [
@@ -10270,6 +10278,7 @@
       "HL.Pick5",
       "HL.MapClose",
       "HL.OpenMap",
+      "HL.Wake",
       "HL.Wait"
     ],
     "on_error": [
@@ -10352,6 +10361,7 @@
       "HL.Pick5",
       "HL.MapClose",
       "HL.OpenMap",
+      "HL.Wake",
       "HL.Wait"
     ],
     "on_error": [
@@ -10434,6 +10444,7 @@
       "HL.Pick5",
       "HL.MapClose",
       "HL.OpenMap",
+      "HL.Wake",
       "HL.Wait"
     ],
     "on_error": [
@@ -10516,6 +10527,7 @@
       "HL.Pick5",
       "HL.MapClose",
       "HL.OpenMap",
+      "HL.Wake",
       "HL.Wait"
     ],
     "on_error": [
@@ -10598,6 +10610,7 @@
       "HL.Pick5",
       "HL.MapClose",
       "HL.OpenMap",
+      "HL.Wake",
       "HL.Wait"
     ],
     "on_error": [
@@ -10636,6 +10649,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.Wake",
       "HL.B.Wait"
     ],
     "on_error": [
@@ -10675,6 +10689,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.Wake",
       "HL.B.Wait"
     ],
     "on_error": [
@@ -10978,6 +10993,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.Wake",
       "HL.B.Wait"
     ],
     "on_error": [
@@ -11065,6 +11081,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.Wake",
       "HL.B.Wait"
     ],
     "post_delay": 150,
@@ -11147,6 +11164,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.Wake",
       "HL.B.Wait"
     ],
     "post_delay": 150,
@@ -11156,7 +11174,7 @@
       "param": {
         "all_of": [
           "Sig.World",
-          "St.Left"
+          "St.LeftBig"
         ]
       },
       "type": "And"
@@ -11229,6 +11247,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.Wake",
       "HL.B.Wait"
     ],
     "post_delay": 150,
@@ -11311,6 +11330,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.Wake",
       "HL.B.Wait"
     ],
     "post_delay": 150,
@@ -11320,7 +11340,7 @@
       "param": {
         "all_of": [
           "Sig.World",
-          "St.Right"
+          "St.RightBig"
         ]
       },
       "type": "And"
@@ -11350,6 +11370,7 @@
       "HL.Pick5",
       "HL.MapClose",
       "HL.OpenMap",
+      "HL.Wake",
       "HL.Wait"
     ],
     "on_error": [
@@ -11367,6 +11388,75 @@
         }
       },
       "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "HL.Wake": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 1,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "HL.Done",
+      "HL.Near",
+      "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
+      "HL.TurnRight",
+      "HL.TurnLeft",
+      "HL.Teleport",
+      "HL.Pick0",
+      "HL.Pick1",
+      "HL.Pick2",
+      "HL.Pick3",
+      "HL.Pick4",
+      "HL.Pick5",
+      "HL.MapClose",
+      "HL.OpenMap",
+      "HL.Wake",
+      "HL.Wait"
+    ],
+    "on_error": [
+      "HL.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.WorldFaded"
+        ]
+      },
+      "type": "And"
     },
     "timeout": 30000
   },
@@ -11434,6 +11524,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.Wake",
       "HL.B.Wait"
     ],
     "post_delay": 300,
@@ -11472,6 +11563,7 @@
       "HL.Pick5",
       "HL.MapClose",
       "HL.OpenMap",
+      "HL.Wake",
       "HL.Wait"
     ],
     "on_error": [
@@ -17475,6 +17567,21 @@
       "type": "And"
     }
   },
+  "Sig.WorldFaded": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Read.Party",
+          "Lbl.Enter"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Slot1.Inactive": {
     "action": {
       "param": {},
@@ -17660,6 +17767,27 @@
       "type": "Custom"
     }
   },
+  "St.LeftBig": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "turn",
+            "node": "Mini.Turn",
+            "kind": "number"
+          },
+          "op": "lt",
+          "value": "-45"
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "St.NotLeft": {
     "action": {
       "param": {},
@@ -17718,6 +17846,27 @@
           },
           "op": "gt",
           "value": "15"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "St.RightBig": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "turn",
+            "node": "Mini.Turn",
+            "kind": "number"
+          },
+          "op": "gt",
+          "value": "45"
         }
       },
       "type": "Custom"
