@@ -32,22 +32,30 @@ The `game` block of `recipe.json`:
 | `language` | `zh-CN` |
 | `platform` | `windows` |
 | `start_screen` | `city` |
+| `other_start_screens` | `title`, `login_event`, `monthly_card`, `handbook_daily`, `coffee_shop`, `video_store`, `lottery`, `sim_setup`, `sim_result`: the screens the stages' shared handlers leave from; a freshly started client stops on the first three |
 | `elevated` | `true` (the game runs as administrator) |
 
 `entries` lists the daily in order: `Video` 5m, `Lottery` 3m, `Coffee` 3m,
-`Rewards` 3m, `Combat` 20m. `aliceloop recipe check` validates both blocks;
-`run` does not read `entries` yet, so pass the sequence explicitly, as one
-`run … --entry NODE[:TIMEOUT] --entry NODE[:TIMEOUT] …` sequence through one
-connection (see the README for `--native` and sequences):
+`Rewards` 3m, `Combat` 20m, a plain sequence (each stage skips itself on an
+observed `1/1`, so no `skip_when` or `repeat` is needed). `aliceloop recipe
+check` validates both blocks. The run is the game and the recipe:
 
 ```sh
-./aliceloop run examples/zzz_daily --window ZenlessZoneZero --native \
-  --entry Video:5m --entry Lottery:3m --entry Coffee:3m --entry Rewards:3m \
-  --entry Combat:20m --stop-on-blocker
+./aliceloop run "<path to ZenlessZoneZero.exe>" examples/zzz_daily
 ```
 
+`run` attaches to the `ZenlessZoneZero` window of `ZenlessZoneZero.exe`, or
+starts the game (Windows asks for permission, since the game runs as
+administrator) and waits up to three minutes for its 16:9 window; then the
+native driver connects through the elevated helper (a second prompt unless
+AliceLoop runs as administrator), the first frames must show one of the start
+screens, and the five entries run through that one connection. Later runs pass
+`-` for the remembered path. `--stop-on-blocker` is on, so an unfamiliar screen
+ends the run; see the README for the flags and the evidence layout.
+
 Each card stage opens the handbook itself, so `Handbook` is a node but not an
-entry. Start in the city with menus closed and the shortcut-wheel HUD visible.
+entry. Start in the city with menus closed and the shortcut-wheel HUD visible,
+or let `run` start the game from the title.
 
 ## Entries
 
@@ -87,8 +95,8 @@ perfect-assist success rate is claimed.
 
 08:18–10:24 JST, through one retained console controller (one UAC approval
 at 01:13), no model configured. That console path was removed on 2026-10-28;
-the recipe now runs through `run` (Maa's Win32 controller by default, or
-`--native`), and that path has not been re-verified for ZZZ:
+the recipe now runs through `run GAME RECIPE` (the native driver by default,
+or Maa's Win32 controller), and that path has not been run against ZZZ:
 
 - Video store: promoter 蕾米埃尔 confirmed, 推荐上架 shelved 盗洞奇兵 / 空洞茶会
   / 最佳出价, store 正在营业.

@@ -24,7 +24,7 @@ Rules that follow from the decisions:
 4. **A run makes no model calls.** Daily runs cost $0 once the data exists. A ranked decision is a custom recognition that would call a decider only when two or more candidates are eligible; `run` configures none, so that case fails into the resolver chain. Building and repairing a recipe are the model uses, always under a spend cap.
 5. **No asynchronous decider.** Custom actions are short or are closed loops of their own; the loop between them is Maa's.
 
-**Status (2026-10-28).** The ZZZ daily completed live on 2026-10-27 (through a console connection removed the next day) and every stage of the Genshin daily passed live on 2026-10-28 through `run --native` sequences, though never as one unbroken daily (§8.9). Open: `run GAME RECIPE` with game launch and recipe packaging, the build harness (phase 2), and the console rewrite (phase 3).
+**Status (2026-10-28).** The ZZZ daily completed live on 2026-10-27 (through a console connection removed the next day) and every stage of the Genshin daily passed live on 2026-10-28 through `run --native` sequences, though never as one unbroken daily (§8.9). `run GAME RECIPE` with game launch, manifest conditions and recipe packaging exists since phase 2a (2026-10-28) and has not run against a game. Open: the build harness (phase 2b) and the console rewrite (phase 3).
 
 ---
 
@@ -37,7 +37,7 @@ Rules that follow from the decisions:
 3. **AliceLoop's own drivers:**
    - They sit behind a Maa custom controller (`maaext.DriverController`); Maa's own ADB and Win32 controllers are used where they work:
      - **`adb` driver:** Uses the `adb` CLI (`exec-out screencap -p`, `shell input tap/swipe/keyevent/text`).
-     - **`win32` driver:** Uses pure-Go Windows API calls (`user32.dll`, `gdi32.dll` via `syscall.NewLazyDLL` behind `//go:build windows`, with clean stubs on `!windows`) for `FindWindowW`, `GetWindowRect`, `PrintWindow`/`BitBlt` capture, `SendInput` and `PostMessageW`, including the elevated helper for higher-privilege targets (`run --native`).
+     - **`win32` driver:** Uses pure-Go Windows API calls (`user32.dll`, `gdi32.dll` via `syscall.NewLazyDLL` behind `//go:build windows`, with clean stubs on `!windows`) for `FindWindowW`, `GetWindowRect`, `PrintWindow`/`BitBlt` capture, `SendInput` and `PostMessageW`, including the elevated helper for higher-privilege targets (`run`'s native controller).
      - **`sim` driver:** Deterministic in-memory worlds used by `aliceloop selftest` and by the pipeline tests: a 3D patrol world and a menu. `sim.Menu` can draw its labels with a real font face so Maa's OCR can read them.
 4. **Embedded Web UI (`//go:embed`):** `aliceloop serve` serves the console at `http://127.0.0.1:7788`, accepting only loopback, same-origin requests. It is a placeholder page until phase 3 (§9); runs write their evidence to disk (§8.7).
 
@@ -49,9 +49,10 @@ Rules that follow from the decisions:
 portwatcher/aliceloop/
 ├── cmd/
 │   └── aliceloop/
-│       ├── main.go                  # CLI entrypoint (version, doctor, runtime, sandbox, recipe, run, import, serve, selftest)
-│       ├── recipe.go                # recipe check / recipe generate
-│       ├── run.go                   # run DIR through Maa's Tasker; --entry sequences; target controllers
+│       ├── main.go                  # CLI entrypoint (version, doctor, runtime, sandbox, recipe, run, import, serve, selftest); no command runs serve
+│       ├── recipe.go                # recipe check / generate / pack / install / list / remove
+│       ├── run.go                   # run GAME RECIPE: the plan from the manifest or --entry, run.json
+│       ├── run_target.go            # RECIPE (dir, installed name, zip), GAME (games.json), launch, controllers
 │       ├── queue.go                 # run --queue: request files served through one connection
 │       └── selftest.go              # offline checks: simulator leg, menu chain, example recipes
 ├── pkg/
@@ -65,9 +66,12 @@ portwatcher/aliceloop/
 │   │   ├── actions.go               # AliceRequire, AliceSnapshot, AliceVerifyDelta, AliceResolve
 │   │   ├── macro.go                 # observed AliceRequire macros: watch, repeat, until, aim
 │   │   ├── navigate.go              # AliceNavigate: the leg's controller I/O inside one action
-│   │   └── runner.go                # agent.Runner over a Session; entry sequences
+│   │   ├── probe.go                 # Session.Probe: recognition nodes on a fresh frame; Session.Block
+│   │   ├── sequence.go              # Runner.RunPlan: start-screen check, skip_when, repeat, outcomes
+│   │   └── runner.go                # agent.Runner over a Session; --entry sequences for --queue
 │   ├── node/                        # node types: parameters, validation, logic; no binding import
-│   ├── recipe/                      # recipe.json → Maa pipeline v2 JSON; manifest; attachments
+│   ├── recipe/                      # recipe.json → Maa pipeline v2 JSON; manifest; attachments; pack, unpack, library
+│   ├── launch/                      # find the game window or start the game; games.json
 │   ├── cond/                        # condition grammar, input guards, exact numeric snapshots (§4)
 │   ├── nav/                         # tracker, steering, HUD-coordinate, minimap and HUD-marker localizers (§5)
 │   ├── resolver/                    # blocker resolver chain; default pause-and-notify
@@ -132,11 +136,12 @@ portwatcher/aliceloop/
 2. `aliceloop runtime install [--dir PATH] [--no-ocr]` — the official release and the OCR models.
 3. `aliceloop recipe check DIR` — loads `recipe.json`, validates it (§8.3), verifies attachment digests and that `pipeline/<name>.json` is the one it generates.
 4. `aliceloop recipe generate DIR` — validates a hand-edited `recipe.json` and regenerates its pipeline.
-5. `aliceloop run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--stop-on-blocker] [--timeout 10m] [--queue DIR] [--evidence-root PATH]` — runs the recipe's entry node, or a sequence of entries through one connection, through Maa's Tasker, and writes the evidence (§8.7); no model calls. Phase 2 turns it into `run GAME RECIPE` (§9, D2).
-6. `aliceloop import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` — an attachment pack from BetterGI's Genshin data ([bettergi_import.md](bettergi_import.md)).
-7. `aliceloop sandbox [status|up|down]` — a Redroid Android target.
-8. `aliceloop serve [--port 7788] [--no-browser]` — the console (placeholder).
-9. `aliceloop selftest [DIR...]` — the offline checks of §7; nonzero exit on failure.
+5. `aliceloop recipe pack DIR [-o FILE.zip]`, `recipe install FILE.zip [--force]`, `recipe list`, `recipe remove NAME` — a recipe as a zip of its own files and the library of installed recipes (§8.3).
+6. `aliceloop run GAME RECIPE [--entry NODE[:TIMEOUT]]... [--controller native|maa] [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]` — finds or starts the game from the manifest, checks the start screen and runs the manifest's entries through one connection, through Maa's Tasker, and writes the evidence (§8.7); no model calls.
+7. `aliceloop import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` — an attachment pack from BetterGI's Genshin data ([bettergi_import.md](bettergi_import.md)).
+8. `aliceloop sandbox [status|up|down]` — a Redroid Android target.
+9. `aliceloop serve [--port 7788] [--no-browser]` — the console (placeholder); `aliceloop` without a command runs it.
+10. `aliceloop selftest [DIR...]` — the offline checks of §7; nonzero exit on failure.
 
 ---
 
@@ -197,12 +202,15 @@ A recipe is a [Maa resource](https://github.com/MaaXYZ/MaaFramework/blob/main/do
 
 `Recipe.Validate` checks names, a `client_size` (optional; without it captures keep their raw size) of two sides (at least 320×180), every reference (next, on_error, And/Or, targets, readings, decide candidates, reflexes, route attachments, screen signatures), one parameter block per type, each custom node's own validation, attachment kinds, clean relative paths and SHA-256 digests, and the static avoid rule: a `Click`/`LongPress` on OCR whose `expected` pattern matches an avoided label is refused, and so is a click on unconstrained OCR while avoid labels exist. Recipe-level avoid labels are also merged into every `AliceRequire` for the runtime check. `recipe.Load` verifies every attachment digest and refuses a pipeline file that differs from the one generated from `recipe.json`.
 
-**Manifest (2026-10-28, §9 D2).** `recipe.json` also names its game and the sequence a run executes; neither changes the generated pipeline:
+**Manifest (2026-10-28, §9 D2).** `recipe.json` also names its game and the sequence a run executes; neither changes the generated pipeline, and together they determine everything `run GAME RECIPE` does:
 
-- `game`: `id` (lowercase, digits, underscores), `title`, `window_title` (exact or a substring of the visible title), `process_name` (the executable's file name, optional), `language` (a tag such as `zh-CN`, the language of the recipe's OCR labels), `platform` (`windows` or `android`), `start_screen` (a screen of the catalog the entries start from; required when the recipe has a catalog) and `elevated`.
-- `entries`: at most 64 `{name, description, timeout, optional}` in order; `name` is a node, `timeout` a positive Go duration string, and an optional entry that fails does not stop the sequence. A name may repeat (the Genshin daily heals twice).
+- `game`: `id` (lowercase, digits, underscores; the key of `~/.aliceloop/games.json`), `title`, `window_title` (a substring of the visible title), `process_name` (the executable's file name, optional; when set, a window of another process does not count), `language` (a tag such as `zh-CN`, the language of the recipe's OCR labels), `platform` (`windows` or `android`), `start_screen` (a screen of the catalog the entries start from; required when the recipe has a catalog), `other_start_screens` (further catalog screens the first entry also starts from, such as the title a freshly started client stops on) and `elevated`.
+- `entries`: at most 64 `{name, description, timeout, optional, skip_when, repeat}` in order; `name` is a node, `timeout` a positive Go duration string, and an optional entry that fails does not stop the sequence. A name may repeat.
+- **Conditions are nodes.** `skip_when` names a recognition node; before the entry, the run judges it on a fresh frame and a hit skips the entry. `repeat: {until, max, from}` closes a loop at its entry: after each pass the `until` node is judged on a fresh frame, and while it misses and fewer than `max` (1–20) passes ran, the run goes back to the block's first entry — the nearest entry named `from` at or before this one, or the entry itself without `from`. A condition node must be recognition-only: action `DoNothing`, no `next` or `on_error`, not `DirectHit` (always hits) and not `AliceDecide` (it narrows a next list). Its own `inverse` applies (§8.8: the probe applies it, since Maa's `RunRecognition` does not). Repeat blocks may not overlap or nest.
 
-`Recipe.Validate` checks both; `run` reads them in phase 2 and takes `--entry` flags until then.
+`Recipe.Validate` checks both blocks: names, the start screens against the catalog, durations, condition nodes, pass bounds and blocks. The Genshin example's manifest uses them for the whole daily ([genshin_daily.md](genshin_daily.md)): the bench chain carries `skip_when: Cr.NoCraft`, and the challenge block from the first `LeaveAny` to `ClaimResin` repeats until `Rs.Spent`.
+
+**Packaging and the library.** `recipe.Pack` zips exactly what a run loads — `recipe.json`, `pipeline/<name>.json`, `image/` and every attachment — after `Load` checked the directory. `recipe.Unpack` refuses absolute paths, drive letters, backslashes and dot components, links and other special files, members that are not the recipe's own files, duplicates, and archives over 10000 members or 1 GiB (a member longer than its header says too), strips one wrapping folder, and loads the result. `recipe.Library` installs into `~/.aliceloop/recipes/<name>/` (the recipe's name is what `run` takes; a second recipe of that name is refused unless `--force` replaces it; names starting with a dot are refused), records the install time and source in `.aliceloop-install.json` (never packed), lists and removes. `run` accepts a directory, an installed name or a `.zip`, which it unpacks to a temporary directory for that run.
 
 | Attachment kind | Content |
 | --- | --- |
@@ -314,21 +322,28 @@ task book + attachments ──compile──▶ recipe dir ──recipe.Load─�
 
 `RuleClassifier` decides without a model: `ErrNotImplemented`, unknown node types and controller operations a driver does not support are engine gaps; two eligible decide candidates with no decider is a task-book fact (the book does not say which the owner wants); everything else defaults to an attachment problem. A model-backed classifier, repairer and the recipe-emitting compiler are not implemented here; the loop is tested with scripted ones.
 
-**Run identity and layout.** A run id is the UTC start time plus 32 random bits, `20261026T224600Z-3f9a1c2e`; it names both directories of an attempt:
+**Run identity and layout.** A run id is the UTC start time plus 32 random bits, `20261026T224600Z-3f9a1c2e`; it names the directories of a run:
 
 ~~~text
-~/.aliceloop/runs/<task>/<run id>/      evidence (created exclusively, never reused)
-  run.json       attempt, task, recipe path, report, classified failure, spend, times (`run`: the report)
-  events.jsonl   AliceLoop node events and Maa recognition/action/next events, in order
-  frames/        frames AliceLoop nodes judged: authorizations, snapshots, deltas, blockers, the last leg frame
-  maa/           Maa's log directory (maafw.log; recognition drawings when SaveDraw is set)
-  task.json      Maa's task detail: each executed node with its recognition and action detail
-  spend.json     the ledger snapshot before and after the run (when a ledger is configured)
-  repair.json    the repair proposed after this attempt
+~/.aliceloop/runs/<recipe>/<run id>/    one `run GAME RECIPE` (created exclusively, never reused)
+  run.json       the recipe, the game (executable, window, process, launched), the controller, the start check,
+                 every pass of every entry (passed / failed / skipped, with its report), how each repeat ended, the error
+  events.jsonl   the probes that judged the start screen and the conditions, and Maa's events of those one-node tasks
+  frames/        the probes' frames (one per change of result) and run-level blockers
+  maa/           Maa's log while no entry runs
+  entries/<NN>-<name>-<pass>/   one pass of one entry:
+    run.json       the pass's report
+    events.jsonl   AliceLoop node events and Maa recognition/action/next events, in order
+    frames/        frames AliceLoop nodes judged: authorizations, snapshots, deltas, blockers, the last leg frame
+    maa/           Maa's log directory (maafw.log; recognition drawings when SaveDraw is set)
+    task.json      Maa's task detail: each executed node with its recognition and action detail
+~/.aliceloop/runs/<task>/<run id>/      one entry of a --queue request, or one attempt of agent.Loop (spend.json, repair.json)
 ~/.aliceloop/builds/<task>/<run id>/    the recipe compiled for that attempt
 ~~~
 
-Maa's log directory is process-global and its file stays open, so a session points it at the run directory and moves it to `$TMP/aliceloop-maa-log` on close; one process runs one pipeline at a time.
+Maa's log directory is process-global and its file stays open, so a session points it at the directory of whatever runs (the run, or the pass of an entry) and moves it to `$TMP/aliceloop-maa-log` on close; one process runs one pipeline at a time.
+
+**`run GAME RECIPE`.** `pkg/launch` finds a visible window whose title contains `game.window_title` and whose process is `game.process_name` (`pkg/bridge/win32.ListWindows`), or starts `GAME` through `ShellExecuteEx` from its own directory — the `runas` verb when `game.elevated` is set and AliceLoop is not elevated (Windows' prompt for the game), `open` otherwise — and waits up to `--launch-timeout` (3 minutes) for the window and for its client area to reach the recipe's aspect ratio; a minimized window counts as ready (the driver restores it). The native controller then connects to that exact window (`win32.Driver.Window`); for an elevated game it starts the elevated helper as before, which asks again unless AliceLoop runs elevated (§8.8). `maaext.Runner.RunPlan` opens one session and, before any input, probes fresh frames until the screen is a start screen. `Session.Probe` is a one-node task defined only in the task's pipeline override, whose internal `AliceLoopProbe` action runs `Context.RunRecognition` and the catalog on one fresh frame and sends nothing. A game the run started may take until the launch budget ends, an attached one 20 seconds; then the screen is a `start_screen` blocker handed to the resolver chain through `AliceResolve` (`Session.Block`): `Stop` ends the run, `Pause` waits for a change and the check repeats (at most ten blockers). The steps then run with their own caps; a `skip_when` or `until` probe that cannot capture ends the run. `--entry` replaces the manifest's entries and skips the start check, for development.
 
 ### 8.8 Gaps: where Maa or the binding does not do what the design needs
 
@@ -353,6 +368,8 @@ Maa's log directory is process-global and its file stays open, so a session poin
 | The console adapter (`run --controller-url`, removed on 2026-10-28): one bounded run of the deleted YAML engine per primitive, 323–382 ms per screencap, no held keys (the ZZZ combo ran as taps, the card list scrolls by wheel), about 15 s per primitive, the foreground refused to a helper from an earlier run, the helper lost with a run that timed out mid-capture | Enough for the ZZZ menus and its tap-only combat (§8.9); blind during a hold and too slow for reflexes; 15 permission prompts queued in four minutes once (Genshin, 2026-10-27) | Removed. `run --entry A --entry B` runs a sequence through one native session: one permission prompt per sequence, the helper owned by the process that sends the input, holds as down/up events the captures run between, per-entry caps and one close at the end. Windows still declines an unanswered prompt after about two minutes, so the first entry needs the owner at the PC |
 | ROIs, templates and pixel counts are pixels of one client size, and captures were used at their raw size | The Genshin live test of 2026-10-27 22:40 found the client at 1920×1080 (the owner playing) and could not run against the 1600×900 recipe | The recipe declares its `client_size` (2026-10-28); the session sets Maa's target short side to it, so a window of the same aspect ratio at any size is scaled to the recipe's pixels and clicks are mapped back, and another aspect ratio is refused when the session opens. Verified live on 2026-10-28 only at the recipe's own size (the client at 1600×900, the first capture checked against it); scaling from another window size is *unverified*, and whether Maa also scales relative mouse moves (the `aim` gain would then vary with the window) is unknown. Another aspect ratio needs its own data, as in BetterGI |
 | A failed or stopped task leaves Maa's last screencap job, or a callback on its way back, active for about one frame | `Session.Close` destroyed the tasker, controller and resource at once, the binding refused with `ErrInUse` ("object has an active call"), and that was printed beside the run's real error (two Genshin runs of 2026-10-28) | `Close` retries each Destroy while it reports `ErrInUse`, 20 ms apart for up to three seconds, and names the object in the error it gives up with (`maaext/close.go`) |
+| `Context.RunRecognition` ignores a node's `inverse` (MaaFramework v5.14.3; `TestProbeJudgesAFrameWithoutInput`) | A manifest condition with `inverse: true` would be judged un-inverted | `Session.Probe` applies the condition node's own `inverse`; inside `And`/`Or` Maa ignores it as well, so a condition puts it on its top node only |
+| An elevated game needs two Windows prompts when AliceLoop is not elevated: one to start the game (Windows demands it for an executable that requires administrator rights), one for the elevated helper | The owner approves both at the PC, each within about two minutes | Documented; from an Administrator terminal neither appears. A helper that starts the game itself (one prompt) would need a new helper request; not built |
 | Through the elevated helper a frame was a PNG inside a JSON packet, encoded and decoded on each side | On 2026-10-28 a frame cost 0.48 s (59 captures at 301 ms average, the two OCR watch nodes 68 ms each); the Genshin rotation ran once in 18 s against the 11.5 s the shield allows, and the switch checks timed out | `capture_raw`: the helper sends the pixels after the response packet and `DriverController` captures through `bridge.RawCapturer`; the saving through the helper is still *unmeasured*: the overnight runs of 2026-10-28 ran from an elevated process without the helper, where a screencap took 49–53 ms (median), an OCR screen signature 63–67 ms and a fight frame 86 ms. The OCR watch nodes (the revive dialog, the won banner) run only every 600 ms through a watch item's `every_ms`, since both states persist for seconds |
 
 ### 8.9 Verification status
@@ -377,7 +394,9 @@ Verified live on 2026-10-27 against Zenless Zone Zero (CN PC client, elevated, 1
 
 Verified live on 2026-10-28 02:30–05:00 JST against Genshin Impact (CN PC client) through `run --native` `--entry` sequences started from an elevated process (no helper, no permission prompt), with no model configured: `examples/genshin_daily`'s heal, domain, IV fight (one observed macro with verified switches, an `aim` step and `watch` items, repeated through the fight), reward search and claims, Mondstadt teleport, bench walk, craft and commission entries; see [genshin_daily.md](genshin_daily.md).
 
-The native tests skip without the runtime, so CI (no Maa) does not execute them. *Unverified:* macOS and Linux runtime loading; Maa's own Win32 and ADB controllers on a real window or device; `--native` through the elevated helper since frames cross its pipe raw; `--queue`; an observed macro through a Maa controller's own key events; OCR latency under load; reflex latency under Maa's `rate_limit`.
+Verified offline on 2026-10-28 (phase 2a) with the runtime installed: `Session.Probe` and `Session.Block` on the simulator (`TestProbeJudgesAFrameWithoutInput`), and `RunPlan`'s start check, `skip_when`, a repeat to its cap and an optional failure (`TestRunPlanSkipsRepeatsAndContinues`, `TestRunPlanStopsOnAnotherStartScreen`); `run GAME RECIPE` attached to a non-game window through the native controller, classified it `unknown` and stopped at the start-screen blocker with `run.json` written ([verification.md](verification.md)).
+
+The native tests skip without the runtime, so CI (no Maa) does not execute them. *Unverified:* `run GAME RECIPE` against a game (starting one, the elevated start followed by the helper's prompt, the start-screen check on a real client, the Genshin manifest's `Cr.NoCraft` and `Rs.Spent` conditions, the whole daily as one run); macOS and Linux runtime loading; Maa's own Win32 and ADB controllers on a real window or device; `--native` through the elevated helper since frames cross its pipe raw; `--queue`; an observed macro through a Maa controller's own key events; OCR latency under load; reflex latency under Maa's `rate_limit`.
 
 ---
 
@@ -389,14 +408,14 @@ The owner decided the following on 2026-10-28. They replace the earlier migratio
 
 - The Maa pipeline format (`pkg/recipe`, `recipe.json`, `run`) is the recipe. The YAML recipe engine — the tick loop, the YAML schema package, the blackboard, the actuator runner, the hand-rolled Maa FFI (except the installer, now in `pkg/maaext`), the legacy matchers the pipeline path does not use, the recipe-specific planner target, the `compile` and `run RECIPE_YAML` commands, the `.alice.yaml` examples and the console's recipe panels — is deleted, not kept beside the new path. Nothing is "legacy" after phase 1.
 - `pkg/recipe` holds `recipe.Recipe`, `recipe.Load`, `recipe.Validate` and the pipeline generator. The condition grammar `pkg/node` needs moved to `pkg/cond` (§4); the navigation and control value types to `pkg/nav` (§5). A recipe directory is `recipe.json` + generated `pipeline/<name>.json` + `image/` + attachments.
-- CLI: `recipe check DIR`, `recipe generate DIR`, and `run` (D2). `recipe pack/install/list` are phase 2.
+- CLI: `recipe check DIR`, `recipe generate DIR`, `recipe pack/install/list/remove` (phase 2a), and `run` (D2).
 - Kept and reused: `pkg/transport`, `pkg/jsonschema`, `pkg/clarify`, `pkg/spend`, `pkg/config`, `pkg/evidence`, `pkg/resolver`, `pkg/agent`, `pkg/node`, `pkg/maaext`, `pkg/nav`, `pkg/decider`, the drivers (`win32` with the elevated helper, `adb`, `sim`), `pkg/bettergi`, `pkg/sandbox`, and the target-independent compile infrastructure in `pkg/planner` (request envelope, assumptions, question rounds, validation repair, web search) for phase 2's harness.
 
 ### D2. Running a recipe takes two arguments and has a GUI launcher
 
-- `aliceloop run GAME RECIPE` is the whole command: `GAME` the path of the game's executable, `RECIPE` a recipe directory (later an installed name or a zip). Everything else comes from the recipe's manifest. Development flags: `--entry NAME[:T]`, `--controller maa|native` (default native on Windows), `--adb SERIAL`, `--stop-on-blocker` (default on), `--evidence-root`, `--timeout`.
-- `recipe.json` carries two manifest blocks, validated by `recipe.Validate` (§8.3): `game` (`id`, `title`, `window_title`, `process_name`, `language`, `platform`, `start_screen`, `elevated`) and the ordered `entries` (`name`, `description`, `timeout`, `optional`) that `run` executes; an optional entry that fails does not stop the sequence. Both example recipes carry them (phase 1); `run` reads them in phase 2.
-- `aliceloop` with no arguments becomes `aliceloop serve`: the web console is the GUI launcher, with Run, Library and Build pages (phase 3).
+- `aliceloop run GAME RECIPE` is the whole command: `GAME` the path of the game's executable (`-` reuses the path remembered per `game.id`), `RECIPE` a recipe directory, an installed name or a zip. Everything else comes from the recipe's manifest. Development flags: `--entry NAME[:T]`, `--controller maa|native` (default native on Windows), `--adb SERIAL`, `--stop-on-blocker` (default on), `--launch-timeout`, `--evidence-root`, `--timeout`. Built in phase 2a (§8.7).
+- `recipe.json` carries two manifest blocks, validated by `recipe.Validate` (§8.3): `game` (`id`, `title`, `window_title`, `process_name`, `language`, `platform`, `start_screen`, `elevated`) and the ordered `entries` (`name`, `description`, `timeout`, `optional`, and since phase 2a `skip_when` and `repeat`) that `run` executes; an optional entry that fails does not stop the sequence. Phase 2a added `game.other_start_screens`. Both example recipes carry them.
+- `aliceloop` with no arguments is `aliceloop serve` (phase 2a): the web console is the GUI launcher, with Run, Library and Build pages (phase 3).
 
 ### D3. Recipe construction becomes an agent harness
 
@@ -413,12 +432,13 @@ The owner decided the following on 2026-10-28. They replace the earlier migratio
 
 | Phase | Work | State |
 | --- | --- | --- |
-| 1 | Delete the YAML engine (D1), rename the pipeline format to recipe, add the `game` and `entries` manifests (D2), offline `selftest`, docs | done on 2026-10-28 (this change) |
-| 2 | `run GAME RECIPE` with game launch from the manifest, `recipe pack/install/list`; the `build` harness (D3) | open |
-| 3 | The console rewrite: Run, Library and Build pages; `aliceloop` without arguments opens it | open |
+| 1 | Delete the YAML engine (D1), rename the pipeline format to recipe, add the `game` and `entries` manifests (D2), offline `selftest`, docs | done on 2026-10-28 |
+| 2a | `run GAME RECIPE` with game launch from the manifest, `skip_when`/`repeat` entry conditions, `recipe pack/install/list/remove`, `aliceloop` alone runs `serve` | built on 2026-10-28, offline-verified; not run against a game |
+| 2b | The `build` harness (D3) | open (parallel branch) |
+| 3 | The console rewrite: Run, Library and Build pages behind `aliceloop` alone | open |
 
-Gaps phase 2 inherits from phase 1:
+Gaps after phase 2a:
 
-- `entries` is a linear list. The Genshin daily's craft branch is conditional (`Craft` stops when condensed resin is below five, and only then should the bench chain run), and its domain challenge repeats until the resin is spent; neither is expressible as entries, so the example lists one pass with optional entries ([genshin_daily.md](genshin_daily.md)). Either the entries grammar or the pipeline must carry the branch and the loop.
-- Snapshots live in memory only (§8.8): a sequence split across processes cannot verify a delta begun in another.
-- `--queue` and the ZZZ recipe on the current `run` path have not run live.
+- Snapshots live in memory only (§8.8): a sequence split across processes cannot verify a delta begun in another; one `run` is one process, so its entries share them.
+- The Genshin daily has no entry for the client's login door (it classifies as `unknown`), so a run that starts the game stops at the start check until someone clicks through it (or pauses with `--stop-on-blocker=false`); a rerun after the resin is spent stops at `DomainDoor`'s entrance before `Commission` ([genshin_daily.md](genshin_daily.md)).
+- `--queue`, the ZZZ recipe on the current `run` path, and every part of `run GAME RECIPE` that touches a game have not run live.

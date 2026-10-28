@@ -34,10 +34,23 @@ python examples/genshin_daily/gen/generate.py examples/genshin_daily/recipe.json
 ./aliceloop recipe generate examples/genshin_daily
 ```
 
-A run names its entries itself, for example
+The whole daily is the game and the recipe; the manifest below decides the
+rest:
 
 ```sh
-./aliceloop run examples/genshin_daily --window 原神 --native --entry Domain:3m --entry DomainDoor:8m
+./aliceloop run "<path to YuanShen.exe>" examples/genshin_daily
+```
+
+`run` attaches to the 原神 window of `YuanShen.exe` or starts the game (one
+Windows prompt for the game, another for the elevated helper unless AliceLoop
+runs as administrator), checks that the client shows the world or a receipt,
+and runs the entries. The client's login door is not a catalog screen, so a
+game `run` started stops at that check until someone clicks through the door;
+with `--stop-on-blocker=false` the run pauses there instead and continues once
+the world shows. For development, `--entry` runs single stages from any screen:
+
+```sh
+./aliceloop run - examples/genshin_daily --entry Domain:3m --entry DomainDoor:8m
 ```
 
 `run` makes no model calls; evidence goes under
@@ -49,7 +62,7 @@ A run names its entries itself, for example
 | `PartyProbe` | Snapshot the active HP on the world; end on `PartyProbe.Healthy` or `.Hurt`; no input | — |
 | `Close` | Close any 获得 receipt (the login's welkin moon) by its 点击空白区域继续 text | the world |
 | `Heal` | Skip when the party is at full health (every inactive bar full, slot 4's bar being two rows of green; the active HP reads cur = max twice). Since 2026-10-28 a short bar heals too: HP carries over between challenges and the IV fight was won only when it began at full health (the owner's earlier rule was a statue only for a fallen character; the new rule was confirmed on 2026-10-28). Otherwise M, a statue icon (`image/map_statue.png`, one map tile at a time), 七天神像 → 传送 (clicked once more when the first click goes unanswered), five seconds on the landing point, then S 1 s toward the statue, three at most (at 星落湖 that walks into the lake) | the party at full health, or a stop with the party on the frame |
-| `Craft` | M, read the condensed count left of the original resin in the map's top bar (two crops agree) | five or more: map closed, skipped; below five: a stop that hands over to `ToMondstadt` → `BenchWalk` → `CraftOpen` → `CraftMake` → `CraftClose` |
+| `Craft` | M, read the condensed count left of the original resin in the map's top bar (two crops agree) and the resin; record both | the open map, whatever the counts: the manifest's `Cr.NoCraft` decides on it whether `ToMondstadt` → `BenchWalk` → `CraftOpen` → `CraftMake` → `CraftClose` run, and `CloseMap` closes it |
 | `ToMondstadt` | M → the map's 探索派遣奖励 entry → the 冒险家协会 detail → 传送至蒙德城 (clicked once more when unanswered); without that entry (no expedition finished) the map's region button → 蒙德 → the gate's pin (800,448) → 传送锚点 in the chooser it shares with the 冒险家协会 icon → 传送 | the city waypoint |
 | `BenchWalk` | Dead reckoning along BetterGI's community route `传送至指定合成台/assets/蒙德合成台.json` (an external reference, never vendored): 15.7 m at 123° then 3.8 m at 83°; per leg the camera is turned by relative mouse moves until the minimap arrow (`AliceHeading`) sits within 10° of the bearing, a short W after each move puts the arrow on the camera, then 1.5 s strides for the leg's length (a leg finishes its strides before the next; an unreadable heading turns the camera a little; Mondstadt reads the arrow with the wider bounds `Read.HeadingCity`); once Timaeus's name tag is in view an observed macro aims at it and strides until the prompt | the F 合成 prompt at Timaeus's bench |
 | `CraftOpen` | Click the 合成 row (a lower row moves up), F on it, SPACE through the bench's own line (合成台 "地水火风，领我敕命…") | the 合成 panel with 浓缩树脂 selected |
@@ -70,25 +83,50 @@ A run names its entries itself, for example
 neither changes the generated pipeline.
 
 - `game`: id `genshin_impact`, window title 原神, process `YuanShen.exe`,
-  language zh-CN, platform windows, start screen `world` (a catalog screen),
-  elevated.
-- `entries`, the daily as one ordered pass: `Close` 1m (optional), `Heal` 4m,
-  `Craft` 2m (optional), `ToMondstadt` 3m, `BenchWalk` 4m, `CraftOpen` 2m,
-  `CraftMake` 2m, `CraftClose` 1m (all optional), `Heal` 4m, `Domain` 3m,
-  `DomainDoor` 8m, `FindReward` 3m, `ClaimOpen` 1m, `Claim` 1m and
-  `ClaimResin` 1m (both optional), `LeaveAny` 2m, `Commission` 3m. An optional
-  entry that fails does not stop the sequence. `run` does not read the list
-  yet (phase 2 does); until then the sequence is given by hand with `--entry`.
+  language zh-CN, platform windows, start screen `world` and also `receipt`
+  (the login's welkin-moon receipt, which `Close` closes), elevated.
+- `entries`, the whole daily (phase 2a, 2026-10-28):
 
-Two parts of the routine are not expressible in the list. The craft branch is
-conditional: `Craft` stops below five condensed and only then should the
-bench chain craft. The chain's entries are optional so that one of them
-failing does not end the daily, but nothing skips them: with five or more
-condensed they would still teleport, walk to the bench and craft past the
-owner's target, so a sequence given by hand leaves them out when `Craft`
-skips. Repeating the challenge until the resin is spent has no form either;
-the list runs one challenge. The walk to Katheryne is not built and has no
+| # | Entry | Timeout | Optional | Condition |
+| --- | --- | --- | --- | --- |
+| 1 | `Close` | 1m | yes | |
+| 2 | `Craft` | 2m | | ends on the open map |
+| 3–7 | `ToMondstadt`, `BenchWalk`, `CraftOpen`, `CraftMake`, `CraftClose` | 3m, 4m, 2m, 2m, 1m | yes | `skip_when: Cr.NoCraft` |
+| 8 | `CloseMap` | 1m | | |
+| 9 | `LeaveAny` | 2m | yes | `skip_when: Sig.World` |
+| 10–14 | `Heal`, `Domain`, `DomainDoor`, `FindReward`, `ClaimOpen` | 4m, 3m, 8m, 3m, 1m | | |
+| 15 | `Claim` | 1m | yes | `skip_when: Read.EphemeralRow` |
+| 16 | `ClaimResin` | 1m | yes | `skip_when: Sig.Result`; `repeat: {until: Rs.Spent, max: 10, from: LeaveAny}` |
+| 17 | `LeaveAny` | 2m | | |
+| 18 | `Commission` | 3m | | |
+
+The conditions are recognition nodes of the generator ([craft.py](../examples/genshin_daily/gen/craft.py),
+[claim.py](../examples/genshin_daily/gen/claim.py)), judged on a fresh frame
+between entries:
+
+- `Cr.NoCraft` (on the map `Craft` left open): `Cr.Enough` — the two condensed
+  crops agree on five or more — or `Cr.CannotCraft` — the original resin reads
+  below 40, one craft's price. With either, the bench chain is skipped and the
+  map stays open for `CloseMap`; below five with the resin for a craft the
+  chain teleports, walks and crafts. After the chain ran, the frame is no map,
+  so the later chain entries are not skipped.
+- The challenge block, entries 9–16, repeats until `Rs.Spent` hits, at most
+  ten passes. `Rs.Spent` is the inverse of `Rs.HasCondensed` (the result page
+  with both condensed crops agreeing: the page hides the count at 0) or
+  `Rs.HasResin` (the result page's original resin at 40 or more), so it hits
+  when nothing is left to claim with; on any other frame it also hits, ending
+  the loop rather than starting another challenge. The block's first entry
+  leaves the won domain (skipped on the world, the first pass), heals and
+  fights again; `Claim` is skipped when the tree dialog offers 须臾树脂 (no
+  condensed), `ClaimResin` once a condensed claim reached the result page.
+  The final `LeaveAny` leaves the last domain.
+
+What the manifest cannot do yet: a rerun after the resin is spent stops at
+`DomainDoor`'s entrance (0 condensed, under 40 resin) and never reaches
+`Commission`, since the world frame before the challenge shows no resin; run
+`--entry Commission` then. The walk to Katheryne is not built and has no
 entry; `Guild`, the teleport to the city for her, is a node but not an entry.
+None of the conditions has run against the game.
 
 ### Findings that change the task book
 
@@ -124,8 +162,8 @@ The task book states the routine as stages, each with an observed end, and the
 recipe keeps one entry per stage: every entry ends on a named screen (the
 world, a result page, an observed 4/4) or on a stop with its frame saved. A
 failed stage is therefore rerun alone with `--entry`, and a stage whose work is
-already done ends by observation instead of spending again (`Craft` at five,
-`Commission` at 4/4). An objective without that split failed on 2026-10-25:
+already done ends by observation instead of spending again (the bench chain
+skipped at five condensed, `Commission` at 4/4). An objective without that split failed on 2026-10-25:
 given five lines ("craft if affordable, farm the right domain, search the web
 for the rest"), the planner and a cloud decider spent 45 calls failing to walk
 from a waypoint to the bench.
@@ -187,7 +225,7 @@ label proves that a reward has been claimed; only the page's 4/4 does.
 | G3 | 3.2 bounded map zoom; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | `Heal` searches the map for a statue icon one tile at a time; `CraftOpen` clicks the 合成 row and presses F on it, without the wheel; `Fight` holds LMB for a fixed 4.2 s | Charge completion is unverified: frames inside a macro are not saved, so no screenshot proves the third beam | observation |
 | G4 | 7 domain combat | `Fight` won IV in 54–58 s four times on 2026-10-28 (02:37, 02:48, 03:06, 03:52), with every switch verified and watches on the revive dialog, the won state and red health | A challenge begun hurt ends on the red-health exit (hence `LeaveAny` and a statue before every challenge); switch verification once failed eleven times in a row (03:43); burst availability is not read; the translucent party column hides a fallen member during a fight | perception reliability and live verification |
 | G5 | 11 escalation; a captcha or login expiry stops all input for the night | Node `timeout`, `max_hit` and `on_error`; blockers go to the resolver chain, which pauses, or end the run with `--stop-on-blocker`; `run` makes no model calls, so nothing requests recovery | The screen catalog has no security-check or login-expiry screen: such a page reaches the resolver as an unknown screen like any other, so the book's all-night input lock is not expressed | data |
-| G6 | 4.4–4.7 craft and reconcile; 8.4 continue while resin > 0; 9.4 claim while eligible and x < 4 | `CraftMake` snapshots condensed, resin and count before 合成; `Claim` and `ClaimResin` verify −1 and −40 with `AliceVerifyDelta`; `Commission` taps the gift once and ends on an observed 4/4, and skips at 4/4 | No node compares a craft with its snapshot; the last condensed claim cannot be verified (the result page hides condensed at 0); repeating the challenge until the resin is spent and the conditional craft branch have no form in the manifest | phase 2 and data |
+| G6 | 4.4–4.7 craft and reconcile; 8.4 continue while resin > 0; 9.4 claim while eligible and x < 4 | `CraftMake` snapshots condensed, resin and count before 合成; `Claim` and `ClaimResin` verify −1 and −40 with `AliceVerifyDelta`; `Commission` taps the gift once and ends on an observed 4/4, and skips at 4/4 | No node compares a craft with its snapshot; the last condensed claim cannot be verified (the result page hides condensed at 0); the manifest's crafting condition (`Cr.NoCraft`) and challenge loop (`Rs.Spent`) have not run live | data |
 
 Not gaps: text-menu navigation (sections 5, 9, 10.3) through catalog screens
 and their OCR labels; popup handling through `Close`; resin counts through
@@ -208,8 +246,8 @@ OCR crops with their replace patterns, read twice where a crop is unreliable.
    and `pkg/spend` remains for the harness.
 4. `run` makes no model calls, so a live run spends game resources only. Run
    each entry alone first with `--entry`, keeping its evidence. A complete
-   daily run, including correct already-completed skips, is the last step,
-   not the first.
+   daily run (`run GAME examples/genshin_daily`), including correct
+   already-completed skips, is the last step, not the first.
 
 ## Live runs
 

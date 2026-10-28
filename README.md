@@ -16,54 +16,82 @@ per game, and no input is ever recorded and replayed.
 ## Quick start
 
 Requires Go 1.25 or newer (the official MaaFramework Go binding needs it).
-Building requires no C/C++ compiler and no MaaFramework installation.
+Building requires no C/C++ compiler and no MaaFramework installation. Build once
+and install the runtime:
 
 ```sh
 CGO_ENABLED=0 go build -o aliceloop ./cmd/aliceloop
 ./aliceloop selftest
-./aliceloop doctor
 ./aliceloop runtime install
-./aliceloop recipe check examples/zzz_daily
 ```
+
+Then a run is the game and the recipe. For Zenless Zone Zero (the CN PC
+client; the path is your own):
+
+```sh
+./aliceloop run "D:/Games/ZenlessZoneZero Game/ZenlessZoneZero.exe" examples/zzz_daily
+```
+
+`run` finds the game's window or starts the game, waits for it, checks that it
+shows one of the recipe's start screens, and runs the whole daily from the
+recipe's manifest. The path is remembered, so later runs pass `-` for it:
+`./aliceloop run - examples/zzz_daily`. The Genshin Impact daily runs the same
+way with `examples/genshin_daily` and `YuanShen.exe` (see
+[Examples](#examples) for what each has been verified to do).
 
 `selftest` runs the offline checks: a navigation leg in the simulator, the
 built-in menu chain's validation and pipeline generation, and every recipe under
 `./examples`. `runtime install` downloads the official MaaFramework release and
-its OCR models; a recipe needs them to run.
+its OCR models; a recipe needs them to run. `aliceloop` with no command opens
+the local console (`serve`).
 
 ## Commands
 
 | Command | Behavior |
 | --- | --- |
+| `run GAME RECIPE [flags]` | Find or start the game and run the recipe's entries through Maa's Tasker over one connection, writing the evidence; no model calls ([Running a recipe](#running-a-recipe)) |
+| `recipe check DIR` | Validate a recipe: the manifest, references, parameters, attachment digests and the generated pipeline |
+| `recipe generate DIR` | Validate a hand-edited `recipe.json` and regenerate `pipeline/<name>.json` from it |
+| `recipe pack DIR [-o FILE.zip]` | Check a recipe and zip exactly its recipe files (default `NAME.zip`) |
+| `recipe install FILE.zip [--force]` | Check a packed recipe and install it as `~/.aliceloop/recipes/<name>/`; `--force` replaces an installed one of that name |
+| `recipe list` / `recipe remove NAME` | List the installed recipes (game, window, entries, install time) or remove one |
+| `serve [--port 7788] [--no-browser]` | The local console, also what `aliceloop` alone runs; a placeholder page until the Run, Library and Build pages exist |
 | `version` | Version, platform, and supported drivers |
 | `doctor` | ADB devices, the MaaFramework runtime loaded through the binding, OCR models, and configuration status; never prints keys |
 | `runtime install [--dir PATH] [--no-ocr]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, and install the `MaaCommonAssets` OCR models unless `--no-ocr` is set |
 | `sandbox [status\|up\|down] [--name NAME] [--port 5555]` | Inspect, start, or stop a containerized Redroid Android target via Docker and connect ADB |
-| `recipe check DIR` | Validate a recipe: the manifest, references, parameters, attachment digests and the generated pipeline |
-| `recipe generate DIR` | Validate a hand-edited `recipe.json` and regenerate `pipeline/<name>.json` from it |
-| `run DIR (--window TITLE [--native] \| --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--stop-on-blocker] [--timeout 10m] [--queue DIR] [--evidence-root PATH]` | Run a recipe, one entry node of it, or a sequence of entries through one connection, through Maa's Tasker, and write the evidence; no model calls |
 | `import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` | Convert a local bettergi-scripts-list checkout into an attachment pack: routes, the Teyvat map frame, combat macros and a report of which routes can run ([details](docs/bettergi_import.md)) |
-| `serve [--port 7788] [--no-browser]` | The local console; a placeholder page until the Run, Library and Build pages exist |
 | `selftest [DIR...]` | The offline checks above, or the recipe directories given; nonzero exit on failure |
-
-`run` takes a recipe directory and the target today; phase 2 turns it into
-`run GAME RECIPE`, with everything else read from the recipe's manifest.
 
 ## Recipes
 
 A recipe is a directory that Maa loads as a resource: `pipeline/<name>.json` for
 Maa's Tasker, `image/` for templates, the per-game attachments (routes, map
 frames), and `recipe.json`, from which the pipeline is generated and which pins
-every attachment by SHA-256. `recipe.json` also carries the manifest:
+every attachment by SHA-256. `recipe.json` also carries the manifest, which
+determines everything `run` does:
 
-- `game`: `id`, `title`, `window_title` (exact or a substring of the visible
-  title), `process_name` (the executable's file name, optional), `language`,
-  `platform` (`windows` or `android`), `start_screen` (the screen of the catalog
-  the entries start from) and `elevated` (the game runs as administrator).
-- `entries`: the ordered sequence a run executes, each `{name, description,
-  timeout, optional}`; `name` is a node, `timeout` a duration such as `5m`, and
-  an optional entry that fails does not stop the sequence. `run` does not read
-  them yet: pass the same sequence as `--entry` flags.
+- `game`: `id` (lowercase, digits, underscores), `title`, `window_title` (a
+  substring of the visible title), `process_name` (the executable's file name;
+  a window of another process, such as a browser tab titled like the game, is
+  not the game), `language`, `platform` (`windows` or `android`),
+  `start_screen` and `other_start_screens` (the catalog screens the first entry
+  may start from) and `elevated` (the game runs as administrator).
+- `entries`: the ordered sequence a run executes. Each is `{name, description,
+  timeout, optional, skip_when, repeat}`: `name` is a node, `timeout` a duration
+  such as `5m`, and an optional entry that fails does not stop the sequence.
+  Conditions are recognition nodes of the recipe, judged on a fresh frame
+  between entries without input: a `skip_when` hit skips the entry, and
+  `repeat: {until, max, from}` runs the entry again — or, with `from`, the block
+  from the nearest earlier entry of that name through this one — until the
+  `until` node hits or `max` (at most 20) passes ran. A condition node must be
+  recognition-only (`DoNothing`, no `next` or `on_error`, not `DirectHit` or
+  `AliceDecide`); its own `inverse` applies. Repeat blocks may not overlap.
+
+The Genshin daily uses both: the crafting-bench chain carries `skip_when:
+Cr.NoCraft` (five condensed resin on the open map, or too little resin to
+craft), and the challenge block repeats until `Rs.Spent` (nothing left to claim
+with on the domain's result page).
 
 Recipes are written by hand until the build harness exists: edit the example's
 generator (`examples/*/gen/generate.py` writes `recipe.json`), then run
@@ -71,6 +99,14 @@ generator (`examples/*/gen/generate.py` writes `recipe.json`), then run
 hand. A recipe declares the client size its pixels belong to as `client_size`; a
 window of the same aspect ratio at another size, such as a borderless full
 screen, is scaled to it, and another aspect ratio is refused.
+
+**Packaging.** `recipe pack DIR` zips `recipe.json`, the generated pipeline,
+`image/` and the attachments, nothing else (no generator, no evidence).
+`recipe install FILE.zip` refuses absolute paths, `..` and backslash names,
+links, files that are not the recipe's and archives over 1 GiB, checks the
+extracted recipe, and installs it under its name; `run` then takes the name
+(`./aliceloop run - zzz_daily`) or the zip itself, which it unpacks to a
+temporary directory for that run.
 
 Maa provides OCR, template/feature/color matching, input actions, `next`,
 `[JumpBack]` handlers, `on_error`, timeouts, rate limits and hit limits.
@@ -97,43 +133,62 @@ every node's parameters, the evidence layout and the known gaps.
 ## Running a recipe
 
 ```sh
-./aliceloop recipe check examples/zzz_daily
-./aliceloop run examples/zzz_daily --window ZenlessZoneZero --native --entry Video:5m --entry Lottery:3m --entry Coffee:3m --stop-on-blocker
+./aliceloop run GAME RECIPE
 ```
 
-`run` uses Maa's Win32 controller, or with `--native` AliceLoop's own Win32
-driver (foreground `SendInput` clicks, input method 1) including the elevated
-helper, or `--adb SERIAL` Maa's ADB controller. Without `--entry` it posts the
-recipe's `entry` node. It writes `~/.aliceloop/runs/<recipe>/<run id>/` with
-`events.jsonl`, the frames AliceLoop nodes judged (including every screen
-transition `AliceScreen` observed), Maa's own log, the task's node details and
-`run.json`. Screenshots can contain account information; keep this output
-private. A blocker no resolver handles pauses for you; `--stop-on-blocker` ends
-the run instead.
+`GAME` is the game's executable, or `-` for the path remembered for the
+recipe's `game.id` in `~/.aliceloop/games.json` (a path given is remembered).
+`RECIPE` is a recipe directory, an installed recipe's name or a `.zip`.
 
-A game that runs as administrator needs the elevated helper, which Windows
-approves once per process. Run the stages of a daily as one sequence, so one
-approval serves them all. Each `--entry NAME[:TIMEOUT]` runs in order through
-the same connection, with its own evidence directory and wall cap (`--timeout`
-for an entry without one); the sequence stops at the first entry that fails.
-Connecting, before the first entry, shows the permission prompt and waits for it
-within the sequence's wall cap (the sum of the entries' caps); Windows declines
-an unanswered prompt after about two minutes, so approve it at the PC. The
-native driver holds keys as down/up events and captures while a key is down,
-which combat macros need.
+1. **Find or start the game.** `run` looks for a visible window whose title
+   contains `game.window_title` and whose process is `game.process_name`. With
+   none, it starts `GAME` from its own directory — as administrator when
+   `game.elevated` is set and AliceLoop is not elevated, which shows Windows'
+   permission prompt — and waits up to `--launch-timeout` (3 minutes) for the
+   window and for its client area to have the recipe's aspect ratio.
+2. **Connect.** The native controller (the default on Windows) is AliceLoop's
+   Win32 driver; for an elevated game it starts the elevated helper, which shows
+   a second permission prompt unless AliceLoop itself runs as administrator.
+   Windows declines a prompt nobody answers within about two minutes, so approve
+   both at the PC. `--controller maa` uses Maa's Win32 controller instead (it
+   cannot reach an elevated game from an unelevated process and is refused
+   then); an `android` recipe uses Maa's ADB controller with `--adb SERIAL`.
+3. **Check the start screen.** Before any input, fresh frames are classified
+   with the recipe's screen catalog until one shows `start_screen` or one of
+   `other_start_screens`. A game still loading may take until the launch budget
+   ends (20 seconds when it was already running); after that the screen is a
+   blocker for the resolver chain.
+4. **Run the entries** in order through the one connection, honouring each
+   entry's `timeout`, `optional`, `skip_when` and `repeat`. Nothing about the
+   sequence is given on the command line.
 
-`--queue DIR` keeps the process and, with `--native`, its connection after the
-`--entry` sequence (which may be omitted) and runs request files posted to `DIR`
-in filename order, once a second, without another approval. A request
-`<name>.json` is `{"entries": ["Domain:150s"], "stop_on_blocker": true,
+A blocker no resolver handles stops the run (`--stop-on-blocker`, on by
+default); `--stop-on-blocker=false` pauses instead, notifies, and resumes when
+the screen changes. The run writes `~/.aliceloop/runs/<recipe>/<run id>/`:
+`run.json` (the game, the controller, the start check, every pass of every
+entry with its outcome — passed, failed, skipped — and how each repeat ended),
+`events.jsonl` and the frames of the probes that decided conditions, and under
+`entries/<NN>-<name>-<pass>/` each pass's own `events.jsonl`, the frames
+AliceLoop nodes judged (including every screen transition `AliceScreen`
+observed), Maa's log, the task's node details and the pass's `run.json`.
+Screenshots can contain account information; keep this output private.
+
+Development flags: `--entry NAME[:TIMEOUT]` (repeated) runs those nodes instead
+of the manifest's entries, from any screen (no start check), each capped by its
+own timeout or `--timeout`; `--evidence-root PATH` moves the evidence.
+
+`--queue DIR` keeps the process and, with the native controller, its connection
+after the `--entry` sequence (which may be omitted) and runs request files
+posted to `DIR` in filename order, once a second, without another approval. A
+request `<name>.json` is `{"entries": ["Domain:150s"], "stop_on_blocker": true,
 "stop_app": false, "quit": false}`; write it under another name and rename it,
 so it is never read half-written. Each request reloads the recipe, runs its
 entries as one sequence, writes `<name>.result.json` (the request, the run
 reports, `error`, `started`, `ended`) and deletes the request; a request whose
 result file exists is skipped. A failed sequence is an ordinary result; a lost
-connection ends the queue. `stop_app` (`--native` only) terminates the game
-through the native driver, the helper for an elevated game, after the entries
-and ends the queue; `quit` ends it leaving the game running.
+connection ends the queue. `stop_app` (native controller only) terminates the
+game through the native driver, the helper for an elevated game, after the
+entries and ends the queue; `quit` ends it leaving the game running.
 
 ## Examples
 
@@ -141,14 +196,16 @@ and ends the queue; `quit` ends it leaving the game running.
 daily on 2026-10-27: video store, free snack box, coffee (+80 battery verified),
 the four activity rewards, and four combat runs on the 丁尼 template until the
 battery read 1 (each spend verified); see [zzz_daily.md](docs/zzz_daily.md).
-That run went through a console connection removed on 2026-10-28; `run`
-(Maa's Win32 controller, or `--native`) has not been re-verified for ZZZ.
+That run went through a console connection removed on 2026-10-28; `run GAME
+RECIPE` has not been run against ZZZ yet.
 
 [examples/genshin_daily](examples/genshin_daily) covers the Genshin Impact menus,
 healing, crafting, domain entry, rotation, reward claims and the commission
-check; on 2026-10-28 each of those entries passed live through `--native`
-`--entry` sequences started from an elevated process, though never as one
-unbroken daily, and the walk to Katheryne is not built; see
+check; on 2026-10-28 each of those entries passed live through `--entry`
+sequences of the native driver started from an elevated process, though never as
+one unbroken daily, and the walk to Katheryne is not built. Its manifest now
+describes the whole daily (the conditional crafting chain, the challenge repeated
+until the resin is spent), which has not run live; see
 [genshin_daily.md](docs/genshin_daily.md). The task book it implements,
 [examples/genshin_daily.txt](examples/genshin_daily.txt), is the input of the
 build harness.
@@ -168,10 +225,11 @@ can or cannot run; see [docs/bettergi_import.md](docs/bettergi_import.md).
 
 ### Windows
 
-`run --window TITLE` finds an exact or partial visible window title. Maa's Win32
-controller captures with PrintWindow and posts window messages, which some games
-ignore. `--native` uses AliceLoop's driver instead: it captures the client area
-with PrintWindow/BitBlt, sends keys as SendInput scan codes so games that poll
+`run` finds the game's window by the manifest's `window_title` and
+`process_name`. Maa's Win32 controller (`--controller maa`) captures with
+PrintWindow and posts window messages, which some games ignore. The native
+controller uses AliceLoop's driver instead: it captures the client area with
+PrintWindow/BitBlt, sends keys as SendInput scan codes so games that poll
 keyboard state receive held keys, clicks with foreground SendInput cursor
 clicks, and brings the target to the foreground for input (or reports an error
 if Windows refuses focus). Switching windows during a key hold releases the key
@@ -192,16 +250,18 @@ ID-bound release acknowledgement: the canceled operation must finish and
 session-held input must be released before another request can use the
 connection; missing, invalid or failed acknowledgement closes the session
 without an automatic elevation retry. Approval does not guarantee a game accepts
-simulated input.
+simulated input. Started from an Administrator terminal, `run` starts an
+elevated game and drives it without any prompt.
 
 ### Android (USB or LAN)
 
 Install Google's [Android platform-tools](https://developer.android.com/tools/releases/platform-tools),
 enable USB debugging, and authorize the computer. Use `adb devices -l` to
 identify the serial, or `host:port` for a paired LAN target, and pass it as
-`run --adb SERIAL`; the run uses Maa's ADB controller with the agent binary from
-the installed runtime. `aliceloop sandbox up` starts a Redroid container as a
-local Android target.
+`run - RECIPE --adb SERIAL` for a recipe whose `game.platform` is `android`;
+the run uses Maa's ADB controller with the agent binary from the installed
+runtime, and the app must already be open (`run` starts no app on a device).
+`aliceloop sandbox up` starts a Redroid container as a local Android target.
 
 ### MaaFramework and OCR
 
