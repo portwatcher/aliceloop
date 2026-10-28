@@ -47,6 +47,9 @@ type Options struct {
 	Out io.Writer
 	// Resume continues the session in this directory.
 	Resume string
+	// Observe receives the build's events (nil for none); it runs on the
+	// loop's goroutine and must not block.
+	Observe func(Event)
 }
 
 // Build is one running session.
@@ -62,6 +65,8 @@ type Build struct {
 	games     *GameStore
 	launcher  Launcher
 	out       io.Writer
+	observe   func(Event)
+	uploads   uploads
 
 	recipe   *recipe.Recipe
 	images   *images
@@ -89,7 +94,7 @@ func Open(o Options) (*Build, error) {
 		return nil, err
 	}
 	b := &Build{backend: o.Backend, model: o.Model, guard: o.Guard, caps: o.Caps, clarifier: o.Clarifier,
-		games: o.Games, launcher: o.Launcher, out: o.Out, started: time.Now(), settle: defaultSettle}
+		games: o.Games, launcher: o.Launcher, out: o.Out, observe: o.Observe, started: time.Now(), settle: defaultSettle}
 	if b.out == nil {
 		b.out = io.Discard
 	}
