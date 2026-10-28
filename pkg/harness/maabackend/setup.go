@@ -92,14 +92,14 @@ func DryRun(rt maaext.Runtime, dir string, caps harness.Caps) (o harness.Options
 		return o, nil, err
 	}
 	closers := []func(){func() { os.RemoveAll(tmp) }}
-	close = func() {
+	release := func() {
 		for i := len(closers) - 1; i >= 0; i-- {
 			closers[i]()
 		}
 	}
 	defer func() {
 		if err != nil {
-			close()
+			release()
 		}
 	}()
 	if dir == "" {
@@ -137,5 +137,5 @@ func DryRun(rt maaext.Runtime, dir string, caps harness.Caps) (o harness.Options
 		Backend: backend, Model: harness.Endpoint{BaseURL: server.URL, Model: "gpt-6-astra", API: "responses"},
 		OpenGuard: harness.SessionLedger(caps.BudgetUSD), Caps: caps,
 		Clarifier: clarify.Scripted{Answers: map[string]clarify.Answer{"exe": {Text: exe}}},
-		Games:     &harness.GameStore{Path: filepath.Join(tmp, "games.json")}, Launcher: harness.NoLauncher{}}, close, nil
+		Games:     &harness.GameStore{Path: filepath.Join(tmp, "games.json")}, Launcher: harness.NoLauncher{}}, release, nil
 }
