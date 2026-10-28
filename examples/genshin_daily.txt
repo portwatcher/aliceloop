@@ -1,3 +1,11 @@
+2026-10-28 注：本书提到的 YAML recipe 引擎及其 `aliceloop compile` 命令已删除
+（最后存在于 fca43f2）。该日常现由 recipe examples/genshin_daily 实现，用
+`aliceloop run examples/genshin_daily --window 原神 --native ...` 运行，
+见 docs/genshin_daily.md。正文中的 recipe、stage 与 `ui.*`/`navigate`/`repeat` 字段、
+console 适配器，以及第11段的 `--no-recovery`、`--budget-usd`、`--max-ticks`、
+`escalation` 设置都属于已删除的引擎。正文未改写，作为第二阶段构建工具
+（`aliceloop build`）的输入。
+
 原神（中文 PC 客户端）每日日常任务书
 ====================================
 

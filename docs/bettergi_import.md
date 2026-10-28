@@ -5,9 +5,15 @@ Impact automation tool whose community repository,
 [bettergi-scripts-list](https://github.com/babalae/bettergi-scripts-list),
 holds thousands of coordinate routes (`repo/pathing`) and combat strategies
 (`repo/combat`). `aliceloop import bettergi` converts a local checkout into an
-**attachment pack**: `node.Route` and `node.MapFrame` attachments for a bundle
+**attachment pack**: `node.Route` and `node.MapFrame` attachments for a recipe
 (design §8.3), the BetterGI files kept verbatim, per-character combat macro
 data, and a report of which routes can run today and why the others cannot.
+
+No command consumes a pack yet. Its attachments go into a recipe's
+`recipe.json` (`attachments`) and its action nodes into the recipe's nodes;
+`aliceloop recipe check` then validates the references and digests. Choosing
+runnable routes and placing them automatically is the job of the build
+harness planned for phase 2 (`aliceloop build`).
 
 ```sh
 aliceloop import bettergi --scripts path/to/bettergi-scripts-list --out genshin-pack \
@@ -36,11 +42,11 @@ genshin-pack/
 
 `manifest.json` holds:
 
-- `attachments`: `bundle.Attachment` entries (`route`, `map_frame`) with SHA-256, ready to copy into a bundle.
+- `attachments`: `recipe.Attachment` entries (`route`, `map_frame`) with SHA-256, ready to copy into a recipe.
 - `external`: attachments the pack refers to but never contains. `bettergi_teyvat_map` (`world_map`) is `supplied` (with the owner's local path and hash), `not_supplied` or `ambiguous`.
 - `files`: the other pack files with their hashes.
 - `routes`: one entry per BetterGI file, broken ones included, with the origin path, `map_name`, `bgi_version`, the execution plan (`steps`), the gaps and a status.
-- `action_nodes`: every bundle node a waypoint names as its arrival action, with a verdict and, for `combat_script`, the translated script.
+- `action_nodes`: every recipe node a waypoint names as its arrival action, with a verdict and, for `combat_script`, the translated script.
 - `combat`: one entry per strategy file.
 
 The command validates the pack before it returns: every hash, the route and
@@ -73,7 +79,7 @@ BetterGI's own units without a frame.
 ## Routes
 
 Each waypoint becomes a `node.RouteWaypoint`: id `p<id>`, frame coordinates,
-`move` = BetterGI's `move_mode` unchanged, `action` = the bundle node that
+`move` = BetterGI's `move_mode` unchanged, `action` = the recipe node that
 runs BetterGI's action on arrival, named `BetterGI.<action>` plus a digest of
 `action_params` when there are any. A route's `steps` say how the waypoints
 run: consecutive `path`/`target` waypoints form a `navigate` leg (an
@@ -93,8 +99,8 @@ Every construct is classified:
 
 A route's status is `runnable` or its most severe gap. Move modes and the
 localizer are classified by asking `node.Route.Validate` and
-`node.NavigateParams.Validate`, so the report changes as the engine
-implements them. Mapped today: waypoint types `path` and `target`, move mode
+`node.NavigateParams.Validate`, so the report changes as AliceLoop's
+node types implement them. Mapped today: waypoint types `path` and `target`, move mode
 `walk`, actions `log_output` (a `DoNothing` node) and inline `combat_script`
 macros on the current character. BetterGI's realtime auto-pick (on unless a
 route's `config` turns it off) is `needs_data`: an `AliceNavigate` reflex that
@@ -168,4 +174,4 @@ owner's team decides which slot key each character is on.
   source (map constants, enum names, the DSL grammar), not its code.
 - **Map images, SIFT feature files, templates and models** are game artwork
   or BetterGI build outputs. A pack never contains them; the world map is an
-  external attachment the owner places in their own bundle.
+  external attachment the owner places in their own recipe.

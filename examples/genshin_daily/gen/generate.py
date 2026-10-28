@@ -49,8 +49,10 @@ def attachments():
 
 # The game block and one pass of the daily in order (docs/genshin_daily.md).
 # The craft entries are optional: Craft stops when condensed resin is below
-# five and the bench chain then crafts; with five or more it is skipped and
-# the chain's entries fail without spending. Claim uses condensed resin and
+# five and the bench chain then crafts. Entries cannot branch yet: with five
+# or more the chain would still teleport, walk and craft past the target, so
+# a sequence given by hand leaves the chain out when Craft skips. Claim uses
+# condensed resin and
 # ClaimResin 40 original resin; whichever does not apply fails and is
 # optional. One pass runs one challenge: repeating it until the resin is
 # spent is not expressible as entries yet. The walk to Katheryne

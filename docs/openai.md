@@ -1,15 +1,28 @@
-# OpenAI Decisions and Astra
+# OpenAI configuration, spend guard and Decisions
 
-AliceLoop's Jev-like layer selects from supplied recipe macros at runtime.
-OpenAI Decisions now implements that role directly. Astra is the separate slow
-planner for natural-language compilation and exception recovery. This matches
-the dual-system intention in `discussion.md`; the historical discussion is not
-evidence that online decision making was active in earlier game runs.
+AliceLoop talks to an OpenAI-compatible endpoint in two roles that the code
+keeps separate: the planner (`pkg/planner`, see
+[compile infrastructure](compile.md)), and the deciders (`pkg/decider`) that
+rank two or more eligible candidates. Every request goes through
+`pkg/transport`, which can enforce a persistent spending ceiling
+(`pkg/spend`). The dual-system idea comes from [discussion.md](discussion.md);
+that historical discussion is not evidence about measured behavior.
+
+No command makes model calls today. `run` builds no decider: an AliceDecide
+node with two or more eligible candidates fails, which hands the node to the
+resolver chain, and a node with one eligible candidate is chosen locally. No
+command calls the planner, and `doctor` only reports the configuration below.
+Until 2026-10-28 the YAML tick engine also used these models for runtime
+tactical decisions, recovery and vision OCR fallback; that code is in git
+history up to fca43f2. Phase 2's `aliceloop build` harness (pkg/harness,
+decision D3) is planned as a tool-use loop over this endpoint, with
+`ask_user`, `screenshot`, `ocr`, `recipe_patch`, `recipe_check` and
+`run_entry` tools, under spend, time and call caps.
 
 ## Configure
 
 Put the API key alone in a private file outside the checkout, for example
-`~/.aliceloop/openai_api_key`. Restrict access with the host's file permissions.
+`~/.aliceloop/openai_api_key`, restricted with the host's file permissions.
 Never put the key into a recipe or commit it. In `~/.aliceloop/config.yaml`:
 
 ```yaml
@@ -18,232 +31,217 @@ api_key_file: ~/.aliceloop/openai_api_key
 model: gpt-6-astra
 llm_api: responses
 reasoning_effort: low
+planner_web_search: false
 timeout_seconds: 120
 decision_provider: openai_decisions
 decision_model: gpt-6-luna
-decision_images: true
+decision_images: false
 decision_timeout_ms: 10000
 budget_usd: 18
 spend_ledger: ~/.aliceloop/spend.json
 ```
 
-Existing Maa runtime/device settings can remain in this file. `api_key` or
-`ALICELOOP_API_KEY` takes precedence over the key file. `doctor` reports selected
-models and credential presence, without printing credentials or making API calls.
-The new fields are opt-in; no config retains the offline-compatible defaults.
+Maa runtime and device settings can share this file. Each string field also
+has an `ALICELOOP_` environment variable (`ALICELOOP_API_KEY`,
+`ALICELOOP_BASE_URL`, `ALICELOOP_MODEL`, `ALICELOOP_LLM_API`, ...), as do
+`ALICELOOP_BUDGET_USD` and `ALICELOOP_DECISION_TIMEOUT_MS`; the environment
+overrides the file. `api_key` or `ALICELOOP_API_KEY` takes precedence over
+`api_key_file`; `~/` is expanded in the key file and ledger paths. Without a
+file the defaults are `https://api.openai.com/v1`, `gpt-4o-mini` over Chat
+Completions, `decision_model: gpt-6-luna`, a 5000 ms decision timeout, a 30 s
+request timeout and the ledger `~/.aliceloop/spend.json`, with no budget.
 
-`model` is deliberately independent from `decision_model`. The official
-[Decisions guide](https://developers.openai.com/api/docs/guides/decisions) currently
+Loading rejects: an `llm_api` other than `responses` or `chat_completions`
+(empty means Chat Completions); `planner_web_search` without
+`llm_api: responses`; a `decision_provider` other than `openai_decisions` or
+empty; `openai_decisions` with a `decision_model` other than `gpt-6-luna`;
+`decision_timeout_ms` outside 100–60000; an unknown `reasoning_effort`;
+`gpt-6-astra` without Responses or with effort `none` or `minimal`;
+`timeout_seconds` outside 1–600; a negative or nonfinite budget; and base or
+Jev URLs that are not http(s). `doctor` prints the planner model and API,
+whether web search is on, the budget and ledger, whether a Jev endpoint and
+key are set, and the Decisions settings, all marked as configuration only; it
+never prints credentials or calls the API.
+
+`model` is independent of `decision_model`. The official
+[Decisions guide](https://developers.openai.com/api/docs/guides/decisions)
 supports `gpt-6-luna`; [Astra](https://developers.openai.com/api/docs/models/gpt-6-astra)
-uses Responses here, without temperature or logprobs. A custom `jev_endpoint`
-keeps its previous `{state, context, choices}` protocol and is used only when
-`decision_provider` is empty. Do not point it at `/v1/decisions`.
+is used through Responses, without temperature or logprobs.
 
-## Structured compile output
+## Responses and Chat Completions
 
-Every compile request carries a strict JSON schema of the reply, generated from
-the Go output type: Responses sends it as
-`text: {format: {type: json_schema, name, schema, strict: true}}`, Chat
-Completions as `response_format: {type: json_schema, json_schema: {...}}`.
-Runtime recovery requests carry their own schema the same way. AliceLoop checks
-every reply against the schema before recipe validation reads it, so a provider
-that ignores the format still cannot pass malformed output through. There is
-no YAML fallback: a provider must accept `json_schema` structured outputs.
-[Compile output](compile.md) describes the reply and the attachment manifest.
+The planner sends Responses requests (`llm_api: responses`) as `input`
+messages, converting text parts to `input_text` and images to inline
+`input_image`, with `store: false`, `max_output_tokens`, the reasoning effort
+when one is set, and no sampling or logprob parameters. A response whose
+status is not `completed`, a refusal, or no message text is an error; only
+`output_text` of message items counts, so reasoning and search items are
+skipped. Chat Completions requests send `messages`, `temperature: 0` and
+`max_tokens`; `finish_reason: length` and refusals are errors.
 
-## Bounded validation repair
+Both carry the strict reply schema: Responses as `text.format`, Chat
+Completions as `response_format`. There is no free-text fallback, so the
+provider must accept `json_schema` structured outputs. Optional validation
+repair rounds (0–3, off by default) send further requests in the same
+conversation; each passes the spend guard like any other. Both are described
+in [compile infrastructure](compile.md).
 
-`compile --validation-repair-rounds N` (`N` from 0 to 3, default 0) enables local
-validation feedback after a completed model response violates the output schema
-or fails recipe parsing or patch application. The next request contains the unchanged original conversation,
-the exact invalid assistant response and the exact validator diagnostic. It asks
-for a complete corrected recipe or patch while retaining all original guards and
-requirements. It never edits the model output locally or relaxes the validator.
-Only Responses `completed` or Chat Completions `finish_reason: stop` responses
-qualify; legacy chat responses without a finish reason keep their original
-single-pass behavior and do not trigger repair.
-
-All requests retain the same context, model, output cap, search setting and
-usage callback. Repair rounds consume their own bounded count independently of
-clarifier rounds, with no reset after a question. Each repair reserves against
-its expanded input and actual output cap before sending; failures without usage
-retain their reservation as usual. Transport errors, timeout, incomplete output,
-cancellation, budget refusal and invalid questions stop immediately.
-Failed compilation does not overwrite an existing output recipe. Runtime decisions
-and recovery are unchanged; this opt-in is not a transport retry policy.
+Non-2xx HTTP errors keep the status and may include fixed, allowlisted machine
+`error.code` / `error.type` values, such as `rate_limit_exceeded` or
+`insufficient_quota`. The transport reads at most 16 KiB of an error body;
+oversized or malformed bodies contribute no fields. Messages, arbitrary codes,
+raw bodies, URLs and credentials are never copied into these diagnostics. A
+single decimal `Retry-After` from 0 through 86400 seconds is reported as
+`retry_after_seconds`; dates, duplicates and other values are omitted. This is
+diagnostic information only: there is no automatic retry, and HTTP errors keep
+their full reservation. Successful responses are limited to 4 MiB.
 
 ## Web search during compilation
 
-`planner_web_search: true` lets `compile` look up public game facts itself
-(skill hold or charge durations, UI labels and menu names, recommended artifact
-sets, crafting costs) instead of asking the user. It is off by default and
-requires `llm_api: responses`; config loading rejects it with Chat Completions,
-which never searches.
+`planner_web_search: true` (Responses only, off by default) is the
+configuration for `Planner.WebSearch`: compile requests then look up public
+game facts (skill hold or charge durations, UI labels and menu names,
+recommended artifact sets, crafting costs) instead of asking the user.
 
-```yaml
-llm_api: responses
-planner_web_search: true
-```
-
-Each compile request then carries the Responses hosted
+Each compile request carries the hosted
 [web search tool](https://developers.openai.com/api/docs/guides/tools-web-search)
 (`tools: [{type: web_search}]`) with `max_tool_calls: 3`; the API ignores
 further search attempts in that response. A compilation makes one request per
-question round plus the final one, so with three rounds it can run at most
-twelve searches by default. Opt-in `compile --validation-repair-rounds N`
-adds at most N requests under the same search cap (up to twenty-one searches
-with three question rounds and three repair rounds); every request still passes
-the persistent spend guard.
+question round plus the final one, so with the default three rounds it can run
+at most twelve searches; three validation repair rounds add up to nine more.
 Requests use `store: false` and carry only the text of earlier rounds, so a
 later round may repeat a search whose result the model did not write down.
-Recovery and runtime requests never search. The planner is told to search only
-for facts a step, condition, or plan item depends on, to keep asking the user
-for account-specific facts (bindings, team, owned characters, their screen),
-and to record each searched fact in the reply's `assumptions` with basis
-`web_search`, its source site and how to calibrate it on the device. A searched
-value is a starting point, not a calibrated one: the outer loop checks it on
-the device and recompiles when it is wrong.
+Decider requests never search. The planner records each searched fact as an
+assumption with basis `web_search`, its source site and how to calibrate it;
+a searched value is a starting point, not a calibrated one. `web_search_call`
+items are counted into `transport.Usage.WebSearchCalls`. Searches are billed
+per call apart from tokens, and their results add input tokens. Search
+results are untrusted reference data; output that is not clean JSON fails the
+schema check, so the planner is told to keep citations inside `assumptions`.
 
-`compile` prints `Planner usage: requests N, … web searches M` after a
-Responses compilation, successful or not; the console appends the same summary
-to its compile log line. Searches are billed per call apart from tokens, and
-their results also add input tokens; see the official pricing page before
-enabling the flag. Search results are untrusted reference data. The text the
-API returns may carry inline citations; output that is not clean JSON fails
-the schema check, so the planner is told to keep citations inside
-`assumptions`.
+## Deciders
 
-## What runs locally and what goes online
+`decider.Decider` ranks candidate IDs (`RankChoices(ctx, state, rules,
+choices)`); `decider.Normalize` rejects unknown, duplicate, negative or
+nonfinite scores, adds missing candidates at zero and normalizes the
+distribution. `pkg/node`'s AliceDecide calls a decider only for two or more
+eligible candidates and takes the highest score. Three model-backed deciders
+exist:
 
-- Reflex guards and observed completion take priority locally. A single eligible
-  macro and ordered task steps do not need a model call.
-- With Decisions selected, all matching ordinary guarded macros can compete.
-  If none match, unguarded macros compete. Failed guards are excluded before the
-  request, using complete ROI readings rather than truncated tactical text.
-- Each request contains task rules, compact observation and macro descriptions.
-  `decision_images: true` also sends the current full screenshot at low detail;
-  its default is false. Choose according to latency and input-token needs.
-- The answer contains probabilities over known IDs. The app runs existing macro
-  arguments. It rejects malformed answers, logs request failures, and falls back
-  to guard order or the existing heuristic. A changed guard after a cloud response
-  discards that decision before actuation.
-- The request blocks the tactical loop until a response or timeout; reflex
-  polling does not continue in the background during that wait. Cloud ranking
-  must not be relied upon for millisecond parries or dodge counters. Character
-  policies should compile into local reflex/hold/confirmed-follow-up recipes.
+- `OpenAIDecisionsDecider` (`decision_provider: openai_decisions`) posts to
+  `/decisions`: the state as `input_json`, optionally the frame as a
+  low-detail inline image (`IncludeFrame`, the role of `decision_images`,
+  through `RankVisualChoices`; AliceDecide passes no frame), the rules in a developer
+  message, and one `choice` question named `action` over 2–255 candidates. A
+  single candidate returns without a call. Answers with the wrong count, type
+  or name, an unknown choice, an incomplete distribution or a probability
+  above 1 are rejected. The model selects an ID; it never supplies steps or
+  coordinates.
+- `OpenAILogprobsDecider` asks Chat Completions for one letter
+  (`max_tokens: 1`, `temperature: 0`, `top_logprobs: 10`) over 1–26 choices
+  and turns the letter log probabilities into a distribution; without
+  logprobs it gives the returned letter 0.95.
+- `JevCloudDecider` posts `{state, context, choices}` to `jev_endpoint` and
+  accepts a list of scores or an object with `choices` or `probabilities`. Do
+  not point it at `/v1/decisions`.
 
-This improves selection across described situations without adding another
-hardcoded ID rule for every variant. It does not create missing actions,
-observations, navigation, or skills. Unknown screens need recognition and a
-configured recovery trigger; switching the provider alone cannot make an
-arbitrary game routine generalize. Calibrated ZZZ menus often have just one
-eligible action, so enabling Decisions does not mean every tick makes an API
-call. Earlier daily-game acceptance and later online-model checks are separate.
+Only the configuration and the deciders exist today; no command constructs
+one.
+
+## Persistent API budget
+
+`pkg/spend` keeps a cumulative ceiling in a ledger file shared by every
+process that opens it. A caller opens it with `spend.Open(path, budgetUSD)`
+(a finite budget in (0, 1000000]) and attaches it with
+`transport.WithSpendGuard(ctx, guard)`; every request on that context is then
+guarded. `config.Config.SpendLedgerPath` resolves `spend_ledger` without ever
+falling back to the current directory. No command opens a guard today: the
+`--budget-usd` and `--spend-ledger` flags were removed with `compile`, the
+YAML `run` and `serve --keep-connected` on 2026-10-28, and `budget_usd` is
+only read and reported by `doctor`. Phase 2's harness is the planned user.
+
+The cap is the total charged plus outstanding reservations in the ledger, not
+an allowance per process. Opening a ledger with a smaller cap tightens it;
+opening it with a larger one does not raise it. There is no automatic reset.
+Deleting or changing the ledger discards the job's accounting and must not be
+used to continue a bounded job. The ledger is written atomically under an OS
+file lock with mode 0600, and an unreadable or malformed ledger fails closed.
+
+Before every guarded request the transport durably reserves a conservative
+upper bound. Requests that cannot fit are refused before anything is sent.
+Timeouts, cancellation, HTTP failures, missing or partial usage, and
+interrupted processes keep the reservation; a complete usage report settles
+it to the actual cost. Usage above the reservation, or outside even broad
+billing bounds, is recorded and closes the ledger (its cap becomes zero) until
+reviewed. Redirects are disabled on guarded requests, so a paid request
+cannot be resent without a reservation.
+
+What the guard accepts:
+
+- origins: `https://api.openai.com` and loopback services; unpriced external
+  gateways are refused, as are URLs with credentials, a query or a fragment;
+- endpoints: `/responses`, `/chat/completions` and `/decisions`;
+- request fields: a fixed allowlist (model, input or messages, questions,
+  store, output token caps, reasoning, tools, `max_tool_calls`,
+  `service_tier`, temperature, logprobs, `n`, `text`, `response_format`);
+  anything else, which could add stored context or billable tools, is refused;
+- `service_tier` is set to `default` when absent (except on Decisions) and
+  must be `default`; `n` must be 1;
+- a bounded output cap of 1–131072 tokens on Responses and Chat Completions;
+- output formats: only `text.format` on Responses and `response_format` on
+  Chat Completions, each plain text or a strict `json_schema` with a name, a
+  schema object and no other options;
+- tools: only `web_search`, only on Responses, with `max_tool_calls` 1–3;
+- content: only inline base64 images; files, audio, video, item references and
+  remote image URLs are refused.
+
+Input is bounded by the request's JSON bytes plus 1024 tokens (at most two
+million), so a structured output schema is priced like any other input text.
+A request with images reserves the full two-million-token envelope, and a
+request with web search reserves that envelope once per possible tool turn
+(`(max_tool_calls + 1) × 2,000,000`) plus the search fees. Either may exceed a
+small budget before sending, and a request may be refused while some budget
+remains because its full reservation must fit.
+
+The price table in `pkg/spend/pricing.go` uses the published long-context
+prices plus 10%, as checked on 2026-10-26; cached input is charged at the full
+rate, and unknown models or endpoints fail closed:
+
+| Model | Input per 1M tokens | Output per 1M tokens | Web search per call |
+| --- | ---: | ---: | ---: |
+| `gpt-6-astra` | $22.00 | $82.50 | $0.011 |
+| `gpt-6-luna` | $0.22 | $0.825 (none on Decisions) | $0.011 |
+
+Decisions is priced only with `gpt-6-luna`; structured output is priced only
+on Responses and Chat Completions, and search only on Responses. These
+are conservative reservations, not a provider invoice.
 
 ## Verification and costs
 
-### Persistent API budget
+Ordinary `go test ./...` uses local HTTP fixtures and needs no credentials or
+budget. The fixtures cover both APIs, image conversion, incomplete, refused
+and empty output, the web search tool and its counting, the guard's
+reservations and settlement, unpriced origins, unbounded requests and paid
+redirects, kept reservations on missing usage, timeout and cancellation, the
+allowlisted HTTP error fields, the ledger across reopen, concurrent
+reservations in one and several processes, ledger closure on unexpected
+usage, structured output pricing, configuration precedence and rejections,
+and the Decisions, logprobs and Jev wire contracts and invalid distributions.
+No live check exists in the current code; no live search has been run.
 
-Set a positive `budget_usd` in configuration or pass `--budget-usd` to `compile`,
-`run`, and `serve`. `ALICELOOP_BUDGET_USD` overrides configuration; command flags
-override both. For a job that must stop paid work at $18:
+A live smoke check on 2026-10-25 (in the deleted `pkg/loop`, git history up to
+fca43f2) chose the intended macro from two differently worded observations;
+warm Decisions calls took about 0.21–0.78 seconds, a first connection about
+3.3 seconds, and an Astra compilation about 2.2 seconds. These were smoke
+checks, not a benchmark.
 
-```sh
-aliceloop compile -i task.txt -o task.alice.yaml --no-interactive --budget-usd 18
-aliceloop run task.alice.yaml --no-recovery --max-ticks 100 --budget-usd 18
-aliceloop serve --keep-connected --budget-usd 18
-```
-
-All three commands share `~/.aliceloop/spend.json` by default. `spend_ledger`,
-`ALICELOOP_SPEND_LEDGER`, or `--spend-ledger PATH` select its location; `~/` is
-expanded. Keep the same ledger throughout a bounded job. The cap is the total
-charged plus outstanding reservations in that ledger, not an allowance for each
-process or run. Opening it with a smaller cap tightens the cap; opening it with
-a larger one does not raise it. There is no automatic reset. Deleting or changing
-the ledger discards that job's accounting and must not be used to continue a
-bounded job.
-
-Before every model request, including compilation, Decisions, fallback vision
-OCR, recovery, and hosted web search, the transport durably reserves a
-conservative upper bound. Concurrent processes coordinate through the ledger.
-Requests that cannot fit are refused before any network request is sent.
-Timeouts, cancellation, HTTP failures, missing usage, or interrupted processes
-retain the reservation; verified usage can settle it downward. The command
-prints the cumulative ledger summary on exit, including failed runs.
-
-Non-2xx HTTP errors retain the status and may include fixed, allowlisted machine
-`error.code` / `error.type` values, such as `rate_limit_exceeded` or
-`insufficient_quota`. The transport reads at most 16 KiB plus an overflow check;
-oversized or malformed bodies contribute no fields. Messages, arbitrary codes,
-raw bodies, URLs and credentials are never copied into these HTTP diagnostics.
-A single decimal `Retry-After` from 0 through 86400 seconds is reported as
-`retry_after_seconds`; dates, duplicates and other values are omitted. This is
-diagnostic information only: there is no automatic retry, and HTTP errors keep
-their full reservation even when an error body contains usage fields.
-
-Budget mode fails closed on unreadable or malformed ledgers and unsupported
-models or request formats, including custom providers whose prices are unknown.
-Output formats are bounded too: only `text.format` on Responses and
-`response_format` on Chat Completions, each plain text or a strict
-`json_schema` with a name, a schema object and no other options. The schema
-travels in the request body, so the input bound prices it like any other input
-text.
-The current price table supports `gpt-6-astra` and `gpt-6-luna`; Decisions
-requires `gpt-6-luna`. Budget mode allows the official HTTPS API origin and
-loopback services; unpriced external gateways are refused. Images reserve a
-full context window, and hosted search reserves its possible additional context
-turns as well as search fees. Either may exceed a small budget before sending.
-Prices are conservative estimates maintained in `pkg/spend`, not a provider
-invoice; cached input gets no discount. A request may be refused while some
-budget remains because its full reservation must fit. `--no-recovery` prevents
-planner recovery calls while leaving tactical Decisions enabled. Keep
-`decision_images: false` when images are unnecessary.
-
-For backward compatibility, an omitted budget (or configuration value zero)
-leaves the guard disabled; explicitly passing `--budget-usd 0`, a negative
-value, or a nonfinite number is an error. Set the cap on every process, or in
-shared configuration, when the job has a hard spending limit. Ordinary offline
-tests and selftest do not need a budget or credentials.
-
-Ordinary `go test ./...` uses HTTP fixtures and skips paid checks. The fixtures
-verify both protocols, image conversion, invalid/refused/incomplete outputs,
-timeouts, cancellation, fallback order, selection of a second valid guarded
-macro, rejection of an ineligible macro, and stale-guard rejection. For web
-search they verify that the tool and `max_tool_calls` are sent only when enabled
-on a Responses compile (not recovery, not Chat Completions), that
-`web_search_call` items are counted and skipped when the text is read, and that
-refusals, missing text, and invalid or citation-polluted output still fail. The
-live check below turns web search off even when the config enables it; no live
-search has been run.
-
-For an explicitly authorized live check against your own configured account:
-
-```powershell
-$env:ALICELOOP_LIVE_OPENAI = '1'
-$env:ALICELOOP_BUDGET_USD = '18'
-go test -v -run '^TestLiveOpenAIDecisionsAndAstra$' -timeout 4m ./pkg/loop
-```
-
-This makes two bounded Decisions requests and one Astra compilation request,
-using a synthetic frame; it does not connect to or control a game. It reports
-latency and API token counts. Optional `ALICELOOP_LIVE_REPORT_DIR` saves a sanitized
-JSON report and the compiled sample recipe. Unset the live opt-in after use.
-The live check requires a positive configured budget and uses the same
-persistent ledger as the CLI.
-
-An authorized check on 2026-10-25 chose the intended stamina coffee and recommended
-shelf from two differently worded observations, and compiled exact 1200 ms LMB
-and 900 ms E holds while preserving the base recipe. Warm Decisions calls took
-about 0.21–0.78 seconds; a separate first connection took about 3.3 seconds. Astra
-compilation took about 2.2 seconds. These are smoke checks, not a generalization
-benchmark or native combat validation.
-
-As checked on that date, the official [Decisions guide](https://developers.openai.com/api/docs/guides/decisions)
-lists $0.10 per million uncached input tokens and no output-token charge.
+As checked on 2026-10-25, the official
+[Decisions guide](https://developers.openai.com/api/docs/guides/decisions)
+listed $0.10 per million uncached input tokens and no output-token charge, and
 [Astra's model page](https://developers.openai.com/api/docs/models/gpt-6-astra)
-lists $10 input and $50 output per million tokens, with separate cache pricing.
-Cache writes, images, reasoning output, retries, and regional/long-context tiers
-can affect costs. Read reported usage rather than treating the speculative
-monthly estimates in `discussion.md` as a bill or budget. The persistent budget
-above is opt-in and does not implement a monthly reset or account-wide billing
-limit outside AliceLoop.
+$10 input and $50 output per million tokens, with separate cache pricing.
+Cache writes, images, reasoning output and long-context tiers affect costs.
+Read reported usage rather than treating the speculative monthly estimates in
+[discussion.md](discussion.md) as a bill or budget. The budget is opt-in and
+does not implement a monthly reset or an account-wide billing limit outside
+AliceLoop.

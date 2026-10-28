@@ -1,9 +1,12 @@
 # 二游通用代练 Agent 开源方案探讨
 
 > **Implementation status:** This historical discussion includes proposed latency,
-> cost, and generalization claims, not measured acceptance results. The implemented
-> OpenAI Decisions + Astra setup and its current limits are in [openai.md](openai.md).
-> Earlier daily-game tests primarily exercised calibrated local recipes.
+> cost, and generalization claims, not measured acceptance results. Earlier
+> daily-game tests primarily exercised calibrated local recipes on AliceLoop's YAML
+> recipe engine, which was deleted on 2026-10-28 (last in git at fca43f2); a recipe
+> is now a MaaFramework pipeline directory. [README.md](../README.md) describes what
+> exists now; the model configuration, deciders and spend guard the code keeps are
+> in [openai.md](openai.md).
 
 > **Model:** Gemini 4 Argon · **Created:** 2026-10-20 13:08 · **Published:** 2026-10-24 12:14
 

@@ -1,92 +1,55 @@
 # Zenless Zone Zero full daily routine
 
-With the Chinese PC client open and logged in, start in the city with menus
-closed and the shortcut-wheel HUD visible:
+[examples/zzz_daily](../examples/zzz_daily) runs the whole daily through
+Maa's Tasker ([design §8](design.md)): the video store, the free snack box, the coffee
+order, the activity rewards and the battery in the combat simulation. Its ROIs
+are client pixels of a 1280×720 client, declared as the recipe's
+`client_size`, so a 16:9 window of another size is scaled to them and another
+aspect ratio is refused. The calibrated client is the Chinese PC client;
+other languages need their labels checked. The recipe needs local Maa OCR
+(`aliceloop runtime install`), no model endpoint or API key. Use a squad that
+can clear the 赏金专项 template and keep the desktop unlocked.
 
-```powershell
-.\aliceloop.exe runtime install
-.\aliceloop.exe run examples/zzz_daily.alice.yaml --ui
-```
-
-Install the runtime only once. Keep the desktop unlocked and use a squad that
-can clear the selected HIA difficulty. The recipe was calibrated on a 1280×720
-client area; pixel actions scale from a 1920×1080 reference to other 16:9 sizes.
-Other languages, city vendors, and changed layouts need their labels checked.
-This recipe needs local Maa OCR, without a model endpoint or API key.
-
-The routine proceeds through observed stages:
-
-1. Find the coffee card in the handbook, follow its own **前往** button, and order
-   **汀曼特调**. The verified purchase supplies 80 battery. A completed coffee
-   card skips the order.
-2. Follow the daily lottery card. The verified district routes to a free snack
-   blind box: select a box and open it once. This is the handbook's daily task;
-   it does not use character gacha. Other lottery vendor screens are not yet
-   calibrated.
-3. Open the video-store management dialogue, dismiss yesterday's ledger, select
-   a promoter if empty, and use **推荐上架** to fill the three tape slots. The
-   recommendation shelves the tapes directly. After all three requested themes
-   are blue and the promoter bonus is visible, start business and acknowledge
-   both confirmation dialogs. Manual selection when **推荐上架** is absent has
-   not been calibrated; an unfamiliar catalog waits instead of shelving arbitrary
-   tapes.
-4. Claim the 400 activity reward. All four 100/200/300/400 claimed checkmarks
-   must be observed before entering HIA; activity reaching 400 alone is not
-   sufficient.
-5. Clear available battery using the [battery routine](zzz_daily_battery.md).
-   Each enemy card costs 20. Completion requires an observed remaining balance
-   below 20; refill currency and instant-combat items are not used.
-
-Daily cards move and completed cards can reorder. Each card's title anchors its
-own progress and button; a neighboring card's `1/1` cannot skip an unfinished
-task. Unknown screens wait. Use `--max-ticks N` to stop an unrecognized flow after
-a bounded number of observations.
-
-Start a new run on each daily cycle. `--resume` keeps verified stages from the
-same interrupted run and must not be used to start a new day. Repeated runs skip
-chores whose handbook cards are already complete. Normal Windows UAC applies;
-`aliceloop serve --keep-connected` can reuse one approved, target-bound controller
-across runs in that console session.
-
-## Validation recorded on 2026-10-25
-
-Real-game calibration completed the 80-battery coffee order, free blind box,
-promoter and recommended tapes, business opening, and activity claims. The
-integrated rerun observed the completed chores, claimed the remaining 400-tier
-reward, and entered HIA. All four reward checkmarks were captured. Combat then
-consumed 100 + 40 + 40 battery, including naturally regenerated points, and the
-final setup screen showed **0/40**. This was iterative calibration and reruns,
-not a fresh-day unattended run from an untouched account state.
-
-That run exposed a battery icon OCR error (`4 39/40`) which falsely finished with
-39 remaining. The final recipe extracts the unambiguous `39/40` ratio; regression
-coverage verifies the remaining affordable card is played. The final native
-40-battery run used a narrower crop while preserving the approved controller.
-
-Offline coverage exercises a fresh full routine, completed-task skips,
-recommendation use, unclaimed activity preventing combat/completion, affordable
-partial stages, and input interruption/release. Flash polling and static-color
-filters are covered by tests; no measured real-game perfect-assist success rate
-is claimed. See the battery guide for the remaining recognition and latency
-limits.
-
-## Pipeline bundle (2026-10-27)
-
-[examples/zzz_daily_bundle](../examples/zzz_daily_bundle) runs the whole
-daily on the pipeline path (design §9 M4). Its ROIs are client pixels of a
-1280×720 client, declared as the bundle's `client_size`, so a 16:9 window of
-another size is scaled to them and another aspect ratio is refused.
-`aliceloop.json` is generated by
-[gen/generate.py](../examples/zzz_daily_bundle/gen/generate.py) (one module per
+`recipe.json` is generated by
+[gen/generate.py](../examples/zzz_daily/gen/generate.py) (one module per
 stage); after editing the generator run
 
 ```sh
-python examples/zzz_daily_bundle/gen/generate.py examples/zzz_daily_bundle/aliceloop.json
-./aliceloop bundle generate examples/zzz_daily_bundle
+python examples/zzz_daily/gen/generate.py examples/zzz_daily/recipe.json
+./aliceloop recipe generate examples/zzz_daily
 ```
 
-Run the stages in order, as one `bundle run … --entry NODE --entry NODE …`
-sequence (see the README for `--native` and sequences):
+## Manifest
+
+The `game` block of `recipe.json`:
+
+| Field | Value |
+| --- | --- |
+| `id` | `zenless_zone_zero` |
+| `title` | Zenless Zone Zero (CN PC client, 1280x720 client area) |
+| `window_title` | `ZenlessZoneZero` |
+| `process_name` | `ZenlessZoneZero.exe` |
+| `language` | `zh-CN` |
+| `platform` | `windows` |
+| `start_screen` | `city` |
+| `elevated` | `true` (the game runs as administrator) |
+
+`entries` lists the daily in order: `Video` 5m, `Lottery` 3m, `Coffee` 3m,
+`Rewards` 3m, `Combat` 20m. `aliceloop recipe check` validates both blocks;
+`run` does not read `entries` yet, so pass the sequence explicitly, as one
+`run … --entry NODE[:TIMEOUT] --entry NODE[:TIMEOUT] …` sequence through one
+connection (see the README for `--native` and sequences):
+
+```sh
+./aliceloop run examples/zzz_daily --window ZenlessZoneZero --native \
+  --entry Video:5m --entry Lottery:3m --entry Coffee:3m --entry Rewards:3m \
+  --entry Combat:20m --stop-on-blocker
+```
+
+Each card stage opens the handbook itself, so `Handbook` is a node but not an
+entry. Start in the city with menus closed and the shortcut-wheel HUD visible.
+
+## Entries
 
 | Entry | What it does | Ends on |
 | --- | --- | --- |
@@ -105,24 +68,27 @@ without input before its step was enabled. Loading screens are `unknown` and
 only waited on; an unfamiliar screen stops the run (`--stop-on-blocker`).
 Completed cards move to the end of the card list: the card stages scroll the
 list with the mouse wheel until their card is seen open or complete, and skip
-on an observed `1/1`. Bundle-level avoid labels: 菲林, 以太电池, 储备电量,
-调频, 分享, 自动战斗.
+on an observed `1/1`; a neighboring card's `1/1` cannot skip an unfinished
+task. Recipe-level avoid labels: 菲林, 以太电池, 储备电量, 调频, 分享,
+自动战斗. Refill currency and instant-combat items are never used.
 
-The combat combo is the legacy one as taps (LMB×3, LMB, E, SPACE, LMB×3),
-sent as one observed macro repeated with a fresh frame between runs; the
-legacy W hold and the 750 ms LMB hold stay taps. The legacy reflexes ride on
-it as `watch` items (SPACE on a gold flash, RMB on a red flash, with the
-legacy cooldowns), and the result screen's 完成 stops it. This macro was
-added after the live run below and has not run live; that run used gated
-taps through the console controller, about 10 s per iteration. The
-battery/cost ratio is read by two crops that must agree; a tight crop read
-400/100 as 406/100 and 00/100 on live frames.
+The combat combo is the one from the YAML engine (see History) as taps
+(LMB×3, LMB, E, SPACE, LMB×3), sent as one observed macro repeated with a
+fresh frame between runs; the former W hold and the 750 ms LMB hold stay
+taps. The reflexes ride on it as `watch` items (SPACE on a gold flash, RMB on
+a red flash, with the former cooldowns), and the result screen's 完成 stops
+it. This macro was added after the live run below and has not run live; that
+run used gated taps through the console controller, about 10 s per
+iteration. The battery/cost ratio is read by two crops that must agree; a
+tight crop read 400/100 as 406/100 and 00/100 on live frames. No measured
+perfect-assist success rate is claimed.
 
-Live run on 2026-10-27, 08:18–10:24 JST, through one retained console
-controller (one UAC approval at 01:13), no model configured. That console
-path was removed on 2026-10-28; the bundle now runs through `bundle run`
-(Maa's Win32 controller by default, or `--native`), and that path has not
-been re-verified for ZZZ:
+## Live run on 2026-10-27
+
+08:18–10:24 JST, through one retained console controller (one UAC approval
+at 01:13), no model configured. That console path was removed on 2026-10-28;
+the recipe now runs through `run` (Maa's Win32 controller by default, or
+`--native`), and that path has not been re-verified for ZZZ:
 
 - Video store: promoter 蕾米埃尔 confirmed, 推荐上架 shelved 盗洞奇兵 / 空洞茶会
   / 最佳出价, store 正在营业.
@@ -147,3 +113,27 @@ bar is the signature); the login event and monthly card can appear after a
 teleport. Partial stages (editing the template when the battery is between 20
 and the template's cost) are not ported: the combat then stops at the card
 setup without input. They were not needed this day.
+
+## History
+
+On 2026-10-25 the daily ran as two YAML recipes on AliceLoop's own tick
+engine, a full daily and a battery-only variant. Their real-game calibration
+established what this recipe still relies on: the coffee order supplies 80
+battery; the lottery chore is the free snack blind box, not character gacha;
+the activity reward is complete only when all four 100/200/300/400 claimed
+checks are observed, not when activity reaches 400; each enemy card costs 20
+battery, and completion needs an observed remaining balance below 20 because
+a few regenerated points cannot fund a card; and the combo above. The battery
+reading was the main lesson: an icon digit read `4 39/40` falsely finished
+with 39 remaining, so the balance must come from exactly one unambiguous
+balance/cost ratio, and a noisy or missing ratio cannot satisfy the check
+(the recipe's two agreeing crops follow from that). Combat input required a
+visible agent HP reading so menu colors could not start a parry, and a flash
+reflex needed a rise in the matching pixel fraction over a baseline, not only
+an absolute threshold, so a static yellow wall did not trigger it. The
+battery variant also spent a balance below the template's cost by removing
+enemy cards in the card editor (its acceptance run consumed 100 + 100 + 40
+battery); that variant was not ported, and the recipe's `Combat` stage spends
+the battery on the 赏金专项 template until it is below 20. The engine and both
+YAML files were deleted on 2026-10-28; the last commit containing them is
+`fca43f2`.

@@ -79,7 +79,7 @@ and CloseEntrance.
 - e53d621 camera sweep, resin claim without condensed, avoid 须臾树脂
 
 No engine code changed and no rebuild was needed. Tests (`pkg/node`,
-`pkg/bundle`, `pkg/maaext`, `cmd/...`) passed before each commit. The full
+the pipeline package (now `pkg/recipe`), `pkg/maaext`, `cmd/...`) passed before each commit. The full
 CI validation has not been run.
 
 ## For the owner to decide

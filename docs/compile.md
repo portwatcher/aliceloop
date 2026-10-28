@@ -1,10 +1,50 @@
-# Compile output
+# Compile infrastructure
 
-`aliceloop compile` asks the planner model for one JSON reply whose shape is
-fixed by a strict JSON schema sent with the request. This page describes that
-reply, how the schema is produced, the assumptions the planner returns instead
-of stopping, and the attachment manifest. Questions and the macro task tracker
-are described in [planner questions](clarifier.md).
+`pkg/planner` sends one task description to the planner model and returns a
+validated result of a caller-chosen Go type, together with the assumptions the
+model made instead of stopping. The package is target-independent: a
+`planner.Target[T]` says what a request compiles to, and
+`planner.Compile[T]` runs the request envelope, question rounds, validation
+repair, hosted web search and attachment manifest around it. Question rounds
+are described in [planner questions](clarifier.md); endpoints, the spend guard
+and pricing in [OpenAI configuration](openai.md).
+
+No command calls the planner today. Until 2026-10-28 its only target was the
+YAML recipe of the deleted tick engine (`aliceloop compile`, with its schema
+guide, base-recipe patches, recovery and the console's compile panel); that
+code is in git history up to fca43f2. Phase 2's `aliceloop build` harness
+(pkg/harness, decision D3) is the planned caller.
+
+## The API
+
+```go
+c, err := planner.Compile(ctx, p, planner.Target[T]{
+	Name:         "aliceloop_example", // names the structured output format
+	Instructions: "...",               // opens the system prompt
+	Annotations:  annotations,         // enums, bounds, descriptions for T's schema
+	Validate:     func(*T) error {...}, // local validation; nil accepts what the schema accepts
+}, prompt, planner.CompileOptions{
+	Image:                  png,       // optional reference screenshot
+	Clarifier:              clarifier, // nil: the model cannot ask
+	MaxRounds:              0,         // question rounds; 0 means clarify.MaxRounds (3)
+	MaxOutputTokens:        0,         // per response; 0 means 8192, at most 131072
+	ValidationRepairRounds: 0,         // 0..3, default off
+	Attachments:            attachments, // optional manifest, see below
+})
+// c.Result is *T; c.Assumptions lists what the model assumed.
+```
+
+`planner.Planner` carries the endpoint: `BaseURL`, `APIKey`, `Model`, `API`
+(`responses`, or anything else for Chat Completions), `ReasoningEffort`,
+`WebSearch`, an optional `*http.Client` and an `OnUsage` callback that
+receives every response's token and search counts (`transport.UsageTotal`
+sums them per job). Compile refuses an empty prompt, a target without a name,
+and out-of-range output or repair limits before sending anything.
+
+The system prompt is `Target.Instructions` followed by fixed guides that
+describe the envelope, not the result: the question rules when a clarifier is
+present, the web search rules when search is on, and the autonomy rule that
+compilation never waits for a person.
 
 ## The reply
 
@@ -13,34 +53,34 @@ are described in [planner questions](clarifier.md).
    {"assumption": "The interact key is F.", "basis": "default", "source": null,
     "reason": "The request names no binding for interacting.",
     "verify": "Press F beside an interactable object and confirm the prompt is consumed."}],
- "result": {"version": "1.0", "name": "craft_resin", "...": "..."}}
+ "result": {"...": "the target's own JSON"}}
 ```
 
-`result` is the complete recipe, or with `--base` a patch (`choices`,
-`remove_choices`, `rois`, `knowledge`). When a clarifier is reachable and
-question rounds remain, the schema also has `ask_user`, and exactly one of
-`ask_user` and `result` is set. Without a clarifier the schema has no question
-branch at all, so the model cannot stop to ask.
+`result` is the target type. When a clarifier is reachable and question
+rounds remain, the schema also has `ask_user`, and exactly one of `ask_user`
+and `result` is set. Without a clarifier the schema has no question branch at
+all, so the model cannot stop to ask.
 
 Responses sends the schema as
-`text: {format: {type: json_schema, name: aliceloop_recipe, schema, strict: true}}`;
+`text: {format: {type: json_schema, name: <Target.Name>, schema, strict: true}}`;
 Chat Completions as `response_format: {type: json_schema, json_schema: {...}}`.
-A patch uses the name `aliceloop_recipe_patch`. AliceLoop checks every reply
-against the schema before anything else reads it: invalid JSON, a missing or
-unknown field, a wrong type, an enum or range violation is reported as
-`planner reply violates the output schema: $.result.choices[0]...` and never
-reaches recipe validation. A reply that passes is converted to the recipe's
-own JSON and parsed by `pkg/recipe` with its strict decoder, defaults and
-validator, unchanged. There is no YAML fallback; the provider must support
-`json_schema` structured outputs. Truncated output (Responses `incomplete`,
-Chat Completions `finish_reason: length`) fails before parsing.
+Every reply is checked against the schema before anything else reads it:
+invalid JSON, a missing or unknown field, a wrong type, an enum or range
+violation is reported as `planner reply violates the output schema: ...` and
+never reaches the target's validation. A reply that passes is converted to
+the target type's own JSON, decoded strictly (unknown fields rejected) and
+passed to `Target.Validate`; a failure there is
+`planner produced an invalid result: ...`. There is no free-text fallback; the
+provider must support `json_schema` structured outputs. Truncated output
+(Responses status other than `completed`, Chat Completions
+`finish_reason: length`) and refusals fail before parsing.
 
 ## Assumptions
 
 Compilation never waits for a person. When an observation, binding, asset or
-fact is missing, the planner takes a public fact from web search when
-`planner_web_search` is on, and otherwise a conservative default or an
-inference from the request and evidence. Each one is listed with:
+fact is missing, the model takes a public fact from web search when search is
+on, and otherwise a conservative default or an inference from the request and
+evidence. Each one is returned with:
 
 | Field | Meaning |
 | --- | --- |
@@ -50,12 +90,26 @@ inference from the request and evidence. Each one is listed with:
 | `reason` | why it was needed and what depends on it |
 | `verify` | how the outer loop confirms or refutes it on the device |
 
-The CLI writes them beside the recipe (`daily.alice.yaml` gets
-`daily.alice.assumptions.json`, rewritten on every compile and `[]` when there
-are none) and prints them; the web console lists them under the compile panel
-and returns them from `GET /api/compile`. Library callers get them from
-`Planner.CompileTask`. An assumed screen position or cue is not calibration:
-the outer loop checks each assumption and recompiles when one is wrong.
+An empty `assumption`, `reason` or `verify`, or a `web_search` assumption
+without a source, is a schema violation. The caller decides where assumptions
+go; an assumed screen position or cue is not calibration, and the outer loop
+is meant to check each one on the device and recompile when it is wrong.
+
+## Validation repair
+
+`ValidationRepairRounds` (0–3, default 0) permits a bounded repair exchange
+after a completed reply violates the output schema, fails `Target.Validate`,
+or references an attachment the manifest does not cover. The next request
+keeps the whole conversation and appends the exact invalid reply and the
+exact error, with an instruction to preserve every requirement and guard and
+return one complete corrected result. The planner never edits model output
+itself. Only Responses `completed` or Chat Completions `finish_reason: stop`
+replies qualify (a legacy chat reply without a finish reason gets one pass).
+Transport errors, timeouts, cancellation, truncation, a spend-guard refusal,
+and a question round that passes the schema but fails `clarify` validation
+stop immediately. Repairs have their own budget, independent of question
+rounds, which never resets; every repair request passes the spend guard like
+any other.
 
 ## How the schema is made
 
@@ -66,74 +120,38 @@ single source:
   properties, as strict mode demands;
 - a field with `omitempty` or a pointer is nullable, and null means the field
   is omitted and takes its default; `Field.Optional` marks fields without
-  `omitempty` whose zero value is defaulted;
-- maps become arrays of `{name, value}` entries, since strict schemas cannot
-  describe free-form keys; fixed arrays such as `rect` get exact item counts;
-- named struct types go under `$defs`, which also covers recursive conditions;
-- properties keep declaration order, which models follow when they write, so
-  ROIs come before the choices that use them.
+  `omitempty` whose zero value is defaulted, `Field.Required` the reverse;
+- maps become arrays of `{key, value}` entries (`Field.Key` renames the key),
+  since strict schemas cannot describe free-form keys; fixed-size arrays get
+  exact item counts;
+- named struct types go under `$defs`, which also covers recursive types;
+- properties keep declaration order, which models follow when they write.
 
-`Contract.Decode` validates a reply and returns the type's canonical JSON;
-`Contract.Wire` is the inverse, used by fixtures and `planner.StrictReply`.
-Descriptions and constraints that the Go type cannot carry live in an
-annotation table, `pkg/planner/recipe_schema.go`, keyed by type and field.
-Every bound there mirrors a check in `pkg/recipe`, and a test round-trips
-every example recipe through the schema to prove it rejects nothing the
-validator accepts. To compile to another target type, build a contract for
-that type with its own annotations and replace the function that accepts the
-canonical result (`recipe.Parse` / `recipe.ApplyPatch` today); the envelope,
-assumptions, validator and transport stay as they are.
+Descriptions and constraints the Go type cannot carry are
+`jsonschema.Annotations`, keyed `Type.field`. A target's annotations are
+merged with the envelope's own (assumption fields, question bounds), and each
+target's two variants (with and without `ask_user`) are generated once and
+cached by target name. `Contract.Decode` validates a reply and returns the
+type's canonical JSON; `Contract.Wire` is the inverse.
+`planner.StrictReply` and `planner.StrictQuestions` render a result or a
+question round as the strict reply a given request asks for, so offline
+fixtures and replay tools can stand in for the model.
 
-## What moved out of the guide
+## Web search
 
-The prose guide in `pkg/planner/schema_guide.go` now explains semantics only.
-Rules the schema states were moved into it: enums (drivers, platforms, ROI
-types, step actions, timing, compare operators, localizer, steering, heading,
-selector order/shape/adjacency, color axes, rank order), numeric ranges
-(tick interval, cooldown, stop timeout, wait timeout, durations, intervals,
-repeats, rotations, max matches, tolerances, hue, saturation, area, connect
-radius, rank parts and gap, focus steps, selector counts, escalation limits,
-occlusion limits, cone radius, field of view, controls), list sizes (rect,
-hue, choose cases, map open/close steps, snapshot and delta checks, UI path and
-avoid, plan, question rounds), required fields and the field-level facts that
-were spelled out in the YAML example. Measured on the strings sent:
-
-| Guide part | Before (bytes) | After (bytes) |
-| --- | ---: | ---: |
-| schema semantics | 38,125 | 33,263 |
-| playstyle | 1,718 | 1,545 |
-| clarifier | 2,328 | 2,057 |
-| web search | 1,032 | 926 |
-| patch | 1,151 | 704 |
-| autonomy (new) | — | 587 |
-| **total** | **44,354** | **39,082** |
-
-The schema itself adds 25,811 bytes to a full-recipe request (26,926 with the
-question branch; 11,555 and 12,670 for a patch). The spend guard prices it as
-input like any other request text.
-
-These rules could not move, because strict schemas cannot relate fields to
-each other or count characters, and remain in prose (or in the validator only):
-
-- cross-field requirements and exclusions: `stop_after` needs `reflex` and
-  `stop_timeout_ms` and excludes `complete`; stages exclude tasks, waypoints
-  and goal; `matches` excludes `empty`; `choose` takes only `cases`;
-  `until`/`timeout_ms` only on `wait_until`; `require` and `text_relation`
-  only on text taps; rank `min`/`max` order needs `reference_min`/`max`;
-  the square, circle-row and right-endpoint selector forms; `max_matches`
-  without rotations; roll keys in pairs; `min_area` at most `max_area`;
-  `inner` below `radius`; hue endpoints differ;
-- references between parts: declared ROI names and their types, stage IDs,
-  task IDs, the final stage rules, active ROIs per stage;
-- string lengths in characters (1–64 labels, 1–300 goals, 1–128 patterns),
-  which strict mode cannot express, are stated in field descriptions;
-- the recommendation of 2–12 plan items stays prose; the schema enforces the
-  validator's hard cap of 32.
+With `Planner.WebSearch` on and `API` `responses`, every compile request
+carries the hosted `web_search` tool with `max_tool_calls: 3`
+(`planner.MaxWebSearchCalls`), including question and repair rounds. Chat
+Completions never searches. The guide tells the model to search only for
+public game facts the result depends on, never for account-specific facts,
+and to record every searched fact as a `web_search` assumption with its
+source. Costs and the request count bound are in
+[OpenAI configuration](openai.md#web-search-during-compilation).
 
 ## Attachment manifest
 
-`compile --attach DIR` (or the console's **Attachment folder**) supplies
-per-game data the recipe may reference. `DIR/manifest.json`:
+`planner.LoadAttachments(DIR)` reads per-game data a result may reference
+from `DIR/manifest.json`:
 
 ```json
 {"attachments": [
@@ -145,27 +163,29 @@ per-game data the recipe may reference. `DIR/manifest.json`:
 ```
 
 `kind` is one of `template`, `route`, `map`, `screen_catalog`, `roi_set`,
-`key_bindings` or `other`. Loading fails on unknown fields, duplicate or
-malformed names (1–64 letters, digits, `_`, `-`, `.`), multi-line or empty
-descriptions and coverage (at most 300 characters each), and paths that are
-absolute, leave `DIR`, or do not exist. The model receives the manifest as a
-text message, never file contents, with each entry's `ref`: the path the
-recipe should use. The CLI makes refs relative to the output recipe, which is
-how `recipe.Load` resolves template paths; the console uses absolute paths.
-After compilation, every string in the result that points into the
-attachment directory must name a manifest entry, or a file inside a directory
-entry, that exists; otherwise the compilation fails (and may be repaired).
+`key_bindings` or `other`. Loading fails on unknown fields, a manifest over
+1 MiB, more than 256 entries, duplicate or malformed names (1–64 letters,
+digits, `_`, `-`, `.`), multi-line or empty descriptions and coverage (at most
+300 characters each), and paths that are absolute, leave `DIR`, or do not
+exist. The model receives the manifest as a separate text message, never file
+contents, with each entry's ref: `Attachments.Ref` plus the entry's path.
+`Ref` defaults to `DIR`; a caller that saves the result elsewhere sets it to
+the directory's path relative to that location. After decoding, every string
+in the result that starts with the ref prefix must name a manifest entry, or a
+file inside a directory entry, that exists; otherwise the compilation fails
+(and may be repaired).
 
 ## Verification
 
-Offline tests against local HTTP fixtures cover: strict-mode invariants of
-every contract variant; the lossless schema round trip of every example
-recipe; that both APIs carry the strict schema with declaration order intact;
-schema violations rejected before recipe validation and their repair rounds;
-truncated and cut-off replies; assumptions, including a web search fact with
-its source and malformed assumptions; the question branch closing without a
-clarifier and after the last round; manifest validation, references, and that
-no attachment content reaches a request; the guard's allowlist for
-`text.format` and `response_format`, its refusals and the input pricing of
-schema bytes; the CLI sidecar and refs; and the console's `attach` field and
-assumptions. No live model was called.
+Offline tests in `pkg/planner` and `pkg/jsonschema` compile to a small test
+target against local HTTP fixtures. They cover: strict-mode invariants of both
+contract variants and schema generation, `$defs` and round trips; that both
+APIs carry the strict schema; schema violations rejected before the target's
+validation, and their repair rounds; truncated and refused replies; the output
+token limit across rounds and invalid limits that send nothing; assumptions,
+including a web search fact with its source and malformed assumptions; the
+question branch closing without a clarifier and after the last round;
+validation repair limits, context retention, budget interplay with the spend
+guard and cancellation; web search sent only on Responses when enabled; and
+manifest validation, references, and that no attachment content reaches a
+request. No live model was called.
