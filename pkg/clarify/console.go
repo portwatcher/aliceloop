@@ -61,6 +61,9 @@ func (c *Console) askOne(ctx context.Context, n, total int, q Question) (Answer,
 			fmt.Fprintf(c.Out, "  %d) %s\n", i+1, o.Label)
 		}
 	}
+	if q.Kind == KindPath {
+		return c.askPath(ctx, q)
+	}
 	switch {
 	case len(q.Options) > 0 && q.MultiSelect:
 		fmt.Fprintln(c.Out, "  Enter numbers separated by commas, or type an answer. Empty skips.")
@@ -91,6 +94,27 @@ func (c *Console) askOne(ctx context.Context, n, total int, q Question) (Answer,
 		} else {
 			fmt.Fprintf(c.Out, "  Use one number 1–%d.\n", len(q.Options))
 		}
+	}
+}
+
+// askPath re-prompts until the answer names an existing file. Surrounding
+// quotes, which Windows' "Copy as path" adds, are removed.
+func (c *Console) askPath(ctx context.Context, q Question) (Answer, error) {
+	fmt.Fprintln(c.Out, "  Type the full path of the file. Empty skips.")
+	for {
+		fmt.Fprint(c.Out, "> ")
+		line, err := c.readLine(ctx)
+		if err != nil {
+			return Answer{}, err
+		}
+		path := strings.Trim(strings.TrimSpace(line), `"'`)
+		if path == "" {
+			return Answer{ID: q.ID, Skipped: true}, nil
+		}
+		if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
+			return Answer{ID: q.ID, Text: path}, nil
+		}
+		fmt.Fprintf(c.Out, "  No such file: %s\n", path)
 	}
 }
 

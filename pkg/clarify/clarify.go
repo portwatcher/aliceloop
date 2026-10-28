@@ -25,13 +25,20 @@ type Option struct {
 
 // Question is one item the planner cannot compile without. Options are
 // suggestions; free text is always accepted, and an empty answer is a skip.
+// Kind "path" asks for an existing file, such as a game's executable: a
+// terminal re-prompts until the file exists, and a console offers a file
+// picker.
 type Question struct {
 	ID          string   `json:"id"`
 	Header      string   `json:"header,omitempty"`
 	Question    string   `json:"question"`
 	Options     []Option `json:"options,omitempty"`
 	MultiSelect bool     `json:"multi_select,omitempty"`
+	Kind        string   `json:"kind,omitempty"`
 }
+
+// KindPath is a question answered with the path of an existing file.
+const KindPath = "path"
 
 type Answer struct {
 	ID       string   `json:"id"`
@@ -73,6 +80,9 @@ func (r Request) Validate() error {
 		}
 		if len(q.Header) > 40 {
 			return fmt.Errorf("question %s header too long", q.ID)
+		}
+		if q.Kind != "" && q.Kind != KindPath {
+			return fmt.Errorf("question %s has unknown kind %q", q.ID, q.Kind)
 		}
 		if len(q.Options) > MaxOptions {
 			return fmt.Errorf("question %s has more than %d options", q.ID, MaxOptions)

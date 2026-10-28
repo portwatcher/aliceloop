@@ -2,6 +2,8 @@ package clarify
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -156,5 +158,29 @@ func TestBrokerDeliversMatchingRoundOnly(t *testing.T) {
 	}
 	if b.Pending() != nil {
 		t.Fatal("cancelled request stayed pending")
+	}
+}
+
+func TestConsolePathQuestionWantsAnExistingFile(t *testing.T) {
+	exe := filepath.Join(t.TempDir(), "Game.exe")
+	if err := os.WriteFile(exe, []byte("MZ"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	req := Request{Round: 1, Questions: []Question{{ID: "exe", Question: "Where is the game's executable?", Kind: KindPath}}}
+	if err := req.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	in := strings.NewReader(filepath.Join(filepath.Dir(exe), "missing.exe") + "\n\"" + exe + "\"\n")
+	answers, err := (&Console{In: in, Out: &out}).Ask(context.Background(), req)
+	if err != nil || answers[0].Text != exe {
+		t.Fatalf("answers %+v: %v", answers, err)
+	}
+	if !strings.Contains(out.String(), "No such file") {
+		t.Fatalf("missing file accepted: %s", out.String())
+	}
+	bad := Request{Round: 1, Questions: []Question{{ID: "x", Question: "?", Kind: "colour"}}}
+	if bad.Validate() == nil {
+		t.Fatal("unknown kind accepted")
 	}
 }
