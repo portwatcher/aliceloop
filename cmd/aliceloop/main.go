@@ -37,21 +37,20 @@ func main() {
 func usage() {
 	fmt.Println(`AliceLoop — embodied task actors
 
-Commands:
+Commands (aliceloop alone runs serve):
   version
   doctor
   runtime install [--dir PATH] [--no-ocr]
   sandbox [status|up|down] [--name NAME] [--port 5555]
-  recipe check DIR | recipe generate DIR
-  run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--stop-on-blocker] [--timeout 10m] [--queue DIR] [--evidence-root PATH]
+  recipe check DIR | generate DIR | pack DIR [-o FILE.zip] | install FILE.zip [--force] | list | remove NAME
+  run GAME RECIPE [--entry NODE[:TIMEOUT]]... [--controller native|maa] [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]
   import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]
   serve [--port 7788] [--no-browser]
   selftest [DIR...]`)
 }
 func execute(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		usage()
-		return nil
+		args = []string{"serve"}
 	}
 	switch args[0] {
 	case "--internal-win32-helper":

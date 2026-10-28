@@ -87,7 +87,7 @@ func TestRecipeRunEntriesFormASequence(t *testing.T) {
 	if err := recipe.MenuChain().Write(dir); err != nil {
 		t.Fatal(err)
 	}
-	err := runRecipe(context.Background(), []string{dir, "--window", "Game", "--controller-url", "http://127.0.0.1:7788"}, config.Config{})
+	err := runRecipe(context.Background(), []string{"-", dir, "--controller-url", "http://127.0.0.1:7788"}, config.Config{})
 	if err == nil || !strings.Contains(err.Error(), "controller-url") {
 		t.Fatalf("controller-url: %v", err)
 	}
@@ -102,7 +102,7 @@ func TestRecipeRunRefusesAnUnknownEntry(t *testing.T) {
 		{"--entry", "NoSuchNode"},
 		{"--entry", "Start:30s", "--entry", "NoSuchNode:5s"},
 	} {
-		err := runRecipe(context.Background(), append([]string{dir, "--window", "Game"}, args...), config.Config{})
+		err := runRecipe(context.Background(), append([]string{"-", dir}, args...), config.Config{})
 		if err == nil || !strings.Contains(err.Error(), "NoSuchNode") {
 			t.Fatalf("unknown entry %v: %v", args, err)
 		}

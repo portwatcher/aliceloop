@@ -49,10 +49,13 @@ type probeSlot struct {
 	got Probe
 	err error
 	set bool
+	// last is the previous recorded result: a frame is saved only when
+	// the result changes (a start check polls a loading screen for minutes).
+	last string
 }
 
 // probe is the AliceLoopProbe action. The frame is saved as evidence of the
-// decision the run takes on it.
+// decision the run takes on it, unless the previous probe saw the same.
 func (c *Components) probe(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	var p probeParams
 	var out Probe
@@ -78,8 +81,13 @@ func (c *Components) probe(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 			out.Screen, out.Matched = got.Screen, got.Matched
 		}
 	}
+	key := fmt.Sprintf("%v %+v %v", p, out, err)
 	c.probes.Lock()
 	c.probes.got, c.probes.err, c.probes.set = out, err, true
+	if key == c.probes.last {
+		img = nil
+	}
+	c.probes.last = key
 	c.probes.Unlock()
 	c.record("probe", arg.CurrentTaskName, err == nil, out, err, img)
 	return err == nil

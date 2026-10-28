@@ -31,10 +31,15 @@ catalog.observe()
 
 # The game block and the daily's entries in order (docs/zzz_daily.md). Each
 # card stage starts from the title, the city or an open store and returns to
-# the handbook; a card already at 1/1 is skipped on observed evidence.
+# the handbook; a card already at 1/1 is skipped on observed evidence. The
+# start screens are those the stages' shared handlers leave from: a freshly
+# started client stops on the title, the login event or the monthly card.
 game = {"id": "zenless_zone_zero", "title": "Zenless Zone Zero (CN PC client, 1280x720 client area)",
         "window_title": "ZenlessZoneZero", "process_name": "ZenlessZoneZero.exe", "language": "zh-CN",
-        "platform": "windows", "start_screen": "city", "elevated": True}
+        "platform": "windows", "start_screen": "city",
+        "other_start_screens": ["title", "login_event", "monthly_card", "handbook_daily", "coffee_shop", "video_store", "lottery",
+                                "sim_setup", "sim_result"],
+        "elevated": True}
 entries = [
     {"name": "Video", "description": "Open the video store with a promoter and a shelved catalog", "timeout": "5m"},
     {"name": "Lottery", "description": "Claim the free snack box", "timeout": "3m"},

@@ -6,93 +6,207 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
-	"unsafe"
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
-	maaadb "github.com/MaaXYZ/maa-framework-go/v4/controller/adb"
-	maawin32 "github.com/MaaXYZ/maa-framework-go/v4/controller/win32"
 
 	"github.com/portwatcher/aliceloop/pkg/agent"
-	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/launch"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
-const runUsage = "usage: aliceloop run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--evidence-root PATH] [--stop-on-blocker] [--timeout 10m] [--queue DIR]"
+const runUsage = "usage: aliceloop run GAME RECIPE [--entry NODE[:TIMEOUT]]... [--controller native|maa] [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]"
 
-// runRecipe runs a recipe directory through Maa's Tasker. A run makes no
-// model calls: AliceDecide with several eligible candidates fails into the
-// resolver chain instead.
-func runRecipe(ctx context.Context, args []string, c config.Config) error {
-	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
-		return errors.New(runUsage)
-	}
-	dir, args := args[0], args[1:]
+// runOptions are run's arguments: GAME is the game's executable or "-" for
+// the remembered one, RECIPE a directory, an installed name or a .zip.
+type runOptions struct {
+	game, recipe  string
+	entries       entryFlag
+	controller    string
+	serial        string
+	root, queue   string
+	stopOnBlocker bool
+	timeout       time.Duration
+	launchTimeout time.Duration
+	controllerSet bool
+}
+
+func parseRun(args []string) (runOptions, error) {
+	o := runOptions{}
 	fs := flag.NewFlagSet("run", flag.ContinueOnError)
-	window := fs.String("window", "", "Windows target window title (Maa Win32 controller)")
-	native := fs.Bool("native", false, "use AliceLoop's own Win32 driver, including the elevated helper, behind a custom controller")
-	serial := fs.String("adb", "", "Android target serial or host:port (Maa ADB controller)")
-	var entries entryFlag
-	fs.Var(&entries, "entry", "node to post instead of the recipe's entry, as NAME[:TIMEOUT]; repeated, the entries run in order through one connection")
-	root := fs.String("evidence-root", "", "evidence root (default ~/.aliceloop/runs)")
-	stop := fs.Bool("stop-on-blocker", false, "stop on the first unresolved blocker instead of pausing for the user")
-	timeout := fs.Duration("timeout", 10*time.Minute, "wall-time cap of each entry without one of its own")
-	queue := fs.String("queue", "", "after the --entry sequence, keep the controller connected and run the request files posted to this directory")
-	if err := fs.Parse(args); err != nil {
-		return err
+	fs.Var(&o.entries, "entry", "development: run these nodes instead of the manifest's entries, as NAME[:TIMEOUT]; repeated, in order")
+	fs.StringVar(&o.controller, "controller", defaultController(), "native (AliceLoop's Win32 driver and elevated helper) or maa (Maa's own Win32 or ADB controller)")
+	fs.StringVar(&o.serial, "adb", "", "Android device serial or host:port, for a recipe whose game.platform is android")
+	fs.StringVar(&o.root, "evidence-root", "", "evidence root (default ~/.aliceloop/runs)")
+	fs.BoolVar(&o.stopOnBlocker, "stop-on-blocker", true, "stop at the first unresolved blocker; false pauses until the screen changes")
+	fs.DurationVar(&o.timeout, "timeout", 10*time.Minute, "wall-time cap of an --entry without one of its own")
+	fs.DurationVar(&o.launchTimeout, "launch-timeout", launch.DefaultTimeout, "how long a started game may take until its window is ready and on a start screen")
+	fs.StringVar(&o.queue, "queue", "", "after the --entry sequence, keep the controller connected and run the request files posted to this directory")
+	pos, err := parseInterspersed(fs, args)
+	if err != nil {
+		return o, err
 	}
-	if fs.NArg() > 0 || (*window == "") == (*serial == "") {
-		return errors.New(runUsage)
+	if len(pos) != 2 {
+		return o, errors.New(runUsage)
 	}
-	load := func() (*recipe.Loaded, error) {
-		l, err := recipe.Load(dir)
-		if err == nil {
-			l.SetAndroid(*serial != "")
+	o.game, o.recipe = pos[0], pos[1]
+	fs.Visit(func(f *flag.Flag) { o.controllerSet = o.controllerSet || f.Name == "controller" })
+	if o.controller != "native" && o.controller != "maa" {
+		return o, fmt.Errorf("--controller must be native or maa")
+	}
+	if o.launchTimeout <= 0 {
+		return o, fmt.Errorf("--launch-timeout must be positive")
+	}
+	return o, nil
+}
+
+// parseInterspersed parses flags anywhere among the positional arguments.
+func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
+	var pos []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			return nil, err
 		}
-		return l, err
+		if args = fs.Args(); len(args) == 0 {
+			return pos, nil
+		}
+		pos, args = append(pos, args[0]), args[1:]
 	}
-	l, err := load()
+}
+
+// runRecipe runs a recipe against its game: the window is found or the game
+// started from the manifest, the start screen checked, and the manifest's
+// entries run in order through one connection. A run makes no model calls:
+// AliceDecide with several eligible candidates fails into the resolver
+// chain instead.
+func runRecipe(ctx context.Context, args []string, c config.Config) error {
+	o, err := parseRun(args)
 	if err != nil {
 		return err
 	}
-	if len(entries) == 0 && *queue == "" {
-		entries = entryFlag{{Name: l.Entry}}
-	}
-	total, err := checkEntries(l, entries, *timeout)
+	dir, cleanup, err := resolveRecipe(o.recipe, library())
 	if err != nil {
 		return err
 	}
-	if *root == "" {
-		home, err := os.UserHomeDir()
-		if err != nil {
+	defer cleanup()
+	l, err := recipe.Load(dir)
+	if err != nil {
+		return err
+	}
+	l.SetAndroid(l.Game.Platform == recipe.PlatformAndroid)
+	plan := maaext.Plan{}
+	if len(o.entries) > 0 {
+		if _, err := checkEntries(l, o.entries, o.timeout); err != nil {
 			return err
 		}
-		*root = filepath.Join(home, ".aliceloop", "runs")
+		for _, e := range o.entries {
+			plan.Steps = append(plan.Steps, maaext.Step{Entry: e})
+		}
+	} else if o.queue == "" {
+		if plan.Steps, err = maaext.StepsFromRecipe(l); err != nil {
+			return err
+		}
+		// --entry is for development from any screen; the manifest's
+		// sequence starts from its start screens.
+		plan.StartScreens = l.Game.StartScreens()
+	}
+	if o.root == "" {
+		o.root = filepath.Join(config.HomeDir(), "runs")
 	}
 	rt := maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}
-	factory := targetController(c, rt, *window, *native, *serial)
-	if *queue != "" {
-		return serveQueue(ctx, queueSetup{Dir: *queue, Root: *root, Timeout: *timeout, StopOnBlocker: *stop,
-			Runtime: rt, Load: load, Factory: factory}, l, entries)
-	}
-	// The whole sequence, the controller connection included, ends with
-	// the sum of its entries' caps.
-	ctx, cancel := context.WithTimeout(ctx, total)
-	defer cancel()
-	reports, err := newRunner(rt, factory, *stop).RunSequence(ctx, l, entries, evidenceRuns(*root, l.Name))
-	if err = printSequence(entries, reports, err); err != nil {
+	t, err := prepareTarget(ctx, o, l, c, rt)
+	if err != nil {
 		return err
+	}
+	plan.StartSettle = t.settle
+	if o.queue != "" {
+		load := func() (*recipe.Loaded, error) {
+			l, err := recipe.Load(dir)
+			if err == nil {
+				l.SetAndroid(l.Game.Platform == recipe.PlatformAndroid)
+			}
+			return l, err
+		}
+		return serveQueue(ctx, queueSetup{Dir: o.queue, Root: o.root, Timeout: o.timeout, StopOnBlocker: o.stopOnBlocker,
+			Runtime: rt, Load: load, Factory: t.factory}, l, o.entries)
+	}
+	seq, err := evidence.Open(o.root, l.Name, evidence.NewRunID(time.Now()))
+	if err != nil {
+		return err
+	}
+	fmt.Printf("evidence: %s\n", seq.Dir)
+	record := runRecord{Recipe: l.Name, RecipeDir: dir, Game: t.record, Controller: o.controller, Started: time.Now().Format(time.RFC3339)}
+	// Every entry and probe has its own cap; this bounds the whole run,
+	// the connection and up to an hour of paused blockers included.
+	rctx, cancel := context.WithTimeout(ctx, plan.MaxDuration()+plan.StartSettle+time.Hour)
+	defer cancel()
+	report, err := newRunner(rt, t.factory, o.stopOnBlocker).RunPlan(rctx, l, plan, seq, entryRuns(seq))
+	record.PlanReport, record.Ended = report, time.Now().Format(time.RFC3339)
+	err = errors.Join(err, seq.WriteJSON("run.json", record), seq.Close())
+	printPlan(l, report)
+	if err != nil {
+		return err
+	}
+	if !report.Passed {
+		return fmt.Errorf("run failed: %s", report.Error)
 	}
 	fmt.Println("run passed")
 	return nil
+}
+
+// runRecord is the run's run.json: the target and every entry's outcome.
+type runRecord struct {
+	Recipe     string     `json:"recipe"`
+	RecipeDir  string     `json:"recipe_dir"`
+	Game       gameRecord `json:"game"`
+	Controller string     `json:"controller"`
+	Started    string     `json:"started"`
+	Ended      string     `json:"ended"`
+	maaext.PlanReport
+}
+
+// entryRuns opens each pass of an entry under the run's own directory:
+// entries/<NN>-<name>-<pass>.
+func entryRuns(seq *evidence.Run) func(int, string, int) (*evidence.Run, error) {
+	return func(i int, name string, pass int) (*evidence.Run, error) {
+		return evidence.Open(seq.Dir, "entries", fmt.Sprintf("%02d-%s-%d", i+1, name, pass))
+	}
+}
+
+// printPlan prints one line per entry pass and per repeat block.
+func printPlan(l *recipe.Loaded, report maaext.PlanReport) {
+	if s := report.Start; s != nil {
+		fmt.Printf("start screen: %s (want %s)\n", s.Screen, strings.Join(s.Want, " or "))
+	}
+	for _, e := range report.Entries {
+		line := fmt.Sprintf("%2d %-14s pass %d  %s", e.Index+1, e.Name, e.Pass, e.Outcome)
+		switch {
+		case e.Outcome == maaext.OutcomeSkipped:
+			line += " (" + e.SkipWhen + " hit)"
+		case e.Outcome == maaext.OutcomeFailed && e.Optional:
+			line += " (optional): " + e.Error
+		case e.Outcome == maaext.OutcomeFailed:
+			line += ": " + e.Error
+		}
+		if e.Report != nil && e.Report.Dir != "" {
+			line += "  " + e.Report.Dir
+		}
+		fmt.Println(line)
+	}
+	for _, r := range report.Repeats {
+		end := "max passes"
+		if r.Hit {
+			end = r.Until + " hit"
+		}
+		fmt.Printf("repeat %s..%s: %d passes, %s\n", l.Entries[r.From].Name, l.Entries[r.To].Name, r.Passes, end)
+	}
 }
 
 // checkEntries refuses entries the recipe does not define, gives the
@@ -121,7 +235,7 @@ func newRunner(rt maaext.Runtime, factory func(context.Context) (maa.CustomContr
 	return runner
 }
 
-// evidenceRuns opens one evidence run per entry under root.
+// evidenceRuns opens one evidence run per entry under root (--queue).
 func evidenceRuns(root, name string) func(string) (*evidence.Run, error) {
 	return func(string) (*evidence.Run, error) {
 		return evidence.Open(root, name, evidence.NewRunID(time.Now()))
@@ -129,7 +243,7 @@ func evidenceRuns(root, name string) func(string) (*evidence.Run, error) {
 }
 
 // printSequence prints each entry's evidence directory and returns err
-// joined with the failure of the entry that failed.
+// joined with the failure of the entry that failed (--queue).
 func printSequence(entries []maaext.Entry, reports []agent.RunReport, err error) error {
 	for i, report := range reports {
 		label := ""
@@ -182,44 +296,6 @@ func (f *entryFlag) Set(v string) error {
 	}
 	*f = append(*f, e)
 	return nil
-}
-
-// targetController picks the controller for the target: Maa's own Win32
-// or ADB controller, or with native AliceLoop's Win32 driver (the elevated
-// helper included) behind DriverController.
-func targetController(c config.Config, rt maaext.Runtime, window string, native bool, serial string) func(context.Context) (maa.CustomController, *maa.Controller, error) {
-	return func(ctx context.Context) (maa.CustomController, *maa.Controller, error) {
-		// Controllers need the loaded library; loading registers nothing.
-		if err := rt.Load(); err != nil {
-			return nil, nil, err
-		}
-		if window != "" && native {
-			// InputMethod 1 sends foreground clicks (the cursor moved, a
-			// real button event) through the elevated helper; the default
-			// posts window messages, which a game ignores (Genshin,
-			// 2026-10-28: C opened the menu, the tab clicks did nothing).
-			return &maaext.DriverController{Driver: &win32.Driver{Title: window, InputMethod: 1}, Ctx: ctx}, nil, nil
-		}
-		if window != "" {
-			hwnd, err := win32.FindWindow(window)
-			if err != nil {
-				return nil, nil, err
-			}
-			ctrl, err := maa.NewWin32Controller(*(*unsafe.Pointer)(unsafe.Pointer(&hwnd)), maawin32.ScreencapPrintWindow, maawin32.InputPostMessage, maawin32.InputPostMessage)
-			return nil, ctrl, err
-		}
-		adbPath, err := exec.LookPath(c.ADBPath)
-		if err != nil {
-			return nil, nil, err
-		}
-		lib, err := maaext.FindLibrary(c.RuntimeDir, c.MAALibPath)
-		if err != nil {
-			return nil, nil, err
-		}
-		agentPath := filepath.Join(filepath.Dir(filepath.Dir(lib)), "share", "MaaAgentBinary")
-		ctrl, err := maa.NewAdbController(adbPath, serial, maaadb.ScreencapDefault, maaadb.InputDefault, "{}", agentPath)
-		return nil, ctrl, err
-	}
 }
 
 func firstNonEmpty(a, b string) string {
