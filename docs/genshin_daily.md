@@ -38,10 +38,10 @@ The whole daily is the game and the recipe; the manifest below decides the
 rest:
 
 ```sh
-./aliceloop run "<path to YuanShen.exe>" examples/genshin_daily
+./aliceloop run "<path to GenshinImpact.exe>" examples/genshin_daily
 ```
 
-`run` attaches to the 原神 window of `YuanShen.exe` or starts the game (one
+`run` attaches to the 原神 window of `GenshinImpact.exe` (the HoYoPlay client; 2026-10-29) or starts the game (one
 Windows prompt for the game, another for the elevated helper unless AliceLoop
 runs as administrator), checks that the client shows the world or a receipt,
 and runs the entries. The client's login door is not a catalog screen, so a
@@ -82,9 +82,11 @@ the world shows. For development, `--entry` runs single stages from any screen:
 `recipe.json` carries two manifest blocks, checked by `aliceloop recipe check`;
 neither changes the generated pipeline.
 
-- `game`: id `genshin_impact`, window title 原神, process `YuanShen.exe`,
+- `game`: id `genshin_impact`, window title 原神, process `GenshinImpact.exe`,
   language zh-CN, platform windows, start screen `world` and also `receipt`
-  (the login's welkin-moon receipt, which `Close` closes), elevated.
+  (the login's welkin-moon receipt), `welkin` (the claim page
+  点击领取今日空月祝福奖励 after login), `map` and `craft_panel` (left open by a
+  stopped run), all of which `Close` closes; elevated.
 - `entries`, the whole daily (phase 2a, 2026-10-28):
 
 | # | Entry | Timeout | Optional | Condition |

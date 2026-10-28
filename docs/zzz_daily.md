@@ -119,8 +119,32 @@ store is managed through 阿玖 at a street stall, its acknowledgment reads
 console); the result title 挑战结果 sometimes reads 挑结果 (the 再来一次/完成
 bar is the signature); the login event and monthly card can appear after a
 teleport. Partial stages (editing the template when the battery is between 20
-and the template's cost) are not ported: the combat then stops at the card
-setup without input. They were not needed this day.
+and the template's cost) were ported on 2026-10-29 (below).
+
+## Live run on 2026-10-29
+
+`aliceloop run GAME examples/zzz_daily` ran eight times between 02:27 and
+03:26 JST through an elevated runner (one UAC for the night), with Genshin
+open beside it and no model configured. Every stage passed live: video
+store, snack box, coffee (+80 verified), the four reward tiers, three
+100-battery runs of 赏金专项 (320 → 220 → 120 → 20, each delta verified),
+then the ported partial stage with 24 battery against the 100-point template:
+the first enemy card opens the editor, cards 5, 4, 3 and 2 are removed from
+the bottom up (cost 100 → 80 → 60 → 40 → 20), 保存方案, 下一步, 出战, one
+card fought (25 → 5), and the eighth run finished on the card setup reading 6.
+Reruns skipped every finished chore on its card. Not one unbroken run from
+an untouched day: the data fixes below were made between runs.
+
+Data fixes from the night (all in the generators): a 获得 receipt that pops
+up while walking back to the handbook retries instead of blocking, and the
+opening chain closes a leftover receipt and leaves a leftover template
+editor; the editor's 电量消耗 ratio has its own crops (it sits left of the
+setup's); the editor's save and removal steps are recognized by
+affordability before their guards; a one-card fight that ends inside the
+macro waits for the result instead of blocking; `obtained`, `sim_editor`
+and the other menus are accepted start screens. Engine fixes the night
+needed: the Win32 driver's ALT-tap foreground unlock (design §8.8) and the
+tasker settle after a stopped entry.
 
 ## History
 

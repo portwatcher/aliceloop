@@ -57,3 +57,17 @@ Not verified: no game window was captured or driven, and no game was started. St
 Verified on Windows 11 amd64 with Go 1.27.0 and MaaFramework v5.14.3 installed, running the commands of `.github/workflows/ci.yml`: `CGO_ENABLED=0 go test -v ./...` (237 top-level tests passed, none skipped, the native `pkg/maaext` and `pkg/harness/maabackend` tests included), `CGO_ENABLED=0 go vet ./...`, the CGO-free build, `selftest` (navigation leg, menu chain pipeline, both example recipes), `doctor` (runtime v5.14.3 loaded, OCR models ready), `go test -race ./...` and the four cross-compilation targets all passed. With `ALICELOOP_RUNTIME_DIR` pointing at an empty directory the native dry-run test skips and every package still passes, as on CI's runner without Maa.
 
 `aliceloop build --dry-run` ran from the command line: a scripted model on a loopback Responses server built the simulator's menu chain through Maa's OCR, probe tasks and Tasker in 21 rounds and 28 tool calls (8 exploration clicks, one `run_entry` passing main → character → artifacts → recommend → source → teleported) and ended `verified`, with `build.json` written; the simulated spend, priced from request sizes as `gpt-6-astra` on a temporary ledger, was $4.92. Offline tests cover the same script with a fake backend over both APIs, a tool-call cap in the middle of a round and the resume in a new process, a request over budget refused before sending, invalid and unmeasured patches, avoid-label refusals, input gating before the start screen, `engine_gap`, a reply without a tool call, RFC 6902 patches, `put_attachment`, `harness.Compiler`, and the spend guard's function tools and image bound ([harness.md](harness.md#10-what-is-verified-where)). No paid model request was made, no game window was captured or driven, and the image token bound has not been compared with `gpt-6-astra`'s reported usage.
+
+## 2026-10-29: both dailies live through `run GAME RECIPE`
+
+Live on Windows 11 with MaaFramework v5.14.3, both games open (ZZZ 1280×720
+and Genshin 1600×900 clients, both elevated, both full screen at 1920×1080),
+through an elevated PowerShell queue runner started with one UAC approval,
+no model configured, `run GAME RECIPE` with the manifest sequences. ZZZ:
+eight runs; every stage passed live including the ported partial combat
+stage, and the eighth run passed end to end from the day's finished state
+(docs/zzz_daily.md). Genshin: see docs/genshin_daily.md for the night's
+runs. Engine changes the night needed: the ALT-tap foreground unlock and the
+tasker settle after a stopped entry (design §8.8); everything else was
+recipe data. Offline: `CGO_ENABLED=0 go test ./...`, vet, build, selftest,
+doctor, race tests and the four cross-builds, rerun before integration.
