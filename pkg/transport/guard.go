@@ -2,6 +2,8 @@ package transport
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -89,6 +91,7 @@ func reserveRequest(ctx context.Context, endpoint string, body []byte) (*spend.T
 		"max_tool_calls": true, "service_tier": true, "temperature": true,
 		"logprobs": true, "top_logprobs": true, "n": true,
 		"text": true, "response_format": true,
+		"tool_choice": true, "parallel_tool_calls": true,
 	}
 	for field := range data {
 		if !allowed[field] {
@@ -119,28 +122,15 @@ func reserveRequest(ctx context.Context, endpoint string, body []byte) (*spend.T
 	if r.StructuredOutput, err = boundFormat(api, data); err != nil {
 		return nil, err
 	}
-	if list, exists := data["tools"]; exists {
-		tools, ok := list.([]any)
-		if !ok {
-			return nil, fmt.Errorf("spend guard: invalid tools")
-		}
-		for _, raw := range tools {
-			tool, ok := raw.(map[string]any)
-			if !ok || tool["type"] != "web_search" || api != "responses" {
-				return nil, fmt.Errorf("spend guard supports only bounded web_search tools")
-			}
-		}
-		if len(tools) > 0 {
-			r.WebSearchCalls, err = positiveInteger(data["max_tool_calls"])
-			if err != nil || r.WebSearchCalls > 3 {
-				return nil, fmt.Errorf("spend guard requires max_tool_calls in 1..3")
-			}
-		}
+	if r.WebSearchCalls, err = boundTools(api, data); err != nil {
+		return nil, err
 	}
-	// UTF-8 bytes upper-bound text tokens. JSON framing is included too. A
-	// request containing images reserves the full supported context envelope:
-	// image tokenization has no verified smaller bound for these model versions.
-	// Remote images could change before service fetch, so they are refused.
+	// UTF-8 bytes upper-bound text tokens. JSON framing is included too.
+	// An inline PNG whose header declares at most 2048×2048 pixels adds its
+	// own bound (imageTokenBound); any other image reserves the full
+	// supported context envelope, since image tokenization has no verified
+	// bound for these model versions. Remote images could change before
+	// service fetch, so they are refused.
 	images, err := boundImages(data)
 	if err != nil {
 		return nil, err
@@ -149,11 +139,11 @@ func reserveRequest(ctx context.Context, endpoint string, body []byte) (*spend.T
 	if err != nil {
 		return nil, err
 	}
-	r.InputTokens = int64(len(text)) + 1024
+	r.InputTokens = int64(len(text)) + 1024 + images.tokens
 	if r.InputTokens > 2_000_000 {
 		return nil, fmt.Errorf("spend guard input bound exceeds 2000000 tokens")
 	}
-	if images > 0 {
+	if images.unbounded > 0 {
 		r.InputTokens = 2_000_000
 	}
 	// Hosted search may replay the growing context at each tool turn. Reserve
@@ -189,12 +179,19 @@ func positiveInteger(v any) (int64, error) {
 	return int64(n), nil
 }
 
-func boundImages(v any) (int64, error) {
-	var count int64
+// imageBound sums what boundImages found: the token bound of the images
+// whose size it could read, and how many it could not bound.
+type imageBound struct {
+	tokens    int64
+	unbounded int
+}
+
+func boundImages(v any) (imageBound, error) {
+	var out imageBound
 	switch value := v.(type) {
 	case map[string]any:
 		if kind, _ := value["type"].(string); kind == "input_file" || kind == "file" || kind == "input_audio" || kind == "audio" || kind == "video" || kind == "item_reference" {
-			return 0, fmt.Errorf("spend guard cannot bound content type %s", kind)
+			return out, fmt.Errorf("spend guard cannot bound content type %s", kind)
 		}
 		if kind, _ := value["type"].(string); kind == "input_image" || kind == "image_url" {
 			var source string
@@ -205,28 +202,101 @@ func boundImages(v any) (int64, error) {
 				source, _ = raw["url"].(string)
 			}
 			if !strings.HasPrefix(source, "data:image/") || !strings.Contains(source, ";base64,") {
-				return 0, fmt.Errorf("spend guard requires inline base64 images")
+				return out, fmt.Errorf("spend guard requires inline base64 images")
+			}
+			if tokens, ok := imageTokenBound(source); ok {
+				out.tokens += tokens
+			} else {
+				out.unbounded++
 			}
 			value["image_url"] = "[bounded inline image]"
-			count++
 		}
 		for _, child := range value {
 			n, err := boundImages(child)
 			if err != nil {
-				return 0, err
+				return out, err
 			}
-			count += n
+			out.tokens += n.tokens
+			out.unbounded += n.unbounded
 		}
 	case []any:
 		for _, child := range value {
 			n, err := boundImages(child)
 			if err != nil {
-				return 0, err
+				return out, err
 			}
-			count += n
+			out.tokens += n.tokens
+			out.unbounded += n.unbounded
 		}
 	}
-	return count, nil
+	return out, nil
+}
+
+// boundTools admits function tools (their definitions are request bytes,
+// which the input bound already prices) and the hosted web_search tool,
+// which needs max_tool_calls in 1..3 and is billed per call. It returns the
+// number of searches to reserve.
+func boundTools(api string, data map[string]any) (int64, error) {
+	if choice, exists := data["tool_choice"]; exists {
+		if s, ok := choice.(string); !ok || (s != "auto" && s != "none" && s != "required") {
+			return 0, fmt.Errorf("spend guard supports tool_choice auto, none or required")
+		}
+	}
+	if parallel, exists := data["parallel_tool_calls"]; exists {
+		if _, ok := parallel.(bool); !ok {
+			return 0, fmt.Errorf("spend guard: invalid parallel_tool_calls")
+		}
+	}
+	list, exists := data["tools"]
+	if !exists {
+		return 0, nil
+	}
+	tools, ok := list.([]any)
+	if !ok {
+		return 0, fmt.Errorf("spend guard: invalid tools")
+	}
+	search := false
+	for _, raw := range tools {
+		tool, ok := raw.(map[string]any)
+		switch {
+		case ok && tool["type"] == "web_search" && api == "responses":
+			search = true
+		case ok && tool["type"] == "function" && api != "decisions":
+		default:
+			return 0, fmt.Errorf("spend guard supports only function tools and bounded web_search tools")
+		}
+	}
+	if !search {
+		return 0, nil
+	}
+	calls, err := positiveInteger(data["max_tool_calls"])
+	if err != nil || calls > 3 {
+		return 0, fmt.Errorf("spend guard requires max_tool_calls in 1..3")
+	}
+	return calls, nil
+}
+
+// imageTokenBound reads the size an inline PNG declares in its header and
+// bounds its input tokens at three per 32-pixel patch plus the largest
+// tile-based base cost (85 + 170 × 6 tiles). That is wider than every
+// published image-token formula, but it is not verified for every model:
+// usage above the reservation closes the ledger, so a wrong bound stops
+// spending instead of hiding an overrun. Other formats, and PNGs larger
+// than 2048 pixels on a side, are not bounded here.
+func imageTokenBound(dataURL string) (int64, bool) {
+	const prefix = "data:image/png;base64,"
+	if !strings.HasPrefix(dataURL, prefix) || len(dataURL) < len(prefix)+44 {
+		return 0, false
+	}
+	head, err := base64.StdEncoding.DecodeString(dataURL[len(prefix) : len(prefix)+44])
+	if err != nil || len(head) < 24 || string(head[:8]) != "\x89PNG\r\n\x1a\n" || string(head[12:16]) != "IHDR" {
+		return 0, false
+	}
+	w, h := int64(binary.BigEndian.Uint32(head[16:20])), int64(binary.BigEndian.Uint32(head[20:24]))
+	if w < 1 || h < 1 || w > 2048 || h > 2048 {
+		return 0, false
+	}
+	return 3*((w+31)/32)*((h+31)/32) + 1105, true
 }
 
 // Missing, malformed, or partial usage intentionally leaves the reservation
