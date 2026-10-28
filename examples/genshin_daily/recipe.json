@@ -4520,10 +4520,10 @@
       "recognition": {
         "type": "OCR",
         "roi": [
-          915,
-          16,
-          100,
-          46
+          952,
+          24,
+          36,
+          32
         ],
         "ocr": {
           "expected": [
@@ -4538,7 +4538,8 @@
               "^0+(\\d)",
               "$1"
             ]
-          ]
+          ],
+          "only_rec": true
         }
       },
       "action": {
@@ -4782,7 +4783,7 @@
         "type": "And",
         "all_of": [
           "Sig.Map",
-          "Cr.Agree"
+          "Read.MapResin"
         ]
       },
       "action": {
@@ -4790,11 +4791,6 @@
         "snapshot": {
           "id": "craft",
           "readings": [
-            {
-              "name": "condensed",
-              "node": "Read.MapCondensed",
-              "kind": "number"
-            },
             {
               "name": "resin",
               "node": "Read.MapResin",
@@ -4935,11 +4931,6 @@
         "snapshot": {
           "id": "map",
           "readings": [
-            {
-              "name": "condensed",
-              "node": "Read.MapCondensed",
-              "kind": "number"
-            },
             {
               "name": "resin",
               "node": "Read.MapResin",
@@ -5161,11 +5152,6 @@
         "snapshot": {
           "id": "map_zoomed",
           "readings": [
-            {
-              "name": "condensed",
-              "node": "Read.MapCondensed",
-              "kind": "number"
-            },
             {
               "name": "resin",
               "node": "Read.MapResin",

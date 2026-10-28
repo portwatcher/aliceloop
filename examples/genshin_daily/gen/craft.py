@@ -24,7 +24,12 @@ def build():
     # exclude the ratio, differently offset, with the icon that joins the
     # digit ("?2" at 03:27, "01" at 03:55) stripped and leading zeros dropped.
     digits = [[r"[^0-9]", ""], [r"^0+(\d)", "$1"]]
-    ocr("Read.MapCondensed", r"^\d+$", [915, 16, 100, 46], replace=digits)
+    # Crop 1 is recognition-only over the count's cell right of the icon
+    # (the count sits at x 959-975 below 100 resin and 953-965 below 200;
+    # at 200/200 it moves to 941 and is cut, which only sends the day to the
+    # bench where the panel reads the count itself); a wide or medium crop
+    # with detection read "OU" for a lone 1 (03:58).
+    ocr("Read.MapCondensed", r"^\d+$", [952, 24, 36, 32], only_rec=True, replace=digits)
     # Recognition-only over [934,24,40,30] read the icon's edge as a digit
     # ("52" for 2 at x 959, 2026-10-29 03:09); the count's x moves with the
     # ratio's width (941 at 200/200, 959 at 48/200), so the second crop is a
@@ -36,7 +41,11 @@ def build():
         "action": {"type": "DoNothing"}})
     add({"name": "Cr.Full", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.MapCondensed"), "op": "gte", "value": "5"}}, "action": {"type": "DoNothing"}})
-    readings = [number("condensed", "Read.MapCondensed"), number("resin", "Read.MapResin")]
+    # The map's count is advisory (the ≥5 skip); spending is verified on the
+    # panel, so Craft records the resin and ends on the map even when the
+    # count's crops disagree (2026-10-29: four runs stopped here on a lone
+    # 0, 1 or 2).
+    readings = [number("resin", "Read.MapResin")]
     # The manifest's craft condition (skip_when of the bench chain): the map
     # open with both condensed crops agreeing on five or more, or the
     # original resin below one craft's 40.
@@ -53,7 +62,7 @@ def build():
           lst, err, post=2500, max_hit=1)
     # Both counts recorded on the map, which stays open: the manifest's
     # skip_when reads it before each bench entry, and CloseMap closes it.
-    add({"name": "CR.Read", "recognition": {"type": "And", "all_of": ["Sig.Map", "Cr.Agree"]},
+    add({"name": "CR.Read", "recognition": {"type": "And", "all_of": ["Sig.Map", "Read.MapResin"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "craft", "readings": readings}},
          "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
     wait("CR.Wait", lst, err, 20)

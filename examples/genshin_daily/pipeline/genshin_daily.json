@@ -5080,11 +5080,6 @@
           "id": "craft",
           "readings": [
             {
-              "name": "condensed",
-              "node": "Read.MapCondensed",
-              "kind": "number"
-            },
-            {
               "name": "resin",
               "node": "Read.MapResin",
               "kind": "number"
@@ -5103,7 +5098,7 @@
       "param": {
         "all_of": [
           "Sig.Map",
-          "Cr.Agree"
+          "Read.MapResin"
         ]
       },
       "type": "And"
@@ -12442,11 +12437,6 @@
           "id": "map",
           "readings": [
             {
-              "name": "condensed",
-              "node": "Read.MapCondensed",
-              "kind": "number"
-            },
-            {
               "name": "resin",
               "node": "Read.MapResin",
               "kind": "number"
@@ -12723,11 +12713,6 @@
         "custom_action_param": {
           "id": "map_zoomed",
           "readings": [
-            {
-              "name": "condensed",
-              "node": "Read.MapCondensed",
-              "kind": "number"
-            },
             {
               "name": "resin",
               "node": "Read.MapResin",
@@ -15008,6 +14993,7 @@
         "expected": [
           "^\\d+$"
         ],
+        "only_rec": true,
         "replace": [
           [
             "[^0-9]",
@@ -15019,10 +15005,10 @@
           ]
         ],
         "roi": [
-          915,
-          16,
-          100,
-          46
+          952,
+          24,
+          36,
+          32
         ]
       },
       "type": "OCR"
