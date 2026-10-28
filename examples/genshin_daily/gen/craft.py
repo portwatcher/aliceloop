@@ -19,12 +19,17 @@ def build():
     # The second crop is recognition-only over the count's own cell: a lone
     # "0" (12 px, 2026-10-29 02:37, box [953,33,12,12]) is not detected as
     # text inside the wide crop, which read "" and never agreed.
-    ocr("Read.MapCondensed", r"^\d+$", [900, 15, 250, 50])
+    # The wide crop missed a lone "1" altogether (03:55) as it had a lone
+    # "0" (02:37): both crops are medium crops around the count that
+    # exclude the ratio, differently offset, with the icon that joins the
+    # digit ("?2" at 03:27, "01" at 03:55) stripped and leading zeros dropped.
+    digits = [[r"[^0-9]", ""], [r"^0+(\d)", "$1"]]
+    ocr("Read.MapCondensed", r"^\d+$", [915, 16, 100, 46], replace=digits)
     # Recognition-only over [934,24,40,30] read the icon's edge as a digit
     # ("52" for 2 at x 959, 2026-10-29 03:09); the count's x moves with the
     # ratio's width (941 at 200/200, 959 at 48/200), so the second crop is a
     # medium detection crop that excludes the ratio.
-    ocr("Read.MapCondensed2", r"^\d+$", [925, 20, 85, 40], replace=[[r"[^0-9]", ""]])  # the icon joins the digit as "?2" (03:27)
+    ocr("Read.MapCondensed2", r"^\d+$", [925, 20, 85, 40], replace=digits)
     ocr("Read.MapResin", r"^\d+$", [1030, 18, 140, 44], replace=[[r"^(\d+)/\d+.*$", "$1"]])
     add({"name": "Cr.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.MapCondensed"), "op": "eq", "right": number("condensed2", "Read.MapCondensed2")}},
