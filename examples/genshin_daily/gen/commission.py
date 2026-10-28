@@ -55,11 +55,14 @@ def build():
     combo("Cm.Done", "And", ["Sig.Commission", "Cm.DailyAgree", "Cm.All4"])
     readings = [number("daily", "Read.Daily"), number("spent", "Read.Spent"), number("spent_max", "Read.SpentMax")]
 
-    lst = refs("CM.Done", "CM.Snap", "CM.Close", "CM.Tab", "CM.Open", "CM.Wait")
+    # After the 04:00 (server) reset the page reads 0/4 with nothing to
+    # claim: the commission page without a claimable gift ends the entry.
+    lst = refs("CM.Done", "CM.Snap", "CM.NoGift", "CM.Close", "CM.Tab", "CM.Open", "CM.Wait")
     err = refs("CM.Blocked")
     entry("Commission", lst, err)
     add({"name": "CM.Done", "recognition": {"type": "And", "all_of": ["Cm.Done"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "commission_done", "readings": readings}}, "post_delay_ms": 0})
+    done("CM.NoGift", {"type": "And", "all_of": ["Sig.Commission", "Cm.DailyAgree"]})
     gated("CM.Open", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": F1},
           lst, err, post=2500, max_hit=1)
     gated("CM.Tab", {"type": "And", "all_of": ["Lbl.BookSeen", "Lbl.BookDomains", "Lbl.BookCommissionTab"]},

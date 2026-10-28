@@ -9,7 +9,12 @@ second at a time, judging after each, three times at most."""
 from genshin import KEY_M, KEY_S, KEY_W, add, blocked, combo, done, entry, gated, number, presence, refs, scr, text, wait
 
 # Map tiles right of the notification column, in reading order.
-TILES = [[300 + 400 * c, 90 + 385 * r, 400, 385] for r in (0, 1) for c in (0, 1, 2)]
+# Overlapping columns (an icon on a tile border matched neither tile:
+# 风起地 at x 1100 on 2026-10-29 03:29) and the southern row first: from the
+# city and from 星落湖 that picks 风起地, where one second of S from the
+# landing point heals (2026-10-28), rather than 星落湖, whose statue stands
+# across the water from its landing point (03:02, 03:29, 04:28).
+TILES = [[300 + 200 * c, 90 + 385 * r, 400, 385] for r in (1, 0) for c in range(5)]
 
 
 def build():
@@ -21,10 +26,12 @@ def build():
     # icon then sits under the player marker and matches no tile), walk to it
     # by the minimap before any teleport; a map without a statue tile is
     # closed again.
-    lst = refs("HL.Done", "HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))],
-               "HL.MapClose", "HL.OpenMap", "HL.Wake", "HL.Wait")
+    # The teleport first (its landing point and one S step healed on
+    # 2026-10-28), the minimap walk after it.
+    lst = refs("HL.Done", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))], "HL.MapClose", "HL.OpenMap",
+               "HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.Wake", "HL.Wait")
     # After the teleport: wait on the landing point, then step out and back.
-    after = refs("HL.Done", "HL.Settle", "HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.StepIn", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.OpenMap", "HL.Wake", "HL.B.Wait")  # a walk that never healed teleports after all (04:22: four strides beside 星落湖, still hurt)
+    after = refs("HL.Done", "HL.Settle", "HL.StepIn", "HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.OpenMap", "HL.Wake", "HL.B.Wait")  # a walk that never healed teleports after all (04:22: four strides beside 星落湖, still hurt)
     err = refs("HL.Blocked")
     entry("Heal", lst, err)
     # Done: the party is at full health (Party.Healthy). The owner's rule of

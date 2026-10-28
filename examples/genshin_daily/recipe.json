@@ -2299,7 +2299,7 @@
         "type": "TemplateMatch",
         "roi": [
           300,
-          90,
+          475,
           400,
           385
         ],
@@ -2322,8 +2322,8 @@
       "recognition": {
         "type": "TemplateMatch",
         "roi": [
-          700,
-          90,
+          500,
+          475,
           400,
           385
         ],
@@ -2346,8 +2346,8 @@
       "recognition": {
         "type": "TemplateMatch",
         "roi": [
-          1100,
-          90,
+          700,
+          475,
           400,
           385
         ],
@@ -2370,7 +2370,7 @@
       "recognition": {
         "type": "TemplateMatch",
         "roi": [
-          300,
+          900,
           475,
           400,
           385
@@ -2394,7 +2394,7 @@
       "recognition": {
         "type": "TemplateMatch",
         "roi": [
-          700,
+          1100,
           475,
           400,
           385
@@ -2418,8 +2418,104 @@
       "recognition": {
         "type": "TemplateMatch",
         "roi": [
+          300,
+          90,
+          400,
+          385
+        ],
+        "image": {
+          "templates": [
+            "map_statue.png"
+          ],
+          "threshold": [
+            0.85
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Statue.Tile6",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          500,
+          90,
+          400,
+          385
+        ],
+        "image": {
+          "templates": [
+            "map_statue.png"
+          ],
+          "threshold": [
+            0.85
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Statue.Tile7",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          700,
+          90,
+          400,
+          385
+        ],
+        "image": {
+          "templates": [
+            "map_statue.png"
+          ],
+          "threshold": [
+            0.85
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Statue.Tile8",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          900,
+          90,
+          400,
+          385
+        ],
+        "image": {
+          "templates": [
+            "map_statue.png"
+          ],
+          "threshold": [
+            0.85
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Statue.Tile9",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
           1100,
-          475,
+          90,
           400,
           385
         ],
@@ -2450,24 +2546,6 @@
           "node": "HL.Done"
         },
         {
-          "node": "HL.Near"
-        },
-        {
-          "node": "HL.Walk"
-        },
-        {
-          "node": "HL.TurnRightBig"
-        },
-        {
-          "node": "HL.TurnLeftBig"
-        },
-        {
-          "node": "HL.TurnRight"
-        },
-        {
-          "node": "HL.TurnLeft"
-        },
-        {
           "node": "HL.Teleport"
         },
         {
@@ -2489,10 +2567,40 @@
           "node": "HL.Pick5"
         },
         {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
           "node": "HL.MapClose"
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
         },
         {
           "node": "HL.Wake"
@@ -2570,24 +2678,6 @@
           "node": "HL.Done"
         },
         {
-          "node": "HL.Near"
-        },
-        {
-          "node": "HL.Walk"
-        },
-        {
-          "node": "HL.TurnRightBig"
-        },
-        {
-          "node": "HL.TurnLeftBig"
-        },
-        {
-          "node": "HL.TurnRight"
-        },
-        {
-          "node": "HL.TurnLeft"
-        },
-        {
           "node": "HL.Teleport"
         },
         {
@@ -2609,10 +2699,40 @@
           "node": "HL.Pick5"
         },
         {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
           "node": "HL.MapClose"
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
         },
         {
           "node": "HL.Wake"
@@ -2664,24 +2784,6 @@
           "node": "HL.Done"
         },
         {
-          "node": "HL.Near"
-        },
-        {
-          "node": "HL.Walk"
-        },
-        {
-          "node": "HL.TurnRightBig"
-        },
-        {
-          "node": "HL.TurnLeftBig"
-        },
-        {
-          "node": "HL.TurnRight"
-        },
-        {
-          "node": "HL.TurnLeft"
-        },
-        {
           "node": "HL.Teleport"
         },
         {
@@ -2703,10 +2805,40 @@
           "node": "HL.Pick5"
         },
         {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
           "node": "HL.MapClose"
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
         },
         {
           "node": "HL.Wake"
@@ -2770,24 +2902,6 @@
           "node": "HL.Done"
         },
         {
-          "node": "HL.Near"
-        },
-        {
-          "node": "HL.Walk"
-        },
-        {
-          "node": "HL.TurnRightBig"
-        },
-        {
-          "node": "HL.TurnLeftBig"
-        },
-        {
-          "node": "HL.TurnRight"
-        },
-        {
-          "node": "HL.TurnLeft"
-        },
-        {
           "node": "HL.Teleport"
         },
         {
@@ -2809,10 +2923,40 @@
           "node": "HL.Pick5"
         },
         {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
           "node": "HL.MapClose"
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
         },
         {
           "node": "HL.Wake"
@@ -2876,24 +3020,6 @@
           "node": "HL.Done"
         },
         {
-          "node": "HL.Near"
-        },
-        {
-          "node": "HL.Walk"
-        },
-        {
-          "node": "HL.TurnRightBig"
-        },
-        {
-          "node": "HL.TurnLeftBig"
-        },
-        {
-          "node": "HL.TurnRight"
-        },
-        {
-          "node": "HL.TurnLeft"
-        },
-        {
           "node": "HL.Teleport"
         },
         {
@@ -2915,10 +3041,40 @@
           "node": "HL.Pick5"
         },
         {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
           "node": "HL.MapClose"
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
         },
         {
           "node": "HL.Wake"
@@ -2982,24 +3138,6 @@
           "node": "HL.Done"
         },
         {
-          "node": "HL.Near"
-        },
-        {
-          "node": "HL.Walk"
-        },
-        {
-          "node": "HL.TurnRightBig"
-        },
-        {
-          "node": "HL.TurnLeftBig"
-        },
-        {
-          "node": "HL.TurnRight"
-        },
-        {
-          "node": "HL.TurnLeft"
-        },
-        {
           "node": "HL.Teleport"
         },
         {
@@ -3021,10 +3159,40 @@
           "node": "HL.Pick5"
         },
         {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
           "node": "HL.MapClose"
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
         },
         {
           "node": "HL.Wake"
@@ -3088,24 +3256,6 @@
           "node": "HL.Done"
         },
         {
-          "node": "HL.Near"
-        },
-        {
-          "node": "HL.Walk"
-        },
-        {
-          "node": "HL.TurnRightBig"
-        },
-        {
-          "node": "HL.TurnLeftBig"
-        },
-        {
-          "node": "HL.TurnRight"
-        },
-        {
-          "node": "HL.TurnLeft"
-        },
-        {
           "node": "HL.Teleport"
         },
         {
@@ -3127,10 +3277,40 @@
           "node": "HL.Pick5"
         },
         {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
           "node": "HL.MapClose"
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
         },
         {
           "node": "HL.Wake"
@@ -3194,24 +3374,6 @@
           "node": "HL.Done"
         },
         {
-          "node": "HL.Near"
-        },
-        {
-          "node": "HL.Walk"
-        },
-        {
-          "node": "HL.TurnRightBig"
-        },
-        {
-          "node": "HL.TurnLeftBig"
-        },
-        {
-          "node": "HL.TurnRight"
-        },
-        {
-          "node": "HL.TurnLeft"
-        },
-        {
           "node": "HL.Teleport"
         },
         {
@@ -3233,10 +3395,40 @@
           "node": "HL.Pick5"
         },
         {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
           "node": "HL.MapClose"
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
         },
         {
           "node": "HL.Wake"
@@ -3300,6 +3492,45 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
           "node": "HL.Near"
         },
         {
@@ -3316,6 +3547,67 @@
         },
         {
           "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Pick6",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile6"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile6",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
         },
         {
           "node": "HL.Teleport"
@@ -3339,10 +3631,394 @@
           "node": "HL.Pick5"
         },
         {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
           "node": "HL.MapClose"
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Pick7",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile7"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile7",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Pick8",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile8"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile8",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Pick9",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile9"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile9",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
         },
         {
           "node": "HL.Wake"
@@ -3410,6 +4086,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.StepIn"
+        },
+        {
           "node": "HL.Near"
         },
         {
@@ -3426,9 +4105,6 @@
         },
         {
           "node": "HL.TurnLeft"
-        },
-        {
-          "node": "HL.StepIn"
         },
         {
           "node": "HL.StepBack"
@@ -3481,6 +4157,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.StepIn"
+        },
+        {
           "node": "HL.Near"
         },
         {
@@ -3497,9 +4176,6 @@
         },
         {
           "node": "HL.TurnLeft"
-        },
-        {
-          "node": "HL.StepIn"
         },
         {
           "node": "HL.StepBack"
@@ -3688,6 +4364,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.StepIn"
+        },
+        {
           "node": "HL.Near"
         },
         {
@@ -3704,9 +4383,6 @@
         },
         {
           "node": "HL.TurnLeft"
-        },
-        {
-          "node": "HL.StepIn"
         },
         {
           "node": "HL.StepBack"
@@ -3914,6 +4590,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.StepIn"
+        },
+        {
           "node": "HL.Near"
         },
         {
@@ -3930,9 +4609,6 @@
         },
         {
           "node": "HL.TurnLeft"
-        },
-        {
-          "node": "HL.StepIn"
         },
         {
           "node": "HL.StepBack"
@@ -4015,6 +4691,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.StepIn"
+        },
+        {
           "node": "HL.Near"
         },
         {
@@ -4031,9 +4710,6 @@
         },
         {
           "node": "HL.TurnLeft"
-        },
-        {
-          "node": "HL.StepIn"
         },
         {
           "node": "HL.StepBack"
@@ -4116,6 +4792,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.StepIn"
+        },
+        {
           "node": "HL.Near"
         },
         {
@@ -4132,9 +4811,6 @@
         },
         {
           "node": "HL.TurnLeft"
-        },
-        {
-          "node": "HL.StepIn"
         },
         {
           "node": "HL.StepBack"
@@ -4217,6 +4893,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.StepIn"
+        },
+        {
           "node": "HL.Near"
         },
         {
@@ -4233,9 +4912,6 @@
         },
         {
           "node": "HL.TurnLeft"
-        },
-        {
-          "node": "HL.StepIn"
         },
         {
           "node": "HL.StepBack"
@@ -4298,6 +4974,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.StepIn"
+        },
+        {
           "node": "HL.Near"
         },
         {
@@ -4314,9 +4993,6 @@
         },
         {
           "node": "HL.TurnLeft"
-        },
-        {
-          "node": "HL.StepIn"
         },
         {
           "node": "HL.StepBack"
@@ -4345,6 +5021,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.StepIn"
+        },
+        {
           "node": "HL.Near"
         },
         {
@@ -4361,9 +5040,6 @@
         },
         {
           "node": "HL.TurnLeft"
-        },
-        {
-          "node": "HL.StepIn"
         },
         {
           "node": "HL.StepBack"
@@ -4444,6 +5120,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.StepIn"
+        },
+        {
           "node": "HL.Near"
         },
         {
@@ -4460,9 +5139,6 @@
         },
         {
           "node": "HL.TurnLeft"
-        },
-        {
-          "node": "HL.StepIn"
         },
         {
           "node": "HL.StepBack"
@@ -4642,6 +5318,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.StepIn"
+        },
+        {
           "node": "HL.Near"
         },
         {
@@ -4658,9 +5337,6 @@
         },
         {
           "node": "HL.TurnLeft"
-        },
-        {
-          "node": "HL.StepIn"
         },
         {
           "node": "HL.StepBack"
@@ -4734,24 +5410,6 @@
           "node": "HL.Done"
         },
         {
-          "node": "HL.Near"
-        },
-        {
-          "node": "HL.Walk"
-        },
-        {
-          "node": "HL.TurnRightBig"
-        },
-        {
-          "node": "HL.TurnLeftBig"
-        },
-        {
-          "node": "HL.TurnRight"
-        },
-        {
-          "node": "HL.TurnLeft"
-        },
-        {
           "node": "HL.Teleport"
         },
         {
@@ -4773,10 +5431,40 @@
           "node": "HL.Pick5"
         },
         {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
           "node": "HL.MapClose"
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
         },
         {
           "node": "HL.Wake"
@@ -4814,24 +5502,6 @@
           "node": "HL.Done"
         },
         {
-          "node": "HL.Near"
-        },
-        {
-          "node": "HL.Walk"
-        },
-        {
-          "node": "HL.TurnRightBig"
-        },
-        {
-          "node": "HL.TurnLeftBig"
-        },
-        {
-          "node": "HL.TurnRight"
-        },
-        {
-          "node": "HL.TurnLeft"
-        },
-        {
           "node": "HL.Teleport"
         },
         {
@@ -4853,10 +5523,40 @@
           "node": "HL.Pick5"
         },
         {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
           "node": "HL.MapClose"
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
         },
         {
           "node": "HL.Wake"
@@ -4896,6 +5596,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.StepIn"
+        },
+        {
           "node": "HL.Near"
         },
         {
@@ -4912,9 +5615,6 @@
         },
         {
           "node": "HL.TurnLeft"
-        },
-        {
-          "node": "HL.StepIn"
         },
         {
           "node": "HL.StepBack"
@@ -5399,24 +6099,6 @@
           "node": "HL.Done"
         },
         {
-          "node": "HL.Near"
-        },
-        {
-          "node": "HL.Walk"
-        },
-        {
-          "node": "HL.TurnRightBig"
-        },
-        {
-          "node": "HL.TurnLeftBig"
-        },
-        {
-          "node": "HL.TurnRight"
-        },
-        {
-          "node": "HL.TurnLeft"
-        },
-        {
           "node": "HL.Teleport"
         },
         {
@@ -5438,10 +6120,40 @@
           "node": "HL.Pick5"
         },
         {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
           "node": "HL.MapClose"
         },
         {
           "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
         },
         {
           "node": "HL.Wake"
@@ -9598,6 +10310,9 @@
           "node": "CM.Snap"
         },
         {
+          "node": "CM.NoGift"
+        },
+        {
           "node": "CM.Close"
         },
         {
@@ -9652,6 +10367,20 @@
       "post_delay_ms": 0
     },
     {
+      "name": "CM.NoGift",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Commission",
+          "Cm.DailyAgree"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
       "name": "CM.Open",
       "recognition": {
         "type": "AliceScreen",
@@ -9684,6 +10413,9 @@
         },
         {
           "node": "CM.Snap"
+        },
+        {
+          "node": "CM.NoGift"
         },
         {
           "node": "CM.Close"
@@ -9755,6 +10487,9 @@
         },
         {
           "node": "CM.Snap"
+        },
+        {
+          "node": "CM.NoGift"
         },
         {
           "node": "CM.Close"
@@ -9963,6 +10698,9 @@
           "node": "CM.Snap"
         },
         {
+          "node": "CM.NoGift"
+        },
+        {
           "node": "CM.Close"
         },
         {
@@ -10005,6 +10743,9 @@
         },
         {
           "node": "CM.Snap"
+        },
+        {
+          "node": "CM.NoGift"
         },
         {
           "node": "CM.Close"
