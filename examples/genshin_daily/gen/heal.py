@@ -6,7 +6,7 @@ the landing point and judge the party; the landing point is outside the
 statue's healing area, so S (toward the statue behind the camera) one
 second at a time, judging after each, three times at most."""
 
-from genshin import KEY_M, KEY_S, KEY_W, add, blocked, combo, done, entry, gated, presence, refs, scr, text, wait
+from genshin import KEY_M, KEY_S, KEY_W, add, blocked, combo, done, entry, gated, number, presence, refs, scr, text, wait
 
 # Map tiles right of the notification column, in reading order.
 TILES = [[300 + 400 * c, 90 + 385 * r, 400, 385] for r in (0, 1) for c in (0, 1, 2)]
@@ -18,7 +18,7 @@ def build():
              "image": {"templates": ["map_statue.png"], "threshold": [0.85], "method": 5}}, "action": {"type": "DoNothing"}})
     lst = refs("HL.Done", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))], "HL.OpenMap", "HL.Wait")
     # After the teleport: wait on the landing point, then step out and back.
-    after = refs("HL.Done", "HL.Settle", "HL.StepIn", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.B.Wait")
+    after = refs("HL.Done", "HL.Settle", "HL.Walk", "HL.TurnRight", "HL.TurnLeft", "HL.StepIn", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.B.Wait")
     err = refs("HL.Blocked")
     entry("Heal", lst, err)
     # Done: the party is at full health (Party.Healthy). The owner's rule of
@@ -54,6 +54,34 @@ def build():
     # camera revived slots 1 and 4 and filled every bar.
     gated("HL.StepIn", scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": KEY_S, "hold_ms": 1000},
           refs("HL.Settle2"), err, post=500, max_hit=3)
+    # Walk to the statue by the minimap (2026-10-29 03:35): its icon on the
+    # minimap (image/minimap_statue.png, cropped from the landing frame at
+    # 星落湖) and the player arrow at the minimap's centre give the bearing;
+    # AliceBearing's signed turn against the arrow's heading drives the
+    # camera (as BenchWalk does), a W nudge puts the arrow on the camera,
+    # and facing within 15° the party walks W one second at a time, judged
+    # after each. Without the icon in view, the fixed steps below remain.
+    add({"name": "Mini.Statue", "recognition": {"type": "TemplateMatch", "roi": [40, 20, 200, 170],
+         "image": {"templates": ["minimap_statue.png"], "threshold": [0.75], "method": 5}}, "action": {"type": "DoNothing"}})
+    add({"name": "Mini.Player", "recognition": {"type": "DirectHit", "roi": [134, 98, 12, 12]}, "action": {"type": "DoNothing"}})
+    add({"name": "Mini.Turn", "recognition": {"type": "AliceBearing", "bearing": {
+        "from": "Mini.Player", "to": "Mini.Statue", "facing": "Read.HeadingCity", "output": "turn"}}, "action": {"type": "DoNothing"}})
+    for name, op, value in (("St.Right", "gt", "15"), ("St.Left", "lt", "-15"), ("St.NotLeft", "gte", "-15"), ("St.NotRight", "lte", "15")):
+        add({"name": name, "recognition": {"type": "AliceCompare", "compare": {"left": number("turn", "Mini.Turn"), "op": op, "value": value}},
+             "action": {"type": "DoNothing"}})
+    combo("St.Facing", "And", ["St.NotLeft", "St.NotRight"])
+    head = {"readings": [text("party", "Read.Party"), number("turn", "Mini.Turn")]}
+    gated("HL.TurnRight", {"type": "And", "all_of": ["Sig.World", "St.Right"]},
+          dict(head, when={"all": [world, {"roi": "turn", "min": 16}]}, move={"dx": 60, "dy": 0}),
+          refs("HL.Nudge"), after, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
+    gated("HL.TurnLeft", {"type": "And", "all_of": ["Sig.World", "St.Left"]},
+          dict(head, when={"all": [world, {"roi": "turn", "max": -16}]}, move={"dx": -60, "dy": 0}),
+          refs("HL.Nudge"), after, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
+    gated("HL.Nudge", scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": KEY_W, "hold_ms": 150},
+          after, after, post=150, max_hit=80, timeout=20000, pre=0, rate=0)
+    gated("HL.Walk", {"type": "And", "all_of": ["Sig.World", "St.Facing"]},
+          dict(head, when={"all": [world, {"roi": "turn", "min": -15, "max": 15}]}, key=KEY_W, hold_ms=1000),
+          refs("HL.Settle2"), after, post=300, max_hit=10)
     # The statue is not always behind the camera: at 星落湖 (2026-10-29 03:02,
     # picked from Mondstadt's map) three S steps swam into the lake and
     # nothing healed. After S, a bounded search of the other directions,

@@ -9739,6 +9739,9 @@
     "next": [
       "HL.Done",
       "HL.Settle",
+      "HL.Walk",
+      "HL.TurnRight",
+      "HL.TurnLeft",
       "HL.StepIn",
       "HL.StepBack",
       "HL.StepLeft",
@@ -9824,6 +9827,80 @@
       },
       "type": "And"
     }
+  },
+  "HL.Nudge": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 150,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 80,
+    "next": [
+      "HL.Done",
+      "HL.Settle",
+      "HL.Walk",
+      "HL.TurnRight",
+      "HL.TurnLeft",
+      "HL.StepIn",
+      "HL.StepBack",
+      "HL.StepLeft",
+      "HL.StepRight",
+      "HL.B.Wait"
+    ],
+    "on_error": [
+      "HL.Done",
+      "HL.Settle",
+      "HL.Walk",
+      "HL.TurnRight",
+      "HL.TurnLeft",
+      "HL.StepIn",
+      "HL.StepBack",
+      "HL.StepLeft",
+      "HL.StepRight",
+      "HL.B.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 20000
   },
   "HL.OpenMap": {
     "action": {
@@ -10348,6 +10425,9 @@
     "next": [
       "HL.Done",
       "HL.Settle",
+      "HL.Walk",
+      "HL.TurnRight",
+      "HL.TurnLeft",
       "HL.StepIn",
       "HL.StepBack",
       "HL.StepLeft",
@@ -10381,6 +10461,9 @@
     "next": [
       "HL.Done",
       "HL.Settle",
+      "HL.Walk",
+      "HL.TurnRight",
+      "HL.TurnLeft",
       "HL.StepIn",
       "HL.StepBack",
       "HL.StepLeft",
@@ -10678,6 +10761,9 @@
     "next": [
       "HL.Done",
       "HL.Settle",
+      "HL.Walk",
+      "HL.TurnRight",
+      "HL.TurnLeft",
       "HL.StepIn",
       "HL.StepBack",
       "HL.StepLeft",
@@ -10702,6 +10788,162 @@
       "type": "Custom"
     },
     "timeout": 30000
+  },
+  "HL.TurnLeft": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "turn",
+              "node": "Mini.Turn",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "turn",
+                "max": -16
+              }
+            ]
+          },
+          "move": {
+            "dx": -60,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 40,
+    "next": [
+      "HL.Nudge"
+    ],
+    "on_error": [
+      "HL.Done",
+      "HL.Settle",
+      "HL.Walk",
+      "HL.TurnRight",
+      "HL.TurnLeft",
+      "HL.StepIn",
+      "HL.StepBack",
+      "HL.StepLeft",
+      "HL.StepRight",
+      "HL.B.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "St.Left"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
+  },
+  "HL.TurnRight": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "turn",
+              "node": "Mini.Turn",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "turn",
+                "min": 16
+              }
+            ]
+          },
+          "move": {
+            "dx": 60,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 40,
+    "next": [
+      "HL.Nudge"
+    ],
+    "on_error": [
+      "HL.Done",
+      "HL.Settle",
+      "HL.Walk",
+      "HL.TurnRight",
+      "HL.TurnLeft",
+      "HL.StepIn",
+      "HL.StepBack",
+      "HL.StepLeft",
+      "HL.StepRight",
+      "HL.B.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "St.Right"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
   },
   "HL.Wait": {
     "action": {
@@ -10736,6 +10978,83 @@
         }
       },
       "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "HL.Walk": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "turn",
+              "node": "Mini.Turn",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "turn",
+                "min": -15,
+                "max": 15
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 1000,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "HL.Settle2"
+    ],
+    "on_error": [
+      "HL.Done",
+      "HL.Settle",
+      "HL.Walk",
+      "HL.TurnRight",
+      "HL.TurnLeft",
+      "HL.StepIn",
+      "HL.StepBack",
+      "HL.StepLeft",
+      "HL.StepRight",
+      "HL.B.Wait"
+    ],
+    "post_delay": 300,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "St.Facing"
+        ]
+      },
+      "type": "And"
     },
     "timeout": 30000
   },
@@ -12461,6 +12780,69 @@
             "node": "Read.Mat2Need",
             "kind": "number"
           }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Mini.Player": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          134,
+          98,
+          12,
+          12
+        ]
+      },
+      "type": "DirectHit"
+    }
+  },
+  "Mini.Statue": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "method": 5,
+        "roi": [
+          40,
+          20,
+          200,
+          170
+        ],
+        "template": [
+          "minimap_statue.png"
+        ],
+        "threshold": [
+          0.75
+        ]
+      },
+      "type": "TemplateMatch"
+    }
+  },
+  "Mini.Turn": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceBearing",
+        "custom_recognition_param": {
+          "from": "Mini.Player",
+          "to": "Mini.Statue",
+          "facing": "Read.HeadingCity",
+          "output": "turn",
+          "to_offset": [
+            0,
+            0
+          ]
         }
       },
       "type": "Custom"
@@ -16762,6 +17144,105 @@
         ]
       },
       "type": "Or"
+    }
+  },
+  "St.Facing": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "St.NotLeft",
+          "St.NotRight"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "St.Left": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "turn",
+            "node": "Mini.Turn",
+            "kind": "number"
+          },
+          "op": "lt",
+          "value": "-15"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "St.NotLeft": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "turn",
+            "node": "Mini.Turn",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "-15"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "St.NotRight": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "turn",
+            "node": "Mini.Turn",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "15"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "St.Right": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "turn",
+            "node": "Mini.Turn",
+            "kind": "number"
+          },
+          "op": "gt",
+          "value": "15"
+        }
+      },
+      "type": "Custom"
     }
   },
   "Statue.Tile0": {

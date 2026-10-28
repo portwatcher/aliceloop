@@ -2904,6 +2904,15 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
           "node": "HL.StepIn"
         },
         {
@@ -2949,6 +2958,15 @@
         },
         {
           "node": "HL.Settle"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
         },
         {
           "node": "HL.StepIn"
@@ -3019,6 +3037,501 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 500,
       "max_hit": 3
+    },
+    {
+      "name": "Mini.Statue",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          40,
+          20,
+          200,
+          170
+        ],
+        "image": {
+          "templates": [
+            "minimap_statue.png"
+          ],
+          "threshold": [
+            0.75
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Mini.Player",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          134,
+          98,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Mini.Turn",
+      "recognition": {
+        "type": "AliceBearing",
+        "bearing": {
+          "from": "Mini.Player",
+          "to": "Mini.Statue",
+          "facing": "Read.HeadingCity",
+          "output": "turn",
+          "to_offset": [
+            0,
+            0
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "St.Right",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "turn",
+            "node": "Mini.Turn",
+            "kind": "number"
+          },
+          "op": "gt",
+          "value": "15"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "St.Left",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "turn",
+            "node": "Mini.Turn",
+            "kind": "number"
+          },
+          "op": "lt",
+          "value": "-15"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "St.NotLeft",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "turn",
+            "node": "Mini.Turn",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "-15"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "St.NotRight",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "turn",
+            "node": "Mini.Turn",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "15"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "St.Facing",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "St.NotLeft",
+          "St.NotRight"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "HL.TurnRight",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "St.Right"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "turn",
+              "node": "Mini.Turn",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "turn",
+                "min": 16
+              }
+            ]
+          },
+          "move": {
+            "dx": 60,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.StepIn"
+        },
+        {
+          "node": "HL.StepBack"
+        },
+        {
+          "node": "HL.StepLeft"
+        },
+        {
+          "node": "HL.StepRight"
+        },
+        {
+          "node": "HL.B.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 40
+    },
+    {
+      "name": "HL.TurnLeft",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "St.Left"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "turn",
+              "node": "Mini.Turn",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "turn",
+                "max": -16
+              }
+            ]
+          },
+          "move": {
+            "dx": -60,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.StepIn"
+        },
+        {
+          "node": "HL.StepBack"
+        },
+        {
+          "node": "HL.StepLeft"
+        },
+        {
+          "node": "HL.StepRight"
+        },
+        {
+          "node": "HL.B.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 40
+    },
+    {
+      "name": "HL.Nudge",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 150
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.StepIn"
+        },
+        {
+          "node": "HL.StepBack"
+        },
+        {
+          "node": "HL.StepLeft"
+        },
+        {
+          "node": "HL.StepRight"
+        },
+        {
+          "node": "HL.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.StepIn"
+        },
+        {
+          "node": "HL.StepBack"
+        },
+        {
+          "node": "HL.StepLeft"
+        },
+        {
+          "node": "HL.StepRight"
+        },
+        {
+          "node": "HL.B.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 80
+    },
+    {
+      "name": "HL.Walk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "St.Facing"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "turn",
+              "node": "Mini.Turn",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "turn",
+                "min": -15,
+                "max": 15
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 1000
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Settle2"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.StepIn"
+        },
+        {
+          "node": "HL.StepBack"
+        },
+        {
+          "node": "HL.StepLeft"
+        },
+        {
+          "node": "HL.StepRight"
+        },
+        {
+          "node": "HL.B.Wait"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 10
     },
     {
       "name": "HL.StepBack",
@@ -3173,6 +3686,15 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
           "node": "HL.StepIn"
         },
         {
@@ -3272,6 +3794,15 @@
         },
         {
           "node": "HL.Settle"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
         },
         {
           "node": "HL.StepIn"
@@ -19052,6 +19583,13 @@
       "kind": "image",
       "path": "image/map_statue.png",
       "sha256": "dc8bd8515343970f161c44770c770152827babce0c3928ea2be9bcc151045c82",
+      "source": "cropped from the account's native 1600x900 frames (.research/genshin-live)"
+    },
+    {
+      "id": "image.minimap_statue",
+      "kind": "image",
+      "path": "image/minimap_statue.png",
+      "sha256": "46049611199798b97183b42f63d71e4eb4de81e67c89473b9df47f971739156d",
       "source": "cropped from the account's native 1600x900 frames (.research/genshin-live)"
     },
     {
