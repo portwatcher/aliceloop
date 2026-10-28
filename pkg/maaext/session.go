@@ -17,14 +17,15 @@ import (
 // Custom (an AliceLoop driver behind DriverController) is required.
 type SessionOptions struct {
 	Runtime Runtime
-	// Bundles are Maa resource bundles (pipeline/, image/, model/) loaded
-	// after the runtime's OCR model bundle, in order.
-	Bundles    []string
+	// Resources are Maa resource directories (pipeline/, image/, model/),
+	// such as a recipe directory, loaded after the runtime's OCR model
+	// directory, in order.
+	Resources  []string
 	Controller *maa.Controller
 	Custom     maa.CustomController
 	Components *Components
 	Recorder   evidence.Recorder
-	// ClientSize is the bundle's client area (Bundle.ClientSize): Maa
+	// ClientSize is the recipe's client area (Recipe.ClientSize): Maa
 	// scales every capture to its short side and maps clicks back, and the
 	// first capture must come out at that size, so a window of another
 	// aspect ratio is refused before any node runs. Empty uses raw pixels.
@@ -44,7 +45,7 @@ type Session struct {
 	recorder evidence.Recorder
 }
 
-// Open loads Maa, the bundles and the components, then connects. Nothing is
+// Open loads Maa, the recipes and the components, then connects. Nothing is
 // registered when the runtime cannot load.
 func Open(opts SessionOptions) (_ *Session, err error) {
 	if (opts.Controller == nil) == (opts.Custom == nil) {
@@ -62,17 +63,17 @@ func Open(opts SessionOptions) (_ *Session, err error) {
 	if s.res, err = maa.NewResource(); err != nil {
 		return nil, err
 	}
-	bundles := opts.Bundles
+	resources := opts.Resources
 	if ocr := opts.Runtime.Resource(); ocr != "" {
-		bundles = append([]string{ocr}, bundles...)
+		resources = append([]string{ocr}, resources...)
 	}
-	for _, dir := range bundles {
+	for _, dir := range resources {
 		job, err := s.res.PostBundle(dir)
 		if err != nil {
-			return nil, fmt.Errorf("load bundle %s: %w", dir, err)
+			return nil, fmt.Errorf("load resource %s: %w", dir, err)
 		}
 		if !job.Wait().Success() {
-			return nil, fmt.Errorf("load bundle %s failed (see maa.log)", dir)
+			return nil, fmt.Errorf("load resource %s failed (see maa.log)", dir)
 		}
 	}
 	if s.components != nil {
@@ -125,8 +126,8 @@ func Open(opts SessionOptions) (_ *Session, err error) {
 }
 
 // checkClientSize captures once and refuses a window whose captures,
-// scaled to the bundle's short side, do not come out at the bundle's client
-// size: another aspect ratio, which no scaling maps onto the bundle's pixels.
+// scaled to the recipe's short side, do not come out at the recipe's client
+// size: another aspect ratio, which no scaling maps onto the recipe's pixels.
 func (s *Session) checkClientSize(w, h int) error {
 	job, err := s.ctrl.PostScreencap()
 	if err != nil {
@@ -141,7 +142,7 @@ func (s *Session) checkClientSize(w, h int) error {
 	}
 	got := img.Bounds().Size()
 	if abs(got.X-w) > 2 || abs(got.Y-h) > 2 {
-		return fmt.Errorf("captures come out at %dx%d but the bundle's client size is %dx%d: the window has another aspect ratio", got.X, got.Y, w, h)
+		return fmt.Errorf("captures come out at %dx%d but the recipe's client size is %dx%d: the window has another aspect ratio", got.X, got.Y, w, h)
 	}
 	return nil
 }

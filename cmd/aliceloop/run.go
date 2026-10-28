@@ -1,9 +1,7 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -21,46 +19,29 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/agent"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
-	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
-const bundleUsage = "usage: aliceloop bundle check DIR | aliceloop bundle generate DIR | aliceloop bundle run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--evidence-root PATH] [--stop-on-blocker] [--timeout 10m] [--queue DIR]"
+const runUsage = "usage: aliceloop run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--evidence-root PATH] [--stop-on-blocker] [--timeout 10m] [--queue DIR]"
 
-// bundleCommand checks or runs a compiled bundle through Maa's Tasker. A run
-// makes no model calls: AliceDecide with several eligible candidates fails
-// into the resolver chain instead.
-func bundleCommand(ctx context.Context, args []string, c config.Config) error {
-	if len(args) < 2 {
-		return errors.New(bundleUsage)
+// runRecipe runs a recipe directory through Maa's Tasker. A run makes no
+// model calls: AliceDecide with several eligible candidates fails into the
+// resolver chain instead.
+func runRecipe(ctx context.Context, args []string, c config.Config) error {
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+		return errors.New(runUsage)
 	}
-	switch args[0] {
-	case "check":
-		l, err := bundle.Load(args[1])
-		if err != nil {
-			return err
-		}
-		fmt.Printf("bundle %s (%s): %d nodes, %d screens, %d attachments, entry %s\npipeline: %s\n", l.Name, l.Game, len(l.Nodes), len(l.Screens), len(l.Attachments), l.Entry,
-			filepath.Join(l.Dir, "pipeline", l.Name+".json"))
-		return nil
-	case "generate":
-		return bundleGenerate(args[1])
-	case "run":
-		return bundleRun(ctx, args[1], args[2:], c)
-	}
-	return errors.New(bundleUsage)
-}
-
-func bundleRun(ctx context.Context, dir string, args []string, c config.Config) error {
-	fs := flag.NewFlagSet("bundle run", flag.ContinueOnError)
+	dir, args := args[0], args[1:]
+	fs := flag.NewFlagSet("run", flag.ContinueOnError)
 	window := fs.String("window", "", "Windows target window title (Maa Win32 controller)")
 	native := fs.Bool("native", false, "use AliceLoop's own Win32 driver, including the elevated helper, behind a custom controller")
 	serial := fs.String("adb", "", "Android target serial or host:port (Maa ADB controller)")
 	var entries entryFlag
-	fs.Var(&entries, "entry", "node to post instead of the bundle's entry, as NAME[:TIMEOUT]; repeated, the entries run in order through one connection")
+	fs.Var(&entries, "entry", "node to post instead of the recipe's entry, as NAME[:TIMEOUT]; repeated, the entries run in order through one connection")
 	root := fs.String("evidence-root", "", "evidence root (default ~/.aliceloop/runs)")
 	stop := fs.Bool("stop-on-blocker", false, "stop on the first unresolved blocker instead of pausing for the user")
 	timeout := fs.Duration("timeout", 10*time.Minute, "wall-time cap of each entry without one of its own")
@@ -68,11 +49,11 @@ func bundleRun(ctx context.Context, dir string, args []string, c config.Config) 
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if (*window == "") == (*serial == "") {
-		return errors.New(bundleUsage)
+	if fs.NArg() > 0 || (*window == "") == (*serial == "") {
+		return errors.New(runUsage)
 	}
-	load := func() (*bundle.Loaded, error) {
-		l, err := bundle.Load(dir)
+	load := func() (*recipe.Loaded, error) {
+		l, err := recipe.Load(dir)
 		if err == nil {
 			l.SetAndroid(*serial != "")
 		}
@@ -106,7 +87,7 @@ func bundleRun(ctx context.Context, dir string, args []string, c config.Config) 
 	// the sum of its entries' caps.
 	ctx, cancel := context.WithTimeout(ctx, total)
 	defer cancel()
-	reports, err := newBundleRunner(rt, factory, *stop).RunSequence(ctx, l, entries, evidenceRuns(*root, l.Name))
+	reports, err := newRunner(rt, factory, *stop).RunSequence(ctx, l, entries, evidenceRuns(*root, l.Name))
 	if err = printSequence(entries, reports, err); err != nil {
 		return err
 	}
@@ -114,13 +95,13 @@ func bundleRun(ctx context.Context, dir string, args []string, c config.Config) 
 	return nil
 }
 
-// checkEntries refuses entries the bundle does not define, gives the
+// checkEntries refuses entries the recipe does not define, gives the
 // entries without a cap of their own def, and returns the sum of the caps.
-func checkEntries(l *bundle.Loaded, entries []maaext.Entry, def time.Duration) (time.Duration, error) {
+func checkEntries(l *recipe.Loaded, entries []maaext.Entry, def time.Duration) (time.Duration, error) {
 	var total time.Duration
 	for i := range entries {
 		name := entries[i].Name
-		if !slices.ContainsFunc(l.Nodes, func(n bundle.Node) bool { return n.Name == name }) {
+		if !slices.ContainsFunc(l.Nodes, func(n recipe.Node) bool { return n.Name == name }) {
 			return 0, fmt.Errorf("entry node %q is not defined", name)
 		}
 		if entries[i].Timeout <= 0 {
@@ -131,7 +112,7 @@ func checkEntries(l *bundle.Loaded, entries []maaext.Entry, def time.Duration) (
 	return total, nil
 }
 
-func newBundleRunner(rt maaext.Runtime, factory func(context.Context) (maa.CustomController, *maa.Controller, error), stopOnBlocker bool) *maaext.Runner {
+func newRunner(rt maaext.Runtime, factory func(context.Context) (maa.CustomController, *maa.Controller, error), stopOnBlocker bool) *maaext.Runner {
 	runner := &maaext.Runner{Runtime: rt, NewController: factory,
 		Notify: resolver.LogNotifier{Printf: func(f string, a ...any) { fmt.Fprintf(os.Stderr, f+"\n", a...) }}}
 	if stopOnBlocker {
@@ -200,26 +181,6 @@ func (f *entryFlag) Set(v string) error {
 		e.Timeout = d
 	}
 	*f = append(*f, e)
-	return nil
-}
-
-// bundleGenerate rewrites pipeline/<name>.json from a hand-edited
-// aliceloop.json after validating it; Load refuses a stale pipeline.
-func bundleGenerate(dir string) error {
-	raw, err := os.ReadFile(filepath.Join(dir, bundle.ManifestFile))
-	if err != nil {
-		return err
-	}
-	var b bundle.Bundle
-	d := json.NewDecoder(bytes.NewReader(raw))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&b); err != nil {
-		return fmt.Errorf("%s: %w", bundle.ManifestFile, err)
-	}
-	if err := b.Write(dir); err != nil {
-		return err
-	}
-	fmt.Println("pipeline:", filepath.Join(dir, "pipeline", b.Name+".json"))
 	return nil
 }
 

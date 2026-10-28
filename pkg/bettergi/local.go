@@ -14,7 +14,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/portwatcher/aliceloop/pkg/bundle"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // fileName turns a route or strategy name into a portable file name: no
@@ -102,10 +102,10 @@ func licenseOf(dir string) string {
 // discoverMap looks for the owner's Teyvat map image under dir: image files
 // whose name contains "teyvat", preferring the 2048-scale one. BetterGI's
 // SIFT feature files (*_SIFT.kp.bin, *_SIFT.mat.png) are listed separately.
-// Nothing is copied; the chosen image is hashed so a bundle can pin it.
+// Nothing is copied; the chosen image is hashed so a recipe can pin it.
 func discoverMap(dir string) (ExternalFile, []string, error) {
-	ext := ExternalFile{ID: TeyvatMapID, Kind: bundle.KindWorldMap, Status: NotSupplied,
-		Reason: "BetterGI's Teyvat map image is game artwork and a BetterGI build output; the pack never contains it. Pass --map with your local BetterGI map directory, then place the image in the bundle as this world_map attachment."}
+	ext := ExternalFile{ID: TeyvatMapID, Kind: recipe.KindWorldMap, Status: NotSupplied,
+		Reason: "BetterGI's Teyvat map image is game artwork and a BetterGI build output; the pack never contains it. Pass --map with your local BetterGI map directory, then place the image in the recipe as this world_map attachment."}
 	if dir == "" {
 		return ext, nil, nil
 	}
@@ -156,7 +156,7 @@ func discoverMap(dir string) (ExternalFile, []string, error) {
 			return ext, nil, err
 		}
 		ext.Status, ext.Path, ext.SHA256 = Supplied, abs(chosen[0]), sum
-		ext.Reason = "the owner's local file; copy it into the bundle as this world_map attachment, never into a shared pack"
+		ext.Reason = "the owner's local file; copy it into the recipe as this world_map attachment, never into a shared pack"
 	default:
 		ext.Status, ext.Candidates = Ambiguous, chosen
 		ext.Reason = "several 2048-scale Teyvat images; keep only the right one in --map"

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/portwatcher/aliceloop/pkg/bundle"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/spend"
 )
 
@@ -25,7 +25,7 @@ func (c *fakeCompiler) Compile(_ context.Context, req CompileRequest) error {
 	if c.meter != nil {
 		c.meter.usd += c.spendUSD
 	}
-	return bundle.MenuChain().Write(req.OutDir)
+	return recipe.MenuChain().Write(req.OutDir)
 }
 
 type fakeRunner struct {
@@ -36,7 +36,7 @@ type fakeRunner struct {
 
 func (r *fakeRunner) Run(ctx context.Context, spec RunSpec) (RunReport, error) {
 	r.runs++
-	if spec.Bundle == nil || spec.Run == nil || spec.Attempt != r.runs {
+	if spec.Recipe == nil || spec.Run == nil || spec.Attempt != r.runs {
 		return RunReport{}, errors.New("bad spec")
 	}
 	if r.block {
@@ -65,7 +65,7 @@ func (m *fakeMeter) Snapshot(context.Context) (spend.Snapshot, error) {
 func newLoop(t *testing.T, c Compiler, r Runner, rep Repairer, caps Caps) *Loop {
 	dir := t.TempDir()
 	return &Loop{Compiler: c, Runner: r, Classifier: RuleClassifier{}, Repairer: rep, Caps: caps,
-		EvidenceRoot: filepath.Join(dir, "runs"), WorkDir: filepath.Join(dir, "bundles")}
+		EvidenceRoot: filepath.Join(dir, "runs"), WorkDir: filepath.Join(dir, "builds")}
 }
 
 var caps = Caps{USD: 1, Wall: time.Minute, Attempts: 3}
@@ -89,8 +89,8 @@ func TestLoopRepairsDataAndReruns(t *testing.T) {
 			t.Errorf("first attempt lacks %s: %v", f, err)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(first.Bundle, bundle.ManifestFile)); err != nil {
-		t.Errorf("bundle not kept: %v", err)
+	if _, err := os.Stat(filepath.Join(first.Recipe, recipe.ManifestFile)); err != nil {
+		t.Errorf("recipe not kept: %v", err)
 	}
 }
 

@@ -3,7 +3,7 @@
 // one directory, created exclusively, never reused:
 //
 //	<root>/<task>/<run id>/
-//	  run.json      run metadata: id, task, bundle hash, attempt, times, outcome
+//	  run.json      run metadata: id, task, recipe hash, attempt, times, outcome
 //	  events.jsonl  AliceLoop node events and Maa node/recognition/action events, in order
 //	  frames/       PNG frames AliceLoop nodes judged (authorizations, blockers)
 //	  maa/          Maa's own log directory (maa.log; vision/ when draws are saved)

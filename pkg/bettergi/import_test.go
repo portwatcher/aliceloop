@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 var fixtureScripts = filepath.Join("testdata", "scripts")
@@ -185,7 +185,7 @@ func TestImportReferencesTheMapWithoutCopyingIt(t *testing.T) {
 	}
 	m, out := importFixture(t, mapDir)
 	img := m.External[0]
-	if img.Status != Supplied || img.SHA256 != bundle.Hash(image) || !strings.HasSuffix(img.Path, "/Teyvat_0_2048.png") || img.Kind != bundle.KindWorldMap {
+	if img.Status != Supplied || img.SHA256 != recipe.Hash(image) || !strings.HasSuffix(img.Path, "/Teyvat_0_2048.png") || img.Kind != recipe.KindWorldMap {
 		t.Fatalf("external map %+v", img)
 	}
 	var desc MapDescription

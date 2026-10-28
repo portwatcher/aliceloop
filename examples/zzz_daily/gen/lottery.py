@@ -61,7 +61,7 @@ def build():
            "when": {"all": [{"roi": "title", "contains": "获得"}, {"roi": "confirm", "equals": "确认"}]}, "click": "confirm"},
           refs("LT.CardOK", "LT.C.Wait"), b_err, post=1500, max_hit=1)
     # Then the drawn card (observed 2026-10-27: a prize card with 确定 and
-    # 分享; 分享 is a bundle-level avoid label). 确定 returns to the shelf,
+    # 分享; 分享 is a recipe-level avoid label). 确定 returns to the shelf,
     # where the run stops without input.
     ocr("Read.CardOK", "^确定$", R_MENU)
     gated("LT.CardOK", scr("lottery_card"),

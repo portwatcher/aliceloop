@@ -10,9 +10,9 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/cond"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
-	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
@@ -25,30 +25,30 @@ func shop(after string) *sim.Menu {
 	}, "shop")
 }
 
-func shopBundle() bundle.Bundle {
+func shopRecipe() recipe.Recipe {
 	five := 5000
 	gems := node.Reading{Name: "gems", Node: "Read.Gems", Kind: node.KindNumber}
 	price := node.Reading{Name: "price", Node: "Read.Price", Kind: node.KindNumber}
-	number := func(name string, roi [4]int) bundle.Node {
-		return bundle.Node{Name: name, Recognition: bundle.Recognition{Type: bundle.OCR, ROI: &roi, OCR: &bundle.OCRParams{Expected: []string{`^[0-9]+$`}}}, Action: bundle.Action{Type: bundle.DoNothing}}
+	number := func(name string, roi [4]int) recipe.Node {
+		return recipe.Node{Name: name, Recognition: recipe.Recognition{Type: recipe.OCR, ROI: &roi, OCR: &recipe.OCRParams{Expected: []string{`^[0-9]+$`}}}, Action: recipe.Action{Type: recipe.DoNothing}}
 	}
-	return bundle.Bundle{Version: bundle.Version, Name: "shop", Game: "simulator store", Entry: "Start", Avoid: []string{"充值"},
-		Nodes: []bundle.Node{
-			{Name: "Start", Recognition: bundle.Recognition{Type: bundle.DirectHit}, Action: bundle.Action{Type: bundle.DoNothing}, Next: []bundle.Ref{{Node: "Snap"}}, TimeoutMS: &five},
-			{Name: "Snap", Recognition: bundle.Recognition{Type: node.Compare, Compare: &node.CompareParams{Left: gems, Op: "gte", Right: &price}},
-				Action: bundle.Action{Type: node.Snapshot, Snapshot: &node.SnapshotParams{ID: "before", Readings: []node.Reading{gems, price}}}, Next: []bundle.Ref{{Node: "Buy"}}, TimeoutMS: &five},
-			{Name: "Buy", Recognition: bundle.Recognition{Type: bundle.DirectHit},
-				Action: bundle.Action{Type: node.Require, Require: &node.RequireParams{
+	return recipe.Recipe{Version: recipe.Version, Name: "shop", Game: "simulator store", Entry: "Start", Avoid: []string{"充值"},
+		Nodes: []recipe.Node{
+			{Name: "Start", Recognition: recipe.Recognition{Type: recipe.DirectHit}, Action: recipe.Action{Type: recipe.DoNothing}, Next: []recipe.Ref{{Node: "Snap"}}, TimeoutMS: &five},
+			{Name: "Snap", Recognition: recipe.Recognition{Type: node.Compare, Compare: &node.CompareParams{Left: gems, Op: "gte", Right: &price}},
+				Action: recipe.Action{Type: node.Snapshot, Snapshot: &node.SnapshotParams{ID: "before", Readings: []node.Reading{gems, price}}}, Next: []recipe.Ref{{Node: "Buy"}}, TimeoutMS: &five},
+			{Name: "Buy", Recognition: recipe.Recognition{Type: recipe.DirectHit},
+				Action: recipe.Action{Type: node.Require, Require: &node.RequireParams{
 					Readings: []node.Reading{{Name: "page", Node: "Read.Page", Kind: node.KindText}, {Name: "buy", Node: "Find.Buy", Kind: node.KindText}},
 					When:     cond.Condition{All: []cond.Condition{{ROI: "page", Contains: "单价"}, {ROI: "buy", Equals: "购买"}}}, Click: "buy"}},
-				Next: []bundle.Ref{{Node: "Verify"}}, TimeoutMS: &five},
-			{Name: "Verify", Recognition: bundle.Recognition{Type: bundle.OCR, OCR: &bundle.OCRParams{Expected: []string{"^购买成功$"}}},
-				Action: bundle.Action{Type: node.VerifyDelta, VerifyDelta: &node.VerifyDeltaParams{Readings: []node.Reading{gems},
+				Next: []recipe.Ref{{Node: "Verify"}}, TimeoutMS: &five},
+			{Name: "Verify", Recognition: recipe.Recognition{Type: recipe.OCR, OCR: &recipe.OCRParams{Expected: []string{"^购买成功$"}}},
+				Action: recipe.Action{Type: node.VerifyDelta, VerifyDelta: &node.VerifyDeltaParams{Readings: []node.Reading{gems},
 					Checks: []cond.NumericDelta{{Snapshot: "before", ROI: "gems", Equals: cond.NumericChange{AmountROI: "price", Sign: -1}}}}}},
 			number("Read.Gems", [4]int{150, 25, 140, 50}),
 			number("Read.Price", [4]int{150, 105, 140, 50}),
-			{Name: "Read.Page", Recognition: bundle.Recognition{Type: bundle.OCR, OCR: &bundle.OCRParams{}}, Action: bundle.Action{Type: bundle.DoNothing}},
-			{Name: "Find.Buy", Recognition: bundle.Recognition{Type: bundle.OCR, OCR: &bundle.OCRParams{Expected: []string{"^购买$"}}}, Action: bundle.Action{Type: bundle.DoNothing}},
+			{Name: "Read.Page", Recognition: recipe.Recognition{Type: recipe.OCR, OCR: &recipe.OCRParams{}}, Action: recipe.Action{Type: recipe.DoNothing}},
+			{Name: "Find.Buy", Recognition: recipe.Recognition{Type: recipe.OCR, OCR: &recipe.OCRParams{Expected: []string{"^购买$"}}}, Action: recipe.Action{Type: recipe.DoNothing}},
 		}}
 }
 
@@ -62,17 +62,17 @@ func runShop(t *testing.T, after string) (TaskRecord, error, map[string]int, []s
 	rt := testRuntime(t, run.MaaLogDir())
 	m := shop(after)
 	m.Face = cjkFace(t, 20)
-	dir := filepath.Join(t.TempDir(), "bundle")
-	if err := shopBundle().Write(dir); err != nil {
+	dir := filepath.Join(t.TempDir(), "recipe")
+	if err := shopRecipe().Write(dir); err != nil {
 		t.Fatal(err)
 	}
-	loaded, err := bundle.Load(dir)
+	loaded, err := recipe.Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	s, err := Open(SessionOptions{Runtime: rt, Bundles: []string{dir}, Custom: &DriverController{Driver: m, Ctx: ctx},
+	s, err := Open(SessionOptions{Runtime: rt, Resources: []string{dir}, Custom: &DriverController{Driver: m, Ctx: ctx},
 		Components: &Components{Navigation: loaded, Resolvers: resolver.Chain{Last: resolver.Stop{}}}, Recorder: run})
 	if err != nil {
 		t.Fatal(err)

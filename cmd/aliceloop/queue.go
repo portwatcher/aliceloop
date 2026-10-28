@@ -15,11 +15,11 @@ import (
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 
 	"github.com/portwatcher/aliceloop/pkg/agent"
-	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
-// bundle run --queue keeps one controller connection (one UAC approval
+// run --queue keeps one controller connection (one UAC approval
 // for an elevated game) alive and runs the sequences posted to a
 // directory as request files, one after another, until a request asks
 // it to stop.
@@ -55,7 +55,7 @@ func (e controllerError) Error() string { return e.err.Error() }
 func (e controllerError) Unwrap() error { return e.err }
 
 // parseQueueRequest decodes a request file and the syntax of its entries;
-// checkEntries validates them against the bundle.
+// checkEntries validates them against the recipe.
 func parseQueueRequest(raw []byte) (queueRequest, []maaext.Entry, error) {
 	var req queueRequest
 	d := json.NewDecoder(bytes.NewReader(raw))
@@ -75,13 +75,13 @@ func parseQueueRequest(raw []byte) (queueRequest, []maaext.Entry, error) {
 	return req, entries, nil
 }
 
-// bundleQueue watches Dir for request files and runs them in filename
+// recipeQueue watches Dir for request files and runs them in filename
 // order. Run and StopApp are the only steps that touch the target.
-type bundleQueue struct {
+type recipeQueue struct {
 	Dir     string
-	Load    func() (*bundle.Loaded, error)
+	Load    func() (*recipe.Loaded, error)
 	Timeout time.Duration
-	Run     func(ctx context.Context, l *bundle.Loaded, entries []maaext.Entry, stopOnBlocker bool) ([]agent.RunReport, error)
+	Run     func(ctx context.Context, l *recipe.Loaded, entries []maaext.Entry, stopOnBlocker bool) ([]agent.RunReport, error)
 	StopApp func(ctx context.Context) error
 	Poll    time.Duration
 	Out     io.Writer
@@ -91,7 +91,7 @@ type bundleQueue struct {
 
 // Serve polls until a stop_app or quit request ran (nil, unless stopping
 // the game failed), the context ends, or an unrecoverable error.
-func (q *bundleQueue) Serve(ctx context.Context) error {
+func (q *recipeQueue) Serve(ctx context.Context) error {
 	poll := q.Poll
 	if poll <= 0 {
 		poll = time.Second
@@ -125,7 +125,7 @@ func (q *bundleQueue) Serve(ctx context.Context) error {
 
 // pending lists the request files not yet handled. A request whose result
 // file already exists (left from an earlier process) is skipped.
-func (q *bundleQueue) pending() ([]string, error) {
+func (q *recipeQueue) pending() ([]string, error) {
 	if q.done == nil {
 		q.done = map[string]bool{}
 	}
@@ -149,13 +149,13 @@ func (q *bundleQueue) pending() ([]string, error) {
 	return names, nil
 }
 
-func (q *bundleQueue) resultPath(name string) string {
+func (q *recipeQueue) resultPath(name string) string {
 	return filepath.Join(q.Dir, strings.TrimSuffix(name, ".json")+queueResultSuffix)
 }
 
 // handle runs one request, writes its result and deletes it. exit is true
 // after a valid stop_app or quit request; err is unrecoverable.
-func (q *bundleQueue) handle(ctx context.Context, name string) (exit bool, err error) {
+func (q *recipeQueue) handle(ctx context.Context, name string) (exit bool, err error) {
 	q.done[name] = true
 	path := filepath.Join(q.Dir, name)
 	res := queueResult{Started: time.Now().Format(time.RFC3339)}
@@ -164,7 +164,7 @@ func (q *bundleQueue) handle(ctx context.Context, name string) (exit bool, err e
 	if err == nil {
 		res.Request, entries, err = parseQueueRequest(raw)
 	}
-	var l *bundle.Loaded
+	var l *recipe.Loaded
 	if err == nil && len(entries) > 0 {
 		// Reloaded per request, so data fixes between requests apply.
 		if l, err = q.Load(); err == nil {
@@ -218,32 +218,32 @@ func (q *bundleQueue) handle(ctx context.Context, name string) (exit bool, err e
 	return exit, fatal
 }
 
-// queueSetup is what bundle run --queue needs besides the initial sequence.
+// queueSetup is what run --queue needs besides the initial sequence.
 type queueSetup struct {
 	Dir, Root     string
 	Timeout       time.Duration
 	StopOnBlocker bool
 	Runtime       maaext.Runtime
-	Load          func() (*bundle.Loaded, error)
+	Load          func() (*recipe.Loaded, error)
 	Factory       func(context.Context) (maa.CustomController, *maa.Controller, error)
 }
 
 // serveQueue runs the initial entries, if any, then the queue, all through
 // one cached custom controller living as long as ctx (the process).
-func serveQueue(ctx context.Context, s queueSetup, l *bundle.Loaded, entries []maaext.Entry) error {
+func serveQueue(ctx context.Context, s queueSetup, l *recipe.Loaded, entries []maaext.Entry) error {
 	if err := os.MkdirAll(s.Dir, 0o755); err != nil {
 		return err
 	}
 	cache := &controllerCache{New: s.Factory, Life: ctx}
 	defer cache.Close()
-	run := func(ctx context.Context, l *bundle.Loaded, entries []maaext.Entry, stopOnBlocker bool) ([]agent.RunReport, error) {
+	run := func(ctx context.Context, l *recipe.Loaded, entries []maaext.Entry, stopOnBlocker bool) ([]agent.RunReport, error) {
 		var total time.Duration
 		for _, e := range entries {
 			total += e.Timeout
 		}
 		rctx, cancel := context.WithTimeout(ctx, total)
 		defer cancel()
-		reports, err := newBundleRunner(s.Runtime, cache.Get, stopOnBlocker).RunSequence(rctx, l, entries, evidenceRuns(s.Root, l.Name))
+		reports, err := newRunner(s.Runtime, cache.Get, stopOnBlocker).RunSequence(rctx, l, entries, evidenceRuns(s.Root, l.Name))
 		if err != nil && (len(reports) == 0 || !cache.Connected()) {
 			err = controllerError{err}
 		}
@@ -261,7 +261,7 @@ func serveQueue(ctx context.Context, s queueSetup, l *bundle.Loaded, entries []m
 		}
 	}
 	fmt.Printf("queue: watching %s\n", s.Dir)
-	q := &bundleQueue{Dir: s.Dir, Load: s.Load, Timeout: s.Timeout, Run: run, StopApp: cache.StopTarget, Out: os.Stdout}
+	q := &recipeQueue{Dir: s.Dir, Load: s.Load, Timeout: s.Timeout, Run: run, StopApp: cache.StopTarget, Out: os.Stdout}
 	return q.Serve(ctx)
 }
 

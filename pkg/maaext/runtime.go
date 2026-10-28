@@ -27,7 +27,7 @@ var ErrUnavailable = errors.New("MaaFramework runtime unavailable")
 // ~/.aliceloop/runtime (where `aliceloop runtime install` writes);
 // LibraryPath, like ALICELOOP_MAA_LIB_PATH, may name the library or its
 // directory. ResourcePath, like ALICELOOP_MAA_RESOURCE_PATH, names the OCR
-// model bundle and defaults to RuntimeDir/resource.
+// model directory and defaults to RuntimeDir/resource.
 type Runtime struct {
 	RuntimeDir, LibraryPath, ResourcePath string
 	// LogDir receives Maa's own log (maa.log) and, with SaveDraw, its
@@ -62,7 +62,7 @@ func (r Runtime) Library() (string, error) {
 	return filepath.Dir(path), nil
 }
 
-// Resource returns the OCR model bundle directory, or "" when absent.
+// Resource returns the OCR model directory directory, or "" when absent.
 func (r Runtime) Resource() string {
 	return FindResource(r.RuntimeDir, r.ResourcePath)
 }

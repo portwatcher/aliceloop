@@ -1,4 +1,4 @@
-package bundle
+package recipe
 
 import (
 	"github.com/portwatcher/aliceloop/pkg/cond"
@@ -6,7 +6,7 @@ import (
 )
 
 // MenuChain is the simulator's Genshin menu chain 角色 → 圣遗物 → 圣遗物推荐
-// → 来源 → 传送 as a bundle.
+// → 来源 → 传送 as a recipe.
 //
 // The steps share one ordered
 // next list: a page that shows a later step matches that step first, so the
@@ -16,7 +16,7 @@ import (
 // the source page's own text, authorized and located on one fresh frame.
 // On the main page AliceDecide chooses between two eligible entries; with a
 // single eligible candidate no decider is called.
-func MenuChain() Bundle {
+func MenuChain() Recipe {
 	fast := func(n Node) Node {
 		n.TimeoutMS, n.RateLimitMS, n.PreDelayMS, n.PostDelayMS = ms(5000), ms(100), ms(0), ms(150)
 		return n
@@ -35,7 +35,7 @@ func MenuChain() Bundle {
 	signature := func(name string, r Recognition) Node {
 		return Node{Name: name, Recognition: r, Action: Action{Type: DoNothing}}
 	}
-	return Bundle{
+	return Recipe{
 		Version: Version, Name: "menu_chain", Game: "simulator (Genshin Impact menu tree)", Entry: "Start",
 		Avoid: []string{"补充树脂"},
 		Screens: []node.ScreenDef{

@@ -11,7 +11,7 @@ import (
 )
 
 // LegIO is what a navigation leg needs from the controller. The Maa
-// adapter implements it with the tasker's controller and bundle nodes; tests
+// adapter implements it with the tasker's controller and recipe nodes; tests
 // use the simulator directly.
 type LegIO interface {
 	// Observe captures a fresh frame and returns the leg's readings on it,

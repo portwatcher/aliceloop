@@ -1,4 +1,4 @@
-package bundle
+package recipe
 
 import (
 	"encoding/json"
@@ -46,7 +46,7 @@ func TestMenuChainBecomesAMaaPipeline(t *testing.T) {
 	}
 	guard := teleport.Action.Param["custom_action_param"].(map[string]any)
 	if avoid := guard["avoid"].([]any); len(avoid) != 1 || avoid[0] != "补充树脂" {
-		t.Fatalf("bundle avoid labels were not merged into the guard: %v", guard)
+		t.Fatalf("recipe avoid labels were not merged into the guard: %v", guard)
 	}
 	if got := p["Tap.Recommend"].Recognition.Param["expected"].([]any); got[0] != "^圣遗物推荐$" {
 		t.Fatalf("expected: %v", got)
@@ -57,24 +57,24 @@ func TestMenuChainBecomesAMaaPipeline(t *testing.T) {
 }
 
 func TestValidationRefusesUnsafeOrDanglingData(t *testing.T) {
-	cases := map[string]func(*Bundle){
-		"click on avoided label": func(b *Bundle) {
+	cases := map[string]func(*Recipe){
+		"click on avoided label": func(b *Recipe) {
 			b.Nodes = append(b.Nodes, Node{Name: "Buy", Recognition: Recognition{Type: OCR, OCR: &OCRParams{Expected: []string{"树脂"}}}, Action: Action{Type: Click}})
 		},
-		"click on any text": func(b *Bundle) {
+		"click on any text": func(b *Recipe) {
 			b.Nodes = append(b.Nodes, Node{Name: "Any", Recognition: Recognition{Type: OCR, OCR: &OCRParams{}}, Action: Action{Type: Click}})
 		},
-		"command action": func(b *Bundle) { b.Nodes[0].Action = Action{Type: "Command"} },
-		"dangling next":  func(b *Bundle) { b.Nodes[0].Next = append(b.Nodes[0].Next, Ref{Node: "Nowhere"}) },
-		"two blocks":     func(b *Bundle) { b.Nodes[0].Recognition.OCR = &OCRParams{} },
-		"unknown screen": func(b *Bundle) { b.Nodes[1].Recognition.Screen = &node.ScreenParams{Expect: []string{"inventory"}} },
-		"recorded input": func(b *Bundle) {
+		"command action": func(b *Recipe) { b.Nodes[0].Action = Action{Type: "Command"} },
+		"dangling next":  func(b *Recipe) { b.Nodes[0].Next = append(b.Nodes[0].Next, Ref{Node: "Nowhere"}) },
+		"two blocks":     func(b *Recipe) { b.Nodes[0].Recognition.OCR = &OCRParams{} },
+		"unknown screen": func(b *Recipe) { b.Nodes[1].Recognition.Screen = &node.ScreenParams{Expect: []string{"inventory"}} },
+		"recorded input": func(b *Recipe) {
 			b.Attachments = []Attachment{{ID: "tape", Kind: "recording", Path: "tape.jsonl", SHA256: strings.Repeat("0", 64)}}
 		},
-		"undefined entry": func(b *Bundle) { b.Entry = "Missing" },
-		"one-sided frame": func(b *Bundle) { b.ClientSize = []int{1600} },
-		"tiny frame":      func(b *Bundle) { b.ClientSize = []int{160, 90} },
-		"negative guard": func(b *Bundle) {
+		"undefined entry": func(b *Recipe) { b.Entry = "Missing" },
+		"one-sided frame": func(b *Recipe) { b.ClientSize = []int{1600} },
+		"tiny frame":      func(b *Recipe) { b.ClientSize = []int{160, 90} },
+		"negative guard": func(b *Recipe) {
 			b.Nodes[2].Action.Require.When = b.Nodes[2].Action.Require.When.All[0]
 			b.Nodes[2].Action.Require.When.Contains, b.Nodes[2].Action.Require.When.NotContains = "", "补充树脂"
 		},
@@ -176,7 +176,7 @@ func TestRoutesNameADeclaredMapFrame(t *testing.T) {
 	}
 }
 
-// A declared frame survives write and load; a bundle without one has none.
+// A declared frame survives write and load; a recipe without one has none.
 func TestFrameRoundTrips(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "menu_chain")
 	b := MenuChain()

@@ -20,9 +20,9 @@ import (
 	"golang.org/x/image/math/fixed"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
-	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
@@ -70,7 +70,7 @@ func (h *hudWorld) KeyUp(ctx context.Context, key string) error {
 	return h.Driver.KeyHold(ctx, key, int(time.Since(at).Milliseconds()))
 }
 
-func patrolBundle(t *testing.T, dir string) {
+func patrolRecipe(t *testing.T, dir string) {
 	t.Helper()
 	route := node.Route{ID: "patrol", Units: "hud", Waypoints: []node.RouteWaypoint{
 		{ID: "cube_altamia_01", X: 1240, Y: 1000, Z: 1000, Action: "Interact.F"},
@@ -84,18 +84,18 @@ func patrolBundle(t *testing.T, dir string) {
 		t.Fatal(err)
 	}
 	coords := node.Reading{Name: "pos", Node: "Read.Coords", Kind: node.KindText}
-	b := bundle.Bundle{Version: bundle.Version, Name: "patrol", Game: "simulator 3D world", Entry: "Patrol",
-		Attachments: []bundle.Attachment{{ID: "patrol", Kind: bundle.KindRoute, Path: "routes/patrol.json", SHA256: bundle.Hash(data), Source: "simulator waypoints"}},
-		Nodes: []bundle.Node{
-			{Name: "Patrol", Recognition: bundle.Recognition{Type: bundle.DirectHit}, Action: bundle.Action{Type: node.Navigate, Navigate: &node.NavigateParams{
+	b := recipe.Recipe{Version: recipe.Version, Name: "patrol", Game: "simulator 3D world", Entry: "Patrol",
+		Attachments: []recipe.Attachment{{ID: "patrol", Kind: recipe.KindRoute, Path: "routes/patrol.json", SHA256: recipe.Hash(data), Source: "simulator waypoints"}},
+		Nodes: []recipe.Node{
+			{Name: "Patrol", Recognition: recipe.Recognition{Type: recipe.DirectHit}, Action: recipe.Action{Type: node.Navigate, Navigate: &node.NavigateParams{
 				Localizer:     node.LocalizerSpec{Kind: node.LocalizerHUDCoords, Coords: &coords},
 				Target:        node.TargetSpec{Kind: node.TargetRouteWaypoint, Route: "patrol"},
 				Controls:      nav.Controls{YawPxPerDegree: 4},
 				ArrivalRadius: 40, StuckThreshold: 6, StuckObservations: 2, MaxSteps: 200, TimeoutMS: 240000, ProgressTimeoutMS: 60000}}},
-			{Name: "Interact.F", Recognition: bundle.Recognition{Type: bundle.DirectHit}, Action: bundle.Action{Type: bundle.ClickKey, Keys: []int{70}}},
+			{Name: "Interact.F", Recognition: recipe.Recognition{Type: recipe.DirectHit}, Action: recipe.Action{Type: recipe.ClickKey, Keys: []int{70}}},
 			// Recognition-only OCR over the exact HUD line: detection split the
 			// line into two boxes and read a stray digit at the cut.
-			{Name: "Read.Coords", Recognition: bundle.Recognition{Type: bundle.OCR, ROI: &[4]int{8, 8, 320, 34}, OCR: &bundle.OCRParams{OnlyRec: true}}, Action: bundle.Action{Type: bundle.DoNothing}},
+			{Name: "Read.Coords", Recognition: recipe.Recognition{Type: recipe.OCR, ROI: &[4]int{8, 8, 320, 34}, OCR: &recipe.OCRParams{OnlyRec: true}}, Action: recipe.Action{Type: recipe.DoNothing}},
 		}}
 	if err := b.Write(dir); err != nil {
 		t.Fatal(err)
@@ -121,16 +121,16 @@ func TestNavigateLegRunsInsideOneMaaAction(t *testing.T) {
 	rt := testRuntime(t, run.MaaLogDir())
 	route := []nav.Waypoint{{ID: "cube_altamia_01", X: 24}, {ID: "cube_altamia_02", X: 42, Y: 8, Z: 4}, {ID: "ore_mithril_01", X: 58, Z: 4}}
 	world := &hudWorld{Driver: sim.New(route, 4), face: cjkFace(t, 22), down: map[string]time.Time{}}
-	dir := filepath.Join(t.TempDir(), "bundle")
-	patrolBundle(t, dir)
-	loaded, err := bundle.Load(dir)
+	dir := filepath.Join(t.TempDir(), "recipe")
+	patrolRecipe(t, dir)
+	loaded, err := recipe.Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	defer cancel()
 	ctrl := &DriverController{Driver: world, Ctx: ctx}
-	s, err := Open(SessionOptions{Runtime: rt, Bundles: []string{dir}, Custom: ctrl,
+	s, err := Open(SessionOptions{Runtime: rt, Resources: []string{dir}, Custom: ctrl,
 		Components: &Components{Navigation: loaded, Resolvers: resolver.Chain{Last: resolver.Stop{}}}, Recorder: run})
 	if err != nil {
 		t.Fatal(err)

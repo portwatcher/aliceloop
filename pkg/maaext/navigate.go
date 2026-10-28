@@ -55,7 +55,7 @@ func (c *Components) navigate(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	return err == nil
 }
 
-// maaLeg implements node.LegIO through the tasker's controller and bundle
+// maaLeg implements node.LegIO through the tasker's controller and recipe
 // nodes.
 type maaLeg struct {
 	ctx       *maa.Context

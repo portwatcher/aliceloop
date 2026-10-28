@@ -1,4 +1,4 @@
-"""Shared builder for the Genshin daily bundle: node constructors and the
+"""Shared builder for the Genshin daily recipe: node constructors and the
 conventions every stage uses. ROIs are raw client pixels of the 1600x900
 client this account runs at (the legacy native frames of 2026-10-26)."""
 

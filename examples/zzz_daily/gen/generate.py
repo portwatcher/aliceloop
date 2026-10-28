@@ -1,7 +1,7 @@
-"""Writes examples/zzz_daily_bundle/aliceloop.json; then run
-`aliceloop bundle generate examples/zzz_daily_bundle` for the pipeline.
+"""Writes examples/zzz_daily/recipe.json; then run
+`aliceloop recipe generate examples/zzz_daily` for the pipeline.
 
-    python examples/zzz_daily_bundle/gen/generate.py examples/zzz_daily_bundle/aliceloop.json
+    python examples/zzz_daily/gen/generate.py examples/zzz_daily/recipe.json
 """
 import json
 import sys
@@ -29,8 +29,8 @@ rewards.build()
 combat.build()
 catalog.observe()
 
-bundle = {"version": "aliceloop.bundle/1", "name": "zzz_daily", "game": "Zenless Zone Zero (CN PC client, 1280x720 client area)",
+recipe = {"version": "aliceloop.recipe/1", "name": "zzz_daily", "game": "Zenless Zone Zero (CN PC client, 1280x720 client area)",
           "client_size": [1280, 720], "entry": "Observe", "nodes": nodes, "screens": screens,
           "avoid": ["菲林", "以太电池", "储备电量", "调频", "分享", "自动战斗"]}
 with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
-    json.dump(bundle, f, ensure_ascii=False, indent=2)
+    json.dump(recipe, f, ensure_ascii=False, indent=2)

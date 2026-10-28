@@ -11,9 +11,9 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
-	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // selftest runs the checks that need neither Maa, a device nor an API key:
@@ -34,7 +34,7 @@ func selftest(ctx context.Context, out io.Writer, dirs []string) error {
 	check("navigation leg (simulator)", simulatedLeg(ctx))
 	check("menu chain pipeline", menuChain())
 	if len(dirs) == 0 {
-		manifests, _ := filepath.Glob(filepath.Join("examples", "*", bundle.ManifestFile))
+		manifests, _ := filepath.Glob(filepath.Join("examples", "*", recipe.ManifestFile))
 		for _, m := range manifests {
 			dirs = append(dirs, filepath.Dir(m))
 		}
@@ -43,7 +43,7 @@ func selftest(ctx context.Context, out io.Writer, dirs []string) error {
 		}
 	}
 	for _, dir := range dirs {
-		_, err := bundle.Load(dir)
+		_, err := recipe.Load(dir)
 		check(filepath.Base(dir), err)
 	}
 	return errors.Join(failed...)
@@ -118,7 +118,7 @@ func (s *simLeg) Arrive(ctx context.Context, w node.RouteWaypoint) error {
 
 // menuChain validates the built-in menu chain and generates its pipeline.
 func menuChain() error {
-	b := bundle.MenuChain()
+	b := recipe.MenuChain()
 	if err := b.Validate(); err != nil {
 		return err
 	}

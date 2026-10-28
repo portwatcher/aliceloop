@@ -120,7 +120,7 @@ def fight():
     frame between runs. The legacy reflexes ride on it as watch items:
     SPACE on a gold flash (defensive assist, legacy cooldown 650 ms), RMB
     on a red flash (dodge, 450 ms); the result screen's 完成 stops it. A
-    reflex lands within a frame through the native driver (`bundle run
+    reflex lands within a frame through the native driver (`run
     --native`, as the legacy recipe ran) or Maa's own key events; the
     console path of the live run (one thing at a time, the flash seen
     between segments at best) was removed on 2026-10-28. Held

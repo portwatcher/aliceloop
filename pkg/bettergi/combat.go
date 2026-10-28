@@ -341,21 +341,21 @@ func translate(alias string, args []string) (MacroStep, error) {
 		}
 		return MacroStep{Op: "hold", Maa: "LongPressKey", Key: strings.ToUpper(dir), VK: vk, MS: ms}, nil
 	case "dash":
-		return unsupported("holds the right mouse button (SprintMouse); bundle LongPress has no button choice")
+		return unsupported("holds the right mouse button (SprintMouse); recipe LongPress has no button choice")
 	case "jump":
 		return MacroStep{Op: "tap", Maa: "ClickKey", Key: "SPACE", VK: 0x20}, nil
 	case "mousedown", "mouseup":
-		return unsupported("bundle actions have no mouse button state")
+		return unsupported("recipe actions have no mouse button state")
 	case "click":
 		if len(args) > 0 && strings.ToLower(args[0]) != "left" {
-			return unsupported("bundle Click is the primary button only")
+			return unsupported("recipe Click is the primary button only")
 		}
 		return MacroStep{Op: "click", Maa: "Click", Button: "left", Repeat: 1}, nil
 	case "moveby":
 		if len(args) != 2 {
 			return MacroStep{}, fmt.Errorf("moveby needs x and y")
 		}
-		return unsupported("turns the camera by a relative mouse move; bundle actions have none")
+		return unsupported("turns the camera by a relative mouse move; recipe actions have none")
 	case "keydown", "keyup", "keypress":
 		if len(args) != 1 {
 			return MacroStep{}, fmt.Errorf("%s needs one key", m)
@@ -379,7 +379,7 @@ func translate(alias string, args []string) (MacroStep, error) {
 			return MacroStep{}, fmt.Errorf("scroll needs an integer number of notches")
 		}
 		if n == 0 {
-			return unsupported("bundle Scroll needs a nonzero amount")
+			return unsupported("recipe Scroll needs a nonzero amount")
 		}
 		return MacroStep{Op: "scroll", Maa: "Scroll", DY: n * 120, Note: "one notch = 120 (WHEEL_DELTA)"}, nil
 	}

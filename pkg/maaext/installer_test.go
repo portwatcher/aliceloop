@@ -61,7 +61,7 @@ func TestRuntimeInstallationAndArchiveBoundary(t *testing.T) {
 		t.Fatalf("installed manifest not resolved: %s %v", resolved, e)
 	}
 	if res := FindResource(dir, ""); res == "" {
-		t.Fatal("installed OCR resource bundle not found")
+		t.Fatal("installed OCR resource not found")
 	}
 	bad := filepath.Join(t.TempDir(), "bad.zip")
 	os.WriteFile(bad, archive(t, "../escaped"), 0600)

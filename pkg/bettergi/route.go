@@ -7,8 +7,8 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // Route is the part of a BetterGI pathing file the importer reads
@@ -165,7 +165,7 @@ const (
 
 // Convert builds the node.Route attachment and the execution plan. Frame
 // coordinates follow GameToFrame; each waypoint's action is the name of the
-// bundle node that would run it (ActionNodeName).
+// recipe node that would run it (ActionNodeName).
 func Convert(id string, r Route, frame string) (node.Route, []Step) {
 	out := node.Route{ID: id, Units: FrameUnits, Frame: frame}
 	if frame == "" {
@@ -211,7 +211,7 @@ func waypointID(p Position, i int, seen map[string]bool) string {
 	return id
 }
 
-// ActionNodeName names the bundle node that runs a BetterGI action on
+// ActionNodeName names the recipe node that runs a BetterGI action on
 // arrival: BetterGI.<action>, plus a digest of action_params when there are
 // any, so waypoints with the same action and parameters share one node.
 func ActionNodeName(action, params string) string {
@@ -220,15 +220,15 @@ func ActionNodeName(action, params string) string {
 	}
 	name := "BetterGI." + action
 	if !validNodeName(name) {
-		name = "BetterGI.action." + bundle.Hash([]byte(action))[:12]
+		name = "BetterGI.action." + recipe.Hash([]byte(action))[:12]
 	}
 	if params != "" {
-		name += "." + bundle.Hash([]byte(params))[:8]
+		name += "." + recipe.Hash([]byte(params))[:8]
 	}
 	return name
 }
 
-// nodeName is bundle's node and attachment id rule.
+// nodeName is recipe's node and attachment id rule.
 var nodeName = regexp.MustCompile(`^[A-Za-z0-9_.\-]{1,96}$`)
 
 func validNodeName(s string) bool { return nodeName.MatchString(s) }

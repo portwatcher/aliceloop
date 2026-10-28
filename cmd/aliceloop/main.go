@@ -42,7 +42,8 @@ Commands:
   doctor
   runtime install [--dir PATH] [--no-ocr]
   sandbox [status|up|down] [--name NAME] [--port 5555]
-  bundle check DIR | bundle generate DIR | bundle run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--stop-on-blocker] [--timeout 10m] [--queue DIR]
+  recipe check DIR | recipe generate DIR
+  run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--stop-on-blocker] [--timeout 10m] [--queue DIR] [--evidence-root PATH]
   import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]
   serve [--port 7788] [--no-browser]
   selftest [DIR...]`)
@@ -65,6 +66,8 @@ func execute(ctx context.Context, args []string) error {
 		return selftest(ctx, os.Stdout, args[1:])
 	case "import":
 		return importCommand(args[1:])
+	case "recipe":
+		return recipeCommand(args[1:])
 	}
 	c, e := config.Load()
 	if e != nil {
@@ -90,8 +93,8 @@ func execute(ctx context.Context, args []string) error {
 		return e
 	case "sandbox":
 		return runSandbox(ctx, args[1:], c)
-	case "bundle":
-		return bundleCommand(ctx, args[1:], c)
+	case "run":
+		return runRecipe(ctx, args[1:], c)
 	case "serve":
 		fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 		port := fs.Int("port", 7788, "local port")

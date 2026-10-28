@@ -13,31 +13,31 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/agent"
-	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
-func TestBundleCheckLoadsAVerifiedBundle(t *testing.T) {
+func TestRecipeCheckLoadsAVerifiedRecipe(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "menu_chain")
-	if err := bundle.MenuChain().Write(dir); err != nil {
+	if err := recipe.MenuChain().Write(dir); err != nil {
 		t.Fatal(err)
 	}
-	if err := bundleCommand(context.Background(), []string{"check", dir}, config.Config{}); err != nil {
+	if err := recipeCommand([]string{"check", dir}); err != nil {
 		t.Fatal(err)
 	}
-	err := bundleCommand(context.Background(), []string{"run", dir}, config.Config{})
+	err := runRecipe(context.Background(), []string{dir}, config.Config{})
 	if err == nil || !strings.Contains(err.Error(), "usage") {
 		t.Fatalf("run without a target: %v", err)
 	}
 }
 
-func TestBundleGenerateRegeneratesAnEditedManifest(t *testing.T) {
+func TestRecipeGenerateRegeneratesAnEditedManifest(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "menu_chain")
-	if err := bundle.MenuChain().Write(dir); err != nil {
+	if err := recipe.MenuChain().Write(dir); err != nil {
 		t.Fatal(err)
 	}
-	manifest := filepath.Join(dir, bundle.ManifestFile)
+	manifest := filepath.Join(dir, recipe.ManifestFile)
 	raw, err := os.ReadFile(manifest)
 	if err != nil {
 		t.Fatal(err)
@@ -49,26 +49,26 @@ func TestBundleGenerateRegeneratesAnEditedManifest(t *testing.T) {
 	if err := os.WriteFile(manifest, []byte(edited), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := bundle.Load(dir); err == nil {
+	if _, err := recipe.Load(dir); err == nil {
 		t.Fatal("a stale pipeline was accepted")
 	}
-	if err := bundleCommand(context.Background(), []string{"generate", dir}, config.Config{}); err != nil {
+	if err := recipeCommand([]string{"generate", dir}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := bundle.Load(dir); err != nil {
-		t.Fatalf("regenerated bundle: %v", err)
+	if _, err := recipe.Load(dir); err != nil {
+		t.Fatalf("regenerated recipe: %v", err)
 	}
 	if err := os.WriteFile(manifest, []byte(strings.Replace(edited, `"entry"`, `"entry_node"`, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := bundleCommand(context.Background(), []string{"generate", dir}, config.Config{}); err == nil {
+	if err := recipeCommand([]string{"generate", dir}); err == nil {
 		t.Fatal("an unknown manifest field was accepted")
 	}
 }
 
 // --entry NAME[:TIMEOUT] repeats into a sequence; the console adapter's
 // --controller-url is gone.
-func TestBundleRunEntriesFormASequence(t *testing.T) {
+func TestRecipeRunEntriesFormASequence(t *testing.T) {
 	var f entryFlag
 	for _, v := range []string{"Domain:150s", "DomainDoor"} {
 		if err := f.Set(v); err != nil {
@@ -84,51 +84,51 @@ func TestBundleRunEntriesFormASequence(t *testing.T) {
 		}
 	}
 	dir := filepath.Join(t.TempDir(), "menu_chain")
-	if err := bundle.MenuChain().Write(dir); err != nil {
+	if err := recipe.MenuChain().Write(dir); err != nil {
 		t.Fatal(err)
 	}
-	err := bundleCommand(context.Background(), []string{"run", dir, "--window", "Game", "--controller-url", "http://127.0.0.1:7788"}, config.Config{})
+	err := runRecipe(context.Background(), []string{dir, "--window", "Game", "--controller-url", "http://127.0.0.1:7788"}, config.Config{})
 	if err == nil || !strings.Contains(err.Error(), "controller-url") {
 		t.Fatalf("controller-url: %v", err)
 	}
 }
 
-func TestBundleRunRefusesAnUnknownEntry(t *testing.T) {
+func TestRecipeRunRefusesAnUnknownEntry(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "menu_chain")
-	if err := bundle.MenuChain().Write(dir); err != nil {
+	if err := recipe.MenuChain().Write(dir); err != nil {
 		t.Fatal(err)
 	}
 	for _, args := range [][]string{
 		{"--entry", "NoSuchNode"},
 		{"--entry", "Start:30s", "--entry", "NoSuchNode:5s"},
 	} {
-		err := bundleCommand(context.Background(), append([]string{"run", dir, "--window", "Game"}, args...), config.Config{})
+		err := runRecipe(context.Background(), append([]string{dir, "--window", "Game"}, args...), config.Config{})
 		if err == nil || !strings.Contains(err.Error(), "NoSuchNode") {
 			t.Fatalf("unknown entry %v: %v", args, err)
 		}
 	}
 }
 
-// The live-verified ZZZ bundle stays loadable: valid references and a
+// The live-verified ZZZ recipe stays loadable: valid references and a
 // pipeline regenerated from its manifest.
-func TestZZZDailyBundleLoads(t *testing.T) {
-	l, err := bundle.Load(filepath.Join("..", "..", "examples", "zzz_daily_bundle"))
+func TestZZZDailyRecipeLoads(t *testing.T) {
+	l, err := recipe.Load(filepath.Join("..", "..", "examples", "zzz_daily"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, entry := range []string{"Observe", "Handbook", "Coffee"} {
-		if !slices.ContainsFunc(l.Nodes, func(n bundle.Node) bool { return n.Name == entry }) {
+		if !slices.ContainsFunc(l.Nodes, func(n recipe.Node) bool { return n.Name == entry }) {
 			t.Errorf("entry %s is missing", entry)
 		}
 	}
 }
 
-func TestBundleQueueParsesRequests(t *testing.T) {
+func TestRecipeQueueParsesRequests(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "menu_chain")
-	if err := bundle.MenuChain().Write(dir); err != nil {
+	if err := recipe.MenuChain().Write(dir); err != nil {
 		t.Fatal(err)
 	}
-	l, err := bundle.Load(dir)
+	l, err := recipe.Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,9 +160,9 @@ func TestBundleQueueParsesRequests(t *testing.T) {
 
 // A request runs once: its result is written next to it, the request file
 // is deleted, and a request whose result already exists is skipped.
-func TestBundleQueueRunsEachRequestOnce(t *testing.T) {
+func TestRecipeQueueRunsEachRequestOnce(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "menu_chain")
-	if err := bundle.MenuChain().Write(dir); err != nil {
+	if err := recipe.MenuChain().Write(dir); err != nil {
 		t.Fatal(err)
 	}
 	qdir := t.TempDir()
@@ -182,9 +182,9 @@ func TestBundleQueueRunsEachRequestOnce(t *testing.T) {
 	write("notes.txt", `ignored`)
 	var runs [][]maaext.Entry
 	var stops int
-	q := &bundleQueue{Dir: qdir, Timeout: time.Minute, Out: io.Discard, Poll: time.Millisecond,
-		Load: func() (*bundle.Loaded, error) { return bundle.Load(dir) },
-		Run: func(_ context.Context, _ *bundle.Loaded, entries []maaext.Entry, _ bool) ([]agent.RunReport, error) {
+	q := &recipeQueue{Dir: qdir, Timeout: time.Minute, Out: io.Discard, Poll: time.Millisecond,
+		Load: func() (*recipe.Loaded, error) { return recipe.Load(dir) },
+		Run: func(_ context.Context, _ *recipe.Loaded, entries []maaext.Entry, _ bool) ([]agent.RunReport, error) {
 			runs = append(runs, entries)
 			return []agent.RunReport{{RunID: "r", Success: entries[0].Name != "Done", FailedNode: "Done"}}, nil
 		},
@@ -241,7 +241,7 @@ func TestBundleQueueRunsEachRequestOnce(t *testing.T) {
 	}
 	// An unrecoverable controller error ends the queue with the error.
 	write("08-lost.json", `{"entries": ["Start"]}`)
-	q.Run = func(context.Context, *bundle.Loaded, []maaext.Entry, bool) ([]agent.RunReport, error) {
+	q.Run = func(context.Context, *recipe.Loaded, []maaext.Entry, bool) ([]agent.RunReport, error) {
 		return nil, controllerError{errors.New("connect: denied")}
 	}
 	if err := q.Serve(context.Background()); err == nil || !strings.Contains(err.Error(), "denied") {

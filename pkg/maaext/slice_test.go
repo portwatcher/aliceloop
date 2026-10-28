@@ -19,9 +19,9 @@ import (
 	"golang.org/x/image/font/opentype"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
-	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
@@ -45,7 +45,7 @@ func testRuntime(t *testing.T, logDir string) Runtime {
 		t.Fatal(err)
 	}
 	if r.Resource() == "" {
-		t.Skip("MaaFramework OCR resource bundle not installed")
+		t.Skip("MaaFramework OCR resource not installed")
 	}
 	return r
 }
@@ -124,11 +124,11 @@ func TestMenuChainRunsThroughMaaTasker(t *testing.T) {
 	menu := sim.GenshinMenu()
 	menu.Face = cjkFace(t, 20)
 
-	dir := filepath.Join(t.TempDir(), "bundle")
-	if err := bundle.MenuChain().Write(dir); err != nil {
+	dir := filepath.Join(t.TempDir(), "recipe")
+	if err := recipe.MenuChain().Write(dir); err != nil {
 		t.Fatal(err)
 	}
-	loaded, err := bundle.Load(dir)
+	loaded, err := recipe.Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func TestMenuChainRunsThroughMaaTasker(t *testing.T) {
 	choose := &preferDecider{label: "角色"}
 	components := &Components{Catalog: loaded.Catalog(), Decider: choose, Navigation: loaded, Resolvers: resolver.Chain{Last: resolver.Stop{}}}
 	ctrl := &DriverController{Driver: menu, Ctx: ctx}
-	s, err := Open(SessionOptions{Runtime: rt, Bundles: []string{dir}, Custom: ctrl, Components: components, Recorder: run})
+	s, err := Open(SessionOptions{Runtime: rt, Resources: []string{dir}, Custom: ctrl, Components: components, Recorder: run})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,18 +193,18 @@ func TestMenuChainRefusesAnAmbiguousTeleport(t *testing.T) {
 	menu := sim.GenshinMenu()
 	menu.Face = cjkFace(t, 20)
 	menu.Pages["source"] = append(menu.Pages["source"], sim.MenuButton{Text: "传送", X: 120, Y: 300, To: "teleported"})
-	dir := filepath.Join(t.TempDir(), "bundle")
-	if err := bundle.MenuChain().Write(dir); err != nil {
+	dir := filepath.Join(t.TempDir(), "recipe")
+	if err := recipe.MenuChain().Write(dir); err != nil {
 		t.Fatal(err)
 	}
-	loaded, err := bundle.Load(dir)
+	loaded, err := recipe.Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	components := &Components{Catalog: loaded.Catalog(), Decider: &preferDecider{label: "角色"}, Navigation: loaded, Resolvers: resolver.Chain{Last: resolver.Stop{}}}
-	s, err := Open(SessionOptions{Runtime: rt, Bundles: []string{dir}, Custom: &DriverController{Driver: menu, Ctx: ctx}, Components: components, Recorder: run})
+	s, err := Open(SessionOptions{Runtime: rt, Resources: []string{dir}, Custom: &DriverController{Driver: menu, Ctx: ctx}, Components: components, Recorder: run})
 	if err != nil {
 		t.Fatal(err)
 	}

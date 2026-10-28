@@ -25,7 +25,7 @@ type DecideParams struct {
 	Rules      string      `json:"rules,omitempty"`
 }
 
-// Candidate is a node of the bundle reachable from this decision.
+// Candidate is a node of the recipe reachable from this decision.
 type Candidate struct {
 	Node        string `json:"node"`
 	Description string `json:"description"`

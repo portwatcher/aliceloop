@@ -15,7 +15,7 @@ import (
 // An observed macro (AliceRequire macro with watch, repeat, until or aim)
 // runs its keys in their own goroutine through the session driver while
 // Maa's callback thread, the only one that may use the Context, captures
-// fresh frames and runs the bundle's recognitions on them: the watch
+// fresh frames and runs the recipe's recognitions on them: the watch
 // nodes on every frame, and whatever an observed step asks for. The two
 // sides meet on frames: a watch hit cancels the inputs; a step waits for a
 // frame observed after its own key or move.
@@ -396,7 +396,7 @@ func sign(v int) int {
 	return 0
 }
 
-// sessionIO observes through the task's controller and the bundle's
+// sessionIO observes through the task's controller and the recipe's
 // recognitions, and sends through the session's driver hooks, or through
 // post when the session has none.
 type sessionIO struct {

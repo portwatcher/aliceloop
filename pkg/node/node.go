@@ -47,7 +47,7 @@ const (
 )
 
 // Reading names one observation. Node is a recognition node of the same
-// bundle; the value depends on Kind.
+// recipe; the value depends on Kind.
 type Reading struct {
 	Name string `json:"name"`
 	Node string `json:"node"`

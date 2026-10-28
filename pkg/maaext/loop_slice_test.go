@@ -10,18 +10,18 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/agent"
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
-	"github.com/portwatcher/aliceloop/pkg/bundle"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
 // scriptedCompiler stands in for the model-backed compiler: its first
-// bundle carries a wrong screen signature, and it applies the attachment
+// recipe carries a wrong screen signature, and it applies the attachment
 // repair it is given.
 type scriptedCompiler struct{ calls int }
 
 func (c *scriptedCompiler) Compile(_ context.Context, req agent.CompileRequest) error {
 	c.calls++
-	b := bundle.MenuChain()
+	b := recipe.MenuChain()
 	if req.Repair == nil {
 		for i := range b.Nodes {
 			if b.Nodes[i].Name == "Sig.Source" {
@@ -53,7 +53,7 @@ func TestAgentLoopRepairsAWrongSignatureThroughMaa(t *testing.T) {
 	repairer := &scriptedRepairer{}
 	compiler := &scriptedCompiler{}
 	loop := &agent.Loop{Compiler: compiler, Runner: runner, Classifier: agent.RuleClassifier{}, Repairer: repairer,
-		Caps: agent.Caps{USD: 0.01, Wall: 3 * time.Minute, Attempts: 3}, EvidenceRoot: filepath.Join(root, "runs"), WorkDir: filepath.Join(root, "bundles")}
+		Caps: agent.Caps{USD: 0.01, Wall: 3 * time.Minute, Attempts: 3}, EvidenceRoot: filepath.Join(root, "runs"), WorkDir: filepath.Join(root, "builds")}
 	out, err := loop.Run(context.Background(), agent.TaskBook{Name: "menu_chain", Text: "Teleport to the recommended artifact domain; never buy resin."})
 	visits, _ := menu.Visits()
 	if err != nil || out.Status != agent.Passed || len(out.Attempts) != 2 || compiler.calls != 2 {

@@ -156,7 +156,7 @@ func writeActions(b *strings.Builder, m *Manifest) {
 		}
 		return names[i] < names[j]
 	})
-	fmt.Fprintf(b, "## Action mapping\n\nA waypoint's `action` becomes the name of a bundle node run on arrival (`BetterGI.<action>[.<params digest>]`, listed in `manifest.json` under `action_nodes`).\n\n")
+	fmt.Fprintf(b, "## Action mapping\n\nA waypoint's `action` becomes the name of a recipe node run on arrival (`BetterGI.<action>[.<params digest>]`, listed in `manifest.json` under `action_nodes`).\n\n")
 	fmt.Fprintf(b, "| BetterGI action | Waypoints | Distinct nodes | Class | AliceLoop node | Notes |\n| --- | ---: | ---: | --- | --- | --- |\n")
 	var gaps []string
 	for _, n := range names {

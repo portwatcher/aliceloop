@@ -10,12 +10,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
-// Validate reads a pack strictly and checks it the way bundle.Load checks a
-// bundle's attachments: ids, kinds, clean paths, hashes, route and frame
+// Validate reads a pack strictly and checks it the way recipe.Load checks a
+// recipe's attachments: ids, kinds, clean paths, hashes, route and frame
 // files against their node types and each other, plus the manifest's own
 // references. A route whose move modes the engine has not implemented is
 // valid (its gaps say so); any other route error is not.
@@ -32,7 +32,7 @@ func Validate(dir string) (*Manifest, error) {
 		if !validNodeName(x.ID) || kinds[x.ID] != "" {
 			return nil, fmt.Errorf("external file needs a unique id: %+v", x)
 		}
-		if x.Kind != bundle.KindWorldMap && x.Kind != bundle.KindMapFeatures && x.Kind != bundle.KindImage {
+		if x.Kind != recipe.KindWorldMap && x.Kind != recipe.KindMapFeatures && x.Kind != recipe.KindImage {
 			return nil, fmt.Errorf("external file %s has kind %q", x.ID, x.Kind)
 		}
 		if x.Status != Supplied && x.Status != NotSupplied && x.Status != Ambiguous || x.Status == Supplied && len(x.SHA256) != 64 {
@@ -44,7 +44,7 @@ func Validate(dir string) (*Manifest, error) {
 		if !validNodeName(a.ID) || kinds[a.ID] != "" {
 			return nil, fmt.Errorf("attachment needs a unique id: %+v", a)
 		}
-		if a.Kind != bundle.KindRoute && a.Kind != bundle.KindMapFrame {
+		if a.Kind != recipe.KindRoute && a.Kind != recipe.KindMapFrame {
 			return nil, fmt.Errorf("attachment %s has kind %q; a BetterGI pack carries only routes and map frames", a.ID, a.Kind)
 		}
 		if err := checkFile(dir, a.Path, a.SHA256); err != nil {
@@ -62,7 +62,7 @@ func Validate(dir string) (*Manifest, error) {
 	routes := map[string]node.Route{}
 	for _, a := range m.Attachments {
 		switch a.Kind {
-		case bundle.KindMapFrame:
+		case recipe.KindMapFrame:
 			var f node.MapFrame
 			if err := decodeStrict(filepath.Join(dir, filepath.FromSlash(a.Path)), &f); err != nil {
 				return nil, fmt.Errorf("map frame %s: %w", a.ID, err)
@@ -70,10 +70,10 @@ func Validate(dir string) (*Manifest, error) {
 			if err := f.Validate(); err != nil {
 				return nil, err
 			}
-			if f.ID != a.ID || kinds[f.Image] != bundle.KindWorldMap {
+			if f.ID != a.ID || kinds[f.Image] != recipe.KindWorldMap {
 				return nil, fmt.Errorf("map frame %s must declare its own id and a world_map image", a.ID)
 			}
-		case bundle.KindRoute:
+		case recipe.KindRoute:
 			var r node.Route
 			if err := decodeStrict(filepath.Join(dir, filepath.FromSlash(a.Path)), &r); err != nil {
 				return nil, fmt.Errorf("route %s: %w", a.ID, err)
@@ -84,7 +84,7 @@ func Validate(dir string) (*Manifest, error) {
 			if r.ID != a.ID {
 				return nil, fmt.Errorf("route file %s declares id %s", a.ID, r.ID)
 			}
-			if r.Frame != "" && kinds[r.Frame] != bundle.KindMapFrame {
+			if r.Frame != "" && kinds[r.Frame] != recipe.KindMapFrame {
 				return nil, fmt.Errorf("route %s names %q, which is not a map_frame attachment", r.ID, r.Frame)
 			}
 			routes[a.ID] = r
@@ -159,7 +159,7 @@ func checkFile(dir, rel, sum string) error {
 	if err != nil {
 		return err
 	}
-	if bundle.Hash(data) != strings.ToLower(sum) {
+	if recipe.Hash(data) != strings.ToLower(sum) {
 		return fmt.Errorf("%s changed since the pack was written", rel)
 	}
 	return nil

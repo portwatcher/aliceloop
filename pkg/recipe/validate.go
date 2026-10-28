@@ -1,4 +1,4 @@
-package bundle
+package recipe
 
 import (
 	"fmt"
@@ -7,7 +7,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/node"
 )
 
-func (b Bundle) validateNode(n *Node, idx map[string]*Node, attachments map[string]Attachment) error {
+func (b Recipe) validateNode(n *Node, idx map[string]*Node, attachments map[string]Attachment) error {
 	ref := func(what, name string) error {
 		if idx[name] == nil {
 			return fmt.Errorf("%s refers to undefined node %q", what, name)
@@ -86,7 +86,7 @@ func only(want string, blocks map[string]bool) error {
 	return nil
 }
 
-func (b Bundle) validateRecognition(r Recognition, ref func(string, string) error) error {
+func (b Recipe) validateRecognition(r Recognition, ref func(string, string) error) error {
 	blocks := map[string]bool{"ocr": r.OCR != nil, "image": r.Image != nil, "color": r.Color != nil, "all_of": len(r.AllOf) > 0, "any_of": len(r.AnyOf) > 0,
 		"screen": r.Screen != nil, "compare": r.Compare != nil, "decide": r.Decide != nil, "heading": r.Heading != nil, "bearing": r.Bearing != nil}
 	want := map[string]string{DirectHit: "", OCR: "ocr", TemplateMatch: "image", FeatureMatch: "image", ColorMatch: "color", And: "all_of", Or: "any_of",
@@ -153,7 +153,7 @@ func (b Bundle) validateRecognition(r Recognition, ref func(string, string) erro
 	return nil
 }
 
-func (b Bundle) validateAction(n *Node, ref func(string, string) error, attachments map[string]Attachment) error {
+func (b Recipe) validateAction(n *Node, ref func(string, string) error, attachments map[string]Attachment) error {
 	a := n.Action
 	blocks := map[string]bool{"require": a.Require != nil, "snapshot": a.Snapshot != nil, "verify_delta": a.VerifyDelta != nil, "navigate": a.Navigate != nil, "resolve": a.Resolve != nil}
 	want := map[string]string{DoNothing: "", Click: "", LongPress: "", Swipe: "", Scroll: "", ClickKey: "", LongPressKey: "", KeyDown: "", KeyUp: "", InputText: "", StopTask: "",
@@ -220,7 +220,7 @@ func (b Bundle) validateAction(n *Node, ref func(string, string) error, attachme
 	return nil
 }
 
-func (b Bundle) validateNavigate(p node.NavigateParams, ref func(string, string) error, attachments map[string]Attachment) error {
+func (b Recipe) validateNavigate(p node.NavigateParams, ref func(string, string) error, attachments map[string]Attachment) error {
 	if err := p.Validate(); err != nil {
 		return err
 	}
@@ -244,7 +244,7 @@ func (b Bundle) validateNavigate(p node.NavigateParams, ref func(string, string)
 // checkAvoid refuses an OCR Click whose expected label matches an avoided
 // label. A Click on an unconstrained OCR recognition could land on any
 // text, so it is refused too while Avoid is declared.
-func (b Bundle) checkAvoid(n *Node, idx map[string]*Node) error {
+func (b Recipe) checkAvoid(n *Node, idx map[string]*Node) error {
 	if len(b.Avoid) == 0 || n.Action.Type != Click && n.Action.Type != LongPress {
 		return nil
 	}

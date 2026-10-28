@@ -1,4 +1,4 @@
-package bundle
+package recipe
 
 import (
 	"encoding/json"
@@ -7,11 +7,11 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/node"
 )
 
-// MaaPipeline converts a validated bundle to Maa pipeline v2 JSON: one
+// MaaPipeline converts a validated recipe to Maa pipeline v2 JSON: one
 // object per node with recognition/action {type, param}. Custom node
 // parameters become custom_recognition_param / custom_action_param, and
-// bundle-level avoid labels are merged into every AliceRequire.
-func (b Bundle) MaaPipeline() ([]byte, error) {
+// recipe-level avoid labels are merged into every AliceRequire.
+func (b Recipe) MaaPipeline() ([]byte, error) {
 	if err := b.Validate(); err != nil {
 		return nil, err
 	}
@@ -55,7 +55,7 @@ func refs(rs []Ref) []string {
 	return out
 }
 
-func (b Bundle) recognition(r Recognition) map[string]any {
+func (b Recipe) recognition(r Recognition) map[string]any {
 	param := map[string]any{}
 	if r.ROI != nil {
 		param["roi"] = r.ROI[:]
@@ -99,7 +99,7 @@ func (b Bundle) recognition(r Recognition) map[string]any {
 	return map[string]any{"type": typ, "param": param}
 }
 
-func (b Bundle) action(a Action) map[string]any {
+func (b Recipe) action(a Action) map[string]any {
 	param := map[string]any{}
 	typ := a.Type
 	if a.Target != nil {

@@ -147,7 +147,7 @@ func decode(raw string, v any) error {
 	return nil
 }
 
-// frameObserver runs bundle recognition nodes on one image.
+// frameObserver runs recipe recognition nodes on one image.
 type frameObserver struct {
 	ctx *maa.Context
 	img image.Image

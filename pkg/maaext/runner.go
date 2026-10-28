@@ -9,13 +9,13 @@ import (
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 
 	"github.com/portwatcher/aliceloop/pkg/agent"
-	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
-// Runner runs a verified bundle through Maa's Tasker for the agent loop:
+// Runner runs a verified recipe through Maa's Tasker for the agent loop:
 // one session per run, Maa's log in the run's evidence directory, the task
 // detail as task.json, and the last failing AliceLoop node in the report.
 type Runner struct {
@@ -33,22 +33,22 @@ type Runner struct {
 
 var _ agent.Runner = (*Runner)(nil)
 
-// Run executes the bundle's entry once in a session of its own. Errors of
+// Run executes the recipe's entry once in a session of its own. Errors of
 // the run itself end up in the report; only a session that could not open
 // is an error.
 func (r *Runner) Run(ctx context.Context, spec agent.RunSpec) (agent.RunReport, error) {
-	s, err := r.open(ctx, spec.Bundle, spec.Run)
+	s, err := r.open(ctx, spec.Recipe, spec.Run)
 	if err != nil {
 		return agent.RunReport{RunID: spec.Run.ID, Dir: spec.Run.Dir}, err
 	}
-	report := r.runEntry(ctx, s, spec.Bundle.Entry, spec.Run)
+	report := r.runEntry(ctx, s, spec.Recipe.Entry, spec.Run)
 	if err := s.Close(); err != nil {
 		report.Error = strings.TrimPrefix(report.Error+"\n"+err.Error(), "\n")
 	}
 	return report, nil
 }
 
-// Entry is one stage of a sequence: the bundle node posted as the task and
+// Entry is one stage of a sequence: the recipe node posted as the task and
 // the wall cap of that run (none when zero).
 type Entry struct {
 	Name    string
@@ -61,7 +61,7 @@ type Entry struct {
 // run.json written and the run closed here; Maa's log moves along with it.
 // The sequence stops at the first entry that fails, and the reports are
 // those of the entries that ran.
-func (r *Runner) RunSequence(ctx context.Context, b *bundle.Loaded, entries []Entry, newRun func(entry string) (*evidence.Run, error)) ([]agent.RunReport, error) {
+func (r *Runner) RunSequence(ctx context.Context, b *recipe.Loaded, entries []Entry, newRun func(entry string) (*evidence.Run, error)) ([]agent.RunReport, error) {
 	if len(entries) == 0 {
 		return nil, errors.New("no entries")
 	}
@@ -101,9 +101,9 @@ func (r *Runner) RunSequence(ctx context.Context, b *bundle.Loaded, entries []En
 	return reports, err
 }
 
-// open connects the controller and loads the bundle into a session whose
+// open connects the controller and loads the recipe into a session whose
 // evidence goes to run.
-func (r *Runner) open(ctx context.Context, b *bundle.Loaded, run *evidence.Run) (*Session, error) {
+func (r *Runner) open(ctx context.Context, b *recipe.Loaded, run *evidence.Run) (*Session, error) {
 	if r.NewController == nil {
 		return nil, errors.New("runner has no controller factory")
 	}
@@ -121,7 +121,7 @@ func (r *Runner) open(ctx context.Context, b *bundle.Loaded, run *evidence.Run) 
 		components.Move = dc.Move
 		components.Macro = dc.Macro
 	}
-	return Open(SessionOptions{Runtime: rt, Bundles: []string{b.Dir}, Custom: custom, Controller: ctrl, Components: components, Recorder: run, ClientSize: b.ClientSize})
+	return Open(SessionOptions{Runtime: rt, Resources: []string{b.Dir}, Custom: custom, Controller: ctrl, Components: components, Recorder: run, ClientSize: b.ClientSize})
 }
 
 // runEntry posts entry and reads its outcome from the evidence. Errors of

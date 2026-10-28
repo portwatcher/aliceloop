@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // Run drives the loop until a run passes, an engine gap is found, or a cap
@@ -27,7 +27,7 @@ func (l *Loop) Run(ctx context.Context, book TaskBook) (Outcome, error) {
 	if err != nil {
 		return out, err
 	}
-	workDir, err := defaultDir(l.WorkDir, "bundles")
+	workDir, err := defaultDir(l.WorkDir, "builds")
 	if err != nil {
 		return out, err
 	}
@@ -76,9 +76,9 @@ func (l *Loop) Run(ctx context.Context, book TaskBook) (Outcome, error) {
 			}
 			return out, fmt.Errorf("attempt %d: compile: %w", n, err)
 		}
-		loaded, err := bundle.Load(req.OutDir)
+		loaded, err := recipe.Load(req.OutDir)
 		if err != nil {
-			return out, fmt.Errorf("attempt %d: compiled bundle is invalid: %w", n, err)
+			return out, fmt.Errorf("attempt %d: compiled recipe is invalid: %w", n, err)
 		}
 		if status, err := capped(); status != "" || err != nil {
 			out.Status = status
@@ -88,9 +88,9 @@ func (l *Loop) Run(ctx context.Context, book TaskBook) (Outcome, error) {
 		if err != nil {
 			return out, err
 		}
-		a.RunID, a.Dir, a.Bundle = run.ID, run.Dir, req.OutDir
+		a.RunID, a.Dir, a.Recipe = run.ID, run.Dir, req.OutDir
 		before := l.ledger(ctx)
-		report, runErr := l.Runner.Run(ctx, RunSpec{Bundle: loaded, Run: run, Attempt: n})
+		report, runErr := l.Runner.Run(ctx, RunSpec{Recipe: loaded, Run: run, Attempt: n})
 		if before != nil {
 			if err := run.WriteJSON("spend.json", map[string]any{"before": before, "after": l.ledger(ctx)}); err != nil {
 				run.Close()
@@ -154,7 +154,7 @@ func (l *Loop) Run(ctx context.Context, book TaskBook) (Outcome, error) {
 		if err := run.WriteJSON("repair.json", repair); err != nil {
 			return out, err
 		}
-		previous := loaded.Bundle
+		previous := loaded.Recipe
 		req.Previous, req.Repair = &previous, &repair
 		if repair.TaskBook != "" {
 			req.Book.Text = repair.TaskBook

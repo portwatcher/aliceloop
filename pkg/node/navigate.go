@@ -10,7 +10,7 @@ import (
 )
 
 // Localizer, target and move-mode kinds. Kinds marked reserved validate as
-// ErrNotImplemented: a bundle that needs them reports an engine gap instead
+// ErrNotImplemented: a recipe that needs them reports an engine gap instead
 // of running a guessed substitute.
 const (
 	LocalizerHUDCoords = "hud_coords" // coordinates printed on the HUD (OCR)

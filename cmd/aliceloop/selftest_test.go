@@ -5,10 +5,16 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 func TestSelftestChecksTheExamples(t *testing.T) {
-	dirs, _ := filepath.Glob(filepath.Join("..", "..", "examples", "*_bundle"))
+	manifests, _ := filepath.Glob(filepath.Join("..", "..", "examples", "*", recipe.ManifestFile))
+	var dirs []string
+	for _, m := range manifests {
+		dirs = append(dirs, filepath.Dir(m))
+	}
 	if len(dirs) != 2 {
 		t.Fatalf("example directories: %v", dirs)
 	}

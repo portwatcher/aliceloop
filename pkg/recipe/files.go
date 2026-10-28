@@ -1,4 +1,4 @@
-package bundle
+package recipe
 
 import (
 	"bytes"
@@ -14,7 +14,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/node"
 )
 
-// Attachment kinds: per-game data a bundle may carry. There is no kind for
+// Attachment kinds: per-game data a recipe may carry. There is no kind for
 // recorded input; routes are coordinates, not keystroke timings.
 const (
 	KindImage       = "image"        // a template under image/ (icons, labels, markers)
@@ -25,8 +25,8 @@ const (
 	KindKeyBindings = "key_bindings" // the game's key bindings as JSON {name: code}
 )
 
-// Attachment is one file inside the bundle directory. SHA256 pins the
-// content the bundle was validated with; Load refuses a changed file.
+// Attachment is one file inside the recipe directory. SHA256 pins the
+// content the recipe was validated with; Load refuses a changed file.
 type Attachment struct {
 	ID     string `json:"id"`
 	Kind   string `json:"kind"`
@@ -37,7 +37,7 @@ type Attachment struct {
 	Source string `json:"source,omitempty"`
 }
 
-func (b Bundle) validateAttachments() (map[string]Attachment, error) {
+func (b Recipe) validateAttachments() (map[string]Attachment, error) {
 	out := map[string]Attachment{}
 	for _, a := range b.Attachments {
 		if !nodeName.MatchString(a.ID) || out[a.ID].ID != "" {
@@ -69,12 +69,12 @@ func Hash(data []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// ManifestFile is the bundle's own file at the directory root.
-const ManifestFile = "aliceloop.json"
+// ManifestFile is the recipe's own file at the directory root.
+const ManifestFile = "recipe.json"
 
-// Write stores the bundle in dir as a Maa resource bundle: aliceloop.json
+// Write stores the recipe in dir as a Maa resource directory: recipe.json
 // and pipeline/<name>.json. Attachment files must already be in dir.
-func (b Bundle) Write(dir string) error {
+func (b Recipe) Write(dir string) error {
 	pipeline, err := b.MaaPipeline()
 	if err != nil {
 		return err
@@ -95,14 +95,14 @@ func (b Bundle) Write(dir string) error {
 	return os.WriteFile(filepath.Join(dir, ManifestFile), append(manifest, '\n'), 0o644)
 }
 
-// Load reads dir/aliceloop.json strictly, validates it, and checks every
+// Load reads dir/recipe.json strictly, validates it, and checks every
 // attachment's hash and the generated pipeline against the stored one.
 func Load(dir string) (*Loaded, error) {
 	raw, err := os.ReadFile(filepath.Join(dir, ManifestFile))
 	if err != nil {
 		return nil, err
 	}
-	var b Bundle
+	var b Recipe
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.DisallowUnknownFields()
 	if err := d.Decode(&b); err != nil {
@@ -125,7 +125,7 @@ func Load(dir string) (*Loaded, error) {
 	if !bytes.Equal(bytes.TrimSpace(have), bytes.TrimSpace(want)) {
 		return nil, fmt.Errorf("pipeline/%s.json was edited by hand; regenerate it from %s", b.Name, ManifestFile)
 	}
-	l := &Loaded{Bundle: b, Dir: dir, routes: map[string]node.Route{}, frames: map[string]node.MapFrame{}}
+	l := &Loaded{Recipe: b, Dir: dir, routes: map[string]node.Route{}, frames: map[string]node.MapFrame{}}
 	kinds := map[string]string{}
 	for _, a := range b.Attachments {
 		kinds[a.ID] = a.Kind
@@ -177,22 +177,22 @@ func decodeFile(dir string, a Attachment, v any) error {
 	return nil
 }
 
-func (b Bundle) verifyFiles(dir string) error {
+func (b Recipe) verifyFiles(dir string) error {
 	for _, a := range b.Attachments {
 		data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(a.Path)))
 		if err != nil {
 			return fmt.Errorf("attachment %s: %w", a.ID, err)
 		}
 		if Hash(data) != strings.ToLower(a.SHA256) {
-			return fmt.Errorf("attachment %s changed since the bundle was compiled", a.ID)
+			return fmt.Errorf("attachment %s changed since the recipe was compiled", a.ID)
 		}
 	}
 	return nil
 }
 
-// Loaded is a verified bundle on disk. It supplies AliceNavigate's routes.
+// Loaded is a verified recipe on disk. It supplies AliceNavigate's routes.
 type Loaded struct {
-	Bundle
+	Recipe
 	Dir     string
 	routes  map[string]node.Route
 	frames  map[string]node.MapFrame
@@ -208,7 +208,7 @@ func (l *Loaded) Android() bool { return l.android }
 func (l *Loaded) Frame(id string) (node.MapFrame, error) {
 	f, ok := l.frames[id]
 	if !ok {
-		return node.MapFrame{}, fmt.Errorf("bundle has no map frame %s", id)
+		return node.MapFrame{}, fmt.Errorf("recipe has no map frame %s", id)
 	}
 	return f, nil
 }
@@ -217,7 +217,7 @@ func (l *Loaded) Frame(id string) (node.MapFrame, error) {
 func (l *Loaded) Route(id string) (node.Route, error) {
 	r, ok := l.routes[id]
 	if !ok {
-		return node.Route{}, fmt.Errorf("bundle has no route %s", id)
+		return node.Route{}, fmt.Errorf("recipe has no route %s", id)
 	}
 	return r, nil
 }

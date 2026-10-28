@@ -13,7 +13,7 @@ const (
 )
 
 // Catalog is a game's named screens, part of its per-game data. Each
-// signature is a recognition node of the bundle (usually an And of OCR and
+// signature is a recognition node of the recipe (usually an And of OCR and
 // TemplateMatch, all positive evidence) that hits only on that screen.
 type Catalog struct {
 	Screens []ScreenDef `json:"screens"`

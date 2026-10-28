@@ -1,7 +1,7 @@
-// Package bundle is the compile target: what `aliceloop compile` produces
-// from a task book. A bundle is a Maa resource bundle directory —
+// Package recipe is the compile target: what `aliceloop compile` produces
+// from a task book. A recipe is a Maa resource directory directory —
 // pipeline/<name>.json for Maa's Tasker, image/ for templates — plus
-// aliceloop.json, this package's Bundle, which the pipeline is generated
+// recipe.json, this package's Recipe, which the pipeline is generated
 // from and which lists the per-game attachments with their hashes.
 //
 // The types are plain structs with JSON tags and no maps or interfaces, so a
@@ -11,7 +11,7 @@
 // Deliberately absent: Maa's Command and Shell actions (compiled data must
 // never start processes), and any recorded-input attachment. Routes are
 // coordinates the navigation loop closes on, never replayed keystrokes.
-package bundle
+package recipe
 
 import (
 	"fmt"
@@ -22,15 +22,15 @@ import (
 )
 
 // Version identifies this format.
-const Version = "aliceloop.bundle/1"
+const Version = "aliceloop.recipe/1"
 
-// Bundle is one compiled task.
-type Bundle struct {
+// Recipe is one compiled task.
+type Recipe struct {
 	Version string `json:"version"`
 	Name    string `json:"name"`
 	Game    string `json:"game"`
 	// ClientSize is the client area, in pixels, that every ROI, template
-	// and pixel count of this bundle is expressed in. A session scales each
+	// and pixel count of this recipe is expressed in. A session scales each
 	// capture to its short side (Maa maps clicks back), so a window of the
 	// same aspect ratio at another size runs unchanged, and one of another
 	// aspect ratio is refused before any node runs. Absent, captures are
@@ -39,7 +39,7 @@ type Bundle struct {
 	// Entry is the node a run posts to Maa's Tasker.
 	Entry string `json:"entry"`
 	Nodes []Node `json:"nodes"`
-	// Screens is the screen catalog; each signature is a node of this bundle.
+	// Screens is the screen catalog; each signature is a node of this recipe.
 	Screens []node.ScreenDef `json:"screens,omitempty"`
 	// Avoid lists labels no input node may target (a resin purchase). OCR
 	// Click nodes are checked statically, AliceRequire also at runtime.
@@ -116,7 +116,7 @@ type OCRParams struct {
 }
 
 // ImageParams serve TemplateMatch and FeatureMatch. Templates are paths
-// under the bundle's image/ directory.
+// under the recipe's image/ directory.
 type ImageParams struct {
 	Templates []string  `json:"templates"`
 	Threshold []float64 `json:"threshold,omitempty"` // TemplateMatch
@@ -180,7 +180,7 @@ type Target struct {
 
 var nodeName = regexp.MustCompile(`^[A-Za-z0-9_.\-]{1,96}$`)
 
-func (b Bundle) index() map[string]*Node {
+func (b Recipe) index() map[string]*Node {
 	out := make(map[string]*Node, len(b.Nodes))
 	for i := range b.Nodes {
 		out[b.Nodes[i].Name] = &b.Nodes[i]
@@ -188,24 +188,24 @@ func (b Bundle) index() map[string]*Node {
 	return out
 }
 
-// Catalog is the bundle's screen catalog.
-func (b Bundle) Catalog() node.Catalog { return node.Catalog{Screens: b.Screens} }
+// Catalog is the recipe's screen catalog.
+func (b Recipe) Catalog() node.Catalog { return node.Catalog{Screens: b.Screens} }
 
-// Validate checks the whole bundle before anything runs: names and
+// Validate checks the whole recipe before anything runs: names and
 // references, parameter blocks against their types, every custom node's own
 // validation, attachments, and the static avoid rule.
-func (b Bundle) Validate() error {
+func (b Recipe) Validate() error {
 	if b.Version != Version {
-		return fmt.Errorf("bundle version must be %s", Version)
+		return fmt.Errorf("recipe version must be %s", Version)
 	}
 	if !nodeName.MatchString(b.Name) || strings.TrimSpace(b.Game) == "" {
-		return fmt.Errorf("bundle needs a name and a game")
+		return fmt.Errorf("recipe needs a name and a game")
 	}
 	if s := b.ClientSize; len(s) != 0 && (len(s) != 2 || s[0] < 320 || s[1] < 180 || s[0] > 16384 || s[1] > 16384) {
 		return fmt.Errorf("client_size must be [width, height] in pixels, at least 320x180")
 	}
 	if len(b.Nodes) == 0 || len(b.Nodes) > 2000 {
-		return fmt.Errorf("bundle needs 1–2000 nodes")
+		return fmt.Errorf("recipe needs 1–2000 nodes")
 	}
 	idx := map[string]*Node{}
 	for i := range b.Nodes {

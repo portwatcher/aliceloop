@@ -11,8 +11,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // Options are the importer's local inputs. Nothing is downloaded.
@@ -58,7 +58,7 @@ func Import(o Options) (*Manifest, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := w.attach(TeyvatFrameID, bundle.KindMapFrame, "map/"+TeyvatFrameID+".json", frame, "BetterGI TeyvatMap.cs "+FrameSourceVersion); err != nil {
+	if err := w.attach(TeyvatFrameID, recipe.KindMapFrame, "map/"+TeyvatFrameID+".json", frame, "BetterGI TeyvatMap.cs "+FrameSourceVersion); err != nil {
 		return nil, err
 	}
 	if err := w.writeJSON("map.json", FileMapDescription, teyvatDescription(image, features)); err != nil {
@@ -112,7 +112,7 @@ func (w *writer) write(rel, kind string, data []byte) error {
 	}
 	w.names[strings.ToLower(rel)] = true
 	if kind != "" {
-		w.m.Files = append(w.m.Files, PackFile{Path: rel, Kind: kind, SHA256: bundle.Hash(data)})
+		w.m.Files = append(w.m.Files, PackFile{Path: rel, Kind: kind, SHA256: recipe.Hash(data)})
 	}
 	return nil
 }
@@ -130,7 +130,7 @@ func (w *writer) attach(id, kind, rel string, data []byte, source string) error 
 	if err := w.write(rel, "", data); err != nil {
 		return err
 	}
-	w.m.Attachments = append(w.m.Attachments, bundle.Attachment{ID: id, Kind: kind, Path: rel, SHA256: bundle.Hash(data), Source: source})
+	w.m.Attachments = append(w.m.Attachments, recipe.Attachment{ID: id, Kind: kind, Path: rel, SHA256: recipe.Hash(data), Source: source})
 	return nil
 }
 
@@ -179,7 +179,7 @@ func (w *writer) routes(pathing string) error {
 }
 
 func (w *writer) route(origin string, raw []byte) (RouteEntry, error) {
-	id := "bgi." + bundle.Hash([]byte(origin))[:16]
+	id := "bgi." + recipe.Hash([]byte(origin))[:16]
 	e := RouteEntry{ID: id, Origin: origin, Name: strings.TrimSuffix(path.Base(origin), path.Ext(origin))}
 	invalid := func(reason string) (RouteEntry, error) {
 		e.Gaps, e.Status = []Gap{{Invalid, "file", reason}}, string(Invalid)
@@ -229,7 +229,7 @@ func (w *writer) route(origin string, raw []byte) (RouteEntry, error) {
 		return e, err
 	}
 	e.Path = w.unique("routes", fileName(e.Name, id), id[4:12], ".json")
-	return e, w.attach(id, bundle.KindRoute, e.Path, data, "BetterGI route "+origin)
+	return e, w.attach(id, recipe.KindRoute, e.Path, data, "BetterGI route "+origin)
 }
 
 // frameGaps flags routes outside the Teyvat frame: another map, or a
@@ -313,7 +313,7 @@ func (w *writer) combat(dir string) error {
 		for _, c := range s.Characters {
 			e.Characters = append(e.Characters, c.Name)
 		}
-		e.Path = w.unique("combat", fileName(name, "strategy"), bundle.Hash(raw)[:8], ".json")
+		e.Path = w.unique("combat", fileName(name, "strategy"), recipe.Hash(raw)[:8], ".json")
 		if err := w.writeJSON(e.Path, FileCombatMacro, s); err != nil {
 			return err
 		}

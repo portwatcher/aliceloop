@@ -1,5 +1,5 @@
 // Package agent is the outer loop around Maa: it compiles a task book and
-// its attachments into a bundle, runs the bundle, reads the run's evidence,
+// its attachments into a recipe, runs the recipe, reads the run's evidence,
 // classifies a failure and repairs data — never engine code — before the
 // next attempt. Hard caps on dollars, wall time and attempts bound the loop;
 // a failure classified as an engine gap stops it with a report.
@@ -17,8 +17,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/spend"
 )
 
@@ -27,29 +27,29 @@ import (
 type TaskBook struct {
 	Name string `json:"name"`
 	Text string `json:"text"`
-	// Attachments are files the compiler may place in the bundle.
-	Attachments []bundle.Attachment `json:"attachments,omitempty"`
+	// Attachments are files the compiler may place in the recipe.
+	Attachments []recipe.Attachment `json:"attachments,omitempty"`
 	// AttachmentDir holds the attachment files.
 	AttachmentDir string `json:"attachment_dir,omitempty"`
 }
 
-// CompileRequest asks for a bundle in OutDir. Previous and Repair are set
+// CompileRequest asks for a recipe in OutDir. Previous and Repair are set
 // after a failed attempt: the compiler applies the repair to data only.
 type CompileRequest struct {
 	Book     TaskBook
-	Previous *bundle.Bundle
+	Previous *recipe.Recipe
 	Repair   *Repair
 	OutDir   string
 }
 
-// Compiler produces a bundle directory (bundle.Bundle.Write).
+// Compiler produces a recipe directory (recipe.Recipe.Write).
 type Compiler interface {
 	Compile(ctx context.Context, req CompileRequest) error
 }
 
-// RunSpec is one execution of a verified bundle.
+// RunSpec is one execution of a verified recipe.
 type RunSpec struct {
-	Bundle  *bundle.Loaded
+	Recipe  *recipe.Loaded
 	Run     *evidence.Run
 	Attempt int
 }
@@ -67,7 +67,7 @@ type RunReport struct {
 	FailedText string `json:"failed_text,omitempty"`
 }
 
-// Runner executes a bundle once and writes its evidence into spec.Run.
+// Runner executes a recipe once and writes its evidence into spec.Run.
 type Runner interface {
 	Run(ctx context.Context, spec RunSpec) (RunReport, error)
 }
@@ -107,7 +107,7 @@ type Repair struct {
 	Class Class `json:"class"`
 	// TaskBook replaces the task book text when non-empty.
 	TaskBook    string              `json:"task_book,omitempty"`
-	Attachments []bundle.Attachment `json:"attachments,omitempty"`
+	Attachments []recipe.Attachment `json:"attachments,omitempty"`
 	Notes       string              `json:"notes"`
 }
 
@@ -136,8 +136,8 @@ func (c Caps) validate() error {
 }
 
 // Loop sequences the components. EvidenceRoot defaults to
-// ~/.aliceloop/runs; WorkDir (bundle builds) defaults to
-// ~/.aliceloop/bundles.
+// ~/.aliceloop/runs; WorkDir (recipe builds) defaults to
+// ~/.aliceloop/builds.
 type Loop struct {
 	Compiler     Compiler
 	Runner       Runner
@@ -164,7 +164,7 @@ type Attempt struct {
 	N        int       `json:"attempt"`
 	RunID    string    `json:"run_id"`
 	Dir      string    `json:"dir"`
-	Bundle   string    `json:"bundle"`
+	Recipe   string    `json:"recipe"`
 	Success  bool      `json:"success"`
 	Failure  *Failure  `json:"failure,omitempty"`
 	Repair   *Repair   `json:"repair,omitempty"`

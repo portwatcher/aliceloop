@@ -1,7 +1,7 @@
 package bettergi
 
 import (
-	"github.com/portwatcher/aliceloop/pkg/bundle"
+	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 // PackVersion identifies the attachment pack format.
@@ -10,9 +10,9 @@ const PackVersion = "aliceloop.attachments/1"
 // ManifestFile is the pack's manifest at the directory root.
 const ManifestFile = "manifest.json"
 
-// Manifest is manifest.json. Attachments are bundle.Attachment entries a
-// compiler copies into a bundle as they are. External names attachments the
-// bundle needs but the pack may not carry (the world map image). Files are
+// Manifest is manifest.json. Attachments are recipe.Attachment entries a
+// compiler copies into a recipe as they are. External names attachments the
+// recipe needs but the pack may not carry (the world map image). Files are
 // the pack's other files (map description, verbatim BetterGI routes, combat
 // macros, the report), pinned by hash like attachments. Routes, ActionNodes
 // and Combat are the import's findings, so a compiler can choose runnable
@@ -21,7 +21,7 @@ type Manifest struct {
 	Version     string              `json:"version"`
 	Game        string              `json:"game"`
 	Source      Source              `json:"source"`
-	Attachments []bundle.Attachment `json:"attachments"`
+	Attachments []recipe.Attachment `json:"attachments"`
 	External    []ExternalFile      `json:"external"`
 	Files       []PackFile          `json:"files"`
 	Routes      []RouteEntry        `json:"routes"`
@@ -59,7 +59,7 @@ type ExternalFile struct {
 	Reason     string   `json:"reason"`
 }
 
-// Pack file kinds (not bundle attachment kinds).
+// Pack file kinds (not recipe attachment kinds).
 const (
 	FileMapDescription = "map_description"
 	FileBetterGIRoute  = "bettergi_route"
@@ -96,7 +96,7 @@ type RouteEntry struct {
 	Gaps    []Gap    `json:"gaps,omitempty"`
 }
 
-// ActionNode is a bundle node that route waypoints name as their arrival
+// ActionNode is a recipe node that route waypoints name as their arrival
 // action, with the BetterGI action it stands for and whether existing node
 // types can build it. Script is the translated combat_script.
 type ActionNode struct {

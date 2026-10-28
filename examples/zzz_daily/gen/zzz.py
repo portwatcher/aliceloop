@@ -1,4 +1,4 @@
-"""Shared builder for the ZZZ daily bundle: node constructors and the
+"""Shared builder for the ZZZ daily recipe: node constructors and the
 conventions every stage uses. ROIs are raw client pixels of a 1280x720
 client (the legacy recipe's calibration size); fixed points are given in the
 legacy 1920x1080 reference and scaled."""
