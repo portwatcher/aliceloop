@@ -44,6 +44,8 @@ Commands:
   sandbox [status|up|down] [--name NAME] [--port 5555]
   recipe check DIR | recipe generate DIR
   run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--stop-on-blocker] [--timeout 10m] [--queue DIR] [--evidence-root PATH]
+  build RECIPE_DIR [--task FILE] [--game PATH] [--resume] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]
+  build --dry-run [RECIPE_DIR]
   import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]
   serve [--port 7788] [--no-browser]
   selftest [DIR...]`)
@@ -95,6 +97,8 @@ func execute(ctx context.Context, args []string) error {
 		return runSandbox(ctx, args[1:], c)
 	case "run":
 		return runRecipe(ctx, args[1:], c)
+	case "build":
+		return buildRecipe(ctx, args[1:], c)
 	case "serve":
 		fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 		port := fs.Int("port", 7788, "local port")

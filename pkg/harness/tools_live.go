@@ -157,7 +157,7 @@ func (b *Build) afterInput(ctx context.Context, c *Call, under []string) (any, s
 	if under != nil {
 		out["under"] = under
 	}
-	return out, fmt.Sprintf("→ %s %s", info.ID, screen), nil
+	return out, fmt.Sprintf("%s %s", info.ID, screen), nil
 }
 
 func (b *Build) click(ctx context.Context, c *Call, a ClickArgs) (any, string, error) {

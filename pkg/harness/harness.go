@@ -34,8 +34,10 @@ type Options struct {
 	TaskBook  string
 	Backend   Backend
 	Model     Model
-	// Guard is the ledger every model request reserves on.
-	Guard *spend.Guard
+	// Guard is the ledger every model request reserves on. Without one,
+	// OpenGuard opens it once the session directory is known.
+	Guard     *spend.Guard
+	OpenGuard func(sessionDir string, spentUSD float64, invocation int) (*spend.Guard, error)
 	Caps  Caps
 	// Clarifier answers ask_user and ask_exe_dir; nil means no user.
 	Clarifier clarify.Clarifier
@@ -80,7 +82,7 @@ var safeRecipeName = regexp.MustCompile(`[^A-Za-z0-9_.-]+`)
 // Open creates a session, or loads the one to resume, and reads the recipe
 // directory.
 func Open(o Options) (*Build, error) {
-	if o.Backend == nil || o.Model == nil || o.Guard == nil {
+	if o.Backend == nil || o.Model == nil || (o.Guard == nil && o.OpenGuard == nil) {
 		return nil, errors.New("a build needs a backend, a model and a spend guard")
 	}
 	if err := o.Caps.Validate(); err != nil {
@@ -113,6 +115,13 @@ func Open(o Options) (*Build, error) {
 		b.S = newSession(id, name, dir, o.TaskBook)
 	}
 	b.S.Counters.Invocations++
+	if b.guard == nil {
+		g, err := o.OpenGuard(b.Dir, b.S.Counters.SpentUSD, b.S.Counters.Invocations)
+		if err != nil {
+			return nil, err
+		}
+		b.guard = g
+	}
 	b.images = newImages(b.Dir, b.caps.ImageLongSide, &b.S.Images)
 	if err := b.readRecipe(); err != nil {
 		return nil, err
@@ -124,6 +133,20 @@ func Open(o Options) (*Build, error) {
 	}
 	b.log = f
 	return b, b.S.save(b.Dir)
+}
+
+// SessionLedger opens the n-th invocation's own ledger, spend-<n>.json in
+// the session directory, with what remains of the session's budget, so the
+// budget covers the session across resumes and a resume with a larger one
+// extends it explicitly.
+func SessionLedger(budgetUSD float64) func(string, float64, int) (*spend.Guard, error) {
+	return func(dir string, spent float64, n int) (*spend.Guard, error) {
+		left := budgetUSD - spent
+		if left <= 0.000001 {
+			return nil, fmt.Errorf("%w: the session already spent $%.4f of its $%.2f budget; resume with a larger --budget-usd", spend.ErrBudget, spent, budgetUSD)
+		}
+		return spend.Open(filepath.Join(dir, fmt.Sprintf("spend-%d.json", n)), left)
+	}
 }
 
 // Close releases the tool log; the backend belongs to the caller.
