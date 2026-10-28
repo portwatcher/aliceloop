@@ -398,3 +398,36 @@ the craft panel moves when the resin header loses a digit. The engine was
 deleted on 2026-10-28; its code, stage recipes and the full log of that day
 in this document are in git at `fca43f2`, the evidence under
 `.research/genshin-live/`.
+
+## Live night of 2026-10-29: the whole daily as one run
+
+`aliceloop run GAME examples/genshin_daily` passed end to end at 04:34-04:44
+JST (run 21 of the night, through an elevated queue runner started with one
+UAC approval, no model configured): welkin claim page closed earlier in the
+night, condensed count read, the bench chain skipped on 55 resin (under one
+60-resin craft), map closed, heal by teleport to 风起地 (one S step), domain
+teleport, the IV fight won twice, the petrified tree found and claimed with
+the last condensed resin and then with 40 original resin, the domain left,
+the commission page read; the challenge block repeated twice until
+`Rs.Spent`. Earlier runs of the night had passed the craft chain live
+(teleport to Mondstadt, BetterGI's bench route, two condensed resin crafted,
+168 → 48 resin).
+
+Data fixes the night needed, all in the generators: the welkin page, an
+open map and an open crafting panel as start screens the `Close` entry
+closes; the process is `GenshinImpact.exe`; one craft costs 60 resin; a
+panel opened on another item selects 浓缩树脂 or ends the craft; materials
+short ends it; the map's condensed count is advisory (both crops medium,
+the icon stripped) and `Craft` ends on the resin alone; the welkin, HP and
+result-page crops; the world's no-dialog test is the chat key cap's
+brightness, since the party column fades on its own while exploring (255 →
+80 over an hour, ten attacks did not restore it, a teleport does); heal
+teleports first with overlapping statue tiles and the southern row first
+(星落湖's statue stands across the water from its landing point), the
+minimap-guided walk (a new `minimap_statue.png` template, `AliceBearing`
+turn and distance against `AliceHeading`) and the fixed steps after it;
+full health is also a bar filled to its end; the commission page without a
+claimable gift ends the entry after the server reset. Engine fixes:
+`focusInputWindow`'s ALT tap and the tasker settle after a stopped entry
+(design §8.8).
+

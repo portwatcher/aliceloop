@@ -66,8 +66,9 @@ through an elevated PowerShell queue runner started with one UAC approval,
 no model configured, `run GAME RECIPE` with the manifest sequences. ZZZ:
 eight runs; every stage passed live including the ported partial combat
 stage, and the eighth run passed end to end from the day's finished state
-(docs/zzz_daily.md). Genshin: see docs/genshin_daily.md for the night's
-runs. Engine changes the night needed: the ALT-tap foreground unlock and the
+(docs/zzz_daily.md); the sequence passed three more times from the day's
+finished state. Genshin: 21 runs; the whole daily passed as one run at
+04:34-04:44 JST, two challenge loops to `Rs.Spent` (docs/genshin_daily.md). Engine changes the night needed: the ALT-tap foreground unlock and the
 tasker settle after a stopped entry (design §8.8); everything else was
 recipe data. Offline: `CGO_ENABLED=0 go test ./...`, vet, build, selftest,
 doctor, race tests and the four cross-builds, rerun before integration.
