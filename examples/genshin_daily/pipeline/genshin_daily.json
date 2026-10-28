@@ -1271,8 +1271,8 @@
         "count": 60,
         "lower": [
           [
-            100,
-            150,
+            80,
+            120,
             0
           ]
         ],
@@ -1304,8 +1304,8 @@
         "count": 4,
         "lower": [
           [
-            100,
-            150,
+            80,
+            120,
             0
           ]
         ],
@@ -1337,8 +1337,8 @@
         "count": 216,
         "lower": [
           [
-            100,
-            150,
+            80,
+            120,
             0
           ]
         ],
@@ -1370,8 +1370,8 @@
         "count": 4,
         "lower": [
           [
-            100,
-            150,
+            80,
+            120,
             0
           ]
         ],
@@ -1403,8 +1403,8 @@
         "count": 216,
         "lower": [
           [
-            100,
-            150,
+            80,
+            120,
             0
           ]
         ],
@@ -1436,8 +1436,8 @@
         "count": 4,
         "lower": [
           [
-            100,
-            150,
+            80,
+            120,
             0
           ]
         ],
@@ -1469,8 +1469,8 @@
         "count": 216,
         "lower": [
           [
-            100,
-            150,
+            80,
+            120,
             0
           ]
         ],
@@ -1502,8 +1502,8 @@
         "count": 4,
         "lower": [
           [
-            100,
-            150,
+            80,
+            120,
             0
           ]
         ],
@@ -1535,8 +1535,8 @@
         "count": 108,
         "lower": [
           [
-            100,
-            150,
+            80,
+            120,
             0
           ]
         ],
@@ -9769,6 +9769,8 @@
       "HL.Settle",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.StepIn",
@@ -9810,6 +9812,8 @@
       "HL.Done",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.Teleport",
@@ -9899,6 +9903,8 @@
       "HL.Done",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.Teleport",
@@ -9942,6 +9948,8 @@
       "HL.Settle",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.StepIn",
@@ -10005,6 +10013,8 @@
       "HL.Settle",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.StepIn",
@@ -10018,6 +10028,8 @@
       "HL.Settle",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.StepIn",
@@ -10079,6 +10091,8 @@
       "HL.Done",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.Teleport",
@@ -10161,6 +10175,8 @@
       "HL.Done",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.Teleport",
@@ -10241,6 +10257,8 @@
       "HL.Done",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.Teleport",
@@ -10321,6 +10339,8 @@
       "HL.Done",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.Teleport",
@@ -10401,6 +10421,8 @@
       "HL.Done",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.Teleport",
@@ -10481,6 +10503,8 @@
       "HL.Done",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.Teleport",
@@ -10561,6 +10585,8 @@
       "HL.Done",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.Teleport",
@@ -10602,6 +10628,8 @@
       "HL.Settle",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.StepIn",
@@ -10639,6 +10667,8 @@
       "HL.Settle",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.StepIn",
@@ -10940,6 +10970,8 @@
       "HL.Settle",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.StepIn",
@@ -10992,6 +11024,7 @@
               },
               {
                 "roi": "turn",
+                "min": -45,
                 "max": -16
               }
             ]
@@ -11024,6 +11057,90 @@
       "HL.Settle",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
+      "HL.TurnRight",
+      "HL.TurnLeft",
+      "HL.StepIn",
+      "HL.StepBack",
+      "HL.StepLeft",
+      "HL.StepRight",
+      "HL.B.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "St.Left"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
+  },
+  "HL.TurnLeftBig": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "turn",
+              "node": "Mini.Turn",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "turn",
+                "min": -180,
+                "max": -46
+              }
+            ]
+          },
+          "move": {
+            "dx": -200,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 40,
+    "next": [
+      "HL.Nudge"
+    ],
+    "on_error": [
+      "HL.Done",
+      "HL.Settle",
+      "HL.Near",
+      "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.StepIn",
@@ -11071,7 +11188,8 @@
               },
               {
                 "roi": "turn",
-                "min": 16
+                "min": 16,
+                "max": 45
               }
             ]
           },
@@ -11103,6 +11221,90 @@
       "HL.Settle",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
+      "HL.TurnRight",
+      "HL.TurnLeft",
+      "HL.StepIn",
+      "HL.StepBack",
+      "HL.StepLeft",
+      "HL.StepRight",
+      "HL.B.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "St.Right"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
+  },
+  "HL.TurnRightBig": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "turn",
+              "node": "Mini.Turn",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "turn",
+                "min": 46,
+                "max": 180
+              }
+            ]
+          },
+          "move": {
+            "dx": 200,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 40,
+    "next": [
+      "HL.Nudge"
+    ],
+    "on_error": [
+      "HL.Done",
+      "HL.Settle",
+      "HL.Near",
+      "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.StepIn",
@@ -11135,6 +11337,8 @@
       "HL.Done",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.Teleport",
@@ -11222,6 +11426,8 @@
       "HL.Settle",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.StepIn",
@@ -11253,6 +11459,8 @@
       "HL.Done",
       "HL.Near",
       "HL.Walk",
+      "HL.TurnRightBig",
+      "HL.TurnLeftBig",
       "HL.TurnRight",
       "HL.TurnLeft",
       "HL.Teleport",
@@ -17277,9 +17485,9 @@
         "count": 300,
         "lower": [
           [
-            180,
-            180,
-            180
+            150,
+            150,
+            150
           ]
         ],
         "method": 4,
@@ -17310,9 +17518,9 @@
         "count": 300,
         "lower": [
           [
-            180,
-            180,
-            180
+            150,
+            150,
+            150
           ]
         ],
         "method": 4,
@@ -17343,9 +17551,9 @@
         "count": 300,
         "lower": [
           [
-            180,
-            180,
-            180
+            150,
+            150,
+            150
           ]
         ],
         "method": 4,
@@ -17376,9 +17584,9 @@
         "count": 300,
         "lower": [
           [
-            180,
-            180,
-            180
+            150,
+            150,
+            150
           ]
         ],
         "method": 4,

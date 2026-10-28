@@ -21,10 +21,10 @@ def build():
     # icon then sits under the player marker and matches no tile), walk to it
     # by the minimap before any teleport; a map without a statue tile is
     # closed again.
-    lst = refs("HL.Done", "HL.Near", "HL.Walk", "HL.TurnRight", "HL.TurnLeft", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))],
+    lst = refs("HL.Done", "HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))],
                "HL.MapClose", "HL.OpenMap", "HL.Wait")
     # After the teleport: wait on the landing point, then step out and back.
-    after = refs("HL.Done", "HL.Settle", "HL.Near", "HL.Walk", "HL.TurnRight", "HL.TurnLeft", "HL.StepIn", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.B.Wait")
+    after = refs("HL.Done", "HL.Settle", "HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.StepIn", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.B.Wait")
     err = refs("HL.Blocked")
     entry("Heal", lst, err)
     # Done: the party is at full health (Party.Healthy). The owner's rule of
@@ -88,12 +88,14 @@ def build():
              "action": {"type": "DoNothing"}})
     combo("St.Facing", "And", ["St.NotLeft", "St.NotRight"])
     head = {"readings": [text("party", "Read.Party"), number("turn", "Mini.Turn")]}
-    gated("HL.TurnRight", {"type": "And", "all_of": ["Sig.World", "St.Right"]},
-          dict(head, when={"all": [world, {"roi": "turn", "min": 16}]}, move={"dx": 60, "dy": 0}),
-          refs("HL.Nudge"), after, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
-    gated("HL.TurnLeft", {"type": "And", "all_of": ["Sig.World", "St.Left"]},
-          dict(head, when={"all": [world, {"roi": "turn", "max": -16}]}, move={"dx": -60, "dy": 0}),
-          refs("HL.Nudge"), after, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
+    # A 60 px move turns about 5° (04:11: 86, 81, 76, 71), too slow for a
+    # statue behind the party before the HUD fades: beyond 45° the move is
+    # 200 px, within it 60 px.
+    for name, op, lo, hi, dx in (("HL.TurnRightBig", "St.Right", 46, 180, 200), ("HL.TurnRight", "St.Right", 16, 45, 60),
+                                 ("HL.TurnLeftBig", "St.Left", -180, -46, -200), ("HL.TurnLeft", "St.Left", -45, -16, -60)):
+        gated(name, {"type": "And", "all_of": ["Sig.World", op]},
+              dict(head, when={"all": [world, {"roi": "turn", "min": lo, "max": hi}]}, move={"dx": dx, "dy": 0}),
+              refs("HL.Nudge"), after, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
     gated("HL.Nudge", scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": KEY_W, "hold_ms": 150},
           after, after, post=150, max_hit=80, timeout=20000, pre=0, rate=0)
     gated("HL.Walk", {"type": "And", "all_of": ["Sig.World", "St.Facing"]},
