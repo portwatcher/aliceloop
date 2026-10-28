@@ -28,7 +28,8 @@ const Version = "aliceloop.recipe/1"
 type Recipe struct {
 	Version string `json:"version"`
 	Name    string `json:"name"`
-	Game    string `json:"game"`
+	// Game is the manifest's game block: what `run` launches and attaches to.
+	Game Game `json:"game"`
 	// ClientSize is the client area, in pixels, that every ROI, template
 	// and pixel count of this recipe is expressed in. A session scales each
 	// capture to its short side (Maa maps clicks back), so a window of the
@@ -45,6 +46,9 @@ type Recipe struct {
 	// Click nodes are checked statically, AliceRequire also at runtime.
 	Avoid       []string     `json:"avoid,omitempty"`
 	Attachments []Attachment `json:"attachments,omitempty"`
+	// Entries is the sequence `run` executes; they leave the generated
+	// pipeline unchanged.
+	Entries []Entry `json:"entries,omitempty"`
 }
 
 // Node is one Maa pipeline node.
@@ -192,14 +196,15 @@ func (b Recipe) index() map[string]*Node {
 func (b Recipe) Catalog() node.Catalog { return node.Catalog{Screens: b.Screens} }
 
 // Validate checks the whole recipe before anything runs: names and
-// references, parameter blocks against their types, every custom node's own
-// validation, attachments, and the static avoid rule.
+// references, the game block and the entries, parameter blocks against their
+// types, every custom node's own validation, attachments, and the static
+// avoid rule.
 func (b Recipe) Validate() error {
 	if b.Version != Version {
 		return fmt.Errorf("recipe version must be %s", Version)
 	}
-	if !nodeName.MatchString(b.Name) || strings.TrimSpace(b.Game) == "" {
-		return fmt.Errorf("recipe needs a name and a game")
+	if !nodeName.MatchString(b.Name) {
+		return fmt.Errorf("recipe needs a name")
 	}
 	if s := b.ClientSize; len(s) != 0 && (len(s) != 2 || s[0] < 320 || s[1] < 180 || s[0] > 16384 || s[1] > 16384) {
 		return fmt.Errorf("client_size must be [width, height] in pixels, at least 320x180")
@@ -230,6 +235,16 @@ func (b Recipe) Validate() error {
 				return fmt.Errorf("screen %s signature node %s is not defined", s.Name, s.Signature)
 			}
 		}
+	}
+	screens := map[string]bool{}
+	for _, s := range b.Screens {
+		screens[s.Name] = true
+	}
+	if err := b.Game.validate(screens); err != nil {
+		return err
+	}
+	if err := b.validateEntries(idx); err != nil {
+		return err
 	}
 	for _, a := range b.Avoid {
 		if strings.TrimSpace(a) == "" {

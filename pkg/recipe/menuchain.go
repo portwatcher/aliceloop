@@ -36,7 +36,7 @@ func MenuChain() Recipe {
 		return Node{Name: name, Recognition: r, Action: Action{Type: DoNothing}}
 	}
 	return Recipe{
-		Version: Version, Name: "menu_chain", Game: "simulator (Genshin Impact menu tree)", Entry: "Start",
+		Version: Version, Name: "menu_chain", Game: Game{ID: "simulator", Title: "simulator (Genshin Impact menu tree)", WindowTitle: "sim", Language: "zh-CN", Platform: PlatformWindows, StartScreen: "main"}, Entry: "Start",
 		Avoid: []string{"补充树脂"},
 		Screens: []node.ScreenDef{
 			{Name: "main", Signature: "Sig.Main"}, {Name: "character", Signature: "Sig.Character"},

@@ -29,8 +29,22 @@ rewards.build()
 combat.build()
 catalog.observe()
 
-recipe = {"version": "aliceloop.recipe/1", "name": "zzz_daily", "game": "Zenless Zone Zero (CN PC client, 1280x720 client area)",
+# The game block and the daily's entries in order (docs/zzz_daily.md). Each
+# card stage starts from the title, the city or an open store and returns to
+# the handbook; a card already at 1/1 is skipped on observed evidence.
+game = {"id": "zenless_zone_zero", "title": "Zenless Zone Zero (CN PC client, 1280x720 client area)",
+        "window_title": "ZenlessZoneZero", "process_name": "ZenlessZoneZero.exe", "language": "zh-CN",
+        "platform": "windows", "start_screen": "city", "elevated": True}
+entries = [
+    {"name": "Video", "description": "Open the video store with a promoter and a shelved catalog", "timeout": "5m"},
+    {"name": "Lottery", "description": "Claim the free snack box", "timeout": "3m"},
+    {"name": "Coffee", "description": "Order the barista's coffee, verified +80 battery", "timeout": "3m"},
+    {"name": "Rewards", "description": "Claim the activity reward tiers", "timeout": "3m"},
+    {"name": "Combat", "description": "Run the bounty simulation until the battery is below 20, each spend verified", "timeout": "20m"},
+]
+
+recipe = {"version": "aliceloop.recipe/1", "name": "zzz_daily", "game": game,
           "client_size": [1280, 720], "entry": "Observe", "nodes": nodes, "screens": screens,
-          "avoid": ["菲林", "以太电池", "储备电量", "调频", "分享", "自动战斗"]}
+          "avoid": ["菲林", "以太电池", "储备电量", "调频", "分享", "自动战斗"], "entries": entries}
 with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
     json.dump(recipe, f, ensure_ascii=False, indent=2)

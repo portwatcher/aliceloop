@@ -84,7 +84,7 @@ func patrolRecipe(t *testing.T, dir string) {
 		t.Fatal(err)
 	}
 	coords := node.Reading{Name: "pos", Node: "Read.Coords", Kind: node.KindText}
-	b := recipe.Recipe{Version: recipe.Version, Name: "patrol", Game: "simulator 3D world", Entry: "Patrol",
+	b := recipe.Recipe{Version: recipe.Version, Name: "patrol", Game: recipe.Game{ID: "simulator", Title: "simulator 3D world", WindowTitle: "sim", Language: "zh-CN", Platform: recipe.PlatformWindows}, Entry: "Patrol",
 		Attachments: []recipe.Attachment{{ID: "patrol", Kind: recipe.KindRoute, Path: "routes/patrol.json", SHA256: recipe.Hash(data), Source: "simulator waypoints"}},
 		Nodes: []recipe.Node{
 			{Name: "Patrol", Recognition: recipe.Recognition{Type: recipe.DirectHit}, Action: recipe.Action{Type: node.Navigate, Navigate: &node.NavigateParams{

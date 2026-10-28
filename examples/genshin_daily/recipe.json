@@ -1,7 +1,16 @@
 {
   "version": "aliceloop.recipe/1",
   "name": "genshin_daily",
-  "game": "Genshin Impact (CN PC client, 1600x900 client area)",
+  "game": {
+    "id": "genshin_impact",
+    "title": "Genshin Impact (CN PC client, 1600x900 client area)",
+    "window_title": "原神",
+    "process_name": "YuanShen.exe",
+    "language": "zh-CN",
+    "platform": "windows",
+    "start_screen": "world",
+    "elevated": true
+  },
   "client_size": [
     1600,
     900
@@ -17999,6 +18008,102 @@
       "path": "image/tree_near.png",
       "sha256": "9e9419378e5ef48b08a63de2cdcc0a37c8322c2fc8330cb3f569887ffc4c5c2c",
       "source": "cropped from the account's native 1600x900 frames (.research/genshin-live)"
+    }
+  ],
+  "entries": [
+    {
+      "name": "Close",
+      "description": "Close a receipt such as the login's welkin moon",
+      "timeout": "1m",
+      "optional": true
+    },
+    {
+      "name": "Heal",
+      "description": "Heal at a statue unless every bar is full",
+      "timeout": "4m"
+    },
+    {
+      "name": "Craft",
+      "description": "Read condensed resin; five or more skips the bench",
+      "timeout": "2m",
+      "optional": true
+    },
+    {
+      "name": "ToMondstadt",
+      "description": "Teleport to Mondstadt",
+      "timeout": "3m",
+      "optional": true
+    },
+    {
+      "name": "BenchWalk",
+      "description": "Walk to Timaeus's bench along BetterGI's route",
+      "timeout": "4m",
+      "optional": true
+    },
+    {
+      "name": "CraftOpen",
+      "description": "Open the crafting panel on condensed resin",
+      "timeout": "2m",
+      "optional": true
+    },
+    {
+      "name": "CraftMake",
+      "description": "Craft as many condensed resin as the resin allows, verified",
+      "timeout": "2m",
+      "optional": true
+    },
+    {
+      "name": "CraftClose",
+      "description": "Close the receipt and the panel",
+      "timeout": "1m",
+      "optional": true
+    },
+    {
+      "name": "Heal",
+      "description": "Heal before the challenge: HP carries over",
+      "timeout": "4m"
+    },
+    {
+      "name": "Domain",
+      "description": "Teleport to the recommended set's domain",
+      "timeout": "3m"
+    },
+    {
+      "name": "DomainDoor",
+      "description": "Enter the level IV challenge and fight it",
+      "timeout": "8m"
+    },
+    {
+      "name": "FindReward",
+      "description": "Walk to the petrified tree",
+      "timeout": "3m"
+    },
+    {
+      "name": "ClaimOpen",
+      "description": "Open the reward dialog",
+      "timeout": "1m"
+    },
+    {
+      "name": "Claim",
+      "description": "Claim with condensed resin, verified -1",
+      "timeout": "1m",
+      "optional": true
+    },
+    {
+      "name": "ClaimResin",
+      "description": "Claim with 40 original resin, verified -40",
+      "timeout": "1m",
+      "optional": true
+    },
+    {
+      "name": "LeaveAny",
+      "description": "Leave the domain",
+      "timeout": "2m"
+    },
+    {
+      "name": "Commission",
+      "description": "Claim the daily commission reward once 4/4 and the resin are done",
+      "timeout": "3m"
     }
   ]
 }

@@ -1,7 +1,16 @@
 {
   "version": "aliceloop.recipe/1",
   "name": "zzz_daily",
-  "game": "Zenless Zone Zero (CN PC client, 1280x720 client area)",
+  "game": {
+    "id": "zenless_zone_zero",
+    "title": "Zenless Zone Zero (CN PC client, 1280x720 client area)",
+    "window_title": "ZenlessZoneZero",
+    "process_name": "ZenlessZoneZero.exe",
+    "language": "zh-CN",
+    "platform": "windows",
+    "start_screen": "city",
+    "elevated": true
+  },
   "client_size": [
     1280,
     720
@@ -22325,5 +22334,32 @@
     "调频",
     "分享",
     "自动战斗"
+  ],
+  "entries": [
+    {
+      "name": "Video",
+      "description": "Open the video store with a promoter and a shelved catalog",
+      "timeout": "5m"
+    },
+    {
+      "name": "Lottery",
+      "description": "Claim the free snack box",
+      "timeout": "3m"
+    },
+    {
+      "name": "Coffee",
+      "description": "Order the barista's coffee, verified +80 battery",
+      "timeout": "3m"
+    },
+    {
+      "name": "Rewards",
+      "description": "Claim the activity reward tiers",
+      "timeout": "3m"
+    },
+    {
+      "name": "Combat",
+      "description": "Run the bounty simulation until the battery is below 20, each spend verified",
+      "timeout": "20m"
+    }
   ]
 }

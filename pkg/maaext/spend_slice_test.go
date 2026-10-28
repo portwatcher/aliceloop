@@ -32,7 +32,7 @@ func shopRecipe() recipe.Recipe {
 	number := func(name string, roi [4]int) recipe.Node {
 		return recipe.Node{Name: name, Recognition: recipe.Recognition{Type: recipe.OCR, ROI: &roi, OCR: &recipe.OCRParams{Expected: []string{`^[0-9]+$`}}}, Action: recipe.Action{Type: recipe.DoNothing}}
 	}
-	return recipe.Recipe{Version: recipe.Version, Name: "shop", Game: "simulator store", Entry: "Start", Avoid: []string{"充值"},
+	return recipe.Recipe{Version: recipe.Version, Name: "shop", Game: recipe.Game{ID: "simulator", Title: "simulator store", WindowTitle: "sim", Language: "zh-CN", Platform: recipe.PlatformWindows}, Entry: "Start", Avoid: []string{"充值"},
 		Nodes: []recipe.Node{
 			{Name: "Start", Recognition: recipe.Recognition{Type: recipe.DirectHit}, Action: recipe.Action{Type: recipe.DoNothing}, Next: []recipe.Ref{{Node: "Snap"}}, TimeoutMS: &five},
 			{Name: "Snap", Recognition: recipe.Recognition{Type: node.Compare, Compare: &node.CompareParams{Left: gems, Op: "gte", Right: &price}},

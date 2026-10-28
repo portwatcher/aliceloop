@@ -24,7 +24,7 @@ func recipeCommand(args []string) error {
 		if err != nil {
 			return err
 		}
-		fmt.Printf("recipe %s (%s): %d nodes, %d screens, %d attachments, entry %s\npipeline: %s\n", l.Name, l.Game, len(l.Nodes), len(l.Screens), len(l.Attachments), l.Entry,
+		fmt.Printf("recipe %s (%s): %d nodes, %d screens, %d attachments, %d entries, entry %s\npipeline: %s\n", l.Name, l.Game.Title, len(l.Nodes), len(l.Screens), len(l.Attachments), len(l.Entries), l.Entry,
 			filepath.Join(l.Dir, "pipeline", l.Name+".json"))
 		return nil
 	case "generate":
