@@ -133,8 +133,11 @@ def result():
     ocr("Lbl.ResultContinue", "^继续挑战$", [820, 800, 320, 65])
     combo("Sig.Result", "And", ["Lbl.ResultLeave", "Lbl.ResultContinue"])
     screen("domain_result", "Sig.Result")
-    for name, r in (("Read.ResultCondensed", [1100, 15, 320, 50]), ("Read.ResultCondensed2", [1160, 20, 50, 40])):
-        ocr(name, r"^\d+$", r)
+    # The wide crop detected a lone "1" at score 0.07 and dropped it
+    # (2026-10-29 03:43: condensed 2 → 1 after a claim, the result page's
+    # first crop empty against the second's 1), so both crops are medium.
+    ocr("Read.ResultCondensed", r"^\d+$", [1150, 12, 75, 52], replace=[[r"[^0-9]", ""]])
+    ocr("Read.ResultCondensed2", r"^\d+$", [1160, 20, 50, 40])
     add({"name": "Rs.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.ResultCondensed"), "op": "eq", "right": number("condensed2", "Read.ResultCondensed2")}},
         "action": {"type": "DoNothing"}})
