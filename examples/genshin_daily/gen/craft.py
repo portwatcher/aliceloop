@@ -20,7 +20,11 @@ def build():
     # "0" (12 px, 2026-10-29 02:37, box [953,33,12,12]) is not detected as
     # text inside the wide crop, which read "" and never agreed.
     ocr("Read.MapCondensed", r"^\d+$", [900, 15, 250, 50])
-    ocr("Read.MapCondensed2", r"^\d+$", [934, 24, 40, 30], only_rec=True, replace=[[r"[^0-9]", ""]])
+    # Recognition-only over [934,24,40,30] read the icon's edge as a digit
+    # ("52" for 2 at x 959, 2026-10-29 03:09); the count's x moves with the
+    # ratio's width (941 at 200/200, 959 at 48/200), so the second crop is a
+    # medium detection crop that excludes the ratio.
+    ocr("Read.MapCondensed2", r"^\d+$", [925, 20, 85, 40])
     ocr("Read.MapResin", r"^\d+$", [1030, 18, 140, 44], replace=[[r"^(\d+)/\d+.*$", "$1"]])
     add({"name": "Cr.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.MapCondensed"), "op": "eq", "right": number("condensed2", "Read.MapCondensed2")}},

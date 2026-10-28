@@ -3786,22 +3786,15 @@
       "recognition": {
         "type": "OCR",
         "roi": [
-          934,
-          24,
-          40,
-          30
+          925,
+          20,
+          85,
+          40
         ],
         "ocr": {
           "expected": [
             "^\\d+$"
-          ],
-          "replace": [
-            [
-              "[^0-9]",
-              ""
-            ]
-          ],
-          "only_rec": true
+          ]
         }
       },
       "action": {
