@@ -220,11 +220,20 @@ type TaskRecord struct {
 // and waits for the tasker to finish; Maa releases keys still held by
 // auto_up actions.
 func (s *Session) Run(ctx context.Context, entry string) (TaskRecord, error) {
+	return s.runTask(ctx, entry, nil)
+}
+
+// runTask is Run with a pipeline override for that task (nil for none).
+func (s *Session) runTask(ctx context.Context, entry string, override any) (TaskRecord, error) {
 	out := TaskRecord{Entry: entry}
 	if s.components != nil {
 		s.components.Ctx = ctx
 	}
-	job, err := s.tasker.PostTask(entry)
+	var overrides []any
+	if override != nil {
+		overrides = append(overrides, override)
+	}
+	job, err := s.tasker.PostTask(entry, overrides...)
 	if err != nil {
 		return out, err
 	}
