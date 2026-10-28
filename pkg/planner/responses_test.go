@@ -6,24 +6,15 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
-
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
-func TestResponsesCompilationPatchAndRecoveryRemainValidated(t *testing.T) {
-	reply := `choices:
-  - id: charged_input
-    description: Hold the attack
-    steps:
-      - action: mouse_hold
-        key: LMB
-        duration_ms: 1200
-        timing: exact
-      - action: key_hold
-        key: E
-        duration_ms: 900
-        timing: exact
+func TestResponsesCompilationRemainsValidated(t *testing.T) {
+	reply := `version: "1.0"
+name: charged_input
+steps:
+  - {action: key_hold, key: E, duration_ms: 1200}
 `
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/responses" {
@@ -33,24 +24,13 @@ func TestResponsesCompilationPatchAndRecoveryRemainValidated(t *testing.T) {
 		json.NewEncoder(w).Encode(map[string]any{"status": "completed", "output": []any{map[string]any{"type": "message", "content": []any{map[string]string{"type": "output_text", "text": strictReply(t, body, reply)}}}}})
 	}))
 	defer s.Close()
-	base, err := recipe.Load("../../examples/zzz_daily.alice.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
 	p := Planner{BaseURL: s.URL, Model: "gpt-6-astra", API: "responses", ReasoningEffort: "low"}
-	r, err := p.CompileWithOptions(context.Background(), "Add charge inputs", CompileOptions{BaseRecipe: base})
-	if err != nil {
-		t.Fatal(err)
+	r, err := compileTask(context.Background(), p, "Add charge inputs", CompileOptions{})
+	if err != nil || r.Steps[0].DurationMS != 1200 {
+		t.Fatalf("task=%+v err=%v", r, err)
 	}
-	if r.Target != base.Target || len(r.Stages) != len(base.Stages) || r.Choices[0].Steps[0].DurationMS != 1200 {
-		t.Fatal("lost calibrated workflow or hold semantics")
-	}
-	reply = `{"reason":"close popup","steps":[{"action":"key_tap","key":"ESC"}]}`
-	if recovery, err := p.Recover(context.Background(), `{}`, []byte("png"), "popup"); err != nil || len(recovery.Steps) != 1 {
-		t.Fatalf("recovery=%+v %v", recovery, err)
-	}
-	reply = `{"reason":"invalid","steps":[{"action":"shell"}]}`
-	if _, err := p.Recover(context.Background(), `{}`, nil, "popup"); err == nil {
-		t.Fatal("accepted invalid recovery steps")
+	reply = strings.Replace(reply, "{action: key_hold, key: E, duration_ms: 1200}", "{action: key_tap}", 1)
+	if _, err := compileTask(context.Background(), p, "Add charge inputs", CompileOptions{}); err == nil || !strings.Contains(err.Error(), "key_tap needs a key") {
+		t.Fatalf("the target's validation did not run: %v", err)
 	}
 }

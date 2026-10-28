@@ -37,8 +37,8 @@ type Attachment struct {
 }
 
 // Attachments is a validated manifest. Dir locates the files on disk; Ref is
-// the prefix a compiled recipe uses to reference them, relative to where the
-// recipe is saved, or Dir itself when no location is known.
+// the prefix a compiled result uses to reference them, relative to where the
+// result is saved, or Dir itself when no location is known.
 type Attachments struct {
 	Dir   string
 	Ref   string
@@ -133,7 +133,7 @@ func attachmentPath(p string) (string, error) {
 	return clean, nil
 }
 
-// ref is the path a recipe uses for an attachment file.
+// ref is the path a result uses for an attachment file.
 func (a *Attachments) ref(p string) string {
 	return a.prefix() + p
 }

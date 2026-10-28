@@ -13,9 +13,9 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/transport"
 )
 
-// searchedRecipe is what a compile that looked up Diona's hold returns: the
+// searchedTask is what a compile that looked up Diona's hold returns: the
 // searched value drives the step and an assumption records its source.
-const searchedRecipe = `assumptions:
+const searchedTask = `assumptions:
   - assumption: Diona's held E fires five paws after about 1.5 s.
     basis: web_search
     source: wiki.example.test
@@ -24,19 +24,8 @@ const searchedRecipe = `assumptions:
 result:
   version: "1.0"
   name: diona_shield
-  description: Hold Diona's skill for the shield.
-  target: {driver: win32, platform: windows, window_title: "Genshin Impact"}
-  perception:
-    tick_interval_ms: 250
-    rois: {}
-  knowledge:
-    game_rules: Diona shields the team.
-  tasks: [shield]
-  choices:
-    - id: shield
-      description: Hold E for the shield.
-      steps:
-        - {action: key_hold, key: E, duration_ms: 1500, timing: exact}
+  steps:
+    - {action: key_hold, key: E, duration_ms: 1500}
 `
 
 // searchCall is a hosted web_search_call output item as Responses returns it.
@@ -105,19 +94,19 @@ func TestCompileWithWebSearchSendsToolAndReadsResult(t *testing.T) {
 	ask := `{"ask_user":{"reason":"The team is account-specific.","questions":[{"id":"team","question":"Who is in your team, in slot order?"}]}}`
 	fake := &fakeResponses{t: t, replies: [][]any{
 		{searchCall, textItem(ask)},
-		{map[string]any{"type": "reasoning"}, searchCall, searchCall, textItem(searchedRecipe)},
+		{map[string]any{"type": "reasoning"}, searchCall, searchCall, textItem(searchedTask)},
 	}}
 	s := httptest.NewServer(fake)
 	defer s.Close()
 	var usage transport.UsageTotal
 	p := Planner{BaseURL: s.URL, Model: "gpt-6-astra", API: "responses", ReasoningEffort: "low", WebSearch: true, OnUsage: usage.Add}
 	clarifier := clarify.Scripted{Answers: map[string]clarify.Answer{"team": {Text: "Diona, Bennett"}}}
-	c, err := p.CompileTask(context.Background(), "Shield with Diona", CompileOptions{Clarifier: clarifier})
+	c, err := Compile(context.Background(), p, testTarget, "Shield with Diona", CompileOptions{Clarifier: clarifier})
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := c.Recipe
-	if r.Name != "diona_shield" || r.Choices[0].Steps[0].DurationMS != 1500 || len(c.Assumptions) != 1 || c.Assumptions[0].Basis != BasisWebSearch || c.Assumptions[0].Source != "wiki.example.test" {
+	r := c.Result
+	if r.Name != "diona_shield" || r.Steps[0].DurationMS != 1500 || len(c.Assumptions) != 1 || c.Assumptions[0].Basis != BasisWebSearch || c.Assumptions[0].Source != "wiki.example.test" {
 		t.Fatalf("searched result not read: %+v %+v", r, c.Assumptions)
 	}
 	if len(fake.bodies) != 2 || !fake.searchTool(0) || !fake.searchTool(1) {
@@ -135,27 +124,22 @@ func TestCompileWithWebSearchSendsToolAndReadsResult(t *testing.T) {
 }
 
 func TestWebSearchStaysOffUnlessEnabledOnResponsesCompile(t *testing.T) {
-	fake := &fakeResponses{t: t, replies: [][]any{{textItem(searchedRecipe)}}}
+	fake := &fakeResponses{t: t, replies: [][]any{{textItem(searchedTask)}}}
 	s := httptest.NewServer(fake)
 	defer s.Close()
 	p := Planner{BaseURL: s.URL, Model: "gpt-6-astra", API: "responses", ReasoningEffort: "low"}
-	if _, err := p.CompileWithOptions(context.Background(), "Shield with Diona", CompileOptions{Clarifier: clarify.Scripted{}}); err != nil {
+	if _, err := compileTask(context.Background(), p, "Shield with Diona", CompileOptions{Clarifier: clarify.Scripted{}}); err != nil {
 		t.Fatal(err)
 	}
 	if fake.searchTool(0) || strings.Contains(fake.system(0), "web_search") || !strings.Contains(fake.system(0), "record it in assumptions as one to look up") {
 		t.Fatal("web search offered while disabled")
 	}
-	p.WebSearch = true
-	fake.replies = [][]any{{searchCall, textItem(`{"reason":"close popup","steps":[{"action":"key_tap","key":"ESC"}]}`)}}
-	if _, err := p.Recover(context.Background(), `{}`, []byte("png"), "popup"); err != nil || fake.searchTool(1) {
-		t.Fatalf("recovery searched or failed: %v", err)
-	}
-	p.API = ""
-	fake.replies = [][]any{{textItem(searchedRecipe)}}
-	if _, err := p.Compile(context.Background(), "Shield with Diona"); err != nil {
+	p.WebSearch, p.API = true, ""
+	fake.replies = [][]any{{textItem(searchedTask)}}
+	if _, err := compileTask(context.Background(), p, "Shield with Diona", CompileOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	if fake.searchTool(2) || strings.Contains(fake.system(2), "web_search") {
+	if fake.searchTool(1) || strings.Contains(fake.system(1), "web_search") {
 		t.Fatal("Chat Completions compile offered web search")
 	}
 }
@@ -173,7 +157,7 @@ func TestWebSearchCompileStillRejectsRefusalAndInvalidOutput(t *testing.T) {
 			s := httptest.NewServer(fake)
 			defer s.Close()
 			p := Planner{BaseURL: s.URL, Model: "gpt-6-astra", API: "responses", ReasoningEffort: "low", WebSearch: true}
-			if _, err := p.Compile(context.Background(), "Shield with Diona"); err == nil {
+			if _, err := compileTask(context.Background(), p, "Shield with Diona", CompileOptions{}); err == nil {
 				t.Fatal("accepted unusable output")
 			}
 		})

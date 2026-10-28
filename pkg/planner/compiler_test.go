@@ -6,17 +6,13 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 )
 
-func TestCompilerValidatesModelOutputAndRecovery(t *testing.T) {
-	example, e := os.ReadFile("../../examples/gacha_daily.alice.yaml")
-	if e != nil {
-		t.Fatal(e)
-	}
-	response := string(example)
+func TestCompilerValidatesModelOutput(t *testing.T) {
+	response := strings.Replace(validTask, "repair_fixture", "gacha_daily", 1)
+	var system string
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
 		var body map[string]any
@@ -26,45 +22,27 @@ func TestCompilerValidatesModelOutputAndRecovery(t *testing.T) {
 		if body["model"] != "local" {
 			t.Error("missing model")
 		}
+		system = instructions(t, raw)
 		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": strictReply(t, raw, response)}}}})
 	}))
 	defer s.Close()
 	p := Planner{BaseURL: s.URL, Model: "local"}
-	r, e := p.Compile(context.Background(), "Run my daily task")
+	r, e := compileTask(context.Background(), p, "Run my daily task", CompileOptions{})
 	if e != nil || r.Name != "gacha_daily" {
 		t.Fatalf("compile=%v %v", r, e)
 	}
+	if !strings.HasPrefix(system, testTarget.Instructions) || !strings.Contains(system, "never stops to wait for a person") {
+		t.Fatalf("system prompt: %s", system)
+	}
 	response = "version: 99"
-	if _, e = p.Compile(context.Background(), "task"); e == nil {
-		t.Fatal("invalid planner recipe accepted")
+	if _, e = compileTask(context.Background(), p, "task", CompileOptions{}); e == nil {
+		t.Fatal("invalid planner output accepted")
 	}
-	response = `{"reason":"Close popup","needs_user":false,"steps":[{"action":"tap","x":25,"y":40}]}`
-	recovery, e := p.Recover(context.Background(), `{}`, []byte("png"), "popup")
-	if e != nil || len(recovery.Steps) != 1 {
-		t.Fatalf("recovery=%v %v", recovery, e)
+	response = strings.Replace(validTask, "name: repair_fixture", `name: ""`, 1)
+	if _, e = compileTask(context.Background(), p, "task", CompileOptions{}); e == nil || !strings.Contains(e.Error(), "invalid result") {
+		t.Fatalf("the target's validation did not run: %v", e)
 	}
-	response = `{"reason":"execute script","needs_user":false,"steps":[{"action":"shell"}]}`
-	if _, e = p.Recover(context.Background(), `{}`, nil, "popup"); e == nil {
-		t.Fatal("unsafe recovery action accepted")
-	}
-}
-
-// TestSchemaGuideDeclaresNavigationNotRecordings keeps the planner pointed
-// at navigation and UI legs: locomotion is declared, never recorded.
-func TestSchemaGuideDeclaresNavigationNotRecordings(t *testing.T) {
-	c, err := compileContract(false, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	contract := schemaGuide + string(c.format.Schema)
-	for _, want := range []string{"navigate: {target: map_poi", "target: hud_marker", "free_6dof", "screen_text", "ui: {goal:", "navigation.map"} {
-		if !strings.Contains(contract, want) {
-			t.Errorf("schema guide lacks %q", want)
-		}
-	}
-	for _, gone := range []string{"tape", "TAPE", "reference:", "recorded route"} {
-		if strings.Contains(schemaGuide+clarifyGuide(false), gone) {
-			t.Errorf("schema guide still mentions %q", gone)
-		}
+	if _, e = Compile(context.Background(), p, Target[testTask]{}, "task", CompileOptions{}); e == nil {
+		t.Fatal("a target without a name compiled")
 	}
 }

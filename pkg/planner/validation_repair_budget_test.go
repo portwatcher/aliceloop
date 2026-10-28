@@ -52,7 +52,7 @@ func (f *repairBudgetFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 	f.mu.Unlock()
 	reply := "version: ["
 	if n > 1 {
-		reply = repairValidRecipe
+		reply = validTask
 	}
 	response := map[string]any{"status": "completed", "output": []any{textItem(strictReply(f.t, body, reply))}}
 	if f.withUsage {
@@ -91,9 +91,9 @@ func repairSpendSnapshot(t *testing.T, guard *spend.Guard) spend.Snapshot {
 
 func TestCompileValidationRepairPersistentReservations(t *testing.T) {
 	f, p, _, ctx := newRepairBudgetFixture(t, 1, false)
-	r, err := p.CompileWithOptions(ctx, "Observe Ready.", CompileOptions{MaxOutputTokens: 128, ValidationRepairRounds: 1})
+	r, err := compileTask(ctx, p, "Observe Ready.", CompileOptions{MaxOutputTokens: 128, ValidationRepairRounds: 1})
 	if err != nil || r == nil {
-		t.Fatalf("recipe=%v error=%v", r, err)
+		t.Fatalf("task=%v error=%v", r, err)
 	}
 	bodies, snapshots := f.received()
 	if len(bodies) != 2 || len(snapshots) != 2 {
@@ -136,16 +136,16 @@ func TestCompileValidationRepairBudgetBlocksSecondWireRequest(t *testing.T) {
 	// Measure one actual guarded request against a fake endpoint, without
 	// copying compiler serialization or depending on schema-guide length.
 	_, probe, probeGuard, probeCtx := newRepairBudgetFixture(t, 1, false)
-	if _, err := probe.CompileWithOptions(probeCtx, "Observe Ready.", CompileOptions{MaxOutputTokens: 128}); err == nil {
+	if _, err := compileTask(probeCtx, probe, "Observe Ready.", CompileOptions{MaxOutputTokens: 128}); err == nil {
 		t.Fatal("invalid calibration response unexpectedly compiled")
 	}
 	first := repairSpendSnapshot(t, probeGuard)
 	f, p, guard, ctx := newRepairBudgetFixture(t, first.ChargedUSD*1.5, false)
-	r, err := p.CompileWithOptions(ctx, "Observe Ready.", CompileOptions{MaxOutputTokens: 128, ValidationRepairRounds: 1})
+	r, err := compileTask(ctx, p, "Observe Ready.", CompileOptions{MaxOutputTokens: 128, ValidationRepairRounds: 1})
 	bodies, _ := f.received()
 	got := repairSpendSnapshot(t, guard)
 	if r != nil || !errors.Is(err, spend.ErrBudget) || len(bodies) != 1 || got.Requests != 1 || got.Pending != 1 || got.ChargedUSD != first.ChargedUSD {
-		t.Fatalf("second request bypassed the cap: recipe=%v error=%v sent=%d ledger=%+v first=%+v", r, err, len(bodies), got, first)
+		t.Fatalf("second request bypassed the cap: task=%v error=%v sent=%d ledger=%+v first=%+v", r, err, len(bodies), got, first)
 	}
 }
 
@@ -153,7 +153,7 @@ func TestCompileValidationRepairUsageIncludesInvalidResponse(t *testing.T) {
 	_, p, guard, ctx := newRepairBudgetFixture(t, 1, true)
 	var total transport.UsageTotal
 	p.OnUsage = total.Add
-	if _, err := p.CompileWithOptions(ctx, "Observe Ready.", CompileOptions{MaxOutputTokens: 128, ValidationRepairRounds: 1}); err != nil {
+	if _, err := compileTask(ctx, p, "Observe Ready.", CompileOptions{MaxOutputTokens: 128, ValidationRepairRounds: 1}); err != nil {
 		t.Fatal(err)
 	}
 	got := repairSpendSnapshot(t, guard)
@@ -185,10 +185,10 @@ func TestCompileValidationRepairCancellationFromUsageDoesNotResend(t *testing.T)
 	defer cancel()
 	var total transport.UsageTotal
 	p.OnUsage = func(usage transport.Usage) { total.Add(usage); cancel() }
-	r, err := p.CompileWithOptions(ctx, "Observe Ready.", CompileOptions{MaxOutputTokens: 128, ValidationRepairRounds: 1})
+	r, err := compileTask(ctx, p, "Observe Ready.", CompileOptions{MaxOutputTokens: 128, ValidationRepairRounds: 1})
 	bodies, _ := f.received()
 	got := repairSpendSnapshot(t, guard)
 	if r != nil || !errors.Is(err, context.Canceled) || len(bodies) != 1 || total.Requests != 1 || total.InputTokens != 100 || got.Requests != 1 || got.Pending != 0 {
-		t.Fatalf("canceled after usage but repaired again: recipe=%v error=%v sent=%d usage=%+v ledger=%+v", r, err, len(bodies), total, got)
+		t.Fatalf("canceled after usage but repaired again: task=%v error=%v sent=%d usage=%+v ledger=%+v", r, err, len(bodies), total, got)
 	}
 }

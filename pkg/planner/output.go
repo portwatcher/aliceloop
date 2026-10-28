@@ -9,7 +9,6 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/clarify"
 	"github.com/portwatcher/aliceloop/pkg/jsonschema"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/transport"
 )
 
@@ -53,14 +52,6 @@ type askingReply[T any] struct {
 	Result      *T             `json:"result,omitempty"`
 }
 
-// recipePatch mirrors the patch document recipe.ApplyPatch accepts.
-type recipePatch struct {
-	Choices       []recipe.Choice       `json:"choices,omitempty" yaml:"choices,omitempty"`
-	RemoveChoices []string              `json:"remove_choices,omitempty" yaml:"remove_choices,omitempty"`
-	ROIs          map[string]recipe.ROI `json:"rois,omitempty" yaml:"rois,omitempty"`
-	Knowledge     *recipe.Knowledge     `json:"knowledge,omitempty" yaml:"knowledge,omitempty"`
-}
-
 // outputContract is one variant of the compile reply schema.
 type outputContract struct {
 	contract *jsonschema.Contract
@@ -75,33 +66,56 @@ type reply struct {
 	Result      json.RawMessage `json:"result"`
 }
 
+// envelopeAnnotations describe the reply envelope every target shares.
+var envelopeAnnotations = jsonschema.Annotations{
+	"finalReply.assumptions":  {Description: "Every fact you assumed instead of having it: defaults, inferences and web-searched facts. Empty only when the request, attachments and answers supplied everything."},
+	"askingReply.assumptions": {Description: "Assumptions made so far; with ask_user, those the questions do not cover."},
+	"askingReply.ask_user":    {Description: "Questions for the user, or null when returning result."},
+	"askingReply.result":      {Description: "The compiled output, or null when asking."},
+	"Assumption.assumption":   {Description: "The assumed fact or value, specific enough to check."},
+	"Assumption.basis":        {Enum: []any{BasisWebSearch, BasisDefault, BasisInference}, Description: "web_search: found by search; default: a conventional default; inference: deduced from the request or evidence."},
+	"Assumption.source":       {Description: "For web_search, the source site or URL; otherwise null."},
+	"Assumption.reason":       {Description: "Why this was assumed and what depends on it."},
+	"Assumption.verify":       {Description: "How the outer loop can verify it on the device: the observation, screen, reading or calibration that confirms or refutes it."},
+	"questionRound.reason":    {Description: "One sentence."},
+	"questionRound.questions": {MinItems: jsonschema.Int(1), MaxItems: jsonschema.Int(clarify.MaxQuestions)},
+	"Question.id":             {Pattern: "^[a-z0-9_]{1,64}$"},
+	"Question.header":         {Description: "At most 12 characters."},
+	"Question.question":       {Description: "One specific question about one fact."},
+	"Question.options":        {MaxItems: jsonschema.Int(clarify.MaxOptions), Description: "Suggestions; free text is always accepted."},
+}
+
+type contractKey struct {
+	name  string
+	reply reflect.Type
+}
+
 var (
 	contractsMu sync.Mutex
-	contracts   = map[[2]bool]*outputContract{}
+	contracts   = map[contractKey]*outputContract{}
 )
 
-// compileContract returns the reply schema for a full recipe or a patch,
-// with or without a clarification branch. Variants are generated once.
-func compileContract(patch, asking bool) (*outputContract, error) {
+// compileContract returns the target's reply schema, with or without a
+// clarification branch. Variants are generated once per target name.
+func compileContract[T any](target Target[T], asking bool) (*outputContract, error) {
+	t := reflect.TypeOf(finalReply[T]{})
+	if asking {
+		t = reflect.TypeOf(askingReply[T]{})
+	}
+	key := contractKey{target.Name, t}
 	contractsMu.Lock()
 	defer contractsMu.Unlock()
-	key := [2]bool{patch, asking}
 	if c, ok := contracts[key]; ok {
 		return c, nil
 	}
-	var t reflect.Type
-	name := "aliceloop_recipe"
-	switch {
-	case patch && asking:
-		t, name = reflect.TypeOf(askingReply[recipePatch]{}), "aliceloop_recipe_patch"
-	case patch:
-		t, name = reflect.TypeOf(finalReply[recipePatch]{}), "aliceloop_recipe_patch"
-	case asking:
-		t = reflect.TypeOf(askingReply[recipe.Recipe]{})
-	default:
-		t = reflect.TypeOf(finalReply[recipe.Recipe]{})
+	annotations := jsonschema.Annotations{}
+	for k, v := range target.Annotations {
+		annotations[k] = v
 	}
-	c, err := newOutputContract(t, name, recipeAnnotations)
+	for k, v := range envelopeAnnotations {
+		annotations[k] = v
+	}
+	c, err := newOutputContract(t, target.Name, annotations)
 	if err != nil {
 		return nil, err
 	}

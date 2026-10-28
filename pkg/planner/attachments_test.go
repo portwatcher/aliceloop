@@ -72,14 +72,14 @@ func TestCompileSendsManifestNotContents(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.Ref = "../assets/genshin"
-	recipeWith := func(template string) string {
-		return strings.Replace(repairValidRecipe, "    screen: {type: screen_text, rect: [0, 0, 1, 1]}", "    screen: {type: screen_text, rect: [0, 0, 1, 1]}\n    bench: {type: template, template: "+template+", rect: [0, 0, 1, 1]}", 1)
+	taskWith := func(template string) string {
+		return strings.Replace(validTask, "{action: wait, duration_ms: 1}", "{action: tap, template: "+template+"}", 1)
 	}
-	reply := recipeWith("../assets/genshin/templates/bench.png")
+	reply := taskWith("../assets/genshin/templates/bench.png")
 	bodies, s := structuredServer(t, "chat/completions", "stop", func(body []byte) string { return strictReply(t, body, reply) })
 	p := Planner{BaseURL: s.URL, Model: "offline"}
-	r, err := p.CompileWithOptions(context.Background(), "Walk to the bench", CompileOptions{Attachments: a})
-	if err != nil || r.Perception.ROIs["bench"].Template != "../assets/genshin/templates/bench.png" {
+	r, err := compileTask(context.Background(), p, "Walk to the bench", CompileOptions{Attachments: a})
+	if err != nil || r.Steps[0].Template != "../assets/genshin/templates/bench.png" {
 		t.Fatalf("attachment reference rejected: %v", err)
 	}
 	body := string((*bodies)[0])
@@ -106,8 +106,8 @@ func TestCompileSendsManifestNotContents(t *testing.T) {
 		"escaping":          "../assets/genshin/../secret.png",
 		"file in directory": "../assets/genshin/routes/daily.json",
 	} {
-		reply = recipeWith(ref)
-		_, err = p.CompileWithOptions(context.Background(), "Walk to the bench", CompileOptions{Attachments: a})
+		reply = taskWith(ref)
+		_, err = compileTask(context.Background(), p, "Walk to the bench", CompileOptions{Attachments: a})
 		if (err == nil) != (name == "file in directory") {
 			t.Errorf("%s: err=%v", name, err)
 		}

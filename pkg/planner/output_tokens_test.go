@@ -36,14 +36,7 @@ func TestCompileOutputLimitSurvivesClarificationRounds(t *testing.T) {
 					if body[field] != float64(want) {
 						t.Errorf("wire %s=%v, want %d", field, body[field], want)
 					}
-					reply := `version: "1.0"
-name: output-limit
-target: {driver: sim}
-choices:
-  - id: done
-    complete: true
-    steps: [{action: wait, duration_ms: 1}]
-`
+					reply := validTask
 					if calls.Add(1) == 1 {
 						reply = askRound
 					}
@@ -56,7 +49,7 @@ choices:
 				}))
 				defer s.Close()
 				p := Planner{BaseURL: s.URL, API: api, Model: "offline"}
-				_, err := p.CompileWithOptions(context.Background(), "Compile a fixture.", CompileOptions{MaxOutputTokens: limit, Clarifier: clarify.Scripted{}})
+				_, err := compileTask(context.Background(), p, "Compile a fixture.", CompileOptions{MaxOutputTokens: limit, Clarifier: clarify.Scripted{}})
 				if err != nil || calls.Load() != 2 {
 					t.Fatalf("calls=%d err=%v", calls.Load(), err)
 				}
@@ -73,7 +66,7 @@ func TestCompileInvalidOutputLimitDoesNotSend(t *testing.T) {
 	}))
 	defer s.Close()
 	for _, limit := range []int{-1, MaxCompileOutputTokens + 1} {
-		_, err := (Planner{BaseURL: s.URL}).CompileWithOptions(context.Background(), "Task", CompileOptions{MaxOutputTokens: limit})
+		_, err := compileTask(context.Background(), Planner{BaseURL: s.URL}, "Task", CompileOptions{MaxOutputTokens: limit})
 		if err == nil || !strings.Contains(err.Error(), "max output tokens") {
 			t.Fatalf("limit %d: %v", limit, err)
 		}

@@ -15,21 +15,7 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/clarify"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
-
-const repairValidRecipe = `version: "1.0"
-name: repair_fixture
-target: {driver: sim}
-perception:
-  rois:
-    screen: {type: screen_text, rect: [0, 0, 1, 1]}
-choices:
-  - id: done
-    when: {roi: screen, contains: Ready}
-    complete: true
-    steps: [{action: wait, duration_ms: 1}]
-`
 
 type repairHTTP struct {
 	t        *testing.T
@@ -90,12 +76,12 @@ func completedRepairServer(t *testing.T, api string, replies ...string) (*repair
 func TestCompileValidationRepairPreservesActualContextAndValidator(t *testing.T) {
 	for _, api := range []string{"responses", "chat/completions"} {
 		t.Run(api, func(t *testing.T) {
-			bad := []string{"```yaml\nversion: [\n```", strings.Replace(repairValidRecipe, "action: wait", "action: imaginary", 1)}
-			f, s := completedRepairServer(t, api, bad[0], bad[1], repairValidRecipe)
+			bad := []string{"```yaml\nversion: [\n```", strings.Replace(validTask, "action: wait", "action: imaginary", 1)}
+			f, s := completedRepairServer(t, api, bad[0], bad[1], validTask)
 			prompt := "Preserve all safety guards and the complete Ready observation. Never send input while unknown."
-			r, err := (Planner{BaseURL: s.URL, API: api, Model: "offline"}).CompileWithOptions(context.Background(), prompt, CompileOptions{ValidationRepairRounds: 2, MaxOutputTokens: 1234})
-			if err != nil || r == nil || r.Choices[0].When.Contains != "Ready" {
-				t.Fatalf("recipe=%+v err=%v", r, err)
+			r, err := compileTask(context.Background(), Planner{BaseURL: s.URL, API: api, Model: "offline"}, prompt, CompileOptions{ValidationRepairRounds: 2, MaxOutputTokens: 1234})
+			if err != nil || r == nil || r.Name != "repair_fixture" {
+				t.Fatalf("task=%+v err=%v", r, err)
 			}
 			requests := f.snapshot()
 			if len(requests) != 3 {
@@ -117,7 +103,7 @@ func TestCompileValidationRepairPreservesActualContextAndValidator(t *testing.T)
 				for j := 0; j < i; j++ {
 					assistant := messages[2+j*2].(map[string]any)
 					feedback := messages[3+j*2].(map[string]any)["content"].(string)
-					validation := schemaDiagnostic(t, false, f.sent[j])
+					validation := schemaDiagnostic(t, f.sent[j])
 					if assistant["role"] != "assistant" || assistant["content"] != f.sent[j] || !strings.Contains(feedback, "Exact validator error:\n"+validation) || !strings.Contains(feedback, "every safety guard") {
 						t.Fatalf("lost actual invalid output/error at round %d: %v %s", j, assistant, feedback)
 					}
@@ -131,39 +117,18 @@ func TestCompileValidationRepairDefaultAndHardLimit(t *testing.T) {
 	for limit := 0; limit <= MaxValidationRepairRounds; limit++ {
 		t.Run(strconv.Itoa(limit), func(t *testing.T) {
 			f, s := completedRepairServer(t, "responses", "version: [")
-			_, err := (Planner{BaseURL: s.URL, API: "responses"}).CompileWithOptions(context.Background(), "Task", CompileOptions{ValidationRepairRounds: limit})
+			_, err := compileTask(context.Background(), Planner{BaseURL: s.URL, API: "responses"}, "Task", CompileOptions{ValidationRepairRounds: limit})
 			if err == nil || len(f.snapshot()) != limit+1 || !strings.Contains(err.Error(), "violates the output schema") {
 				t.Fatalf("requests=%d error=%v", len(f.snapshot()), err)
 			}
 		})
 	}
 	for _, limit := range []int{-1, 4} {
-		f, s := completedRepairServer(t, "responses", repairValidRecipe)
-		_, err := (Planner{BaseURL: s.URL, API: "responses"}).CompileWithOptions(context.Background(), "Task", CompileOptions{ValidationRepairRounds: limit})
+		f, s := completedRepairServer(t, "responses", validTask)
+		_, err := compileTask(context.Background(), Planner{BaseURL: s.URL, API: "responses"}, "Task", CompileOptions{ValidationRepairRounds: limit})
 		if err == nil || len(f.snapshot()) != 0 {
 			t.Fatalf("invalid limit=%d sent %d requests: %v", limit, len(f.snapshot()), err)
 		}
-	}
-}
-
-func TestCompileValidationRepairPatchKeepsOriginalBase(t *testing.T) {
-	base, err := recipe.Parse([]byte(repairValidRecipe))
-	if err != nil {
-		t.Fatal(err)
-	}
-	before, _ := json.Marshal(base)
-	bad := "choices: [{id: done, complete: true, steps: [{action: imaginary}]}]"
-	f, s := completedRepairServer(t, "responses", bad, "knowledge: {game_rules: Preserve the original current guard.}")
-	r, err := (Planner{BaseURL: s.URL, API: "responses"}).CompileWithOptions(context.Background(), "Add a safety note; preserve all guards.", CompileOptions{BaseRecipe: base, ValidationRepairRounds: 1})
-	after, _ := json.Marshal(base)
-	if err != nil || r == nil || !reflect.DeepEqual(r.Choices, base.Choices) || string(before) != string(after) {
-		t.Fatalf("base mutated or unsafe result: result=%+v error=%v", r, err)
-	}
-	messages := repairMessages(f.snapshot()[1], "responses")
-	validation := schemaDiagnostic(t, true, f.sent[0])
-	feedback := messages[len(messages)-1].(map[string]any)["content"].(string)
-	if !strings.Contains(feedback, validation) || !strings.Contains(feedback, "original validated base") || messages[len(messages)-2].(map[string]any)["content"] != f.sent[0] {
-		t.Fatalf("lost patch repair context: %s", feedback)
 	}
 }
 
@@ -177,7 +142,7 @@ func (c *repairClarifier) Ask(_ context.Context, request clarify.Request) ([]cla
 func TestCompileValidationRepairAndQuestionBudgetsAreIndependent(t *testing.T) {
 	for _, mode := range []string{"success", "repair exhausted", "questions exhausted"} {
 		t.Run(mode, func(t *testing.T) {
-			replies := []string{"version: [", askRound, "version: [", askRound, repairValidRecipe}
+			replies := []string{"version: [", askRound, "version: [", askRound, validTask}
 			limit, questions, wantRequests, wantAsks := 2, 2, 5, 2
 			if mode == "repair exhausted" {
 				limit, wantRequests, wantAsks = 1, 3, 1
@@ -187,7 +152,7 @@ func TestCompileValidationRepairAndQuestionBudgetsAreIndependent(t *testing.T) {
 			}
 			f, s := completedRepairServer(t, "responses", replies...)
 			ask := &repairClarifier{}
-			_, err := (Planner{BaseURL: s.URL, API: "responses"}).CompileWithOptions(context.Background(), "Task", CompileOptions{ValidationRepairRounds: limit, MaxRounds: questions, Clarifier: ask})
+			_, err := compileTask(context.Background(), Planner{BaseURL: s.URL, API: "responses"}, "Task", CompileOptions{ValidationRepairRounds: limit, MaxRounds: questions, Clarifier: ask})
 			if len(f.snapshot()) != wantRequests || len(ask.rounds) != wantAsks || (err == nil) != (mode == "success") {
 				t.Fatalf("requests=%d asks=%v err=%v", len(f.snapshot()), ask.rounds, err)
 			}
@@ -243,7 +208,7 @@ func TestCompileValidationRepairNeverRetriesNonValidationFailures(t *testing.T) 
 			defer s.Close()
 			client := s.Client()
 			client.Timeout = 30 * time.Millisecond
-			_, err := (Planner{BaseURL: s.URL, API: api, Client: client}).CompileWithOptions(ctx, "Task", CompileOptions{ValidationRepairRounds: 3})
+			_, err := compileTask(ctx, Planner{BaseURL: s.URL, API: api, Client: client}, "Task", CompileOptions{ValidationRepairRounds: 3})
 			mu.Lock()
 			n := calls
 			mu.Unlock()
@@ -258,9 +223,9 @@ func TestCompileValidationRepairNeverRetriesNonValidationFailures(t *testing.T) 
 }
 
 // schemaDiagnostic is the error a served reply produces at the schema check.
-func schemaDiagnostic(t *testing.T, patch bool, reply string) string {
+func schemaDiagnostic(t *testing.T, reply string) string {
 	t.Helper()
-	c, err := compileContract(patch, false)
+	c, err := compileContract(testTarget, false)
 	if err != nil {
 		t.Fatal(err)
 	}

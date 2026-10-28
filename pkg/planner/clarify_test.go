@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 
@@ -45,16 +44,13 @@ func (f *fakeChat) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func TestCompileAsksThenContinuesWithAnswers(t *testing.T) {
-	example, e := os.ReadFile("../../examples/gacha_daily.alice.yaml")
-	if e != nil {
-		t.Fatal(e)
-	}
-	fake := &fakeChat{t: t, replies: []string{askRound, string(example)}}
+	example := strings.Replace(validTask, "repair_fixture", "gacha_daily", 1)
+	fake := &fakeChat{t: t, replies: []string{askRound, example}}
 	s := httptest.NewServer(fake)
 	defer s.Close()
 	p := Planner{BaseURL: s.URL, Model: "local"}
 	clarifier := clarify.Scripted{Answers: map[string]clarify.Answer{"sprint": {Selected: []string{"RMB"}}}}
-	r, e := p.CompileWithOptions(context.Background(), "Daily task", CompileOptions{Clarifier: clarifier})
+	r, e := compileTask(context.Background(), p, "Daily task", CompileOptions{Clarifier: clarifier})
 	if e != nil || r.Name != "gacha_daily" {
 		t.Fatalf("compile=%v %v", r, e)
 	}
@@ -82,15 +78,12 @@ func TestCompileAsksThenContinuesWithAnswers(t *testing.T) {
 // a clarifier, and once the rounds are spent, the reply schema has no
 // question branch, so a question is a schema violation, never a stop.
 func TestCompileWithoutClarifierCannotAsk(t *testing.T) {
-	example, e := os.ReadFile("../../examples/gacha_daily.alice.yaml")
-	if e != nil {
-		t.Fatal(e)
-	}
+	example := strings.Replace(validTask, "repair_fixture", "gacha_daily", 1)
 	fake := &fakeChat{t: t, replies: []string{askRound}}
 	s := httptest.NewServer(fake)
 	defer s.Close()
 	p := Planner{BaseURL: s.URL, Model: "local"}
-	_, e = p.Compile(context.Background(), "Daily task")
+	_, e := compileTask(context.Background(), p, "Daily task", CompileOptions{})
 	var violation errSchema
 	if !errors.As(e, &violation) || !strings.Contains(e.Error(), `unknown field "ask_user"`) {
 		t.Fatalf("question accepted without a clarifier: %v", e)
@@ -98,10 +91,10 @@ func TestCompileWithoutClarifierCannotAsk(t *testing.T) {
 	if guide := fake.requests[0][0]["content"].(string); strings.Contains(guide, "ask_user") || !strings.Contains(guide, "never stops to wait for a person") {
 		t.Fatal("question branch offered without a clarifier")
 	}
-	fake.requests, fake.replies = nil, []string{askRound, string(example)}
-	r, e := p.CompileWithOptions(context.Background(), "Daily task", CompileOptions{Clarifier: clarify.Scripted{}, MaxRounds: 1})
+	fake.requests, fake.replies = nil, []string{askRound, example}
+	r, e := compileTask(context.Background(), p, "Daily task", CompileOptions{Clarifier: clarify.Scripted{}, MaxRounds: 1})
 	if e != nil || r.Name != "gacha_daily" || len(fake.requests) != 2 {
-		t.Fatalf("round cap: recipe=%v error=%v requests=%d", r, e, len(fake.requests))
+		t.Fatalf("round cap: task=%v error=%v requests=%d", r, e, len(fake.requests))
 	}
 	if !strings.Contains(fake.requests[0][0]["content"].(string), `"ask_user"`) || strings.Contains(fake.requests[1][0]["content"].(string), `"ask_user"`) {
 		t.Fatal("the question branch did not close after the last round")
@@ -110,17 +103,17 @@ func TestCompileWithoutClarifierCannotAsk(t *testing.T) {
 		t.Fatalf("final round was not announced: %s", last)
 	}
 	fake.replies = []string{askRound, askRound}
-	if _, e = p.CompileWithOptions(context.Background(), "Daily task", CompileOptions{Clarifier: clarify.Scripted{}, MaxRounds: 1}); !errors.As(e, &violation) {
+	if _, e = compileTask(context.Background(), p, "Daily task", CompileOptions{Clarifier: clarify.Scripted{}, MaxRounds: 1}); !errors.As(e, &violation) {
 		t.Fatalf("question after the last round accepted: %v", e)
 	}
 	fake.replies = []string{`{"ask_user":{"reason":"empty","questions":[]}}`}
-	if _, e = p.CompileWithOptions(context.Background(), "Daily task", CompileOptions{Clarifier: clarify.Scripted{}}); !errors.As(e, &violation) {
+	if _, e = compileTask(context.Background(), p, "Daily task", CompileOptions{Clarifier: clarify.Scripted{}}); !errors.As(e, &violation) {
 		t.Fatalf("invalid clarification request accepted: %v", e)
 	}
 	fake.replies = []string{askRound}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, e = p.CompileWithOptions(context.Background(), "Daily task", CompileOptions{Clarifier: cancelledAsk{ctx}}); e == nil || !strings.Contains(e.Error(), "clarification") {
+	if _, e = compileTask(context.Background(), p, "Daily task", CompileOptions{Clarifier: cancelledAsk{ctx}}); e == nil || !strings.Contains(e.Error(), "clarification") {
 		t.Fatalf("clarifier failure not reported: %v", e)
 	}
 }

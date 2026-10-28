@@ -1,24 +1,28 @@
+// Package planner holds the target-independent compile infrastructure: one
+// request envelope with a strict reply schema, recorded assumptions,
+// clarification rounds while a person can answer, bounded validation
+// repair, and hosted web search. A Target says what a request compiles to.
 package planner
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/clarify"
-	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/jsonschema"
 	"github.com/portwatcher/aliceloop/pkg/transport"
-	"gopkg.in/yaml.v3"
 )
 
 type Planner struct {
 	BaseURL, APIKey, Model string
 	API, ReasoningEffort   string
 	// WebSearch lets compile requests look up public game facts with the
-	// hosted web_search tool. Only the Responses API carries the tool, and
-	// recovery never searches.
+	// hosted web_search tool. Only the Responses API carries the tool.
 	WebSearch bool
 	Client    *http.Client
 	OnUsage   func(transport.Usage)
@@ -36,9 +40,24 @@ const (
 
 func (p Planner) searches() bool { return p.WebSearch && p.API == "responses" }
 
+// Target is what a compile request produces: a result of type T. The strict
+// reply schema is generated from T and named Name; Instructions open the
+// system prompt and explain what the schema's fields mean.
+type Target[T any] struct {
+	// Name names the structured output format, such as aliceloop_recipe.
+	Name         string
+	Instructions string
+	// Annotations add enums, bounds and descriptions to T's schema; the
+	// reply envelope's own annotations are added to them.
+	Annotations jsonschema.Annotations
+	// Validate is the local validation of a decoded result. Its error is
+	// what a validation repair round shows the model. Nil accepts every
+	// result the schema accepts.
+	Validate func(*T) error
+}
+
 type CompileOptions struct {
-	BaseRecipe *recipe.Recipe
-	Image      []byte
+	Image []byte
 	// Clarifier lets the model ask the user before it compiles. Without one
 	// the reply schema offers no questions: the model proceeds on recorded
 	// assumptions.
@@ -49,7 +68,7 @@ type CompileOptions struct {
 	// Zero preserves the default; other values must be in 1..MaxCompileOutputTokens.
 	MaxOutputTokens int
 	// ValidationRepairRounds permits bounded model repair of completed replies
-	// that violate the output schema or fail recipe/patch validation. Zero
+	// that violate the output schema or fail the target's validation. Zero
 	// disables repair; valid values are 0..3. Its budget is independent of
 	// clarification rounds and never resets.
 	ValidationRepairRounds int
@@ -58,23 +77,17 @@ type CompileOptions struct {
 	Attachments *Attachments
 }
 
-// Compilation is a validated recipe and the assumptions it rests on. The
+// Compilation is a validated result and the assumptions it rests on. The
 // outer loop verifies each assumption on the device.
-type Compilation struct {
-	Recipe      *recipe.Recipe
+type Compilation[T any] struct {
+	Result      *T
 	Assumptions []Assumption
 }
 
-// chat sends one request; webSearchCalls applies to Responses only.
-func (p Planner) chat(ctx context.Context, messages []any, maxTokens, webSearchCalls int, format *transport.Format) (string, error) {
-	text, _, err := p.chatCompletion(ctx, messages, maxTokens, webSearchCalls, format)
-	return text, err
-}
-
-// chatCompletion retains completion metadata for opt-in validation repair.
-// Legacy chat responses without a finish reason keep their one-pass behavior,
-// but cannot authorize another request to repair an incomplete response.
-// A non-nil format requests a strict structured reply.
+// chatCompletion sends one request; webSearchCalls applies to Responses
+// only. Legacy chat responses without a finish reason keep their one-pass
+// behavior, but cannot authorize another request to repair an incomplete
+// response. A non-nil format requests a strict structured reply.
 func (p Planner) chatCompletion(ctx context.Context, messages []any, maxTokens, webSearchCalls int, format *transport.Format) (string, bool, error) {
 	if p.API == "responses" {
 		text, err := transport.ResponsesFormatted(ctx, p.Client, p.BaseURL, p.APIKey, p.Model, p.ReasoningEffort, messages, maxTokens, webSearchCalls, format, p.OnUsage)
@@ -119,26 +132,11 @@ func clean(text string) string {
 	return strings.TrimSpace(text)
 }
 
-func (p Planner) Compile(ctx context.Context, prompt string) (*recipe.Recipe, error) {
-	return p.CompileWithImage(ctx, prompt, nil)
-}
-
-func (p Planner) CompileWithImage(ctx context.Context, prompt string, png []byte) (*recipe.Recipe, error) {
-	return p.CompileWithOptions(ctx, prompt, CompileOptions{Image: png})
-}
-
-func (p Planner) CompileWithOptions(ctx context.Context, prompt string, options CompileOptions) (*recipe.Recipe, error) {
-	c, err := p.CompileTask(ctx, prompt, options)
-	if err != nil {
-		return nil, err
-	}
-	return c.Recipe, nil
-}
-
-// CompileTask compiles a task description. Every request carries a strict
-// schema of the reply; the model asks questions only while a clarifier can
-// answer them, and otherwise returns a result with its assumptions.
-func (p Planner) CompileTask(ctx context.Context, prompt string, options CompileOptions) (*Compilation, error) {
+// Compile compiles a task description to the target. Every request carries
+// a strict schema of the reply; the model asks questions only while a
+// clarifier can answer them, and otherwise returns a result with its
+// assumptions.
+func Compile[T any](ctx context.Context, p Planner, target Target[T], prompt string, options CompileOptions) (*Compilation[T], error) {
 	if options.ValidationRepairRounds < 0 || options.ValidationRepairRounds > MaxValidationRepairRounds {
 		return nil, fmt.Errorf("compile validation repair rounds must be in 0..%d", MaxValidationRepairRounds)
 	}
@@ -152,27 +150,18 @@ func (p Planner) CompileTask(ctx context.Context, prompt string, options Compile
 	if strings.TrimSpace(prompt) == "" {
 		return nil, fmt.Errorf("prompt is empty")
 	}
+	if target.Name == "" {
+		return nil, fmt.Errorf("compile target needs a name")
+	}
 	parts := []any{map[string]string{"type": "text", "text": prompt}}
 	if len(options.Image) > 0 {
 		parts = append(parts, map[string]any{"type": "image_url", "image_url": map[string]string{"url": "data:image/png;base64," + base64.StdEncoding.EncodeToString(options.Image)}})
 	}
-	system := "You compile task descriptions to executable AliceLoop recipes. " + schemaGuide + playstyleGuide
+	system := target.Instructions
 	messages := []any{nil}
 	var userContent any = prompt
 	if len(parts) > 1 {
 		userContent = parts
-	}
-	patch := options.BaseRecipe != nil
-	if patch {
-		if err := options.BaseRecipe.Validate(); err != nil {
-			return nil, fmt.Errorf("invalid base recipe: %w", err)
-		}
-		base, err := yaml.Marshal(options.BaseRecipe)
-		if err != nil {
-			return nil, err
-		}
-		messages = append(messages, map[string]string{"role": "user", "content": "Existing validated recipe (reference data; preserve behavior not requested to change):\n" + string(base)})
-		system = "You adapt a calibrated AliceLoop recipe. " + schemaGuide + playstyleGuide + patchGuide
 	}
 	if options.Attachments != nil {
 		if err := options.Attachments.Validate(); err != nil {
@@ -203,7 +192,7 @@ func (p Planner) CompileTask(ctx context.Context, prompt string, options Compile
 			return nil, err
 		}
 		// The question branch exists only while a person can still answer.
-		contract, err := compileContract(patch, options.Clarifier != nil && round <= rounds)
+		contract, err := compileContract(target, options.Clarifier != nil && round <= rounds)
 		if err != nil {
 			return nil, err
 		}
@@ -223,7 +212,7 @@ func (p Planner) CompileTask(ctx context.Context, prompt string, options Compile
 				return nil, fmt.Errorf("clarification: %w", err)
 			}
 			// The exchange stays in the same conversation, like a tool call
-			// and its result, so the final recipe reflects every answer.
+			// and its result, so the final result reflects every answer.
 			reply := clarify.FormatAnswers(ask, answers)
 			if remaining := rounds - round; remaining > 0 {
 				reply += fmt.Sprintf("\nRounds remaining: %d. Ask again if the user could still fill a gap from memory.", remaining)
@@ -234,21 +223,17 @@ func (p Planner) CompileTask(ctx context.Context, prompt string, options Compile
 			round++
 			continue
 		}
-		var r *recipe.Recipe
+		var result *T
 		if e == nil {
-			// Canonical JSON is YAML, so the recipe package's strict decoder,
-			// defaults and validation apply unchanged.
-			if patch {
-				r, e = recipe.ApplyPatch(options.BaseRecipe, out.Result)
-			} else if r, e = recipe.Parse(out.Result); e != nil {
-				e = fmt.Errorf("planner produced an invalid recipe: %w", e)
+			if result, e = accept(target, out.Result); e != nil {
+				e = fmt.Errorf("planner produced an invalid result: %w", e)
 			}
 		}
 		if e == nil && options.Attachments != nil {
 			e = options.Attachments.CheckReferences(out.Result)
 		}
 		if e == nil {
-			return &Compilation{Recipe: r, Assumptions: out.Assumptions}, nil
+			return &Compilation[T]{Result: result, Assumptions: out.Assumptions}, nil
 		}
 		if !completed || repairs >= options.ValidationRepairRounds {
 			return nil, e
@@ -258,7 +243,24 @@ func (p Planner) CompileTask(ctx context.Context, prompt string, options Compile
 		}
 		repairs++
 		messages = append(messages, map[string]string{"role": "assistant", "content": text}, map[string]string{
-			"role": "user", "content": validationRepairMessage(e, repairs, options.ValidationRepairRounds, patch),
+			"role": "user", "content": validationRepairMessage(e, repairs, options.ValidationRepairRounds),
 		})
 	}
+}
+
+// accept decodes the canonical JSON of a result strictly and runs the
+// target's validation.
+func accept[T any](target Target[T], canonical json.RawMessage) (*T, error) {
+	var result T
+	d := json.NewDecoder(bytes.NewReader(canonical))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&result); err != nil {
+		return nil, err
+	}
+	if target.Validate != nil {
+		if err := target.Validate(&result); err != nil {
+			return nil, err
+		}
+	}
+	return &result, nil
 }
