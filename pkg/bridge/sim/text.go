@@ -27,10 +27,6 @@ type textFrame struct {
 	face  font.Face
 }
 
-func newTextFrame(w, h int, bg color.RGBA) *textFrame {
-	return newTextFrameFace(w, h, bg, nil)
-}
-
 // newTextFrameFace draws labels with face; nil is the 7×13 bitmap font.
 func newTextFrameFace(w, h int, bg color.RGBA, face font.Face) *textFrame {
 	if face == nil {

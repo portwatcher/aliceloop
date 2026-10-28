@@ -75,7 +75,7 @@ func (m *Menu) Screencap(ctx context.Context) (image.Image, []byte, error) {
 	if err := m.check(ctx); err != nil {
 		return nil, nil, err
 	}
-	f := newTextFrameFace(mapW, mapH, color.RGBA{34, 30, 46, 255}, m.Face)
+	f := newTextFrameFace(640, 360, color.RGBA{34, 30, 46, 255}, m.Face)
 	for _, b := range m.Pages[m.Page] {
 		box := f.text(b.Text, b.X, b.Y, color.RGBA{240, 230, 210, 255})
 		if b.To != "" {

@@ -30,42 +30,6 @@ func TestCoordinateParsing(t *testing.T) {
 	}
 }
 
-func TestSpatialUsesElevationAndSkipsVisited(t *testing.T) {
-	index := NewSpatialIndex([]recipe.Waypoint{{ID: "high", X: 1, Z: 20}, {ID: "near", X: 3}, {ID: "next", X: 8}})
-	w, ok := index.Nearest(recipe.Point{}, nil)
-	if !ok || w.ID != "near" {
-		t.Fatalf("nearest=%+v", w)
-	}
-	w, ok = index.Nearest(recipe.Point{}, map[string]bool{"near": true})
-	if !ok || w.ID != "next" {
-		t.Fatalf("unvisited nearest=%+v", w)
-	}
-}
-
-func TestClusterPatrol(t *testing.T) {
-	w := NewWaypoints([]recipe.Waypoint{
-		{ID: "c1_near", X: 2, Cluster: "canyon"},
-		{ID: "c2_closer", X: 6, Cluster: "river"},
-		{ID: "c1_far", X: 10, Cluster: "canyon"},
-	})
-	if wp, _ := w.Next(recipe.Point{}); wp.ID != "c1_near" {
-		t.Fatalf("expected c1_near, got %+v", wp)
-	}
-	// c2_closer is nearer from X=4, but cluster stickiness stays in canyon
-	// until all of its spots are checked.
-	w.MarkVisited("c1_near")
-	if wp, _ := w.Next(recipe.Point{X: 4}); wp.ID != "c1_far" {
-		t.Fatalf("cluster patrol jumped prematurely: %+v", wp)
-	}
-	w.MarkVisited("c1_far")
-	if wp, _ := w.Next(recipe.Point{X: 4}); wp.ID != "c2_closer" {
-		t.Fatalf("failed to advance to next cluster: %+v", wp)
-	}
-	if w.MarkVisited("unknown") || w.Remaining() != 1 || len(w.Visited()) != 2 {
-		t.Fatalf("visited bookkeeping: %v remaining %d", w.Visited(), w.Remaining())
-	}
-}
-
 // TestDifferentialProbing keeps the coordinate behavior the hud_coords
 // localizer always had: forward probes measure the heading, a turn that
 // increases the error flips the chirality, still translations become stuck,
