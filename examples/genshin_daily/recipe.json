@@ -2886,6 +2886,15 @@
           "node": "HL.StepIn"
         },
         {
+          "node": "HL.StepBack"
+        },
+        {
+          "node": "HL.StepLeft"
+        },
+        {
+          "node": "HL.StepRight"
+        },
+        {
           "node": "HL.B.Wait"
         }
       ],
@@ -2922,6 +2931,15 @@
         },
         {
           "node": "HL.StepIn"
+        },
+        {
+          "node": "HL.StepBack"
+        },
+        {
+          "node": "HL.StepLeft"
+        },
+        {
+          "node": "HL.StepRight"
         },
         {
           "node": "HL.B.Wait"
@@ -2982,6 +3000,138 @@
       "max_hit": 3
     },
     {
+      "name": "HL.StepBack",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 1000
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Settle2"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 500,
+      "max_hit": 4
+    },
+    {
+      "name": "HL.StepLeft",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 65,
+          "hold_ms": 1000
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Settle2"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 500,
+      "max_hit": 3
+    },
+    {
+      "name": "HL.StepRight",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 68,
+          "hold_ms": 1000
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Settle2"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 500,
+      "max_hit": 6
+    },
+    {
       "name": "HL.Settle2",
       "recognition": {
         "type": "AliceScreen",
@@ -3005,6 +3155,15 @@
           "node": "HL.StepIn"
         },
         {
+          "node": "HL.StepBack"
+        },
+        {
+          "node": "HL.StepLeft"
+        },
+        {
+          "node": "HL.StepRight"
+        },
+        {
           "node": "HL.B.Wait"
         }
       ],
@@ -3016,7 +3175,7 @@
       "timeout_ms": 30000,
       "pre_delay_ms": 0,
       "post_delay_ms": 3000,
-      "max_hit": 3
+      "max_hit": 20
     },
     {
       "name": "HL.Wait",
@@ -3095,6 +3254,15 @@
         },
         {
           "node": "HL.StepIn"
+        },
+        {
+          "node": "HL.StepBack"
+        },
+        {
+          "node": "HL.StepLeft"
+        },
+        {
+          "node": "HL.StepRight"
         },
         {
           "node": "HL.B.Wait"

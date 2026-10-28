@@ -9509,6 +9509,9 @@
       "HL.Done",
       "HL.Settle",
       "HL.StepIn",
+      "HL.StepBack",
+      "HL.StepLeft",
+      "HL.StepRight",
       "HL.B.Wait"
     ],
     "on_error": [
@@ -10115,6 +10118,9 @@
       "HL.Done",
       "HL.Settle",
       "HL.StepIn",
+      "HL.StepBack",
+      "HL.StepLeft",
+      "HL.StepRight",
       "HL.B.Wait"
     ],
     "on_error": [
@@ -10140,11 +10146,14 @@
       "param": {},
       "type": "DoNothing"
     },
-    "max_hit": 3,
+    "max_hit": 20,
     "next": [
       "HL.Done",
       "HL.Settle",
       "HL.StepIn",
+      "HL.StepBack",
+      "HL.StepLeft",
+      "HL.StepRight",
       "HL.B.Wait"
     ],
     "on_error": [
@@ -10152,6 +10161,62 @@
     ],
     "post_delay": 3000,
     "pre_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "HL.StepBack": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 1000,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 4,
+    "next": [
+      "HL.Settle2"
+    ],
+    "on_error": [
+      "HL.Blocked"
+    ],
+    "post_delay": 500,
+    "pre_delay": 300,
+    "rate_limit": 800,
     "recognition": {
       "param": {
         "custom_recognition": "AliceScreen",
@@ -10199,6 +10264,118 @@
       "type": "Custom"
     },
     "max_hit": 3,
+    "next": [
+      "HL.Settle2"
+    ],
+    "on_error": [
+      "HL.Blocked"
+    ],
+    "post_delay": 500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "HL.StepLeft": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 65,
+          "hold_ms": 1000,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "HL.Settle2"
+    ],
+    "on_error": [
+      "HL.Blocked"
+    ],
+    "post_delay": 500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "HL.StepRight": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 68,
+          "hold_ms": 1000,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 6,
     "next": [
       "HL.Settle2"
     ],
@@ -10271,6 +10448,9 @@
       "HL.Done",
       "HL.Settle",
       "HL.StepIn",
+      "HL.StepBack",
+      "HL.StepLeft",
+      "HL.StepRight",
       "HL.B.Wait"
     ],
     "on_error": [

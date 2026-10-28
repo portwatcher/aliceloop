@@ -18,7 +18,7 @@ def build():
              "image": {"templates": ["map_statue.png"], "threshold": [0.85], "method": 5}}, "action": {"type": "DoNothing"}})
     lst = refs("HL.Done", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))], "HL.OpenMap", "HL.Wait")
     # After the teleport: wait on the landing point, then step out and back.
-    after = refs("HL.Done", "HL.Settle", "HL.StepIn", "HL.B.Wait")
+    after = refs("HL.Done", "HL.Settle", "HL.StepIn", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.B.Wait")
     err = refs("HL.Blocked")
     entry("Heal", lst, err)
     # Done: the party is at full health (Party.Healthy). The owner's rule of
@@ -54,8 +54,16 @@ def build():
     # camera revived slots 1 and 4 and filled every bar.
     gated("HL.StepIn", scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": KEY_S, "hold_ms": 1000},
           refs("HL.Settle2"), err, post=500, max_hit=3)
+    # The statue is not always behind the camera: at 星落湖 (2026-10-29 03:02,
+    # picked from Mondstadt's map) three S steps swam into the lake and
+    # nothing healed. After S, a bounded search of the other directions,
+    # each step judged: W (back out of the water and past the landing point),
+    # then A, then D, one second at a time.
+    for name, key, hits in (("HL.StepBack", KEY_W, 4), ("HL.StepLeft", 65, 3), ("HL.StepRight", 68, 6)):
+        gated(name, scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": key, "hold_ms": 1000},
+              refs("HL.Settle2"), err, post=500, max_hit=hits)
     add({"name": "HL.Settle2", "recognition": scr("world"), "action": {"type": "DoNothing"},
-         "next": after, "on_error": err, "timeout_ms": 30000, "pre_delay_ms": 0, "post_delay_ms": 3000, "max_hit": 3})
+         "next": after, "on_error": err, "timeout_ms": 30000, "pre_delay_ms": 0, "post_delay_ms": 3000, "max_hit": 20})
     wait("HL.Wait", lst, err, 40)
     wait("HL.B.Wait", after, err, 40)
     # Step probes: one guarded finite hold on the world, three seconds of
