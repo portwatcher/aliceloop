@@ -20,7 +20,6 @@ import (
 	maawin32 "github.com/MaaXYZ/maa-framework-go/v4/controller/win32"
 
 	"github.com/portwatcher/aliceloop/pkg/agent"
-	legacymaa "github.com/portwatcher/aliceloop/pkg/bridge/maa"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/bundle"
 	"github.com/portwatcher/aliceloop/pkg/config"
@@ -252,7 +251,7 @@ func targetController(c config.Config, rt maaext.Runtime, window string, native 
 		if err != nil {
 			return nil, nil, err
 		}
-		lib, err := legacymaa.FindLibrary(c.RuntimeDir, c.MAALibPath)
+		lib, err := maaext.FindLibrary(c.RuntimeDir, c.MAALibPath)
 		if err != nil {
 			return nil, nil, err
 		}

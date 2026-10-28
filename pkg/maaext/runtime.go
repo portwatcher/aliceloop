@@ -17,8 +17,6 @@ import (
 	"sync"
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
-
-	installer "github.com/portwatcher/aliceloop/pkg/bridge/maa"
 )
 
 // ErrUnavailable reports that the MaaFramework runtime is not installed or
@@ -43,8 +41,8 @@ var loaded struct {
 	dir string
 }
 
-// DefaultRuntime reads the same locations and environment overrides as the
-// legacy driver and `aliceloop doctor`.
+// DefaultRuntime reads the same locations and environment overrides as
+// `aliceloop doctor`.
 func DefaultRuntime() Runtime {
 	r := Runtime{RuntimeDir: os.Getenv("ALICELOOP_RUNTIME_DIR"), LibraryPath: os.Getenv("ALICELOOP_MAA_LIB_PATH"), ResourcePath: os.Getenv("ALICELOOP_MAA_RESOURCE_PATH")}
 	if r.RuntimeDir == "" {
@@ -57,7 +55,7 @@ func DefaultRuntime() Runtime {
 
 // Library returns the native library directory Load would use.
 func (r Runtime) Library() (string, error) {
-	path, err := installer.FindLibrary(r.RuntimeDir, r.LibraryPath)
+	path, err := FindLibrary(r.RuntimeDir, r.LibraryPath)
 	if err != nil {
 		return "", fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
@@ -66,7 +64,7 @@ func (r Runtime) Library() (string, error) {
 
 // Resource returns the OCR model bundle directory, or "" when absent.
 func (r Runtime) Resource() string {
-	return installer.FindResource(r.RuntimeDir, r.ResourcePath)
+	return FindResource(r.RuntimeDir, r.ResourcePath)
 }
 
 // Load initializes the binding once per process. A second call with another

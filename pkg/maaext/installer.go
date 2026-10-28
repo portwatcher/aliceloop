@@ -1,4 +1,4 @@
-package maa
+package maaext
 
 import (
 	"archive/zip"
@@ -14,8 +14,6 @@ import (
 	"runtime"
 	"strings"
 	"time"
-
-	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
 func LibraryName() string {
@@ -204,7 +202,7 @@ func (i Installer) Install(ctx context.Context, root string) (string, error) {
 		return "", e
 	}
 	manifest, _ := json.Marshal(map[string]string{"directory": release.TagName, "sha256": hex.EncodeToString(hash.Sum(nil))})
-	if e = recipe.AtomicWrite(filepath.Join(root, "current.json"), manifest); e != nil {
+	if e = atomicWrite(filepath.Join(root, "current.json"), manifest); e != nil {
 		return "", e
 	}
 	if i.IncludeOCR {
@@ -232,7 +230,7 @@ func (i Installer) InstallOCR(ctx context.Context, root string) (string, error) 
 		return "", e
 	}
 	if _, e := os.Stat(filepath.Join(res, "pipeline", "default.json")); os.IsNotExist(e) {
-		if e = recipe.AtomicWrite(filepath.Join(res, "pipeline", "default.json"), []byte("{}\n")); e != nil {
+		if e = atomicWrite(filepath.Join(res, "pipeline", "default.json"), []byte("{}\n")); e != nil {
 			return "", e
 		}
 	}
@@ -257,7 +255,7 @@ func (i Installer) InstallOCR(ctx context.Context, root string) (string, error) 
 		if len(data) == 0 || len(data) > 128<<20 {
 			return "", fmt.Errorf("invalid OCR asset size for %s", name)
 		}
-		if e = recipe.AtomicWrite(filepath.Join(res, "model", "ocr", name), data); e != nil {
+		if e = atomicWrite(filepath.Join(res, "model", "ocr", name), data); e != nil {
 			return "", e
 		}
 	}
@@ -313,4 +311,27 @@ func extractZip(ctx context.Context, path, dest string) error {
 		}
 	}
 	return nil
+}
+
+// atomicWrite keeps a cancelled installation from leaving a half-written
+// file behind.
+func atomicWrite(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(filepath.Dir(path), ".alice-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	if _, err = f.Write(data); err == nil {
+		err = f.Sync()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
 }

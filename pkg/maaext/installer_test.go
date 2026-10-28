@@ -1,4 +1,4 @@
-package maa
+package maaext
 
 import (
 	"archive/zip"

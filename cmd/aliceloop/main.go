@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/internal/webui"
-	"github.com/portwatcher/aliceloop/pkg/bridge/maa"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
@@ -84,7 +83,7 @@ func execute(ctx context.Context, args []string) error {
 		if e = fs.Parse(args[2:]); e != nil {
 			return e
 		}
-		path, e := (maa.Installer{IncludeOCR: !*noOCR}).Install(ctx, *dir)
+		path, e := (maaext.Installer{IncludeOCR: !*noOCR}).Install(ctx, *dir)
 		if e == nil {
 			fmt.Println("MaaFramework installed:", path)
 		}
@@ -184,24 +183,18 @@ func doctor(ctx context.Context, c config.Config) error {
 			fmt.Fprintln(w, "ADB\tOK\t", strings.ReplaceAll(strings.TrimSpace(string(b)), "\n", "; "))
 		}
 	}
-	if path, e := maa.FindLibrary(c.RuntimeDir, c.MAALibPath); e != nil {
-		fmt.Fprintln(w, "MaaFramework\tOPTIONAL\tNot installed; native drivers available")
+	if path, e := maaext.FindLibrary(c.RuntimeDir, c.MAALibPath); e != nil {
+		fmt.Fprintln(w, "MaaFramework\tOPTIONAL\tNot installed; run aliceloop runtime install")
 	} else {
-		v, e := maa.Version(path)
-		if e != nil {
+		rt := maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}
+		if e := rt.Load(); e != nil {
 			fmt.Fprintln(w, "MaaFramework\tERROR\t", e)
 		} else {
 			ocrStatus := ""
-			if res := maa.FindResource(c.RuntimeDir, c.MAAResourcePath); res != "" {
-				ocrStatus = "; OCR bundle ready"
+			if rt.Resource() != "" {
+				ocrStatus = "; OCR models ready"
 			}
-			fmt.Fprintf(w, "MaaFramework\tOK\t%s (%s)%s\n", v, path, ocrStatus)
-		}
-		rt := maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}
-		if e := rt.Load(); e != nil {
-			fmt.Fprintln(w, "Maa binding\tERROR\t", e)
-		} else {
-			fmt.Fprintf(w, "Maa binding\tOK\tmaa-framework-go loaded %s; bundles can run through Maa's Tasker\n", maaext.Version())
+			fmt.Fprintf(w, "MaaFramework\tOK\t%s (%s), loaded through maa-framework-go%s\n", maaext.Version(), path, ocrStatus)
 		}
 	}
 	llm := "Not configured; runs make no model calls"
