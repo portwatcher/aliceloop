@@ -38,7 +38,7 @@ type Options struct {
 	// OpenGuard opens it once the session directory is known.
 	Guard     *spend.Guard
 	OpenGuard func(sessionDir string, spentUSD float64, invocation int) (*spend.Guard, error)
-	Caps  Caps
+	Caps      Caps
 	// Clarifier answers ask_user and ask_exe_dir; nil means no user.
 	Clarifier clarify.Clarifier
 	Games     *GameStore
