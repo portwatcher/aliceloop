@@ -249,6 +249,13 @@ func (s *Session) runTask(ctx context.Context, entry string, override any) (Task
 	}()
 	job.Wait()
 	close(done)
+	// After a stop the tasker can report Running for a moment longer than
+	// the job (2026-10-29 03:21: the next entry's SetRecorder was refused
+	// with "a task is running" right after a timed-out entry); wait for it
+	// to settle, bounded.
+	for deadline := time.Now().Add(5 * time.Second); s.tasker.Running() && time.Now().Before(deadline); {
+		time.Sleep(20 * time.Millisecond)
+	}
 	out.Success, out.Status = job.Success(), job.Status().String()
 	if detail, err := job.GetDetail(); err == nil && detail != nil {
 		for _, ref := range detail.Nodes {
