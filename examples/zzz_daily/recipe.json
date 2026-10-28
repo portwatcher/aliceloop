@@ -19227,6 +19227,106 @@
       }
     },
     {
+      "name": "Read.EdBattery",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          940,
+          662,
+          100,
+          48
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.EdBattery2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          935,
+          657,
+          110,
+          58
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.EdCost",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          940,
+          662,
+          100,
+          48
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/(\\d+)$",
+              "$2"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Ed.Agree",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "battery",
+            "node": "Read.EdBattery",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "battery2",
+            "node": "Read.EdBattery2",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Cb.Short",
       "recognition": {
         "type": "AliceCompare",
@@ -19464,7 +19564,7 @@
         "type": "And",
         "all_of": [
           "Read.Save",
-          "Cb.Agree"
+          "Ed.Agree"
         ]
       },
       "action": {
@@ -19483,12 +19583,12 @@
             },
             {
               "name": "battery",
-              "node": "Read.CbBattery",
+              "node": "Read.EdBattery",
               "kind": "number"
             },
             {
               "name": "cost",
-              "node": "Read.CbCost",
+              "node": "Read.EdCost",
               "kind": "number"
             }
           ],
@@ -19611,7 +19711,7 @@
         "type": "And",
         "all_of": [
           "Read.Save",
-          "Cb.Agree"
+          "Ed.Agree"
         ]
       },
       "action": {
@@ -19630,12 +19730,12 @@
             },
             {
               "name": "battery",
-              "node": "Read.CbBattery",
+              "node": "Read.EdBattery",
               "kind": "number"
             },
             {
               "name": "cost",
-              "node": "Read.CbCost",
+              "node": "Read.EdCost",
               "kind": "number"
             }
           ],
@@ -19758,7 +19858,7 @@
         "type": "And",
         "all_of": [
           "Read.Save",
-          "Cb.Agree"
+          "Ed.Agree"
         ]
       },
       "action": {
@@ -19777,12 +19877,12 @@
             },
             {
               "name": "battery",
-              "node": "Read.CbBattery",
+              "node": "Read.EdBattery",
               "kind": "number"
             },
             {
               "name": "cost",
-              "node": "Read.CbCost",
+              "node": "Read.EdCost",
               "kind": "number"
             }
           ],
@@ -19905,7 +20005,7 @@
         "type": "And",
         "all_of": [
           "Read.Save",
-          "Cb.Agree"
+          "Ed.Agree"
         ]
       },
       "action": {
@@ -19924,12 +20024,12 @@
             },
             {
               "name": "battery",
-              "node": "Read.CbBattery",
+              "node": "Read.EdBattery",
               "kind": "number"
             },
             {
               "name": "cost",
-              "node": "Read.CbCost",
+              "node": "Read.EdCost",
               "kind": "number"
             }
           ],
@@ -20037,7 +20137,7 @@
         "type": "And",
         "all_of": [
           "Read.Save",
-          "Cb.Agree"
+          "Ed.Agree"
         ]
       },
       "action": {
@@ -20051,12 +20151,12 @@
             },
             {
               "name": "battery",
-              "node": "Read.CbBattery",
+              "node": "Read.EdBattery",
               "kind": "number"
             },
             {
               "name": "cost",
-              "node": "Read.CbCost",
+              "node": "Read.EdCost",
               "kind": "number"
             }
           ],

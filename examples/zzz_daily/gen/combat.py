@@ -92,6 +92,15 @@ def build():
     # the cost exceeds the battery, and 保存方案 saves an affordable set.
     ocr("Read.Save", "^保存方案$", R_MENU)
     combo("Sig.SimEditor", "And", ["Read.Save"]); screen("sim_editor", "Sig.SimEditor")
+    # The editor's 电量消耗 ratio sits further left than the setup's ("22/100"
+    # at x 962-1020, y 678-695 on 2026-10-29 02:59; the setup crops cut it
+    # and read 00 against 100), so it has its own two crops.
+    for name, r in (("Read.EdBattery", [940, 662, 100, 48]), ("Read.EdBattery2", [935, 657, 110, 58])):
+        ocr(name, r"^\d+$", r, replace=[[ratio, "$1"]])
+    ocr("Read.EdCost", r"^\d+$", [940, 662, 100, 48], replace=[[ratio, "$2"]])
+    add({"name": "Ed.Agree", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("battery", "Read.EdBattery"), "op": "eq", "right": number("battery2", "Read.EdBattery2")}},
+        "action": {"type": "DoNothing"}})
     add({"name": "Cb.Short", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("battery", "Read.CbBattery"), "op": "lt", "right": number("cost", "Read.CbCost")}},
         "action": {"type": "DoNothing"}})
@@ -105,14 +114,14 @@ def build():
           g_list, g_err, post=1500, max_hit=3)
     for n, y, hi, lo in ((5, 810, 99, 100), (4, 657, 79, 80), (3, 502, 59, 60), (2, 345, 39, 40)):
         point(f"Pt.EdCard{n}", 352, y)
-        gated(f"CB.Ed.Remove{n}", {"type": "And", "all_of": ["Read.Save", "Cb.Agree"]},
+        gated(f"CB.Ed.Remove{n}", {"type": "And", "all_of": ["Read.Save", "Ed.Agree"]},
               {"readings": [text("save", "Read.Save"), presence("card", f"Pt.EdCard{n}"),
-                            number("battery", "Read.CbBattery"), number("cost", "Read.CbCost")],
+                            number("battery", "Read.EdBattery"), number("cost", "Read.EdCost")],
                "when": {"all": [{"roi": "save", "equals": "保存方案"}, {"roi": "card", "not_empty": True},
                                 {"roi": "battery", "min": 20, "max": hi}, {"roi": "cost", "min": lo, "max": lo + 19}]}, "click": "card"},
               g_list, g_err, post=800, max_hit=3)
-    gated("CB.Ed.Save", {"type": "And", "all_of": ["Read.Save", "Cb.Agree"]},
-          {"readings": [text("save", "Read.Save"), number("battery", "Read.CbBattery"), number("cost", "Read.CbCost")],
+    gated("CB.Ed.Save", {"type": "And", "all_of": ["Read.Save", "Ed.Agree"]},
+          {"readings": [text("save", "Read.Save"), number("battery", "Read.EdBattery"), number("cost", "Read.EdCost")],
            "when": {"all": [{"roi": "save", "equals": "保存方案"}, affordable]}, "click": "save"},
           g_list, g_err, post=1500, max_hit=3)
     # Squad (observed 2026-10-27): 战斗设置 / 预备编队 (never touched), the

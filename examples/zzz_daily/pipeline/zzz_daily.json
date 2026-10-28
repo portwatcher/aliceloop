@@ -1882,12 +1882,12 @@
             },
             {
               "name": "battery",
-              "node": "Read.CbBattery",
+              "node": "Read.EdBattery",
               "kind": "number"
             },
             {
               "name": "cost",
-              "node": "Read.CbCost",
+              "node": "Read.EdCost",
               "kind": "number"
             }
           ],
@@ -1959,7 +1959,7 @@
       "param": {
         "all_of": [
           "Read.Save",
-          "Cb.Agree"
+          "Ed.Agree"
         ]
       },
       "type": "And"
@@ -1984,12 +1984,12 @@
             },
             {
               "name": "battery",
-              "node": "Read.CbBattery",
+              "node": "Read.EdBattery",
               "kind": "number"
             },
             {
               "name": "cost",
-              "node": "Read.CbCost",
+              "node": "Read.EdCost",
               "kind": "number"
             }
           ],
@@ -2061,7 +2061,7 @@
       "param": {
         "all_of": [
           "Read.Save",
-          "Cb.Agree"
+          "Ed.Agree"
         ]
       },
       "type": "And"
@@ -2086,12 +2086,12 @@
             },
             {
               "name": "battery",
-              "node": "Read.CbBattery",
+              "node": "Read.EdBattery",
               "kind": "number"
             },
             {
               "name": "cost",
-              "node": "Read.CbCost",
+              "node": "Read.EdCost",
               "kind": "number"
             }
           ],
@@ -2163,7 +2163,7 @@
       "param": {
         "all_of": [
           "Read.Save",
-          "Cb.Agree"
+          "Ed.Agree"
         ]
       },
       "type": "And"
@@ -2188,12 +2188,12 @@
             },
             {
               "name": "battery",
-              "node": "Read.CbBattery",
+              "node": "Read.EdBattery",
               "kind": "number"
             },
             {
               "name": "cost",
-              "node": "Read.CbCost",
+              "node": "Read.EdCost",
               "kind": "number"
             }
           ],
@@ -2265,7 +2265,7 @@
       "param": {
         "all_of": [
           "Read.Save",
-          "Cb.Agree"
+          "Ed.Agree"
         ]
       },
       "type": "And"
@@ -2285,12 +2285,12 @@
             },
             {
               "name": "battery",
-              "node": "Read.CbBattery",
+              "node": "Read.EdBattery",
               "kind": "number"
             },
             {
               "name": "cost",
-              "node": "Read.CbCost",
+              "node": "Read.EdCost",
               "kind": "number"
             }
           ],
@@ -2417,7 +2417,7 @@
       "param": {
         "all_of": [
           "Read.Save",
-          "Cb.Agree"
+          "Ed.Agree"
         ]
       },
       "type": "And"
@@ -6793,6 +6793,31 @@
       "type": "DirectHit"
     },
     "timeout": 30000
+  },
+  "Ed.Agree": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "battery",
+            "node": "Read.EdBattery",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "battery2",
+            "node": "Read.EdBattery2",
+            "kind": "number"
+          }
+        }
+      },
+      "type": "Custom"
+    }
   },
   "HB.Blocked": {
     "action": {
@@ -13157,6 +13182,84 @@
           660,
           180,
           60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.EdBattery": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)/(\\d+)$",
+            "$1"
+          ]
+        ],
+        "roi": [
+          940,
+          662,
+          100,
+          48
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.EdBattery2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)/(\\d+)$",
+            "$1"
+          ]
+        ],
+        "roi": [
+          935,
+          657,
+          110,
+          58
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.EdCost": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)/(\\d+)$",
+            "$2"
+          ]
+        ],
+        "roi": [
+          940,
+          662,
+          100,
+          48
         ]
       },
       "type": "OCR"
