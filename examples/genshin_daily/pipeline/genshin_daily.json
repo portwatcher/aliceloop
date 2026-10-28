@@ -3595,6 +3595,7 @@
       "CL.Receipt",
       "CL.Welkin",
       "CL.Map",
+      "CL.Panel",
       "CL.Wait"
     ],
     "on_error": [
@@ -3609,6 +3610,66 @@
         "custom_recognition_param": {
           "expect": [
             "map"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CL.Panel": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.CraftTitle",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "title",
+            "equals": "合成"
+          },
+          "key": 27,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "CL.Done",
+      "CL.Receipt",
+      "CL.Welkin",
+      "CL.Map",
+      "CL.Panel",
+      "CL.Wait"
+    ],
+    "on_error": [
+      "CL.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "craft_panel"
           ]
         }
       },
@@ -3667,6 +3728,7 @@
       "CL.Receipt",
       "CL.Welkin",
       "CL.Map",
+      "CL.Panel",
       "CL.Wait"
     ],
     "on_error": [
@@ -3699,6 +3761,7 @@
       "CL.Receipt",
       "CL.Welkin",
       "CL.Map",
+      "CL.Panel",
       "CL.Wait"
     ],
     "on_error": [
@@ -3757,6 +3820,7 @@
       "CL.Receipt",
       "CL.Welkin",
       "CL.Map",
+      "CL.Panel",
       "CL.Wait"
     ],
     "on_error": [
@@ -5269,6 +5333,7 @@
       "CL.Receipt",
       "CL.Welkin",
       "CL.Map",
+      "CL.Panel",
       "CL.Wait"
     ],
     "on_error": [
@@ -9274,6 +9339,7 @@
       "Glance.world",
       "Glance.confirm_dialog",
       "Glance.welkin",
+      "Glance.craft_panel",
       "Glance.map",
       "Glance.map_statue",
       "Glance.map_domain",
@@ -9366,6 +9432,24 @@
         "custom_recognition_param": {
           "expect": [
             "confirm_dialog"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Glance.craft_panel": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "craft_panel"
           ]
         }
       },
@@ -11142,6 +11226,26 @@
       "type": "OCR"
     }
   },
+  "Lbl.CraftTitle": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^合成$"
+        ],
+        "roi": [
+          100,
+          22,
+          80,
+          36
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Lbl.DailyReward": {
     "action": {
       "param": {},
@@ -12371,6 +12475,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -12412,6 +12517,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15354,6 +15460,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15398,6 +15505,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15442,6 +15550,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15486,6 +15595,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15521,6 +15631,51 @@
     },
     "timeout": 15000
   },
+  "Seen.craft_panel": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.world",
+      "Seen.confirm_dialog",
+      "Seen.welkin",
+      "Seen.craft_panel",
+      "Seen.map",
+      "Seen.map_statue",
+      "Seen.map_domain",
+      "Seen.character",
+      "Seen.artifact_inventory",
+      "Seen.artifact_recommend",
+      "Seen.set_detail",
+      "Seen.domain_entrance",
+      "Seen.party_setup",
+      "Seen.ley_notice",
+      "Seen.handbook_commission",
+      "Seen.receipt",
+      "Seen.guild_map",
+      "Seen.domain_result",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "craft_panel"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
   "Seen.domain_entrance": {
     "action": {
       "param": {},
@@ -15530,6 +15685,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15574,6 +15730,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15618,6 +15775,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15662,6 +15820,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15706,6 +15865,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15750,6 +15910,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15794,6 +15955,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15838,6 +16000,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15882,6 +16045,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15926,6 +16090,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -15970,6 +16135,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -16014,6 +16180,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -16058,6 +16225,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",
@@ -16102,6 +16270,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.welkin",
+      "Seen.craft_panel",
       "Seen.map",
       "Seen.map_statue",
       "Seen.map_domain",

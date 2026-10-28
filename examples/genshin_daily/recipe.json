@@ -12,7 +12,8 @@
     "other_start_screens": [
       "receipt",
       "welkin",
-      "map"
+      "map",
+      "craft_panel"
     ],
     "elevated": true
   },
@@ -1240,6 +1241,26 @@
         "ocr": {
           "expected": [
             "点击领取今日空月祝福奖励"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.CraftTitle",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          100,
+          22,
+          80,
+          36
+        ],
+        "ocr": {
+          "expected": [
+            "^合成$"
           ]
         }
       },
@@ -8354,6 +8375,9 @@
           "node": "CL.Map"
         },
         {
+          "node": "CL.Panel"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -8434,6 +8458,9 @@
           "node": "CL.Map"
         },
         {
+          "node": "CL.Panel"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -8487,6 +8514,9 @@
         },
         {
           "node": "CL.Map"
+        },
+        {
+          "node": "CL.Panel"
         },
         {
           "node": "CL.Wait"
@@ -8544,6 +8574,67 @@
           "node": "CL.Map"
         },
         {
+          "node": "CL.Panel"
+        },
+        {
+          "node": "CL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "CL.Panel",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "craft_panel"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.CraftTitle",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "title",
+            "equals": "合成"
+          },
+          "key": 27
+        }
+      },
+      "next": [
+        {
+          "node": "CL.Done"
+        },
+        {
+          "node": "CL.Receipt"
+        },
+        {
+          "node": "CL.Welkin"
+        },
+        {
+          "node": "CL.Map"
+        },
+        {
+          "node": "CL.Panel"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -8583,6 +8674,9 @@
         },
         {
           "node": "CL.Map"
+        },
+        {
+          "node": "CL.Panel"
         },
         {
           "node": "CL.Wait"
@@ -16806,6 +16900,9 @@
           "node": "Seen.welkin"
         },
         {
+          "node": "Seen.craft_panel"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -16881,6 +16978,9 @@
         },
         {
           "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.craft_panel"
         },
         {
           "node": "Seen.map"
@@ -16962,6 +17062,9 @@
           "node": "Seen.welkin"
         },
         {
+          "node": "Seen.craft_panel"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -17039,6 +17142,91 @@
         },
         {
           "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.craft_panel"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.domain_result"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.craft_panel",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "craft_panel"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.craft_panel"
         },
         {
           "node": "Seen.map"
@@ -17120,6 +17308,9 @@
           "node": "Seen.welkin"
         },
         {
+          "node": "Seen.craft_panel"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -17197,6 +17388,9 @@
         },
         {
           "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.craft_panel"
         },
         {
           "node": "Seen.map"
@@ -17278,6 +17472,9 @@
           "node": "Seen.welkin"
         },
         {
+          "node": "Seen.craft_panel"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -17355,6 +17552,9 @@
         },
         {
           "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.craft_panel"
         },
         {
           "node": "Seen.map"
@@ -17436,6 +17636,9 @@
           "node": "Seen.welkin"
         },
         {
+          "node": "Seen.craft_panel"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -17513,6 +17716,9 @@
         },
         {
           "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.craft_panel"
         },
         {
           "node": "Seen.map"
@@ -17594,6 +17800,9 @@
           "node": "Seen.welkin"
         },
         {
+          "node": "Seen.craft_panel"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -17671,6 +17880,9 @@
         },
         {
           "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.craft_panel"
         },
         {
           "node": "Seen.map"
@@ -17752,6 +17964,9 @@
           "node": "Seen.welkin"
         },
         {
+          "node": "Seen.craft_panel"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -17829,6 +18044,9 @@
         },
         {
           "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.craft_panel"
         },
         {
           "node": "Seen.map"
@@ -17910,6 +18128,9 @@
           "node": "Seen.welkin"
         },
         {
+          "node": "Seen.craft_panel"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -17987,6 +18208,9 @@
         },
         {
           "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.craft_panel"
         },
         {
           "node": "Seen.map"
@@ -18068,6 +18292,9 @@
           "node": "Seen.welkin"
         },
         {
+          "node": "Seen.craft_panel"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -18145,6 +18372,9 @@
         },
         {
           "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.craft_panel"
         },
         {
           "node": "Seen.map"
@@ -18226,6 +18456,9 @@
           "node": "Seen.welkin"
         },
         {
+          "node": "Seen.craft_panel"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -18304,6 +18537,9 @@
           "node": "Seen.welkin"
         },
         {
+          "node": "Seen.craft_panel"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -18368,6 +18604,9 @@
         },
         {
           "node": "Glance.welkin"
+        },
+        {
+          "node": "Glance.craft_panel"
         },
         {
           "node": "Glance.map"
@@ -18460,6 +18699,21 @@
         "screen": {
           "expect": [
             "welkin"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.craft_panel",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "craft_panel"
           ]
         }
       },
@@ -18706,6 +18960,10 @@
     {
       "name": "welkin",
       "signature": "Lbl.Welkin"
+    },
+    {
+      "name": "craft_panel",
+      "signature": "Lbl.CraftTitle"
     },
     {
       "name": "map",
