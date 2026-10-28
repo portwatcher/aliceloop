@@ -65,9 +65,12 @@ func (d *Driver) Connect(ctx context.Context) error {
 		// helper. Close resets the window.
 		return nil
 	}
-	h, e := FindWindow(d.Title)
-	if e != nil {
-		return e
+	h := d.Window
+	if h == 0 {
+		var e error
+		if h, e = FindWindow(d.Title); e != nil {
+			return e
+		}
 	}
 	d.hwnd = h
 	needed, e := needsElevation(h)

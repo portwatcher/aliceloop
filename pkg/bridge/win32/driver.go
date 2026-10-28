@@ -11,7 +11,10 @@ import (
 )
 
 type Driver struct {
-	Title            string
+	Title string
+	// Window, when set, is the window to connect to (one ListWindows
+	// found); otherwise Connect searches by Title.
+	Window           uintptr
 	InputMethod      uint64
 	OCR              bridge.OCRRecognizer
 	PermissionNotice func(string)
