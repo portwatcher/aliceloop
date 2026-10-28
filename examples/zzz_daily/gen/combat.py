@@ -101,6 +101,13 @@ def build():
     add({"name": "Ed.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("battery", "Read.EdBattery"), "op": "eq", "right": number("battery2", "Read.EdBattery2")}},
         "action": {"type": "DoNothing"}})
+    # Recognized before the guard, so an unaffordable cost never reaches the
+    # save step's guard (a false guard is an error, 2026-10-29 03:09) and an
+    # affordable one never reaches a removal.
+    for name, op in (("Ed.Short", "lt"), ("Ed.Enough", "gte")):
+        add({"name": name, "recognition": {"type": "AliceCompare", "compare": {
+            "left": number("battery", "Read.EdBattery"), "op": op, "right": number("cost", "Read.EdCost")}},
+            "action": {"type": "DoNothing"}})
     add({"name": "Cb.Short", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("battery", "Read.CbBattery"), "op": "lt", "right": number("cost", "Read.CbCost")}},
         "action": {"type": "DoNothing"}})
@@ -114,16 +121,16 @@ def build():
           g_list, g_err, post=1500, max_hit=3)
     for n, y, hi, lo in ((5, 810, 99, 100), (4, 657, 79, 80), (3, 502, 59, 60), (2, 345, 39, 40)):
         point(f"Pt.EdCard{n}", 352, y)
-        gated(f"CB.Ed.Remove{n}", {"type": "And", "all_of": ["Read.Save", "Ed.Agree"]},
+        gated(f"CB.Ed.Remove{n}", {"type": "And", "all_of": ["Read.Save", "Ed.Agree", "Ed.Short"]},
               {"readings": [text("save", "Read.Save"), presence("card", f"Pt.EdCard{n}"),
                             number("battery", "Read.EdBattery"), number("cost", "Read.EdCost")],
                "when": {"all": [{"roi": "save", "equals": "保存方案"}, {"roi": "card", "not_empty": True},
                                 {"roi": "battery", "min": 20, "max": hi}, {"roi": "cost", "min": lo, "max": lo + 19}]}, "click": "card"},
-              g_list, g_err, post=800, max_hit=3)
-    gated("CB.Ed.Save", {"type": "And", "all_of": ["Read.Save", "Ed.Agree"]},
+              g_list, g_list, post=800, max_hit=3)
+    gated("CB.Ed.Save", {"type": "And", "all_of": ["Read.Save", "Ed.Agree", "Ed.Enough"]},
           {"readings": [text("save", "Read.Save"), number("battery", "Read.EdBattery"), number("cost", "Read.EdCost")],
            "when": {"all": [{"roi": "save", "equals": "保存方案"}, affordable]}, "click": "save"},
-          g_list, g_err, post=1500, max_hit=3)
+          g_list, g_list, post=1500, max_hit=3)
     # Squad (observed 2026-10-27): 战斗设置 / 预备编队 (never touched), the
     # same ratio further left, 出战 (former YAML deploy_squad).
     for name, r in (("Read.SqBattery", [985, 660, 95, 50]), ("Read.SqBattery2", [980, 655, 105, 60])):

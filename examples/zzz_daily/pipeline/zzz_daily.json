@@ -2045,7 +2045,26 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Blocked"
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Ed.Save",
+      "CB.Ed.Remove5",
+      "CB.Ed.Remove4",
+      "CB.Ed.Remove3",
+      "CB.Ed.Remove2",
+      "CB.Edit",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
     ],
     "post_delay": 800,
     "pre_delay": 300,
@@ -2054,7 +2073,8 @@
       "param": {
         "all_of": [
           "Read.Save",
-          "Ed.Agree"
+          "Ed.Agree",
+          "Ed.Short"
         ]
       },
       "type": "And"
@@ -2147,7 +2167,26 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Blocked"
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Ed.Save",
+      "CB.Ed.Remove5",
+      "CB.Ed.Remove4",
+      "CB.Ed.Remove3",
+      "CB.Ed.Remove2",
+      "CB.Edit",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
     ],
     "post_delay": 800,
     "pre_delay": 300,
@@ -2156,7 +2195,8 @@
       "param": {
         "all_of": [
           "Read.Save",
-          "Ed.Agree"
+          "Ed.Agree",
+          "Ed.Short"
         ]
       },
       "type": "And"
@@ -2249,7 +2289,26 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Blocked"
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Ed.Save",
+      "CB.Ed.Remove5",
+      "CB.Ed.Remove4",
+      "CB.Ed.Remove3",
+      "CB.Ed.Remove2",
+      "CB.Edit",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
     ],
     "post_delay": 800,
     "pre_delay": 300,
@@ -2258,7 +2317,8 @@
       "param": {
         "all_of": [
           "Read.Save",
-          "Ed.Agree"
+          "Ed.Agree",
+          "Ed.Short"
         ]
       },
       "type": "And"
@@ -2351,7 +2411,26 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Blocked"
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Ed.Save",
+      "CB.Ed.Remove5",
+      "CB.Ed.Remove4",
+      "CB.Ed.Remove3",
+      "CB.Ed.Remove2",
+      "CB.Edit",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
     ],
     "post_delay": 800,
     "pre_delay": 300,
@@ -2360,7 +2439,8 @@
       "param": {
         "all_of": [
           "Read.Save",
-          "Ed.Agree"
+          "Ed.Agree",
+          "Ed.Short"
         ]
       },
       "type": "And"
@@ -2503,7 +2583,26 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Blocked"
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Ed.Save",
+      "CB.Ed.Remove5",
+      "CB.Ed.Remove4",
+      "CB.Ed.Remove3",
+      "CB.Ed.Remove2",
+      "CB.Edit",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
     ],
     "post_delay": 1500,
     "pre_delay": 300,
@@ -2512,7 +2611,8 @@
       "param": {
         "all_of": [
           "Read.Save",
-          "Ed.Agree"
+          "Ed.Agree",
+          "Ed.Enough"
         ]
       },
       "type": "And"
@@ -7009,6 +7109,56 @@
           "right": {
             "name": "battery2",
             "node": "Read.EdBattery2",
+            "kind": "number"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Ed.Enough": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "battery",
+            "node": "Read.EdBattery",
+            "kind": "number"
+          },
+          "op": "gte",
+          "right": {
+            "name": "cost",
+            "node": "Read.EdCost",
+            "kind": "number"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Ed.Short": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "battery",
+            "node": "Read.EdBattery",
+            "kind": "number"
+          },
+          "op": "lt",
+          "right": {
+            "name": "cost",
+            "node": "Read.EdCost",
             "kind": "number"
           }
         }

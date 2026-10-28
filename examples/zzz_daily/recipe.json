@@ -20279,6 +20279,50 @@
       }
     },
     {
+      "name": "Ed.Short",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "battery",
+            "node": "Read.EdBattery",
+            "kind": "number"
+          },
+          "op": "lt",
+          "right": {
+            "name": "cost",
+            "node": "Read.EdCost",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Ed.Enough",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "battery",
+            "node": "Read.EdBattery",
+            "kind": "number"
+          },
+          "op": "gte",
+          "right": {
+            "name": "cost",
+            "node": "Read.EdCost",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Cb.Short",
       "recognition": {
         "type": "AliceCompare",
@@ -20516,7 +20560,8 @@
         "type": "And",
         "all_of": [
           "Read.Save",
-          "Ed.Agree"
+          "Ed.Agree",
+          "Ed.Short"
         ]
       },
       "action": {
@@ -20633,7 +20678,64 @@
       ],
       "on_error": [
         {
-          "node": "CB.G.Blocked"
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
         }
       ],
       "timeout_ms": 30000,
@@ -20663,7 +20765,8 @@
         "type": "And",
         "all_of": [
           "Read.Save",
-          "Ed.Agree"
+          "Ed.Agree",
+          "Ed.Short"
         ]
       },
       "action": {
@@ -20780,7 +20883,64 @@
       ],
       "on_error": [
         {
-          "node": "CB.G.Blocked"
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
         }
       ],
       "timeout_ms": 30000,
@@ -20810,7 +20970,8 @@
         "type": "And",
         "all_of": [
           "Read.Save",
-          "Ed.Agree"
+          "Ed.Agree",
+          "Ed.Short"
         ]
       },
       "action": {
@@ -20927,7 +21088,64 @@
       ],
       "on_error": [
         {
-          "node": "CB.G.Blocked"
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
         }
       ],
       "timeout_ms": 30000,
@@ -20957,7 +21175,8 @@
         "type": "And",
         "all_of": [
           "Read.Save",
-          "Ed.Agree"
+          "Ed.Agree",
+          "Ed.Short"
         ]
       },
       "action": {
@@ -21074,7 +21293,64 @@
       ],
       "on_error": [
         {
-          "node": "CB.G.Blocked"
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
         }
       ],
       "timeout_ms": 30000,
@@ -21089,7 +21365,8 @@
         "type": "And",
         "all_of": [
           "Read.Save",
-          "Ed.Agree"
+          "Ed.Agree",
+          "Ed.Enough"
         ]
       },
       "action": {
@@ -21256,7 +21533,64 @@
       ],
       "on_error": [
         {
-          "node": "CB.G.Blocked"
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
         }
       ],
       "timeout_ms": 30000,
