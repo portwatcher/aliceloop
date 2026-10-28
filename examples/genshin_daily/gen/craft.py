@@ -16,8 +16,11 @@ def build():
     # The bar is right-aligned: the count moves with the resin ratio's width
     # (x 957 at "92/200", 941 at "200/200"). Both crops span the count and
     # the ratio; only a whole-digit line ("5") passes the pattern.
-    for name, r in (("Read.MapCondensed", [900, 15, 250, 50]), ("Read.MapCondensed2", [895, 12, 260, 56])):
-        ocr(name, r"^\d+$", r)
+    # The second crop is recognition-only over the count's own cell: a lone
+    # "0" (12 px, 2026-10-29 02:37, box [953,33,12,12]) is not detected as
+    # text inside the wide crop, which read "" and never agreed.
+    ocr("Read.MapCondensed", r"^\d+$", [900, 15, 250, 50])
+    ocr("Read.MapCondensed2", r"^\d+$", [934, 24, 40, 30], only_rec=True, replace=[[r"[^0-9]", ""]])
     ocr("Read.MapResin", r"^\d+$", [1030, 18, 140, 44], replace=[[r"^(\d+)/\d+.*$", "$1"]])
     add({"name": "Cr.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.MapCondensed"), "op": "eq", "right": number("condensed2", "Read.MapCondensed2")}},
