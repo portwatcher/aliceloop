@@ -1,13 +1,13 @@
 """Stage craft (浓缩树脂): the map's top bar shows the condensed resin count
-left of the original resin ("5" and "92/200" on 2026-10-26). With five
-(the owner's target) the stage is skipped on that evidence and the map is
-closed. Below five the crafting bench in Mondstadt is needed, and the walk
-from a waypoint to the bench is not built on the pipeline path (the former YAML
-map navigation reached it in three repair rounds; AliceNavigate's
-map_marker/map_poi are not implemented): the run stops at the map with the
-counts recorded, before any spend."""
+left of the original resin ("5" and "92/200" on 2026-10-26). `Craft` opens
+the map, records both counts and ends there with the map open, whatever
+they are. The manifest's bench chain (ToMondstadt → BenchWalk → CraftOpen →
+CraftMake → CraftClose) carries skip_when `Cr.NoCraft`: on that open map, five
+or more condensed (the owner's target) or less than the 40 original resin
+one craft takes skip the whole chain, the map staying open for `CloseMap`.
+Below five with the resin for a craft, the chain teleports and crafts."""
 
-from genshin import ESC, KEY_M, add, blocked, done, entry, gated, number, ocr, point, refs, scr, text, wait
+from genshin import ESC, KEY_M, add, blocked, combo, done, entry, gated, number, ocr, point, refs, scr, text, wait
 
 WORLD = {"roi": "party", "not_empty": True}
 
@@ -25,22 +25,23 @@ def build():
     add({"name": "Cr.Full", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.MapCondensed"), "op": "gte", "value": "5"}}, "action": {"type": "DoNothing"}})
     readings = [number("condensed", "Read.MapCondensed"), number("resin", "Read.MapResin")]
-    lst, err = refs("CR.Skip", "CR.Below", "CR.OpenMap", "CR.Wait"), refs("CR.Blocked")
+    # The manifest's craft condition (skip_when of the bench chain): the map
+    # open with both condensed crops agreeing on five or more, or the
+    # original resin below one craft's 40.
+    add({"name": "Cr.ResinLow", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("resin", "Read.MapResin"), "op": "lt", "value": "40"}}, "action": {"type": "DoNothing"}})
+    combo("Cr.Enough", "And", ["Sig.Map", "Cr.Agree", "Cr.Full"])
+    combo("Cr.CannotCraft", "And", ["Sig.Map", "Read.MapResin", "Cr.ResinLow"])
+    combo("Cr.NoCraft", "Or", ["Cr.Enough", "Cr.CannotCraft"])
+    lst, err = refs("CR.Read", "CR.OpenMap", "CR.Wait"), refs("CR.Blocked")
     entry("Craft", lst, err)
     gated("CR.OpenMap", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_M},
           lst, err, post=2500, max_hit=1)
-    add({"name": "CR.Skip", "recognition": {"type": "And", "all_of": ["Sig.Map", "Cr.Agree", "Cr.Full"]},
-         "action": {"type": "AliceSnapshot", "snapshot": {"id": "craft_skip", "readings": readings}},
-         "next": refs("CR.CloseMap"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
-    gated("CR.CloseMap", scr("map"), {"readings": [text("resin", "Lbl.MapResin")], "when": {"roi": "resin", "contains": "/"}, "key": ESC},
-          refs("CR.Closed", "CR.C.Wait"), err, post=1500, max_hit=1)
-    done("CR.Closed", scr("world"))
-    wait("CR.C.Wait", refs("CR.Closed", "CR.C.Wait"), err, 20)
-    # Below five: record the counts, then stop (bench walk not built).
-    add({"name": "CR.Below", "recognition": {"type": "And", "all_of": ["Sig.Map", "Cr.Agree"]},
-         "action": {"type": "AliceSnapshot", "snapshot": {"id": "craft_below", "readings": readings}},
-         "next": refs("CR.NoBench"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
-    blocked("CR.NoBench", "engine_gap", "craft: condensed resin below five; the walk to the crafting bench is not built", [])
+    # Both counts recorded on the map, which stays open: the manifest's
+    # skip_when reads it before each bench entry, and CloseMap closes it.
+    add({"name": "CR.Read", "recognition": {"type": "And", "all_of": ["Sig.Map", "Cr.Agree"]},
+         "action": {"type": "AliceSnapshot", "snapshot": {"id": "craft", "readings": readings}},
+         "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
     wait("CR.Wait", lst, err, 20)
     # MapProbe: M, then record both counts on the map and end there.
     m_list, m_err = refs("MP.Seen", "MP.Open", "MP.Wait"), refs("MP.Blocked")

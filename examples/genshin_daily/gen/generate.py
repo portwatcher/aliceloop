@@ -47,35 +47,39 @@ def attachments():
     return out
 
 
-# The game block and one pass of the daily in order (docs/genshin_daily.md).
-# The craft entries are optional: Craft stops when condensed resin is below
-# five and the bench chain then crafts. Entries cannot branch yet: with five
-# or more the chain would still teleport, walk and craft past the target, so
-# a sequence given by hand leaves the chain out when Craft skips. Claim uses
-# condensed resin and
-# ClaimResin 40 original resin; whichever does not apply fails and is
-# optional. One pass runs one challenge: repeating it until the resin is
-# spent is not expressible as entries yet. The walk to Katheryne
+# The game block and the whole daily in order (docs/genshin_daily.md).
+# Conditions are recognition nodes run on a fresh frame between entries.
+# Craft ends on the open map; the bench chain is skipped on it when five or
+# more condensed are there or the resin cannot pay for a craft (Cr.NoCraft),
+# and CloseMap closes the map either way. The challenge block, from the
+# first LeaveAny to ClaimResin, repeats until the result page shows nothing
+# left to claim with (Rs.Spent): leave a won domain (skipped on the world),
+# heal (HP carries over), teleport, fight, claim with condensed resin (skipped
+# when the dialog offers 须臾树脂 instead) or with 40 original resin (skipped
+# once a condensed claim reached the result page). The walk to Katheryne
 # (expeditions, the commission bonus) is not built, so it has no entry.
 game = {"id": "genshin_impact", "title": "Genshin Impact (CN PC client, 1600x900 client area)",
         "window_title": "原神", "process_name": "YuanShen.exe", "language": "zh-CN",
-        "platform": "windows", "start_screen": "world", "elevated": True}
+        "platform": "windows", "start_screen": "world", "other_start_screens": ["receipt"], "elevated": True}
+NO_CRAFT = "Cr.NoCraft"
 entries = [
     {"name": "Close", "description": "Close a receipt such as the login's welkin moon", "timeout": "1m", "optional": True},
-    {"name": "Heal", "description": "Heal at a statue unless every bar is full", "timeout": "4m"},
-    {"name": "Craft", "description": "Read condensed resin; five or more skips the bench", "timeout": "2m", "optional": True},
-    {"name": "ToMondstadt", "description": "Teleport to Mondstadt", "timeout": "3m", "optional": True},
-    {"name": "BenchWalk", "description": "Walk to Timaeus's bench along BetterGI's route", "timeout": "4m", "optional": True},
-    {"name": "CraftOpen", "description": "Open the crafting panel on condensed resin", "timeout": "2m", "optional": True},
-    {"name": "CraftMake", "description": "Craft as many condensed resin as the resin allows, verified", "timeout": "2m", "optional": True},
-    {"name": "CraftClose", "description": "Close the receipt and the panel", "timeout": "1m", "optional": True},
+    {"name": "Craft", "description": "Read condensed and original resin on the map; the map stays open", "timeout": "2m"},
+    {"name": "ToMondstadt", "description": "Teleport to Mondstadt", "timeout": "3m", "optional": True, "skip_when": NO_CRAFT},
+    {"name": "BenchWalk", "description": "Walk to Timaeus's bench along BetterGI's route", "timeout": "4m", "optional": True, "skip_when": NO_CRAFT},
+    {"name": "CraftOpen", "description": "Open the crafting panel on condensed resin", "timeout": "2m", "optional": True, "skip_when": NO_CRAFT},
+    {"name": "CraftMake", "description": "Craft as many condensed resin as the resin allows, verified", "timeout": "2m", "optional": True, "skip_when": NO_CRAFT},
+    {"name": "CraftClose", "description": "Close the receipt and the panel", "timeout": "1m", "optional": True, "skip_when": NO_CRAFT},
+    {"name": "CloseMap", "description": "Close the map Craft left open", "timeout": "1m"},
+    {"name": "LeaveAny", "description": "Leave the won domain before the next challenge", "timeout": "2m", "optional": True, "skip_when": "Sig.World"},
     {"name": "Heal", "description": "Heal before the challenge: HP carries over", "timeout": "4m"},
     {"name": "Domain", "description": "Teleport to the recommended set's domain", "timeout": "3m"},
     {"name": "DomainDoor", "description": "Enter the level IV challenge and fight it", "timeout": "8m"},
     {"name": "FindReward", "description": "Walk to the petrified tree", "timeout": "3m"},
     {"name": "ClaimOpen", "description": "Open the reward dialog", "timeout": "1m"},
-    {"name": "Claim", "description": "Claim with condensed resin, verified -1", "timeout": "1m", "optional": True},
-    {"name": "ClaimResin", "description": "Claim with 40 original resin, verified -40", "timeout": "1m", "optional": True},
+    {"name": "Claim", "description": "Claim with condensed resin, verified -1", "timeout": "1m", "optional": True, "skip_when": "Read.EphemeralRow"},
+    {"name": "ClaimResin", "description": "Claim with 40 original resin, verified -40", "timeout": "1m", "optional": True, "skip_when": "Sig.Result",
+     "repeat": {"until": "Rs.Spent", "max": 10, "from": "LeaveAny"}},
     {"name": "LeaveAny", "description": "Leave the domain", "timeout": "2m"},
     {"name": "Commission", "description": "Claim the daily commission reward once 4/4 and the resin are done", "timeout": "3m"},
 ]

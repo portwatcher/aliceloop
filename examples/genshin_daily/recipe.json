@@ -9,6 +9,9 @@
     "language": "zh-CN",
     "platform": "windows",
     "start_screen": "world",
+    "other_start_screens": [
+      "receipt"
+    ],
     "elevated": true
   },
   "client_size": [
@@ -3675,6 +3678,65 @@
       }
     },
     {
+      "name": "Cr.ResinLow",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "resin",
+            "node": "Read.MapResin",
+            "kind": "number"
+          },
+          "op": "lt",
+          "value": "40"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cr.Enough",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Cr.Agree",
+          "Cr.Full"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cr.CannotCraft",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Read.MapResin",
+          "Cr.ResinLow"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cr.NoCraft",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Cr.Enough",
+          "Cr.CannotCraft"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Craft",
       "recognition": {
         "type": "DirectHit"
@@ -3684,10 +3746,7 @@
       },
       "next": [
         {
-          "node": "CR.Skip"
-        },
-        {
-          "node": "CR.Below"
+          "node": "CR.Read"
         },
         {
           "node": "CR.OpenMap"
@@ -3733,10 +3792,7 @@
       },
       "next": [
         {
-          "node": "CR.Skip"
-        },
-        {
-          "node": "CR.Below"
+          "node": "CR.Read"
         },
         {
           "node": "CR.OpenMap"
@@ -3757,141 +3813,7 @@
       "max_hit": 1
     },
     {
-      "name": "CR.Skip",
-      "recognition": {
-        "type": "And",
-        "all_of": [
-          "Sig.Map",
-          "Cr.Agree",
-          "Cr.Full"
-        ]
-      },
-      "action": {
-        "type": "AliceSnapshot",
-        "snapshot": {
-          "id": "craft_skip",
-          "readings": [
-            {
-              "name": "condensed",
-              "node": "Read.MapCondensed",
-              "kind": "number"
-            },
-            {
-              "name": "resin",
-              "node": "Read.MapResin",
-              "kind": "number"
-            }
-          ]
-        }
-      },
-      "next": [
-        {
-          "node": "CR.CloseMap"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "CR.Blocked"
-        }
-      ],
-      "timeout_ms": 10000,
-      "post_delay_ms": 0,
-      "max_hit": 1
-    },
-    {
-      "name": "CR.CloseMap",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "map"
-          ]
-        }
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "resin",
-              "node": "Lbl.MapResin",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "roi": "resin",
-            "contains": "/"
-          },
-          "key": 27
-        }
-      },
-      "next": [
-        {
-          "node": "CR.Closed"
-        },
-        {
-          "node": "CR.C.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "CR.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 1500,
-      "max_hit": 1
-    },
-    {
-      "name": "CR.Closed",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "world"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "post_delay_ms": 0
-    },
-    {
-      "name": "CR.C.Wait",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "unknown"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      },
-      "next": [
-        {
-          "node": "CR.Closed"
-        },
-        {
-          "node": "CR.C.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "CR.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 1500,
-      "post_delay_ms": 0,
-      "max_hit": 20
-    },
-    {
-      "name": "CR.Below",
+      "name": "CR.Read",
       "recognition": {
         "type": "And",
         "all_of": [
@@ -3902,7 +3824,7 @@
       "action": {
         "type": "AliceSnapshot",
         "snapshot": {
-          "id": "craft_below",
+          "id": "craft",
           "readings": [
             {
               "name": "condensed",
@@ -3917,11 +3839,6 @@
           ]
         }
       },
-      "next": [
-        {
-          "node": "CR.NoBench"
-        }
-      ],
       "on_error": [
         {
           "node": "CR.Blocked"
@@ -3930,20 +3847,6 @@
       "timeout_ms": 10000,
       "post_delay_ms": 0,
       "max_hit": 1
-    },
-    {
-      "name": "CR.NoBench",
-      "recognition": {
-        "type": "DirectHit"
-      },
-      "action": {
-        "type": "AliceResolve",
-        "resolve": {
-          "kind": "engine_gap",
-          "reason": "craft: condensed resin below five; the walk to the crafting bench is not built"
-        }
-      },
-      "post_delay_ms": 0
     },
     {
       "name": "CR.Wait",
@@ -3960,10 +3863,7 @@
       },
       "next": [
         {
-          "node": "CR.Skip"
-        },
-        {
-          "node": "CR.Below"
+          "node": "CR.Read"
         },
         {
           "node": "CR.OpenMap"
@@ -13868,6 +13768,64 @@
       "max_hit": 40
     },
     {
+      "name": "Rs.Resin40",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "resin",
+            "node": "Read.ResultResin",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "40"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Rs.HasCondensed",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Result",
+          "Rs.Agree"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Rs.HasResin",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Result",
+          "Rs.Resin40"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Rs.Spent",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Rs.HasCondensed",
+          "Rs.HasResin"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "inverse": true
+    },
+    {
       "name": "Lbl.Tree",
       "recognition": {
         "type": "OCR",
@@ -13989,6 +13947,26 @@
           "Lbl.Tree",
           "Read.CondensedRow"
         ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.EphemeralRow",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          550,
+          495,
+          320,
+          45
+        ],
+        "ocr": {
+          "expected": [
+            "须臾树脂"
+          ]
+        }
       },
       "action": {
         "type": "DoNothing"
@@ -18018,45 +17996,56 @@
       "optional": true
     },
     {
-      "name": "Heal",
-      "description": "Heal at a statue unless every bar is full",
-      "timeout": "4m"
-    },
-    {
       "name": "Craft",
-      "description": "Read condensed resin; five or more skips the bench",
-      "timeout": "2m",
-      "optional": true
+      "description": "Read condensed and original resin on the map; the map stays open",
+      "timeout": "2m"
     },
     {
       "name": "ToMondstadt",
       "description": "Teleport to Mondstadt",
       "timeout": "3m",
-      "optional": true
+      "optional": true,
+      "skip_when": "Cr.NoCraft"
     },
     {
       "name": "BenchWalk",
       "description": "Walk to Timaeus's bench along BetterGI's route",
       "timeout": "4m",
-      "optional": true
+      "optional": true,
+      "skip_when": "Cr.NoCraft"
     },
     {
       "name": "CraftOpen",
       "description": "Open the crafting panel on condensed resin",
       "timeout": "2m",
-      "optional": true
+      "optional": true,
+      "skip_when": "Cr.NoCraft"
     },
     {
       "name": "CraftMake",
       "description": "Craft as many condensed resin as the resin allows, verified",
       "timeout": "2m",
-      "optional": true
+      "optional": true,
+      "skip_when": "Cr.NoCraft"
     },
     {
       "name": "CraftClose",
       "description": "Close the receipt and the panel",
       "timeout": "1m",
-      "optional": true
+      "optional": true,
+      "skip_when": "Cr.NoCraft"
+    },
+    {
+      "name": "CloseMap",
+      "description": "Close the map Craft left open",
+      "timeout": "1m"
+    },
+    {
+      "name": "LeaveAny",
+      "description": "Leave the won domain before the next challenge",
+      "timeout": "2m",
+      "optional": true,
+      "skip_when": "Sig.World"
     },
     {
       "name": "Heal",
@@ -18087,13 +18076,20 @@
       "name": "Claim",
       "description": "Claim with condensed resin, verified -1",
       "timeout": "1m",
-      "optional": true
+      "optional": true,
+      "skip_when": "Read.EphemeralRow"
     },
     {
       "name": "ClaimResin",
       "description": "Claim with 40 original resin, verified -40",
       "timeout": "1m",
-      "optional": true
+      "optional": true,
+      "skip_when": "Sig.Result",
+      "repeat": {
+        "until": "Rs.Spent",
+        "max": 10,
+        "from": "LeaveAny"
+      }
     },
     {
       "name": "LeaveAny",

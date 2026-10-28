@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/node"
 )
 
 // Game says which game a recipe drives and how `run` finds it: the visible
@@ -26,7 +28,18 @@ type Game struct {
 	// StartScreen names the screen of the catalog the entries start from.
 	// A recipe without a screen catalog leaves it empty.
 	StartScreen string `json:"start_screen,omitempty"`
-	Elevated    bool   `json:"elevated,omitempty"`
+	// OtherStartScreens are further catalog screens the first entry also
+	// starts from, such as the title a freshly launched client stops on.
+	OtherStartScreens []string `json:"other_start_screens,omitempty"`
+	Elevated          bool     `json:"elevated,omitempty"`
+}
+
+// StartScreens are the screens `run` accepts before the first entry.
+func (g Game) StartScreens() []string {
+	if g.StartScreen == "" {
+		return nil
+	}
+	return append([]string{g.StartScreen}, g.OtherStartScreens...)
 }
 
 // Platforms a recipe can target.
@@ -38,15 +51,34 @@ const (
 // Entry is one step of the sequence `run` executes, in order: the node it
 // posts, what it does, and its wall-time cap as a duration string such as
 // "5m". An optional entry that fails does not stop the sequence.
+//
+// Conditions are recognition nodes of the recipe, run on a fresh frame
+// between entries: SkipWhen skips the entry when it hits, and Repeat runs
+// the entry, or the block of entries ending at it, again until its Until
+// node hits or Max passes ran.
 type Entry struct {
-	Name        string `json:"name"`
-	Description string `json:"description,omitempty"`
-	Timeout     string `json:"timeout"`
-	Optional    bool   `json:"optional,omitempty"`
+	Name        string  `json:"name"`
+	Description string  `json:"description,omitempty"`
+	Timeout     string  `json:"timeout"`
+	Optional    bool    `json:"optional,omitempty"`
+	SkipWhen    string  `json:"skip_when,omitempty"`
+	Repeat      *Repeat `json:"repeat,omitempty"`
 }
 
-// MaxEntries bounds the sequence.
-const MaxEntries = 64
+// Repeat closes a loop at its entry. From names the first entry of the
+// block, the nearest entry of that name at or before this one; empty is
+// this entry alone. Until is checked after each pass of the block.
+type Repeat struct {
+	Until string `json:"until"`
+	Max   int    `json:"max"`
+	From  string `json:"from,omitempty"`
+}
+
+// MaxEntries bounds the sequence and MaxPasses a repeat.
+const (
+	MaxEntries = 64
+	MaxPasses  = 20
+)
 
 var (
 	gameID      = regexp.MustCompile(`^[a-z0-9][a-z0-9_]{0,63}$`)
@@ -86,13 +118,46 @@ func (g Game) validate(screens map[string]bool) error {
 		return fmt.Errorf("game.start_screen must name a screen of the catalog")
 	case g.StartScreen != "" && !screens[g.StartScreen]:
 		return fmt.Errorf("game.start_screen %q is not a screen of the catalog", g.StartScreen)
+	case g.StartScreen == "" && len(g.OtherStartScreens) > 0:
+		return fmt.Errorf("game.other_start_screens needs a start_screen")
+	}
+	seen := map[string]bool{g.StartScreen: true}
+	for _, s := range g.OtherStartScreens {
+		if !screens[s] || seen[s] {
+			return fmt.Errorf("game.other_start_screens: %q is not another screen of the catalog", s)
+		}
+		seen[s] = true
 	}
 	return nil
+}
+
+// RepeatFrom is the index of the first entry of the block entry i repeats:
+// the nearest entry named Repeat.From at or before i, or i itself. It is -1
+// when the entry has no repeat or no such entry precedes it.
+func (r Recipe) RepeatFrom(i int) int {
+	if i < 0 || i >= len(r.Entries) || r.Entries[i].Repeat == nil {
+		return -1
+	}
+	from := r.Entries[i].Repeat.From
+	if from == "" {
+		return i
+	}
+	for j := i; j >= 0; j-- {
+		if r.Entries[j].Name == from {
+			return j
+		}
+	}
+	return -1
 }
 
 func (r Recipe) validateEntries(idx map[string]*Node) error {
 	if len(r.Entries) > MaxEntries {
 		return fmt.Errorf("entries: at most %d", MaxEntries)
+	}
+	// block[k] is the repeat block entry k belongs to, by its last entry.
+	block := make([]int, len(r.Entries))
+	for i := range block {
+		block[i] = -1
 	}
 	for i, e := range r.Entries {
 		if idx[e.Name] == nil {
@@ -101,6 +166,48 @@ func (r Recipe) validateEntries(idx map[string]*Node) error {
 		if _, err := e.Duration(); err != nil {
 			return fmt.Errorf("entries[%d]: %w", i, err)
 		}
+		if e.SkipWhen != "" {
+			if err := conditionNode(idx, e.SkipWhen); err != nil {
+				return fmt.Errorf("entries[%d] (%s): skip_when: %w", i, e.Name, err)
+			}
+		}
+		if e.Repeat == nil {
+			continue
+		}
+		if err := conditionNode(idx, e.Repeat.Until); err != nil {
+			return fmt.Errorf("entries[%d] (%s): repeat.until: %w", i, e.Name, err)
+		}
+		if e.Repeat.Max < 1 || e.Repeat.Max > MaxPasses {
+			return fmt.Errorf("entries[%d] (%s): repeat.max must be 1–%d", i, e.Name, MaxPasses)
+		}
+		from := r.RepeatFrom(i)
+		if from < 0 {
+			return fmt.Errorf("entries[%d] (%s): repeat.from %q names no entry at or before it", i, e.Name, e.Repeat.From)
+		}
+		for k := from; k <= i; k++ {
+			if block[k] >= 0 {
+				return fmt.Errorf("entries[%d] (%s): its repeat block overlaps the block ending at entries[%d]", i, e.Name, block[k])
+			}
+			block[k] = i
+		}
+	}
+	return nil
+}
+
+// conditionNode refuses a condition that is not a recognition-only node:
+// one that acts or continues would have effects beyond its own frame, a
+// DirectHit always hits, and AliceDecide narrows a next list.
+func conditionNode(idx map[string]*Node, name string) error {
+	n := idx[name]
+	switch {
+	case n == nil:
+		return fmt.Errorf("node %q is not defined", name)
+	case n.Action.Type != DoNothing || len(n.Next) > 0 || len(n.OnError) > 0:
+		return fmt.Errorf("node %q must be recognition-only (DoNothing, no next or on_error)", name)
+	case n.Recognition.Type == DirectHit:
+		return fmt.Errorf("node %q is a DirectHit and always hits", name)
+	case n.Recognition.Type == node.Decide:
+		return fmt.Errorf("node %q is an AliceDecide; use the candidates' own recognitions", name)
 	}
 	return nil
 }

@@ -41,6 +41,51 @@ func TestManifestBlocksAreValidated(t *testing.T) {
 	}
 }
 
+func TestEntryConditionsAreValidated(t *testing.T) {
+	base := func() Recipe {
+		b := MenuChain()
+		b.Game.OtherStartScreens = []string{"character"}
+		b.Entries = []Entry{
+			{Name: "Start", Timeout: "1m", SkipWhen: "Sig.Teleported"},
+			{Name: "Tap.Source", Timeout: "1m"},
+			{Name: "Start", Timeout: "1m", Repeat: &Repeat{Until: "Done", Max: 3, From: "Tap.Source"}},
+			{Name: "Done", Timeout: "1m", Repeat: &Repeat{Until: "Sig.Main", Max: 1}},
+		}
+		return b
+	}
+	b := base()
+	if err := b.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if got := []int{b.RepeatFrom(0), b.RepeatFrom(2), b.RepeatFrom(3)}; got[0] != -1 || got[1] != 1 || got[2] != 3 {
+		t.Fatalf("repeat blocks %v", got)
+	}
+	if got := b.Game.StartScreens(); len(got) != 2 || got[0] != "main" || got[1] != "character" {
+		t.Fatalf("start screens %v", got)
+	}
+	for name, change := range map[string]func(*Recipe){
+		"skip_when undefined":       func(b *Recipe) { b.Entries[0].SkipWhen = "Nowhere" },
+		"skip_when acts":            func(b *Recipe) { b.Entries[0].SkipWhen = "Tap.Source" },
+		"skip_when direct hit":      func(b *Recipe) { b.Entries[0].SkipWhen = "Blocked" },
+		"skip_when decide":          func(b *Recipe) { b.Entries[0].SkipWhen = "Decide.Main" },
+		"until undefined":           func(b *Recipe) { b.Entries[2].Repeat.Until = "" },
+		"until with next":           func(b *Recipe) { b.Entries[2].Repeat.Until = "Start" },
+		"zero passes":               func(b *Recipe) { b.Entries[2].Repeat.Max = 0 },
+		"too many passes":           func(b *Recipe) { b.Entries[2].Repeat.Max = MaxPasses + 1 },
+		"from later entry":          func(b *Recipe) { b.Entries[2].Repeat.From = "Done" },
+		"from unknown":              func(b *Recipe) { b.Entries[2].Repeat.From = "Nowhere" },
+		"overlapping blocks":        func(b *Recipe) { b.Entries[3].Repeat.From = "Start" },
+		"other start not a screen":  func(b *Recipe) { b.Game.OtherStartScreens = []string{"lobby"} },
+		"other start repeats start": func(b *Recipe) { b.Game.OtherStartScreens = []string{"main"} },
+	} {
+		c := base()
+		change(&c)
+		if err := c.Validate(); err == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+}
+
 // TestManifestLeavesThePipelineUnchanged: the game block and the entries
 // are for `run`; Maa's pipeline is generated from the nodes alone.
 func TestManifestLeavesThePipelineUnchanged(t *testing.T) {

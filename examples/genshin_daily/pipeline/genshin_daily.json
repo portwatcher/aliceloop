@@ -4669,47 +4669,6 @@
       "type": "Custom"
     }
   },
-  "CR.Below": {
-    "action": {
-      "param": {
-        "custom_action": "AliceSnapshot",
-        "custom_action_param": {
-          "id": "craft_below",
-          "readings": [
-            {
-              "name": "condensed",
-              "node": "Read.MapCondensed",
-              "kind": "number"
-            },
-            {
-              "name": "resin",
-              "node": "Read.MapResin",
-              "kind": "number"
-            }
-          ]
-        }
-      },
-      "type": "Custom"
-    },
-    "max_hit": 1,
-    "next": [
-      "CR.NoBench"
-    ],
-    "on_error": [
-      "CR.Blocked"
-    ],
-    "post_delay": 0,
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Sig.Map",
-          "Cr.Agree"
-        ]
-      },
-      "type": "And"
-    },
-    "timeout": 10000
-  },
   "CR.Blocked": {
     "action": {
       "param": {
@@ -4717,125 +4676,6 @@
         "custom_action_param": {
           "kind": "unknown_screen",
           "reason": "craft: the map with both condensed readings agreeing was not reached"
-        }
-      },
-      "type": "Custom"
-    },
-    "post_delay": 0,
-    "recognition": {
-      "param": {},
-      "type": "DirectHit"
-    }
-  },
-  "CR.C.Wait": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "max_hit": 20,
-    "next": [
-      "CR.Closed",
-      "CR.C.Wait"
-    ],
-    "on_error": [
-      "CR.Blocked"
-    ],
-    "post_delay": 0,
-    "rate_limit": 1500,
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceScreen",
-        "custom_recognition_param": {
-          "expect": [
-            "unknown"
-          ]
-        }
-      },
-      "type": "Custom"
-    },
-    "timeout": 30000
-  },
-  "CR.CloseMap": {
-    "action": {
-      "param": {
-        "custom_action": "AliceRequire",
-        "custom_action_param": {
-          "readings": [
-            {
-              "name": "resin",
-              "node": "Lbl.MapResin",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "roi": "resin",
-            "contains": "/"
-          },
-          "key": 27,
-          "avoid": [
-            "原石",
-            "脆弱树脂",
-            "须臾树脂",
-            "刹那树脂",
-            "补充",
-            "祈愿",
-            "分解",
-            "强化",
-            "复苏"
-          ]
-        }
-      },
-      "type": "Custom"
-    },
-    "max_hit": 1,
-    "next": [
-      "CR.Closed",
-      "CR.C.Wait"
-    ],
-    "on_error": [
-      "CR.Blocked"
-    ],
-    "post_delay": 1500,
-    "pre_delay": 300,
-    "rate_limit": 800,
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceScreen",
-        "custom_recognition_param": {
-          "expect": [
-            "map"
-          ]
-        }
-      },
-      "type": "Custom"
-    },
-    "timeout": 30000
-  },
-  "CR.Closed": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "post_delay": 0,
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceScreen",
-        "custom_recognition_param": {
-          "expect": [
-            "world"
-          ]
-        }
-      },
-      "type": "Custom"
-    }
-  },
-  "CR.NoBench": {
-    "action": {
-      "param": {
-        "custom_action": "AliceResolve",
-        "custom_action_param": {
-          "kind": "engine_gap",
-          "reason": "craft: condensed resin below five; the walk to the crafting bench is not built"
         }
       },
       "type": "Custom"
@@ -4880,8 +4720,7 @@
     },
     "max_hit": 1,
     "next": [
-      "CR.Skip",
-      "CR.Below",
+      "CR.Read",
       "CR.OpenMap",
       "CR.Wait"
     ],
@@ -4904,12 +4743,12 @@
     },
     "timeout": 30000
   },
-  "CR.Skip": {
+  "CR.Read": {
     "action": {
       "param": {
         "custom_action": "AliceSnapshot",
         "custom_action_param": {
-          "id": "craft_skip",
+          "id": "craft",
           "readings": [
             {
               "name": "condensed",
@@ -4927,9 +4766,6 @@
       "type": "Custom"
     },
     "max_hit": 1,
-    "next": [
-      "CR.CloseMap"
-    ],
     "on_error": [
       "CR.Blocked"
     ],
@@ -4938,8 +4774,7 @@
       "param": {
         "all_of": [
           "Sig.Map",
-          "Cr.Agree",
-          "Cr.Full"
+          "Cr.Agree"
         ]
       },
       "type": "And"
@@ -4953,8 +4788,7 @@
     },
     "max_hit": 20,
     "next": [
-      "CR.Skip",
-      "CR.Below",
+      "CR.Read",
       "CR.OpenMap",
       "CR.Wait"
     ],
@@ -5434,6 +5268,38 @@
       "type": "Custom"
     }
   },
+  "Cr.CannotCraft": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Map",
+          "Read.MapResin",
+          "Cr.ResinLow"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Cr.Enough": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Map",
+          "Cr.Agree",
+          "Cr.Full"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Cr.Full": {
     "action": {
       "param": {},
@@ -5455,14 +5321,49 @@
       "type": "Custom"
     }
   },
+  "Cr.NoCraft": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Cr.Enough",
+          "Cr.CannotCraft"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Cr.ResinLow": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "resin",
+            "node": "Read.MapResin",
+            "kind": "number"
+          },
+          "op": "lt",
+          "value": "40"
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Craft": {
     "action": {
       "param": {},
       "type": "DoNothing"
     },
     "next": [
-      "CR.Skip",
-      "CR.Below",
+      "CR.Read",
       "CR.OpenMap",
       "CR.Wait"
     ],
@@ -13577,6 +13478,26 @@
       "type": "OCR"
     }
   },
+  "Read.EphemeralRow": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "须臾树脂"
+        ],
+        "roi": [
+          550,
+          495,
+          320,
+          45
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Read.ExitAsk": {
     "action": {
       "param": {},
@@ -14653,6 +14574,73 @@
         }
       },
       "type": "Custom"
+    }
+  },
+  "Rs.HasCondensed": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Result",
+          "Rs.Agree"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Rs.HasResin": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Result",
+          "Rs.Resin40"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Rs.Resin40": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "resin",
+            "node": "Read.ResultResin",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "40"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Rs.Spent": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "inverse": true,
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Rs.HasCondensed",
+          "Rs.HasResin"
+        ]
+      },
+      "type": "Or"
     }
   },
   "Rs.Zero": {

@@ -167,6 +167,20 @@ def result():
            "when": {"all": [{"roi": "leave", "equals": "退出秘境"}, {"roi": "go", "equals": "继续挑战"}]}, "click": "leave"},
           refs("RS.Out", "RS.O.Wait"), c_err, post=6000, max_hit=1)
     wait("RS.O.Wait", refs("RS.Out", "RS.O.Wait"), c_err, 40)
+    # The manifest's challenge loop repeats until Rs.Spent: the result page
+    # without anything left to claim with. The page hides the condensed
+    # count at 0 (2026-10-28 03:10), so the node is the inverse of what
+    # remains: condensed shown (both crops agreeing) or 40 original resin.
+    # Inverse is on the condition node itself, which run's probe applies
+    # (Maa's RunRecognition ignores it, and Maa ignores it inside an And or
+    # Or, see catalog.py). Any other frame also hits, which ends the loop
+    # rather than starting another challenge.
+    add({"name": "Rs.Resin40", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("resin", "Read.ResultResin"), "op": "gte", "value": "40"}}, "action": {"type": "DoNothing"}})
+    combo("Rs.HasCondensed", "And", ["Sig.Result", "Rs.Agree"])
+    combo("Rs.HasResin", "And", ["Sig.Result", "Rs.Resin40"])
+    add({"name": "Rs.Spent", "recognition": {"type": "Or", "any_of": ["Rs.HasCondensed", "Rs.HasResin"]},
+         "action": {"type": "DoNothing"}, "inverse": True})
 
 
 def claim():
@@ -186,6 +200,10 @@ def claim():
     for name, r in (("Read.TreeCondensed", [1050, 24, 36, 32]), ("Read.TreeCondensed2", [1056, 27, 26, 26])):
         ocr(name, r"^\d+$", r, only_rec=True, replace=[[r"[^0-9]", ""]])
     combo("Sig.Tree", "And", ["Lbl.Tree", "Read.CondensedRow"])
+    # With no condensed resin the second row offers 须臾树脂 (2026-10-28
+    # 04:42): the manifest skips Claim on it. Recognition only; the label is
+    # avoided for every input.
+    ocr("Read.EphemeralRow", "须臾树脂", [550, 495, 320, 45])
     add({"name": "Cl.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.TreeCondensed"), "op": "eq", "right": number("condensed2", "Read.TreeCondensed2")}},
         "action": {"type": "DoNothing"}})
