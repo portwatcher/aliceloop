@@ -16,7 +16,13 @@ def build():
     for i, t in enumerate(TILES):
         add({"name": f"Statue.Tile{i}", "recognition": {"type": "TemplateMatch", "roi": t,
              "image": {"templates": ["map_statue.png"], "threshold": [0.85], "method": 5}}, "action": {"type": "DoNothing"}})
-    lst = refs("HL.Done", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))], "HL.OpenMap", "HL.Wait")
+    # Near a statue already (its icon on the minimap, 2026-10-29 03:35: the
+    # map opened centred on the player standing beside 星落湖's statue, whose
+    # icon then sits under the player marker and matches no tile), walk to it
+    # by the minimap before any teleport; a map without a statue tile is
+    # closed again.
+    lst = refs("HL.Done", "HL.Walk", "HL.TurnRight", "HL.TurnLeft", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))],
+               "HL.MapClose", "HL.OpenMap", "HL.Wait")
     # After the teleport: wait on the landing point, then step out and back.
     after = refs("HL.Done", "HL.Settle", "HL.Walk", "HL.TurnRight", "HL.TurnLeft", "HL.StepIn", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.B.Wait")
     err = refs("HL.Blocked")
@@ -36,6 +42,8 @@ def build():
     world = {"roi": "party", "not_empty": True}
     gated("HL.OpenMap", scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": KEY_M},
           lst, err, post=2500, max_hit=1)
+    gated("HL.MapClose", scr("map"), {"readings": [text("resin", "Lbl.MapResin")], "when": {"roi": "resin", "contains": "/"}, "key": 27},
+          lst, err, post=1500, max_hit=2)
     for i in range(len(TILES)):
         gated(f"HL.Pick{i}", {"type": "And", "all_of": ["Sig.Map", f"Statue.Tile{i}"]},
               {"readings": [text("resin", "Lbl.MapResin"), presence("statue", f"Statue.Tile{i}")],
