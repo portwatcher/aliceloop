@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="AliceLoop 控制台：构建配方" />
+    <title>构建 · AliceLoop</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/build.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到正文</a>
+    <header>
+      <span class="brand">AliceLoop</span>
+      <nav aria-label="页面">
+        <ul>
+          <li><a href="/">运行</a></li>
+          <li><a href="/library.html">配方库</a></li>
+          <li><a href="/build.html" aria-current="page">构建</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main id="main">
+      <section id="start-panel" class="panel" aria-labelledby="start-title">
+        <div class="row" style="justify-content: space-between">
+          <h2 id="start-title">构建配方</h2>
+          <div class="row">
+            <label for="sessions" class="small">本次控制台的构建</label>
+            <select id="sessions" style="width: auto"></select>
+          </div>
+        </div>
+        <p class="notice small">
+          真实构建会调用 ~/.aliceloop/config.yaml 中配置的模型（按量计费），启动游戏并向游戏发送点击和按键；以下上限都会强制执行。勾选“演练”则用脚本模型在模拟器上构建菜单链，不花钱、不碰游戏（需要已安装 Maa 运行时）。
+        </p>
+        <form id="start" class="form" autocomplete="off">
+          <span></span>
+          <label class="check"><input id="dry-run" type="checkbox" /> 演练（dry run，$0，模拟器）</label>
+          <label for="name">配方名称</label>
+          <input id="name" type="text" class="mono" placeholder="my_daily（保存到 ~/.aliceloop/drafts/my_daily）" />
+          <label for="dir">或目录</label>
+          <input id="dir" type="text" class="mono" placeholder="D:\recipes\my_daily（绝对路径，优先于名称）" />
+          <label for="task">任务说明</label>
+          <textarea id="task" placeholder="配方要做什么：从哪个画面开始，依次完成哪些日常，哪些操作绝不能点（购买、账号）……"></textarea>
+          <label for="game">游戏路径</label>
+          <input id="game" type="text" class="mono" placeholder="可选：C:\Games\Game\Game.exe；不填时构建会在需要时提问" />
+          <span></span>
+          <label class="check"><input id="resume" type="checkbox" /> 继续这个配方最近的构建会话</label>
+          <label>上限</label>
+          <div class="row">
+            <label for="budget">预算 USD</label>
+            <input id="budget" type="number" min="0.01" max="1000" step="0.01" value="5" style="width: 90px" />
+            <label for="calls">工具调用</label>
+            <input id="calls" type="number" min="1" max="5000" value="200" style="width: 90px" />
+            <label for="inputs">输入</label>
+            <input id="inputs" type="number" min="0" max="2000" value="60" style="width: 80px" />
+            <label for="minutes">时长（分钟）</label>
+            <input id="minutes" type="number" min="1" max="1440" value="120" style="width: 80px" />
+          </div>
+          <span></span>
+          <div class="row"><button type="submit" class="primary" id="start-button">开始构建</button><span id="start-status" class="small" role="status" aria-live="polite"></span></div>
+        </form>
+      </section>
+      <div id="session" class="cols hidden">
+        <section class="panel stack" aria-labelledby="chat-title" style="gap: 12px">
+          <div class="row" style="justify-content: space-between">
+            <h2 id="chat-title" style="margin: 0">对话</h2>
+            <div class="row">
+              <span id="build-state"></span>
+              <button type="button" id="stop" class="danger">停止</button>
+            </div>
+          </div>
+          <div id="meter" class="meter" aria-label="花费与上限"></div>
+          <p id="build-status" class="status-line" role="status" aria-live="polite"></p>
+          <div id="chat" class="chat" aria-label="构建对话"></div>
+          <form id="upload" class="row">
+            <label for="shot" class="small">上传截图</label>
+            <input id="shot" type="file" accept="image/png,image/jpeg" />
+            <button type="submit" class="small">上传</button>
+            <span id="upload-status" class="small" role="status" aria-live="polite"></span>
+          </form>
+          <details>
+            <summary class="small">进度日志</summary>
+            <ol id="log" class="log" aria-label="构建日志"></ol>
+          </details>
+        </section>
+        <section class="panel stack" aria-labelledby="preview-title" style="gap: 12px">
+          <div class="row" style="justify-content: space-between">
+            <h2 id="preview-title" style="margin: 0">配方预览</h2>
+            <div class="row">
+              <a id="dl-json" class="button small" href="#">recipe.json</a>
+              <a id="dl-zip" class="button small" href="#">zip</a>
+              <button type="button" id="install" class="small">安装到配方库</button>
+            </div>
+          </div>
+          <p id="preview-status" class="small" role="status" aria-live="polite"></p>
+          <div id="report"></div>
+          <div class="row">
+            <label for="frame-pick" class="small">画面</label>
+            <select id="frame-pick" style="width: auto; flex: 1"></select>
+            <label class="check small"><input id="follow" type="checkbox" checked /> 跟随最新</label>
+          </div>
+          <div class="frame-wrap" id="frame"><p class="empty">截图后这里显示画面，并画出画面签名和节点的 ROI。</p></div>
+          <p class="small muted">橙色实线：画面签名的 ROI；蓝色虚线：节点的 ROI。点击下方的画面或节点高亮它。</p>
+          <h3>画面目录</h3>
+          <ul id="screens" class="list"></ul>
+          <h3>Entry 验证</h3>
+          <ul id="entries" class="list"></ul>
+          <h3>需要确认的节点</h3>
+          <ul id="nodes" class="list"></ul>
+          <h3>假设</h3>
+          <ul id="assumptions" class="list"></ul>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

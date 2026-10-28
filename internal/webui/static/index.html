@@ -1,32 +1,83 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="The local AliceLoop console." />
-    <title>AliceLoop console</title>
+    <meta name="description" content="AliceLoop 控制台：运行配方" />
+    <title>运行 · AliceLoop</title>
     <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/run.js"></script>
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main">跳到正文</a>
     <header>
-      <div>
-        <h1>AliceLoop</h1>
-        <p class="subtitle">Local console</p>
-      </div>
+      <span class="brand">AliceLoop</span>
+      <nav aria-label="页面">
+        <ul>
+          <li><a href="/" aria-current="page">运行</a></li>
+          <li><a href="/library.html">配方库</a></li>
+          <li><a href="/build.html">构建</a></li>
+        </ul>
+      </nav>
     </header>
     <main id="main">
-      <section class="panel" aria-labelledby="cli-title">
-        <div class="panel-title">
-          <h2 id="cli-title">Run recipes from the command line</h2>
-        </div>
-        <p>
-          The console is being rewritten with Run, Library and Build pages.
-          Until then, check and run a recipe directory with the CLI:
-        </p>
-        <pre><code>aliceloop recipe check DIR
-aliceloop run DIR --window TITLE --native --entry NODE</code></pre>
+      <section class="panel" aria-labelledby="setup-title">
+        <h2 id="setup-title">运行配方</h2>
+        <form id="setup" class="form" autocomplete="off">
+          <label for="recipe">配方</label>
+          <select id="recipe" required></select>
+          <span></span>
+          <p id="recipe-info" class="muted small"></p>
+          <label for="game" id="game-label">游戏路径</label>
+          <div class="row">
+            <input id="game" type="text" class="mono" placeholder="C:\Games\Game\Game.exe" spellcheck="false" style="flex: 1" />
+            <button type="button" id="save-game">记住路径</button>
+          </div>
+          <span></span>
+          <p id="game-info" class="muted small">每个游戏只需填写一次；路径保存在 ~/.aliceloop/games.json。</p>
+          <label for="adb" id="adb-label" class="hidden">设备</label>
+          <input id="adb" type="text" class="mono hidden" placeholder="ADB serial，例如 emulator-5554" />
+          <label for="entries">entry</label>
+          <input id="entries" type="text" class="mono" placeholder="留空运行清单中的全部 entry；开发时可填节点名，逗号分隔" />
+          <span></span>
+          <label class="check"><input id="stop-on-blocker" type="checkbox" checked /> 遇到阻碍时停止（取消则暂停，等画面变化后继续）</label>
+          <span></span>
+          <div class="row">
+            <button type="submit" id="start" class="primary">开始运行</button>
+            <button type="button" id="stop" class="danger" disabled>停止</button>
+          </div>
+        </form>
       </section>
+      <p id="status" class="status-line" role="status" aria-live="polite">加载中…</p>
+      <section id="blocker" class="notice hidden" role="alert" aria-live="assertive"></section>
+      <div class="cols wide-left">
+        <div class="stack">
+          <section class="panel" aria-labelledby="entries-title">
+            <h2 id="entries-title">Entry</h2>
+            <ol id="entry-list" class="list"></ol>
+          </section>
+          <section class="panel" aria-labelledby="events-title">
+            <div class="row" style="justify-content: space-between">
+              <h2 id="events-title">事件</h2>
+              <label class="check small"><input id="hide-maa" type="checkbox" checked /> 隐藏 maa.* 事件</label>
+            </div>
+            <ol id="events" class="log" aria-label="运行事件"></ol>
+          </section>
+        </div>
+        <section class="panel" aria-labelledby="frame-title">
+          <div class="row" style="justify-content: space-between">
+            <h2 id="frame-title">判定画面</h2>
+            <div class="row">
+              <button type="button" id="prev-frame" class="small" aria-label="上一帧">‹</button>
+              <span id="frame-pos" class="muted small"></span>
+              <button type="button" id="next-frame" class="small" aria-label="下一帧">›</button>
+              <label class="check small"><input id="follow-frame" type="checkbox" checked /> 跟随最新</label>
+            </div>
+          </div>
+          <div class="frame-wrap" id="frame-wrap"><p class="empty">运行开始后，这里显示 AliceLoop 判定过的最新画面。</p></div>
+          <p id="frame-caption" class="muted small" style="margin-top: 8px"></p>
+        </section>
+      </div>
     </main>
   </body>
 </html>

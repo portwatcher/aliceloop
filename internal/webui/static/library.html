@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="AliceLoop 控制台：配方库" />
+    <title>配方库 · AliceLoop</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/library.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到正文</a>
+    <header>
+      <span class="brand">AliceLoop</span>
+      <nav aria-label="页面">
+        <ul>
+          <li><a href="/">运行</a></li>
+          <li><a href="/library.html" aria-current="page">配方库</a></li>
+          <li><a href="/build.html">构建</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="panel" aria-labelledby="import-title">
+        <h2 id="import-title">导入配方</h2>
+        <form id="import" class="row">
+          <label for="zip" class="sr-only">配方 zip</label>
+          <input id="zip" type="file" accept=".zip,application/zip" required />
+          <label class="check"><input id="force" type="checkbox" /> 替换同名配方</label>
+          <button type="submit" class="primary">导入</button>
+        </form>
+        <p class="muted small" style="margin-top: 8px">
+          zip 由 <code>aliceloop recipe pack</code> 或本页的“导出”生成，安装到 ~/.aliceloop/recipes/&lt;名称&gt;。含路径穿越、链接或无关文件的压缩包会被拒绝。
+        </p>
+        <p id="import-status" role="status" aria-live="polite"></p>
+      </section>
+      <section class="panel" aria-labelledby="recipes-title">
+        <h2 id="recipes-title">配方</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">名称</th>
+                <th scope="col">游戏</th>
+                <th scope="col">窗口标题</th>
+                <th scope="col">平台</th>
+                <th scope="col">客户区</th>
+                <th scope="col">entry</th>
+                <th scope="col">安装时间</th>
+                <th scope="col">上次运行</th>
+                <th scope="col"><span class="sr-only">操作</span></th>
+              </tr>
+            </thead>
+            <tbody id="recipes"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="games-title">
+        <h2 id="games-title">游戏路径</h2>
+        <p class="muted small">运行时按配方的 <code>game.id</code> 查找游戏的可执行文件；路径保存在 ~/.aliceloop/games.json。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">game.id</th>
+                <th scope="col">游戏</th>
+                <th scope="col">可执行文件</th>
+                <th scope="col"><span class="sr-only">操作</span></th>
+              </tr>
+            </thead>
+            <tbody id="games"></tbody>
+          </table>
+        </div>
+      </section>
+      <p id="status" class="status-line" role="status" aria-live="polite"></p>
+    </main>
+  </body>
+</html>

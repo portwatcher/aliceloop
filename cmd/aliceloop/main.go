@@ -106,18 +106,21 @@ func execute(ctx context.Context, args []string) error {
 			return e
 		}
 		s := webui.New(ctx, c)
-		defer s.Close()
 		stop, errs, e := serve(s, *port, !*noBrowser)
 		if e != nil {
+			s.Close()
 			return e
 		}
-		defer stop()
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
-		case e := <-errs:
-			return e
+			e = ctx.Err()
+		case e = <-errs:
 		}
+		// Runs and builds end first, so their event streams close and the
+		// HTTP shutdown does not wait on them.
+		s.Close()
+		stop()
+		return e
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
 	}
@@ -141,7 +144,7 @@ func serve(s *webui.Server, port int, launch bool) (func(), <-chan error, error)
 		errs <- e
 	}()
 	url := "http://" + addr
-	fmt.Println("Dashboard:", url)
+	fmt.Println("AliceLoop console:", url)
 	if launch {
 		openBrowser(url)
 	}
