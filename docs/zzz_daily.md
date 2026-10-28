@@ -132,8 +132,12 @@ then the ported partial stage with 24 battery against the 100-point template:
 the first enemy card opens the editor, cards 5, 4, 3 and 2 are removed from
 the bottom up (cost 100 → 80 → 60 → 40 → 20), 保存方案, 下一步, 出战, one
 card fought (25 → 5), and the eighth run finished on the card setup reading 6.
-Reruns skipped every finished chore on its card. Not one unbroken run from
-an untouched day: the data fixes below were made between runs.
+Reruns skipped every finished chore on its card. After the server's daily
+reset (04:00 CST, 05:00 on this JST machine) the eleventh run, 05:01-05:17,
+did the whole new day as one unbroken run with no fix in between: video
+store, snack box, coffee (23 → 103 verified), the 400 reward and the combat
+down to a battery of 5 (the last fight's delta accepted as one regenerated
+point).
 
 Data fixes from the night (all in the generators): a 获得 receipt that pops
 up while walking back to the handbook retries instead of blocking, and the
