@@ -5,7 +5,7 @@ screen, and again until the observed battery is below 20. Each enemy card
 costs 20 battery."""
 
 from handbook import chain, popups
-from zzz import KEY_E, LMB, R_MENU, RMB, SPACE, add, blocked, color, combo, done, entry, gated, number, ocr, presence, refs, roi, scr, text, wait
+from zzz import KEY_E, LMB, R_MENU, RMB, SPACE, add, blocked, color, combo, done, entry, gated, number, ocr, point, presence, refs, roi, scr, screen, text, wait
 
 
 def build():
@@ -13,7 +13,7 @@ def build():
     ocr("Read.TrainingTab", "^训练$", [461, 86, 640, 72])  # former YAML handbook_tabs ROI
     # A result left over from an earlier process has no snapshot: leave it
     # with 完成 (no verification claimed); after a fight, f_list verifies.
-    g_names = ["CB.CloseRename", "CB.FinishSetup", "CB.Complete", "CB.Fight", "CB.Snap", "CB.Next", "CB.Bounty", "CB.ConfirmTeleport", "CB.Basic", "CB.Sim", "CB.Training", "CB.G.ClaimMonthly", "CB.G.CloseLogin", "CB.G.Wait"]
+    g_names = ["CB.CloseRename", "CB.FinishSetup", "CB.Complete", "CB.Fight", "CB.Snap", "CB.Ed.Save", "CB.Ed.Remove5", "CB.Ed.Remove4", "CB.Ed.Remove3", "CB.Ed.Remove2", "CB.Edit", "CB.Next", "CB.Bounty", "CB.ConfirmTeleport", "CB.Basic", "CB.Sim", "CB.Training", "CB.G.ClaimMonthly", "CB.G.CloseLogin", "CB.G.Wait"]
     g_list, g_err = refs(*g_names), refs("CB.G.Blocked")
     a_list, a_err = chain("CB.A", ["CB.Training"], "combat: the handbook was not reached")
     entry("Combat", g_list + a_list, a_err)
@@ -83,6 +83,38 @@ def build():
            "when": {"all": [{"roi": "next", "equals": "下一步"}, {"roi": "bounty", "equals": "赏金专项"},
                             {"roi": "selected", "not_empty": True}, affordable]}, "click": "next"},
           g_list, g_err, post=2000, max_hit=30)
+    # Partial stage, ported from the former YAML open_partial_stage_editor,
+    # remove_*_card and save_partial_stage (1080p taps calibrated 2026-10-25;
+    # live again 2026-10-29 02:51 with 20 battery against the 100 template):
+    # when the selected 赏金专项 costs more than the battery, the first enemy
+    # card opens the editor (保存方案 shown, the ratio still read by the
+    # setup crops), the selected cards are removed from the bottom up while
+    # the cost exceeds the battery, and 保存方案 saves an affordable set.
+    ocr("Read.Save", "^保存方案$", R_MENU)
+    combo("Sig.SimEditor", "And", ["Read.Save"]); screen("sim_editor", "Sig.SimEditor")
+    add({"name": "Cb.Short", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("battery", "Read.CbBattery"), "op": "lt", "right": number("cost", "Read.CbCost")}},
+        "action": {"type": "DoNothing"}})
+    unaffordable = {"any": [{"all": [{"roi": "battery", "min": 20, "max": hi}, {"roi": "cost", "min": lo}]}
+                            for hi, lo in ((99, 100), (79, 80), (59, 60), (39, 40))]}
+    point("Pt.EdOpen", 280, 435)
+    gated("CB.Edit", {"type": "And", "all_of": ["Is.SimSetup", "Bounty.Selected", "Cb.Agree", "Cb.Short"]},
+          {"readings": [text("next", "Lbl.SetupNext"), presence("card", "Pt.EdOpen"),
+                        number("battery", "Read.CbBattery"), number("cost", "Read.CbCost")],
+           "when": {"all": [{"roi": "next", "equals": "下一步"}, {"roi": "card", "not_empty": True}, unaffordable]}, "click": "card"},
+          g_list, g_err, post=1500, max_hit=3)
+    for n, y, hi, lo in ((5, 810, 99, 100), (4, 657, 79, 80), (3, 502, 59, 60), (2, 345, 39, 40)):
+        point(f"Pt.EdCard{n}", 352, y)
+        gated(f"CB.Ed.Remove{n}", {"type": "And", "all_of": ["Read.Save", "Cb.Agree"]},
+              {"readings": [text("save", "Read.Save"), presence("card", f"Pt.EdCard{n}"),
+                            number("battery", "Read.CbBattery"), number("cost", "Read.CbCost")],
+               "when": {"all": [{"roi": "save", "equals": "保存方案"}, {"roi": "card", "not_empty": True},
+                                {"roi": "battery", "min": 20, "max": hi}, {"roi": "cost", "min": lo, "max": lo + 19}]}, "click": "card"},
+              g_list, g_err, post=800, max_hit=3)
+    gated("CB.Ed.Save", {"type": "And", "all_of": ["Read.Save", "Cb.Agree"]},
+          {"readings": [text("save", "Read.Save"), number("battery", "Read.CbBattery"), number("cost", "Read.CbCost")],
+           "when": {"all": [{"roi": "save", "equals": "保存方案"}, affordable]}, "click": "save"},
+          g_list, g_err, post=1500, max_hit=3)
     # Squad (observed 2026-10-27): 战斗设置 / 预备编队 (never touched), the
     # same ratio further left, 出战 (former YAML deploy_squad).
     for name, r in (("Read.SqBattery", [985, 660, 95, 50]), ("Read.SqBattery2", [980, 655, 105, 60])):

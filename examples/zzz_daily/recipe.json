@@ -17816,6 +17816,24 @@
           "node": "CB.Snap"
         },
         {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
           "node": "CB.Next"
         },
         {
@@ -17953,6 +17971,24 @@
           "node": "CB.Snap"
         },
         {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
           "node": "CB.Next"
         },
         {
@@ -18066,6 +18102,24 @@
         },
         {
           "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
         },
         {
           "node": "CB.Next"
@@ -18203,6 +18257,24 @@
           "node": "CB.Snap"
         },
         {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
           "node": "CB.Next"
         },
         {
@@ -18296,6 +18368,24 @@
         },
         {
           "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
         },
         {
           "node": "CB.Next"
@@ -18568,6 +18658,24 @@
           "node": "CB.Snap"
         },
         {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
           "node": "CB.Next"
         },
         {
@@ -18694,6 +18802,24 @@
         },
         {
           "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
         },
         {
           "node": "CB.Next"
@@ -19012,6 +19138,24 @@
           "node": "CB.Snap"
         },
         {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
           "node": "CB.Next"
         },
         {
@@ -19049,6 +19193,1025 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 2000,
       "max_hit": 30
+    },
+    {
+      "name": "Read.Save",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^保存方案$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.SimEditor",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.Save"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cb.Short",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "battery",
+            "node": "Read.CbBattery",
+            "kind": "number"
+          },
+          "op": "lt",
+          "right": {
+            "name": "cost",
+            "node": "Read.CbCost",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.EdOpen",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          181,
+          284,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CB.Edit",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.SimSetup",
+          "Bounty.Selected",
+          "Cb.Agree",
+          "Cb.Short"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "next",
+              "node": "Lbl.SetupNext",
+              "kind": "text"
+            },
+            {
+              "name": "card",
+              "node": "Pt.EdOpen",
+              "kind": "presence"
+            },
+            {
+              "name": "battery",
+              "node": "Read.CbBattery",
+              "kind": "number"
+            },
+            {
+              "name": "cost",
+              "node": "Read.CbCost",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "next",
+                "equals": "下一步"
+              },
+              {
+                "roi": "card",
+                "not_empty": true
+              },
+              {
+                "any": [
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 20,
+                        "max": 99
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 100
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 20,
+                        "max": 79
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 80
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 20,
+                        "max": 59
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 60
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 20,
+                        "max": 39
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 40
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "click": "card"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "Pt.EdCard5",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          229,
+          534,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CB.Ed.Remove5",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.Save",
+          "Cb.Agree"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "save",
+              "node": "Read.Save",
+              "kind": "text"
+            },
+            {
+              "name": "card",
+              "node": "Pt.EdCard5",
+              "kind": "presence"
+            },
+            {
+              "name": "battery",
+              "node": "Read.CbBattery",
+              "kind": "number"
+            },
+            {
+              "name": "cost",
+              "node": "Read.CbCost",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "save",
+                "equals": "保存方案"
+              },
+              {
+                "roi": "card",
+                "not_empty": true
+              },
+              {
+                "roi": "battery",
+                "min": 20,
+                "max": 99
+              },
+              {
+                "roi": "cost",
+                "min": 100,
+                "max": 119
+              }
+            ]
+          },
+          "click": "card"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 800,
+      "max_hit": 3
+    },
+    {
+      "name": "Pt.EdCard4",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          229,
+          432,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CB.Ed.Remove4",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.Save",
+          "Cb.Agree"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "save",
+              "node": "Read.Save",
+              "kind": "text"
+            },
+            {
+              "name": "card",
+              "node": "Pt.EdCard4",
+              "kind": "presence"
+            },
+            {
+              "name": "battery",
+              "node": "Read.CbBattery",
+              "kind": "number"
+            },
+            {
+              "name": "cost",
+              "node": "Read.CbCost",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "save",
+                "equals": "保存方案"
+              },
+              {
+                "roi": "card",
+                "not_empty": true
+              },
+              {
+                "roi": "battery",
+                "min": 20,
+                "max": 79
+              },
+              {
+                "roi": "cost",
+                "min": 80,
+                "max": 99
+              }
+            ]
+          },
+          "click": "card"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 800,
+      "max_hit": 3
+    },
+    {
+      "name": "Pt.EdCard3",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          229,
+          329,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CB.Ed.Remove3",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.Save",
+          "Cb.Agree"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "save",
+              "node": "Read.Save",
+              "kind": "text"
+            },
+            {
+              "name": "card",
+              "node": "Pt.EdCard3",
+              "kind": "presence"
+            },
+            {
+              "name": "battery",
+              "node": "Read.CbBattery",
+              "kind": "number"
+            },
+            {
+              "name": "cost",
+              "node": "Read.CbCost",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "save",
+                "equals": "保存方案"
+              },
+              {
+                "roi": "card",
+                "not_empty": true
+              },
+              {
+                "roi": "battery",
+                "min": 20,
+                "max": 59
+              },
+              {
+                "roi": "cost",
+                "min": 60,
+                "max": 79
+              }
+            ]
+          },
+          "click": "card"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 800,
+      "max_hit": 3
+    },
+    {
+      "name": "Pt.EdCard2",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          229,
+          224,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CB.Ed.Remove2",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.Save",
+          "Cb.Agree"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "save",
+              "node": "Read.Save",
+              "kind": "text"
+            },
+            {
+              "name": "card",
+              "node": "Pt.EdCard2",
+              "kind": "presence"
+            },
+            {
+              "name": "battery",
+              "node": "Read.CbBattery",
+              "kind": "number"
+            },
+            {
+              "name": "cost",
+              "node": "Read.CbCost",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "save",
+                "equals": "保存方案"
+              },
+              {
+                "roi": "card",
+                "not_empty": true
+              },
+              {
+                "roi": "battery",
+                "min": 20,
+                "max": 39
+              },
+              {
+                "roi": "cost",
+                "min": 40,
+                "max": 59
+              }
+            ]
+          },
+          "click": "card"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 800,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.Ed.Save",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.Save",
+          "Cb.Agree"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "save",
+              "node": "Read.Save",
+              "kind": "text"
+            },
+            {
+              "name": "battery",
+              "node": "Read.CbBattery",
+              "kind": "number"
+            },
+            {
+              "name": "cost",
+              "node": "Read.CbCost",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "save",
+                "equals": "保存方案"
+              },
+              {
+                "any": [
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 100
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 100,
+                        "max": 100
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 80
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 80,
+                        "max": 80
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 60
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 60,
+                        "max": 60
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 40
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 40,
+                        "max": 40
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "battery",
+                        "min": 20
+                      },
+                      {
+                        "roi": "cost",
+                        "min": 20,
+                        "max": 20
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "click": "save"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
     },
     {
       "name": "Read.SqBattery",
@@ -19858,6 +21021,24 @@
           "node": "CB.Snap"
         },
         {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
           "node": "CB.Next"
         },
         {
@@ -20231,6 +21412,24 @@
           "node": "CB.Snap"
         },
         {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
           "node": "CB.Next"
         },
         {
@@ -20326,6 +21525,24 @@
           "node": "CB.Snap"
         },
         {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
           "node": "CB.Next"
         },
         {
@@ -20394,6 +21611,24 @@
           "node": "CB.Snap"
         },
         {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
           "node": "CB.Next"
         },
         {
@@ -20458,6 +21693,24 @@
         },
         {
           "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
         },
         {
           "node": "CB.Next"
@@ -20571,6 +21824,9 @@
           "node": "Seen.battery_refill"
         },
         {
+          "node": "Seen.sim_editor"
+        },
+        {
           "node": "Seen.unknown"
         }
       ],
@@ -20667,6 +21923,9 @@
         },
         {
           "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
         },
         {
           "node": "Seen.unknown"
@@ -20769,6 +22028,9 @@
           "node": "Seen.battery_refill"
         },
         {
+          "node": "Seen.sim_editor"
+        },
+        {
           "node": "Seen.unknown"
         }
       ],
@@ -20867,6 +22129,9 @@
         },
         {
           "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
         },
         {
           "node": "Seen.unknown"
@@ -20969,6 +22234,9 @@
           "node": "Seen.battery_refill"
         },
         {
+          "node": "Seen.sim_editor"
+        },
+        {
           "node": "Seen.unknown"
         }
       ],
@@ -21067,6 +22335,9 @@
         },
         {
           "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
         },
         {
           "node": "Seen.unknown"
@@ -21169,6 +22440,9 @@
           "node": "Seen.battery_refill"
         },
         {
+          "node": "Seen.sim_editor"
+        },
+        {
           "node": "Seen.unknown"
         }
       ],
@@ -21267,6 +22541,9 @@
         },
         {
           "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
         },
         {
           "node": "Seen.unknown"
@@ -21369,6 +22646,9 @@
           "node": "Seen.battery_refill"
         },
         {
+          "node": "Seen.sim_editor"
+        },
+        {
           "node": "Seen.unknown"
         }
       ],
@@ -21467,6 +22747,9 @@
         },
         {
           "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
         },
         {
           "node": "Seen.unknown"
@@ -21569,6 +22852,9 @@
           "node": "Seen.battery_refill"
         },
         {
+          "node": "Seen.sim_editor"
+        },
+        {
           "node": "Seen.unknown"
         }
       ],
@@ -21667,6 +22953,9 @@
         },
         {
           "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
         },
         {
           "node": "Seen.unknown"
@@ -21769,6 +23058,9 @@
           "node": "Seen.battery_refill"
         },
         {
+          "node": "Seen.sim_editor"
+        },
+        {
           "node": "Seen.unknown"
         }
       ],
@@ -21867,6 +23159,9 @@
         },
         {
           "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
         },
         {
           "node": "Seen.unknown"
@@ -21969,6 +23264,9 @@
           "node": "Seen.battery_refill"
         },
         {
+          "node": "Seen.sim_editor"
+        },
+        {
           "node": "Seen.unknown"
         }
       ],
@@ -22067,6 +23365,9 @@
         },
         {
           "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
         },
         {
           "node": "Seen.unknown"
@@ -22169,6 +23470,9 @@
           "node": "Seen.battery_refill"
         },
         {
+          "node": "Seen.sim_editor"
+        },
+        {
           "node": "Seen.unknown"
         }
       ],
@@ -22267,6 +23571,9 @@
         },
         {
           "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
         },
         {
           "node": "Seen.unknown"
@@ -22369,6 +23676,9 @@
           "node": "Seen.battery_refill"
         },
         {
+          "node": "Seen.sim_editor"
+        },
+        {
           "node": "Seen.unknown"
         }
       ],
@@ -22467,6 +23777,9 @@
         },
         {
           "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
         },
         {
           "node": "Seen.unknown"
@@ -22569,6 +23882,9 @@
           "node": "Seen.battery_refill"
         },
         {
+          "node": "Seen.sim_editor"
+        },
+        {
           "node": "Seen.unknown"
         }
       ],
@@ -22667,6 +23983,9 @@
         },
         {
           "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
         },
         {
           "node": "Seen.unknown"
@@ -22769,6 +24088,9 @@
           "node": "Seen.battery_refill"
         },
         {
+          "node": "Seen.sim_editor"
+        },
+        {
           "node": "Seen.unknown"
         }
       ],
@@ -22867,6 +24189,9 @@
         },
         {
           "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
         },
         {
           "node": "Seen.unknown"
@@ -22969,6 +24294,112 @@
           "node": "Seen.battery_refill"
         },
         {
+          "node": "Seen.sim_editor"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.sim_editor",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "sim_editor"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.lottery_box"
+        },
+        {
+          "node": "Seen.lottery_card"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
+        },
+        {
           "node": "Seen.unknown"
         }
       ],
@@ -23069,6 +24500,9 @@
           "node": "Seen.battery_refill"
         },
         {
+          "node": "Seen.sim_editor"
+        },
+        {
           "node": "Seen.unknown"
         }
       ],
@@ -23166,6 +24600,9 @@
         },
         {
           "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
         },
         {
           "node": "Seen.unknown"
@@ -23270,6 +24707,10 @@
     {
       "name": "battery_refill",
       "signature": "Sig.Refill"
+    },
+    {
+      "name": "sim_editor",
+      "signature": "Sig.SimEditor"
     }
   ],
   "avoid": [
