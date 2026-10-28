@@ -22,6 +22,10 @@ def define():
     combo("Slots.Lit", "Or", ["Slot1.Inactive", "Slot2.Inactive", "Slot3.Inactive", "Slot4.Inactive"])
     combo("Sig.World", "And", ["Read.Party", "Lbl.Enter", "Slots.Lit"]); screen("world", "Sig.World")
     combo("Sig.Dialog", "And", ["Lbl.Cancel", "Lbl.Confirm"]); screen("confirm_dialog", "Sig.Dialog")
+    # The welkin moon's claim page after login (2026-10-29 02:27: the blurred
+    # world behind a medallion and the line 点击领取今日空月祝福奖励 at the
+    # bottom); one click on the line yields the 获得 receipt.
+    ocr("Lbl.Welkin", "点击领取今日空月祝福奖励", [540, 690, 520, 50]); screen("welkin", "Lbl.Welkin")
     # Map: original resin "92/200" in the top bar (the domain entrance shows
     # its own further right); a detail panel hides the bar.
     ocr("Lbl.MapResin", r"\d+/\d+", [1030, 18, 140, 44])  # a region label can sit behind the bar ("200/200 地", 2026-10-27)

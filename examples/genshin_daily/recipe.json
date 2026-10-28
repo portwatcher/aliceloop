@@ -5,12 +5,13 @@
     "id": "genshin_impact",
     "title": "Genshin Impact (CN PC client, 1600x900 client area)",
     "window_title": "原神",
-    "process_name": "YuanShen.exe",
+    "process_name": "GenshinImpact.exe",
     "language": "zh-CN",
     "platform": "windows",
     "start_screen": "world",
     "other_start_screens": [
-      "receipt"
+      "receipt",
+      "welkin"
     ],
     "elevated": true
   },
@@ -1220,6 +1221,26 @@
           "Lbl.Cancel",
           "Lbl.Confirm"
         ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.Welkin",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          540,
+          690,
+          520,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "点击领取今日空月祝福奖励"
+          ]
+        }
       },
       "action": {
         "type": "DoNothing"
@@ -7810,6 +7831,9 @@
           "node": "CL.Receipt"
         },
         {
+          "node": "CL.Welkin"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -7884,6 +7908,9 @@
           "node": "CL.Receipt"
         },
         {
+          "node": "CL.Welkin"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -7897,6 +7924,58 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 2000,
       "max_hit": 3
+    },
+    {
+      "name": "CL.Welkin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "welkin"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hint",
+              "node": "Lbl.Welkin",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "hint",
+            "contains": "点击领取今日空月祝福奖励"
+          },
+          "click": "hint"
+        }
+      },
+      "next": [
+        {
+          "node": "CL.Done"
+        },
+        {
+          "node": "CL.Receipt"
+        },
+        {
+          "node": "CL.Welkin"
+        },
+        {
+          "node": "CL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 3000,
+      "max_hit": 2
     },
     {
       "name": "CL.Wait",
@@ -7917,6 +7996,9 @@
         },
         {
           "node": "CL.Receipt"
+        },
+        {
+          "node": "CL.Welkin"
         },
         {
           "node": "CL.Wait"
@@ -16137,6 +16219,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.welkin"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -16209,6 +16294,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.welkin"
         },
         {
           "node": "Seen.map"
@@ -16287,6 +16375,88 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.domain_result"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.welkin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "welkin"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.welkin"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -16361,6 +16531,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.welkin"
         },
         {
           "node": "Seen.map"
@@ -16439,6 +16612,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.welkin"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -16513,6 +16689,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.welkin"
         },
         {
           "node": "Seen.map"
@@ -16591,6 +16770,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.welkin"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -16665,6 +16847,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.welkin"
         },
         {
           "node": "Seen.map"
@@ -16743,6 +16928,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.welkin"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -16817,6 +17005,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.welkin"
         },
         {
           "node": "Seen.map"
@@ -16895,6 +17086,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.welkin"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -16969,6 +17163,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.welkin"
         },
         {
           "node": "Seen.map"
@@ -17047,6 +17244,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.welkin"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -17121,6 +17321,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.welkin"
         },
         {
           "node": "Seen.map"
@@ -17199,6 +17402,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.welkin"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -17273,6 +17479,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.welkin"
         },
         {
           "node": "Seen.map"
@@ -17351,6 +17560,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.welkin"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -17425,6 +17637,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.welkin"
         },
         {
           "node": "Seen.map"
@@ -17502,6 +17717,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.welkin"
+        },
+        {
           "node": "Seen.map"
         },
         {
@@ -17563,6 +17781,9 @@
         },
         {
           "node": "Glance.confirm_dialog"
+        },
+        {
+          "node": "Glance.welkin"
         },
         {
           "node": "Glance.map"
@@ -17640,6 +17861,21 @@
         "screen": {
           "expect": [
             "confirm_dialog"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.welkin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "welkin"
           ]
         }
       },
@@ -17882,6 +18118,10 @@
     {
       "name": "confirm_dialog",
       "signature": "Sig.Dialog"
+    },
+    {
+      "name": "welkin",
+      "signature": "Lbl.Welkin"
     },
     {
       "name": "map",

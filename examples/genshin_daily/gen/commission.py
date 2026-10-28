@@ -85,13 +85,18 @@ def build():
     wait("CM.Wait", lst, err, 20)
     # Close: any 获得 receipt (the daily welkin moon 90 原石 at login,
     # 2026-10-27) by its own 点击空白区域继续 text, until the world shows.
-    c_list, c_err = refs("CL.Done", "CL.Receipt", "CL.Wait"), refs("CL.Blocked")
+    c_list, c_err = refs("CL.Done", "CL.Receipt", "CL.Welkin", "CL.Wait"), refs("CL.Blocked")
     entry("Close", c_list, c_err)
     done("CL.Done", scr("world"))
     gated("CL.Receipt", scr("receipt"),
           {"readings": [text("title", "Lbl.Obtained"), text("blank", "Lbl.ClickBlank")],
            "when": {"all": [{"roi": "title", "contains": "获得"}, {"roi": "blank", "contains": "点击空白区域继续"}]}, "click": "blank"},
           c_list, c_err, post=2000, max_hit=3)
+    # The welkin claim page (2026-10-29): click its line, then the receipt.
+    gated("CL.Welkin", scr("welkin"),
+          {"readings": [text("hint", "Lbl.Welkin")],
+           "when": {"roi": "hint", "contains": "点击领取今日空月祝福奖励"}, "click": "hint"},
+          c_list, c_err, post=3000, max_hit=2)
     wait("CL.Wait", c_list, c_err, 20)
     blocked("CL.Blocked", "unknown_screen", "close: neither a receipt nor the world", [])
     wait("CM.C.Wait", refs("CM.Close", "CM.Done", "CM.C.Wait"), err, 20)
