@@ -265,7 +265,8 @@ func (s *Session) Run(ctx context.Context, entry string) (TaskRecord, error) {
 	return out, nil
 }
 
-// Close releases the tasker, controller and resource.
+// Close releases the tasker, controller and resource, each once Maa's
+// in-flight work on it has ended (destroyWhenIdle).
 func (s *Session) Close() error {
 	var errs []error
 	if s.tasker != nil {
@@ -274,13 +275,13 @@ func (s *Session) Close() error {
 				stop.Wait()
 			}
 		}
-		errs = append(errs, s.tasker.Destroy())
+		errs = append(errs, destroyWhenIdle("tasker", s.tasker.Destroy, closeGrace))
 	}
 	if s.ctrl != nil {
-		errs = append(errs, s.ctrl.Destroy())
+		errs = append(errs, destroyWhenIdle("controller", s.ctrl.Destroy, closeGrace))
 	}
 	if s.res != nil {
-		errs = append(errs, s.res.Destroy())
+		errs = append(errs, destroyWhenIdle("resource", s.res.Destroy, closeGrace))
 	}
 	if s.logDir != "" {
 		// Maa's log directory is process-global and its file stays open;
