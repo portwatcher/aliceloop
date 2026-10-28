@@ -160,8 +160,7 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 	return out, fmt.Errorf("%w (%d) before %s", ErrLegSteps, p.MaxSteps, waypoints[index].ID)
 }
 
-// legView is the tracker's state against one goal, as the legacy loop's
-// trackedView computes it.
+// legView is the tracker's state against one goal.
 func legView(t *nav.Tracker, goal nav.Point, id string, radius, prevError float64) nav.View {
 	v := nav.View{Position: t.Position, PositionKnown: t.PositionKnown, Heading: t.Heading, HeadingKnown: t.HeadingKnown, Chirality: t.Chirality, Stuck: t.Stuck, Noisy: t.Noisy, ArrivalRadius: radius, AngleError: prevError}
 	v.Distance = nav.Distance(t.Position, goal)

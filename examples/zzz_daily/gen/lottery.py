@@ -1,4 +1,4 @@
-"""Stage lottery (legacy lottery_* choices): 前往 on the daily lottery card,
+"""Stage lottery (former YAML lottery_* choices): 前往 on the daily lottery card,
 which routes to a free snack blind box (叽叽饼铺); take the free box once and
 open it. Ends on the observed result or a 1/1 card. No character gacha."""
 
@@ -37,7 +37,7 @@ def build():
            "when": {"all": [{"roi": "hud", "contains": "快捷轮盘"}, {"roi": "prompt", "contains": "先生"}]}, "key": F_KEY},
           b_list, b_err, post=2000, max_hit=2)
     # The blind-box shelf (observed 2026-10-27): 每日可领取一次「零食盲盒」,
-    # six boxes, 集卡兑换 (never touched). Legacy lottery_choose_box taps the
+    # six boxes, 集卡兑换 (never touched). Former YAML lottery_choose_box taps the
     # top middle box.
     ocr("Read.LotteryDaily", "每日可领取一次", R_MENU)
     point("Pt.LotteryBox", 1389, 500)
@@ -46,14 +46,14 @@ def build():
            "when": {"all": [{"roi": "daily", "contains": "每日可领取一次"}, {"roi": "box", "not_empty": True}]}, "click": "box"},
           b_list, b_err, post=1800, max_hit=1)
     # The chosen box (observed 2026-10-27): 点击盲盒，查看今天的「卡片」吧！;
-    # legacy lottery_open_box taps the box in the centre.
+    # former YAML lottery_open_box taps the box in the centre.
     point("Pt.BoxCenter", 960, 540)
     gated("LT.OpenBox", scr("lottery_box"),
           {"readings": [text("hint", "Read.OpenBoxHint"), presence("box", "Pt.BoxCenter")],
            "when": {"all": [{"roi": "hint", "contains": "点击盲盒"}, {"roi": "box", "not_empty": True}]}, "click": "box"},
           b_list, b_err, post=2500, max_hit=3)  # the first tap lifts the lid; the hint stays
     # The box's content (observed 2026-10-27: 获得 20 菲林 with 确认). The
-    # result ends the stage (legacy lottery until: 获得 with 丁尼 or 菲林);
+    # result ends the stage (former YAML lottery until: 获得 with 丁尼 or 菲林);
     # 确认 only acknowledges the receipt.
     ocr("Read.BoxReward", "菲林|丁尼", R_FULL)  # the small item name reads 正材/正花 in narrower crops
     gated("LT.Result", {"type": "And", "all_of": ["Is.Obtained", "Read.BoxReward"]},
@@ -70,7 +70,7 @@ def build():
           refs("LT.Shelf", "LT.C.Wait"), b_err, post=1500, max_hit=1)
     done("LT.Shelf", scr("lottery"))
     # The shelf after today's box: SOLD OUT and 今日已领取同类型奖励 (observed
-    # 2026-10-27; legacy lottery until). The stage is complete.
+    # 2026-10-27; former YAML lottery until). The stage is complete.
     ocr("Read.LotteryClaimed", "今日已领取同类型奖励", R_MENU)
     done("LT.Claimed", {"type": "And", "all_of": ["Is.Lottery", "Read.LotteryClaimed"]})
     wait("LT.C.Wait", refs("LT.Shelf", "LT.CardOK", "LT.C.Wait"), b_err, 10)

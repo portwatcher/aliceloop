@@ -87,8 +87,8 @@ func (d *Driver) Connect(ctx context.Context) error {
 	return e
 }
 
-// Screencap captures the client area and encodes it as PNG too, for the
-// legacy engine's evidence; CaptureRaw is the capture alone.
+// Screencap captures the client area and encodes it as PNG too;
+// CaptureRaw is the capture alone.
 func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
 	if d.remote != nil {
 		return d.remote.Screencap(ctx)

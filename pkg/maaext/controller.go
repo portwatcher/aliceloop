@@ -18,9 +18,8 @@ import (
 // DriverController exposes an AliceLoop target driver to Maa as a custom
 // controller, so the Tasker can capture and act through drivers Maa does not
 // ship: the simulator, and AliceLoop's own Win32 driver with the
-// permission-scoped elevated Windows helper (the console adapter it also
-// served was removed on 2026-10-28). Real ADB and unelevated Win32 targets
-// should use Maa's own controllers instead.
+// permission-scoped elevated Windows helper. Real ADB and unelevated Win32
+// targets should use Maa's own controllers instead.
 //
 // Maa calls these methods from its worker threads without a context; Ctx
 // bounds every driver call and Stop cancels it. The last driver error is kept
@@ -139,8 +138,8 @@ func (c *DriverController) StopTarget(ctx context.Context) error {
 
 // Screencap waits FailureBackoff after a failure before reporting it: Maa
 // retries a failed screencap at once until the node times out, which
-// against a remote driver (the removed console adapter opened a connection
-// per call) exhausted the local ports within seconds.
+// against a driver that opened a connection per call exhausted the local
+// ports within seconds (2026-10-27).
 func (c *DriverController) Screencap() (image.Image, bool) {
 	var img image.Image
 	ok := c.call(func(ctx context.Context) error {

@@ -1,4 +1,4 @@
-"""Stage video store (legacy video_* choices): 前往 on the video card, open
+"""Stage video store (former YAML video_* choices): 前往 on the video card, open
 the management dialogue, put away yesterday's ledger, pick a promoter if the
 slot is EMPTY, 推荐上架 for the tape slots, 开始营业, confirm both dialogs.
 Ends on the observed open store (营业中/经营中/丁尼广进) or a 1/1 card."""
@@ -44,7 +44,7 @@ def build():
           {"readings": [text("hud", "Read.Hud"), text("prompt", "Read.VideoPrompt")],
            "when": {"all": [{"roi": "hud", "contains": "快捷轮盘"}, {"roi": "prompt", "contains": "阿玖"}]}, "key": F_KEY},
           b_list, b_err, post=2000, max_hit=2)
-    # Legacy video_advance_dialogue and video_view_management.
+    # Former YAML video_advance_dialogue and video_view_management.
     ocr("Read.VideoAsk", "要看看今日的经营", R_MENU)
     gated("VD.Talk", {"type": "And", "all_of": ["Read.VideoAsk"]},
           {"readings": [text("ask", "Read.VideoAsk"), presence("next", "Pt.DialogueAdvance")],
@@ -60,7 +60,7 @@ def build():
            "when": {"all": [{"roi": "title", "equals": "昨日账本"}, {"roi": "close", "not_empty": True}]}, "click": "close"},
           b_list, b_err, post=1500, max_hit=2)
     # Management page (经营状况 tab, observed 2026-10-27): 选择宣传员 with an
-    # empty slot (+) at the legacy point; the info panel says EMPTY.
+    # empty slot (+) at the former YAML point; the info panel says EMPTY.
     ocr("Read.ChoosePromoter", "^选择宣传员$", R_MENU)
     ocr("Read.Empty", "^EMPTY$", R_MENU)
     point("Pt.Promoter", 900, 760)
@@ -69,19 +69,19 @@ def build():
            "when": {"all": [{"roi": "label", "equals": "选择宣传员"}, {"roi": "empty", "contains": "EMPTY"}, {"roi": "slot", "not_empty": True}]}, "click": "slot"},
           b_list, b_err, post=1500, max_hit=2)
     # Promoter list (observed 2026-10-27): yesterday's promoter is
-    # preselected; legacy video_confirm_promoter confirms with 确定.
+    # preselected; former YAML video_confirm_promoter confirms with 确定.
     gated("VD.ConfirmPromoter", scr("video_promoter"),
           {"readings": [text("traffic", "Read.PromoterTraffic"), text("ok", "Read.PromoterOK")],
            "when": {"all": [{"roi": "traffic", "contains": "目标客流量"}, {"roi": "ok", "equals": "确定"}]}, "click": "ok"},
           b_list, b_err, post=1500, max_hit=2)
     # With the promoter set (额外奖励 shown) the first tape slot opens the tape
-    # catalog (legacy video_open_tape_catalog), where 推荐上架 shelves the
-    # recommended tapes (legacy video_recommend_tapes).
+    # catalog (former YAML video_open_tape_catalog), where 推荐上架 shelves the
+    # recommended tapes (former YAML video_recommend_tapes).
     ocr("Read.StartBiz", "^开始营业$", R_MENU)
     ocr("Read.Bonus", "^额外奖励$", R_MENU)
     point("Pt.Catalog", 1188, 758)
     # Theme tabs 冒险/访谈/时尚 above the panel: gray while a theme has no
-    # tape, blue once shelved (legacy video_theme_1..3; measured 2026-10-27:
+    # tape, blue once shelved (former YAML video_theme_1..3; measured 2026-10-27:
     # blue mean (50,124,242), gray mean (99,99,99) with dark texture).
     for i, x in enumerate((538, 618, 698), 1):
         color(f"Video.Theme{i}.Blue", [x, 104, 32, 36], [0, 60, 180], [90, 170, 255], 600)
@@ -93,7 +93,7 @@ def build():
            "when": {"all": [{"roi": "start", "equals": "开始营业"}, {"roi": "bonus", "equals": "额外奖励"},
                             {"roi": "missing", "not_empty": True}, {"roi": "slot", "not_empty": True}]}, "click": "slot"},
           b_list, b_err, post=1500, max_hit=1)
-    # All three themes blue and the promoter bonus shown: legacy
+    # All three themes blue and the promoter bonus shown: former YAML
     # video_begin_business.
     gated("VD.Begin", {"type": "And", "all_of": ["Sig.Video", "Read.StartBiz", "Read.Bonus", "Video.Theme1.Blue", "Video.Theme2.Blue", "Video.Theme3.Blue"]},
           {"readings": [text("start", "Read.StartBiz"), text("bonus", "Read.Bonus"), *themes],
@@ -105,13 +105,13 @@ def build():
     gated("VD.Recommend", scr("video_catalog"),
           {"readings": [text("rec", "Read.Recommend")], "when": {"roi": "rec", "equals": "推荐上架"}, "click": "rec"},
           b_list, b_err, post=1500, max_hit=1)
-    # 是否准备营业？ 取消/确认 (observed 2026-10-27): legacy confirm_video_business.
+    # 是否准备营业？ 取消/确认 (observed 2026-10-27): former YAML confirm_video_business.
     gated("VD.ConfirmBiz", scr("video_confirm"),
           {"readings": [text("ask", "Read.ReadyAsk"), text("confirm", "Read.Confirm")],
            "when": {"all": [{"roi": "ask", "contains": "是否准备营业"}, {"roi": "confirm", "equals": "确认"}]}, "click": "confirm"},
           b_list, b_err, post=1700, max_hit=1)
-    # 开店大吉，丁尼遍地！ 确认 (observed 2026-10-27; the legacy text was
-    # 丁尼广进): legacy acknowledge_video_opened.
+    # 开店大吉，丁尼遍地！ 确认 (observed 2026-10-27; the former YAML text was
+    # 丁尼广进): former YAML acknowledge_video_opened.
     gated("VD.Opened", scr("video_opened"),
           {"readings": [text("msg", "Read.VideoOpened"), text("confirm", "Read.Confirm")],
            "when": {"all": [{"roi": "msg", "contains": "丁尼"}, {"roi": "confirm", "equals": "确认"}]}, "click": "confirm"},

@@ -2,7 +2,7 @@
 left of the original resin ("5" and "92/200" on 2026-10-26). With five
 (the owner's target) the stage is skipped on that evidence and the map is
 closed. Below five the crafting bench in Mondstadt is needed, and the walk
-from a waypoint to the bench is not built on the pipeline path (the legacy
+from a waypoint to the bench is not built on the pipeline path (the former YAML
 map navigation reached it in three repair rounds; AliceNavigate's
 map_marker/map_poi are not implemented): the run stops at the map with the
 counts recorded, before any spend."""

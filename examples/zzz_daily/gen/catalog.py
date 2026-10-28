@@ -51,7 +51,7 @@ def define():
     ocr("Lbl.SquadDeploy", "^出战$", [1080, 660, 180, 60])
     ocr("Lbl.SquadReserve", "^预备编队$", [200, 660, 220, 60])
     combo("Sig.SimSquad", "And", ["Lbl.SquadDeploy", "Lbl.SquadReserve"]); screen("sim_squad", "Sig.SimSquad")
-    # Combat HUD: the active agent's HP "cur/max" top left (legacy combat_hp).
+    # Combat HUD: the active agent's HP "cur/max" top left (former YAML combat_hp).
     ocr("Sig.Combat", r"\d+\s*/\s*\d+", roi(0.12, 0.07, 0.1, 0.04))
     screen("combat", "Sig.Combat")
     # The stylized title 挑战结果 reads 挑结果 on some frames; the bottom bar

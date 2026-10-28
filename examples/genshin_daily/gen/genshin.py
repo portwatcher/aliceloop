@@ -1,6 +1,6 @@
 """Shared builder for the Genshin daily recipe: node constructors and the
 conventions every stage uses. ROIs are raw client pixels of the 1600x900
-client this account runs at (the legacy native frames of 2026-10-26)."""
+client this account runs at (the native frames of 2026-10-26)."""
 
 W, H = 1600, 900
 F1, F_KEY, ESC, KEY_M, KEY_C, KEY_B = 112, 70, 27, 77, 67, 66
@@ -11,7 +11,7 @@ nodes, screens = [], []
 
 
 def roi(x, y, w, h):
-    """Legacy recipe fractions -> client pixels."""
+    """Former YAML recipe fractions -> client pixels."""
     return [round(x * W), round(y * H), round(w * W), round(h * H)]
 
 

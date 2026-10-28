@@ -102,13 +102,13 @@ def chain(prefix, done_node, reason, extra=(), scan=False):
                  "timeout_ms": 30000, "post_delay_ms": 1500, "max_hit": hits})
     lst = refs(*dones, *[prefix + x for x in steps])
     err = refs(prefix + ".Blocked")
-    # An open coffee dialogue (legacy leave_existing_coffee_dialogue): advance
+    # An open coffee dialogue (former YAML leave_existing_coffee_dialogue): advance
     # it, then leave with 不喝了 without ordering.
     gated(prefix + ".LeaveCoffee", {"type": "And", "all_of": ["Sig.Coffee", "Read.CoffeeLeave"]},
           {"readings": [text("leave", "Read.CoffeeLeave")], "when": {"roi": "leave", "equals": "不喝了"}, "click": "leave"}, lst, err)
     talk(prefix + ".CoffeeTalk", lst, err)
     # The video store's management page once the store is open, and 阿玖's
-    # dialogue (legacy leave_existing_video_management / _dialogue).
+    # dialogue (former YAML leave_existing_video_management / _dialogue).
     gated(prefix + ".LeaveVideo", {"type": "And", "all_of": ["Sig.Video", "Read.VideoOpenNow"]},
           {"readings": [text("open", "Read.VideoOpenNow"), presence("back", "Pt.Back")],
            "when": {"all": [{"roi": "open", "contains": "营业"}, {"roi": "back", "not_empty": True}]}, "click": "back"}, lst, err)
@@ -117,7 +117,7 @@ def chain(prefix, done_node, reason, extra=(), scan=False):
           {"readings": [text("done", "Read.ResultDone")], "when": {"roi": "done", "equals": "完成"}, "click": "done"}, lst, err, post=3000)
     gated(prefix + ".LeaveSim", scr("sim_setup"),
           {"readings": [text("home", "Read.SimHome")], "when": {"roi": "home", "equals": "街区"}, "click": "home"}, lst, err, post=3000)
-    # The snack shop's shelf (legacy *_leave_lottery): its back arrow.
+    # The snack shop's shelf (former YAML *_leave_lottery): its back arrow.
     gated(prefix + ".LeaveLottery", {"type": "And", "all_of": ["Is.Lottery"]},
           {"readings": [text("shelf", "Lbl.LotteryCards"), presence("back", "Pt.Back")],
            "when": {"all": [{"roi": "shelf", "contains": "集卡兑换"}, {"roi": "back", "not_empty": True}]}, "click": "back"}, lst, err)
@@ -152,7 +152,7 @@ def probe():
 
 def scan_probe():
     """ScanProbe: three wheel notches over the daily cards (neither a drag,
-    the legacy daily_card_scan through the console's swipe, nor the ">"
+    the former YAML daily_card_scan through the console's swipe, nor the ">"
     arrow scrolled them on 2026-10-27), then stop on the handbook; observes
     the cards that moved out of view once their chores completed."""
     add({"name": "ScanProbe", "recognition": scr("handbook_daily"),

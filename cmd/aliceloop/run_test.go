@@ -66,8 +66,8 @@ func TestRecipeGenerateRegeneratesAnEditedManifest(t *testing.T) {
 	}
 }
 
-// --entry NAME[:TIMEOUT] repeats into a sequence; the console adapter's
-// --controller-url is gone.
+// --entry NAME[:TIMEOUT] repeats into a sequence; --controller-url is
+// not a flag.
 func TestRecipeRunEntriesFormASequence(t *testing.T) {
 	var f entryFlag
 	for _, v := range []string{"Domain:150s", "DomainDoor"} {

@@ -1,4 +1,4 @@
-"""Stage activity rewards (legacy claim_daily_activity and the rewards
+"""Stage activity rewards (former YAML claim_daily_activity and the rewards
 stage): on the handbook's daily page, claim the activity tier whose red
 badge shows it is claimable, acknowledge 获得, and end only when all four
 100/200/300/400 tiers show their claimed check."""
@@ -16,7 +16,7 @@ def build():
         # Red badge (measured mean (171,2,2) on a claimable tier, absent otherwise).
         color(f"Act{tier}.Badge", [x - 20, 170, 14, 16], [180, 0, 0], [255, 70, 70], 80)
         # Claimed: a green check on the node (measured ~165 of 576 pixels
-        # in range when claimed, at most 31 before; legacy #3dc216).
+        # in range when claimed, at most 31 before; former YAML #3dc216).
         color(f"Act{tier}.Claimed", [x - 12, 185, 24, 24], [40, 160, 0], [90, 230, 50], 100)
         add({"name": f"Pt.Act{tier}", "recognition": {"type": "DirectHit", "roi": [x - 6, 194, 12, 12]}, "action": {"type": "DoNothing"}})
 

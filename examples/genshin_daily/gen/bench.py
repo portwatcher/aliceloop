@@ -4,7 +4,7 @@ map opened at the waypoint the bench icon stands 39 px from the player
 marker at bearing 18° (about 20 m north-north-east). The camera is turned
 to that bearing with relative mouse moves, the minimap arrow reporting the
 facing after each W nudge; then W in 1.5 s strides until the F 合成 prompt.
-The crafting panel (legacy frame of 2026-10-26, 1600x900): 浓缩树脂 is the
+The crafting panel (native frame of 2026-10-26, 1600x900): 浓缩树脂 is the
 first item; 合成次数 with − / + and a slider; 需要 mora; 合成材料 pairs
 owned / required; the 合成 button (F) bottom right."""
 

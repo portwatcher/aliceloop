@@ -85,7 +85,7 @@ type Compilation[T any] struct {
 }
 
 // chatCompletion sends one request; webSearchCalls applies to Responses
-// only. Legacy chat responses without a finish reason keep their one-pass
+// only. Chat responses without a finish reason keep their one-pass
 // behavior, but cannot authorize another request to repair an incomplete
 // response. A non-nil format requests a strict structured reply.
 func (p Planner) chatCompletion(ctx context.Context, messages []any, maxTokens, webSearchCalls int, format *transport.Format) (string, bool, error) {

@@ -1,6 +1,7 @@
-// Package clarify lets the slow planner ask the user bounded questions before
-// it compiles a recipe, the way interactive coding agents request input. The
-// same request and answer types serve the CLI prompt and the web console.
+// Package clarify lets a planner ask the user bounded questions before it
+// returns a result, the way interactive coding agents request input. The
+// same request and answer types serve a terminal prompt, a scripted answers
+// file and a console broker.
 package clarify
 
 import (
@@ -144,7 +145,7 @@ func matchOption(q Question, label string) bool {
 // receives on the next turn.
 func FormatAnswers(req Request, answers []Answer) string {
 	b, _ := json.Marshal(Normalize(req, answers))
-	return fmt.Sprintf("Clarification answers (round %d), JSON: %s\nA skipped question was declined by the user: do not ask it again. If the recipe depends on it, assume a conservative value and record it in assumptions.", req.Round, b)
+	return fmt.Sprintf("Clarification answers (round %d), JSON: %s\nA skipped question was declined by the user: do not ask it again. If the result depends on it, assume a conservative value and record it in assumptions.", req.Round, b)
 }
 
 // Scripted answers from a prepared map, for files passed on the command line,

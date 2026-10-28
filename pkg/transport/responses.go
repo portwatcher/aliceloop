@@ -49,8 +49,8 @@ func EndpointURL(base, endpoint string) string {
 	return base + "/" + endpoint
 }
 
-// ResponsesText converts the text/image chat messages used by the planner and
-// OCR recognizer to Responses input. It deliberately omits sampling/logprob
+// ResponsesText converts the text/image chat messages the planner uses to
+// Responses input. It deliberately omits sampling/logprob
 // parameters, which reasoning models such as Astra do not accept.
 // webSearchCalls above zero attaches the hosted web_search tool and caps the
 // built-in tool calls of the response at that number; the API ignores further

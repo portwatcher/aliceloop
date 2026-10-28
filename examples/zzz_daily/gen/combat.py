@@ -1,6 +1,6 @@
-"""Stage combat (legacy battery recipe): from the handbook's training tab to
+"""Stage combat (former YAML battery recipe): from the handbook's training tab to
 Combat Simulation → Basic Materials (丁尼 reward), card setup, 出战, the
-legacy fixed combo gated on the agent HP text containing "/", the result
+former YAML fixed combo gated on the agent HP text containing "/", the result
 screen, and again until the observed battery is below 20. Each enemy card
 costs 20 battery."""
 
@@ -10,7 +10,7 @@ from zzz import KEY_E, LMB, R_MENU, RMB, SPACE, add, blocked, color, combo, done
 
 def build():
     add({"name": "Is.SimSetup", "recognition": scr("sim_setup"), "action": {"type": "DoNothing"}})
-    ocr("Read.TrainingTab", "^训练$", [461, 86, 640, 72])  # legacy handbook_tabs ROI
+    ocr("Read.TrainingTab", "^训练$", [461, 86, 640, 72])  # former YAML handbook_tabs ROI
     # A result left over from an earlier process has no snapshot: leave it
     # with 完成 (no verification claimed); after a fight, f_list verifies.
     g_names = ["CB.CloseRename", "CB.FinishSetup", "CB.Complete", "CB.Fight", "CB.Snap", "CB.Next", "CB.Bounty", "CB.ConfirmTeleport", "CB.Basic", "CB.Sim", "CB.Training", "CB.G.ClaimMonthly", "CB.G.CloseLogin", "CB.G.Wait"]
@@ -22,14 +22,14 @@ def build():
            "when": {"all": [{"roi": "page", "contains": "今日最大活跃度"}, {"roi": "tab", "equals": "训练"}]}, "click": "tab"},
           g_list, g_err, post=1500, max_hit=2)
     # Training tab (observed 2026-10-27): 请选择特训目标, left menu 实战模拟室
-    # (legacy select_combat_simulation).
+    # (former YAML select_combat_simulation).
     ocr("Read.SimMenu", "^实战模拟室$", [100, 300, 200, 60])
     gated("CB.Sim", scr("handbook_training"),
           {"readings": [text("page", "Sig.Training"), text("sim", "Read.SimMenu")],
            "when": {"all": [{"roi": "page", "contains": "请选择特训目标"}, {"roi": "sim", "equals": "实战模拟室"}]}, "click": "sim"},
           g_list, g_err, post=1500, max_hit=2)
     # Combat Simulation list (observed 2026-10-27): 养成材料; the first row
-    # 基础材料 (20-100) with its own 前往 (legacy point 1474,477).
+    # 基础材料 (20-100) with its own 前往 (former YAML point 1474,477).
     ocr("Read.BasicRow", "^基础材料$", [340, 245, 220, 40])
     ocr("Read.BasicGo", "^前往$", [890, 298, 185, 42])
     gated("CB.Basic", scr("sim_list"),
@@ -84,7 +84,7 @@ def build():
                             {"roi": "selected", "not_empty": True}, affordable]}, "click": "next"},
           g_list, g_err, post=2000, max_hit=30)
     # Squad (observed 2026-10-27): 战斗设置 / 预备编队 (never touched), the
-    # same ratio further left, 出战 (legacy deploy_squad).
+    # same ratio further left, 出战 (former YAML deploy_squad).
     for name, r in (("Read.SqBattery", [985, 660, 95, 50]), ("Read.SqBattery2", [980, 655, 105, 60])):
         ocr(name, r"^\d+$", r, replace=[[ratio, "$1"]])
     ocr("Read.SqCost", r"^\d+$", [985, 660, 95, 50], replace=[[ratio, "$2"]])
@@ -103,7 +103,7 @@ def build():
           refs("CB.Fight", "CB.F.Wait"), g_err, post=3000, max_hit=30)
     add({"name": "Is.Squad", "recognition": scr("sim_squad"), "action": {"type": "DoNothing"}})
     results(ratio, g_list, g_err)
-    # Finish on the card setup: both crops agree and read below 20 (legacy
+    # Finish on the card setup: both crops agree and read below 20 (former YAML
     # finish_from_stage_setup).
     add({"name": "Cb.Low", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("battery", "Read.CbBattery"), "op": "lt", "value": "20"}}, "action": {"type": "DoNothing"}})
@@ -115,13 +115,13 @@ def build():
 
 
 def fight():
-    """The legacy fixed combo as one observed macro, gated on the agent HP
-    text containing "/" (legacy combat_hp ROI) and repeated with a fresh
-    frame between runs. The legacy reflexes ride on it as watch items:
-    SPACE on a gold flash (defensive assist, legacy cooldown 650 ms), RMB
+    """The former YAML fixed combo as one observed macro, gated on the agent HP
+    text containing "/" (former YAML combat_hp ROI) and repeated with a fresh
+    frame between runs. The former YAML reflexes ride on it as watch items:
+    SPACE on a gold flash (defensive assist, former YAML cooldown 650 ms), RMB
     on a red flash (dodge, 450 ms); the result screen's 完成 stops it. A
     reflex lands within a frame through the native driver (`run
-    --native`, as the legacy recipe ran) or Maa's own key events; the
+    --native`, as the former YAML recipe ran) or Maa's own key events; the
     console path of the live run (one thing at a time, the flash seen
     between segments at best) was removed on 2026-10-28. Held
     inputs (W during the taps, the 750 ms LMB hold) stay taps. Added
@@ -129,9 +129,9 @@ def fight():
     battery was spent)."""
     f_list = refs("CB.Verify", "CB.Fight", "CB.F.Wait")
     f_err = refs("CB.F.Blocked")
-    # Legacy gold_flash (255,224,64) and red_flash (255,48,48) within 20 %
+    # Former YAML gold_flash (255,224,64) and red_flash (255,48,48) within 20 %
     # per channel over the centre of the frame, 2.5 % of its pixels; the
-    # legacy min_increase (a flash, not a standing colour) has no ColorMatch
+    # former YAML min_increase (a flash, not a standing colour) has no ColorMatch
     # equivalent, so the cooldowns bound a standing false positive.
     r_flash = roi(0.25, 0.2, 0.5, 0.55)
     color("Zz.Gold", r_flash, [204, 173, 13], [255, 255, 115], 6000)
@@ -153,7 +153,7 @@ def results(ratio, g_list, g_err):
     """Result screen (observed 2026-10-27: 挑战结果, S rank, 125000 丁尼,
     300/100, 再来一次, 完成). The run counts only when the battery fell by the
     snapshot's cost (or cost - 1: one naturally regenerated point); then
-    finish below 20, otherwise 完成 back to the card setup (legacy
+    finish below 20, otherwise 完成 back to the card setup (former YAML
     return_to_stage_setup), where 赏金专项 is checked again."""
     add({"name": "Is.Result", "recognition": scr("sim_result"), "action": {"type": "DoNothing"}})
     for name, r in (("Read.RsBattery", [720, 660, 90, 50]), ("Read.RsBattery2", [715, 655, 100, 60])):

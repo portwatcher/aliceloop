@@ -46,7 +46,7 @@ func TestDriverControllerMapsKeysAndWheel(t *testing.T) {
 }
 
 // lifetimeDriver keeps its connect context as the connection's lifetime,
-// as the console adapter does.
+// as a remote driver would.
 type lifetimeDriver struct {
 	*sim.Driver
 	lifetime context.Context

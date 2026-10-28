@@ -98,7 +98,7 @@ func Load() (Config, error) {
 		return c, fmt.Errorf("planner_web_search requires llm_api responses")
 	}
 	if c.DecisionProvider != "" && c.DecisionProvider != "openai_decisions" {
-		return c, fmt.Errorf("decision_provider must be openai_decisions or empty for legacy selection")
+		return c, fmt.Errorf("decision_provider must be openai_decisions or empty")
 	}
 	if c.DecisionProvider == "openai_decisions" && c.DecisionModel != "gpt-6-luna" {
 		return c, fmt.Errorf("OpenAI Decisions currently requires decision_model gpt-6-luna")

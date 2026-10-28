@@ -1,7 +1,7 @@
 """Shared builder for the ZZZ daily recipe: node constructors and the
 conventions every stage uses. ROIs are raw client pixels of a 1280x720
-client (the legacy recipe's calibration size); fixed points are given in the
-legacy 1920x1080 reference and scaled."""
+client (the former YAML recipe's calibration size); fixed points are given in the
+former YAML 1920x1080 reference and scaled."""
 
 W, H = 1280, 720
 F2, F_KEY, ESC = 113, 70, 27
@@ -11,7 +11,7 @@ nodes, screens = [], []
 
 
 def roi(x, y, w, h):
-    """Legacy recipe fractions -> client pixels."""
+    """Former YAML recipe fractions -> client pixels."""
     return [round(x * W), round(y * H), round(w * W), round(h * H)]
 
 

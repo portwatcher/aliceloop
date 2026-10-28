@@ -13,8 +13,8 @@ import (
 
 type spendContextKey struct{}
 
-// WithSpendGuard propagates a shared spending ceiling through compilation,
-// runtime decisions, recovery, and OCR. Unconfigured callers remain compatible
+// WithSpendGuard propagates a shared spending ceiling through every model
+// request made under ctx. Unconfigured callers remain compatible
 // with local OpenAI-compatible services. A configured guard never exempts a URL.
 func WithSpendGuard(ctx context.Context, guard *spend.Guard) context.Context {
 	return context.WithValue(ctx, spendContextKey{}, guard)
