@@ -110,7 +110,7 @@ ids (`20261028T104500Z-3f9a1c2e`).
 | `ask_user` | `reason`, `questions[]` (`id`, `header`, `question`, `options[]`, `multi_select`; 1–4) | the answers (`pkg/clarify` normalized) |
 | `ask_exe_dir` | `question`, `reask` | `{game_id, exe, exists}`. Asks a question of kind `path` (the terminal re-prompts until the file exists; empty skips) and stores the answer in `~/.aliceloop/games.json` under `game.id`. `--game PATH` answers it in advance; a stored path is returned without asking unless `reask` |
 | `launch_game` | `wait_s` (0–300) | `{started, pid, exe}`; refused before `ask_exe_dir` produced an existing file. Starts the executable without arguments in its own directory; an elevated game must already run or be started by the owner (phase 2a's `pkg/launch` replaces this launcher) |
-| `find_window` | `title` (null: `game.window_title`), `timeout_s` (0–300) | `{found, title, width, height}`; connects the build's controller to that window. Every live tool below needs it |
+| `find_window` | `title` (null: `game.window_title`), `timeout_s` (0–300) | `{found, title, width, height}`; connects the build's controller to that window: on Windows AliceLoop's own Win32 driver behind `maaext.DriverController` (foreground input; the elevated helper, one permission prompt, when the game runs as administrator), with `--adb SERIAL` Maa's ADB controller. Every live tool below needs it |
 
 ### Observation (no input)
 
@@ -148,7 +148,8 @@ recipe directory was reloaded into the session's resource if it changed.
 | `put_screen` | — | a `node.ScreenDef` (`{name, signature}`) |
 | `remove_screen` | screen | — |
 | `set` | `name`, `entry`, `game`, `client_size`, `avoid`, `entries` | that field's JSON |
-| `remove_attachment` | attachment id | — (the file stays until the build ends) |
+| `put_attachment` | — | `{id, kind, path, source}` of a file already in the recipe directory (a route, a key-binding file); the harness computes its digest |
+| `remove_attachment` | attachment id | — (the file stays on disk) |
 | `json_patch` | — | an RFC 6902 array (`add`, `remove`, `replace`, `test`) on the recipe document |
 
 A patch is applied to a copy. It is kept only if `recipe.Validate` and
@@ -191,7 +192,7 @@ automatically when a passing run hit their node.
 | `run_entry` | `entry`, `timeout_s` (1–1800), `observe_only`, `stop_on_blocker` | `{run, outcome, from_screen, screens[], failed_node, failed_kind, reason, events[], frames[]}`: runs one entry live through the session (Maa's Tasker, the recipe's pipeline, the resolver chain ending in `Stop` with `stop_on_blocker`), classifies the frame before it (`from_screen`), and returns the classified screen sequence, the last AliceLoop events (≤ 20) and the judged frames registered as image ids |
 | `click` | `x`, `y`, `expect_text` | `{image, screen, under}`: one tap, then the after-frame |
 | `key` | `key` (`F`, `ESC`, `F2`, `SPACE`, …) | `{image, screen}` |
-| `scroll` | `x`, `y`, `notches` (−10…10) | `{image, screen}` |
+| `scroll` | `x`, `y`, `notches` (−10…10) | `{image, screen}`; the point is placed only by a driver that can (the Win32 driver), otherwise the wheel turns where the cursor is |
 | `key_hold` | `key`, `ms` (50–5000) | `{image, screen}` |
 
 `run_entry` refuses an entry that is not a node, `observe_only` on an entry
@@ -302,27 +303,37 @@ emulate a missing node with blind inputs.
 ~~~
 
 `session.json` is written atomically after every tool call and every model
-reply. `build --resume` (or `--resume ID`) loads the newest (or named) session
+reply. `build RECIPE_DIR --resume` (with `--session ID` for another) loads the newest (or named) session
 of the recipe, reconnects (`find_window` again when the build had a
 window), re-reads the recipe from disk, records calls of the last round that
 never ran as `not executed: the build stopped before this call`, and
 continues. Measurements made on images survive a restart; the live
 controller and the model's reasoning do not.
 
-## 8. `pkg/agent`
+## 8. `pkg/agent` and `pkg/planner`
 
-The harness implements `agent.Compiler` (`harness.Compiler`): a compile
-request's task book becomes the build's task book and `OutDir` the recipe
-directory; a `Repair` is appended to the task book as the owner's correction.
-`agent.Runner`, `Classifier` and `Repairer` are not used: the harness runs,
-reads evidence and repairs inside one model conversation, with finer steps
-than a whole-recipe attempt, and its own done criteria replace the loop's
+The harness implements `agent.Compiler` (`harness.Compiler`): one build per
+compile request into its `OutDir`, which fails unless the build ends
+`verified`. The task book becomes the build's task book, its attachment files
+are copied into the recipe directory (the model registers them with
+`put_attachment`), and a `Repair` is appended as the owner's correction.
+`Previous` is not copied; an interrupted build continues with `--resume`.
+`agent.Runner`, `Classifier` and `Repairer` are not used by the harness: it
+runs, reads evidence and repairs inside one model conversation in finer
+steps than a whole-recipe attempt, and its done criteria replace the loop's
 `passed`.
+
+The harness does not call `planner.Compile[T]`. A compile is one structured
+reply; a build is a conversation of tool calls whose results the model must
+see before its next step. It reuses the same pieces instead: strict schemas
+from Go types (`pkg/jsonschema`) for every tool's arguments, `pkg/clarify` for
+questions, `pkg/transport` and the spend guard for every request. Assumptions
+live in `recipe_patch` and the done criteria rather than in a reply envelope.
 
 ## 9. Dry run
 
 `aliceloop build --dry-run` (the recipe directory is optional and defaults to
-a temporary one) builds the simulator's menu chain with a scripted model: a
+a new temporary directory, which is kept for inspection) builds the simulator's menu chain with a scripted model: a
 loopback HTTP server that answers Responses requests from a fixed script,
 picking each step by the round number in the status message. It needs the Maa
 runtime (`aliceloop runtime install`) and a CJK system font, so Maa's OCR can
@@ -332,24 +343,72 @@ writes the main screen, walks 角色 → 圣遗物 → 圣遗物推荐 → 来�
 clicks, writes the chain with the teleport as an `AliceRequire`, walks back,
 confirms every signature and gate with `test_node`, runs the entry and ends
 `verified`. The ledger is a temporary one and the fixture reports token
-counts derived from the request size, so the printed spend shows the shape,
-not a bill.
+counts derived from the request size (a quarter token per byte, 1000 per
+image), so the printed spend shows the shape, not a bill: 21 rounds and 28
+tool calls, about $4.90 at `gpt-6-astra`'s guard prices, which charge cached
+input at the full rate. The dry run raises its simulated budget to $20.
 
 ## 10. What is verified where
 
-Offline (`go test ./...`, no Maa, no key): the loop against a scripted model
-over a loopback Responses server with a fake backend (setup, observation,
-patches, run_entry outcomes, `verified`); the Chat Completions encoding; caps
-reached mid-round and resume from `session.json` after a new process;
-an invalid patch refused with the validator's error; unmeasured pixel values
-refused and accepted as assumptions; a click on an avoided label refused;
-input tools refused before the start screen; the spend guard refusing a
-request over budget; function tools, tool choice and image bounds in the
-guard; the `games.json` store; RFC 6902 patches; the path question.
+Offline (`go test ./...`, no Maa, no key), in `pkg/harness`: the dry-run
+script against a loopback Responses server and against Chat Completions,
+with a fake backend that reads the simulator's text metadata and interprets
+the menu-chain subset of a pipeline, ending `verified` with `build.json`
+written and the executable stored in `games.json`; the tool-call cap reached
+in the middle of a round (the round's remaining call recorded as not
+executed) and `--resume` from `session.json` in a new process finishing the
+build; the spend guard refusing the first request over budget before
+anything is sent (`capped`, budget); an invalid patch refused with
+`recipe.Validate`'s error; an unmeasured ROI refused, accepted as an
+assumption, blocking the done criteria and closed by a live hit; a click on
+an avoided label, a click whose `expect_text` is not under the point and a
+key while an avoid label is visible all refused with no input reaching the
+game; input tools and non-observing `run_entry` refused before the start
+screen while `observe_only` runs; `report_engine_gap` ending `engine_gap`; a
+reply without a tool call ending `stopped`; RFC 6902 patches;
+`put_attachment`; `harness.Compiler` as an `agent.Compiler`. In
+`pkg/transport`: function tools, calls and outputs on both APIs, the image
+bound and the envelope for larger or unreadable images, refused tool
+choices and tools. In `pkg/clarify`: the path question. In
+`cmd/aliceloop`: cap validation, a missing key, `--game` answering the path
+question.
 
-With the Maa runtime (skipped without it): `aliceloop build --dry-run`'s
-whole script against `pkg/bridge/sim`'s menu world through Maa's OCR and
-Tasker, ending `verified` (`pkg/harness/maabackend`).
+With the Maa runtime (skipped without it), in `pkg/harness/maabackend`: the
+dry-run script against `pkg/bridge/sim`'s menu world drawn with a system CJK
+font, every observation through Maa's OCR and probe tasks, the entry through
+Maa's Tasker, ending `verified` (about 40 s). `aliceloop build --dry-run` ran
+the same from the command line on 2026-10-28.
 
 Not verified: any paid model run; a real game window; the image token bound
 against `gpt-6-astra`'s actual usage; Android.
+
+## 11. Cost
+
+Every request carries the guide (8 KB) and the 23 tool schemas (14 KB),
+about 6k tokens, plus the task book, the status message (the recipe summary
+grows with the recipe, capped at 120 node lines), up to 16 rounds of results
+and the images of the two newest image-bearing rounds (a 1280×720 copy is
+roughly 1–1.5k tokens). A request in the middle of a real build is therefore
+about 15–25k input tokens; output (reasoning, call arguments, node JSON)
+about 1–3k.
+
+Estimates for `gpt-6-astra` at the list prices in [openai.md](openai.md)
+($10 input, $50 output per million; cached input is billed lower) and at
+the guard's conservative prices ($22, $82.5, cached input at the full
+rate), which are what `--budget-usd` counts:
+
+| Scope | Requests | Billed (list) | Charged by the guard |
+| --- | ---: | ---: | ---: |
+| The dry-run shape (21 rounds, small frames) | 21 | — | $4.90 simulated |
+| One ZZZ entry with 3–5 screens (Lottery, Handbook) | 40–70 | $8–20 | $20–45 |
+| The ZZZ daily (5 entries, about 24 screens) | 200–300 | $45–85 | $130–175 |
+
+These are estimates from the request sizes measured in the dry run, not a
+measurement of a paid run. The guard reserves up to the image bound and the
+full `--max-output-tokens` before each request, so the last requests of a
+budget can be refused while a few dollars remain. Lower costs come from
+`reasoning_effort: low`, a smaller `--image-long-side` (the model can crop
+with `show_image`) and scoping a session to one entry; the first paid run
+should be one entry with a small budget, such as
+`--budget-usd 5 --max-tool-calls 40`, then resumed with a larger budget once
+its log shows the model making progress.

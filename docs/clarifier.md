@@ -7,10 +7,13 @@ nobody can answer, it never waits and records what it assumed instead.
 them; `planner.Compile` runs the rounds. The reply format itself is described
 in [compile infrastructure](compile.md).
 
-No command asks questions today: no command calls the planner, the
-`--answers` and `--no-interactive` flags left with `compile`, and the console
-is a stub without a clarification panel. Phase 2's `aliceloop build` harness
-(decision D3) has an `ask_user` tool. Until 2026-10-28 the YAML recipe also
+`aliceloop build` asks through the same types: its `ask_user` tool sends one
+round of 1–4 questions, and `ask_exe_dir` one question of kind `path` (an
+existing file, the game's executable). On a terminal they go to
+`clarify.Console`, with `--answers FILE` to `clarify.Scripted`, and `--game
+PATH` answers the path question in advance ([harness.md](harness.md)). No
+command calls the planner, and the console is a stub without a clarification
+panel (the console's file picker for path questions is phase 3). Until 2026-10-28 the YAML recipe also
 carried a `plan` of macro tasks that the tick engine tracked and the console
 displayed; that tracker was deleted with the engine (git history up to
 fca43f2).
@@ -77,7 +80,8 @@ proceeds on recorded assumptions.
 `Clarifier` has one method, `Ask(ctx, Request) ([]Answer, error)`, which
 blocks until the user answers, declines, or the context ends. A `Request` is a
 round number, an optional reason and its `Question`s (`id`, `header`,
-`question`, `options`, `multi_select`); an `Answer` is `id`, `selected`
+`question`, `options`, `multi_select`, `kind`: empty for text, `path` for an
+existing file, which the terminal re-prompts for until the file exists); an `Answer` is `id`, `selected`
 option labels, free `text`, and `skipped`.
 
 `clarify.Normalize` returns exactly one answer per question, in question
@@ -114,7 +118,8 @@ Three implementations exist:
 
 Tests cover request validation and normalization, answer parsing in both
 shapes, scripted answers, the terminal prompt's number, text, skip,
-re-prompt, closed-input and cancellation paths, and the broker's round
+re-prompt, closed-input and cancellation paths, the path question (a missing
+file re-prompts, quotes are stripped, an unknown kind is refused), and the broker's round
 matching and cancellation. The planner's tests cover the compile loop against
 a local fake model: guide injection, conversation retention, the round cap
 closing the question branch, invalid question rounds and clarifier failures,

@@ -49,7 +49,8 @@ Rules that follow from the decisions:
 portwatcher/aliceloop/
 ├── cmd/
 │   └── aliceloop/
-│       ├── main.go                  # CLI entrypoint (version, doctor, runtime, sandbox, recipe, run, import, serve, selftest)
+│       ├── main.go                  # CLI entrypoint (version, doctor, runtime, sandbox, recipe, run, build, import, serve, selftest)
+│       ├── build.go                 # build RECIPE_DIR: the recipe build harness with caps; build --dry-run
 │       ├── recipe.go                # recipe check / recipe generate
 │       ├── run.go                   # run DIR through Maa's Tasker; --entry sequences; target controllers
 │       ├── queue.go                 # run --queue: request files served through one connection
@@ -65,7 +66,10 @@ portwatcher/aliceloop/
 │   │   ├── actions.go               # AliceRequire, AliceSnapshot, AliceVerifyDelta, AliceResolve
 │   │   ├── macro.go                 # observed AliceRequire macros: watch, repeat, until, aim
 │   │   ├── navigate.go              # AliceNavigate: the leg's controller I/O inside one action
-│   │   └── runner.go                # agent.Runner over a Session; entry sequences
+│   │   ├── runner.go                # agent.Runner over a Session; entry sequences
+│   │   └── workbench.go             # a build's session: one controller, reloadable resource, recognition probes
+│   ├── harness/                     # aliceloop build: tool-use loop, tools, measurement rule, done criteria (D3)
+│   │   └── maabackend/              # the harness's live backend on a maaext.Workbench
 │   ├── node/                        # node types: parameters, validation, logic; no binding import
 │   ├── recipe/                      # recipe.json → Maa pipeline v2 JSON; manifest; attachments
 │   ├── cond/                        # condition grammar, input guards, exact numeric snapshots (§4)
@@ -132,11 +136,12 @@ portwatcher/aliceloop/
 2. `aliceloop runtime install [--dir PATH] [--no-ocr]` — the official release and the OCR models.
 3. `aliceloop recipe check DIR` — loads `recipe.json`, validates it (§8.3), verifies attachment digests and that `pipeline/<name>.json` is the one it generates.
 4. `aliceloop recipe generate DIR` — validates a hand-edited `recipe.json` and regenerates its pipeline.
-5. `aliceloop run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--stop-on-blocker] [--timeout 10m] [--queue DIR] [--evidence-root PATH]` — runs the recipe's entry node, or a sequence of entries through one connection, through Maa's Tasker, and writes the evidence (§8.7); no model calls. Phase 2 turns it into `run GAME RECIPE` (§9, D2).
-6. `aliceloop import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` — an attachment pack from BetterGI's Genshin data ([bettergi_import.md](bettergi_import.md)).
-7. `aliceloop sandbox [status|up|down]` — a Redroid Android target.
-8. `aliceloop serve [--port 7788] [--no-browser]` — the console (placeholder).
-9. `aliceloop selftest [DIR...]` — the offline checks of §7; nonzero exit on failure.
+5. `aliceloop build RECIPE_DIR [--task FILE] [--game PATH] [--resume] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]` — builds a recipe with a model until it is verified live (§8.7, [harness.md](harness.md)); `build --dry-run` runs the loop at $0 against the simulator.
+6. `aliceloop run DIR (--window TITLE [--native] | --adb SERIAL) [--entry NODE[:TIMEOUT]]... [--stop-on-blocker] [--timeout 10m] [--queue DIR] [--evidence-root PATH]` — runs the recipe's entry node, or a sequence of entries through one connection, through Maa's Tasker, and writes the evidence (§8.7); no model calls. Phase 2 turns it into `run GAME RECIPE` (§9, D2).
+7. `aliceloop import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` — an attachment pack from BetterGI's Genshin data ([bettergi_import.md](bettergi_import.md)).
+8. `aliceloop sandbox [status|up|down]` — a Redroid Android target.
+9. `aliceloop serve [--port 7788] [--no-browser]` — the console (placeholder).
+10. `aliceloop selftest [DIR...]` — the offline checks of §7; nonzero exit on failure.
 
 ---
 
@@ -152,7 +157,7 @@ portwatcher/aliceloop/
 
 ## 8. Recipes on MaaFramework
 
-This section describes the code in `pkg/maaext`, `pkg/node`, `pkg/recipe`, `pkg/cond`, `pkg/resolver`, `pkg/agent` and `pkg/evidence` as implemented. Statements marked *unverified* have not been exercised.
+This section describes the code in `pkg/maaext`, `pkg/node`, `pkg/recipe`, `pkg/cond`, `pkg/resolver`, `pkg/agent`, `pkg/harness` and `pkg/evidence` as implemented. Statements marked *unverified* have not been exercised.
 
 ### 8.1 Division of labor
 
@@ -312,7 +317,9 @@ task book + attachments ──compile──▶ recipe dir ──recipe.Load─�
 
 `agent.Loop` sequences four interfaces — `Compiler`, `Runner`, `Classifier`, `Repairer` — and enforces mandatory caps: dollars (read from the persistent `pkg/spend` ledger before every compile, run and repair; the loop's share is the charge since it started), wall time (one context for the whole loop) and attempts (1–50). A passing run ends it (`passed`); an `engine_gap` classification ends it with that failure as the owner's report and no repair; a task-book or attachment failure is repaired as data — a replaced task book text or replaced attachments, never code — and fed to the next compile with the previous recipe. A repair must answer the class it was asked for.
 
-`RuleClassifier` decides without a model: `ErrNotImplemented`, unknown node types and controller operations a driver does not support are engine gaps; two eligible decide candidates with no decider is a task-book fact (the book does not say which the owner wants); everything else defaults to an attachment problem. A model-backed classifier, repairer and the recipe-emitting compiler are not implemented here; the loop is tested with scripted ones.
+**Recipe construction (2026-10-28, §9 D3).** `aliceloop build` (`pkg/harness`, [harness.md](harness.md)) replaces the model-backed compiler: a tool-use loop over the configured endpoint in which the model screenshots, OCRs and matches live frames through a `maaext.Workbench` (one connected controller, a resource reloaded after every recipe change, recognitions run on stored frames inside a one-node probe task, so the engine is the one a run uses), patches `recipe.json`, confirms nodes with `test_node` and runs one entry at a time live. The harness refuses frame-space values (ROIs, rects, colour bounds, templates, `client_size`) that were not measured on a live frame unless they are recorded as assumptions, gates input until the start screen was classified and until each input node's recognition held on a live frame, and ends `verified` only when every manifest entry passed live from the start screen with stop-on-blocker, every screen, signature and frame-space node held on a live frame in its current definition, and no assumption is open. Dollars (the spend guard, a per-session ledger by default), tool calls, exploration inputs and wall time are mandatory caps; the session persists after every call and resumes. `harness.Compiler` is the loop's `Compiler`; the harness itself does not use `Runner`, `Classifier` or `Repairer`.
+
+`RuleClassifier` decides without a model: `ErrNotImplemented`, unknown node types and controller operations a driver does not support are engine gaps; two eligible decide candidates with no decider is a task-book fact (the book does not say which the owner wants); everything else defaults to an attachment problem. A model-backed classifier and repairer are not implemented; the loop is tested with scripted ones.
 
 **Run identity and layout.** A run id is the UTC start time plus 32 random bits, `20261026T224600Z-3f9a1c2e`; it names both directories of an attempt:
 
@@ -400,7 +407,7 @@ The owner decided the following on 2026-10-28. They replace the earlier migratio
 
 ### D3. Recipe construction becomes an agent harness
 
-`aliceloop build` (`pkg/harness`) is a tool-use loop over the owner's OpenAI-compatible endpoint that builds a recipe until it is verified live, under spend, time and call caps, with tools such as `ask_user`, `ask_exe_dir`, `launch_game`, `screenshot`, `ocr`, `template_match`, `recipe_patch`, `recipe_check` and `run_entry`. It replaces `compile`, and builds on `planner.Compile[T]` (strict replies with assumptions, question rounds, repair, web search) and `pkg/clarify`.
+`aliceloop build` (`pkg/harness`) is a tool-use loop over the owner's OpenAI-compatible endpoint that builds a recipe until it is verified live, under spend, time and call caps, with tools such as `ask_user`, `ask_exe_dir`, `launch_game`, `screenshot`, `ocr`, `template_match`, `recipe_patch`, `recipe_check` and `run_entry`. It replaces `compile`. As built (phase 2b, [harness.md](harness.md)) it does not call `planner.Compile[T]`, whose single structured reply cannot see tool results; it reuses `pkg/jsonschema` (strict tool arguments), `pkg/clarify`, `pkg/transport` and the spend guard.
 
 ### D4. Standing rules
 
@@ -414,7 +421,7 @@ The owner decided the following on 2026-10-28. They replace the earlier migratio
 | Phase | Work | State |
 | --- | --- | --- |
 | 1 | Delete the YAML engine (D1), rename the pipeline format to recipe, add the `game` and `entries` manifests (D2), offline `selftest`, docs | done on 2026-10-28 (this change) |
-| 2 | `run GAME RECIPE` with game launch from the manifest, `recipe pack/install/list`; the `build` harness (D3) | open |
+| 2 | `run GAME RECIPE` with game launch from the manifest, `recipe pack/install/list` (2a); the `build` harness (2b, D3) | 2b built on 2026-10-28: `build` and `build --dry-run` (verified at $0 against the simulator through Maa); no paid run yet. 2a open |
 | 3 | The console rewrite: Run, Library and Build pages; `aliceloop` without arguments opens it | open |
 
 Gaps phase 2 inherits from phase 1:
