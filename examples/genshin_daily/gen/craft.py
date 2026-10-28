@@ -24,7 +24,7 @@ def build():
     # ("52" for 2 at x 959, 2026-10-29 03:09); the count's x moves with the
     # ratio's width (941 at 200/200, 959 at 48/200), so the second crop is a
     # medium detection crop that excludes the ratio.
-    ocr("Read.MapCondensed2", r"^\d+$", [925, 20, 85, 40])
+    ocr("Read.MapCondensed2", r"^\d+$", [925, 20, 85, 40], replace=[[r"[^0-9]", ""]])  # the icon joins the digit as "?2" (03:27)
     ocr("Read.MapResin", r"^\d+$", [1030, 18, 140, 44], replace=[[r"^(\d+)/\d+.*$", "$1"]])
     add({"name": "Cr.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.MapCondensed"), "op": "eq", "right": number("condensed2", "Read.MapCondensed2")}},
