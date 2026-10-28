@@ -96,7 +96,8 @@ export class Preview {
     const before = pick.value;
     clear(pick);
     for (const img of d.images) {
-      pick.append(el("option", { value: img.id }, `${img.id} · ${img.source}${img.live ? "" : "（非实时）"} · ${img.width}×${img.height}`));
+      const source = img.source.length > 48 ? "…" + img.source.slice(-47) : img.source;
+      pick.append(el("option", { value: img.id, title: img.source }, `${img.id} · ${source}${img.live ? "" : "（非实时）"} · ${img.width}×${img.height}`));
     }
     if (!this.image || ui.follow.checked) this.image = this.latest();
     pick.value = this.image || before;

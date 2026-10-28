@@ -39,14 +39,22 @@ function renderRecipes(list) {
         r.error ? el("div", { class: "small error" }, r.error) : el("div", { class: "small muted" }, `${r.nodes} 个节点，${r.screens} 个画面`)),
       el("td", {}, g.title || g.id || "—", g.id ? el("div", { class: "small muted mono" }, g.id) : ""),
       el("td", {}, g.window_title || "—", g.process_name ? el("div", { class: "small muted mono" }, g.process_name) : ""),
-      el("td", {}, g.platform || "—", g.elevated ? el("div", { class: "small muted" }, "需管理员") : ""),
-      el("td", { class: "mono" }, r.client_size ? `${r.client_size[0]}×${r.client_size[1]}` : "—"),
-      el("td", {}, r.entries.length ? el("ol", { class: "small", style: "margin:0;padding-inline-start:18px" },
-        r.entries.map((e) => el("li", { title: e.description || "" }, el("span", { class: "mono" }, e.name), e.optional ? "（可选）" : ""))) : "—"),
+      el("td", { class: "nowrap" }, g.platform || "—", g.elevated ? el("div", { class: "small muted" }, "需管理员") : ""),
+      el("td", { class: "mono nowrap" }, r.client_size ? `${r.client_size[0]}×${r.client_size[1]}` : "—"),
+      el("td", {}, entryList(r.entries)),
       el("td", { class: "small" }, r.installed_at ? dateTime(r.installed_at) : "—"),
       el("td", {}, last),
       actions));
   }
+}
+
+// entryList shows a short manifest inline and folds a long one.
+function entryList(entries) {
+  if (!entries.length) return "—";
+  const list = el("ol", { class: "small", style: "margin:0;padding-inline-start:18px" },
+    entries.map((e) => el("li", { title: e.description || "" }, el("span", { class: "mono" }, e.name), e.optional ? "（可选）" : "")));
+  if (entries.length <= 4) return list;
+  return el("details", {}, el("summary", { class: "small" }, `${entries.length} 个（${entries.filter((e) => e.optional).length} 个可选）`), list);
 }
 
 function renderGames(list) {

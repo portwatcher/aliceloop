@@ -15,6 +15,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"path/filepath"
 	"sync"
 
@@ -40,11 +41,12 @@ type Server struct {
 	ctx  context.Context
 	stop context.CancelFunc
 
-	mu     sync.Mutex
-	runs   map[string]*run
-	active *run
-	builds map[string]*build
-	wg     sync.WaitGroup
+	mu      sync.Mutex
+	scratch string
+	runs    map[string]*run
+	active  *run
+	builds  map[string]*build
+	wg      sync.WaitGroup
 }
 
 func New(ctx context.Context, c config.Config) *Server {
@@ -56,10 +58,32 @@ func New(ctx context.Context, c config.Config) *Server {
 	return s
 }
 
-// Close stops the runs and builds and waits for them to end.
+// Close stops the runs and builds, waits for them to end and removes the
+// dry runs' directories.
 func (s *Server) Close() {
 	s.stop()
 	s.wg.Wait()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.scratch != "" {
+		os.RemoveAll(s.scratch)
+		s.scratch = ""
+	}
+}
+
+// dryRunDir is a new directory for a dry run's recipe and session. It
+// lives as long as the console, so a finished dry run stays viewable.
+func (s *Server) dryRunDir() (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.scratch == "" {
+		d, err := os.MkdirTemp("", "aliceloop-console-")
+		if err != nil {
+			return "", err
+		}
+		s.scratch = d
+	}
+	return os.MkdirTemp(s.scratch, "dry-run-")
 }
 
 func (s *Server) library() recipe.Library {

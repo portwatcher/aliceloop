@@ -164,6 +164,7 @@ p {
 }
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
 }
@@ -198,6 +199,12 @@ textarea {
   background: var(--sunken);
   color: var(--text);
   font: var(--text-control)/1.4 var(--font-body);
+}
+select {
+  max-width: 100%;
+}
+.row > select {
+  min-width: 0;
 }
 textarea {
   min-height: 96px;
@@ -271,6 +278,10 @@ button.small,
 }
 .error {
   color: var(--bad);
+}
+td.nowrap {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 .status-line {
   padding: 8px 12px;

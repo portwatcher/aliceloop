@@ -112,5 +112,19 @@ func (g Games) Remember(id, path string) error {
 	if err := os.WriteFile(tmp, append(raw, '\n'), 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, g.Path)
+	return ReplaceFile(tmp, g.Path)
+}
+
+// ReplaceFile renames from over to, retrying for half a second: on Windows
+// a rename over a file that a reader holds open (the console reading it,
+// an indexer, a virus scanner) fails until the reader closes it.
+func ReplaceFile(from, to string) error {
+	var err error
+	for range 20 {
+		if err = os.Rename(from, to); err == nil {
+			return nil
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	return err
 }

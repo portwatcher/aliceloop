@@ -103,7 +103,11 @@ async function start(ev) {
   ui.start.disabled = true;
   try {
     const st = await api("POST", "/api/runs", body);
-    if (body.game) games[r.game.id] = { id: r.game.id, path: ui.game.value.trim(), exists: true };
+    if (body.game) {
+      games[r.game.id] = { id: r.game.id, path: ui.game.value.trim(), exists: true };
+      ui.gameInfo.textContent = `已记住 ${r.game.id} 的路径。`;
+      ui.gameInfo.classList.remove("error");
+    }
     watch(st.id);
   } catch (e) {
     const running = e.data && e.data.running;

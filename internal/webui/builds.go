@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"path/filepath"
 	"regexp"
@@ -37,7 +36,13 @@ type BuildSetup func(ctx context.Context, req BuildRequest) (harness.Options, fu
 func (s *Server) realBuild(_ context.Context, req BuildRequest) (harness.Options, func(), error) {
 	rt := maaext.Runtime{RuntimeDir: s.Config.RuntimeDir, LibraryPath: s.Config.MAALibPath, ResourcePath: s.Config.MAAResourcePath}
 	if req.DryRun {
-		return maabackend.DryRun(rt, "", req.Caps)
+		dir, err := s.dryRunDir()
+		if err != nil {
+			return harness.Options{}, nil, err
+		}
+		o, release, err := maabackend.DryRun(rt, filepath.Join(dir, "menu_chain"), req.Caps)
+		o.Root = filepath.Join(dir, "builds")
+		return o, release, err
 	}
 	model, err := maabackend.Model(s.Config)
 	if err != nil {
@@ -395,7 +400,7 @@ func (s *Server) stopBuild(_ http.ResponseWriter, r *http.Request) (any, error) 
 		return nil, err
 	}
 	if bd.running() {
-		bd.hub.publish("log", map[string]any{"at": time.Now(), "text": fmt.Sprintf("stop requested from the console")})
+		bd.hub.publish("log", map[string]any{"at": time.Now(), "text": "stop requested from the console"})
 		bd.cancel()
 	}
 	return bd.status(), nil
