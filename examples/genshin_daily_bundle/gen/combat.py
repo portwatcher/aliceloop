@@ -1,11 +1,12 @@
 """Stage domain, part 2: the owner's rotation inside a running challenge
-(the countdown "04:58" is the in-combat signal), as gated cycles:
+(the countdown "04:58" is the in-combat signal), as one observed macro
+(CB.Gate: one rotation, repeated for the whole fight) whose steps are:
 
   迪奥娜 (3): E held 1 s (shield), then the middle button (lock-on);
   八重神子 (4): E three times (the cue for the next E is a 杀生樱 on the
   field; not perceived here, so the presses are spaced by the cast time),
   then Q; 桑多涅 (1): E, then a held LMB (charged attack; the fill bar left
-  of center is not perceived, the hold is 2 s); 奥黛塔 (2): E, and a second
+  of center is not perceived, the hold is 4.2 s); 奥黛塔 (2): E, and a second
   E after the first animation.
 
 Each character's switch is its own gated step on a fresh frame with the
@@ -100,7 +101,9 @@ def build():
     #     won state (自动退出) and on red health; the fight list then acts.
     #   - 桑多涅: E, the middle button (camera behind her), aim at the
     #     nearest enemy health bar (Enemy.Bar: camera turned 0.3 units per
-    #     pixel of offset per frame), then LMB held 3.1 s ("at least 3 s").
+    #     pixel of offset per frame), then LMB held 4.2 s (the three beams
+    #     land at about 1.5, 2.5 and 3.5 s; whether all three land is not
+    #     observable, frames inside a macro are not saved).
     def switch(key, n):
         return {"key": key, "until": f"Cur{n}", "until_ms": 2000, "retry_ms": 500}
 

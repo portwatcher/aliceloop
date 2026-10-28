@@ -17,9 +17,10 @@ import (
 
 // DriverController exposes an AliceLoop target driver to Maa as a custom
 // controller, so the Tasker can capture and act through drivers Maa does not
-// ship: the simulator, the permission-scoped elevated Windows helper, and the
-// retained console adapter. Real ADB and unelevated Win32 targets should use
-// Maa's own controllers instead.
+// ship: the simulator, and AliceLoop's own Win32 driver with the
+// permission-scoped elevated Windows helper (the console adapter it also
+// served was removed on 2026-10-28). Real ADB and unelevated Win32 targets
+// should use Maa's own controllers instead.
 //
 // Maa calls these methods from its worker threads without a context; Ctx
 // bounds every driver call and Stop cancels it. The last driver error is kept
@@ -87,8 +88,7 @@ func (c *DriverController) fail(err error) bool {
 }
 
 // Connect passes the run's context itself, without CallTimeout: drivers
-// keep their connect context as the connection's lifetime (the console
-// adapter cancels every later call when it ends), and an elevated
+// keep their connect context as the connection's lifetime, and an elevated
 // connection waits for the owner's permission prompt.
 func (c *DriverController) Connect() bool {
 	parent := c.Ctx
@@ -139,8 +139,8 @@ func (c *DriverController) StopTarget(ctx context.Context) error {
 
 // Screencap waits FailureBackoff after a failure before reporting it: Maa
 // retries a failed screencap at once until the node times out, which
-// against a remote driver (the console adapter opens a connection per
-// call) would exhaust the local ports within seconds.
+// against a remote driver (the removed console adapter opened a connection
+// per call) exhausted the local ports within seconds.
 func (c *DriverController) Screencap() (image.Image, bool) {
 	var img image.Image
 	ok := c.call(func(ctx context.Context) error {
@@ -202,7 +202,7 @@ func (c *DriverController) ClickKey(code int32) bool {
 }
 
 // HoldKey presses one key for ms milliseconds through the driver's own
-// finite hold, which needs no KeyToggle (the console adapter has none).
+// finite hold, which needs no KeyToggle.
 func (c *DriverController) HoldKey(code, ms int) error {
 	key, err := c.keyName(int32(code))
 	if err != nil {

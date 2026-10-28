@@ -23,9 +23,11 @@ rewards through 400, then available battery. See [ZZZ daily setup](docs/zzz_dail
 for the verified client and starting screen. `zzz_daily_battery.alice.yaml` remains
 the battery-only routine.
 
-A Genshin Impact daily routine exists only as a natural-language specification
-draft, [examples/genshin_daily.txt](examples/genshin_daily.txt). It has not been
-compiled or run. [docs/genshin_daily.md](docs/genshin_daily.md) maps its steps to
+A Genshin Impact daily routine exists as a natural-language specification
+draft, [examples/genshin_daily.txt](examples/genshin_daily.txt), which has not
+been compiled, and as a hand-written pipeline bundle that has run against the
+game (see [pipeline bundles](#pipeline-bundles-maaframework-tasker)).
+[docs/genshin_daily.md](docs/genshin_daily.md) maps the specification's steps to
 the engine mechanisms they need: walking legs localized on the game's own map
 (`map_marker` with `map_poi` targets), menus navigated from the whole screen's
 text (`screen_text`), motion-based stuck detection, and bounded escalation. The
@@ -132,18 +134,19 @@ AliceLoop registers these custom nodes once the Maa runtime has loaded:
 ```
 
 `bundle run` uses Maa's Win32 controller, or with `--native` AliceLoop's own
-Win32 driver including the elevated helper, or `--adb SERIAL` Maa's ADB
-controller. It writes `~/.aliceloop/runs/<bundle>/<run id>/` with
-`events.jsonl`, the frames AliceLoop nodes judged (including every screen
-transition `AliceScreen` observed), Maa's own log, the task's node details and
-`run.json`. A blocker no resolver handles pauses for you; `--stop-on-blocker`
-ends the run instead. `--entry NODE` posts one node instead of the bundle's
-entry, so one bundle can hold an observer and several sub-stages. Bundles are
-written by hand until `compile` emits them: edit `aliceloop.json` (the ZZZ
-example generates it with `examples/zzz_daily_bundle/gen/generate.py`), then
-run `bundle generate DIR`. A bundle declares the client size its pixels belong
-to as `client_size`; a window of the same aspect ratio at another size, such as a
-borderless full screen, is scaled to it, and another aspect ratio is refused.
+Win32 driver (foreground `SendInput` clicks, input method 1) including the
+elevated helper, or `--adb SERIAL` Maa's ADB controller. It writes
+`~/.aliceloop/runs/<bundle>/<run id>/` with `events.jsonl`, the frames
+AliceLoop nodes judged (including every screen transition `AliceScreen`
+observed), Maa's own log, the task's node details and `run.json`. A blocker
+no resolver handles pauses for you; `--stop-on-blocker` ends the run instead.
+`--entry NODE` posts one node instead of the bundle's entry, so one bundle can
+hold an observer and several sub-stages. Bundles are written by hand until
+`compile` emits them: edit `aliceloop.json` (the ZZZ example generates it with
+`examples/zzz_daily_bundle/gen/generate.py`), then run `bundle generate DIR`.
+A bundle declares the client size its pixels belong to as `client_size`; a
+window of the same aspect ratio at another size, such as a borderless full
+screen, is scaled to it, and another aspect ratio is refused.
 
 A game that runs as administrator needs the elevated helper, which Windows
 approves once per process. Run the stages of a daily as one sequence, so one
@@ -155,34 +158,42 @@ approval serves them all:
 
 Each `--entry NAME[:TIMEOUT]` runs in order through the same connection, with
 its own evidence directory and wall cap (`--timeout` for an entry without one);
-the sequence stops at the first entry that fails. The first capture shows the
-permission prompt and waits for it within the first entry's cap; Windows
-declines an unanswered prompt after about two minutes, so approve it at the
-PC. The native driver holds keys as down/up events and captures while a key
+the sequence stops at the first entry that fails. Connecting, before the
+first entry, shows the permission prompt and waits for it within the
+sequence's wall cap (the sum of the entries' caps); Windows declines an
+unanswered prompt after about two minutes, so approve it at the PC. The
+native driver holds keys as down/up events and captures while a key
 is down, which combat macros need. The console adapter this replaced
 (`--controller-url`, about 330–380 ms per call, blind during holds) was
 removed on 2026-10-28.
 
-`--queue DIR` keeps the process and its connection after the `--entry`
-sequence (which may be omitted) and runs request files posted to `DIR` in
-filename order, once a second, without another approval. A request
+`--queue DIR` keeps the process and, with `--native`, its connection after
+the `--entry` sequence (which may be omitted) and runs request files posted
+to `DIR` in filename order, once a second, without another approval. A request
 `<name>.json` is `{"entries": ["Domain:150s"], "stop_on_blocker": true,
 "stop_app": false, "quit": false}`; write it under another name and rename it,
 so it is never read half-written. Each request reloads the bundle, runs its
 entries as one sequence, writes `<name>.result.json` (the request, the run
 reports, `error`, `started`, `ended`) and deletes the request; a request whose
-result file exists is skipped. A failed sequence is an ordinary result.
-`stop_app` closes the game through the helper after the entries and ends the
-queue; `quit` ends it leaving the game running. Unverified live.
+result file exists is skipped. A failed sequence is an ordinary result; a
+lost connection ends the queue. `stop_app` (`--native` only) terminates the
+game through the native driver, the helper for an elevated game, after the
+entries and ends the queue; `quit` ends it leaving the game running.
+Unverified live.
 
 [examples/zzz_daily_bundle](examples/zzz_daily_bundle) completed the whole
 Zenless Zone Zero daily through that adapter on 2026-10-27: video store, free snack box,
 coffee (+80 battery verified), the four activity rewards, and four combat runs
 on the 丁尼 template until the battery read 1 (each spend verified); see
-[zzz_daily.md](docs/zzz_daily.md#pipeline-bundle-2026-10-27).
+[zzz_daily.md](docs/zzz_daily.md#pipeline-bundle-2026-10-27). The current
+`bundle run` path (Maa's Win32 controller, or `--native`) has not been
+re-verified for ZZZ.
 [examples/genshin_daily_bundle](examples/genshin_daily_bundle) ports the Genshin
-menus, domain entry, rotation and commission claim the same way; it is checked
-offline against the saved native frames only, see
+menus, healing, crafting, domain entry, rotation, reward claims and commission
+check the same way; on 2026-10-28 its healing, crafting, domain, fight,
+reward-claim and commission entries passed live through `--native` `--entry`
+sequences started from an elevated process (the walk to Katheryne is not
+built), see
 [genshin_daily.md](docs/genshin_daily.md#pipeline-bundle-2026-10-27).
 Other pipeline paths are verified against the simulator through MaaFramework
 v5.14.3 on Windows. See

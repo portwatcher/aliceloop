@@ -1,4 +1,5 @@
-"""Stage heal: skip when nobody has fallen; otherwise M, the statue
+"""Stage heal: skip when the party is at full health (any short bar heals,
+since 2026-10-28); otherwise M, the statue
 icon on the map (TemplateMatch per map tile; a tile with several statues
 is refused, the next tile is tried), 七天神像 detail → 传送, then wait on
 the landing point and judge the party; the landing point is outside the
@@ -26,8 +27,8 @@ def build():
     # carry over between challenges, and the IV fight was won every time it
     # began at full health (02:37, 03:06) and lost every time it began hurt
     # (02:56 with 桑多涅 red, 03:42 with her at 70 %: 奥黛塔 went red within
-    # 20 s and the red-health exit left), so any short bar heals now (the
-    # owner should confirm; see the report).
+    # 20 s and the red-health exit left), so any short bar heals now (confirmed
+    # by the owner on 2026-10-28).
     add({"name": "HL.Done", "recognition": {"type": "And", "all_of": ["Sig.World", "Party.Healthy"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "healthy", "readings": [
              {"name": "hp", "node": "Read.HpCur", "kind": "number"}, {"name": "max", "node": "Read.HpMax", "kind": "number"}]}},
