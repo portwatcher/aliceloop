@@ -20,7 +20,12 @@ def define():
     # A dialog dims the HUD: at least one inactive slot's number box must
     # read white (inverse nodes cannot be combined with And in Maa).
     combo("Slots.Lit", "Or", ["Slot1.Shown", "Slot2.Shown", "Slot3.Shown", "Slot4.Shown"])  # shown, lit or faded (2026-10-29 04:20)
-    combo("Sig.World", "And", ["Read.Party", "Lbl.Enter", "Slots.Lit"]); screen("world", "Sig.World")
+    # The party column fades on its own while exploring (to 80 by 04:24 on
+    # 2026-10-29, ten attacks later still faded), so the "no dialog over the
+    # HUD" test is the chat key cap instead: 232-243 on the world whatever
+    # the column's fade, 106 under a receipt, absent on the map.
+    color("Enter.Bright", [72, 855, 51, 20], [180, 180, 180], [255, 255, 255], 300)
+    combo("Sig.World", "And", ["Read.Party", "Lbl.Enter", "Enter.Bright"]); screen("world", "Sig.World")
     combo("Sig.Dialog", "And", ["Lbl.Cancel", "Lbl.Confirm"]); screen("confirm_dialog", "Sig.Dialog")
     # The welkin moon's claim page after login (2026-10-29 02:27: the blurred
     # world behind a medallion and the line 点击领取今日空月祝福奖励 at the

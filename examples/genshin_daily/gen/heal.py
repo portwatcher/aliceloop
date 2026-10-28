@@ -24,7 +24,7 @@ def build():
     lst = refs("HL.Done", "HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))],
                "HL.MapClose", "HL.OpenMap", "HL.Wake", "HL.Wait")
     # After the teleport: wait on the landing point, then step out and back.
-    after = refs("HL.Done", "HL.Settle", "HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.StepIn", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.Wake", "HL.B.Wait")
+    after = refs("HL.Done", "HL.Settle", "HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.StepIn", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.OpenMap", "HL.Wake", "HL.B.Wait")  # a walk that never healed teleports after all (04:22: four strides beside 星落湖, still hurt)
     err = refs("HL.Blocked")
     entry("Heal", lst, err)
     # Done: the party is at full health (Party.Healthy). The owner's rule of

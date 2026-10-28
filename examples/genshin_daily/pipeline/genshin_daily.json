@@ -8695,6 +8695,39 @@
       "type": "ColorMatch"
     }
   },
+  "Enter.Bright": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            180,
+            180,
+            180
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          72,
+          855,
+          51,
+          20
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
   "ExitDomain": {
     "action": {
       "param": {},
@@ -9777,6 +9810,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.OpenMap",
       "HL.Wake",
       "HL.B.Wait"
     ],
@@ -9959,6 +9993,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.OpenMap",
       "HL.Wake",
       "HL.B.Wait"
     ],
@@ -10025,6 +10060,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.OpenMap",
       "HL.Wake",
       "HL.B.Wait"
     ],
@@ -10041,6 +10077,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.OpenMap",
       "HL.Wake",
       "HL.B.Wait"
     ],
@@ -10649,6 +10686,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.OpenMap",
       "HL.Wake",
       "HL.B.Wait"
     ],
@@ -10689,6 +10727,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.OpenMap",
       "HL.Wake",
       "HL.B.Wait"
     ],
@@ -10993,6 +11032,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.OpenMap",
       "HL.Wake",
       "HL.B.Wait"
     ],
@@ -11081,6 +11121,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.OpenMap",
       "HL.Wake",
       "HL.B.Wait"
     ],
@@ -11164,6 +11205,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.OpenMap",
       "HL.Wake",
       "HL.B.Wait"
     ],
@@ -11247,6 +11289,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.OpenMap",
       "HL.Wake",
       "HL.B.Wait"
     ],
@@ -11330,6 +11373,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.OpenMap",
       "HL.Wake",
       "HL.B.Wait"
     ],
@@ -11524,6 +11568,7 @@
       "HL.StepBack",
       "HL.StepLeft",
       "HL.StepRight",
+      "HL.OpenMap",
       "HL.Wake",
       "HL.B.Wait"
     ],
@@ -17561,7 +17606,7 @@
         "all_of": [
           "Read.Party",
           "Lbl.Enter",
-          "Slots.Lit"
+          "Enter.Bright"
         ]
       },
       "type": "And"
