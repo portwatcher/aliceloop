@@ -86,7 +86,7 @@ def chain(prefix, done_node, reason, extra=(), scan=False):
     """From the title or the city (or a leftover dialogue) to the handbook's
     daily page; `done_node` (a name or a list) is tried first. `extra` are leave handlers the
     caller defines as prefix + suffix, tried after OpenHandbook."""
-    steps = [".OpenHandbook", *extra, ".LeaveSimResult", ".LeaveSim", ".LeaveVideo", ".LeaveVideoTalk", ".LeaveLottery", ".LeaveCoffee", ".CoffeeTalk", ".CloseHint", ".Obtained", ".ClaimMonthly", ".CloseLogin", ".Enter", ".Wait"]
+    steps = [".OpenHandbook", *extra, ".LeaveSimResult", ".LeaveEditor", ".LeaveSim", ".LeaveVideo", ".LeaveVideoTalk", ".LeaveLottery", ".LeaveCoffee", ".CoffeeTalk", ".CloseHint", ".Obtained", ".ClaimMonthly", ".CloseLogin", ".Enter", ".Wait"]
     dones = [done_node] if isinstance(done_node, str) else list(done_node)
     if scan:
         # Neither the stage's open nor its complete card is in view: three
@@ -115,6 +115,11 @@ def chain(prefix, done_node, reason, extra=(), scan=False):
     # Combat Simulation: 完成 on a result, then 街区 (home) on the card setup.
     gated(prefix + ".LeaveSimResult", scr("sim_result"),
           {"readings": [text("done", "Read.ResultDone")], "when": {"roi": "done", "equals": "完成"}, "click": "done"}, lst, err, post=3000)
+    # The template editor left open by a stopped run (2026-10-29 03:03): its
+    # back arrow returns to the card setup, which .LeaveSim leaves.
+    gated(prefix + ".LeaveEditor", scr("sim_editor"),
+          {"readings": [text("save", "Read.Save"), presence("back", "Pt.Back")],
+           "when": {"all": [{"roi": "save", "equals": "保存方案"}, {"roi": "back", "not_empty": True}]}, "click": "back"}, lst, err, post=2000)
     gated(prefix + ".LeaveSim", scr("sim_setup"),
           {"readings": [text("home", "Read.SimHome")], "when": {"roi": "home", "equals": "街区"}, "click": "home"}, lst, err, post=3000)
     # The snack shop's shelf (former YAML *_leave_lottery): its back arrow.
