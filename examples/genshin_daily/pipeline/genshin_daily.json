@@ -1271,8 +1271,8 @@
         "count": 60,
         "lower": [
           [
-            120,
-            190,
+            100,
+            150,
             0
           ]
         ],
@@ -1304,8 +1304,8 @@
         "count": 4,
         "lower": [
           [
-            120,
-            190,
+            100,
+            150,
             0
           ]
         ],
@@ -1337,8 +1337,8 @@
         "count": 216,
         "lower": [
           [
-            120,
-            190,
+            100,
+            150,
             0
           ]
         ],
@@ -1370,8 +1370,8 @@
         "count": 4,
         "lower": [
           [
-            120,
-            190,
+            100,
+            150,
             0
           ]
         ],
@@ -1403,8 +1403,8 @@
         "count": 216,
         "lower": [
           [
-            120,
-            190,
+            100,
+            150,
             0
           ]
         ],
@@ -1436,8 +1436,8 @@
         "count": 4,
         "lower": [
           [
-            120,
-            190,
+            100,
+            150,
             0
           ]
         ],
@@ -1469,8 +1469,8 @@
         "count": 216,
         "lower": [
           [
-            120,
-            190,
+            100,
+            150,
             0
           ]
         ],
@@ -1502,8 +1502,8 @@
         "count": 4,
         "lower": [
           [
-            120,
-            190,
+            100,
+            150,
             0
           ]
         ],
@@ -1535,8 +1535,8 @@
         "count": 108,
         "lower": [
           [
-            120,
-            190,
+            100,
+            150,
             0
           ]
         ],
@@ -9767,6 +9767,7 @@
     "next": [
       "HL.Done",
       "HL.Settle",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -9807,6 +9808,7 @@
     },
     "next": [
       "HL.Done",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -9895,6 +9897,7 @@
     "max_hit": 2,
     "next": [
       "HL.Done",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -9925,6 +9928,41 @@
         }
       },
       "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "HL.Near": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 6,
+    "next": [
+      "HL.Done",
+      "HL.Settle",
+      "HL.Near",
+      "HL.Walk",
+      "HL.TurnRight",
+      "HL.TurnLeft",
+      "HL.StepIn",
+      "HL.StepBack",
+      "HL.StepLeft",
+      "HL.StepRight",
+      "HL.B.Wait"
+    ],
+    "on_error": [
+      "HL.Blocked"
+    ],
+    "post_delay": 3000,
+    "pre_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Mini.Near"
+        ]
+      },
+      "type": "And"
     },
     "timeout": 30000
   },
@@ -9965,6 +10003,7 @@
     "next": [
       "HL.Done",
       "HL.Settle",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -9977,6 +10016,7 @@
     "on_error": [
       "HL.Done",
       "HL.Settle",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -10037,6 +10077,7 @@
     "max_hit": 1,
     "next": [
       "HL.Done",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -10118,6 +10159,7 @@
     "max_hit": 1,
     "next": [
       "HL.Done",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -10197,6 +10239,7 @@
     "max_hit": 1,
     "next": [
       "HL.Done",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -10276,6 +10319,7 @@
     "max_hit": 1,
     "next": [
       "HL.Done",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -10355,6 +10399,7 @@
     "max_hit": 1,
     "next": [
       "HL.Done",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -10434,6 +10479,7 @@
     "max_hit": 1,
     "next": [
       "HL.Done",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -10513,6 +10559,7 @@
     "max_hit": 1,
     "next": [
       "HL.Done",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -10553,6 +10600,7 @@
     "next": [
       "HL.Done",
       "HL.Settle",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -10589,6 +10637,7 @@
     "next": [
       "HL.Done",
       "HL.Settle",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -10889,6 +10938,7 @@
     "next": [
       "HL.Done",
       "HL.Settle",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -10972,6 +11022,7 @@
     "on_error": [
       "HL.Done",
       "HL.Settle",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -11050,6 +11101,7 @@
     "on_error": [
       "HL.Done",
       "HL.Settle",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -11081,6 +11133,7 @@
     "max_hit": 40,
     "next": [
       "HL.Done",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -11167,6 +11220,7 @@
     "on_error": [
       "HL.Done",
       "HL.Settle",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -11197,6 +11251,7 @@
     },
     "next": [
       "HL.Done",
+      "HL.Near",
       "HL.Walk",
       "HL.TurnRight",
       "HL.TurnLeft",
@@ -12932,6 +12987,48 @@
             "node": "Read.Mat2Need",
             "kind": "number"
           }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Mini.Dist": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceBearing",
+        "custom_recognition_param": {
+          "from": "Mini.Player",
+          "to": "Mini.Statue",
+          "output": "distance",
+          "to_offset": [
+            0,
+            0
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Mini.Near": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "dist",
+            "node": "Mini.Dist",
+            "kind": "number"
+          },
+          "op": "lt",
+          "value": "12"
         }
       },
       "type": "Custom"
@@ -17180,9 +17277,9 @@
         "count": 300,
         "lower": [
           [
-            200,
-            200,
-            200
+            180,
+            180,
+            180
           ]
         ],
         "method": 4,
@@ -17213,9 +17310,9 @@
         "count": 300,
         "lower": [
           [
-            200,
-            200,
-            200
+            180,
+            180,
+            180
           ]
         ],
         "method": 4,
@@ -17246,9 +17343,9 @@
         "count": 300,
         "lower": [
           [
-            200,
-            200,
-            200
+            180,
+            180,
+            180
           ]
         ],
         "method": 4,
@@ -17279,9 +17376,9 @@
         "count": 300,
         "lower": [
           [
-            200,
-            200,
-            200
+            180,
+            180,
+            180
           ]
         ],
         "method": 4,

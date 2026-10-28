@@ -57,9 +57,9 @@
           "method": 4,
           "lower": [
             [
-              200,
-              200,
-              200
+              180,
+              180,
+              180
             ]
           ],
           "upper": [
@@ -90,8 +90,8 @@
           "method": 4,
           "lower": [
             [
-              120,
-              190,
+              100,
+              150,
               0
             ]
           ],
@@ -123,8 +123,8 @@
           "method": 4,
           "lower": [
             [
-              120,
-              190,
+              100,
+              150,
               0
             ]
           ],
@@ -176,9 +176,9 @@
           "method": 4,
           "lower": [
             [
-              200,
-              200,
-              200
+              180,
+              180,
+              180
             ]
           ],
           "upper": [
@@ -209,8 +209,8 @@
           "method": 4,
           "lower": [
             [
-              120,
-              190,
+              100,
+              150,
               0
             ]
           ],
@@ -242,8 +242,8 @@
           "method": 4,
           "lower": [
             [
-              120,
-              190,
+              100,
+              150,
               0
             ]
           ],
@@ -295,9 +295,9 @@
           "method": 4,
           "lower": [
             [
-              200,
-              200,
-              200
+              180,
+              180,
+              180
             ]
           ],
           "upper": [
@@ -328,8 +328,8 @@
           "method": 4,
           "lower": [
             [
-              120,
-              190,
+              100,
+              150,
               0
             ]
           ],
@@ -361,8 +361,8 @@
           "method": 4,
           "lower": [
             [
-              120,
-              190,
+              100,
+              150,
               0
             ]
           ],
@@ -414,9 +414,9 @@
           "method": 4,
           "lower": [
             [
-              200,
-              200,
-              200
+              180,
+              180,
+              180
             ]
           ],
           "upper": [
@@ -447,8 +447,8 @@
           "method": 4,
           "lower": [
             [
-              120,
-              190,
+              100,
+              150,
               0
             ]
           ],
@@ -480,8 +480,8 @@
           "method": 4,
           "lower": [
             [
-              120,
-              190,
+              100,
+              150,
               0
             ]
           ],
@@ -858,8 +858,8 @@
           "method": 4,
           "lower": [
             [
-              120,
-              190,
+              100,
+              150,
               0
             ]
           ],
@@ -2285,6 +2285,9 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.Near"
+        },
+        {
           "node": "HL.Walk"
         },
         {
@@ -2393,6 +2396,9 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.Near"
+        },
+        {
           "node": "HL.Walk"
         },
         {
@@ -2473,6 +2479,9 @@
       "next": [
         {
           "node": "HL.Done"
+        },
+        {
+          "node": "HL.Near"
         },
         {
           "node": "HL.Walk"
@@ -2569,6 +2578,9 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.Near"
+        },
+        {
           "node": "HL.Walk"
         },
         {
@@ -2661,6 +2673,9 @@
       "next": [
         {
           "node": "HL.Done"
+        },
+        {
+          "node": "HL.Near"
         },
         {
           "node": "HL.Walk"
@@ -2757,6 +2772,9 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.Near"
+        },
+        {
           "node": "HL.Walk"
         },
         {
@@ -2849,6 +2867,9 @@
       "next": [
         {
           "node": "HL.Done"
+        },
+        {
+          "node": "HL.Near"
         },
         {
           "node": "HL.Walk"
@@ -2945,6 +2966,9 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.Near"
+        },
+        {
           "node": "HL.Walk"
         },
         {
@@ -3037,6 +3061,9 @@
       "next": [
         {
           "node": "HL.Done"
+        },
+        {
+          "node": "HL.Near"
         },
         {
           "node": "HL.Walk"
@@ -3137,6 +3164,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.Near"
+        },
+        {
           "node": "HL.Walk"
         },
         {
@@ -3191,6 +3221,9 @@
         },
         {
           "node": "HL.Settle"
+        },
+        {
+          "node": "HL.Near"
         },
         {
           "node": "HL.Walk"
@@ -3328,6 +3361,99 @@
       "action": {
         "type": "DoNothing"
       }
+    },
+    {
+      "name": "Mini.Dist",
+      "recognition": {
+        "type": "AliceBearing",
+        "bearing": {
+          "from": "Mini.Player",
+          "to": "Mini.Statue",
+          "output": "distance",
+          "to_offset": [
+            0,
+            0
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Mini.Near",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "dist",
+            "node": "Mini.Dist",
+            "kind": "number"
+          },
+          "op": "lt",
+          "value": "12"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "HL.Near",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Mini.Near"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.StepIn"
+        },
+        {
+          "node": "HL.StepBack"
+        },
+        {
+          "node": "HL.StepLeft"
+        },
+        {
+          "node": "HL.StepRight"
+        },
+        {
+          "node": "HL.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 3000,
+      "max_hit": 6
     },
     {
       "name": "St.Right",
@@ -3469,6 +3595,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.Near"
+        },
+        {
           "node": "HL.Walk"
         },
         {
@@ -3554,6 +3683,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.Near"
+        },
+        {
           "node": "HL.Walk"
         },
         {
@@ -3620,6 +3752,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.Near"
+        },
+        {
           "node": "HL.Walk"
         },
         {
@@ -3650,6 +3785,9 @@
         },
         {
           "node": "HL.Settle"
+        },
+        {
+          "node": "HL.Near"
         },
         {
           "node": "HL.Walk"
@@ -3734,6 +3872,9 @@
         },
         {
           "node": "HL.Settle"
+        },
+        {
+          "node": "HL.Near"
         },
         {
           "node": "HL.Walk"
@@ -3919,6 +4060,9 @@
           "node": "HL.Settle"
         },
         {
+          "node": "HL.Near"
+        },
+        {
           "node": "HL.Walk"
         },
         {
@@ -3969,6 +4113,9 @@
       "next": [
         {
           "node": "HL.Done"
+        },
+        {
+          "node": "HL.Near"
         },
         {
           "node": "HL.Walk"
@@ -4039,6 +4186,9 @@
         },
         {
           "node": "HL.Settle"
+        },
+        {
+          "node": "HL.Near"
         },
         {
           "node": "HL.Walk"
@@ -4527,6 +4677,9 @@
       "next": [
         {
           "node": "HL.Done"
+        },
+        {
+          "node": "HL.Near"
         },
         {
           "node": "HL.Walk"

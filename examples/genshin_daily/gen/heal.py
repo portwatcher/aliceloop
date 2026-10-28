@@ -21,10 +21,10 @@ def build():
     # icon then sits under the player marker and matches no tile), walk to it
     # by the minimap before any teleport; a map without a statue tile is
     # closed again.
-    lst = refs("HL.Done", "HL.Walk", "HL.TurnRight", "HL.TurnLeft", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))],
+    lst = refs("HL.Done", "HL.Near", "HL.Walk", "HL.TurnRight", "HL.TurnLeft", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))],
                "HL.MapClose", "HL.OpenMap", "HL.Wait")
     # After the teleport: wait on the landing point, then step out and back.
-    after = refs("HL.Done", "HL.Settle", "HL.Walk", "HL.TurnRight", "HL.TurnLeft", "HL.StepIn", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.B.Wait")
+    after = refs("HL.Done", "HL.Settle", "HL.Near", "HL.Walk", "HL.TurnRight", "HL.TurnLeft", "HL.StepIn", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.B.Wait")
     err = refs("HL.Blocked")
     entry("Heal", lst, err)
     # Done: the party is at full health (Party.Healthy). The owner's rule of
@@ -74,6 +74,15 @@ def build():
     add({"name": "Mini.Player", "recognition": {"type": "DirectHit", "roi": [134, 98, 12, 12]}, "action": {"type": "DoNothing"}})
     add({"name": "Mini.Turn", "recognition": {"type": "AliceBearing", "bearing": {
         "from": "Mini.Player", "to": "Mini.Statue", "facing": "Read.HeadingCity", "output": "turn"}}, "action": {"type": "DoNothing"}})
+    # Beside the statue the bearing swings with every step (04:07: turns of
+    # -77 and +100 in turn), so within 12 minimap pixels the walk stops and
+    # the party waits for the statue to act, three seconds at a time.
+    add({"name": "Mini.Dist", "recognition": {"type": "AliceBearing", "bearing": {
+        "from": "Mini.Player", "to": "Mini.Statue", "output": "distance"}}, "action": {"type": "DoNothing"}})
+    add({"name": "Mini.Near", "recognition": {"type": "AliceCompare", "compare": {"left": number("dist", "Mini.Dist"), "op": "lt", "value": "12"}},
+         "action": {"type": "DoNothing"}})
+    add({"name": "HL.Near", "recognition": {"type": "And", "all_of": ["Sig.World", "Mini.Near"]}, "action": {"type": "DoNothing"},
+         "next": after, "on_error": err, "timeout_ms": 30000, "pre_delay_ms": 0, "post_delay_ms": 3000, "max_hit": 6})
     for name, op, value in (("St.Right", "gt", "15"), ("St.Left", "lt", "-15"), ("St.NotLeft", "gte", "-15"), ("St.NotRight", "lte", "15")):
         add({"name": name, "recognition": {"type": "AliceCompare", "compare": {"left": number("turn", "Mini.Turn"), "op": op, "value": value}},
              "action": {"type": "DoNothing"}})

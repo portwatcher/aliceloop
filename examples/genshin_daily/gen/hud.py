@@ -9,7 +9,7 @@ SLOTS = (1, 2, 3, 4)
 SLOT_Y = {1: 219, 2: 295, 3: 371, 4: 447}   # slot number box top (box 24x22 at x 1548)
 BAR_Y = {1: 240, 2: 316, 3: 392, 4: 468}    # inactive slot HP bar rows (x 1410-1466)
 NAMES = {1: "桑多", 2: "奥黛塔", 3: "迪奥娜", 4: "八重神子"}  # 桑多涅 reads 桑多湿 at times
-GREEN = ([120, 190, 0], [185, 240, 90])      # HP bar fill (150,215,34)
+GREEN = ([100, 150, 0], [185, 240, 90])      # HP bar fill (150,215,34); the idle HUD fades it to (119,170,29) within a minute (2026-10-29 04:09)
 R_PROMPT = [960, 415, 330, 55]               # the F interaction prompt's label
 R_HP = [700, 828, 250, 28]                   # active HP "cur/max"
 R_TIMER = [680, 18, 260, 62]                 # challenge countdown "04:58"
@@ -25,7 +25,7 @@ def build():
         # domain's door (2026-10-29 03:50: the start check saw unknown for
         # 20 s); under a receipt they read 50-77, so 225 keeps the dialog
         # distinction.
-        color(f"Slot{n}.Inactive", [1548, SLOT_Y[n], 24, 22], [200, 200, 200], [255, 255, 255], 300)  # 220-222 at 04:02 while idle; the active box reads about 130
+        color(f"Slot{n}.Inactive", [1548, SLOT_Y[n], 24, 22], [180, 180, 180], [255, 255, 255], 300)  # the idle HUD fades the boxes to 220 and then 192 (04:02, 04:09); the active box reads about 130, a dialog 50-77
         # A full inactive bar is 56x4 green (150,215,34) outside a fight; in
         # a fight the column turns translucent and the colors are not usable.
         # Slot 4's bar matches the green on two rows only (469-470: 56 each,
