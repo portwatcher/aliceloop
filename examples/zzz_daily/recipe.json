@@ -22673,7 +22673,13 @@
       ],
       "on_error": [
         {
-          "node": "CB.F.Blocked"
+          "node": "CB.Verify"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.F.Wait"
         }
       ],
       "timeout_ms": 60000,

@@ -192,7 +192,7 @@ def fight():
           {"readings": [text("hp", "Sig.Combat")], "when": {"roi": "hp", "contains": "/"}, "macro": combo,
            "watch": [{"node": "Zz.Gold", "key": SPACE, "cooldown_ms": 650}, {"node": "Zz.Red", "key": RMB, "cooldown_ms": 450},
                      {"node": "Read.ResultDone"}], "repeat": 8},
-          f_list, f_err, post=0, max_hit=3000, timeout=60000)
+          f_list, f_list, post=0, max_hit=3000, timeout=60000)  # a one-card fight ends inside the macro: the HP text is gone on the next frame, which is the result's fade, not a blocker (2026-10-29 03:17)
     wait("CB.F.Wait", f_list, f_err, 600)
     blocked("CB.F.Blocked", "unknown_screen", "combat: no fight step matched (new screen observed; see the last frame)", f_list)
 

@@ -2927,7 +2927,9 @@
       "CB.F.Wait"
     ],
     "on_error": [
-      "CB.F.Blocked"
+      "CB.Verify",
+      "CB.Fight",
+      "CB.F.Wait"
     ],
     "post_delay": 0,
     "pre_delay": 300,
