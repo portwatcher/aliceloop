@@ -60,6 +60,8 @@ the local console (`serve`).
 | `doctor` | ADB devices, the MaaFramework runtime loaded through the binding, OCR models, and configuration status; never prints keys |
 | `runtime install [--dir PATH] [--no-ocr]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, and install the `MaaCommonAssets` OCR models unless `--no-ocr` is set |
 | `sandbox [status\|up\|down] [--name NAME] [--port 5555]` | Inspect, start, or stop a containerized Redroid Android target via Docker and connect ADB |
+| `build RECIPE_DIR [--task FILE] [--game PATH] [--resume] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]` | Build a recipe with a model until it is verified live, under mandatory caps; it calls the configured model, launches the game and sends it input ([Build a recipe](#build-a-recipe)) |
+| `build --dry-run [RECIPE_DIR]` | The whole build loop at $0: a scripted model builds the simulator's menu chain through Maa's OCR and Tasker |
 | `import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` | Convert a local bettergi-scripts-list checkout into an attachment pack: routes, the Teyvat map frame, combat macros and a report of which routes can run ([details](docs/bettergi_import.md)) |
 | `selftest [DIR...]` | The offline checks above, or the recipe directories given; nonzero exit on failure |
 
@@ -93,9 +95,9 @@ Cr.NoCraft` (five condensed resin on the open map, or too little resin to
 craft), and the challenge block repeats until `Rs.Spent` (nothing left to claim
 with on the domain's result page).
 
-Recipes are written by hand until the build harness exists: edit the example's
-generator (`examples/*/gen/generate.py` writes `recipe.json`), then run
-`recipe generate DIR`. `recipe check` and every run refuse a pipeline edited by
+A recipe is built by `aliceloop build` (below) or written by hand: the two
+examples were, through their generators (`examples/*/gen/generate.py` writes
+`recipe.json`); after editing one, run `recipe generate DIR`. `recipe check` and every run refuse a pipeline edited by
 hand. A recipe declares the client size its pixels belong to as `client_size`; a
 window of the same aspect ratio at another size, such as a borderless full
 screen, is scaled to it, and another aspect ratio is refused.
@@ -129,6 +131,45 @@ Conditions in `AliceRequire` and the numeric nodes use one grammar
 `all`/`any`, and input guards that need positive current evidence on every
 satisfying path. [Design §8](docs/design.md#8-recipes-on-maaframework) lists
 every node's parameters, the evidence layout and the known gaps.
+
+## Build a recipe
+
+`aliceloop build RECIPE_DIR --task task.txt` gives a model the task book and a
+set of tools, and lets it build the recipe the way the examples were built by
+hand: it asks for the game's executable (stored per game in
+`~/.aliceloop/games.json`; `--game PATH` answers in advance), launches the game,
+finds its window, takes screenshots, reads them with Maa's OCR and matchers,
+writes nodes with `recipe_patch`, confirms them with `test_node`, and runs one
+entry at a time live with `run_entry`, reading the evidence and repairing the
+data until every entry has passed from the start screen. It never writes a
+pixel value it has not measured on a live frame; an unmeasured value must be
+recorded as an assumption, and a recipe with open assumptions is not
+verified. The build ends `verified`, `capped`, `engine_gap` (something no node
+provides) or `stopped`, and writes `build.json` next to `recipe.json`.
+
+**It costs money and drives the game.** Every model request goes to the
+endpoint in `~/.aliceloop/config.yaml` and is reserved on a spend ledger first;
+the build launches the game and sends it single clicks, keys, wheel turns and
+key holds while exploring (each after an OCR of the frame that refuses avoid
+labels such as purchases, and only once the start screen was seen), and runs
+the recipe's entries, which send whatever input the recipe says. Run it while
+you can watch: each tool call prints one line with the spend so far, and Ctrl-C
+stops at once.
+
+Caps are mandatory and have defaults: `--budget-usd 5` (the session's own
+ledger in its directory, across resumes; `--spend-ledger PATH` uses a shared
+cumulative one instead), `--max-tool-calls 200`, `--max-inputs 60` and
+`--timeout 2h`. A session lives in `~/.aliceloop/builds/<recipe>/<id>/`;
+`build RECIPE_DIR --resume` continues the newest one after a cap, a stop or a
+crash, and a larger `--budget-usd` extends it. A full game daily costs far more
+than the default budget (see the estimates in [harness.md](docs/harness.md#11-cost));
+start with one entry and a small budget.
+
+`aliceloop build --dry-run` shows the whole loop at $0: a scripted model on a
+loopback server builds the simulator's menu chain through Maa's OCR and Tasker
+(the runtime and a CJK system font are needed) and ends `verified`. The
+[harness design](docs/harness.md) lists the tools, the measurement rule, the
+done criteria and what is verified offline.
 
 ## Running a recipe
 
@@ -329,13 +370,12 @@ Environment variables override corresponding values:
 - `ALICELOOP_ADB_PATH`, `ALICELOOP_MAA_LIB_PATH`, `ALICELOOP_MAA_RESOURCE_PATH`, `ALICELOOP_RUNTIME_DIR`
 
 The private key file contains just the key and stays outside the repository; an
-explicit `api_key` or `ALICELOOP_API_KEY` takes precedence. No command calls a
-model today: `run` makes no model calls, and the model settings, the persistent
-spending cap (`budget_usd`, `spend_ledger`) and web search are read by the
-compile infrastructure the build harness will use. [OpenAI setup](docs/openai.md)
-describes the endpoints, the spend guard and the deciders;
-[compile output](docs/compile.md) and [planner questions](docs/clarifier.md)
-describe that infrastructure. No API credentials or paid calls are required for
+explicit `api_key` or `ALICELOOP_API_KEY` takes precedence. Only `build` calls a
+model, with `base_url`, `model`, `llm_api` and `reasoning_effort`; its budget
+comes from `--budget-usd`, not `budget_usd`. `run` makes no model calls.
+[OpenAI setup](docs/openai.md) describes the endpoints, the spend guard and the
+deciders; [compile output](docs/compile.md) and [planner questions](docs/clarifier.md)
+describe the structured compile infrastructure and the question types. No API credentials or paid calls are required for
 tests or selftest.
 
 ## Verification
@@ -368,8 +408,10 @@ system font is found (or `ALICELOOP_TEST_CJK_FONT` names one); otherwise they
 skip. `ALICELOOP_TEST_EVIDENCE_DIR` keeps their evidence directories:
 
 ```sh
-CGO_ENABLED=0 go test -v ./pkg/maaext
+CGO_ENABLED=0 go test -v ./pkg/maaext ./pkg/harness/maabackend
 ```
+
+`pkg/harness/maabackend` runs the dry-run build through Maa the same way.
 
 Real-device connectivity, a game's acceptance of input, and paid model services
 need their devices and endpoints and are not implied by the simulator.

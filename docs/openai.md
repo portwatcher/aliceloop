@@ -8,16 +8,16 @@ rank two or more eligible candidates. Every request goes through
 (`pkg/spend`). The dual-system idea comes from [discussion.md](discussion.md);
 that historical discussion is not evidence about measured behavior.
 
-No command makes model calls today. `run` builds no decider: an AliceDecide
-node with two or more eligible candidates fails, which hands the node to the
-resolver chain, and a node with one eligible candidate is chosen locally. No
-command calls the planner, and `doctor` only reports the configuration below.
-Until 2026-10-28 the YAML tick engine also used these models for runtime
-tactical decisions, recovery and vision OCR fallback; that code is in git
-history up to fca43f2. Phase 2's `aliceloop build` harness (pkg/harness,
-decision D3) is planned as a tool-use loop over this endpoint, with
-`ask_user`, `screenshot`, `ocr`, `recipe_patch`, `recipe_check` and
-`run_entry` tools, under spend, time and call caps.
+Only `aliceloop build` makes model calls: the recipe build harness
+([harness.md](harness.md), decision D3) is a tool-use loop over this
+endpoint (`base_url`, `model`, `llm_api`, `reasoning_effort`, the key), every
+request guarded by a spend ledger, under mandatory dollar, tool-call, input
+and time caps. `run` builds no decider: an AliceDecide node with two or more
+eligible candidates fails, which hands the node to the resolver chain, and a
+node with one eligible candidate is chosen locally. No command calls the
+planner, and `doctor` only reports the configuration below. Until 2026-10-28
+the YAML tick engine also used these models for runtime tactical decisions,
+recovery and vision OCR fallback; that code is in git history up to fca43f2.
 
 ## Configure
 
@@ -146,7 +146,7 @@ exist:
   not point it at `/v1/decisions`.
 
 Only the configuration and the deciders exist today; no command constructs
-one.
+a decider.
 
 ## Persistent API budget
 
@@ -155,10 +155,12 @@ process that opens it. A caller opens it with `spend.Open(path, budgetUSD)`
 (a finite budget in (0, 1000000]) and attaches it with
 `transport.WithSpendGuard(ctx, guard)`; every request on that context is then
 guarded. `config.Config.SpendLedgerPath` resolves `spend_ledger` without ever
-falling back to the current directory. No command opens a guard today: the
-`--budget-usd` and `--spend-ledger` flags were removed with `compile`, the
-YAML `run` and `serve --keep-connected` on 2026-10-28, and `budget_usd` is
-only read and reported by `doctor`. Phase 2's harness is the planned user.
+falling back to the current directory. `aliceloop build` opens a guard for
+every session: by default its own ledger in the session directory
+(`spend-<n>.json` per invocation, opened with what remains of `--budget-usd`),
+or with `--spend-ledger PATH` a shared ledger whose cumulative ceiling is
+`--budget-usd`. `budget_usd` in the configuration is only read and reported
+by `doctor`.
 
 The cap is the total charged plus outstanding reservations in the ledger, not
 an allowance per process. Opening a ledger with a smaller cap tightens it;
@@ -191,14 +193,21 @@ What the guard accepts:
 - output formats: only `text.format` on Responses and `response_format` on
   Chat Completions, each plain text or a strict `json_schema` with a name, a
   schema object and no other options;
-- tools: only `web_search`, only on Responses, with `max_tool_calls` 1–3;
+- tools: function tools (`type: function`, on Responses and Chat Completions;
+  their definitions are request bytes, which the input bound prices),
+  `tool_choice` `auto`, `none` or `required`, `parallel_tool_calls`, and
+  `web_search` only on Responses with `max_tool_calls` 1–3;
 - content: only inline base64 images; files, audio, video, item references and
   remote image URLs are refused.
 
 Input is bounded by the request's JSON bytes plus 1024 tokens (at most two
 million), so a structured output schema is priced like any other input text.
-A request with images reserves the full two-million-token envelope, and a
-request with web search reserves that envelope once per possible tool turn
+An inline PNG whose header declares at most 2048 pixels a side adds
+`3 × ⌈w/32⌉ × ⌈h/32⌉ + 1105` tokens (3865 for 1280×720), wider than every
+published image formula but not verified for `gpt-6-astra`; usage above the
+reservation closes the ledger as for any request. Any other image makes the
+request reserve the full two-million-token envelope (2026-10-28; before,
+every image did). A request with web search reserves that envelope once per possible tool turn
 (`(max_tool_calls + 1) × 2,000,000`) plus the search fees. Either may exceed a
 small budget before sending, and a request may be refused while some budget
 remains because its full reservation must fit.
