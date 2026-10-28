@@ -25,7 +25,11 @@ def build():
         # domain's door (2026-10-29 03:50: the start check saw unknown for
         # 20 s); under a receipt they read 50-77, so 225 keeps the dialog
         # distinction.
-        color(f"Slot{n}.Inactive", [1548, SLOT_Y[n], 24, 22], [150, 150, 150], [255, 255, 255], 300)  # the idle HUD keeps fading the boxes: 220, 192, 177 (04:02, 04:09, 04:13); the active box fades from about 130 in step, a dialog reads 50-77
+        color(f"Slot{n}.Inactive", [1548, SLOT_Y[n], 24, 22], [150, 150, 150], [255, 255, 255], 300)
+        # Shown: the box is there at all, lit or faded (the world's signature
+        # needs one; a dialog dims every box to 50-77, the active box reads
+        # about 130 lit and fades in step).
+        color(f"Slot{n}.Shown", [1548, SLOT_Y[n], 24, 22], [90, 90, 90], [255, 255, 255], 300)  # the idle HUD keeps fading the boxes: 220, 192, 177 (04:02, 04:09, 04:13); the active box fades from about 130 in step, a dialog reads 50-77
         # A full inactive bar is 56x4 green (150,215,34) outside a fight; in
         # a fight the column turns translucent and the colors are not usable.
         # Slot 4's bar matches the green on two rows only (469-470: 56 each,

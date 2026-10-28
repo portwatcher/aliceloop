@@ -19,7 +19,7 @@ def define():
     ocr("Lbl.Confirm", "^确认$", R_FULL)
     # A dialog dims the HUD: at least one inactive slot's number box must
     # read white (inverse nodes cannot be combined with And in Maa).
-    combo("Slots.Lit", "Or", ["Slot1.Inactive", "Slot2.Inactive", "Slot3.Inactive", "Slot4.Inactive"])
+    combo("Slots.Lit", "Or", ["Slot1.Shown", "Slot2.Shown", "Slot3.Shown", "Slot4.Shown"])  # shown, lit or faded (2026-10-29 04:20)
     combo("Sig.World", "And", ["Read.Party", "Lbl.Enter", "Slots.Lit"]); screen("world", "Sig.World")
     combo("Sig.Dialog", "And", ["Lbl.Cancel", "Lbl.Confirm"]); screen("confirm_dialog", "Sig.Dialog")
     # The welkin moon's claim page after login (2026-10-29 02:27: the blurred

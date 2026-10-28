@@ -77,6 +77,39 @@
       }
     },
     {
+      "name": "Slot1.Shown",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1548,
+          219,
+          24,
+          22
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              90,
+              90,
+              90
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Bar1.Full",
       "recognition": {
         "type": "ColorMatch",
@@ -179,6 +212,39 @@
               150,
               150,
               150
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Slot2.Shown",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1548,
+          295,
+          24,
+          22
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              90,
+              90,
+              90
             ]
           ],
           "upper": [
@@ -315,6 +381,39 @@
       }
     },
     {
+      "name": "Slot3.Shown",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1548,
+          371,
+          24,
+          22
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              90,
+              90,
+              90
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Bar3.Full",
       "recognition": {
         "type": "ColorMatch",
@@ -417,6 +516,39 @@
               150,
               150,
               150
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Slot4.Shown",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1548,
+          447,
+          24,
+          22
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              90,
+              90,
+              90
             ]
           ],
           "upper": [
@@ -1246,10 +1378,10 @@
       "recognition": {
         "type": "Or",
         "any_of": [
-          "Slot1.Inactive",
-          "Slot2.Inactive",
-          "Slot3.Inactive",
-          "Slot4.Inactive"
+          "Slot1.Shown",
+          "Slot2.Shown",
+          "Slot3.Shown",
+          "Slot4.Shown"
         ]
       },
       "action": {

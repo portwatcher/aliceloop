@@ -17615,6 +17615,39 @@
       "type": "ColorMatch"
     }
   },
+  "Slot1.Shown": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            90,
+            90,
+            90
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1548,
+          219,
+          24,
+          22
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
   "Slot2.Inactive": {
     "action": {
       "param": {},
@@ -17628,6 +17661,39 @@
             150,
             150,
             150
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1548,
+          295,
+          24,
+          22
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Slot2.Shown": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            90,
+            90,
+            90
           ]
         ],
         "method": 4,
@@ -17681,6 +17747,39 @@
       "type": "ColorMatch"
     }
   },
+  "Slot3.Shown": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            90,
+            90,
+            90
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1548,
+          371,
+          24,
+          22
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
   "Slot4.Inactive": {
     "action": {
       "param": {},
@@ -17714,6 +17813,39 @@
       "type": "ColorMatch"
     }
   },
+  "Slot4.Shown": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            90,
+            90,
+            90
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1548,
+          447,
+          24,
+          22
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
   "Slots.Lit": {
     "action": {
       "param": {},
@@ -17722,10 +17854,10 @@
     "recognition": {
       "param": {
         "any_of": [
-          "Slot1.Inactive",
-          "Slot2.Inactive",
-          "Slot3.Inactive",
-          "Slot4.Inactive"
+          "Slot1.Shown",
+          "Slot2.Shown",
+          "Slot3.Shown",
+          "Slot4.Shown"
         ]
       },
       "type": "Or"
