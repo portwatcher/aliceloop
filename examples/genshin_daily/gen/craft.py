@@ -3,7 +3,7 @@ left of the original resin ("5" and "92/200" on 2026-10-26). `Craft` opens
 the map, records both counts and ends there with the map open, whatever
 they are. The manifest's bench chain (ToMondstadt → BenchWalk → CraftOpen →
 CraftMake → CraftClose) carries skip_when `Cr.NoCraft`: on that open map, five
-or more condensed (the owner's target) or less than the 40 original resin
+or more condensed (the owner's target) or less than the 60 original resin
 one craft takes skip the whole chain, the map staying open for `CloseMap`.
 Below five with the resin for a craft, the chain teleports and crafts."""
 
@@ -35,8 +35,10 @@ def build():
     # The manifest's craft condition (skip_when of the bench chain): the map
     # open with both condensed crops agreeing on five or more, or the
     # original resin below one craft's 40.
+    # One condensed resin costs 60 original resin and one 晶核 (the panel's
+    # 合成材料 read 168/60 and 119/1 on 2026-10-29 03:00), not 40.
     add({"name": "Cr.ResinLow", "recognition": {"type": "AliceCompare", "compare": {
-        "left": number("resin", "Read.MapResin"), "op": "lt", "value": "40"}}, "action": {"type": "DoNothing"}})
+        "left": number("resin", "Read.MapResin"), "op": "lt", "value": "60"}}, "action": {"type": "DoNothing"}})
     combo("Cr.Enough", "And", ["Sig.Map", "Cr.Agree", "Cr.Full"])
     combo("Cr.CannotCraft", "And", ["Sig.Map", "Read.MapResin", "Cr.ResinLow"])
     combo("Cr.NoCraft", "Or", ["Cr.Enough", "Cr.CannotCraft"])

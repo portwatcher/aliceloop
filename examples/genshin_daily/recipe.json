@@ -3878,7 +3878,7 @@
             "kind": "number"
           },
           "op": "lt",
-          "value": "40"
+          "value": "60"
         }
       },
       "action": {
@@ -6403,6 +6403,38 @@
       }
     },
     {
+      "name": "Read.CraftGrid",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          40,
+          150,
+          590,
+          650
+        ],
+        "ocr": {
+          "expected": [
+            "^浓缩树脂$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.OtherPanel",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.CraftPanel"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "CraftOpen",
       "recognition": {
         "type": "DirectHit"
@@ -6413,6 +6445,12 @@
       "next": [
         {
           "node": "CF.Panel"
+        },
+        {
+          "node": "CF.Select"
+        },
+        {
+          "node": "CF.NoItem"
         },
         {
           "node": "CF.Intro"
@@ -6430,6 +6468,104 @@
         }
       ],
       "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "CF.Select",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.OtherPanel",
+          "Read.CraftGrid"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.CraftPanel",
+              "kind": "text"
+            },
+            {
+              "name": "item",
+              "node": "Read.CraftGrid",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "equals": "合成"
+              },
+              {
+                "roi": "item",
+                "equals": "浓缩树脂"
+              }
+            ]
+          },
+          "click": "item"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Panel"
+        },
+        {
+          "node": "CF.Select"
+        },
+        {
+          "node": "CF.NoItem"
+        },
+        {
+          "node": "CF.Intro"
+        },
+        {
+          "node": "CF.Pick"
+        },
+        {
+          "node": "CF.O.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.Panel"
+        },
+        {
+          "node": "CF.Select"
+        },
+        {
+          "node": "CF.NoItem"
+        },
+        {
+          "node": "CF.Intro"
+        },
+        {
+          "node": "CF.Pick"
+        },
+        {
+          "node": "CF.O.Wait"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.NoItem",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.OtherPanel"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
       "post_delay_ms": 0
     },
     {
@@ -6471,6 +6607,12 @@
       "on_error": [
         {
           "node": "CF.Panel"
+        },
+        {
+          "node": "CF.Select"
+        },
+        {
+          "node": "CF.NoItem"
         },
         {
           "node": "CF.Intro"
@@ -6542,6 +6684,12 @@
           "node": "CF.Panel"
         },
         {
+          "node": "CF.Select"
+        },
+        {
+          "node": "CF.NoItem"
+        },
+        {
           "node": "CF.Intro"
         },
         {
@@ -6609,6 +6757,12 @@
       "on_error": [
         {
           "node": "CF.Panel"
+        },
+        {
+          "node": "CF.Select"
+        },
+        {
+          "node": "CF.NoItem"
         },
         {
           "node": "CF.Intro"
@@ -6686,6 +6840,194 @@
       "max_hit": 20
     },
     {
+      "name": "Read.Mat1Have",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          845,
+          760,
+          110,
+          30
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Mat1Need",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          845,
+          760,
+          110,
+          30
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "$2"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Mat1.Short",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "have",
+            "node": "Read.Mat1Have",
+            "kind": "number"
+          },
+          "op": "lt",
+          "right": {
+            "name": "need",
+            "node": "Read.Mat1Need",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CF.Short1",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.CraftPanel",
+          "Mat1.Short"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Mat2Have",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          960,
+          760,
+          110,
+          30
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.Mat2Need",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          960,
+          760,
+          110,
+          30
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)\\s*/\\s*(\\d+)$",
+              "$2"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Mat2.Short",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "have",
+            "node": "Read.Mat2Have",
+            "kind": "number"
+          },
+          "op": "lt",
+          "right": {
+            "name": "need",
+            "node": "Read.Mat2Need",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CF.Short2",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.CraftPanel",
+          "Mat2.Short"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CF.Short",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "CF.Short1",
+          "CF.Short2"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
       "name": "CraftMake",
       "recognition": {
         "type": "DirectHit"
@@ -6695,7 +7037,13 @@
       },
       "next": [
         {
+          "node": "CF.Short"
+        },
+        {
           "node": "CF.Snap"
+        },
+        {
+          "node": "CF.NoItem"
         }
       ],
       "on_error": [
@@ -7138,7 +7486,7 @@
       "recognition": {
         "type": "And",
         "all_of": [
-          "Sig.CraftPanel"
+          "Lbl.CraftPanel"
         ]
       },
       "action": {

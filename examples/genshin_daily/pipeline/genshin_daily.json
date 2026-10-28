@@ -2820,7 +2820,7 @@
     "recognition": {
       "param": {
         "all_of": [
-          "Sig.CraftPanel"
+          "Lbl.CraftPanel"
         ]
       },
       "type": "And"
@@ -2880,6 +2880,8 @@
     ],
     "on_error": [
       "CF.Panel",
+      "CF.Select",
+      "CF.NoItem",
       "CF.Intro",
       "CF.Pick",
       "CF.O.Wait"
@@ -3096,6 +3098,8 @@
     ],
     "on_error": [
       "CF.Panel",
+      "CF.Select",
+      "CF.NoItem",
       "CF.Intro",
       "CF.Pick",
       "CF.O.Wait"
@@ -3112,6 +3116,21 @@
       "type": "And"
     },
     "timeout": 30000
+  },
+  "CF.NoItem": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.OtherPanel"
+        ]
+      },
+      "type": "And"
+    }
   },
   "CF.O.Wait": {
     "action": {
@@ -3244,6 +3263,8 @@
     ],
     "on_error": [
       "CF.Panel",
+      "CF.Select",
+      "CF.NoItem",
       "CF.Intro",
       "CF.Pick",
       "CF.O.Wait"
@@ -3332,6 +3353,128 @@
       "type": "And"
     },
     "timeout": 30000
+  },
+  "CF.Select": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.CraftPanel",
+              "kind": "text"
+            },
+            {
+              "name": "item",
+              "node": "Read.CraftGrid",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "equals": "合成"
+              },
+              {
+                "roi": "item",
+                "equals": "浓缩树脂"
+              }
+            ]
+          },
+          "click": "item",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CF.Panel",
+      "CF.Select",
+      "CF.NoItem",
+      "CF.Intro",
+      "CF.Pick",
+      "CF.O.Wait"
+    ],
+    "on_error": [
+      "CF.Panel",
+      "CF.Select",
+      "CF.NoItem",
+      "CF.Intro",
+      "CF.Pick",
+      "CF.O.Wait"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.OtherPanel",
+          "Read.CraftGrid"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CF.Short": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "any_of": [
+          "CF.Short1",
+          "CF.Short2"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "CF.Short1": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.CraftPanel",
+          "Mat1.Short"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "CF.Short2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.CraftPanel",
+          "Mat2.Short"
+        ]
+      },
+      "type": "And"
+    }
   },
   "CF.Snap": {
     "action": {
@@ -5475,7 +5618,7 @@
             "kind": "number"
           },
           "op": "lt",
-          "value": "40"
+          "value": "60"
         }
       },
       "type": "Custom"
@@ -5528,7 +5671,9 @@
       "type": "DoNothing"
     },
     "next": [
-      "CF.Snap"
+      "CF.Short",
+      "CF.Snap",
+      "CF.NoItem"
     ],
     "on_error": [
       "CF.Blocked"
@@ -5547,6 +5692,8 @@
     },
     "next": [
       "CF.Panel",
+      "CF.Select",
+      "CF.NoItem",
       "CF.Intro",
       "CF.Pick",
       "CF.O.Wait"
@@ -12165,6 +12312,56 @@
     },
     "timeout": 30000
   },
+  "Mat1.Short": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "have",
+            "node": "Read.Mat1Have",
+            "kind": "number"
+          },
+          "op": "lt",
+          "right": {
+            "name": "need",
+            "node": "Read.Mat1Need",
+            "kind": "number"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Mat2.Short": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "have",
+            "node": "Read.Mat2Have",
+            "kind": "number"
+          },
+          "op": "lt",
+          "right": {
+            "name": "need",
+            "node": "Read.Mat2Need",
+            "kind": "number"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Observe": {
     "action": {
       "param": {},
@@ -13719,6 +13916,26 @@
       "type": "OCR"
     }
   },
+  "Read.CraftGrid": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^浓缩树脂$"
+        ],
+        "roi": [
+          40,
+          150,
+          590,
+          650
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Read.CraftResin": {
     "action": {
       "param": {},
@@ -14246,6 +14463,110 @@
           18,
           140,
           44
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.Mat1Have": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)\\s*/\\s*(\\d+)$",
+            "$1"
+          ]
+        ],
+        "roi": [
+          845,
+          760,
+          110,
+          30
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.Mat1Need": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)\\s*/\\s*(\\d+)$",
+            "$2"
+          ]
+        ],
+        "roi": [
+          845,
+          760,
+          110,
+          30
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.Mat2Have": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)\\s*/\\s*(\\d+)$",
+            "$1"
+          ]
+        ],
+        "roi": [
+          960,
+          760,
+          110,
+          30
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.Mat2Need": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)\\s*/\\s*(\\d+)$",
+            "$2"
+          ]
+        ],
+        "roi": [
+          960,
+          760,
+          110,
+          30
         ]
       },
       "type": "OCR"
@@ -15978,6 +16299,20 @@
         "all_of": [
           "Lbl.Teleport",
           "Lbl.StatueTitle"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Sig.OtherPanel": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.CraftPanel"
         ]
       },
       "type": "And"

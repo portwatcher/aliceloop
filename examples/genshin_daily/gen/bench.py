@@ -167,8 +167,21 @@ def craft():
     # F opens the bench's own line first (21:33: 合成台 "地水火风，领我敕命…"
     # as a dialogue); SPACE advances it to the panel.
     ocr("Lbl.BenchIntro", "^合成台$", [640, 700, 320, 50])
-    o_list = refs("CF.Panel", "CF.Intro", "CF.Pick", "CF.O.Wait")
+    # The panel can open on another item (口袋锚点 on 2026-10-29 03:18, once
+    # the resin fell below one craft and 浓缩树脂 left the craftable list):
+    # select 浓缩树脂 from the grid when it is there, else the panel without
+    # it ends the stage (CraftMake then finds no item and CraftClose leaves).
+    ocr("Read.CraftGrid", "^浓缩树脂$", [40, 150, 590, 650])
+    # "Another item" is list order, not a negative match (RE2 has no
+    # lookahead): CF.Panel with 浓缩树脂 selected is tried first everywhere.
+    combo("Sig.OtherPanel", "And", ["Lbl.CraftPanel"])
+    o_list = refs("CF.Panel", "CF.Select", "CF.NoItem", "CF.Intro", "CF.Pick", "CF.O.Wait")
     entry("CraftOpen", o_list, err)
+    gated("CF.Select", {"type": "And", "all_of": ["Sig.OtherPanel", "Read.CraftGrid"]},
+          {"readings": [text("title", "Lbl.CraftPanel"), text("item", "Read.CraftGrid")],
+           "when": {"all": [{"roi": "title", "equals": "合成"}, {"roi": "item", "equals": "浓缩树脂"}]}, "click": "item"},
+          o_list, o_list, post=1500, max_hit=3)
+    done("CF.NoItem", {"type": "And", "all_of": ["Sig.OtherPanel"]})
     gated("CF.Intro", {"type": "And", "all_of": ["Lbl.BenchIntro"]},
           {"readings": [text("title", "Lbl.BenchIntro")], "when": {"roi": "title", "equals": "合成台"}, "key": SPACE},
           refs("CF.Panel", "CF.Intro", "CF.O.Wait"), o_list, post=2000, max_hit=4)
@@ -183,7 +196,17 @@ def craft():
     add({"name": "CF.Panel", "recognition": {"type": "And", "all_of": ["Sig.CraftPanel"]}, "action": {"type": "AliceSnapshot", "snapshot": {
         "id": "craft_panel", "readings": [number("condensed", "Read.CraftCondensed"), number("resin", "Read.CraftResin")]}}, "post_delay_ms": 0})
     wait("CF.O.Wait", refs("CF.Panel", "CF.O.Wait"), err, 20)
-    entry("CraftMake", refs("CF.Snap"), err)
+    # Materials short (a positive reading of the 合成材料 cells, "119 / 1"
+    # and "168 / 60" on 2026-10-29): CraftMake ends without crafting.
+    for i, r in ((1, [845, 760, 110, 30]), (2, [960, 760, 110, 30])):
+        ocr(f"Read.Mat{i}Have", r"^\d+$", r, replace=[[r"^(\d+)\s*/\s*(\d+)$", "$1"]])
+        ocr(f"Read.Mat{i}Need", r"^\d+$", r, replace=[[r"^(\d+)\s*/\s*(\d+)$", "$2"]])
+        add({"name": f"Mat{i}.Short", "recognition": {"type": "AliceCompare", "compare": {
+            "left": number("have", f"Read.Mat{i}Have"), "op": "lt", "right": number("need", f"Read.Mat{i}Need")}},
+            "action": {"type": "DoNothing"}})
+        combo(f"CF.Short{i}", "And", ["Sig.CraftPanel", f"Mat{i}.Short"])
+    done("CF.Short", {"type": "Or", "any_of": ["CF.Short1", "CF.Short2"]})
+    entry("CraftMake", refs("CF.Short", "CF.Snap", "CF.NoItem"), err)
     readings = [number("condensed", "Read.CraftCondensed"), number("resin", "Read.CraftResin"), number("count", "Read.CraftCount")]
     add({"name": "CF.Snap", "recognition": {"type": "And", "all_of": ["Sig.CraftPanel", "Read.CraftCount"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "craft_before", "readings": readings}},
@@ -216,7 +239,7 @@ def craft():
           {"readings": [text("got", "Lbl.Obtained2"), text("ok", "Lbl.CraftConfirm")],
            "when": {"all": [{"roi": "got", "equals": "获得"}, {"roi": "ok", "equals": "确认"}]}, "click": "ok"},
           c_list, err, post=2000, max_hit=2)
-    gated("CF.Esc", {"type": "And", "all_of": ["Sig.CraftPanel"]},
+    gated("CF.Esc", {"type": "And", "all_of": ["Lbl.CraftPanel"]},  # any item selected (2026-10-29: 口袋锚点)
           {"readings": [text("title", "Lbl.CraftPanel")], "when": {"roi": "title", "equals": "合成"}, "key": 27},
           c_list, err, post=2000, max_hit=3)
     done("CF.Out", scr("world"))
