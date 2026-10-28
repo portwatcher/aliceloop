@@ -1261,6 +1261,39 @@
     },
     "timeout": 30000
   },
+  "Bar.ActiveFull": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 60,
+        "lower": [
+          [
+            120,
+            190,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          912,
+          840,
+          14,
+          5
+        ],
+        "upper": [
+          [
+            185,
+            240,
+            90
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
   "Bar1.Alive": {
     "action": {
       "param": {},
@@ -11197,8 +11230,7 @@
       "param": {
         "all_of": [
           "Active1",
-          "Hp.Agree",
-          "Hp.Full",
+          "Hp.FullAny",
           "Bar2.Full",
           "Bar3.Full",
           "Bar4.Full"
@@ -11216,8 +11248,7 @@
       "param": {
         "all_of": [
           "Active2",
-          "Hp.Agree",
-          "Hp.Full",
+          "Hp.FullAny",
           "Bar1.Full",
           "Bar3.Full",
           "Bar4.Full"
@@ -11235,8 +11266,7 @@
       "param": {
         "all_of": [
           "Active3",
-          "Hp.Agree",
-          "Hp.Full",
+          "Hp.FullAny",
           "Bar1.Full",
           "Bar2.Full",
           "Bar4.Full"
@@ -11254,8 +11284,7 @@
       "param": {
         "all_of": [
           "Active4",
-          "Hp.Agree",
-          "Hp.Full",
+          "Hp.FullAny",
           "Bar1.Full",
           "Bar2.Full",
           "Bar3.Full"
@@ -11335,6 +11364,21 @@
       "type": "Custom"
     }
   },
+  "Hp.FullAny": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Hp.TextFull",
+          "Bar.ActiveFull"
+        ]
+      },
+      "type": "Or"
+    }
+  },
   "Hp.Red": {
     "action": {
       "param": {},
@@ -11366,6 +11410,21 @@
         ]
       },
       "type": "ColorMatch"
+    }
+  },
+  "Hp.TextFull": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hp.Agree",
+          "Hp.Full"
+        ]
+      },
+      "type": "And"
     }
   },
   "Lbl.ArtifactReplace": {
@@ -17121,9 +17180,9 @@
         "count": 300,
         "lower": [
           [
-            225,
-            225,
-            225
+            200,
+            200,
+            200
           ]
         ],
         "method": 4,
@@ -17154,9 +17213,9 @@
         "count": 300,
         "lower": [
           [
-            225,
-            225,
-            225
+            200,
+            200,
+            200
           ]
         ],
         "method": 4,
@@ -17187,9 +17246,9 @@
         "count": 300,
         "lower": [
           [
-            225,
-            225,
-            225
+            200,
+            200,
+            200
           ]
         ],
         "method": 4,
@@ -17220,9 +17279,9 @@
         "count": 300,
         "lower": [
           [
-            225,
-            225,
-            225
+            200,
+            200,
+            200
           ]
         ],
         "method": 4,

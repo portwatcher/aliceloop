@@ -57,9 +57,9 @@
           "method": 4,
           "lower": [
             [
-              225,
-              225,
-              225
+              200,
+              200,
+              200
             ]
           ],
           "upper": [
@@ -176,9 +176,9 @@
           "method": 4,
           "lower": [
             [
-              225,
-              225,
-              225
+              200,
+              200,
+              200
             ]
           ],
           "upper": [
@@ -295,9 +295,9 @@
           "method": 4,
           "lower": [
             [
-              225,
-              225,
-              225
+              200,
+              200,
+              200
             ]
           ],
           "upper": [
@@ -414,9 +414,9 @@
           "method": 4,
           "lower": [
             [
-              225,
-              225,
-              225
+              200,
+              200,
+              200
             ]
           ],
           "upper": [
@@ -845,13 +845,71 @@
       }
     },
     {
+      "name": "Bar.ActiveFull",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          912,
+          840,
+          14,
+          5
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              120,
+              190,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              185,
+              240,
+              90
+            ]
+          ],
+          "count": 60
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hp.TextFull",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hp.Agree",
+          "Hp.Full"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hp.FullAny",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Hp.TextFull",
+          "Bar.ActiveFull"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Healthy1",
       "recognition": {
         "type": "And",
         "all_of": [
           "Active1",
-          "Hp.Agree",
-          "Hp.Full",
+          "Hp.FullAny",
           "Bar2.Full",
           "Bar3.Full",
           "Bar4.Full"
@@ -867,8 +925,7 @@
         "type": "And",
         "all_of": [
           "Active2",
-          "Hp.Agree",
-          "Hp.Full",
+          "Hp.FullAny",
           "Bar1.Full",
           "Bar3.Full",
           "Bar4.Full"
@@ -884,8 +941,7 @@
         "type": "And",
         "all_of": [
           "Active3",
-          "Hp.Agree",
-          "Hp.Full",
+          "Hp.FullAny",
           "Bar1.Full",
           "Bar2.Full",
           "Bar4.Full"
@@ -901,8 +957,7 @@
         "type": "And",
         "all_of": [
           "Active4",
-          "Hp.Agree",
-          "Hp.Full",
+          "Hp.FullAny",
           "Bar1.Full",
           "Bar2.Full",
           "Bar3.Full"

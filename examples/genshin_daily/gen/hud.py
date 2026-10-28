@@ -25,7 +25,7 @@ def build():
         # domain's door (2026-10-29 03:50: the start check saw unknown for
         # 20 s); under a receipt they read 50-77, so 225 keeps the dialog
         # distinction.
-        color(f"Slot{n}.Inactive", [1548, SLOT_Y[n], 24, 22], [225, 225, 225], [255, 255, 255], 300)
+        color(f"Slot{n}.Inactive", [1548, SLOT_Y[n], 24, 22], [200, 200, 200], [255, 255, 255], 300)  # 220-222 at 04:02 while idle; the active box reads about 130
         # A full inactive bar is 56x4 green (150,215,34) outside a fight; in
         # a fight the column turns translucent and the colors are not usable.
         # Slot 4's bar matches the green on two rows only (469-470: 56 each,
@@ -66,9 +66,16 @@ def build():
         "left": num("cur", "Read.HpCur"), "op": "eq", "right": num("max", "Read.HpMax")}}, "action": {"type": "DoNothing"}})
     # Low health: the active bar turns red (255,90,90; observed at 2571/16902).
     color("Hp.Red", [672, 836, 258, 8], [225, 60, 60], [255, 125, 125], 20)
+    # The HP text over a full, bright bar is misread often (2026-10-29
+    # 04:00: "", "787", "719178" for 19178 / 19178), so full is also the
+    # active bar's right end being green (x 912-926 of the 672-928 bar at
+    # y 840-844, (134,192,32) on the full frames): filled to the end.
+    color("Bar.ActiveFull", [912, 840, 14, 5], *GREEN, 60)
+    combo("Hp.TextFull", "And", ["Hp.Agree", "Hp.Full"])
+    combo("Hp.FullAny", "Or", ["Hp.TextFull", "Bar.ActiveFull"])
     for n in SLOTS:
         bars = [f"Bar{m}.Full" for m in SLOTS if m != n]
-        combo(f"Healthy{n}", "And", [f"Active{n}", "Hp.Agree", "Hp.Full", *bars])
+        combo(f"Healthy{n}", "And", [f"Active{n}", "Hp.FullAny", *bars])
     combo("Party.Healthy", "Or", [f"Healthy{n}" for n in SLOTS])
     # The owner's rule is a statue when a character has fallen, not when a
     # bar is short (2026-10-27 19:38: bars at 70–96 % read as hurt and the
