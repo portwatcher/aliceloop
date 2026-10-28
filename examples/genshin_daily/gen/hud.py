@@ -21,7 +21,11 @@ def build():
     for n in SLOTS:
         # The active slot's number box is translucent (0 white pixels of
         # 528), the others white (~400).
-        color(f"Slot{n}.Inactive", [1548, SLOT_Y[n], 24, 22], [235, 235, 235], [255, 255, 255], 300)
+        # Lit boxes read 255 on the landing frames and 232-233 outside the
+        # domain's door (2026-10-29 03:50: the start check saw unknown for
+        # 20 s); under a receipt they read 50-77, so 225 keeps the dialog
+        # distinction.
+        color(f"Slot{n}.Inactive", [1548, SLOT_Y[n], 24, 22], [225, 225, 225], [255, 255, 255], 300)
         # A full inactive bar is 56x4 green (150,215,34) outside a fight; in
         # a fight the column turns translucent and the colors are not usable.
         # Slot 4's bar matches the green on two rows only (469-470: 56 each,
