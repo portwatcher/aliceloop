@@ -66,9 +66,13 @@ def build():
           c_list, c_err, post=1500, max_hit=2)
     close_hint("CF.C.CloseHint", c_list, c_err)
     talk("CF.C.Talk", c_list, c_err, max_hit=10)
+    # The 获得 receipt can pop up between this node's recognition and its
+    # authorization frame (2026-10-29 02:34:57: the city was recognized,
+    # the fresh frame showed the receipt, the HUD read empty), so a refused
+    # authorization here retries the list, which then closes the receipt.
     gated("CF.C.OpenHandbook", scr("city"),
           {"readings": [text("hud", "Read.Hud")], "when": {"roi": "hud", "contains": "快捷轮盘"}, "key": F2},
-          c_list, c_err, post=1500)
+          c_list, c_list, post=1500)
     wait("CF.C.Wait", c_list, c_err, 80)
     blocked("CF.C.Blocked", "unknown_screen", "coffee: after the order, no step back to the handbook matched", c_list)
 

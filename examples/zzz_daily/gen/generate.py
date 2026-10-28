@@ -37,7 +37,7 @@ catalog.observe()
 game = {"id": "zenless_zone_zero", "title": "Zenless Zone Zero (CN PC client, 1280x720 client area)",
         "window_title": "ZenlessZoneZero", "process_name": "ZenlessZoneZero.exe", "language": "zh-CN",
         "platform": "windows", "start_screen": "city",
-        "other_start_screens": ["title", "login_event", "monthly_card", "handbook_daily", "coffee_shop", "video_store", "lottery",
+        "other_start_screens": ["title", "login_event", "monthly_card", "obtained", "handbook_daily", "coffee_shop", "video_store", "lottery",
                                 "sim_setup", "sim_result"],
         "elevated": True}
 entries = [

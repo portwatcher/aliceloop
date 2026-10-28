@@ -318,6 +318,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -383,6 +384,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -448,6 +450,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -523,6 +526,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -601,6 +605,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -664,6 +669,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -729,6 +735,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -805,6 +812,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -867,6 +875,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -932,6 +941,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -1010,6 +1020,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -1086,6 +1097,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -1105,6 +1117,85 @@
         ]
       },
       "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CB.A.Obtained": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveSim",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.Obtained",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "timeout": 30000
   },
@@ -1149,6 +1240,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -1190,6 +1282,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -2883,6 +2976,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -2951,6 +3045,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -3019,6 +3114,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -3097,6 +3193,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -3178,6 +3275,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -3244,6 +3342,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -3312,6 +3411,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -3391,6 +3491,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -3456,6 +3557,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -3524,6 +3626,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -3605,6 +3708,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -3684,6 +3788,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -3703,6 +3808,88 @@
         ]
       },
       "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CF.A.Obtained": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CF.Snapshot",
+      "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
+      "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveSim",
+      "CF.A.LeaveVideo",
+      "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
+      "CF.A.LeaveCoffee",
+      "CF.A.CoffeeTalk",
+      "CF.A.CloseHint",
+      "CF.A.Obtained",
+      "CF.A.ClaimMonthly",
+      "CF.A.CloseLogin",
+      "CF.A.Enter",
+      "CF.A.Wait"
+    ],
+    "on_error": [
+      "CF.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "timeout": 30000
   },
@@ -3750,6 +3937,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -3802,6 +3990,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -3852,6 +4041,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -3894,6 +4084,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -4226,7 +4417,13 @@
       "CF.C.Wait"
     ],
     "on_error": [
-      "CF.C.Blocked"
+      "CF.Verify",
+      "CF.C.Obtained",
+      "CF.C.CloseHint",
+      "CF.C.Leave",
+      "CF.C.Talk",
+      "CF.C.OpenHandbook",
+      "CF.C.Wait"
     ],
     "post_delay": 1500,
     "pre_delay": 300,
@@ -5018,6 +5215,7 @@
       "CF.A.LeaveCoffee",
       "CF.A.CoffeeTalk",
       "CF.A.CloseHint",
+      "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
       "CF.A.Enter",
@@ -5767,6 +5965,7 @@
       "CB.A.LeaveCoffee",
       "CB.A.CoffeeTalk",
       "CB.A.CloseHint",
+      "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
       "CB.A.Enter",
@@ -5804,6 +6003,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -5869,6 +6069,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -5934,6 +6135,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -6009,6 +6211,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -6087,6 +6290,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -6168,6 +6372,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -6233,6 +6438,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -6309,6 +6515,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -6371,6 +6578,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -6436,6 +6644,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -6514,6 +6723,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -6590,6 +6800,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -6609,6 +6820,85 @@
         ]
       },
       "type": "And"
+    },
+    "timeout": 30000
+  },
+  "HB.Obtained": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "HB.Done",
+      "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveSim",
+      "HB.LeaveVideo",
+      "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
+      "HB.LeaveCoffee",
+      "HB.CoffeeTalk",
+      "HB.CloseHint",
+      "HB.Obtained",
+      "HB.ClaimMonthly",
+      "HB.CloseLogin",
+      "HB.Enter",
+      "HB.Wait"
+    ],
+    "on_error": [
+      "HB.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "timeout": 30000
   },
@@ -6653,6 +6943,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -6694,6 +6985,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -6733,6 +7025,7 @@
       "HB.LeaveCoffee",
       "HB.CoffeeTalk",
       "HB.CloseHint",
+      "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
       "HB.Enter",
@@ -6909,6 +7202,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -6977,6 +7271,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -7045,6 +7340,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -7123,6 +7419,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -7204,6 +7501,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -7270,6 +7568,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -7338,6 +7637,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -7417,6 +7717,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -7482,6 +7783,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -7550,6 +7852,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -7631,6 +7934,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -7710,6 +8014,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -7729,6 +8034,88 @@
         ]
       },
       "type": "And"
+    },
+    "timeout": 30000
+  },
+  "LT.A.Obtained": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveSim",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.Obtained",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "timeout": 30000
   },
@@ -7776,6 +8163,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -7828,6 +8216,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -7878,6 +8267,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -7920,6 +8310,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -9379,6 +9770,7 @@
       "LT.A.LeaveCoffee",
       "LT.A.CoffeeTalk",
       "LT.A.CloseHint",
+      "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
       "LT.A.Enter",
@@ -9981,6 +10373,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -10050,6 +10443,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -10119,6 +10513,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -10198,6 +10593,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -10280,6 +10676,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -10347,6 +10744,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -10416,6 +10814,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -10496,6 +10895,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -10562,6 +10962,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -10631,6 +11032,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -10713,6 +11115,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -10793,6 +11196,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -10812,6 +11216,89 @@
         ]
       },
       "type": "And"
+    },
+    "timeout": 30000
+  },
+  "RW.A.Obtained": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "RW.Done",
+      "RW.Claim100",
+      "RW.Claim200",
+      "RW.Claim300",
+      "RW.Claim400",
+      "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveSim",
+      "RW.A.LeaveVideo",
+      "RW.A.LeaveVideoTalk",
+      "RW.A.LeaveLottery",
+      "RW.A.LeaveCoffee",
+      "RW.A.CoffeeTalk",
+      "RW.A.CloseHint",
+      "RW.A.Obtained",
+      "RW.A.ClaimMonthly",
+      "RW.A.CloseLogin",
+      "RW.A.Enter",
+      "RW.A.Wait"
+    ],
+    "on_error": [
+      "RW.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "timeout": 30000
   },
@@ -10860,6 +11347,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -10905,6 +11393,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -12524,6 +13013,7 @@
       "RW.A.LeaveCoffee",
       "RW.A.CoffeeTalk",
       "RW.A.CloseHint",
+      "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
       "RW.A.Enter",
@@ -14470,6 +14960,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -14538,6 +15029,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -14606,6 +15098,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -14684,6 +15177,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -14765,6 +15259,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -14831,6 +15326,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -14899,6 +15395,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -14978,6 +15475,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -15043,6 +15541,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -15111,6 +15610,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -15192,6 +15692,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -15271,6 +15772,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -15290,6 +15792,88 @@
         ]
       },
       "type": "And"
+    },
+    "timeout": 30000
+  },
+  "VD.A.Obtained": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "VD.Start",
+      "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
+      "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveSim",
+      "VD.A.LeaveVideo",
+      "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
+      "VD.A.LeaveCoffee",
+      "VD.A.CoffeeTalk",
+      "VD.A.CloseHint",
+      "VD.A.Obtained",
+      "VD.A.ClaimMonthly",
+      "VD.A.CloseLogin",
+      "VD.A.Enter",
+      "VD.A.Wait"
+    ],
+    "on_error": [
+      "VD.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "timeout": 30000
   },
@@ -15337,6 +15921,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -15389,6 +15974,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -15439,6 +16025,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -15481,6 +16068,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",
@@ -17150,6 +17738,7 @@
       "VD.A.LeaveCoffee",
       "VD.A.CoffeeTalk",
       "VD.A.CloseHint",
+      "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
       "VD.A.Enter",

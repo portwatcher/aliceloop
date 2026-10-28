@@ -86,7 +86,7 @@ def chain(prefix, done_node, reason, extra=(), scan=False):
     """From the title or the city (or a leftover dialogue) to the handbook's
     daily page; `done_node` (a name or a list) is tried first. `extra` are leave handlers the
     caller defines as prefix + suffix, tried after OpenHandbook."""
-    steps = [".OpenHandbook", *extra, ".LeaveSimResult", ".LeaveSim", ".LeaveVideo", ".LeaveVideoTalk", ".LeaveLottery", ".LeaveCoffee", ".CoffeeTalk", ".CloseHint", ".ClaimMonthly", ".CloseLogin", ".Enter", ".Wait"]
+    steps = [".OpenHandbook", *extra, ".LeaveSimResult", ".LeaveSim", ".LeaveVideo", ".LeaveVideoTalk", ".LeaveLottery", ".LeaveCoffee", ".CoffeeTalk", ".CloseHint", ".Obtained", ".ClaimMonthly", ".CloseLogin", ".Enter", ".Wait"]
     dones = [done_node] if isinstance(done_node, str) else list(done_node)
     if scan:
         # Neither the stage's open nor its complete card is in view: three
@@ -125,6 +125,12 @@ def chain(prefix, done_node, reason, extra=(), scan=False):
           {"readings": [text("view", "Read.VideoView"), text("later", "Read.VideoLater")],
            "when": {"all": [{"roi": "view", "equals": "查看经营状况"}, {"roi": "later", "equals": "暂时不用"}]}, "click": "later"}, lst, err)
     close_hint(prefix + ".CloseHint", lst, err)
+    # A 获得 receipt left by an interrupted stage (2026-10-29 02:35: the
+    # coffee's 80 电量 receipt): 确认 closes it.
+    gated(prefix + ".Obtained", scr("obtained"),
+          {"readings": [text("title", "Read.Obtained"), text("confirm", "Read.Confirm")],
+           "when": {"all": [{"roi": "title", "contains": "获得"}, {"roi": "confirm", "equals": "确认"}]}, "click": "confirm"},
+          lst, err, post=1500)
     gated(prefix + ".OpenHandbook", scr("city"), {"readings": [text("hud", "Read.Hud")], "when": {"roi": "hud", "contains": "快捷轮盘"}, "key": F2},
           lst, err, post=1500, max_hit=4)
     popups(prefix, lst, err)

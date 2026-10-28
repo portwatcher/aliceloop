@@ -13,6 +13,7 @@
       "title",
       "login_event",
       "monthly_card",
+      "obtained",
       "handbook_daily",
       "coffee_shop",
       "video_store",
@@ -1603,6 +1604,9 @@
           "node": "HB.CloseHint"
         },
         {
+          "node": "HB.Obtained"
+        },
+        {
           "node": "HB.ClaimMonthly"
         },
         {
@@ -1695,6 +1699,9 @@
         },
         {
           "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.Obtained"
         },
         {
           "node": "HB.ClaimMonthly"
@@ -1791,6 +1798,9 @@
           "node": "HB.CloseHint"
         },
         {
+          "node": "HB.Obtained"
+        },
+        {
           "node": "HB.ClaimMonthly"
         },
         {
@@ -1873,6 +1883,9 @@
           "node": "HB.CloseHint"
         },
         {
+          "node": "HB.Obtained"
+        },
+        {
           "node": "HB.ClaimMonthly"
         },
         {
@@ -1953,6 +1966,9 @@
         },
         {
           "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.Obtained"
         },
         {
           "node": "HB.ClaimMonthly"
@@ -2046,6 +2062,9 @@
         },
         {
           "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.Obtained"
         },
         {
           "node": "HB.ClaimMonthly"
@@ -2142,6 +2161,9 @@
           "node": "HB.CloseHint"
         },
         {
+          "node": "HB.Obtained"
+        },
+        {
           "node": "HB.ClaimMonthly"
         },
         {
@@ -2220,6 +2242,107 @@
         },
         {
           "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.Obtained"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "HB.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
+          "node": "HB.LeaveLottery"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.Obtained"
         },
         {
           "node": "HB.ClaimMonthly"
@@ -2302,6 +2425,9 @@
         },
         {
           "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.Obtained"
         },
         {
           "node": "HB.ClaimMonthly"
@@ -2399,6 +2525,9 @@
           "node": "HB.CloseHint"
         },
         {
+          "node": "HB.Obtained"
+        },
+        {
           "node": "HB.ClaimMonthly"
         },
         {
@@ -2494,6 +2623,9 @@
           "node": "HB.CloseHint"
         },
         {
+          "node": "HB.Obtained"
+        },
+        {
           "node": "HB.ClaimMonthly"
         },
         {
@@ -2576,6 +2708,9 @@
           "node": "HB.CloseHint"
         },
         {
+          "node": "HB.Obtained"
+        },
+        {
           "node": "HB.ClaimMonthly"
         },
         {
@@ -2644,6 +2779,9 @@
           "node": "HB.CloseHint"
         },
         {
+          "node": "HB.Obtained"
+        },
+        {
           "node": "HB.ClaimMonthly"
         },
         {
@@ -2710,6 +2848,9 @@
           "node": "HB.CloseHint"
         },
         {
+          "node": "HB.Obtained"
+        },
+        {
           "node": "HB.ClaimMonthly"
         },
         {
@@ -2762,6 +2903,9 @@
         },
         {
           "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.Obtained"
         },
         {
           "node": "HB.ClaimMonthly"
@@ -3231,6 +3375,9 @@
           "node": "CF.A.CloseHint"
         },
         {
+          "node": "CF.A.Obtained"
+        },
+        {
           "node": "CF.A.ClaimMonthly"
         },
         {
@@ -3313,6 +3460,9 @@
         },
         {
           "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
         },
         {
           "node": "CF.A.ClaimMonthly"
@@ -3401,6 +3551,9 @@
         },
         {
           "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
         },
         {
           "node": "CF.A.ClaimMonthly"
@@ -3506,6 +3659,9 @@
           "node": "CF.A.CloseHint"
         },
         {
+          "node": "CF.A.Obtained"
+        },
+        {
           "node": "CF.A.ClaimMonthly"
         },
         {
@@ -3609,6 +3765,9 @@
           "node": "CF.A.CloseHint"
         },
         {
+          "node": "CF.A.Obtained"
+        },
+        {
           "node": "CF.A.ClaimMonthly"
         },
         {
@@ -3700,6 +3859,9 @@
           "node": "CF.A.CloseHint"
         },
         {
+          "node": "CF.A.Obtained"
+        },
+        {
           "node": "CF.A.ClaimMonthly"
         },
         {
@@ -3789,6 +3951,9 @@
         },
         {
           "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
         },
         {
           "node": "CF.A.ClaimMonthly"
@@ -3891,6 +4056,9 @@
         },
         {
           "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
         },
         {
           "node": "CF.A.ClaimMonthly"
@@ -3996,6 +4164,9 @@
           "node": "CF.A.CloseHint"
         },
         {
+          "node": "CF.A.Obtained"
+        },
+        {
           "node": "CF.A.ClaimMonthly"
         },
         {
@@ -4083,6 +4254,116 @@
         },
         {
           "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.A.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.Skip"
+        },
+        {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveSim"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CF.A.LeaveLottery"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
         },
         {
           "node": "CF.A.ClaimMonthly"
@@ -4174,6 +4455,9 @@
         },
         {
           "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
         },
         {
           "node": "CF.A.ClaimMonthly"
@@ -4280,6 +4564,9 @@
           "node": "CF.A.CloseHint"
         },
         {
+          "node": "CF.A.Obtained"
+        },
+        {
           "node": "CF.A.ClaimMonthly"
         },
         {
@@ -4384,6 +4671,9 @@
           "node": "CF.A.CloseHint"
         },
         {
+          "node": "CF.A.Obtained"
+        },
+        {
           "node": "CF.A.ClaimMonthly"
         },
         {
@@ -4475,6 +4765,9 @@
           "node": "CF.A.CloseHint"
         },
         {
+          "node": "CF.A.Obtained"
+        },
+        {
           "node": "CF.A.ClaimMonthly"
         },
         {
@@ -4552,6 +4845,9 @@
           "node": "CF.A.CloseHint"
         },
         {
+          "node": "CF.A.Obtained"
+        },
+        {
           "node": "CF.A.ClaimMonthly"
         },
         {
@@ -4625,6 +4921,9 @@
         },
         {
           "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
         },
         {
           "node": "CF.A.ClaimMonthly"
@@ -4711,6 +5010,9 @@
         },
         {
           "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
         },
         {
           "node": "CF.A.ClaimMonthly"
@@ -5771,7 +6073,25 @@
       ],
       "on_error": [
         {
-          "node": "CF.C.Blocked"
+          "node": "CF.Verify"
+        },
+        {
+          "node": "CF.C.Obtained"
+        },
+        {
+          "node": "CF.C.CloseHint"
+        },
+        {
+          "node": "CF.C.Leave"
+        },
+        {
+          "node": "CF.C.Talk"
+        },
+        {
+          "node": "CF.C.OpenHandbook"
+        },
+        {
+          "node": "CF.C.Wait"
         }
       ],
       "timeout_ms": 30000,
@@ -6187,6 +6507,9 @@
           "node": "VD.A.CloseHint"
         },
         {
+          "node": "VD.A.Obtained"
+        },
+        {
           "node": "VD.A.ClaimMonthly"
         },
         {
@@ -6269,6 +6592,9 @@
         },
         {
           "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
         },
         {
           "node": "VD.A.ClaimMonthly"
@@ -6357,6 +6683,9 @@
         },
         {
           "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
         },
         {
           "node": "VD.A.ClaimMonthly"
@@ -6462,6 +6791,9 @@
           "node": "VD.A.CloseHint"
         },
         {
+          "node": "VD.A.Obtained"
+        },
+        {
           "node": "VD.A.ClaimMonthly"
         },
         {
@@ -6565,6 +6897,9 @@
           "node": "VD.A.CloseHint"
         },
         {
+          "node": "VD.A.Obtained"
+        },
+        {
           "node": "VD.A.ClaimMonthly"
         },
         {
@@ -6656,6 +6991,9 @@
           "node": "VD.A.CloseHint"
         },
         {
+          "node": "VD.A.Obtained"
+        },
+        {
           "node": "VD.A.ClaimMonthly"
         },
         {
@@ -6745,6 +7083,9 @@
         },
         {
           "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
         },
         {
           "node": "VD.A.ClaimMonthly"
@@ -6847,6 +7188,9 @@
         },
         {
           "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
         },
         {
           "node": "VD.A.ClaimMonthly"
@@ -6952,6 +7296,9 @@
           "node": "VD.A.CloseHint"
         },
         {
+          "node": "VD.A.Obtained"
+        },
+        {
           "node": "VD.A.ClaimMonthly"
         },
         {
@@ -7039,6 +7386,116 @@
         },
         {
           "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.A.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveSim"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveLottery"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
         },
         {
           "node": "VD.A.ClaimMonthly"
@@ -7130,6 +7587,9 @@
         },
         {
           "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
         },
         {
           "node": "VD.A.ClaimMonthly"
@@ -7236,6 +7696,9 @@
           "node": "VD.A.CloseHint"
         },
         {
+          "node": "VD.A.Obtained"
+        },
+        {
           "node": "VD.A.ClaimMonthly"
         },
         {
@@ -7340,6 +7803,9 @@
           "node": "VD.A.CloseHint"
         },
         {
+          "node": "VD.A.Obtained"
+        },
+        {
           "node": "VD.A.ClaimMonthly"
         },
         {
@@ -7431,6 +7897,9 @@
           "node": "VD.A.CloseHint"
         },
         {
+          "node": "VD.A.Obtained"
+        },
+        {
           "node": "VD.A.ClaimMonthly"
         },
         {
@@ -7508,6 +7977,9 @@
           "node": "VD.A.CloseHint"
         },
         {
+          "node": "VD.A.Obtained"
+        },
+        {
           "node": "VD.A.ClaimMonthly"
         },
         {
@@ -7581,6 +8053,9 @@
         },
         {
           "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
         },
         {
           "node": "VD.A.ClaimMonthly"
@@ -7680,6 +8155,9 @@
         },
         {
           "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
         },
         {
           "node": "VD.A.ClaimMonthly"
@@ -10531,6 +11009,9 @@
           "node": "LT.A.CloseHint"
         },
         {
+          "node": "LT.A.Obtained"
+        },
+        {
           "node": "LT.A.ClaimMonthly"
         },
         {
@@ -10613,6 +11094,9 @@
         },
         {
           "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
         },
         {
           "node": "LT.A.ClaimMonthly"
@@ -10701,6 +11185,9 @@
         },
         {
           "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
         },
         {
           "node": "LT.A.ClaimMonthly"
@@ -10806,6 +11293,9 @@
           "node": "LT.A.CloseHint"
         },
         {
+          "node": "LT.A.Obtained"
+        },
+        {
           "node": "LT.A.ClaimMonthly"
         },
         {
@@ -10909,6 +11399,9 @@
           "node": "LT.A.CloseHint"
         },
         {
+          "node": "LT.A.Obtained"
+        },
+        {
           "node": "LT.A.ClaimMonthly"
         },
         {
@@ -11000,6 +11493,9 @@
           "node": "LT.A.CloseHint"
         },
         {
+          "node": "LT.A.Obtained"
+        },
+        {
           "node": "LT.A.ClaimMonthly"
         },
         {
@@ -11089,6 +11585,9 @@
         },
         {
           "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
         },
         {
           "node": "LT.A.ClaimMonthly"
@@ -11191,6 +11690,9 @@
         },
         {
           "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
         },
         {
           "node": "LT.A.ClaimMonthly"
@@ -11296,6 +11798,9 @@
           "node": "LT.A.CloseHint"
         },
         {
+          "node": "LT.A.Obtained"
+        },
+        {
           "node": "LT.A.ClaimMonthly"
         },
         {
@@ -11383,6 +11888,116 @@
         },
         {
           "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
+        },
+        {
+          "node": "LT.A.ClaimMonthly"
+        },
+        {
+          "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.Enter"
+        },
+        {
+          "node": "LT.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "LT.A.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "LT.Start"
+        },
+        {
+          "node": "LT.Skip"
+        },
+        {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
+          "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveSim"
+        },
+        {
+          "node": "LT.A.LeaveVideo"
+        },
+        {
+          "node": "LT.A.LeaveVideoTalk"
+        },
+        {
+          "node": "LT.A.LeaveLottery"
+        },
+        {
+          "node": "LT.A.LeaveCoffee"
+        },
+        {
+          "node": "LT.A.CoffeeTalk"
+        },
+        {
+          "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
         },
         {
           "node": "LT.A.ClaimMonthly"
@@ -11474,6 +12089,9 @@
         },
         {
           "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
         },
         {
           "node": "LT.A.ClaimMonthly"
@@ -11580,6 +12198,9 @@
           "node": "LT.A.CloseHint"
         },
         {
+          "node": "LT.A.Obtained"
+        },
+        {
           "node": "LT.A.ClaimMonthly"
         },
         {
@@ -11684,6 +12305,9 @@
           "node": "LT.A.CloseHint"
         },
         {
+          "node": "LT.A.Obtained"
+        },
+        {
           "node": "LT.A.ClaimMonthly"
         },
         {
@@ -11775,6 +12399,9 @@
           "node": "LT.A.CloseHint"
         },
         {
+          "node": "LT.A.Obtained"
+        },
+        {
           "node": "LT.A.ClaimMonthly"
         },
         {
@@ -11852,6 +12479,9 @@
           "node": "LT.A.CloseHint"
         },
         {
+          "node": "LT.A.Obtained"
+        },
+        {
           "node": "LT.A.ClaimMonthly"
         },
         {
@@ -11925,6 +12555,9 @@
         },
         {
           "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
         },
         {
           "node": "LT.A.ClaimMonthly"
@@ -12006,6 +12639,9 @@
         },
         {
           "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
         },
         {
           "node": "LT.A.ClaimMonthly"
@@ -13810,6 +14446,9 @@
           "node": "RW.A.CloseHint"
         },
         {
+          "node": "RW.A.Obtained"
+        },
+        {
           "node": "RW.A.ClaimMonthly"
         },
         {
@@ -13914,6 +14553,9 @@
         },
         {
           "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.Obtained"
         },
         {
           "node": "RW.A.ClaimMonthly"
@@ -14022,6 +14664,9 @@
           "node": "RW.A.CloseHint"
         },
         {
+          "node": "RW.A.Obtained"
+        },
+        {
           "node": "RW.A.ClaimMonthly"
         },
         {
@@ -14116,6 +14761,9 @@
           "node": "RW.A.CloseHint"
         },
         {
+          "node": "RW.A.Obtained"
+        },
+        {
           "node": "RW.A.ClaimMonthly"
         },
         {
@@ -14208,6 +14856,9 @@
         },
         {
           "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.Obtained"
         },
         {
           "node": "RW.A.ClaimMonthly"
@@ -14313,6 +14964,9 @@
         },
         {
           "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.Obtained"
         },
         {
           "node": "RW.A.ClaimMonthly"
@@ -14421,6 +15075,9 @@
           "node": "RW.A.CloseHint"
         },
         {
+          "node": "RW.A.Obtained"
+        },
+        {
           "node": "RW.A.ClaimMonthly"
         },
         {
@@ -14511,6 +15168,119 @@
         },
         {
           "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.Obtained"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.Obtained"
         },
         {
           "node": "RW.A.ClaimMonthly"
@@ -14605,6 +15375,9 @@
         },
         {
           "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.Obtained"
         },
         {
           "node": "RW.A.ClaimMonthly"
@@ -14714,6 +15487,9 @@
           "node": "RW.A.CloseHint"
         },
         {
+          "node": "RW.A.Obtained"
+        },
+        {
           "node": "RW.A.ClaimMonthly"
         },
         {
@@ -14821,6 +15597,9 @@
           "node": "RW.A.CloseHint"
         },
         {
+          "node": "RW.A.Obtained"
+        },
+        {
           "node": "RW.A.ClaimMonthly"
         },
         {
@@ -14915,6 +15694,9 @@
           "node": "RW.A.CloseHint"
         },
         {
+          "node": "RW.A.Obtained"
+        },
+        {
           "node": "RW.A.ClaimMonthly"
         },
         {
@@ -14995,6 +15777,9 @@
           "node": "RW.A.CloseHint"
         },
         {
+          "node": "RW.A.Obtained"
+        },
+        {
           "node": "RW.A.ClaimMonthly"
         },
         {
@@ -15073,6 +15858,9 @@
           "node": "RW.A.CloseHint"
         },
         {
+          "node": "RW.A.Obtained"
+        },
+        {
           "node": "RW.A.ClaimMonthly"
         },
         {
@@ -15140,6 +15928,9 @@
         },
         {
           "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.Obtained"
         },
         {
           "node": "RW.A.ClaimMonthly"
@@ -15739,6 +16530,9 @@
           "node": "CB.A.CloseHint"
         },
         {
+          "node": "CB.A.Obtained"
+        },
+        {
           "node": "CB.A.ClaimMonthly"
         },
         {
@@ -15831,6 +16625,9 @@
         },
         {
           "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
         },
         {
           "node": "CB.A.ClaimMonthly"
@@ -15927,6 +16724,9 @@
           "node": "CB.A.CloseHint"
         },
         {
+          "node": "CB.A.Obtained"
+        },
+        {
           "node": "CB.A.ClaimMonthly"
         },
         {
@@ -16009,6 +16809,9 @@
           "node": "CB.A.CloseHint"
         },
         {
+          "node": "CB.A.Obtained"
+        },
+        {
           "node": "CB.A.ClaimMonthly"
         },
         {
@@ -16089,6 +16892,9 @@
         },
         {
           "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
         },
         {
           "node": "CB.A.ClaimMonthly"
@@ -16182,6 +16988,9 @@
         },
         {
           "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
         },
         {
           "node": "CB.A.ClaimMonthly"
@@ -16278,6 +17087,9 @@
           "node": "CB.A.CloseHint"
         },
         {
+          "node": "CB.A.Obtained"
+        },
+        {
           "node": "CB.A.ClaimMonthly"
         },
         {
@@ -16356,6 +17168,107 @@
         },
         {
           "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
         },
         {
           "node": "CB.A.ClaimMonthly"
@@ -16438,6 +17351,9 @@
         },
         {
           "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
         },
         {
           "node": "CB.A.ClaimMonthly"
@@ -16535,6 +17451,9 @@
           "node": "CB.A.CloseHint"
         },
         {
+          "node": "CB.A.Obtained"
+        },
+        {
           "node": "CB.A.ClaimMonthly"
         },
         {
@@ -16630,6 +17549,9 @@
           "node": "CB.A.CloseHint"
         },
         {
+          "node": "CB.A.Obtained"
+        },
+        {
           "node": "CB.A.ClaimMonthly"
         },
         {
@@ -16712,6 +17634,9 @@
           "node": "CB.A.CloseHint"
         },
         {
+          "node": "CB.A.Obtained"
+        },
+        {
           "node": "CB.A.ClaimMonthly"
         },
         {
@@ -16780,6 +17705,9 @@
           "node": "CB.A.CloseHint"
         },
         {
+          "node": "CB.A.Obtained"
+        },
+        {
           "node": "CB.A.ClaimMonthly"
         },
         {
@@ -16844,6 +17772,9 @@
         },
         {
           "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
         },
         {
           "node": "CB.A.ClaimMonthly"
@@ -16940,6 +17871,9 @@
         },
         {
           "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
         },
         {
           "node": "CB.A.ClaimMonthly"
