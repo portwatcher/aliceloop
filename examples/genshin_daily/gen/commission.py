@@ -13,7 +13,7 @@
   Katheryne is not built: no frame of that walk exists yet.
 """
 
-from genshin import (F1, add, blocked, color, combo, done, entry, gated, number, ocr, point, presence, refs, scr, screen, text,
+from genshin import (ESC, F1, add, blocked, color, combo, done, entry, gated, number, ocr, point, presence, refs, scr, screen, text,
                      wait)
 
 WORLD = {"roi": "party", "not_empty": True}
@@ -85,7 +85,7 @@ def build():
     wait("CM.Wait", lst, err, 20)
     # Close: any 获得 receipt (the daily welkin moon 90 原石 at login,
     # 2026-10-27) by its own 点击空白区域继续 text, until the world shows.
-    c_list, c_err = refs("CL.Done", "CL.Receipt", "CL.Welkin", "CL.Wait"), refs("CL.Blocked")
+    c_list, c_err = refs("CL.Done", "CL.Receipt", "CL.Welkin", "CL.Map", "CL.Wait"), refs("CL.Blocked")
     entry("Close", c_list, c_err)
     done("CL.Done", scr("world"))
     gated("CL.Receipt", scr("receipt"),
@@ -97,6 +97,9 @@ def build():
           {"readings": [text("hint", "Lbl.Welkin")],
            "when": {"roi": "hint", "contains": "点击领取今日空月祝福奖励"}, "click": "hint"},
           c_list, c_err, post=3000, max_hit=2)
+    # A map left open by a stopped run (2026-10-29 02:51): ESC closes it.
+    gated("CL.Map", scr("map"), {"readings": [text("resin", "Lbl.MapResin")], "when": {"roi": "resin", "contains": "/"}, "key": ESC},
+          c_list, c_err, post=1500, max_hit=2)
     wait("CL.Wait", c_list, c_err, 20)
     blocked("CL.Blocked", "unknown_screen", "close: neither a receipt nor the world", [])
     wait("CM.C.Wait", refs("CM.Close", "CM.Done", "CM.C.Wait"), err, 20)

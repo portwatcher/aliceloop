@@ -11,7 +11,8 @@
     "start_screen": "world",
     "other_start_screens": [
       "receipt",
-      "welkin"
+      "welkin",
+      "map"
     ],
     "elevated": true
   },
@@ -7841,6 +7842,9 @@
           "node": "CL.Welkin"
         },
         {
+          "node": "CL.Map"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -7918,6 +7922,9 @@
           "node": "CL.Welkin"
         },
         {
+          "node": "CL.Map"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -7970,6 +7977,9 @@
           "node": "CL.Welkin"
         },
         {
+          "node": "CL.Map"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -7982,6 +7992,61 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 3000,
+      "max_hit": 2
+    },
+    {
+      "name": "CL.Map",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "resin",
+            "contains": "/"
+          },
+          "key": 27
+        }
+      },
+      "next": [
+        {
+          "node": "CL.Done"
+        },
+        {
+          "node": "CL.Receipt"
+        },
+        {
+          "node": "CL.Welkin"
+        },
+        {
+          "node": "CL.Map"
+        },
+        {
+          "node": "CL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
       "max_hit": 2
     },
     {
@@ -8006,6 +8071,9 @@
         },
         {
           "node": "CL.Welkin"
+        },
+        {
+          "node": "CL.Map"
         },
         {
           "node": "CL.Wait"

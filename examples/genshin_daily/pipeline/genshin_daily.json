@@ -3414,6 +3414,65 @@
       "type": "Custom"
     }
   },
+  "CL.Map": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "resin",
+            "contains": "/"
+          },
+          "key": 27,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "CL.Done",
+      "CL.Receipt",
+      "CL.Welkin",
+      "CL.Map",
+      "CL.Wait"
+    ],
+    "on_error": [
+      "CL.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "map"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
   "CL.Receipt": {
     "action": {
       "param": {
@@ -3464,6 +3523,7 @@
       "CL.Done",
       "CL.Receipt",
       "CL.Welkin",
+      "CL.Map",
       "CL.Wait"
     ],
     "on_error": [
@@ -3495,6 +3555,7 @@
       "CL.Done",
       "CL.Receipt",
       "CL.Welkin",
+      "CL.Map",
       "CL.Wait"
     ],
     "on_error": [
@@ -3552,6 +3613,7 @@
       "CL.Done",
       "CL.Receipt",
       "CL.Welkin",
+      "CL.Map",
       "CL.Wait"
     ],
     "on_error": [
@@ -5063,6 +5125,7 @@
       "CL.Done",
       "CL.Receipt",
       "CL.Welkin",
+      "CL.Map",
       "CL.Wait"
     ],
     "on_error": [
