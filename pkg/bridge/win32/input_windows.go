@@ -145,14 +145,48 @@ func focusInputWindow(hwnd uintptr) error {
 		user.NewProc("SetForegroundWindow").Call(hwnd)
 		// Activation can be delivered asynchronously to another input queue.
 		// Give the target a bounded opportunity to process it before checking.
-		for deadline := time.Now().Add(300 * time.Millisecond); !inputWindowForeground(hwnd) && time.Now().Before(deadline); {
-			time.Sleep(10 * time.Millisecond)
+		awaitForeground(hwnd)
+		if !inputWindowForeground(hwnd) {
+			// Windows refuses a foreground change to a process that did not
+			// send the last input (the foreground lock): with one game in the
+			// foreground, the attached-queue attempt above could not activate
+			// the other one (2026-10-29 02:36, Genshin in front of ZZZ). A
+			// synthetic ALT tap from this process makes it the last input
+			// sender, after which SetForegroundWindow is honoured; games
+			// ignore a lone ALT tap.
+			if err := tapForegroundUnlockKey(); err != nil {
+				return fmt.Errorf("focus the target window before keyboard or relative camera input: %w", err)
+			}
+			user.NewProc("SetForegroundWindow").Call(hwnd)
+			awaitForeground(hwnd)
 		}
 		if !inputWindowForeground(hwnd) {
 			return fmt.Errorf("focus the target window before keyboard or relative camera input")
 		}
 	}
 	return nil
+}
+
+// awaitForeground waits briefly for hwnd to become the foreground window.
+func awaitForeground(hwnd uintptr) {
+	for deadline := time.Now().Add(300 * time.Millisecond); !inputWindowForeground(hwnd) && time.Now().Before(deadline); {
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// tapForegroundUnlockKey presses and releases ALT (VK_MENU, 0x12) through
+// SendInput so this process counts as the last input sender and may change
+// the foreground window.
+func tapForegroundUnlockKey() error {
+	key, err := keyboardScanCode(0x12)
+	if err != nil {
+		return err
+	}
+	if err := sendKeyboardInput(key); err != nil {
+		return err
+	}
+	key.Flags |= keyUp
+	return sendKeyboardInput(key)
 }
 
 func keyboardScanCode(vk int) (keyboardInput, error) {
