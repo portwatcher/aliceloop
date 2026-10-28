@@ -83,15 +83,20 @@ const DryRunTask = "Open the domain's source page from the simulator's main menu
 
 // DryRun is a build of the simulator's menu chain with the scripted model
 // on a loopback server, a temporary ledger and Maa's OCR: the whole loop at
-// $0. dir is the recipe directory ("" for one in the temporary directory).
-// The options lack Out, Clarifier answers only the executable question, and
-// close releases the server, the backend and the temporary directory.
-func DryRun(rt maaext.Runtime, dir string, caps harness.Caps) (o harness.Options, close func(), err error) {
-	tmp, err := os.MkdirTemp("", "aliceloop-dry-run-")
-	if err != nil {
-		return o, nil, err
+// $0. The sessions and games.json go under root; "" makes a new temporary
+// directory, kept for inspection, which also holds the recipe when dir is
+// "". The options lack Out, Clarifier answers only the executable
+// question, and close releases the server and the backend.
+func DryRun(rt maaext.Runtime, dir, root string, caps harness.Caps) (o harness.Options, close func(), err error) {
+	if root == "" {
+		if root, err = os.MkdirTemp("", "aliceloop-dry-run-"); err != nil {
+			return o, nil, err
+		}
 	}
-	closers := []func(){func() { os.RemoveAll(tmp) }}
+	if dir == "" {
+		dir = filepath.Join(root, "menu_chain")
+	}
+	var closers []func()
 	release := func() {
 		for i := len(closers) - 1; i >= 0; i-- {
 			closers[i]()
@@ -102,9 +107,6 @@ func DryRun(rt maaext.Runtime, dir string, caps harness.Caps) (o harness.Options
 			release()
 		}
 	}()
-	if dir == "" {
-		dir = filepath.Join(tmp, "menu_chain")
-	}
 	if err := rt.Load(); err != nil {
 		return o, nil, fmt.Errorf("the dry run reads the simulator with Maa's OCR: %w (aliceloop runtime install)", err)
 	}
@@ -133,9 +135,9 @@ func DryRun(rt maaext.Runtime, dir string, caps harness.Caps) (o harness.Options
 	if caps.BudgetUSD < 20 {
 		caps.BudgetUSD = 20
 	}
-	return harness.Options{Root: filepath.Join(tmp, "builds"), RecipeDir: dir, TaskBook: DryRunTask,
+	return harness.Options{Root: filepath.Join(root, "builds"), RecipeDir: dir, TaskBook: DryRunTask,
 		Backend: backend, Model: harness.Endpoint{BaseURL: server.URL, Model: "gpt-6-astra", API: "responses"},
 		OpenGuard: harness.SessionLedger(caps.BudgetUSD), Caps: caps,
 		Clarifier: clarify.Scripted{Answers: map[string]clarify.Answer{"exe": {Text: exe}}},
-		Games:     &harness.GameStore{Path: filepath.Join(tmp, "games.json")}, Launcher: harness.NoLauncher{}}, release, nil
+		Games:     &harness.GameStore{Path: filepath.Join(root, "games.json")}, Launcher: harness.NoLauncher{}}, release, nil
 }

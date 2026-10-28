@@ -40,9 +40,7 @@ func (s *Server) realBuild(_ context.Context, req BuildRequest) (harness.Options
 		if err != nil {
 			return harness.Options{}, nil, err
 		}
-		o, release, err := maabackend.DryRun(rt, filepath.Join(dir, "menu_chain"), req.Caps)
-		o.Root = filepath.Join(dir, "builds")
-		return o, release, err
+		return maabackend.DryRun(rt, filepath.Join(dir, "menu_chain"), dir, req.Caps)
 	}
 	model, err := maabackend.Model(s.Config)
 	if err != nil {

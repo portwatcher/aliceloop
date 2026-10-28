@@ -186,7 +186,7 @@ func buildClarifier(answers, game string) (clarify.Clarifier, error) {
 // dryRunBuild builds the simulator's menu chain with the scripted model on
 // a loopback server, a temporary ledger and Maa's OCR: the whole loop at $0.
 func dryRunBuild(ctx context.Context, dir string, caps harness.Caps, rt maaext.Runtime) error {
-	o, done, err := maabackend.DryRun(rt, dir, caps)
+	o, done, err := maabackend.DryRun(rt, dir, "", caps)
 	if err != nil {
 		return err
 	}
