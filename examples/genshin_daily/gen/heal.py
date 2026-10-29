@@ -6,7 +6,7 @@ the landing point and judge the party; the landing point is outside the
 statue's healing area, so S (toward the statue behind the camera) one
 second at a time, judging after each, three times at most."""
 
-from genshin import KEY_M, KEY_S, KEY_W, add, blocked, combo, done, entry, gated, number, presence, refs, scr, text, wait
+from genshin import KEY_M, KEY_S, KEY_W, add, blocked, combo, done, entry, gated, number, ocr, point, presence, refs, scr, text, wait
 
 # Map tiles right of the notification column, in reading order.
 # Overlapping columns (an icon on a tile border matched neither tile:
@@ -28,8 +28,21 @@ def build():
     # closed again.
     # The teleport first (its landing point and one S step healed on
     # 2026-10-28), the minimap walk after it.
-    lst = refs("HL.Done", "HL.Teleport", *[f"HL.Pick{i}" for i in range(len(TILES))], "HL.MapClose", "HL.OpenMap",
-               "HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.Wake", "HL.Wait")
+    # The statue panel names its place (蒙德 苍风高地, 蒙德 风起地). 风起地's
+    # landing point heals; 苍风高地's did not (2026-10-30 03:35: five seconds
+    # and three S steps on it, 8099/16902 unchanged), nor 星落湖's. So the
+    # panel of any other statue is closed (a few times) and the next tile is
+    # tried; only when those closes are used up does any statue do.
+    # Two rounds over the tiles: the first closes every statue but 风起地;
+    # once its picks are used up, the second round's picks lead to a list
+    # without HL.Elsewhere, so the first statue they open is taken (from the
+    # domain on 2026-10-30 03:56 the map showed no 风起地 and the first round
+    # closed every panel; yesterday 04:39 that statue healed on landing).
+    picks = [f"HL.Pick{i}" for i in range(len(TILES))]
+    again = [f"HL.Again{i}" for i in range(len(TILES))]
+    walk = ["HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.Wake", "HL.Wait"]
+    lst = refs("HL.Done", "HL.TeleportWindrise", "HL.Elsewhere", "HL.Teleport", *picks, *again, "HL.MapClose", "HL.OpenMap", *walk)
+    lst2 = refs("HL.Done", "HL.Teleport", *again, "HL.MapClose", "HL.OpenMap", *walk)
     # After the teleport: wait on the landing point, then step out and back.
     after = refs("HL.Done", "HL.Settle", "HL.StepIn", "HL.Near", "HL.Walk", "HL.TurnRightBig", "HL.TurnLeftBig", "HL.TurnRight", "HL.TurnLeft", "HL.StepBack", "HL.StepLeft", "HL.StepRight", "HL.OpenMap", "HL.Wake", "HL.B.Wait")  # a walk that never healed teleports after all (04:22: four strides beside 星落湖, still hurt)
     err = refs("HL.Blocked")
@@ -52,10 +65,21 @@ def build():
     gated("HL.MapClose", scr("map"), {"readings": [text("resin", "Lbl.MapResin")], "when": {"roi": "resin", "contains": "/"}, "key": 27},
           lst, err, post=1500, max_hit=2)
     for i in range(len(TILES)):
-        gated(f"HL.Pick{i}", {"type": "And", "all_of": ["Sig.Map", f"Statue.Tile{i}"]},
-              {"readings": [text("resin", "Lbl.MapResin"), presence("statue", f"Statue.Tile{i}")],
-               "when": {"all": [{"roi": "resin", "contains": "/"}, {"roi": "statue", "not_empty": True}]}, "click": "statue"},
-              lst, err, post=2000, max_hit=1)
+        for name, nxt in ((f"HL.Pick{i}", lst), (f"HL.Again{i}", lst2)):
+            gated(name, {"type": "And", "all_of": ["Sig.Map", f"Statue.Tile{i}"]},
+                  {"readings": [text("resin", "Lbl.MapResin"), presence("statue", f"Statue.Tile{i}")],
+                   "when": {"all": [{"roi": "resin", "contains": "/"}, {"roi": "statue", "not_empty": True}]}, "click": "statue"},
+                  nxt, err, post=2000, max_hit=1)
+    ocr("Lbl.StatuePlace", "风起地", [1225, 80, 300, 40])
+    point("Pt.StatueClose", 1562, 30)
+    gated("HL.TeleportWindrise", {"type": "And", "all_of": ["Sig.MapStatue", "Lbl.StatuePlace"]},
+          {"readings": [text("title", "Lbl.StatueTitle"), text("place", "Lbl.StatuePlace"), text("go", "Lbl.Teleport")],
+           "when": {"all": [{"roi": "title", "contains": "七天神像"}, {"roi": "place", "contains": "风起地"}, {"roi": "go", "equals": "传送"}]}, "click": "go"},
+          after, err, post=8000, max_hit=2)
+    gated("HL.Elsewhere", scr("map_statue"),
+          {"readings": [text("title", "Lbl.StatueTitle"), presence("x", "Pt.StatueClose")],
+           "when": {"all": [{"roi": "title", "contains": "七天神像"}, {"roi": "x", "not_empty": True}]}, "click": "x"},
+          lst, err, post=1500, max_hit=6)
     gated("HL.Teleport", scr("map_statue"),
           {"readings": [text("title", "Lbl.StatueTitle"), text("go", "Lbl.Teleport")],
            "when": {"all": [{"roi": "title", "contains": "七天神像"}, {"roi": "go", "equals": "传送"}]}, "click": "go"},
@@ -70,8 +94,11 @@ def build():
     gated("HL.StepIn", scr("world"), {"readings": [text("party", "Read.Party")], "when": world, "key": KEY_S, "hold_ms": 1000},
           refs("HL.Settle2"), err, post=500, max_hit=3)
     # Walk to the statue by the minimap (2026-10-29 03:35): its icon on the
-    # minimap (image/minimap_statue.png, cropped from the landing frame at
-    # 星落湖) and the player arrow at the minimap's centre give the bearing;
+    # minimap (image/minimap_statue.png: the statue's pin icon, 18x24, cropped
+    # at 苍风高地 on 2026-10-30 03:38; the earlier crop from 星落湖's landing
+    # frame was the tracked quest's diamond marker on the minimap's rim, so
+    # the distance never changed) and the player arrow at the minimap's
+    # centre give the bearing;
     # AliceBearing's signed turn against the arrow's heading drives the
     # camera (as BenchWalk does), a W nudge puts the arrow on the camera,
     # and facing within 15° the party walks W one second at a time, judged

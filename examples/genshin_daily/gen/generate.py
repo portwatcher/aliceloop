@@ -60,7 +60,7 @@ def attachments():
 # (expeditions, the commission bonus) is not built, so it has no entry.
 game = {"id": "genshin_impact", "title": "Genshin Impact (CN PC client, 1600x900 client area)",
         "window_title": "原神", "process_name": "GenshinImpact.exe", "language": "zh-CN",
-        "platform": "windows", "start_screen": "world", "other_start_screens": ["receipt", "welkin", "map", "craft_panel"], "elevated": True}
+        "platform": "windows", "start_screen": "world", "other_start_screens": ["receipt", "welkin", "map", "craft_panel", "handbook_commission", "domain_entrance"], "elevated": True}
 NO_CRAFT = "Cr.NoCraft"
 entries = [
     {"name": "Close", "description": "Close a receipt such as the login's welkin moon", "timeout": "1m", "optional": True},

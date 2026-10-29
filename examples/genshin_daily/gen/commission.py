@@ -88,7 +88,9 @@ def build():
     wait("CM.Wait", lst, err, 20)
     # Close: any 获得 receipt (the daily welkin moon 90 原石 at login,
     # 2026-10-27) by its own 点击空白区域继续 text, until the world shows.
-    c_list, c_err = refs("CL.Done", "CL.Receipt", "CL.Welkin", "CL.Map", "CL.Panel", "CL.Wait"), refs("CL.Blocked")
+    # A run that ended on the commission page leaves it open (2026-10-30
+    # 03:55: the next run was refused on handbook_commission): ESC closes it.
+    c_list, c_err = refs("CL.Done", "CL.Receipt", "CL.Welkin", "CL.Map", "CL.Panel", "CL.Book", "CL.Entrance", "CL.Wait"), refs("CL.Blocked")
     entry("Close", c_list, c_err)
     done("CL.Done", scr("world"))
     gated("CL.Receipt", scr("receipt"),
@@ -106,6 +108,11 @@ def build():
     # A crafting panel left open by a stopped craft (2026-10-29 03:26): ESC.
     gated("CL.Panel", scr("craft_panel"), {"readings": [text("title", "Lbl.CraftTitle")], "when": {"roi": "title", "equals": "合成"}, "key": ESC},
           c_list, c_err, post=1500, max_hit=2)
+    gated("CL.Book", scr("handbook_commission"), {"readings": [text("page", "Lbl.DailyReward")], "when": {"roi": "page", "not_empty": True}, "key": ESC},
+          c_list, c_err, post=2000, max_hit=2)
+    # A domain entrance left open by DM.NoResin (2026-10-30 04:26).
+    gated("CL.Entrance", scr("domain_entrance"), {"readings": [text("solo", "Lbl.Solo")], "when": {"roi": "solo", "equals": "单人挑战"}, "key": ESC},
+          c_list, c_err, post=2000, max_hit=2)
     wait("CL.Wait", c_list, c_err, 20)
     blocked("CL.Blocked", "unknown_screen", "close: neither a receipt nor the world", [])
     wait("CM.C.Wait", refs("CM.Close", "CM.Done", "CM.C.Wait"), err, 20)

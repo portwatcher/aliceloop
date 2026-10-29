@@ -13,7 +13,9 @@
       "receipt",
       "welkin",
       "map",
-      "craft_panel"
+      "craft_panel",
+      "handbook_commission",
+      "domain_entrance"
     ],
     "elevated": true
   },
@@ -827,6 +829,10 @@
             [
               "^(\\d{5})7$",
               "$1"
+            ],
+            [
+              "^(\\d+)\\s+(\\d+)$",
+              "$1"
             ]
           ]
         }
@@ -856,6 +862,10 @@
             ],
             [
               "^(\\d{1,5})7(\\d{5})$",
+              "$2"
+            ],
+            [
+              "^(\\d+)\\s+(\\d+)$",
               "$2"
             ]
           ]
@@ -890,6 +900,10 @@
             ],
             [
               "^(\\d{5})7$",
+              "$1"
+            ],
+            [
+              "^(\\d+)\\s+(\\d+)$",
               "$1"
             ]
           ]
@@ -2546,6 +2560,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -2577,6 +2597,36 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -2678,6 +2728,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -2709,6 +2765,36 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -2784,6 +2870,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -2815,6 +2907,36 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -2902,6 +3024,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -2933,6 +3061,154 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Again0",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile0"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile0",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -3020,6 +3296,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -3051,6 +3333,154 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Again1",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile1"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile1",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -3138,6 +3568,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -3169,6 +3605,154 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Again2",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile2"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile2",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -3256,6 +3840,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -3287,6 +3877,154 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Again3",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile3"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile3",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -3374,6 +4112,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -3405,6 +4149,154 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Again4",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile4"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile4",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -3492,6 +4384,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -3523,6 +4421,154 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Again5",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile5"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile5",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -3610,6 +4656,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -3641,6 +4693,154 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Again6",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile6"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile6",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -3728,6 +4928,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -3759,6 +4965,154 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Again7",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile7"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile7",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -3846,6 +5200,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -3877,6 +5237,154 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "HL.Again8",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile8"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile8",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -3964,6 +5472,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -3995,6 +5509,36 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -4037,6 +5581,420 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 2000,
       "max_hit": 1
+    },
+    {
+      "name": "HL.Again9",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Statue.Tile9"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "resin",
+              "node": "Lbl.MapResin",
+              "kind": "text"
+            },
+            {
+              "name": "statue",
+              "node": "Statue.Tile9",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "resin",
+                "contains": "/"
+              },
+              {
+                "roi": "statue",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "statue"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 1
+    },
+    {
+      "name": "Lbl.StatuePlace",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1225,
+          80,
+          300,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "风起地"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Pt.StatueClose",
+      "recognition": {
+        "type": "DirectHit",
+        "roi": [
+          1556,
+          24,
+          12,
+          12
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "HL.TeleportWindrise",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.MapStatue",
+          "Lbl.StatuePlace"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.StatueTitle",
+              "kind": "text"
+            },
+            {
+              "name": "place",
+              "node": "Lbl.StatuePlace",
+              "kind": "text"
+            },
+            {
+              "name": "go",
+              "node": "Lbl.Teleport",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "七天神像"
+              },
+              {
+                "roi": "place",
+                "contains": "风起地"
+              },
+              {
+                "roi": "go",
+                "equals": "传送"
+              }
+            ]
+          },
+          "click": "go"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.Settle"
+        },
+        {
+          "node": "HL.StepIn"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.StepBack"
+        },
+        {
+          "node": "HL.StepLeft"
+        },
+        {
+          "node": "HL.StepRight"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 8000,
+      "max_hit": 2
+    },
+    {
+      "name": "HL.Elsewhere",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "map_statue"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.StatueTitle",
+              "kind": "text"
+            },
+            {
+              "name": "x",
+              "node": "Pt.StatueClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "七天神像"
+              },
+              {
+                "roi": "x",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "x"
+        }
+      },
+      "next": [
+        {
+          "node": "HL.Done"
+        },
+        {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
+          "node": "HL.Teleport"
+        },
+        {
+          "node": "HL.Pick0"
+        },
+        {
+          "node": "HL.Pick1"
+        },
+        {
+          "node": "HL.Pick2"
+        },
+        {
+          "node": "HL.Pick3"
+        },
+        {
+          "node": "HL.Pick4"
+        },
+        {
+          "node": "HL.Pick5"
+        },
+        {
+          "node": "HL.Pick6"
+        },
+        {
+          "node": "HL.Pick7"
+        },
+        {
+          "node": "HL.Pick8"
+        },
+        {
+          "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
+        },
+        {
+          "node": "HL.MapClose"
+        },
+        {
+          "node": "HL.OpenMap"
+        },
+        {
+          "node": "HL.Near"
+        },
+        {
+          "node": "HL.Walk"
+        },
+        {
+          "node": "HL.TurnRightBig"
+        },
+        {
+          "node": "HL.TurnLeftBig"
+        },
+        {
+          "node": "HL.TurnRight"
+        },
+        {
+          "node": "HL.TurnLeft"
+        },
+        {
+          "node": "HL.Wake"
+        },
+        {
+          "node": "HL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 6
     },
     {
       "name": "HL.Teleport",
@@ -5410,6 +7368,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -5441,6 +7405,36 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -5502,6 +7496,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -5533,6 +7533,36 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -6099,6 +8129,12 @@
           "node": "HL.Done"
         },
         {
+          "node": "HL.TeleportWindrise"
+        },
+        {
+          "node": "HL.Elsewhere"
+        },
+        {
           "node": "HL.Teleport"
         },
         {
@@ -6130,6 +8166,36 @@
         },
         {
           "node": "HL.Pick9"
+        },
+        {
+          "node": "HL.Again0"
+        },
+        {
+          "node": "HL.Again1"
+        },
+        {
+          "node": "HL.Again2"
+        },
+        {
+          "node": "HL.Again3"
+        },
+        {
+          "node": "HL.Again4"
+        },
+        {
+          "node": "HL.Again5"
+        },
+        {
+          "node": "HL.Again6"
+        },
+        {
+          "node": "HL.Again7"
+        },
+        {
+          "node": "HL.Again8"
+        },
+        {
+          "node": "HL.Again9"
         },
         {
           "node": "HL.MapClose"
@@ -6241,7 +8307,7 @@
           ],
           "replace": [
             [
-              "^(\\d+)/\\d+.*$",
+              "^\\D*(\\d+)/\\d+.*$",
               "$1"
             ]
           ]
@@ -9677,6 +11743,9 @@
       },
       "next": [
         {
+          "node": "CF.Got"
+        },
+        {
           "node": "CF.Done"
         },
         {
@@ -9693,6 +11762,20 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 4000,
       "max_hit": 1
+    },
+    {
+      "name": "CF.Got",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.Obtained2",
+          "Lbl.CraftConfirm"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
     },
     {
       "name": "CF.Done",
@@ -9725,6 +11808,9 @@
         "type": "DoNothing"
       },
       "next": [
+        {
+          "node": "CF.Got"
+        },
         {
           "node": "CF.Done"
         },
@@ -10795,6 +12881,12 @@
           "node": "CL.Panel"
         },
         {
+          "node": "CL.Book"
+        },
+        {
+          "node": "CL.Entrance"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -10878,6 +12970,12 @@
           "node": "CL.Panel"
         },
         {
+          "node": "CL.Book"
+        },
+        {
+          "node": "CL.Entrance"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -10934,6 +13032,12 @@
         },
         {
           "node": "CL.Panel"
+        },
+        {
+          "node": "CL.Book"
+        },
+        {
+          "node": "CL.Entrance"
         },
         {
           "node": "CL.Wait"
@@ -10994,6 +13098,12 @@
           "node": "CL.Panel"
         },
         {
+          "node": "CL.Book"
+        },
+        {
+          "node": "CL.Entrance"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -11052,6 +13162,12 @@
           "node": "CL.Panel"
         },
         {
+          "node": "CL.Book"
+        },
+        {
+          "node": "CL.Entrance"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -11064,6 +13180,134 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "CL.Book",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_commission"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.DailyReward",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "page",
+            "not_empty": true
+          },
+          "key": 27
+        }
+      },
+      "next": [
+        {
+          "node": "CL.Done"
+        },
+        {
+          "node": "CL.Receipt"
+        },
+        {
+          "node": "CL.Welkin"
+        },
+        {
+          "node": "CL.Map"
+        },
+        {
+          "node": "CL.Panel"
+        },
+        {
+          "node": "CL.Book"
+        },
+        {
+          "node": "CL.Entrance"
+        },
+        {
+          "node": "CL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 2
+    },
+    {
+      "name": "CL.Entrance",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "domain_entrance"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "solo",
+              "node": "Lbl.Solo",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "solo",
+            "equals": "单人挑战"
+          },
+          "key": 27
+        }
+      },
+      "next": [
+        {
+          "node": "CL.Done"
+        },
+        {
+          "node": "CL.Receipt"
+        },
+        {
+          "node": "CL.Welkin"
+        },
+        {
+          "node": "CL.Map"
+        },
+        {
+          "node": "CL.Panel"
+        },
+        {
+          "node": "CL.Book"
+        },
+        {
+          "node": "CL.Entrance"
+        },
+        {
+          "node": "CL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
       "max_hit": 2
     },
     {
@@ -11094,6 +13338,12 @@
         },
         {
           "node": "CL.Panel"
+        },
+        {
+          "node": "CL.Book"
+        },
+        {
+          "node": "CL.Entrance"
         },
         {
           "node": "CL.Wait"
@@ -15884,7 +18134,8 @@
           "templates": [
             "tree_near.png",
             "tree_mid.png",
-            "tree_far.png"
+            "tree_far.png",
+            "tree_far2.png"
           ],
           "count": 30
         }
@@ -16006,6 +18257,18 @@
           "node": "FR.Sweep"
         },
         {
+          "node": "FR.Stride"
+        },
+        {
+          "node": "FR.Sweep2"
+        },
+        {
+          "node": "FR.Stride2"
+        },
+        {
+          "node": "FR.Sweep3"
+        },
+        {
           "node": "FR.Wait"
         }
       ],
@@ -16089,6 +18352,18 @@
           "node": "FR.Sweep"
         },
         {
+          "node": "FR.Stride"
+        },
+        {
+          "node": "FR.Sweep2"
+        },
+        {
+          "node": "FR.Stride2"
+        },
+        {
+          "node": "FR.Sweep3"
+        },
+        {
           "node": "FR.Wait"
         }
       ],
@@ -16101,6 +18376,18 @@
         },
         {
           "node": "FR.Sweep"
+        },
+        {
+          "node": "FR.Stride"
+        },
+        {
+          "node": "FR.Sweep2"
+        },
+        {
+          "node": "FR.Stride2"
+        },
+        {
+          "node": "FR.Sweep3"
         },
         {
           "node": "FR.Wait"
@@ -16165,6 +18452,18 @@
           "node": "FR.Sweep"
         },
         {
+          "node": "FR.Stride"
+        },
+        {
+          "node": "FR.Sweep2"
+        },
+        {
+          "node": "FR.Stride2"
+        },
+        {
+          "node": "FR.Sweep3"
+        },
+        {
           "node": "FR.Wait"
         }
       ],
@@ -16179,6 +18478,18 @@
           "node": "FR.Sweep"
         },
         {
+          "node": "FR.Stride"
+        },
+        {
+          "node": "FR.Sweep2"
+        },
+        {
+          "node": "FR.Stride2"
+        },
+        {
+          "node": "FR.Sweep3"
+        },
+        {
           "node": "FR.Wait"
         }
       ],
@@ -16186,7 +18497,403 @@
       "rate_limit_ms": 0,
       "pre_delay_ms": 0,
       "post_delay_ms": 300,
-      "max_hit": 30
+      "max_hit": 13
+    },
+    {
+      "name": "FR.Sweep2",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "exit",
+              "node": "Read.AutoExit",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "exit",
+                "contains": "自动退出"
+              }
+            ]
+          },
+          "move": {
+            "dx": 120,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Approach"
+        },
+        {
+          "node": "FR.Sweep"
+        },
+        {
+          "node": "FR.Stride"
+        },
+        {
+          "node": "FR.Sweep2"
+        },
+        {
+          "node": "FR.Stride2"
+        },
+        {
+          "node": "FR.Sweep3"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Approach"
+        },
+        {
+          "node": "FR.Sweep"
+        },
+        {
+          "node": "FR.Stride"
+        },
+        {
+          "node": "FR.Sweep2"
+        },
+        {
+          "node": "FR.Stride2"
+        },
+        {
+          "node": "FR.Sweep3"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 300,
+      "max_hit": 13
+    },
+    {
+      "name": "FR.Sweep3",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "exit",
+              "node": "Read.AutoExit",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "exit",
+                "contains": "自动退出"
+              }
+            ]
+          },
+          "move": {
+            "dx": 120,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Approach"
+        },
+        {
+          "node": "FR.Sweep"
+        },
+        {
+          "node": "FR.Stride"
+        },
+        {
+          "node": "FR.Sweep2"
+        },
+        {
+          "node": "FR.Stride2"
+        },
+        {
+          "node": "FR.Sweep3"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Approach"
+        },
+        {
+          "node": "FR.Sweep"
+        },
+        {
+          "node": "FR.Stride"
+        },
+        {
+          "node": "FR.Sweep2"
+        },
+        {
+          "node": "FR.Stride2"
+        },
+        {
+          "node": "FR.Sweep3"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 300,
+      "max_hit": 13
+    },
+    {
+      "name": "FR.Stride",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "exit",
+              "node": "Read.AutoExit",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "exit",
+                "contains": "自动退出"
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 1500
+        }
+      },
+      "next": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Approach"
+        },
+        {
+          "node": "FR.Sweep"
+        },
+        {
+          "node": "FR.Stride"
+        },
+        {
+          "node": "FR.Sweep2"
+        },
+        {
+          "node": "FR.Stride2"
+        },
+        {
+          "node": "FR.Sweep3"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Approach"
+        },
+        {
+          "node": "FR.Sweep"
+        },
+        {
+          "node": "FR.Stride"
+        },
+        {
+          "node": "FR.Sweep2"
+        },
+        {
+          "node": "FR.Stride2"
+        },
+        {
+          "node": "FR.Sweep3"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 500,
+      "max_hit": 1
+    },
+    {
+      "name": "FR.Stride2",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "exit",
+              "node": "Read.AutoExit",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "exit",
+                "contains": "自动退出"
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 1500
+        }
+      },
+      "next": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Approach"
+        },
+        {
+          "node": "FR.Sweep"
+        },
+        {
+          "node": "FR.Stride"
+        },
+        {
+          "node": "FR.Sweep2"
+        },
+        {
+          "node": "FR.Stride2"
+        },
+        {
+          "node": "FR.Sweep3"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "FR.Seen"
+        },
+        {
+          "node": "FR.Approach"
+        },
+        {
+          "node": "FR.Sweep"
+        },
+        {
+          "node": "FR.Stride"
+        },
+        {
+          "node": "FR.Sweep2"
+        },
+        {
+          "node": "FR.Stride2"
+        },
+        {
+          "node": "FR.Sweep3"
+        },
+        {
+          "node": "FR.Wait"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 500,
+      "max_hit": 1
     },
     {
       "name": "FR.Wait",
@@ -16210,6 +18917,18 @@
         },
         {
           "node": "FR.Sweep"
+        },
+        {
+          "node": "FR.Stride"
+        },
+        {
+          "node": "FR.Sweep2"
+        },
+        {
+          "node": "FR.Stride2"
+        },
+        {
+          "node": "FR.Sweep3"
         },
         {
           "node": "FR.Wait"
@@ -16540,9 +19259,9 @@
       "recognition": {
         "type": "OCR",
         "roi": [
-          1160,
+          1165,
           20,
-          50,
+          60,
           40
         ],
         "ocr": {
@@ -16969,11 +19688,36 @@
       }
     },
     {
+      "name": "Icon.Condensed",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          1050,
+          10,
+          260,
+          60
+        ],
+        "image": {
+          "templates": [
+            "result_condensed.png"
+          ],
+          "threshold": [
+            0.8
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Rs.HasCondensed",
       "recognition": {
         "type": "And",
         "all_of": [
           "Sig.Result",
+          "Icon.Condensed",
           "Rs.Agree"
         ]
       },
@@ -21475,7 +24219,14 @@
       "id": "image.minimap_statue",
       "kind": "image",
       "path": "image/minimap_statue.png",
-      "sha256": "46049611199798b97183b42f63d71e4eb4de81e67c89473b9df47f971739156d",
+      "sha256": "8552e1991425bf74a00f0963066c74ff2cb53e6edf97e3d564cc719d7f7dbac7",
+      "source": "cropped from the account's native 1600x900 frames (.research/genshin-live)"
+    },
+    {
+      "id": "image.result_condensed",
+      "kind": "image",
+      "path": "image/result_condensed.png",
+      "sha256": "d24415143070d59df5cda153dfcb642925db4893b643025cf5c0ba81a5ceabec",
       "source": "cropped from the account's native 1600x900 frames (.research/genshin-live)"
     },
     {
@@ -21483,6 +24234,13 @@
       "kind": "image",
       "path": "image/tree_far.png",
       "sha256": "5a06d03d271bb9d6f39ccf3ba3fc1a8706ee24c7c4a94fec7025d45e058bff2e",
+      "source": "cropped from the account's native 1600x900 frames (.research/genshin-live)"
+    },
+    {
+      "id": "image.tree_far2",
+      "kind": "image",
+      "path": "image/tree_far2.png",
+      "sha256": "382c9ac85bff5f120f5f9ec5c2ed25d4018845f8e82881a583e7c57973b4edb6",
       "source": "cropped from the account's native 1600x900 frames (.research/genshin-live)"
     },
     {

@@ -35,7 +35,10 @@ def build():
     # ratio's width (941 at 200/200, 959 at 48/200), so the second crop is a
     # medium detection crop that excludes the ratio.
     ocr("Read.MapCondensed2", r"^\d+$", [925, 20, 85, 40], replace=digits)
-    ocr("Read.MapResin", r"^\d+$", [1030, 18, 140, 44], replace=[[r"^(\d+)/\d+.*$", "$1"]])
+    # With a two-digit resin the number sits further right and the resin icon
+    # enters the crop as a character ("城13/200+", 2026-10-30 03:46): leading
+    # non-digits are dropped before the slash split.
+    ocr("Read.MapResin", r"^\d+$", [1030, 18, 140, 44], replace=[[r"^\D*(\d+)/\d+.*$", "$1"]])
     add({"name": "Cr.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.MapCondensed"), "op": "eq", "right": number("condensed2", "Read.MapCondensed2")}},
         "action": {"type": "DoNothing"}})

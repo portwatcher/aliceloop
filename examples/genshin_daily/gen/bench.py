@@ -224,10 +224,13 @@ def craft():
           {"readings": [text("item", "Lbl.CraftItem"), text("go", "Lbl.CraftGo"), number("count", "Read.CraftCount"), number("resin", "Read.CraftResin")],
            "when": {"all": [{"roi": "item", "contains": "浓缩树脂"}, {"roi": "go", "equals": "合成"}, {"roi": "count", "min": 1}, {"roi": "resin", "min": 40}]},
            "click": "go"},
-          refs("CF.Done", "CF.G.Wait"), err, post=4000, max_hit=1)
-    # After 合成: a 获得 receipt (closed by Close), the panel again, or the world.
+          refs("CF.Got", "CF.Done", "CF.G.Wait"), err, post=4000, max_hit=1)
+    # After 合成: the 获得 receipt over the panel (CF.Got: the panel title
+    # still reads through its overlay, so the screen stays craft_panel;
+    # 2026-10-30 03:34, closed by CraftClose), the panel again, or the world.
+    add({"name": "CF.Got", "recognition": {"type": "And", "all_of": ["Lbl.Obtained2", "Lbl.CraftConfirm"]}, "action": {"type": "DoNothing"}, "post_delay_ms": 0})
     add({"name": "CF.Done", "recognition": scr("receipt", "unknown", "world"), "action": {"type": "DoNothing"}, "post_delay_ms": 0})
-    wait("CF.G.Wait", refs("CF.Done", "CF.G.Wait"), err, 20)
+    wait("CF.G.Wait", refs("CF.Got", "CF.Done", "CF.G.Wait"), err, 20)
     blocked("CF.Blocked", "unknown_screen", "craft: the 合成 panel with 浓缩树脂 and its count was not reached", [])
     # CraftClose: the 获得 receipt's 确认 (21:36: 浓缩树脂 ×2, resin 167 → 47),
     # then ESC on the panel, ending on the world.

@@ -61,9 +61,13 @@ def build():
     # slash. A wrong split only makes the crops disagree, which fails closed.
     slash7 = r"^(\d{1,5})7(\d{5})$"
     cut7 = r"^(\d{5})7$"
-    ocr("Read.HpCur", r"^\d+$", R_HP, replace=[[hp, "$1"], [slash7, "$1"], [cut7, "$1"]])
-    ocr("Read.HpMax", r"^\d+$", R_HP, replace=[[hp, "$2"], [slash7, "$2"]])
-    ocr("Read.HpCur2", r"^\d+$", [705, 826, 240, 30], replace=[[hp, "$1"], [slash7, "$1"], [cut7, "$1"]])  # [720,826,200,30] read the slash as 7 live; [730,828,170,28] missed a full bar's "19178 / 19178" over the bright bar (2026-10-29 03:44), so the crop is near R_HP's size
+    # The slash can also vanish into a space ("8099 16902") or read as a 1
+    # before it ("80991 16902", 2026-10-30 03:37, which made Hp.Agree an
+    # error instead of a disagreement): the first number is the reading.
+    space = r"^(\d+)\s+(\d+)$"
+    ocr("Read.HpCur", r"^\d+$", R_HP, replace=[[hp, "$1"], [slash7, "$1"], [cut7, "$1"], [space, "$1"]])
+    ocr("Read.HpMax", r"^\d+$", R_HP, replace=[[hp, "$2"], [slash7, "$2"], [space, "$2"]])
+    ocr("Read.HpCur2", r"^\d+$", [705, 826, 240, 30], replace=[[hp, "$1"], [slash7, "$1"], [cut7, "$1"], [space, "$1"]])  # [720,826,200,30] read the slash as 7 live; [730,828,170,28] missed a full bar's "19178 / 19178" over the bright bar (2026-10-29 03:44), so the crop is near R_HP's size
     add({"name": "Hp.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": num("cur", "Read.HpCur"), "op": "eq", "right": num("cur2", "Read.HpCur2")}}, "action": {"type": "DoNothing"}})
     add({"name": "Hp.Full", "recognition": {"type": "AliceCompare", "compare": {

@@ -12,7 +12,7 @@ KEY_A, KEY_D = 65, 68
 # scored 62–614 matches wherever it was in view and at any angle; frames
 # without it (the gate, the white dead tree beside it, the arena) at most
 # 29, one at 45. The count threshold sits between.
-TREE = ["tree_near.png", "tree_mid.png", "tree_far.png"]
+TREE = ["tree_near.png", "tree_mid.png", "tree_far.png", "tree_far2.png"]  # far2: across the arena, 2026-10-30 04:13
 TREE_COUNT = 30
 
 
@@ -71,7 +71,10 @@ def find():
     add({"name": "Tree.Any", "recognition": {"type": "FeatureMatch", "roi": [0, 0, 1600, 520],
          "image": {"templates": TREE, "count": TREE_COUNT}}, "action": {"type": "DoNothing"}})
     combo("Rw.Done", "And", ["Sig.World", "Read.ClaimPrompt"])
-    lst = refs("FR.Seen", "FR.Approach", "FR.Sweep", "FR.Wait")
+    # A full sweep (13 steps) with no match, then one stride forward and
+    # another sweep, twice (2026-10-30 04:13: from the arena's far edge the
+    # tree passed through the view too small for the match).
+    lst = refs("FR.Seen", "FR.Approach", "FR.Sweep", "FR.Stride", "FR.Sweep2", "FR.Stride2", "FR.Sweep3", "FR.Wait")
     err = refs("RW.Blocked")
     entry("FindReward", refs("FR.Seen", "FR.Reset", "FR.Wait"), err)
     add({"name": "FR.Seen", "recognition": {"type": "And", "all_of": ["Rw.Done"]},
@@ -96,8 +99,11 @@ def find():
     # read 346, 136, 355, 136 at one facing (the direction flipped), so the
     # turns undid each other until the run's cap and the challenge was left
     # unclaimed.
-    gated("FR.Sweep", {"type": "And", "all_of": live}, dict(guard, move={"dx": 120, "dy": 0}), lst, lst, post=300, max_hit=30,
-          timeout=20000, pre=0, rate=0)
+    for name in ("FR.Sweep", "FR.Sweep2", "FR.Sweep3"):
+        gated(name, {"type": "And", "all_of": live}, dict(guard, move={"dx": 120, "dy": 0}), lst, lst, post=300, max_hit=13,
+              timeout=20000, pre=0, rate=0)
+    for name in ("FR.Stride", "FR.Stride2"):
+        gated(name, {"type": "And", "all_of": live}, dict(guard, key=KEY_W, hold_ms=1500), lst, lst, post=500, max_hit=1)
     wait("FR.Wait", lst, err, 20)
     # ExitDomain: after a won challenge whose reward is not claimed, ESC
     # and 确认 退出秘境 (no resin is spent on an unclaimed reward).
@@ -137,7 +143,10 @@ def result():
     # (2026-10-29 03:43: condensed 2 → 1 after a claim, the result page's
     # first crop empty against the second's 1), so both crops are medium.
     ocr("Read.ResultCondensed", r"^\d+$", [1150, 12, 75, 52], replace=[[r"[^0-9]", ""]])
-    ocr("Read.ResultCondensed2", r"^\d+$", [1160, 20, 50, 40])
+    # The top bar slides right as the resin number narrows: with "14 / 200"
+    # the condensed digit stood at x 1196-1209 (2026-10-30 03:52) and the
+    # narrow crop cut it, so the second crop reaches the first one's edge.
+    ocr("Read.ResultCondensed2", r"^\d+$", [1165, 20, 60, 40])
     add({"name": "Rs.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.ResultCondensed"), "op": "eq", "right": number("condensed2", "Read.ResultCondensed2")}},
         "action": {"type": "DoNothing"}})
@@ -180,7 +189,13 @@ def result():
     # rather than starting another challenge.
     add({"name": "Rs.Resin40", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("resin", "Read.ResultResin"), "op": "gte", "value": "40"}}, "action": {"type": "DoNothing"}})
-    combo("Rs.HasCondensed", "And", ["Sig.Result", "Rs.Agree"])
+    # At 0 the condensed block leaves the bar and the 须臾树脂 count slides
+    # into its crops ("1" beside "18 / 200" on 2026-10-30 04:22, which read
+    # as one condensed left and started a challenge with nothing to spend):
+    # the condensed icon itself must be in the bar.
+    add({"name": "Icon.Condensed", "recognition": {"type": "TemplateMatch", "roi": [1050, 10, 260, 60],
+         "image": {"templates": ["result_condensed.png"], "threshold": [0.8], "method": 5}}, "action": {"type": "DoNothing"}})
+    combo("Rs.HasCondensed", "And", ["Sig.Result", "Icon.Condensed", "Rs.Agree"])
     combo("Rs.HasResin", "And", ["Sig.Result", "Rs.Resin40"])
     add({"name": "Rs.Spent", "recognition": {"type": "Or", "any_of": ["Rs.HasCondensed", "Rs.HasResin"]},
          "action": {"type": "DoNothing"}, "inverse": True})
