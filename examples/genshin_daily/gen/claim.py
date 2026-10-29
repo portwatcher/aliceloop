@@ -80,6 +80,9 @@ def find():
     add({"name": "FR.Seen", "recognition": {"type": "And", "all_of": ["Rw.Done"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "reward_prompt", "readings": [number("hp", "Read.HpCur")]}},
          "post_delay_ms": 0})
+    # Outside a challenge (no 自动退出 countdown): the manifest skips the
+    # stages inside the domain. Inverse on the node itself, as Rs.Spent.
+    add({"name": "Dm.Outside", "recognition": {"type": "And", "all_of": ["Read.AutoExit"]}, "action": {"type": "DoNothing"}, "inverse": True})
     live = ["Sig.World", "Read.AutoExit"]
     exit_shown = {"roi": "exit", "contains": "自动退出"}
     guard = {"readings": [text("party", "Read.Party"), text("exit", "Read.AutoExit")], "when": {"all": [WORLD, exit_shown]}}
@@ -294,7 +297,7 @@ def claim_resin():
           refs("CLR.Verify", "CLR.Wait"), err, post=3000, max_hit=1)
     add({"name": "CLR.Verify", "recognition": {"type": "And", "all_of": ["Sig.Result", "Read.ResultResin"]},
          "action": {"type": "AliceVerifyDelta", "verify_delta": {"readings": [number("resin", "Read.ResultResin")],
-                    "checks": [{"snapshot": "claim_resin_before", "roi": "resin", "equals": {"value": "-40"}}]}},
+                    "checks": [{"snapshot": "claim_resin_before", "roi": "resin", "equals": {"value": "-40"}, "drift": "1"}]}},  # resin regenerates 1 per 8 min
          "on_error": refs("CLR.Delta"), "timeout_ms": 10000, "post_delay_ms": 0})
     blocked("CLR.Delta", "resource_delta", "claim: the original resin did not fall by exactly 40", [])
     wait("CLR.Wait", refs("CLR.Verify", "CLR.Wait"), err, 20)

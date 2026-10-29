@@ -112,3 +112,15 @@ window could open and served the console on 127.0.0.1:7788. Not verified: a
 window on macOS or on Linux with WebKitGTK, the Windows fallback without the
 WebView2 Runtime, navigating between the console's pages inside the window by
 hand, and a second launch restoring the saved bounds.
+
+## 2026-10-30: both dailies live again, the day after
+
+Same setup as 2026-10-29 (elevated queue runner, one UAC, both games open,
+no model). ZZZ: five runs; the whole day from its mid-state as one run
+(03:23-03:31) and, after the reset, the new day as one unbroken run
+(05:15-05:23). Genshin: ten runs; the spend path as one run (04:16-04:26)
+and the nothing-to-spend day after the reset (05:28-05:31). Engine change:
+`verify_delta` checks take `drift` for timer-regenerating resources (design
+§4, unit-tested, not yet exercised live); everything else was recipe data
+(docs/zzz_daily.md, docs/genshin_daily.md). Offline: `CGO_ENABLED=0 go test
+./...`, vet, build, selftest, doctor, race tests and the four cross-builds.

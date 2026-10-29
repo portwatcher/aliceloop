@@ -75,12 +75,17 @@ entries = [
     {"name": "Heal", "description": "Heal before the challenge: HP carries over", "timeout": "4m"},
     {"name": "Domain", "description": "Teleport to the recommended set's domain", "timeout": "3m"},
     {"name": "DomainDoor", "description": "Enter the level IV challenge and fight it", "timeout": "8m"},
-    {"name": "FindReward", "description": "Walk to the petrified tree", "timeout": "3m"},
-    {"name": "ClaimOpen", "description": "Open the reward dialog", "timeout": "1m"},
+    # Nothing to spend (no condensed resin, under 40 resin: 2026-10-30 05:26
+    # after the reset, 26 resin): DomainDoor ends on the entrance, which is
+    # closed, and the stages inside the domain are skipped outside it (no
+    # 自动退出 countdown on the HUD); the loop then ends on the world.
+    {"name": "CloseEntrance", "description": "Leave a domain entrance that had nothing to spend", "timeout": "1m", "optional": True, "skip_when": "Sig.World"},
+    {"name": "FindReward", "description": "Walk to the petrified tree", "timeout": "3m", "skip_when": "Dm.Outside"},
+    {"name": "ClaimOpen", "description": "Open the reward dialog", "timeout": "1m", "skip_when": "Dm.Outside"},
     {"name": "Claim", "description": "Claim with condensed resin, verified -1", "timeout": "1m", "optional": True, "skip_when": "Read.EphemeralRow"},
     {"name": "ClaimResin", "description": "Claim with 40 original resin, verified -40", "timeout": "1m", "optional": True, "skip_when": "Sig.Result",
      "repeat": {"until": "Rs.Spent", "max": 10, "from": "LeaveAny"}},
-    {"name": "LeaveAny", "description": "Leave the domain", "timeout": "2m"},
+    {"name": "LeaveAny", "description": "Leave the domain", "timeout": "2m", "skip_when": "Sig.World"},
     {"name": "Commission", "description": "Claim the daily commission reward once 4/4 and the resin are done", "timeout": "3m"},
 ]
 

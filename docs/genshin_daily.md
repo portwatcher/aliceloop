@@ -431,3 +431,40 @@ claimable gift ends the entry after the server reset. Engine fixes:
 `focusInputWindow`'s ALT tap and the tasker settle after a stopped entry
 (design §8.8).
 
+## Live night of 2026-10-30: the spend path and the day after
+
+`aliceloop run GAME examples/genshin_daily` ran ten times between 03:32
+and 05:31 JST (elevated runner, one UAC, no model). The spend path passed
+at 04:16-04:26 from the day's mid-state: heal by the statue panel's place
+line (风起地 from the city), the IV fight, the tree found after sweeps and a
+stride, the last condensed resin claimed and verified, the commission page;
+its second challenge loop started on a false condensed reading (fixed
+after). After the server reset the recipe met a state it had never seen:
+resin does not reset with the day, so the account had 26 resin and no
+condensed resin. The 05:28-05:31 run passed that path: welkin page closed,
+no craft, heal already full, domain teleport, the entrance read 0 and 26
+and was closed, the stages inside the domain skipped, the commission page
+read 0/4 and left.
+
+Data fixes, all in the generators: the 获得 receipt over the crafting panel
+is its own step (the panel title reads through the overlay); the map resin
+read drops the area name that slides behind the icon with a two-digit resin
+("城13/200+"); an HP text with a space or a 1 for the slash is one number,
+not an error; heal prefers 风起地 by the panel's place line (苍风高地's and
+星落湖's landing points do not heal), closes other panels first, and a
+second round of tile picks takes any statue when 风起地 is not on the map
+(from the domain it never is; the statue near 风车镇 heals on landing); the
+minimap statue template is the statue's pin icon (the earlier crop was the
+tracked quest's marker on the minimap rim, so the distance never changed);
+the result page's second condensed crop reaches the first one's edge; the
+challenge loop's condition needs the condensed icon, since at 0 the 须臾树脂
+count slides into the crops; a far tree template and a stride after each
+full sweep; ESC leaves the commission page and an open domain entrance,
+both accepted start screens; the manifest closes the entrance and skips the
+in-domain stages outside a challenge (`Dm.Outside`: no 自动退出 countdown).
+Engine change: the resin claim check takes `drift` 1 (design §4).
+
+Not yet exercised by a passing run: the craft receipt step, the condensed
+icon gate on a result page, the minimap walk with the new template. Known
+gap: `Claim` and `ClaimResin` still fail (optional) when the loop runs
+outside the domain, because an inverse node cannot sit inside an Or.

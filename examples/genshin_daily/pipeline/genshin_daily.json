@@ -4568,7 +4568,8 @@
               "roi": "resin",
               "equals": {
                 "value": "-40"
-              }
+              },
+              "drift": "1"
             }
           ]
         }
@@ -8322,6 +8323,21 @@
         }
       },
       "type": "Custom"
+    }
+  },
+  "Dm.Outside": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "inverse": true,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Read.AutoExit"
+        ]
+      },
+      "type": "And"
     }
   },
   "Dm.ResinLow": {

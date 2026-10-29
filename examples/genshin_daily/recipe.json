@@ -18208,6 +18208,19 @@
       "post_delay_ms": 0
     },
     {
+      "name": "Dm.Outside",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.AutoExit"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "inverse": true
+    },
+    {
       "name": "FR.Reset",
       "recognition": {
         "type": "And",
@@ -20587,7 +20600,8 @@
               "roi": "resin",
               "equals": {
                 "value": "-40"
-              }
+              },
+              "drift": "1"
             }
           ]
         }
@@ -24333,14 +24347,23 @@
       "timeout": "8m"
     },
     {
+      "name": "CloseEntrance",
+      "description": "Leave a domain entrance that had nothing to spend",
+      "timeout": "1m",
+      "optional": true,
+      "skip_when": "Sig.World"
+    },
+    {
       "name": "FindReward",
       "description": "Walk to the petrified tree",
-      "timeout": "3m"
+      "timeout": "3m",
+      "skip_when": "Dm.Outside"
     },
     {
       "name": "ClaimOpen",
       "description": "Open the reward dialog",
-      "timeout": "1m"
+      "timeout": "1m",
+      "skip_when": "Dm.Outside"
     },
     {
       "name": "Claim",
@@ -24364,7 +24387,8 @@
     {
       "name": "LeaveAny",
       "description": "Leave the domain",
-      "timeout": "2m"
+      "timeout": "2m",
+      "skip_when": "Sig.World"
     },
     {
       "name": "Commission",
