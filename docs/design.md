@@ -279,6 +279,8 @@ Parameter examples:
 {"readings": [{"name": "gems", "node": "Read.Gems", "kind": "number"}],
  "checks": [{"snapshot": "before", "roi": "gems", "equals": {"amount_roi": "price", "sign": -1}}]}
 
+A check may carry `"drift": "1"`: how far the change may exceed the expected one when the resource regenerates on a timer between the snapshot and the check (ZZZ battery 1 per 6 min, Genshin resin 1 per 8 min); a shortfall is never excused.
+
 {"localizer": {"kind": "hud_coords", "coords": {"name": "pos", "node": "Read.Coords", "kind": "text"}},
  "target": {"kind": "route_waypoint", "route": "patrol"},
  "controls": {"forward": "W", "jump": "SPACE", "yaw_px_per_degree": 4},

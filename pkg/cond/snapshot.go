@@ -20,6 +20,11 @@ type NumericDelta struct {
 	Snapshot string        `json:"snapshot"`
 	ROI      string        `json:"roi"`
 	Equals   NumericChange `json:"equals"`
+	// Drift is the most the actual change may exceed the expected one, for a
+	// resource that regenerates on a timer between the snapshot and the check
+	// (ZZZ battery: 1 per 6 min; 2026-10-30 05:12: 23 → 104 for a coffee of
+	// 80). It never excuses a shortfall; empty means exact.
+	Drift string `json:"drift,omitempty"`
 }
 
 // NumericChange is either one exact decimal literal or a captured amount,
@@ -39,6 +44,7 @@ type DeltaEvidence struct {
 	After    string `json:"after"`
 	Actual   string `json:"actual_delta"`
 	Expected string `json:"expected_delta"`
+	Drift    string `json:"drift,omitempty"`
 }
 
 // CaptureNumbers accepts only one whole, bounded decimal per declared name.
@@ -124,10 +130,19 @@ func (d NumericDelta) Verify(readings map[string]string, snapshot NumericSnapsho
 	if err != nil {
 		return evidence, err
 	}
+	drift := new(big.Rat)
+	if strings.TrimSpace(d.Drift) != "" {
+		v, ok := strictCompareNumber(d.Drift)
+		if !ok || v.Sign() < 0 {
+			return evidence, fmt.Errorf("delta %s drift must be one nonnegative decimal string", d.ROI)
+		}
+		drift, evidence.Drift = v, v.RatString()
+	}
 	actual := new(big.Rat).Sub(after, before)
 	evidence.Actual, evidence.Expected = actual.RatString(), expected.RatString()
-	if actual.Cmp(expected) != 0 {
-		return evidence, fmt.Errorf("delta %s mismatch: before=%s after=%s change=%s expected=%s", d.ROI, evidence.Before, evidence.After, evidence.Actual, evidence.Expected)
+	extra := new(big.Rat).Sub(actual, expected)
+	if extra.Sign() < 0 || extra.Cmp(drift) > 0 {
+		return evidence, fmt.Errorf("delta %s mismatch: before=%s after=%s change=%s expected=%s drift=%s", d.ROI, evidence.Before, evidence.After, evidence.Actual, evidence.Expected, drift.RatString())
 	}
 	return evidence, nil
 }

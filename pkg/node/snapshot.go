@@ -54,7 +54,10 @@ func (p SnapshotParams) names() []string {
 // amount/factor operands name readings captured in that snapshot.
 //
 //	{"readings": [{"name": "resin", "node": "Read.Resin", "kind": "number"}],
-//	 "checks": [{"snapshot": "before_buy", "roi": "resin", "equals": {"amount_roi": "cost", "sign": -1}}]}
+//	 "checks": [{"snapshot": "before_buy", "roi": "resin", "equals": {"amount_roi": "cost", "sign": -1}, "drift": "1"}]}
+//
+// drift (optional) is how far the change may exceed the expected one for a
+// resource that regenerates on a timer between the snapshot and the check.
 type VerifyDeltaParams struct {
 	Readings []Reading           `json:"readings"`
 	Checks   []cond.NumericDelta `json:"checks"`

@@ -8,6 +8,27 @@ import (
 
 func decimalValue(s string) *string { return &s }
 
+func TestNumericDeltaDriftAllowsOnlyRegenerationAboveTheExpectedChange(t *testing.T) {
+	snapshot := NumericSnapshot{Values: map[string]string{"battery": "23"}}
+	delta := NumericDelta{Snapshot: "before", ROI: "battery", Equals: NumericChange{Value: decimalValue("80")}, Drift: "2"}
+	for after, ok := range map[string]bool{"103": true, "104": true, "105": true, "106": false, "102": false} {
+		evidence, err := delta.Verify(map[string]string{"battery": after}, snapshot)
+		if (err == nil) != ok || evidence.Drift != "2" {
+			t.Fatalf("after %s: %+v %v", after, evidence, err)
+		}
+	}
+	for _, bad := range []string{"-1", "x", "1/2"} {
+		delta.Drift = bad
+		if _, err := delta.Verify(map[string]string{"battery": "103"}, snapshot); err == nil {
+			t.Fatalf("drift %q accepted", bad)
+		}
+	}
+	delta.Drift = ""
+	if _, err := delta.Verify(map[string]string{"battery": "104"}, snapshot); err == nil {
+		t.Fatal("an exact check accepted regeneration")
+	}
+}
+
 func TestNumericSnapshotCaptureRejectsIncompleteEvidenceAtomically(t *testing.T) {
 	for _, invalid := range []string{"", "1/2", "count 3", "1,000", "NaN", "1e3", strings.Repeat("9", 129)} {
 		snapshot, err := CaptureNumbers([]string{"first", "second"}, map[string]string{"first": "100", "second": invalid}, 1)
