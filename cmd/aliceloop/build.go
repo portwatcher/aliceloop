@@ -6,16 +6,9 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 
-	maa "github.com/MaaXYZ/maa-framework-go/v4"
-	maaadb "github.com/MaaXYZ/maa-framework-go/v4/controller/adb"
-
-	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
-	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/clarify"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/harness"
@@ -81,7 +74,7 @@ func buildRecipe(ctx context.Context, args []string, c config.Config) error {
 		}
 		o.TaskBook = string(b)
 	}
-	model, err := buildModel(c)
+	model, err := maabackend.Model(c)
 	if err != nil {
 		return err
 	}
@@ -96,7 +89,7 @@ func buildRecipe(ctx context.Context, args []string, c config.Config) error {
 	} else {
 		o.OpenGuard = harness.SessionLedger(*budget)
 	}
-	backend := &maabackend.Backend{Runtime: rt, NewController: liveController(c, rt, *serial)}
+	backend := &maabackend.Backend{Runtime: rt, NewController: maabackend.LiveController(c, rt, *serial)}
 	defer backend.Close()
 	o.Backend = backend
 	fmt.Printf("aliceloop build: model %s over %s, caps $%.2f, %d tool calls, %d inputs, %s. It launches the game and sends it input; Ctrl-C stops and --resume continues.\n",
@@ -132,29 +125,6 @@ func resumeDir(root, dir, session string) (string, error) {
 		return filepath.Join(root, name, session), nil
 	}
 	return harness.LatestSession(root, name)
-}
-
-func buildModel(c config.Config) (harness.Endpoint, error) {
-	key := c.APIKey
-	if key == "" && c.APIKeyFile != "" {
-		path := c.APIKeyFile
-		if strings.HasPrefix(path, "~/") || strings.HasPrefix(path, `~\`) {
-			home, err := os.UserHomeDir()
-			if err != nil {
-				return harness.Endpoint{}, err
-			}
-			path = filepath.Join(home, path[2:])
-		}
-		b, err := os.ReadFile(path)
-		if err != nil {
-			return harness.Endpoint{}, fmt.Errorf("read api_key_file: %w", err)
-		}
-		key = strings.TrimSpace(string(b))
-	}
-	if key == "" {
-		return harness.Endpoint{}, errors.New("no API key: set api_key_file in ~/.aliceloop/config.yaml or ALICELOOP_API_KEY (docs/openai.md)")
-	}
-	return harness.Endpoint{BaseURL: c.BaseURL, APIKey: key, Model: c.Model, API: c.LLMAPI, ReasoningEffort: c.ReasoningEffort}, nil
 }
 
 // presetPath answers path questions (the game's executable) with --game
@@ -213,79 +183,15 @@ func buildClarifier(answers, game string) (clarify.Clarifier, error) {
 	return c, nil
 }
 
-// liveController connects to a Windows window through AliceLoop's own
-// driver (foreground input, the elevated helper for an elevated game) or to
-// an Android device through Maa's ADB controller.
-func liveController(c config.Config, rt maaext.Runtime, serial string) func(context.Context, string) (maa.CustomController, *maa.Controller, error) {
-	return func(ctx context.Context, title string) (maa.CustomController, *maa.Controller, error) {
-		if serial == "" {
-			if runtime.GOOS != "windows" {
-				return nil, nil, errors.New("window builds need Windows; pass --adb SERIAL for Android")
-			}
-			if _, err := win32.FindWindow(title); err != nil {
-				return nil, nil, err
-			}
-			return &maaext.DriverController{Driver: &win32.Driver{Title: title, InputMethod: 1}, Ctx: ctx}, nil, nil
-		}
-		if err := rt.Load(); err != nil {
-			return nil, nil, err
-		}
-		adbPath, err := exec.LookPath(c.ADBPath)
-		if err != nil {
-			return nil, nil, err
-		}
-		lib, err := maaext.FindLibrary(c.RuntimeDir, c.MAALibPath)
-		if err != nil {
-			return nil, nil, err
-		}
-		agentPath := filepath.Join(filepath.Dir(filepath.Dir(lib)), "share", "MaaAgentBinary")
-		ctrl, err := maa.NewAdbController(adbPath, serial, maaadb.ScreencapDefault, maaadb.InputDefault, "{}", agentPath)
-		return nil, ctrl, err
-	}
-}
-
 // dryRunBuild builds the simulator's menu chain with the scripted model on
 // a loopback server, a temporary ledger and Maa's OCR: the whole loop at $0.
 func dryRunBuild(ctx context.Context, dir string, caps harness.Caps, rt maaext.Runtime) error {
-	tmp, err := os.MkdirTemp("", "aliceloop-dry-run-")
+	o, done, err := maabackend.DryRun(rt, dir, "", caps)
 	if err != nil {
 		return err
 	}
-	if dir == "" {
-		dir = filepath.Join(tmp, "menu_chain")
-	}
-	if err := rt.Load(); err != nil {
-		return fmt.Errorf("the dry run reads the simulator with Maa's OCR: %w (aliceloop runtime install)", err)
-	}
-	face, err := sim.SystemCJKFace(20, os.Getenv("ALICELOOP_TEST_CJK_FONT"))
-	if err != nil {
-		return err
-	}
-	menu := sim.GenshinMenu()
-	menu.Face = face
-	server, err := harness.StartScript(harness.MenuChainScript())
-	if err != nil {
-		return err
-	}
-	defer server.Close()
-	exe, err := os.Executable()
-	if err != nil {
-		return err
-	}
-	backend := &maabackend.Backend{Runtime: rt, NewController: func(ctx context.Context, title string) (maa.CustomController, *maa.Controller, error) {
-		if !strings.Contains("sim", title) {
-			return nil, nil, fmt.Errorf("no simulator window titled %q", title)
-		}
-		return &maaext.DriverController{Driver: menu, Ctx: ctx}, nil, nil
-	}}
-	defer backend.Close()
-	if caps.BudgetUSD < 20 {
-		caps.BudgetUSD = 20
-	}
-	fmt.Printf("aliceloop build --dry-run: a scripted model on %s builds the simulator's menu chain in %s.\nSpend below is simulated: the fixture reports token counts from the request size, priced as gpt-6-astra on a temporary ledger with a $%.0f cap; nothing is billed.\n", server.URL, dir, caps.BudgetUSD)
-	return runBuild(ctx, harness.Options{Root: filepath.Join(tmp, "builds"), RecipeDir: dir, TaskBook: "Open the domain's source page from the simulator's main menu and teleport there.",
-		Backend: backend, Model: harness.Endpoint{BaseURL: server.URL, Model: "gpt-6-astra", API: "responses"},
-		OpenGuard: harness.SessionLedger(caps.BudgetUSD), Caps: caps, Out: os.Stdout,
-		Clarifier: clarify.Scripted{Answers: map[string]clarify.Answer{"exe": {Text: exe}}},
-		Games:     &harness.GameStore{Path: filepath.Join(tmp, "games.json")}, Launcher: harness.NoLauncher{}})
+	defer done()
+	o.Out = os.Stdout
+	fmt.Printf("aliceloop build --dry-run: a scripted model on %s builds the simulator's menu chain in %s.\nSpend below is simulated: the fixture reports token counts from the request size, priced as gpt-6-astra on a temporary ledger with a $%.0f cap; nothing is billed.\n", o.Model.(harness.Endpoint).BaseURL, o.RecipeDir, o.Caps.BudgetUSD)
+	return runBuild(ctx, o)
 }

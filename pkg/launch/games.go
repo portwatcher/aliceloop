@@ -7,8 +7,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 )
+
+// gamesMu serializes this process's read-modify-write of games.json: a
+// console run and a build may remember a path at the same time.
+var gamesMu sync.Mutex
 
 // Games remembers each game's executable by the recipe's game.id, in one
 // JSON file (~/.aliceloop/games.json), so `run - RECIPE` reuses the path
@@ -24,6 +29,8 @@ type gameEntry struct {
 
 // Remembered is the path saved for id, or "".
 func (g Games) Remembered(id string) (string, error) {
+	gamesMu.Lock()
+	defer gamesMu.Unlock()
 	all, err := g.load()
 	return all[id].Path, err
 }
@@ -49,8 +56,23 @@ func (g Games) Resolve(id, arg string) (string, error) {
 	if err := checkExecutable(path); err != nil {
 		return "", err
 	}
-	return path, g.remember(id, path)
+	return path, g.Remember(id, path)
 }
+
+// All returns every remembered path by game id.
+func (g Games) All() (map[string]string, error) {
+	gamesMu.Lock()
+	defer gamesMu.Unlock()
+	all, err := g.load()
+	out := map[string]string{}
+	for id, e := range all {
+		out[id] = e.Path
+	}
+	return out, err
+}
+
+// Check reports whether path is an existing executable file.
+func Check(path string) error { return checkExecutable(path) }
 
 func (g Games) load() (map[string]gameEntry, error) {
 	all := map[string]gameEntry{}
@@ -67,7 +89,10 @@ func (g Games) load() (map[string]gameEntry, error) {
 	return all, nil
 }
 
-func (g Games) remember(id, path string) error {
+// Remember stores path for id; the caller checked it.
+func (g Games) Remember(id, path string) error {
+	gamesMu.Lock()
+	defer gamesMu.Unlock()
 	all, err := g.load()
 	if err != nil {
 		return err
@@ -87,5 +112,19 @@ func (g Games) remember(id, path string) error {
 	if err := os.WriteFile(tmp, append(raw, '\n'), 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, g.Path)
+	return ReplaceFile(tmp, g.Path)
+}
+
+// ReplaceFile renames from over to, retrying for half a second: on Windows
+// a rename over a file that a reader holds open (the console reading it,
+// an indexer, a virus scanner) fails until the reader closes it.
+func ReplaceFile(from, to string) error {
+	var err error
+	for range 20 {
+		if err = os.Rename(from, to); err == nil {
+			return nil
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	return err
 }

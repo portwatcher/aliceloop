@@ -1,0 +1,143 @@
+package maabackend
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+
+	maa "github.com/MaaXYZ/maa-framework-go/v4"
+	maaadb "github.com/MaaXYZ/maa-framework-go/v4/controller/adb"
+
+	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
+	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
+	"github.com/portwatcher/aliceloop/pkg/clarify"
+	"github.com/portwatcher/aliceloop/pkg/config"
+	"github.com/portwatcher/aliceloop/pkg/harness"
+	"github.com/portwatcher/aliceloop/pkg/maaext"
+)
+
+// The wiring `aliceloop build` and the console's Build page share.
+
+// Model is the configured OpenAI-compatible endpoint with its API key.
+func Model(c config.Config) (harness.Endpoint, error) {
+	key := c.APIKey
+	if key == "" && c.APIKeyFile != "" {
+		path := c.APIKeyFile
+		if strings.HasPrefix(path, "~/") || strings.HasPrefix(path, `~\`) {
+			home, err := os.UserHomeDir()
+			if err != nil {
+				return harness.Endpoint{}, err
+			}
+			path = filepath.Join(home, path[2:])
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return harness.Endpoint{}, fmt.Errorf("read api_key_file: %w", err)
+		}
+		key = strings.TrimSpace(string(b))
+	}
+	if key == "" {
+		return harness.Endpoint{}, errors.New("no API key: set api_key_file in ~/.aliceloop/config.yaml or ALICELOOP_API_KEY (docs/openai.md)")
+	}
+	return harness.Endpoint{BaseURL: c.BaseURL, APIKey: key, Model: c.Model, API: c.LLMAPI, ReasoningEffort: c.ReasoningEffort}, nil
+}
+
+// LiveController connects to a Windows window through AliceLoop's own
+// driver (foreground input, the elevated helper for an elevated game) or to
+// an Android device through Maa's ADB controller.
+func LiveController(c config.Config, rt maaext.Runtime, serial string) func(context.Context, string) (maa.CustomController, *maa.Controller, error) {
+	return func(ctx context.Context, title string) (maa.CustomController, *maa.Controller, error) {
+		if serial == "" {
+			if runtime.GOOS != "windows" {
+				return nil, nil, errors.New("window builds need Windows; pass --adb SERIAL for Android")
+			}
+			if _, err := win32.FindWindow(title); err != nil {
+				return nil, nil, err
+			}
+			return &maaext.DriverController{Driver: &win32.Driver{Title: title, InputMethod: 1}, Ctx: ctx}, nil, nil
+		}
+		if err := rt.Load(); err != nil {
+			return nil, nil, err
+		}
+		adbPath, err := exec.LookPath(c.ADBPath)
+		if err != nil {
+			return nil, nil, err
+		}
+		lib, err := maaext.FindLibrary(c.RuntimeDir, c.MAALibPath)
+		if err != nil {
+			return nil, nil, err
+		}
+		agentPath := filepath.Join(filepath.Dir(filepath.Dir(lib)), "share", "MaaAgentBinary")
+		ctrl, err := maa.NewAdbController(adbPath, serial, maaadb.ScreencapDefault, maaadb.InputDefault, "{}", agentPath)
+		return nil, ctrl, err
+	}
+}
+
+// DryRunTask is the dry run's task book.
+const DryRunTask = "Open the domain's source page from the simulator's main menu and teleport there."
+
+// DryRun is a build of the simulator's menu chain with the scripted model
+// on a loopback server, a temporary ledger and Maa's OCR: the whole loop at
+// $0. The sessions and games.json go under root; "" makes a new temporary
+// directory, kept for inspection, which also holds the recipe when dir is
+// "". The options lack Out, Clarifier answers only the executable
+// question, and close releases the server and the backend.
+func DryRun(rt maaext.Runtime, dir, root string, caps harness.Caps) (o harness.Options, close func(), err error) {
+	if root == "" {
+		if root, err = os.MkdirTemp("", "aliceloop-dry-run-"); err != nil {
+			return o, nil, err
+		}
+	}
+	if dir == "" {
+		dir = filepath.Join(root, "menu_chain")
+	}
+	var closers []func()
+	release := func() {
+		for i := len(closers) - 1; i >= 0; i-- {
+			closers[i]()
+		}
+	}
+	defer func() {
+		if err != nil {
+			release()
+		}
+	}()
+	if err := rt.Load(); err != nil {
+		return o, nil, fmt.Errorf("the dry run reads the simulator with Maa's OCR: %w (aliceloop runtime install)", err)
+	}
+	face, err := sim.SystemCJKFace(20, os.Getenv("ALICELOOP_TEST_CJK_FONT"))
+	if err != nil {
+		return o, nil, err
+	}
+	menu := sim.GenshinMenu()
+	menu.Face = face
+	server, err := harness.StartScript(harness.MenuChainScript())
+	if err != nil {
+		return o, nil, err
+	}
+	closers = append(closers, func() { server.Close() })
+	exe, err := os.Executable()
+	if err != nil {
+		return o, nil, err
+	}
+	backend := &Backend{Runtime: rt, NewController: func(ctx context.Context, title string) (maa.CustomController, *maa.Controller, error) {
+		if !strings.Contains("sim", title) {
+			return nil, nil, fmt.Errorf("no simulator window titled %q", title)
+		}
+		return &maaext.DriverController{Driver: menu, Ctx: ctx}, nil, nil
+	}}
+	closers = append(closers, func() { backend.Close() })
+	if caps.BudgetUSD < 20 {
+		caps.BudgetUSD = 20
+	}
+	return harness.Options{Root: filepath.Join(root, "builds"), RecipeDir: dir, TaskBook: DryRunTask,
+		Backend: backend, Model: harness.Endpoint{BaseURL: server.URL, Model: "gpt-6-astra", API: "responses"},
+		OpenGuard: harness.SessionLedger(caps.BudgetUSD), Caps: caps,
+		Clarifier: clarify.Scripted{Answers: map[string]clarify.Answer{"exe": {Text: exe}}},
+		Games:     &harness.GameStore{Path: filepath.Join(root, "games.json")}, Launcher: harness.NoLauncher{}}, release, nil
+}

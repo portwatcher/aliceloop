@@ -179,13 +179,16 @@ func (r Report) String() string {
 }
 
 // done evaluates the done criteria on the recipe as it is on disk.
-func (b *Build) done() Report {
+func (b *Build) done() Report { return evaluate(b.S, b.recipe) }
+
+// evaluate is done for a session s and its recipe r (nil before the first
+// patch).
+func evaluate(s *Session, r *recipe.Recipe) Report {
 	var open []string
-	r := b.recipe
 	if r == nil {
 		return Report{Open: []string{"no recipe yet: write one with recipe_patch"}}
 	}
-	if _, err := recipe.Load(b.S.RecipeDir); err != nil {
+	if _, err := recipe.Load(s.RecipeDir); err != nil {
 		open = append(open, "recipe check fails: "+err.Error())
 	}
 	if len(r.Entries) == 0 {
@@ -196,7 +199,7 @@ func (b *Build) done() Report {
 	}
 	if len(r.ClientSize) != 2 {
 		open = append(open, "client_size is not set")
-	} else if b.S.Measurements.Sizes[sizeKey(r.ClientSize[0], r.ClientSize[1])] == "" {
+	} else if s.Measurements.Sizes[sizeKey(r.ClientSize[0], r.ClientSize[1])] == "" {
 		open = append(open, fmt.Sprintf("client_size %v does not equal a live frame's size", r.ClientSize))
 	}
 	seen := map[string]bool{}
@@ -205,7 +208,7 @@ func (b *Build) done() Report {
 			continue
 		}
 		seen[e.Name] = true
-		p, ok := b.S.Passes[e.Name]
+		p, ok := s.Passes[e.Name]
 		switch {
 		case !ok:
 			open = append(open, "entry "+e.Name+": no passing run from the start screen")
@@ -216,20 +219,20 @@ func (b *Build) done() Report {
 		}
 	}
 	cat := catalogDigest(r)
-	for _, s := range r.Screens {
-		if c, ok := b.S.Confirmations["screen:"+s.Name]; !ok || c.Digest != cat {
-			open = append(open, "screen "+s.Name+": not classified on a live frame since the catalog last changed")
+	for _, sc := range r.Screens {
+		if c, ok := s.Confirmations["screen:"+sc.Name]; !ok || c.Digest != cat {
+			open = append(open, "screen "+sc.Name+": not classified on a live frame since the catalog last changed")
 		}
 	}
 	for _, n := range r.Nodes {
 		if !needsConfirmation(r, n) {
 			continue
 		}
-		if c, ok := b.S.Confirmations["node:"+n.Name]; !ok || c.Digest != nodeDigest(r, n.Name) {
+		if c, ok := s.Confirmations["node:"+n.Name]; !ok || c.Digest != nodeDigest(r, n.Name) {
 			open = append(open, "node "+n.Name+": has not hit on a live frame in its current definition")
 		}
 	}
-	for _, a := range b.S.Assumptions {
+	for _, a := range s.Assumptions {
 		if a.Open() {
 			open = append(open, "assumption "+a.ID+" open: "+a.Assumption)
 		}

@@ -81,6 +81,9 @@ func (b *Build) status() string {
 	if len(open) > 0 {
 		fmt.Fprintf(&s, "Open assumptions:\n%s\n", strings.Join(open, "\n"))
 	}
+	if up := b.uploadedImages(); len(up) > 0 {
+		fmt.Fprintf(&s, "Screenshots the user uploaded (not live: ocr and test_node work on them, they measure and confirm nothing):\n%s\n", strings.Join(up, "\n"))
+	}
 	if b.recipe == nil {
 		s.WriteString("Recipe: none yet (recipe_patch creates recipe.json; start with set game).\n")
 	} else {

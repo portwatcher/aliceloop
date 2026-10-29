@@ -43,7 +43,8 @@ way with `examples/genshin_daily` and `YuanShen.exe` (see
 built-in menu chain's validation and pipeline generation, and every recipe under
 `./examples`. `runtime install` downloads the official MaaFramework release and
 its OCR models; a recipe needs them to run. `aliceloop` with no command opens
-the local console (`serve`).
+the local console in the browser, where the same runs, the recipe library and
+the build harness have pages ([The console](#the-console)).
 
 ## Commands
 
@@ -55,7 +56,7 @@ the local console (`serve`).
 | `recipe pack DIR [-o FILE.zip]` | Check a recipe and zip exactly its recipe files (default `NAME.zip`) |
 | `recipe install FILE.zip [--force]` | Check a packed recipe and install it as `~/.aliceloop/recipes/<name>/`; `--force` replaces an installed one of that name |
 | `recipe list` / `recipe remove NAME` | List the installed recipes (game, window, entries, install time) or remove one |
-| `serve [--port 7788] [--no-browser]` | The local console, also what `aliceloop` alone runs; a placeholder page until the Run, Library and Build pages exist |
+| `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library and Build pages), also what `aliceloop` alone runs; it opens the browser unless `--no-browser` ([The console](#the-console)) |
 | `version` | Version, platform, and supported drivers |
 | `doctor` | ADB devices, the MaaFramework runtime loaded through the binding, OCR models, and configuration status; never prints keys |
 | `runtime install [--dir PATH] [--no-ocr]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, and install the `MaaCommonAssets` OCR models unless `--no-ocr` is set |
@@ -230,6 +231,51 @@ result file exists is skipped. A failed sequence is an ordinary result; a lost
 connection ends the queue. `stop_app` (native controller only) terminates the
 game through the native driver, the helper for an elevated game, after the
 entries and ends the queue; `quit` ends it leaving the game running.
+
+## The console
+
+`aliceloop` (or `aliceloop serve`) serves the console on
+`http://127.0.0.1:7788` and opens it in the browser; `--port` and
+`--no-browser` change that. It listens on loopback only and refuses requests
+whose host is not a loopback name or whose `Origin` is another site, so a web
+page cannot drive the game through it. Its pages are in Chinese, with the CLI's
+terms (recipe, entry, node, screen) where they name the same things. Runs and
+builds start inside the console process through the same code as the CLI;
+closing the console (Ctrl-C in its terminal) stops them.
+
+- **运行 (Run)** picks an installed recipe or an example, takes the game's
+  executable once per `game.id` (a typed path, checked to exist and remembered
+  in `games.json`; the browser cannot open a file dialog for an arbitrary
+  path), and starts the run with the blocker policy of `--stop-on-blocker`. The
+  page shows the entries with each pass's outcome as it happens, the evidence's
+  events as they are written, the latest judged frame with its classified
+  screen, and a blocker notice that says when the run waits for the screen to
+  change. 停止 (Stop) does what Ctrl-C does to `run`: Maa's tasker is stopped
+  and held input released. One run at a time; a second start is refused with
+  the running run's id.
+- **配方库 (Library)** lists the installed recipes and the examples (the
+  `examples/` directory next to where the console was started) with game,
+  window title, platform, client size, entries, install time and last run;
+  imports a zip (the same checks as `recipe install`, which refuse traversal,
+  links and foreign files), exports one and removes an installed one. It also
+  edits the remembered game paths.
+- **构建 (Build)** starts `aliceloop build` with its caps (budget, tool calls,
+  inputs, minutes) for a recipe name (kept under `~/.aliceloop/drafts/<name>`)
+  or a directory, a task book and optionally the game's path. **A real build
+  calls the configured model, which is billed, launches the game and sends it
+  input**; the page asks for confirmation first. The left side is the chat:
+  each model turn, each tool call with a one-line summary that expands to its
+  arguments and result, the images it produced, the spend and cap meter, the
+  questions with answer forms (the executable question takes a path the console
+  checks), a screenshot upload (stored as a non-live image the model can `ocr`
+  and `test_node`, which measures nothing) and Stop. The right side previews the
+  recipe as saved: the done criteria still open, the screen catalog, a session
+  frame with the screens' signatures and the nodes' ROIs drawn over it, each
+  entry's and node's verification, the assumptions, and downloads of
+  `recipe.json` and the zip, or installing it into the library. The 演练 (dry
+  run) checkbox runs `build --dry-run`'s scripted model on the simulator at $0
+  (the Maa runtime and a CJK font are needed); a dry run's files last until the
+  console exits.
 
 ## Examples
 

@@ -24,7 +24,7 @@ Rules that follow from the decisions:
 4. **A run makes no model calls.** Daily runs cost $0 once the data exists. A ranked decision is a custom recognition that would call a decider only when two or more candidates are eligible; `run` configures none, so that case fails into the resolver chain. Building and repairing a recipe are the model uses, always under a spend cap.
 5. **No asynchronous decider.** Custom actions are short or are closed loops of their own; the loop between them is Maa's.
 
-**Status (2026-10-28).** The ZZZ daily completed live on 2026-10-27 (through a console connection removed the next day) and every stage of the Genshin daily passed live on 2026-10-28 through `run --native` sequences, though never as one unbroken daily (§8.9). `run GAME RECIPE` with game launch, manifest conditions and recipe packaging exists since phase 2a (2026-10-28) and has not run against a game. The build harness exists since phase 2b (2026-10-28) and has made no paid run; `build --dry-run` verified the loop at $0 against the simulator. Open: the console rewrite (phase 3).
+**Status (2026-10-28).** The ZZZ daily completed live on 2026-10-27 (through a console connection removed the next day) and every stage of the Genshin daily passed live on 2026-10-28 through `run --native` sequences, though never as one unbroken daily (§8.9). `run GAME RECIPE` with game launch, manifest conditions and recipe packaging exists since phase 2a (2026-10-28) and has not run against a game. The build harness exists since phase 2b (2026-10-28) and has made no paid run; `build --dry-run` verified the loop at $0 against the simulator. The console (phase 3, 2026-10-29) runs, manages and builds recipes from the browser through the same code; it has been driven against the simulator only.
 
 ---
 
@@ -39,7 +39,7 @@ Rules that follow from the decisions:
      - **`adb` driver:** Uses the `adb` CLI (`exec-out screencap -p`, `shell input tap/swipe/keyevent/text`).
      - **`win32` driver:** Uses pure-Go Windows API calls (`user32.dll`, `gdi32.dll` via `syscall.NewLazyDLL` behind `//go:build windows`, with clean stubs on `!windows`) for `FindWindowW`, `GetWindowRect`, `PrintWindow`/`BitBlt` capture, `SendInput` and `PostMessageW`, including the elevated helper for higher-privilege targets (`run`'s native controller).
      - **`sim` driver:** Deterministic in-memory worlds used by `aliceloop selftest` and by the pipeline tests: a 3D patrol world and a menu. `sim.Menu` can draw its labels with a real font face so Maa's OCR can read them.
-4. **Embedded Web UI (`//go:embed`):** `aliceloop serve` serves the console at `http://127.0.0.1:7788`, accepting only loopback, same-origin requests. It is a placeholder page until phase 3 (§9); runs write their evidence to disk (§8.7).
+4. **Embedded Web UI (`//go:embed`):** `aliceloop serve` serves the console at `http://127.0.0.1:7788`, accepting only loopback, same-origin requests: static pages and ES modules with no build step, one stylesheet with light and dark tokens, and a JSON API whose runs and builds stream as server-sent events (§9, phase 3). Runs write their evidence to disk (§8.7) and the console tails it.
 
 ---
 
@@ -52,8 +52,7 @@ portwatcher/aliceloop/
 │       ├── main.go                  # CLI entrypoint (version, doctor, runtime, sandbox, recipe, run, build, import, serve, selftest); no command runs serve
 │       ├── build.go                 # build RECIPE_DIR: the recipe build harness with caps; build --dry-run
 │       ├── recipe.go                # recipe check / generate / pack / install / list / remove
-│       ├── run.go                   # run GAME RECIPE: the plan from the manifest or --entry, run.json
-│       ├── run_target.go            # RECIPE (dir, installed name, zip), GAME (games.json), launch, controllers
+│       ├── run.go                   # run GAME RECIPE: flags and printing over pkg/runrecipe
 │       ├── queue.go                 # run --queue: request files served through one connection
 │       └── selftest.go              # offline checks: simulator leg, menu chain, example recipes
 ├── pkg/
@@ -71,8 +70,9 @@ portwatcher/aliceloop/
 │   │   ├── sequence.go              # Runner.RunPlan: start-screen check, skip_when, repeat, outcomes
 │   │   ├── runner.go                # agent.Runner over a Session; --entry sequences for --queue
 │   │   └── workbench.go             # a build's session: one controller, reloadable resource, recognition probes
-│   ├── harness/                     # aliceloop build: tool-use loop, tools, measurement rule, done criteria (D3)
-│   │   └── maabackend/              # the harness's live backend on a maaext.Workbench
+│   ├── runrecipe/                   # run GAME RECIPE as a function: recipe, target, plan, run.json (CLI and console)
+│   ├── harness/                     # aliceloop build: tool-use loop, tools, measurement rule, done criteria (D3); observer, uploads, Inspect
+│   │   └── maabackend/              # the harness's live backend on a maaext.Workbench; model, live controller, dry-run wiring
 │   ├── node/                        # node types: parameters, validation, logic; no binding import
 │   ├── recipe/                      # recipe.json → Maa pipeline v2 JSON; manifest; attachments; pack, unpack, library
 │   ├── launch/                      # find the game window or start the game; games.json
@@ -93,7 +93,8 @@ portwatcher/aliceloop/
 │   └── bridge/
 │       ├── driver.go                # TargetDriver and optional input interfaces
 │       └── adb/  win32/  sim/       # AliceLoop's drivers and the simulator
-├── internal/webui/                  # embedded console (placeholder until phase 3)
+├── internal/webui/                  # embedded console: server.go (rules, routes), recipes.go, runs.go, tail.go, builds.go, builds_api.go, hub.go (SSE)
+│   └── static/                      # index.html (Run), library.html, build.html, *.js modules, style.css
 ├── examples/
 │   ├── zzz_daily/  genshin_daily/   # recipes: recipe.json, gen/ generators, pipeline/, image/
 │   └── genshin_daily.txt            # the Genshin task book
@@ -145,7 +146,7 @@ portwatcher/aliceloop/
 7. `aliceloop build RECIPE_DIR [--task FILE] [--game PATH] [--resume] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]` — builds a recipe with a model until it is verified live (§8.7, [harness.md](harness.md)); `build --dry-run` runs the loop at $0 against the simulator.
 8. `aliceloop import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` — an attachment pack from BetterGI's Genshin data ([bettergi_import.md](bettergi_import.md)).
 9. `aliceloop sandbox [status|up|down]` — a Redroid Android target.
-10. `aliceloop serve [--port 7788] [--no-browser]` — the console (placeholder); `aliceloop` without a command runs it.
+10. `aliceloop serve [--port 7788] [--no-browser]` — the console: Run (pick a recipe and the game's path, start, stop, live entries, events, judged frames, blocker notice), Library (installed recipes and examples, import/export zip, remove, game paths) and Build (the harness with caps or the $0 dry run: chat, questions, uploads, spend meter, recipe preview with ROIs over frames); `aliceloop` without a command runs it.
 11. `aliceloop selftest [DIR...]` — the offline checks of §7; nonzero exit on failure.
 
 ---
@@ -445,7 +446,7 @@ The owner decided the following on 2026-10-28. They replace the earlier migratio
 | 1 | Delete the YAML engine (D1), rename the pipeline format to recipe, add the `game` and `entries` manifests (D2), offline `selftest`, docs | done on 2026-10-28 |
 | 2a | `run GAME RECIPE` with game launch from the manifest, `skip_when`/`repeat` entry conditions, `recipe pack/install/list/remove`, `aliceloop` alone runs `serve` | built on 2026-10-28, offline-verified; not run against a game |
 | 2b | The `build` harness (D3): `build` and `build --dry-run` (verified at $0 against the simulator through Maa) | built on 2026-10-28; no paid run yet |
-| 3 | The console rewrite: Run, Library and Build pages behind `aliceloop` alone | open |
+| 3 | The console rewrite: Run, Library and Build pages behind `aliceloop` alone, over `pkg/runrecipe` and the harness's observer, upload and `Inspect` | built on 2026-10-29; driven in a browser against the simulator (a run and the dry-run build); no game, no paid build |
 
 Gaps after phase 2a:
 

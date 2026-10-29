@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/launch"
 	"github.com/portwatcher/aliceloop/pkg/transport"
 )
 
@@ -178,7 +179,8 @@ func (s *Session) save(dir string) error {
 	if err != nil {
 		return err
 	}
-	return os.Rename(name, filepath.Join(dir, sessionFile))
+	// The console's preview reads session.json while the build runs.
+	return launch.ReplaceFile(name, filepath.Join(dir, sessionFile))
 }
 
 // LoadSession reads a session directory's session.json.

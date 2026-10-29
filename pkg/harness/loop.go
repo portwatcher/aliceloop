@@ -58,10 +58,12 @@ func (b *Build) Run(ctx context.Context) (string, error) {
 	}
 	report := b.done()
 	b.printf("build %s%s: %s", b.S.Status, capSuffix(b.S.Cap), firstNonEmpty(b.S.Reason, report.String()))
-	if err := b.S.save(b.Dir); err != nil {
-		return b.S.Status, err
+	err := b.S.save(b.Dir)
+	if err == nil {
+		err = b.writeRecord(report)
 	}
-	return b.S.Status, b.writeRecord(report)
+	b.emit(Event{Kind: EventEnd})
+	return b.S.Status, err
 }
 
 func capSuffix(c string) string {
@@ -103,6 +105,9 @@ func (b *Build) capReached() string {
 
 // round sends one request and executes the calls it returns.
 func (b *Build) round(ctx context.Context) error {
+	if err := b.storeUploads(); err != nil {
+		return err
+	}
 	if len(b.S.Rounds)-b.S.WindowStart >= windowMax {
 		b.S.WindowStart += windowStep
 	}
@@ -134,6 +139,7 @@ func (b *Build) round(ctx context.Context) error {
 		return err
 	}
 	r := &b.S.Rounds[len(b.S.Rounds)-1]
+	b.emit(Event{Kind: EventRound, Round: r})
 	if text := strings.TrimSpace(reply.Text); text != "" {
 		b.printf("r%02d model: %s", r.N, shorten(text, 160))
 	}
@@ -154,6 +160,7 @@ func (b *Build) round(ctx context.Context) error {
 		c.Images = b.show
 		b.S.Counters.ToolCalls++
 		b.record(*c)
+		b.emit(Event{Kind: EventCall, Call: c})
 		spent := ""
 		if i == 0 {
 			spent = fmt.Sprintf("  round $%.4f", r.SpendUSD)

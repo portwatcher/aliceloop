@@ -310,6 +310,24 @@ never ran as `not executed: the build stopped before this call`, and
 continues. Measurements made on images survive a restart; the live
 controller and the model's reasoning do not.
 
+### The console's view of a build
+
+The console's Build page (README, "The console") runs the same `harness.Open`
+and `Build.Run` in its own process. Three entry points serve it.
+`Options.Observe` receives an `Event` per model reply (`round`, its calls not
+run yet), per executed call (`call`, with summary, result and image ids), per
+stored upload (`image`) and at the end, each carrying the counters and the
+caps; it runs on the loop's goroutine. `Build.Upload` queues a screenshot the
+user took; the loop stores it before its next request as `img-NNNN` of source
+`upload:<name>`, not live, and the status message lists the uploads, so the
+model can `show_image`, `ocr` or `test_node` it, which measures and confirms
+nothing. `harness.Inspect(sessionDir)` reads `session.json` and the recipe
+from disk and evaluates the done criteria per entry, screen and node, which
+is safe while the build runs because the session is replaced atomically (the
+save retries the rename on Windows while a reader holds the file).
+Questions reach the page through `clarify.Broker`; a path answer is checked to
+be an existing file before the build sees it.
+
 ## 8. `pkg/agent` and `pkg/planner`
 
 The harness implements `agent.Compiler` (`harness.Compiler`): one build per

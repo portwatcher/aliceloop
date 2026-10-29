@@ -9,6 +9,7 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/clarify"
 	"github.com/portwatcher/aliceloop/pkg/config"
+	"github.com/portwatcher/aliceloop/pkg/harness/maabackend"
 )
 
 func TestBuildRefusesMissingDirAndBadCaps(t *testing.T) {
@@ -21,7 +22,7 @@ func TestBuildRefusesMissingDirAndBadCaps(t *testing.T) {
 			t.Fatalf("%s accepted", flag)
 		}
 	}
-	if _, err := buildModel(config.Config{BaseURL: "https://api.openai.com/v1", Model: "gpt-6-astra"}); err == nil || !strings.Contains(err.Error(), "no API key") {
+	if _, err := maabackend.Model(config.Config{BaseURL: "https://api.openai.com/v1", Model: "gpt-6-astra"}); err == nil || !strings.Contains(err.Error(), "no API key") {
 		t.Fatalf("no key: %v", err)
 	}
 }
