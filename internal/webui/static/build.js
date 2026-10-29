@@ -18,6 +18,7 @@ const ui = {
   minutes: $("#minutes"),
   startButton: $("#start-button"),
   startStatus: $("#start-status"),
+  endpoint: $("#endpoint"),
   sessions: $("#sessions"),
   session: $("#session"),
   state: $("#build-state"),
@@ -47,6 +48,25 @@ const preview = new Preview({
 });
 
 let current = null;
+let endpoint = null; // the model and base_url a real build would use
+
+// loadEndpoint shows the model a real build would call, as the Settings
+// page saved it, and takes the configured default budget.
+async function loadEndpoint() {
+  try {
+    const v = await api("GET", "/api/settings");
+    const f = v.fields;
+    endpoint = { model: f.model.value, base_url: f.base_url.value };
+    let line = `真实构建将使用：模型 ${endpoint.model} @ ${endpoint.base_url}（${f.llm_api.value || "chat_completions"}）`;
+    if (!f.api_key.set) line += " · 未设置 API 密钥";
+    if (v.error) line = `配置无效：${v.error}`;
+    else if (v.price_error) line += " · 没有已知价格，构建会被拒绝";
+    setStatus(ui.endpoint, line, !!(v.error || v.price_error || !f.api_key.set));
+    if (f.budget_usd.value > 0) ui.budget.value = f.budget_usd.value;
+  } catch (e) {
+    setStatus(ui.endpoint, e.message, true);
+  }
+}
 let stream = null;
 const callNodes = new Map(); // seq → the call's chat element
 
@@ -81,7 +101,8 @@ async function start(ev) {
     resume: ui.resume.checked,
     caps: { budget_usd: Number(ui.budget.value), max_tool_calls: Number(ui.calls.value), max_inputs: Number(ui.inputs.value), timeout_minutes: Number(ui.minutes.value) },
   };
-  if (!body.dry_run && !confirm(`开始真实构建？\n模型请求按量计费，预算上限 $${body.caps.budget_usd}；构建会启动游戏并发送最多 ${body.caps.max_inputs} 次输入。`)) return;
+  const using = endpoint ? `\n模型 ${endpoint.model} @ ${endpoint.base_url}` : "";
+  if (!body.dry_run && !confirm(`开始真实构建？${using}\n模型请求按量计费，预算上限 $${body.caps.budget_usd}；构建会启动游戏并发送最多 ${body.caps.max_inputs} 次输入。`)) return;
   ui.startButton.disabled = true;
   setStatus(ui.startStatus, body.dry_run ? "正在准备演练（加载 Maa 运行时和 OCR）…" : "正在打开构建会话…");
   try {
@@ -131,7 +152,7 @@ function render(st) {
   clear(ui.state).append(badge(st.state), st.dry_run ? el("span", { class: "small muted" }, " 演练") : "");
   ui.stop.disabled = over;
   ui.upload.querySelector("button").disabled = over;
-  let line = `会话 ${st.id}${st.model ? ` · 模型 ${st.model}` : ""} · ${stateText(st.state)}`;
+  let line = `会话 ${st.id}${st.model ? ` · 模型 ${st.model}` : ""}${st.base_url ? ` @ ${st.base_url}` : ""} ·${stateText(st.state)}`;
   if (st.cap) line += `（${st.cap}）`;
   if (st.reason) line += ` · ${st.reason}`;
   setStatus(ui.status, line, st.state === "engine_gap" || (over && st.state === "stopped"));
@@ -293,4 +314,5 @@ ui.stop.addEventListener("click", async () => {
 ui.upload.addEventListener("submit", upload);
 ui.install.addEventListener("click", install);
 syncDryRun();
+loadEndpoint();
 loadSessions().catch((e) => setStatus(ui.startStatus, e.message, true));

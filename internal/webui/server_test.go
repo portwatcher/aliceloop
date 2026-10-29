@@ -132,7 +132,7 @@ func (c *console) stream(path string, timeout time.Duration) []sse {
 
 func TestConsoleServesThePages(t *testing.T) {
 	c := newConsole(t)
-	for path, want := range map[string]string{"/": "运行配方", "/library.html": "导入配方", "/build.html": "构建配方", "/style.css": "prefers-color-scheme"} {
+	for path, want := range map[string]string{"/": "运行配方", "/library.html": "导入配方", "/build.html": "构建配方", "/settings.html": "模型接口", "/style.css": "prefers-color-scheme"} {
 		var body []byte
 		if code := c.do("GET", path, nil, &body); code != 200 || !strings.Contains(string(body), want) {
 			t.Fatalf("%s: %d", path, code)
@@ -216,7 +216,7 @@ func TestStaticPagesReferenceExistingFiles(t *testing.T) {
 			t.Errorf("%s has %d lines", name, lines)
 		}
 	}
-	if pages != 3 {
+	if pages != 4 {
 		t.Fatalf("%d pages", pages)
 	}
 }
