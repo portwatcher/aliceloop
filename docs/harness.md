@@ -66,7 +66,12 @@ reads is in full-frame pixels (the recipe's client pixels), never in the
 downscaled copy's.
 
 **Spend.** Every request goes through `transport.WithSpendGuard`: the guard
-reserves a bound before sending and settles on the reported usage. The guard
+reserves a bound before sending and settles on the reported usage. The model
+is any OpenAI-compatible one the guard can price: `gpt-6-astra` and
+`gpt-6-luna` from its built-in table, any other from the configured
+`pricing` (USD per million input and output tokens, +10%), which the guard
+applies to that model at `base_url`'s origin only; without a price the build
+is refused before its first request ([openai.md](openai.md#persistent-api-budget)). The guard
 accepts function tools (their definitions are request bytes, so the input
 bound already prices them), `tool_choice` and `parallel_tool_calls`. An inline
 PNG whose header declares at most 2048×2048 pixels is reserved at
@@ -230,7 +235,7 @@ All caps are mandatory and have defaults; a cap reached ends the build
 
 | Flag | Default | Counts |
 | --- | --- | --- |
-| `--budget-usd` | 5 | dollars charged by the session's ledger (reservations before settlement included) |
+| `--budget-usd` | `budget_usd`, else 5 | dollars charged by the session's ledger (reservations before settlement included) |
 | `--max-tool-calls` | 200 | tool calls over the session's life, resumes included |
 | `--max-inputs` | 60 | `click`, `key`, `scroll`, `key_hold` over the session's life |
 | `--timeout` | 2h | wall time of this invocation |

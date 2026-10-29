@@ -20,7 +20,6 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
-	"github.com/portwatcher/aliceloop/pkg/planner"
 	"github.com/portwatcher/aliceloop/pkg/sandbox"
 )
 
@@ -206,16 +205,10 @@ func doctor(ctx context.Context, c config.Config) error {
 			fmt.Fprintf(w, "MaaFramework\tOK\t%s (%s), loaded through maa-framework-go%s\n", maaext.Version(), path, ocrStatus)
 		}
 	}
-	llm := "Not configured; runs make no model calls"
-	if c.APIKey != "" || os.Getenv("ALICELOOP_BASE_URL") != "" || (c.BaseURL != "" && c.BaseURL != "https://api.openai.com/v1") {
-		llm = fmt.Sprintf("Configured: %s (%s; credentials hidden)", c.Model, c.LLMAPI)
-		if c.PlannerWebSearch {
-			llm += fmt.Sprintf("; web search on, at most %d searches per request", planner.MaxWebSearchCalls)
-		}
-	}
-	fmt.Fprintln(w, "LLM\tINFO\t", llm)
-	if c.BudgetUSD > 0 {
-		fmt.Fprintf(w, "API budget\tINFO\tUSD %.6f cumulative cap; ledger %s (configuration only)\n", c.BudgetUSD, c.SpendLedger)
+	if _, src, e := config.LoadPath(config.Path()); e == nil {
+		doctorLLM(w, c, src)
+	} else {
+		doctorLLM(w, c, config.Sources{})
 	}
 	jev := "Not configured"
 	if c.JevEndpoint != "" {

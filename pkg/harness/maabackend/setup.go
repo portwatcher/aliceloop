@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,6 +20,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/harness"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
+	"github.com/portwatcher/aliceloop/pkg/spend"
 )
 
 // The wiring `aliceloop build` and the console's Build page share.
@@ -45,6 +47,27 @@ func Model(c config.Config) (harness.Endpoint, error) {
 		return harness.Endpoint{}, errors.New("no API key: set api_key_file in ~/.aliceloop/config.yaml or ALICELOOP_API_KEY (docs/openai.md)")
 	}
 	return harness.Endpoint{BaseURL: c.BaseURL, APIKey: key, Model: c.Model, API: c.LLMAPI, ReasoningEffort: c.ReasoningEffort}, nil
+}
+
+// Rates is the configured price of the configured model at base_url's
+// origin, for the spend guard; none when pricing is unset, so the guard
+// then knows only its built-in table.
+func Rates(c config.Config) []spend.Rate {
+	u, err := url.Parse(c.BaseURL)
+	if !c.Pricing.Set() || err != nil || u.Host == "" {
+		return nil
+	}
+	return []spend.Rate{{Model: c.Model, Origin: spend.Origin(u), InputUSDPerM: c.Pricing.InputUSDPerM, OutputUSDPerM: c.Pricing.OutputUSDPerM}}
+}
+
+// Quote is the guard's price for the configured model, margin included,
+// or why the guard would refuse every request to it.
+func Quote(c config.Config) (inputUSDPerM, outputUSDPerM float64, err error) {
+	u, err := url.Parse(c.BaseURL)
+	if err != nil || u.Host == "" {
+		return 0, 0, errors.New("invalid base_url")
+	}
+	return spend.Quote(c.Model, spend.Origin(u), Rates(c))
 }
 
 // LiveController connects to a Windows window through AliceLoop's own
