@@ -14,7 +14,10 @@ def build():
     # A result left over from an earlier process has no snapshot: leave it
     # with 完成 (no verification claimed); after a fight, f_list verifies.
     g_names = ["CB.CloseRename", "CB.FinishSetup", "CB.Complete", "CB.Fight", "CB.Snap", "CB.Ed.Save", "CB.Ed.Remove5", "CB.Ed.Remove4", "CB.Ed.Remove3", "CB.Ed.Remove2", "CB.Edit", "CB.Next", "CB.Bounty", "CB.ConfirmTeleport", "CB.Basic", "CB.Sim", "CB.Training", "CB.G.ClaimMonthly", "CB.G.CloseLogin", "CB.G.Wait"]
-    g_list, g_err = refs(*g_names), refs("CB.G.Blocked")
+    # A guard reading can miss once on a fresh frame (2026-10-30 03:19: 下一步
+    # read empty on the setup page while the screen itself matched it); an
+    # error first rescans the list a few times before it is a blocker.
+    g_list, g_err = refs(*g_names), refs("CB.G.Retry", "CB.G.Blocked")
     a_list, a_err = chain("CB.A", ["CB.Training"], "combat: the handbook was not reached")
     entry("Combat", g_list + a_list, a_err)
     gated("CB.Training", scr("handbook_daily"),
@@ -159,6 +162,8 @@ def build():
     fight()
     popups("CB.G", g_list, g_err)
     wait("CB.G.Wait", g_list, g_err, 20)
+    add({"name": "CB.G.Retry", "recognition": {"type": "DirectHit"}, "action": {"type": "DoNothing"},
+         "next": g_list, "post_delay_ms": 1000, "max_hit": 3})
     blocked("CB.G.Blocked", "unknown_screen", "combat: no calibrated step matched (new screen observed; see the last frame)", g_list)
 
 

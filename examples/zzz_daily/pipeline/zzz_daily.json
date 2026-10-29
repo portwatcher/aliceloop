@@ -1467,6 +1467,7 @@
       "CB.G.Wait"
     ],
     "on_error": [
+      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 2500,
@@ -1560,6 +1561,7 @@
       "CB.G.Wait"
     ],
     "on_error": [
+      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 1500,
@@ -1642,6 +1644,7 @@
       "CB.G.Wait"
     ],
     "on_error": [
+      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 1500,
@@ -1723,6 +1726,7 @@
       "CB.G.Wait"
     ],
     "on_error": [
+      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 3000,
@@ -1807,6 +1811,7 @@
       "CB.G.Wait"
     ],
     "on_error": [
+      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 6000,
@@ -1943,6 +1948,7 @@
       "CB.F.Wait"
     ],
     "on_error": [
+      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 3000,
@@ -2751,6 +2757,7 @@
       "CB.G.Wait"
     ],
     "on_error": [
+      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 1500,
@@ -3086,6 +3093,7 @@
       "CB.G.Wait"
     ],
     "on_error": [
+      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 1500,
@@ -3170,6 +3178,7 @@
       "CB.G.Wait"
     ],
     "on_error": [
+      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 1500,
@@ -3187,6 +3196,40 @@
       "type": "Custom"
     },
     "timeout": 30000
+  },
+  "CB.G.Retry": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Ed.Save",
+      "CB.Ed.Remove5",
+      "CB.Ed.Remove4",
+      "CB.Ed.Remove3",
+      "CB.Ed.Remove2",
+      "CB.Edit",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.Wait"
+    ],
+    "post_delay": 1000,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
   },
   "CB.G.Wait": {
     "action": {
@@ -3217,6 +3260,7 @@
       "CB.G.Wait"
     ],
     "on_error": [
+      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 0,
@@ -3388,6 +3432,7 @@
       "CB.G.Wait"
     ],
     "on_error": [
+      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 2000,
@@ -3534,6 +3579,7 @@
       "CB.G.Wait"
     ],
     "on_error": [
+      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 1500,
@@ -3578,6 +3624,7 @@
       "CB.Deploy"
     ],
     "on_error": [
+      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 0,
@@ -3658,6 +3705,7 @@
       "CB.G.Wait"
     ],
     "on_error": [
+      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 1500,
