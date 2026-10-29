@@ -85,3 +85,30 @@ as one unbroken run (05:01-05:17). Genshin: 21 runs; the whole daily passed as o
 tasker settle after a stopped entry (design §8.8); everything else was
 recipe data. Offline: `CGO_ENABLED=0 go test ./...`, vet, build, selftest,
 doctor, race tests and the four cross-builds, rerun before integration.
+
+## 2026-10-30: the desktop window (MyGo)
+
+Verified on Windows 11 amd64 with Go 1.27.3 (MyGo v0.7.3's minimum):
+`CGO_ENABLED=0 go test ./...`, `go vet` (also for the Linux and macOS
+targets), `go test -race ./...`, the CGO-free build, `selftest`, `doctor`, and
+the cross-builds for windows/amd64 and windows/arm64 (both with
+`-H=windowsgui`, checked to be GUI-subsystem binaries), darwin/arm64,
+darwin/amd64, linux/amd64 and linux/arm64 all passed. `internal/desktop`'s
+tests drive `desktop.Run` with a fake shell against the real console server:
+the window's URL is loopback and serves the page and the API, closing the
+window closes the console and stops the server, a cancelled context quits the
+window, and a shell without windows or a window that fails falls back to the
+browser. The GUI build, started through Explorer as a double-click starts it,
+opened a 1280×820 native window titled 运行 · AliceLoop showing the Run page,
+with no console window, its server on a free loopback port refusing a foreign
+`Origin` and a foreign `Host`; closing the window (WM_CLOSE) ended the process
+and its port and saved its bounds to `%APPDATA%\AliceLoop\window-state.json`
+(WebView2's profile is under `%LOCALAPPDATA%\AliceLoop`). Typed into a PowerShell terminal, the same binary printed
+`version` and `recipe list` after the prompt had returned; piped or
+redirected, the shell waited and got the exit status (0, and 1 for an unknown
+command). In WSL Ubuntu the linux/amd64 binary without `DISPLAY` and
+`WAYLAND_DISPLAY`, and with WSLg's display but no WebKitGTK, reported why no
+window could open and served the console on 127.0.0.1:7788. Not verified: a
+window on macOS or on Linux with WebKitGTK, the Windows fallback without the
+WebView2 Runtime, navigating between the console's pages inside the window by
+hand, and a second launch restoring the saved bounds.

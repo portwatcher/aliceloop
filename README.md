@@ -15,7 +15,7 @@ per game, and no input is ever recorded and replayed.
 
 ## Quick start
 
-Requires Go 1.25 or newer (the official MaaFramework Go binding needs it).
+Requires Go 1.27.3 or newer (MyGo, the desktop window's library, needs it).
 Building requires no C/C++ compiler and no MaaFramework installation. Build once
 and install the runtime:
 
@@ -42,9 +42,13 @@ way with `examples/genshin_daily` and `YuanShen.exe` (see
 `selftest` runs the offline checks: a navigation leg in the simulator, the
 built-in menu chain's validation and pipeline generation, and every recipe under
 `./examples`. `runtime install` downloads the official MaaFramework release and
-its OCR models; a recipe needs them to run. `aliceloop` with no command opens
-the local console in the browser, where the same runs, the recipe library and
-the build harness have pages ([The console](#the-console)).
+its OCR models; a recipe needs them to run.
+
+Without a terminal, start AliceLoop by double-clicking `aliceloop.exe` (or
+running the macOS or Linux binary with no command): a window titled AliceLoop
+opens with the console, where 运行 (Run) starts a recipe, 配方库 (Library)
+imports and lists recipes and 构建 (Build) builds one
+([The console](#the-console)). Closing the window stops AliceLoop.
 
 ## Commands
 
@@ -56,7 +60,8 @@ the build harness have pages ([The console](#the-console)).
 | `recipe pack DIR [-o FILE.zip]` | Check a recipe and zip exactly its recipe files (default `NAME.zip`) |
 | `recipe install FILE.zip [--force]` | Check a packed recipe and install it as `~/.aliceloop/recipes/<name>/`; `--force` replaces an installed one of that name |
 | `recipe list` / `recipe remove NAME` | List the installed recipes (game, window, entries, install time) or remove one |
-| `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library and Build pages), also what `aliceloop` alone runs; it opens the browser unless `--no-browser` ([The console](#the-console)) |
+| `desktop` | The console in a native window, also what `aliceloop` alone (or a double-click) runs; closing the window exits. Without a webview or a display it serves the console as `serve` does ([The console](#the-console)) |
+| `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library and Build pages) in the system browser, for headless hosts; `--no-browser` opens none ([The console](#the-console)) |
 | `version` | Version, platform, and supported drivers |
 | `doctor` | ADB devices, the MaaFramework runtime loaded through the binding, OCR models, and configuration status; never prints keys |
 | `runtime install [--dir PATH] [--no-ocr]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, and install the `MaaCommonAssets` OCR models unless `--no-ocr` is set |
@@ -234,14 +239,37 @@ entries and ends the queue; `quit` ends it leaving the game running.
 
 ## The console
 
-`aliceloop` (or `aliceloop serve`) serves the console on
-`http://127.0.0.1:7788` and opens it in the browser; `--port` and
-`--no-browser` change that. It listens on loopback only and refuses requests
-whose host is not a loopback name or whose `Origin` is another site, so a web
-page cannot drive the game through it. Its pages are in Chinese, with the CLI's
-terms (recipe, entry, node, screen) where they name the same things. Runs and
-builds start inside the console process through the same code as the CLI;
-closing the console (Ctrl-C in its terminal) stops them.
+`aliceloop` alone, a double-click on the binary, or `aliceloop desktop` opens
+the console in one native window titled AliceLoop: the console's server starts
+on a free loopback port and a [MyGo](https://github.com/egoist/mygo) window
+shows it in the operating system's webview (WebView2 on Windows, WKWebView on
+macOS, WebKitGTK on Linux), which MyGo loads without cgo. The window remembers
+its size and position. Closing it stops the runs and builds and exits. Where no
+window can open (no WebView2 Runtime, WebKitGTK missing, or a Linux host
+without `DISPLAY` or `WAYLAND_DISPLAY`), it says so and serves the console in
+the browser on port 7788 as `serve` does.
+
+`aliceloop serve` serves the console on `http://127.0.0.1:7788` and opens it in
+the browser; `--port` and `--no-browser` change that, for headless hosts and
+remote use through a tunnel. Either way the console listens on loopback only
+and refuses requests whose host is not a loopback name or whose `Origin` is
+another site, so a web page cannot drive the game through it; the window is a
+page of that same server and gets no other access. Its pages are in Chinese,
+with the CLI's terms (recipe, entry, node, screen) where they name the same
+things. Runs and builds start inside the console process through the same code
+as the CLI; closing the console (the window, or Ctrl-C in `serve`'s terminal)
+stops them.
+
+On Windows the released `aliceloop.exe` is linked with `-ldflags=-H=windowsgui`
+(as the cross-compile job builds it), so a double-click opens no console
+window. Typed into a terminal, the same binary attaches to that terminal's
+console and prints as usual, with one trade-off: cmd.exe and PowerShell do not
+wait for a GUI-subsystem program, so the prompt comes back at once and the
+output follows it, and `%ERRORLEVEL%` or `$LASTEXITCODE` does not carry its
+exit status. Redirected or piped (`aliceloop run … | Tee-Object run.log`,
+`start /wait`), the shell waits and gets the exit status. A plain `go build`
+gives a console binary that behaves as a terminal program throughout, but
+opens a console window beside the console's window when double-clicked.
 
 - **运行 (Run)** picks an installed recipe or an example, takes the game's
   executable once per `game.id` (a typed path, checked to exist and remembered
@@ -429,7 +457,7 @@ tests or selftest.
 GitHub Actions runs the verification suite and all four cross-compilation targets
 on GitHub Actions Linux runners (`ubuntu-latest`). New pushes
 cancel older verification runs on the same ref. The runner needs Git, Bash, and
-a C compiler for the race check; `actions/setup-go` installs Go 1.25.x and caches
+a C compiler for the race check; `actions/setup-go` installs Go 1.27.x and caches
 Go dependencies. Preserve the shared host's toolchains and caches.
 
 ```sh
@@ -438,7 +466,7 @@ CGO_ENABLED=0 go vet ./...
 CGO_ENABLED=0 go build -o aliceloop ./cmd/aliceloop
 ./aliceloop selftest
 ./aliceloop doctor
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o dist/aliceloop.exe ./cmd/aliceloop
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags=-H=windowsgui -o dist/aliceloop.exe ./cmd/aliceloop
 CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -o dist/aliceloop-darwin-arm64 ./cmd/aliceloop
 CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -o dist/aliceloop-darwin-amd64 ./cmd/aliceloop
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o dist/aliceloop-linux-amd64 ./cmd/aliceloop

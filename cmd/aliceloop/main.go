@@ -5,8 +5,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"net"
-	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -16,6 +14,7 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/portwatcher/aliceloop/internal/desktop"
 	"github.com/portwatcher/aliceloop/internal/webui"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
@@ -27,6 +26,7 @@ import (
 var version = "0.1.0"
 
 func main() {
+	desktop.AttachConsole()
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	if e := execute(ctx, os.Args[1:]); e != nil && !errors.Is(e, context.Canceled) {
@@ -37,7 +37,8 @@ func main() {
 func usage() {
 	fmt.Println(`AliceLoop — embodied task actors
 
-Commands (aliceloop alone runs serve):
+Commands (aliceloop alone runs desktop):
+  desktop
   version
   doctor
   runtime install [--dir PATH] [--no-ocr]
@@ -52,7 +53,7 @@ Commands (aliceloop alone runs serve):
 }
 func execute(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		args = []string{"serve"}
+		args = []string{"desktop"}
 	}
 	switch args[0] {
 	case "--internal-win32-helper":
@@ -98,81 +99,18 @@ func execute(ctx context.Context, args []string) error {
 		return runRecipe(ctx, args[1:], c)
 	case "build":
 		return buildRecipe(ctx, args[1:], c)
+	case "desktop":
+		return desktop.Run(ctx, webui.New(ctx, c), desktop.MyGo{}, os.Stdout)
 	case "serve":
 		fs := flag.NewFlagSet("serve", flag.ContinueOnError)
-		port := fs.Int("port", 7788, "local port")
+		port := fs.Int("port", desktop.DefaultPort, "local port")
 		noBrowser := fs.Bool("no-browser", false, "do not open a browser")
 		if e = fs.Parse(args[1:]); e != nil {
 			return e
 		}
-		s := webui.New(ctx, c)
-		stop, errs, e := serve(s, *port, !*noBrowser)
-		if e != nil {
-			s.Close()
-			return e
-		}
-		select {
-		case <-ctx.Done():
-			e = ctx.Err()
-		case e = <-errs:
-		}
-		// Runs and builds end first, so their event streams close and the
-		// HTTP shutdown does not wait on them.
-		s.Close()
-		stop()
-		return e
+		return desktop.Serve(ctx, webui.New(ctx, c), *port, !*noBrowser, os.Stdout)
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
-	}
-}
-func serve(s *webui.Server, port int, launch bool) (func(), <-chan error, error) {
-	if port < 1 || port > 65535 {
-		return nil, nil, fmt.Errorf("port must be 1–65535")
-	}
-	addr := fmt.Sprintf("127.0.0.1:%d", port)
-	listener, e := net.Listen("tcp", addr)
-	if e != nil {
-		return nil, nil, e
-	}
-	server := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
-	errs := make(chan error, 1)
-	go func() {
-		e := server.Serve(listener)
-		if errors.Is(e, http.ErrServerClosed) {
-			e = nil
-		}
-		errs <- e
-	}()
-	url := "http://" + addr
-	fmt.Println("AliceLoop console:", url)
-	if launch {
-		openBrowser(url)
-	}
-	stop := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		if e := server.Shutdown(ctx); e != nil {
-			server.Close()
-		}
-	}
-	return stop, errs, nil
-}
-func openBrowser(url string) {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "darwin":
-		cmd = exec.Command("open", url)
-	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
-	default:
-		cmd = exec.Command("xdg-open", url)
-	}
-	cmd.Dir = config.HomeDir()
-	if h, e := os.UserHomeDir(); e == nil {
-		cmd.Dir = h
-	}
-	if e := cmd.Start(); e == nil {
-		go cmd.Wait()
 	}
 }
 func doctor(ctx context.Context, c config.Config) error {
