@@ -5,7 +5,7 @@ screen, and again until the observed battery is below 20. Each enemy card
 costs 20 battery."""
 
 from handbook import chain, popups
-from zzz import KEY_E, LMB, R_MENU, RMB, SPACE, add, blocked, color, combo, done, entry, gated, number, ocr, point, presence, refs, roi, scr, screen, text, wait
+from zzz import KEY_E, LMB, R_MENU, RMB, SPACE, add, blocked, color, combo, done, entry, gated, number, ocr, point, presence, refs, retry, roi, scr, screen, text, wait
 
 
 def build():
@@ -162,8 +162,7 @@ def build():
     fight()
     popups("CB.G", g_list, g_err)
     wait("CB.G.Wait", g_list, g_err, 20)
-    add({"name": "CB.G.Retry", "recognition": {"type": "DirectHit"}, "action": {"type": "DoNothing"},
-         "next": g_list, "post_delay_ms": 1000, "max_hit": 3})
+    retry("CB.G.Retry", g_list)
     blocked("CB.G.Blocked", "unknown_screen", "combat: no calibrated step matched (new screen observed; see the last frame)", g_list)
 
 
@@ -229,7 +228,7 @@ def results(ratio, g_list, g_err):
         err = refs(verify[i + 1][0]) if i + 1 < len(verify) else refs("CB.R.Blocked")
         add({"name": name, "recognition": {"type": "And", "all_of": ["Is.Result", "Rs.Agree"]} if i == 0 else {"type": "DirectHit"},
              "action": {"type": "AliceVerifyDelta", "verify_delta": {"readings": [number("battery", "Read.RsBattery")],
-                        "checks": [{"snapshot": "combat_before", "roi": "battery", "equals": delta}]}},
+                        "checks": [{"snapshot": "combat_before", "roi": "battery", "equals": delta, "drift": "1"}]}},  # the battery regenerates 1 per 6 min during a fight
              "next": after, "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0})
     blocked("CB.R.Blocked", "battery_delta", "combat: the result battery did not fall by the stage cost", [])
     done("CB.Finish", {"type": "And", "all_of": ["Is.Result", "Rs.Agree", "Rs.Low"]})

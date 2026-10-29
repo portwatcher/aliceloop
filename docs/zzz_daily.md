@@ -150,6 +150,29 @@ and the other menus are accepted start screens. Engine fixes the night
 needed: the Win32 driver's ALT-tap foreground unlock (design §8.8) and the
 tasker settle after a stopped entry.
 
+## Live run on 2026-10-30
+
+`aliceloop run GAME examples/zzz_daily` ran five times between 03:10 and
+05:23 JST through the same kind of elevated runner (one UAC), Genshin open
+beside it, no model configured. From the day's mid-state the whole sequence
+passed as one run at 03:23-03:31 (186 → 87 → 7 battery, the partial stage
+included) once a setup step tolerated one missed guard reading. After the
+server reset the new day took three runs: the first stopped at the video
+store when 查看经营状况 read empty on one fresh frame, the second stopped at
+the coffee check because the battery had regenerated one point on the walk
+back (23 → 104 for a coffee of 80), and the third, 05:15-05:23, did the rest
+of the new day as one unbroken run (video store and coffee already done on
+their cards, lottery, the 400 reward, combat 105 → 25 → 6).
+
+Data fixes: every entry's error chain now rescans its list up to three times
+through a `retry` node before it blocks (a guard reading can miss once while
+the step's own recognition matched: 下一步 at 03:19, 查看经营状况 at 05:03;
+the lottery and coffee entries used it at 05:04). Engine change the schema
+could not express: a `verify_delta` check takes `drift` (design §4), the
+most a timer-regenerating resource may exceed the expected change; the
+coffee check allows 2, the combat check 1. The drift path itself has not
+yet been exercised by a passing run.
+
 ## History
 
 On 2026-10-25 the daily ran as two YAML recipes on AliceLoop's own tick

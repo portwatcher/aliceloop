@@ -3463,6 +3463,77 @@
       }
     },
     {
+      "name": "CF.B.Retry",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CF.Order"
+        },
+        {
+          "node": "CF.Talk"
+        },
+        {
+          "node": "CF.Interact"
+        },
+        {
+          "node": "CF.ConfirmTeleport"
+        },
+        {
+          "node": "CF.Go.Col2"
+        },
+        {
+          "node": "CF.Go.Col3"
+        },
+        {
+          "node": "CF.Go.Col4"
+        },
+        {
+          "node": "CF.B.Wait"
+        }
+      ],
+      "post_delay_ms": 1000,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.C.Retry",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "CF.Verify"
+        },
+        {
+          "node": "CF.C.Obtained"
+        },
+        {
+          "node": "CF.C.CloseHint"
+        },
+        {
+          "node": "CF.C.Leave"
+        },
+        {
+          "node": "CF.C.Talk"
+        },
+        {
+          "node": "CF.C.OpenHandbook"
+        },
+        {
+          "node": "CF.C.Wait"
+        }
+      ],
+      "post_delay_ms": 1000,
+      "max_hit": 3
+    },
+    {
       "name": "CF.A.Scan",
       "recognition": {
         "type": "AliceScreen",
@@ -5398,6 +5469,9 @@
       ],
       "on_error": [
         {
+          "node": "CF.B.Retry"
+        },
+        {
           "node": "CF.B.Blocked"
         }
       ],
@@ -5478,6 +5552,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "CF.B.Retry"
+        },
         {
           "node": "CF.B.Blocked"
         }
@@ -5563,6 +5640,9 @@
       ],
       "on_error": [
         {
+          "node": "CF.B.Retry"
+        },
+        {
           "node": "CF.B.Blocked"
         }
       ],
@@ -5647,6 +5727,9 @@
       ],
       "on_error": [
         {
+          "node": "CF.B.Retry"
+        },
+        {
           "node": "CF.B.Blocked"
         }
       ],
@@ -5724,6 +5807,9 @@
       ],
       "on_error": [
         {
+          "node": "CF.B.Retry"
+        },
+        {
           "node": "CF.B.Blocked"
         }
       ],
@@ -5799,6 +5885,9 @@
       ],
       "on_error": [
         {
+          "node": "CF.B.Retry"
+        },
+        {
           "node": "CF.B.Blocked"
         }
       ],
@@ -5858,6 +5947,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "CF.C.Retry"
+        },
         {
           "node": "CF.C.Blocked"
         }
@@ -5935,6 +6027,9 @@
       ],
       "on_error": [
         {
+          "node": "CF.B.Retry"
+        },
+        {
           "node": "CF.B.Blocked"
         }
       ],
@@ -5984,6 +6079,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "CF.B.Retry"
+        },
         {
           "node": "CF.B.Blocked"
         }
@@ -6057,12 +6155,16 @@
               "roi": "battery",
               "equals": {
                 "value": "80"
-              }
+              },
+              "drift": "2"
             }
           ]
         }
       },
       "on_error": [
+        {
+          "node": "CF.C.Retry"
+        },
         {
           "node": "CF.C.Blocked"
         }
@@ -6134,6 +6236,9 @@
       ],
       "on_error": [
         {
+          "node": "CF.C.Retry"
+        },
+        {
           "node": "CF.C.Blocked"
         }
       ],
@@ -6194,6 +6299,9 @@
       ],
       "on_error": [
         {
+          "node": "CF.C.Retry"
+        },
+        {
           "node": "CF.C.Blocked"
         }
       ],
@@ -6252,6 +6360,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "CF.C.Retry"
+        },
         {
           "node": "CF.C.Blocked"
         }
@@ -6325,6 +6436,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "CF.C.Retry"
+        },
         {
           "node": "CF.C.Blocked"
         }
@@ -6451,6 +6565,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "CF.C.Retry"
+        },
         {
           "node": "CF.C.Blocked"
         }
@@ -6757,6 +6874,76 @@
       "action": {
         "type": "DoNothing"
       }
+    },
+    {
+      "name": "VD.B.Retry",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "post_delay_ms": 1000,
+      "max_hit": 3
     },
     {
       "name": "VD.A.Scan",
@@ -8753,6 +8940,9 @@
       ],
       "on_error": [
         {
+          "node": "VD.B.Retry"
+        },
+        {
           "node": "VD.B.Blocked"
         }
       ],
@@ -8866,6 +9056,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "VD.B.Retry"
+        },
         {
           "node": "VD.B.Blocked"
         }
@@ -8984,6 +9177,9 @@
       ],
       "on_error": [
         {
+          "node": "VD.B.Retry"
+        },
+        {
           "node": "VD.B.Blocked"
         }
       ],
@@ -9101,6 +9297,9 @@
       ],
       "on_error": [
         {
+          "node": "VD.B.Retry"
+        },
+        {
           "node": "VD.B.Blocked"
         }
       ],
@@ -9210,6 +9409,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "VD.B.Retry"
+        },
         {
           "node": "VD.B.Blocked"
         }
@@ -9380,6 +9582,9 @@
       ],
       "on_error": [
         {
+          "node": "VD.B.Retry"
+        },
+        {
           "node": "VD.B.Blocked"
         }
       ],
@@ -9508,6 +9713,9 @@
       ],
       "on_error": [
         {
+          "node": "VD.B.Retry"
+        },
+        {
           "node": "VD.B.Blocked"
         }
       ],
@@ -9602,6 +9810,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "VD.B.Retry"
+        },
         {
           "node": "VD.B.Blocked"
         }
@@ -9727,6 +9938,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "VD.B.Retry"
+        },
         {
           "node": "VD.B.Blocked"
         }
@@ -9902,6 +10116,9 @@
       ],
       "on_error": [
         {
+          "node": "VD.B.Retry"
+        },
+        {
           "node": "VD.B.Blocked"
         }
       ],
@@ -10011,6 +10228,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "VD.B.Retry"
+        },
         {
           "node": "VD.B.Blocked"
         }
@@ -10408,6 +10628,9 @@
       ],
       "on_error": [
         {
+          "node": "VD.B.Retry"
+        },
+        {
           "node": "VD.B.Blocked"
         }
       ],
@@ -10548,6 +10771,9 @@
       ],
       "on_error": [
         {
+          "node": "VD.B.Retry"
+        },
+        {
           "node": "VD.B.Blocked"
         }
       ],
@@ -10644,6 +10870,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "VD.B.Retry"
+        },
         {
           "node": "VD.B.Blocked"
         }
@@ -10755,6 +10984,9 @@
       ],
       "on_error": [
         {
+          "node": "VD.B.Retry"
+        },
+        {
           "node": "VD.B.Blocked"
         }
       ],
@@ -10864,6 +11096,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "VD.B.Retry"
+        },
         {
           "node": "VD.B.Blocked"
         }
@@ -10975,6 +11210,9 @@
       ],
       "on_error": [
         {
+          "node": "VD.B.Retry"
+        },
+        {
           "node": "VD.B.Blocked"
         }
       ],
@@ -11085,6 +11323,9 @@
       ],
       "on_error": [
         {
+          "node": "VD.B.Retry"
+        },
+        {
           "node": "VD.B.Blocked"
         }
       ],
@@ -11167,6 +11408,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "VD.B.Retry"
+        },
         {
           "node": "VD.B.Blocked"
         }
@@ -11423,6 +11667,58 @@
       "action": {
         "type": "DoNothing"
       }
+    },
+    {
+      "name": "LT.B.Retry",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "LT.Claimed"
+        },
+        {
+          "node": "LT.CardOK"
+        },
+        {
+          "node": "LT.Result"
+        },
+        {
+          "node": "LT.OpenBox"
+        },
+        {
+          "node": "LT.Choose"
+        },
+        {
+          "node": "LT.Interact"
+        },
+        {
+          "node": "LT.ConfirmTeleport"
+        },
+        {
+          "node": "LT.Go.Col2"
+        },
+        {
+          "node": "LT.Go.Col3"
+        },
+        {
+          "node": "LT.Go.Col4"
+        },
+        {
+          "node": "LT.B.ClaimMonthly"
+        },
+        {
+          "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.Wait"
+        }
+      ],
+      "post_delay_ms": 1000,
+      "max_hit": 3
     },
     {
       "name": "LT.A.Scan",
@@ -13383,6 +13679,9 @@
       ],
       "on_error": [
         {
+          "node": "LT.B.Retry"
+        },
+        {
           "node": "LT.B.Blocked"
         }
       ],
@@ -13478,6 +13777,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "LT.B.Retry"
+        },
         {
           "node": "LT.B.Blocked"
         }
@@ -13578,6 +13880,9 @@
       ],
       "on_error": [
         {
+          "node": "LT.B.Retry"
+        },
+        {
           "node": "LT.B.Blocked"
         }
       ],
@@ -13677,6 +13982,9 @@
       ],
       "on_error": [
         {
+          "node": "LT.B.Retry"
+        },
+        {
           "node": "LT.B.Blocked"
         }
       ],
@@ -13768,6 +14076,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "LT.B.Retry"
+        },
         {
           "node": "LT.B.Blocked"
         }
@@ -13891,6 +14202,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "LT.B.Retry"
+        },
         {
           "node": "LT.B.Blocked"
         }
@@ -14018,6 +14332,9 @@
       ],
       "on_error": [
         {
+          "node": "LT.B.Retry"
+        },
+        {
           "node": "LT.B.Blocked"
         }
       ],
@@ -14125,6 +14442,9 @@
       ],
       "on_error": [
         {
+          "node": "LT.B.Retry"
+        },
+        {
           "node": "LT.B.Blocked"
         }
       ],
@@ -14202,6 +14522,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "LT.B.Retry"
+        },
         {
           "node": "LT.B.Blocked"
         }
@@ -14281,6 +14604,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "LT.B.Retry"
+        },
         {
           "node": "LT.B.Blocked"
         }
@@ -14365,6 +14691,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "LT.B.Retry"
+        },
         {
           "node": "LT.B.Blocked"
         }
@@ -14456,6 +14785,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "LT.B.Retry"
+        },
         {
           "node": "LT.B.Blocked"
         }
@@ -14549,6 +14881,9 @@
       ],
       "on_error": [
         {
+          "node": "LT.B.Retry"
+        },
+        {
           "node": "LT.B.Blocked"
         }
       ],
@@ -14613,6 +14948,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "LT.B.Retry"
+        },
         {
           "node": "LT.B.Blocked"
         }
@@ -15017,6 +15355,40 @@
         "type": "DoNothing"
       },
       "post_delay_ms": 0
+    },
+    {
+      "name": "RW.C.Retry",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.Obtained"
+        },
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.C.Wait"
+        }
+      ],
+      "post_delay_ms": 1000,
+      "max_hit": 3
     },
     {
       "name": "RW.A.LeaveCoffee",
@@ -16829,6 +17201,9 @@
       ],
       "on_error": [
         {
+          "node": "RW.C.Retry"
+        },
+        {
           "node": "RW.C.Blocked"
         }
       ],
@@ -16910,6 +17285,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "RW.C.Retry"
+        },
         {
           "node": "RW.C.Blocked"
         }
@@ -16993,6 +17371,9 @@
       ],
       "on_error": [
         {
+          "node": "RW.C.Retry"
+        },
+        {
           "node": "RW.C.Blocked"
         }
       ],
@@ -17075,6 +17456,9 @@
       ],
       "on_error": [
         {
+          "node": "RW.C.Retry"
+        },
+        {
           "node": "RW.C.Blocked"
         }
       ],
@@ -17149,6 +17533,9 @@
       ],
       "on_error": [
         {
+          "node": "RW.C.Retry"
+        },
+        {
           "node": "RW.C.Blocked"
         }
       ],
@@ -17195,6 +17582,9 @@
         }
       ],
       "on_error": [
+        {
+          "node": "RW.C.Retry"
+        },
         {
           "node": "RW.C.Blocked"
         }
@@ -22138,7 +22528,8 @@
               "equals": {
                 "amount_roi": "cost",
                 "sign": -1
-              }
+              },
+              "drift": "1"
             }
           ]
         }
@@ -22177,7 +22568,8 @@
               "roi": "battery",
               "equals": {
                 "value": "-99"
-              }
+              },
+              "drift": "1"
             }
           ]
         }
@@ -22216,7 +22608,8 @@
               "roi": "battery",
               "equals": {
                 "value": "-79"
-              }
+              },
+              "drift": "1"
             }
           ]
         }
@@ -22255,7 +22648,8 @@
               "roi": "battery",
               "equals": {
                 "value": "-59"
-              }
+              },
+              "drift": "1"
             }
           ]
         }
@@ -22294,7 +22688,8 @@
               "roi": "battery",
               "equals": {
                 "value": "-39"
-              }
+              },
+              "drift": "1"
             }
           ]
         }
@@ -22333,7 +22728,8 @@
               "roi": "battery",
               "equals": {
                 "value": "-19"
-              }
+              },
+              "drift": "1"
             }
           ]
         }

@@ -3,7 +3,7 @@ which routes to a free snack blind box (叽叽饼铺); take the free box once an
 open it. Ends on the observed result or a 1/1 card. No character gacha."""
 
 from handbook import COLS, card, chain, popups, skip_done
-from zzz import F_KEY, R_FULL, R_MENU, add, blocked, combo, done, entry, gated, ocr, point, presence, refs, scr, text, wait
+from zzz import F_KEY, R_FULL, R_MENU, add, blocked, combo, done, entry, gated, ocr, point, presence, refs, retry, scr, text, wait
 
 
 def build():
@@ -13,7 +13,8 @@ def build():
 
     shop = ["LT.Claimed", "LT.CardOK", "LT.Result", "LT.OpenBox", "LT.Choose", "LT.Interact"]  # steps resumable at the shop, added as their screens are observed
     b_names = [*shop, "LT.ConfirmTeleport", *[f"LT.Go.Col{c}" for c in COLS], "LT.B.ClaimMonthly", "LT.B.CloseLogin", "LT.B.Wait"]
-    b_list, b_err = refs(*b_names), refs("LT.B.Blocked")
+    b_list, b_err = refs(*b_names), refs("LT.B.Retry", "LT.B.Blocked")
+    retry("LT.B.Retry", b_list)
     a_list, a_err = chain("LT.A", ["LT.Start", "LT.Skip"], "lottery: the handbook with the lottery card was not reached", scan=True)
     entry("Lottery", refs(*shop) + a_list, a_err)
     skip_done("LT.Skip", {"type": "Or", "any_of": ["Lottery.Done"]})

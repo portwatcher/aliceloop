@@ -4,7 +4,7 @@ the handbook and verify battery +80 (AliceVerifyDelta)."""
 
 from handbook import COLS, chain, close_hint, skip_done, talk
 from zzz import (F2, F_KEY, R_MENU, add, blocked, combo, done, entry, gated, number, ocr, point, presence,
-                 refs, scr, text, wait)
+                 refs, retry, scr, text, wait)
 
 
 def build():
@@ -24,7 +24,9 @@ def build():
 
     b_list = refs("CF.Order", "CF.Talk", "CF.Interact", "CF.ConfirmTeleport", *[f"CF.Go.Col{c}" for c in COLS], "CF.B.Wait")
     c_list = refs("CF.Verify", "CF.C.Obtained", "CF.C.CloseHint", "CF.C.Leave", "CF.C.Talk", "CF.C.OpenHandbook", "CF.C.Wait")
-    b_err, c_err = refs("CF.B.Blocked"), refs("CF.C.Blocked")
+    b_err, c_err = refs("CF.B.Retry", "CF.B.Blocked"), refs("CF.C.Retry", "CF.C.Blocked")
+    retry("CF.B.Retry", b_list)
+    retry("CF.C.Retry", c_list)
 
     # Skip only on the observed complete card (1/1).
     a_list, a_err = chain("CF.A", ["CF.Snapshot", "CF.Skip"], "coffee: the handbook with an open coffee card was not reached", scan=True)
@@ -55,7 +57,9 @@ def build():
 
     add({"name": "CF.Verify", "recognition": {"type": "Or", "any_of": ["Is.Handbook"]},
          "action": {"type": "AliceVerifyDelta", "verify_delta": {"readings": [number("battery", "Read.Battery")],
-                    "checks": [{"snapshot": "coffee_before", "roi": "battery", "equals": {"value": "80"}}]}},
+                    # The battery regenerates 1 per 6 min between the handbook snapshot
+                    # and this check (23 → 104 for the 80 on 2026-10-30 05:12).
+                    "checks": [{"snapshot": "coffee_before", "roi": "battery", "equals": {"value": "80"}, "drift": "2"}]}},
          "on_error": c_err, "post_delay_ms": 0})
     gated("CF.C.Obtained", scr("obtained"),
           {"readings": [text("title", "Read.Obtained"), text("confirm", "Read.Confirm")],

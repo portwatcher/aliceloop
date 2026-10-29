@@ -92,6 +92,14 @@ def wait(name, nxt, err, max_hit, expect="unknown"):
          "next": nxt, "on_error": err, "timeout_ms": 30000, "rate_limit_ms": 1500, "post_delay_ms": 0, "max_hit": max_hit})
 
 
+def retry(name, lst, hits=3):
+    """A guard reading can miss once on a fresh frame while the step's own
+    recognition matched (下一步 on 2026-10-30 03:19, 查看经营状况 at 05:03):
+    an error rescans the list a few times before it is a blocker."""
+    add({"name": name, "recognition": {"type": "DirectHit"}, "action": {"type": "DoNothing"},
+         "next": lst, "post_delay_ms": 1000, "max_hit": hits})
+
+
 def blocked(name, kind, reason, nxt):
     add({"name": name, "recognition": {"type": "DirectHit"},
          "action": {"type": "AliceResolve", "resolve": {"kind": kind, "reason": reason}}, "next": nxt, "post_delay_ms": 0})

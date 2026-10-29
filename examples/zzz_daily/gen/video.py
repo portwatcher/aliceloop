@@ -4,7 +4,7 @@ slot is EMPTY, 推荐上架 for the tape slots, 开始营业, confirm both dialo
 Ends on the observed open store (营业中/经营中/丁尼广进) or a 1/1 card."""
 
 from handbook import COLS, card, chain, popups, skip_done
-from zzz import F_KEY, R_FULL, R_MENU, add, color, blocked, combo, done, entry, gated, ocr, point, presence, refs, scr, text, wait
+from zzz import F_KEY, R_FULL, R_MENU, add, color, blocked, combo, done, entry, gated, ocr, point, presence, refs, retry, scr, text, wait
 
 # Steps enabled so far; a step is added only after its screen was observed
 # live without input (2026-10-27 calibration).
@@ -18,7 +18,8 @@ def build():
 
     store = ["VD.Finished", "VD.Opened", "VD.ConfirmBiz", "VD.Begin", "VD.Recommend", "VD.Catalog", "VD.ConfirmPromoter", "VD.Promoter", "VD.Ledger", "VD.View", "VD.Talk", "VD.Interact"]  # resumable at the store
     b_names = [*store, "VD.ConfirmTeleport", *[f"VD.Go.Col{c}" for c in COLS], "VD.B.ClaimMonthly", "VD.B.CloseLogin", "VD.B.Wait"]
-    b_list, b_err = refs(*b_names), refs("VD.B.Blocked")
+    b_list, b_err = refs(*b_names), refs("VD.B.Retry", "VD.B.Blocked")
+    retry("VD.B.Retry", b_list)
     a_list, a_err = chain("VD.A", ["VD.Start", "VD.Skip"], "video: the handbook with the video card was not reached", scan=True)
     entry("Video", refs(*store) + a_list, a_err)
     # Skip on the observed complete card.
