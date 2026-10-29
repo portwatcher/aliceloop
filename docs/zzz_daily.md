@@ -168,7 +168,7 @@ Data fixes: every entry's error chain now rescans its list up to three times
 through a `retry` node before it blocks (a guard reading can miss once while
 the step's own recognition matched: 下一步 at 03:19, 查看经营状况 at 05:03;
 the lottery and coffee entries used it at 05:04). Engine change the schema
-could not express: a `verify_delta` check takes `drift` (design §4), the
+could not express: a `verify_delta` check takes `drift` (design §8), the
 most a timer-regenerating resource may exceed the expected change; the
 coffee check allows 2, the combat check 1. The drift path itself has not
 yet been exercised by a passing run.

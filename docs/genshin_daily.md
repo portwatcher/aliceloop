@@ -462,7 +462,7 @@ count slides into the crops; a far tree template and a stride after each
 full sweep; ESC leaves the commission page and an open domain entrance,
 both accepted start screens; the manifest closes the entrance and skips the
 in-domain stages outside a challenge (`Dm.Outside`: no 自动退出 countdown).
-Engine change: the resin claim check takes `drift` 1 (design §4).
+Engine change: the resin claim check takes `drift` 1 (design §8).
 
 Not yet exercised by a passing run: the craft receipt step, the condensed
 icon gate on a result page, the minimap walk with the new template. Known
