@@ -20,6 +20,7 @@ type Config struct {
 	Model             string  `yaml:"model"`
 	LLMAPI            string  `yaml:"llm_api"`
 	ReasoningEffort   string  `yaml:"reasoning_effort"`
+	Pricing           Pricing `yaml:"pricing"`
 	PlannerWebSearch  bool    `yaml:"planner_web_search"`
 	DecisionProvider  string  `yaml:"decision_provider"`
 	DecisionModel     string  `yaml:"decision_model"`
@@ -36,6 +37,21 @@ type Config struct {
 	SpendLedger       string  `yaml:"spend_ledger"`
 }
 
+// Pricing is the operator's price for the configured model, in US dollars
+// per million tokens. Zero means unset; a model without a built-in price
+// needs both (docs/openai.md).
+type Pricing struct {
+	InputUSDPerM  float64 `yaml:"input_usd_per_m"`
+	OutputUSDPerM float64 `yaml:"output_usd_per_m"`
+}
+
+// Set reports whether both prices are configured.
+func (p Pricing) Set() bool { return p.InputUSDPerM > 0 && p.OutputUSDPerM > 0 }
+
+// MaxPriceUSDPerM bounds a configured price, so a slip in the unit cannot
+// pass unnoticed as an absurd rate.
+const MaxPriceUSDPerM = 10000
+
 func HomeDir() string {
 	h, e := os.UserHomeDir()
 	if e != nil {
@@ -43,79 +59,134 @@ func HomeDir() string {
 	}
 	return filepath.Join(h, ".aliceloop")
 }
+
+// Path is the configuration file, ~/.aliceloop/config.yaml.
+func Path() string { return filepath.Join(HomeDir(), "config.yaml") }
+
+// Load reads ~/.aliceloop/config.yaml and the ALICELOOP_* environment.
 func Load() (Config, error) {
+	c, _, err := LoadPath(Path())
+	return c, err
+}
+
+// LoadPath reads the configuration file at path (a missing file is empty)
+// and the process environment, and reports each setting's source.
+func LoadPath(path string) (Config, Sources, error) {
+	b, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		return Config{}, Sources{}, err
+	}
+	return Parse(b, os.LookupEnv)
+}
+
+// Parse applies the precedence environment > file > default to the file's
+// content and env (os.LookupEnv outside tests), validates the result and
+// records where every effective value came from. A command flag sits above
+// the environment; the command that has one marks its key SourceFlag.
+func Parse(file []byte, env func(string) (string, bool)) (Config, Sources, error) {
 	c := Config{BaseURL: "https://api.openai.com/v1", Model: "gpt-4o-mini", DecisionModel: "gpt-6-luna", DecisionTimeoutMS: 5000, ADBPath: "adb", RuntimeDir: filepath.Join(HomeDir(), "runtime"), TimeoutSeconds: 30, SpendLedger: "~/.aliceloop/spend.json"}
-	b, e := os.ReadFile(filepath.Join(HomeDir(), "config.yaml"))
-	if e == nil {
-		if e = yaml.Unmarshal(b, &c); e != nil {
-			return c, e
+	src := Sources{}
+	if len(file) > 0 {
+		if e := yaml.Unmarshal(file, &c); e != nil {
+			return c, src, e
 		}
-	} else if !os.IsNotExist(e) {
-		return c, e
-	}
-	for name, p := range map[string]*string{"API_KEY": &c.APIKey, "API_KEY_FILE": &c.APIKeyFile, "BASE_URL": &c.BaseURL, "MODEL": &c.Model, "LLM_API": &c.LLMAPI, "REASONING_EFFORT": &c.ReasoningEffort, "DECISION_PROVIDER": &c.DecisionProvider, "DECISION_MODEL": &c.DecisionModel, "JEV_ENDPOINT": &c.JevEndpoint, "JEV_API_KEY": &c.JevAPIKey, "MAA_LIB_PATH": &c.MAALibPath, "MAA_RESOURCE_PATH": &c.MAAResourcePath, "ADB_PATH": &c.ADBPath, "RUNTIME_DIR": &c.RuntimeDir, "SPEND_LEDGER": &c.SpendLedger} {
-		if v, ok := os.LookupEnv("ALICELOOP_" + name); ok {
-			*p = v
+		if e := src.markFile(file); e != nil {
+			return c, src, e
 		}
 	}
-	if value, ok := os.LookupEnv("ALICELOOP_BUDGET_USD"); ok {
-		c.BudgetUSD, e = strconv.ParseFloat(value, 64)
-		if e != nil {
-			return c, fmt.Errorf("budget_usd must be a finite nonnegative number")
+	for key, p := range map[string]*string{"api_key": &c.APIKey, "api_key_file": &c.APIKeyFile, "base_url": &c.BaseURL, "model": &c.Model, "llm_api": &c.LLMAPI, "reasoning_effort": &c.ReasoningEffort, "decision_provider": &c.DecisionProvider, "decision_model": &c.DecisionModel, "jev_endpoint": &c.JevEndpoint, "jev_api_key": &c.JevAPIKey, "maa_lib_path": &c.MAALibPath, "maa_resource_path": &c.MAAResourcePath, "adb_path": &c.ADBPath, "runtime_dir": &c.RuntimeDir, "spend_ledger": &c.SpendLedger} {
+		if v, ok := env(EnvVar(key)); ok {
+			*p, src[key] = v, SourceEnv
+		}
+	}
+	for key, p := range map[string]*float64{"budget_usd": &c.BudgetUSD, "pricing.input_usd_per_m": &c.Pricing.InputUSDPerM, "pricing.output_usd_per_m": &c.Pricing.OutputUSDPerM} {
+		if v, ok := env(EnvVar(key)); ok {
+			n, e := strconv.ParseFloat(strings.TrimSpace(v), 64)
+			if e != nil {
+				return c, src, fmt.Errorf("%s must be a finite nonnegative number", key)
+			}
+			*p, src[key] = n, SourceEnv
 		}
 	}
 	if math.IsNaN(c.BudgetUSD) || math.IsInf(c.BudgetUSD, 0) || c.BudgetUSD < 0 {
-		return c, fmt.Errorf("budget_usd must be a finite nonnegative number")
+		return c, src, fmt.Errorf("budget_usd must be a finite nonnegative number")
 	}
-	if value, ok := os.LookupEnv("ALICELOOP_DECISION_TIMEOUT_MS"); ok {
-		c.DecisionTimeoutMS, e = strconv.Atoi(value)
-		if e != nil {
-			return c, fmt.Errorf("decision_timeout_ms must be an integer")
+	if value, ok := env(EnvVar("decision_timeout_ms")); ok {
+		var e error
+		if c.DecisionTimeoutMS, e = strconv.Atoi(value); e != nil {
+			return c, src, fmt.Errorf("decision_timeout_ms must be an integer")
 		}
+		src["decision_timeout_ms"] = SourceEnv
 	}
-	if c.APIKey == "" && c.APIKeyFile != "" {
-		path := c.APIKeyFile
-		if strings.HasPrefix(path, "~/") || strings.HasPrefix(path, `~\`) {
-			h, err := os.UserHomeDir()
-			if err != nil {
-				return c, err
-			}
-			path = filepath.Join(h, path[2:])
-		}
-		key, err := os.ReadFile(path)
+	if err := c.readKeyFile(src); err != nil {
+		return c, src, err
+	}
+	return c, src, c.validate()
+}
+
+// readKeyFile reads api_key_file into APIKey when api_key is unset or the
+// key file comes from a higher-precedence source; on a tie api_key wins.
+func (c *Config) readKeyFile(src Sources) error {
+	keySrc, fileSrc := src.Of("api_key"), src.Of("api_key_file")
+	if c.APIKeyFile == "" || (c.APIKey != "" && fileSrc.rank() <= keySrc.rank()) {
+		return nil
+	}
+	path := c.APIKeyFile
+	if strings.HasPrefix(path, "~/") || strings.HasPrefix(path, `~\`) {
+		h, err := os.UserHomeDir()
 		if err != nil {
-			return c, fmt.Errorf("read api_key_file: %w", err)
+			return err
 		}
-		c.APIKey = strings.TrimSpace(string(key))
-		if c.APIKey == "" {
-			return c, fmt.Errorf("api_key_file is empty")
-		}
+		path = filepath.Join(h, path[2:])
 	}
+	key, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("read api_key_file: %w", err)
+	}
+	c.APIKey = strings.TrimSpace(string(key))
+	if c.APIKey == "" {
+		return fmt.Errorf("api_key_file is empty")
+	}
+	src[KeyFromFile] = fileSrc
+	return nil
+}
+
+// validate holds the rules Load enforces whatever the source.
+func (c Config) validate() error {
 	if c.LLMAPI != "" && c.LLMAPI != "chat_completions" && c.LLMAPI != "responses" {
-		return c, fmt.Errorf("llm_api must be responses or chat_completions")
+		return fmt.Errorf("llm_api must be responses or chat_completions")
 	}
 	if c.PlannerWebSearch && c.LLMAPI != "responses" {
-		return c, fmt.Errorf("planner_web_search requires llm_api responses")
+		return fmt.Errorf("planner_web_search requires llm_api responses")
 	}
 	if c.DecisionProvider != "" && c.DecisionProvider != "openai_decisions" {
-		return c, fmt.Errorf("decision_provider must be openai_decisions or empty")
+		return fmt.Errorf("decision_provider must be openai_decisions or empty")
 	}
 	if c.DecisionProvider == "openai_decisions" && c.DecisionModel != "gpt-6-luna" {
-		return c, fmt.Errorf("OpenAI Decisions currently requires decision_model gpt-6-luna")
+		return fmt.Errorf("OpenAI Decisions currently requires decision_model gpt-6-luna")
 	}
 	if c.DecisionTimeoutMS < 100 || c.DecisionTimeoutMS > 60000 {
-		return c, fmt.Errorf("decision_timeout_ms must be 100–60000")
+		return fmt.Errorf("decision_timeout_ms must be 100–60000")
 	}
 	switch c.ReasoningEffort {
 	case "", "none", "minimal", "low", "medium", "high", "xhigh", "max":
 	default:
-		return c, fmt.Errorf("invalid reasoning_effort")
+		return fmt.Errorf("invalid reasoning_effort")
 	}
+	// Astra's own API contract, not a spend rule; other models are free.
 	if c.Model == "gpt-6-astra" && (c.LLMAPI != "responses" || c.ReasoningEffort == "none" || c.ReasoningEffort == "minimal") {
-		return c, fmt.Errorf("gpt-6-astra requires llm_api responses and reasoning_effort low, medium, high, xhigh, or max")
+		return fmt.Errorf("gpt-6-astra requires llm_api responses and reasoning_effort low, medium, high, xhigh, or max")
+	}
+	for key, v := range map[string]float64{"pricing.input_usd_per_m": c.Pricing.InputUSDPerM, "pricing.output_usd_per_m": c.Pricing.OutputUSDPerM} {
+		if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 || v > MaxPriceUSDPerM {
+			return fmt.Errorf("%s must be a price in (0, %d] USD per million tokens", key, MaxPriceUSDPerM)
+		}
+	}
+	if (c.Pricing.InputUSDPerM > 0) != (c.Pricing.OutputUSDPerM > 0) {
+		return fmt.Errorf("pricing needs both input_usd_per_m and output_usd_per_m (%s, %s)", EnvVar("pricing.input_usd_per_m"), EnvVar("pricing.output_usd_per_m"))
 	}
 	if c.TimeoutSeconds < 1 || c.TimeoutSeconds > 600 {
-		return c, fmt.Errorf("timeout_seconds must be 1–600")
+		return fmt.Errorf("timeout_seconds must be 1–600")
 	}
 	for _, s := range []string{c.BaseURL, c.JevEndpoint} {
 		if s == "" {
@@ -123,11 +194,12 @@ func Load() (Config, error) {
 		}
 		u, e := url.Parse(s)
 		if e != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
-			return c, fmt.Errorf("invalid API URL")
+			return fmt.Errorf("invalid API URL")
 		}
 	}
-	return c, nil
+	return nil
 }
+
 func (c Config) Timeout() time.Duration { return time.Duration(c.TimeoutSeconds) * time.Second }
 func (c Config) DecisionTimeout() time.Duration {
 	if c.DecisionTimeoutMS == 0 {

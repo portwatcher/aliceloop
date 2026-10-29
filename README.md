@@ -154,7 +154,8 @@ verified. The build ends `verified`, `capped`, `engine_gap` (something no node
 provides) or `stopped`, and writes `build.json` next to `recipe.json`.
 
 **It costs money and drives the game.** Every model request goes to the
-endpoint in `~/.aliceloop/config.yaml` and is reserved on a spend ledger first;
+configured endpoint (any OpenAI-compatible one, see [Configuration](#configuration))
+and is reserved on a spend ledger first;
 the build launches the game and sends it single clicks, keys, wheel turns and
 key holds while exploring (each after an OCR of the frame that refuses avoid
 labels such as purchases, and only once the start screen was seen), and runs
@@ -162,7 +163,8 @@ the recipe's entries, which send whatever input the recipe says. Run it while
 you can watch: each tool call prints one line with the spend so far, and Ctrl-C
 stops at once.
 
-Caps are mandatory and have defaults: `--budget-usd 5` (the session's own
+Caps are mandatory and have defaults: `--budget-usd 5`, or `budget_usd` when
+configured (the session's own
 ledger in its directory, across resumes; `--spend-ledger PATH` uses a shared
 cumulative one instead), `--max-tool-calls 200`, `--max-inputs 60` and
 `--timeout 2h`. A session lives in `~/.aliceloop/builds/<recipe>/<id>/`;
@@ -303,7 +305,20 @@ opens a console window beside the console's window when double-clicked.
   `recipe.json` and the zip, or installing it into the library. The 演练 (dry
   run) checkbox runs `build --dry-run`'s scripted model on the simulator at $0
   (the Maa runtime and a CJK font are needed); a dry run's files last until the
-  console exits.
+  console exits. Above the form, a line names the model and `base_url` a real
+  build would use, and the session line repeats them.
+- **设置 (Settings)** edits the model endpoint in `~/.aliceloop/config.yaml`:
+  `base_url`, the API (Responses or Chat Completions), the model, the reasoning
+  effort, the API key, the key file, the default budget and the model's price.
+  Each field shows its source (environment, file or default); a field an
+  `ALICELOOP_*` variable sets is read-only there, because the variable wins.
+  The key is write-only: the page shows only whether one is set. Saving keeps
+  every other key of the file (Maa paths, comments) and is refused when the
+  result would not load. Every build re-reads the file, so a saved change
+  applies to the next build without a restart. 测试连接 (test connection) sends
+  one small request with one function tool through the spend guard (after a
+  confirmation), on its own ledger `~/.aliceloop/connection-test-spend.json`
+  with a cumulative $1 ceiling, and shows the reply or the error.
 
 ## Examples
 
@@ -411,13 +426,16 @@ Every run loads that directory before the recipe, or the directory
 
 ## Configuration
 
-Optional `~/.aliceloop/config.yaml`:
+Optional `~/.aliceloop/config.yaml`, which the console's 设置 page also edits:
 
 ```yaml
 base_url: https://api.openai.com/v1
 model: gpt-6-astra
 llm_api: responses
 reasoning_effort: low
+pricing:                  # needed for a model without a built-in price
+  input_usd_per_m: 0      # USD per million input tokens
+  output_usd_per_m: 0     # USD per million output tokens
 planner_web_search: false
 api_key: ""
 api_key_file: ~/.aliceloop/openai_api_key
@@ -434,19 +452,34 @@ maa_resource_path: ""
 timeout_seconds: 120
 ```
 
-Environment variables override corresponding values:
+Every setting resolves in one order: a command flag where one exists
+(`build --budget-usd`), then the `ALICELOOP_*` environment variable, then the
+file, then the default. `aliceloop doctor` and the 设置 page show each LLM
+setting's effective value with its source (`env`, `file` or `default`), never
+the key. The variables:
 
 - `ALICELOOP_API_KEY`, `ALICELOOP_API_KEY_FILE`, `ALICELOOP_BASE_URL`, `ALICELOOP_MODEL`
 - `ALICELOOP_LLM_API`, `ALICELOOP_REASONING_EFFORT`
+- `ALICELOOP_PRICE_INPUT_USD_PER_M`, `ALICELOOP_PRICE_OUTPUT_USD_PER_M`
 - `ALICELOOP_DECISION_PROVIDER`, `ALICELOOP_DECISION_MODEL`, `ALICELOOP_DECISION_TIMEOUT_MS`
 - `ALICELOOP_BUDGET_USD`, `ALICELOOP_SPEND_LEDGER`
 - `ALICELOOP_JEV_ENDPOINT`, `ALICELOOP_JEV_API_KEY`
 - `ALICELOOP_ADB_PATH`, `ALICELOOP_MAA_LIB_PATH`, `ALICELOOP_MAA_RESOURCE_PATH`, `ALICELOOP_RUNTIME_DIR`
 
-The private key file contains just the key and stays outside the repository; an
-explicit `api_key` or `ALICELOOP_API_KEY` takes precedence. Only `build` calls a
-model, with `base_url`, `model`, `llm_api` and `reasoning_effort`; its budget
-comes from `--budget-usd`, not `budget_usd`. `run` makes no model calls.
+The private key file contains just the key and stays outside the repository.
+Between `api_key` and `api_key_file` the one from the higher source wins, and
+`api_key` on a tie. Only `build` calls a model, with `base_url`, `model`,
+`llm_api` and `reasoning_effort`; `budget_usd` is the default of its
+`--budget-usd`. `run` makes no model calls.
+
+Any OpenAI-compatible endpoint works (Responses, or Chat Completions with
+strict function tools), but the spend guard must be able to price the model
+before the first request. It knows `gpt-6-astra` and `gpt-6-luna` at
+`https://api.openai.com` and loopback addresses; any other model, or those
+names behind another gateway, needs both `pricing` values, which the guard
+applies to that model at `base_url`'s origin with a 10% margin. Without them
+the build is refused before anything is sent, with a message naming the two
+settings. For a free local model, enter a small nonzero price.
 [OpenAI setup](docs/openai.md) describes the endpoints, the spend guard and the
 deciders; [compile output](docs/compile.md) and [planner questions](docs/clarifier.md)
 describe the structured compile infrastructure and the question types. No API credentials or paid calls are required for

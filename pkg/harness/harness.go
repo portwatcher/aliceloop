@@ -143,14 +143,15 @@ func Open(o Options) (*Build, error) {
 // SessionLedger opens the n-th invocation's own ledger, spend-<n>.json in
 // the session directory, with what remains of the session's budget, so the
 // budget covers the session across resumes and a resume with a larger one
-// extends it explicitly.
-func SessionLedger(budgetUSD float64) func(string, float64, int) (*spend.Guard, error) {
+// extends it explicitly. The rates price the configured model when the
+// built-in table does not (spend.Rate).
+func SessionLedger(budgetUSD float64, rates ...spend.Rate) func(string, float64, int) (*spend.Guard, error) {
 	return func(dir string, spent float64, n int) (*spend.Guard, error) {
 		left := budgetUSD - spent
 		if left <= 0.000001 {
 			return nil, fmt.Errorf("%w: the session already spent $%.4f of its $%.2f budget; resume with a larger --budget-usd", spend.ErrBudget, spent, budgetUSD)
 		}
-		return spend.Open(filepath.Join(dir, fmt.Sprintf("spend-%d.json", n)), left)
+		return spend.Open(filepath.Join(dir, fmt.Sprintf("spend-%d.json", n)), left, rates...)
 	}
 }
 

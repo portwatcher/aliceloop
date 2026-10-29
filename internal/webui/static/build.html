@@ -17,6 +17,7 @@
           <li><a href="/">运行</a></li>
           <li><a href="/library.html">配方库</a></li>
           <li><a href="/build.html" aria-current="page">构建</a></li>
+          <li><a href="/settings.html">设置</a></li>
         </ul>
       </nav>
     </header>
@@ -30,8 +31,9 @@
           </div>
         </div>
         <p class="notice small">
-          真实构建会调用 ~/.aliceloop/config.yaml 中配置的模型（按量计费），启动游戏并向游戏发送点击和按键；以下上限都会强制执行。勾选“演练”则用脚本模型在模拟器上构建菜单链，不花钱、不碰游戏（需要已安装 Maa 运行时）。
+          真实构建会调用<a href="/settings.html">设置</a>中的模型（按量计费），启动游戏并向游戏发送点击和按键；以下上限都会强制执行。勾选“演练”则用脚本模型在模拟器上构建菜单链，不花钱、不碰游戏（需要已安装 Maa 运行时）。
         </p>
+        <p id="endpoint" class="status-line" role="status" aria-live="polite"></p>
         <form id="start" class="form" autocomplete="off">
           <span></span>
           <label class="check"><input id="dry-run" type="checkbox" /> 演练（dry run，$0，模拟器）</label>

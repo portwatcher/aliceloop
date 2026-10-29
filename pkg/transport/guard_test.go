@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -199,5 +200,34 @@ func TestSpendGuardChatUsageAndWebSearchFee(t *testing.T) {
 				t.Fatalf("snapshot %+v; want %f: %v", snapshot, want, err)
 			}
 		})
+	}
+}
+
+// Any OpenAI-compatible model passes the guard once it has a configured
+// price at its endpoint's origin, and is refused before sending without.
+func TestSpendGuardPricesAConfiguredModel(t *testing.T) {
+	var calls atomic.Int32
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		fmt.Fprint(w, `{"usage":{"prompt_tokens":100,"completion_tokens":10},"choices":[]}`)
+	}))
+	defer s.Close()
+	request := map[string]any{"model": "local-model", "messages": []any{}, "max_tokens": 100}
+	ctx, _ := guardedContext(t, 1)
+	var out map[string]any
+	if err := Post(ctx, s.Client(), s.URL+"/v1/chat/completions", "", request, &out); err == nil || !strings.Contains(err.Error(), "pricing.input_usd_per_m") || calls.Load() != 0 {
+		t.Fatalf("unpriced model: %v (%d sent)", err, calls.Load())
+	}
+	u, _ := url.Parse(s.URL)
+	g, err := spend.Open(filepath.Join(t.TempDir(), "spend.json"), 1, spend.Rate{Model: "local-model", Origin: spend.Origin(u), InputUSDPerM: 10, OutputUSDPerM: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx = WithSpendGuard(context.Background(), g)
+	if err := Post(ctx, s.Client(), s.URL+"/v1/chat/completions", "", request, &out); err != nil || calls.Load() != 1 {
+		t.Fatalf("priced model: %v", err)
+	}
+	if snap, err := g.Snapshot(ctx); err != nil || snap.Pending != 0 || math.Abs(snap.ChargedUSD-0.0022) > 1e-12 {
+		t.Fatalf("settled at the configured price: %+v %v", snap, err)
 	}
 }

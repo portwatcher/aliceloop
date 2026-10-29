@@ -203,11 +203,11 @@ func TestStructuredOutputPricing(t *testing.T) {
 	base := Request{Model: "gpt-6-luna", Endpoint: "responses", InputTokens: 1000, OutputTokens: 100}
 	r := base
 	r.StructuredOutput = true
-	plain, err := pricing(base)
+	plain, err := pricing(base, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	structured, err := pricing(r)
+	structured, err := pricing(r, nil)
 	if err != nil || structured != plain {
 		t.Fatalf("structured output changed token prices: %+v %+v %v", plain, structured, err)
 	}

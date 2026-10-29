@@ -94,7 +94,7 @@ portwatcher/aliceloop/
 │       ├── driver.go                # TargetDriver and optional input interfaces
 │       └── adb/  win32/  sim/       # AliceLoop's drivers and the simulator
 ├── internal/desktop/                # the console's native window (MyGo shell, browser fallback, serve) and the Windows console attach
-├── internal/webui/                  # embedded console: server.go (rules, routes), recipes.go, runs.go, tail.go, builds.go, builds_api.go, hub.go (SSE)
+├── internal/webui/                  # embedded console: server.go (rules, routes), recipes.go, runs.go, tail.go, builds.go, builds_api.go, settings.go (the LLM endpoint), hub.go (SSE)
 │   └── static/                      # index.html (Run), library.html, build.html, *.js modules, style.css
 ├── examples/
 │   ├── zzz_daily/  genshin_daily/   # recipes: recipe.json, gen/ generators, pipeline/, image/
@@ -147,7 +147,7 @@ portwatcher/aliceloop/
 7. `aliceloop build RECIPE_DIR [--task FILE] [--game PATH] [--resume] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]` — builds a recipe with a model until it is verified live (§8.7, [harness.md](harness.md)); `build --dry-run` runs the loop at $0 against the simulator.
 8. `aliceloop import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` — an attachment pack from BetterGI's Genshin data ([bettergi_import.md](bettergi_import.md)).
 9. `aliceloop sandbox [status|up|down]` — a Redroid Android target.
-10. `aliceloop desktop` — the console below in a native window, and `aliceloop serve [--port 7788] [--no-browser]` — the same console in the browser: Run (pick a recipe and the game's path, start, stop, live entries, events, judged frames, blocker notice), Library (installed recipes and examples, import/export zip, remove, game paths) and Build (the harness with caps or the $0 dry run: chat, questions, uploads, spend meter, recipe preview with ROIs over frames); `aliceloop` without a command runs `desktop`.
+10. `aliceloop desktop` — the console below in a native window, and `aliceloop serve [--port 7788] [--no-browser]` — the same console in the browser: Run (pick a recipe and the game's path, start, stop, live entries, events, judged frames, blocker notice), Library (installed recipes and examples, import/export zip, remove, game paths), Build (the harness with caps or the $0 dry run: chat, questions, uploads, spend meter, recipe preview with ROIs over frames) and Settings (the model endpoint, key, price and default budget in `config.yaml`, each with its source, and a guarded connection test); `aliceloop` without a command runs `desktop`.
 11. `aliceloop selftest [DIR...]` — the offline checks of §7; nonzero exit on failure.
 
 ---
@@ -427,7 +427,7 @@ The owner decided the following on 2026-10-28. They replace the earlier migratio
 
 - `aliceloop run GAME RECIPE` is the whole command: `GAME` the path of the game's executable (`-` reuses the path remembered per `game.id`), `RECIPE` a recipe directory, an installed name or a zip. Everything else comes from the recipe's manifest. Development flags: `--entry NAME[:T]`, `--controller maa|native` (default native on Windows), `--adb SERIAL`, `--stop-on-blocker` (default on), `--launch-timeout`, `--evidence-root`, `--timeout`. Built in phase 2a (§8.7).
 - `recipe.json` carries two manifest blocks, validated by `recipe.Validate` (§8.3): `game` (`id`, `title`, `window_title`, `process_name`, `language`, `platform`, `start_screen`, `elevated`) and the ordered `entries` (`name`, `description`, `timeout`, `optional`, and since phase 2a `skip_when` and `repeat`) that `run` executes; an optional entry that fails does not stop the sequence. Phase 2a added `game.other_start_screens`. Both example recipes carry them.
-- `aliceloop` with no arguments is `aliceloop serve` (phase 2a): the web console is the GUI launcher, with Run, Library and Build pages (phase 3). Since 2026-10-30 it is `aliceloop desktop`: the same console in a native MyGo window, so starting the GUI needs no terminal (§2.4).
+- `aliceloop` with no arguments is `aliceloop serve` (phase 2a): the web console is the GUI launcher, with Run, Library and Build pages (phase 3) and a Settings page for the model endpoint (2026-10-30). Since 2026-10-30 it is `aliceloop desktop`: the same console in a native MyGo window, so starting the GUI needs no terminal (§2.4).
 
 ### D3. Recipe construction becomes an agent harness
 

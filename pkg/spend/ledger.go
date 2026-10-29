@@ -25,6 +25,7 @@ var ErrBudget = errors.New("API spending budget exhausted")
 type Guard struct {
 	path  string
 	limit int64
+	rates []Rate
 }
 
 type entry struct {
@@ -55,7 +56,15 @@ func (s Snapshot) String() string {
 	return fmt.Sprintf("API spend: $%.6f / $%.6f; requests %d, pending/unknown %d", s.ChargedUSD, s.BudgetUSD, s.Requests, s.Pending)
 }
 
-func Open(path string, budgetUSD float64) (*Guard, error) {
+// Open opens the ledger at path with a cumulative ceiling of budgetUSD. The
+// rates price models beyond the built-in table (Rate); they are this
+// guard's alone and are not stored in the ledger.
+func Open(path string, budgetUSD float64, rates ...Rate) (*Guard, error) {
+	for _, r := range rates {
+		if err := r.validate(); err != nil {
+			return nil, err
+		}
+	}
 	if path == "" || math.IsNaN(budgetUSD) || math.IsInf(budgetUSD, 0) || budgetUSD <= 0 || budgetUSD > 1_000_000 {
 		return nil, fmt.Errorf("spend guard requires a ledger path and a finite budget in (0, 1000000]")
 	}
@@ -63,7 +72,7 @@ func Open(path string, budgetUSD float64) (*Guard, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := &Guard{path: abs, limit: int64(math.Floor(budgetUSD * float64(dollar)))}
+	g := &Guard{path: abs, limit: int64(math.Floor(budgetUSD * float64(dollar))), rates: rates}
 	if g.limit <= 0 {
 		return nil, fmt.Errorf("budget is below ledger precision")
 	}
@@ -101,7 +110,10 @@ type Ticket struct {
 }
 
 func (g *Guard) Reserve(ctx context.Context, r Request) (*Ticket, error) {
-	p, err := pricing(r)
+	if g == nil {
+		return nil, fmt.Errorf("nil spend guard")
+	}
+	p, err := pricing(r, g.rates)
 	if err != nil {
 		return nil, err
 	}

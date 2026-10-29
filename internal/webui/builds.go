@@ -34,7 +34,11 @@ type BuildRequest struct {
 type BuildSetup func(ctx context.Context, req BuildRequest) (harness.Options, func(), error)
 
 func (s *Server) realBuild(_ context.Context, req BuildRequest) (harness.Options, func(), error) {
-	rt := maaext.Runtime{RuntimeDir: s.Config.RuntimeDir, LibraryPath: s.Config.MAALibPath, ResourcePath: s.Config.MAAResourcePath}
+	c, _, err := s.loadConfig()
+	if err != nil {
+		return harness.Options{}, nil, failf(http.StatusBadRequest, "configuration: "+err.Error())
+	}
+	rt := maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}
 	if req.DryRun {
 		dir, err := s.dryRunDir()
 		if err != nil {
@@ -42,14 +46,17 @@ func (s *Server) realBuild(_ context.Context, req BuildRequest) (harness.Options
 		}
 		return maabackend.DryRun(rt, filepath.Join(dir, "menu_chain"), dir, req.Caps)
 	}
-	model, err := maabackend.Model(s.Config)
+	model, err := maabackend.Model(c)
 	if err != nil {
 		return harness.Options{}, nil, failf(http.StatusBadRequest, err.Error())
 	}
-	backend := &maabackend.Backend{Runtime: rt, NewController: maabackend.LiveController(s.Config, rt, req.ADB)}
+	if _, _, err := maabackend.Quote(c); err != nil {
+		return harness.Options{}, nil, failf(http.StatusBadRequest, err.Error())
+	}
+	backend := &maabackend.Backend{Runtime: rt, NewController: maabackend.LiveController(c, rt, req.ADB)}
 	o := harness.Options{Root: s.buildsRoot(), RecipeDir: req.RecipeDir, TaskBook: req.TaskBook, Caps: req.Caps, Model: model,
 		Backend: backend, Launcher: harness.ExecLauncher{}, Games: &harness.GameStore{Path: s.games().Path},
-		OpenGuard: harness.SessionLedger(req.Caps.BudgetUSD)}
+		OpenGuard: harness.SessionLedger(req.Caps.BudgetUSD, maabackend.Rates(c)...)}
 	if req.Resume {
 		if o.Resume, err = harness.LatestSession(s.buildsRoot(), filepath.Base(req.RecipeDir)); err != nil {
 			backend.Close()
@@ -66,6 +73,7 @@ type buildStatus struct {
 	RecipeDir  string           `json:"recipe_dir"`
 	DryRun     bool             `json:"dry_run"`
 	Model      string           `json:"model,omitempty"`
+	BaseURL    string           `json:"base_url,omitempty"`
 	State      string           `json:"state"`
 	Cap        string           `json:"cap,omitempty"`
 	Reason     string           `json:"reason,omitempty"`
@@ -139,6 +147,9 @@ var draftName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$`)
 // resuming, the caps, and the game's executable when one is given.
 func (s *Server) buildRequest(req startBuildRequest) (BuildRequest, string, error) {
 	caps := harness.DefaultCaps()
+	if c, _, err := s.loadConfig(); err == nil && c.BudgetUSD > 0 {
+		caps.BudgetUSD = c.BudgetUSD
+	}
 	if req.Caps.BudgetUSD != 0 {
 		caps.BudgetUSD = req.Caps.BudgetUSD
 	}
@@ -229,12 +240,12 @@ func (s *Server) startBuild(w http.ResponseWriter, r *http.Request) (any, error)
 		cancel()
 		return nil, failf(http.StatusBadRequest, err.Error())
 	}
-	model := ""
+	model, baseURL := "", ""
 	if e, ok := o.Model.(harness.Endpoint); ok {
-		model = e.Model
+		model, baseURL = e.Model, e.BaseURL
 	}
 	bd.b = hb
-	bd.st = buildStatus{ID: hb.S.ID, SessionDir: hb.Dir, RecipeDir: hb.S.RecipeDir, DryRun: br.DryRun, Model: model, State: harness.StatusRunning,
+	bd.st = buildStatus{ID: hb.S.ID, SessionDir: hb.Dir, RecipeDir: hb.S.RecipeDir, DryRun: br.DryRun, Model: model, BaseURL: baseURL, State: harness.StatusRunning,
 		Counters: hb.S.Counters, Caps: o.Caps.View(), Started: time.Now()}
 	s.mu.Lock()
 	s.builds[bd.st.ID] = bd

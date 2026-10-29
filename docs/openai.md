@@ -1,6 +1,7 @@
-# OpenAI configuration, spend guard and Decisions
+# Model endpoint, spend guard and Decisions
 
-AliceLoop talks to an OpenAI-compatible endpoint in two roles that the code
+AliceLoop talks to an OpenAI-compatible endpoint (OpenAI's own API, another
+provider or gateway with the same wire format, or a local server) in two roles that the code
 keeps separate: the planner (`pkg/planner`, see
 [compile infrastructure](compile.md)), and the deciders (`pkg/decider`) that
 rank two or more eligible candidates. Every request goes through
@@ -10,9 +11,9 @@ that historical discussion is not evidence about measured behavior.
 
 Only `aliceloop build` makes model calls: the recipe build harness
 ([harness.md](harness.md), decision D3) is a tool-use loop over this
-endpoint (`base_url`, `model`, `llm_api`, `reasoning_effort`, the key), every
-request guarded by a spend ledger, under mandatory dollar, tool-call, input
-and time caps. `run` builds no decider: an AliceDecide node with two or more
+endpoint (`base_url`, `model`, `llm_api`, `reasoning_effort`, the key, and
+`pricing` for a model without a built-in price), every request guarded by a
+spend ledger, under mandatory dollar, tool-call, input and time caps. `run` builds no decider: an AliceDecide node with two or more
 eligible candidates fails, which hands the node to the resolver chain, and a
 node with one eligible candidate is chosen locally. No command calls the
 planner, and `doctor` only reports the configuration below. Until 2026-10-28
@@ -21,9 +22,23 @@ recovery and vision OCR fallback; that code is in git history up to fca43f2.
 
 ## Configure
 
+There are three ways to set the endpoint, with one precedence order: a
+command flag where one exists (today only `build --budget-usd`, over
+`budget_usd`), then the `ALICELOOP_*` environment, then
+`~/.aliceloop/config.yaml`, then the default. `config.LoadPath` and
+`config.Parse` return each setting's source with the configuration
+(`config.Sources`: `env`, `file` or `default`; `flag` for a command that marks
+one), and `config.EnvVar` names a setting's variable. The console's 设置
+(Settings) page reads and writes the file through `GET` and `PUT
+/api/settings` (the README's console section), and `aliceloop doctor` prints
+the effective model, `base_url`, API and effort with their sources, whether a
+key is set and from where, and the guard's price for the model.
+
 Put the API key alone in a private file outside the checkout, for example
 `~/.aliceloop/openai_api_key`, restricted with the host's file permissions.
-Never put the key into a recipe or commit it. In `~/.aliceloop/config.yaml`:
+Never put the key into a recipe or commit it. The Settings page can also store
+it as `api_key` in the configuration file, which it writes with mode 0600. In
+`~/.aliceloop/config.yaml`:
 
 ```yaml
 base_url: https://api.openai.com/v1
@@ -31,6 +46,9 @@ api_key_file: ~/.aliceloop/openai_api_key
 model: gpt-6-astra
 llm_api: responses
 reasoning_effort: low
+pricing:                 # only for a model without a built-in price
+  input_usd_per_m: 0     # USD per million input tokens
+  output_usd_per_m: 0    # USD per million output tokens
 planner_web_search: false
 timeout_seconds: 120
 decision_provider: openai_decisions
@@ -44,24 +62,32 @@ spend_ledger: ~/.aliceloop/spend.json
 Maa runtime and device settings can share this file. Each string field also
 has an `ALICELOOP_` environment variable (`ALICELOOP_API_KEY`,
 `ALICELOOP_BASE_URL`, `ALICELOOP_MODEL`, `ALICELOOP_LLM_API`, ...), as do
-`ALICELOOP_BUDGET_USD` and `ALICELOOP_DECISION_TIMEOUT_MS`; the environment
-overrides the file. `api_key` or `ALICELOOP_API_KEY` takes precedence over
-`api_key_file`; `~/` is expanded in the key file and ledger paths. Without a
-file the defaults are `https://api.openai.com/v1`, `gpt-4o-mini` over Chat
-Completions, `decision_model: gpt-6-luna`, a 5000 ms decision timeout, a 30 s
-request timeout and the ledger `~/.aliceloop/spend.json`, with no budget.
+`ALICELOOP_BUDGET_USD`, `ALICELOOP_DECISION_TIMEOUT_MS` and the prices,
+`ALICELOOP_PRICE_INPUT_USD_PER_M` and `ALICELOOP_PRICE_OUTPUT_USD_PER_M`; the
+environment overrides the file. Between `api_key` and `api_key_file`, the one
+from the higher source supplies the key, and `api_key` on a tie (so
+`ALICELOOP_API_KEY_FILE` beats an `api_key` in the file); `~/` is expanded in
+the key file and ledger paths. Without a file the defaults are
+`https://api.openai.com/v1`, `gpt-4o-mini` over Chat Completions (which has no
+built-in price, so a build needs `pricing` or another model),
+`decision_model: gpt-6-luna`, a 5000 ms decision timeout, a 30 s request
+timeout and the ledger `~/.aliceloop/spend.json`, with no budget.
 
 Loading rejects: an `llm_api` other than `responses` or `chat_completions`
 (empty means Chat Completions); `planner_web_search` without
 `llm_api: responses`; a `decision_provider` other than `openai_decisions` or
 empty; `openai_decisions` with a `decision_model` other than `gpt-6-luna`;
 `decision_timeout_ms` outside 100–60000; an unknown `reasoning_effort`;
-`gpt-6-astra` without Responses or with effort `none` or `minimal`;
-`timeout_seconds` outside 1–600; a negative or nonfinite budget; and base or
-Jev URLs that are not http(s). `doctor` prints the planner model and API,
-whether web search is on, the budget and ledger, whether a Jev endpoint and
-key are set, and the Decisions settings, all marked as configuration only; it
-never prints credentials or calls the API.
+`gpt-6-astra` without Responses or with effort `none` or `minimal` (Astra's own
+API contract; no other model name is checked); only one of the two `pricing`
+values, or a price that is negative, nonfinite or above 10000 USD per million
+tokens; `timeout_seconds` outside 1–600; a negative or nonfinite budget; and
+base or Jev URLs that are not http(s). A model the guard cannot price still
+loads, since `run` makes no model calls; `doctor` reports it as `REFUSED` and
+`build` refuses it before the first request. `doctor` prints the LLM settings
+with their sources, whether a key is set, the guard's price, whether web search
+is on, the budget, whether a Jev endpoint and key are set, and the Decisions
+settings; it never prints credentials or calls the API.
 
 `model` is independent of `decision_model`. The official
 [Decisions guide](https://developers.openai.com/api/docs/guides/decisions)
@@ -159,8 +185,10 @@ falling back to the current directory. `aliceloop build` opens a guard for
 every session: by default its own ledger in the session directory
 (`spend-<n>.json` per invocation, opened with what remains of `--budget-usd`),
 or with `--spend-ledger PATH` a shared ledger whose cumulative ceiling is
-`--budget-usd`. `budget_usd` in the configuration is only read and reported
-by `doctor`.
+`--budget-usd`. `budget_usd` in the configuration is the default of
+`--budget-usd` (and of the console's budget field); 5 when unset. Each guard
+also carries the configured price (`spend.Open(path, budget, rates...)`, see
+below); it is not stored in the ledger.
 
 The cap is the total charged plus outstanding reservations in the ledger, not
 an allowance per process. Opening a ledger with a smaller cap tightens it;
@@ -180,8 +208,9 @@ cannot be resent without a reservation.
 
 What the guard accepts:
 
-- origins: `https://api.openai.com` and loopback services; unpriced external
-  gateways are refused, as are URLs with credentials, a query or a fragment;
+- origins: any http(s) origin, but a model is priced only where its price
+  holds (below), so an unpriced gateway is refused before sending, as are URLs
+  with credentials, a query or a fragment;
 - endpoints: `/responses`, `/chat/completions` and `/decisions`;
 - request fields: a fixed allowlist (model, input or messages, questions,
   store, output token caps, reasoning, tools, `max_tool_calls`,
@@ -212,14 +241,26 @@ every image did). A request with web search reserves that envelope once per poss
 small budget before sending, and a request may be refused while some budget
 remains because its full reservation must fit.
 
-The price table in `pkg/spend/pricing.go` uses the published long-context
-prices plus 10%, as checked on 2026-10-26; cached input is charged at the full
-rate, and unknown models or endpoints fail closed:
+The built-in table in `pkg/spend/pricing.go` uses the published long-context
+prices plus 10%, as checked on 2026-10-26, and holds only at
+`https://api.openai.com` and loopback addresses (a remote gateway with a
+familiar model name need not charge OpenAI's prices); cached input is charged
+at the full rate:
 
 | Model | Input per 1M tokens | Output per 1M tokens | Web search per call |
 | --- | ---: | ---: | ---: |
 | `gpt-6-astra` | $22.00 | $82.50 | $0.011 |
 | `gpt-6-luna` | $0.22 | $0.825 (none on Decisions) | $0.011 |
+
+Any other model, or a built-in name at another origin, is priced only by the
+configuration: `pricing.input_usd_per_m` and `pricing.output_usd_per_m` become
+a `spend.Rate` for exactly the configured `model` at `base_url`'s origin
+(scheme, host and non-default port), with the same 10% margin, rounded up to
+a nano-dollar per token. Where a built-in price also applies, each component
+takes the higher of the two. A model with neither fails closed with a message
+naming both settings and their variables; no configuration bypasses the guard,
+and a price must be positive. Configured models get no web search (its fee is
+known only for the built-in models) and no Decisions.
 
 Decisions is priced only with `gpt-6-luna`; structured output is priced only
 on Responses and Chat Completions, and search only on Responses. These
@@ -234,7 +275,9 @@ reservations and settlement, unpriced origins, unbounded requests and paid
 redirects, kept reservations on missing usage, timeout and cancellation, the
 allowlisted HTTP error fields, the ledger across reopen, concurrent
 reservations in one and several processes, ledger closure on unexpected
-usage, structured output pricing, configuration precedence and rejections,
+usage, structured output pricing, configured prices by model and origin,
+configuration precedence, sources and rejections, the Settings API (the key
+never echoed, the rest of the file kept, a build after a save using it),
 and the Decisions, logprobs and Jev wire contracts and invalid distributions.
 No live check exists in the current code; no live search has been run.
 

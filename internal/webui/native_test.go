@@ -12,6 +12,7 @@ import (
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
+	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/harness"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
@@ -141,7 +142,9 @@ func TestNativeDryRunBuild(t *testing.T) {
 		t.Skip(err)
 	}
 	c := newConsole(t)
-	c.s.Config.RuntimeDir, c.s.Config.MAALibPath, c.s.Config.MAAResourcePath = rt.RuntimeDir, rt.LibraryPath, rt.ResourcePath
+	c.s.LoadConfig = func() (config.Config, config.Sources, error) {
+		return config.Config{RuntimeDir: rt.RuntimeDir, MAALibPath: rt.LibraryPath, MAAResourcePath: rt.ResourcePath}, config.Sources{}, nil
+	}
 	var st buildStatus
 	if code := c.do("POST", "/api/builds", map[string]any{"dry_run": true}, &st); code != 200 || !st.DryRun {
 		t.Fatalf("start: %d %+v", code, st)

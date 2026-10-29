@@ -32,7 +32,11 @@ func buildRecipe(ctx context.Context, args []string, c config.Config) error {
 	game := fs.String("game", "", "the game's executable; answers ask_exe_dir")
 	resume := fs.Bool("resume", false, "continue the newest build session of this recipe (or --session)")
 	session := fs.String("session", "", "with --resume, the session id to continue")
-	budget := fs.Float64("budget-usd", defaults.BudgetUSD, "dollars this session may spend on model requests, across resumes")
+	// The flag beats budget_usd from the environment or config.yaml.
+	if c.BudgetUSD > 0 {
+		defaults.BudgetUSD = c.BudgetUSD
+	}
+	budget := fs.Float64("budget-usd", defaults.BudgetUSD, "dollars this session may spend on model requests, across resumes (default: budget_usd, else 5)")
 	maxCalls := fs.Int("max-tool-calls", defaults.MaxToolCalls, "tool calls over the session's life")
 	maxInputs := fs.Int("max-inputs", defaults.MaxInputs, "exploration inputs (click, key, scroll, key_hold) over the session's life")
 	timeout := fs.Duration("timeout", defaults.Timeout, "wall time of this invocation")
@@ -78,16 +82,19 @@ func buildRecipe(ctx context.Context, args []string, c config.Config) error {
 	if err != nil {
 		return err
 	}
+	if _, _, err := maabackend.Quote(c); err != nil {
+		return err
+	}
 	o.Model = model
 	if o.Clarifier, err = buildClarifier(*answers, *game); err != nil {
 		return err
 	}
 	if *ledger != "" {
-		if o.Guard, err = spend.Open(*ledger, *budget); err != nil {
+		if o.Guard, err = spend.Open(*ledger, *budget, maabackend.Rates(c)...); err != nil {
 			return err
 		}
 	} else {
-		o.OpenGuard = harness.SessionLedger(*budget)
+		o.OpenGuard = harness.SessionLedger(*budget, maabackend.Rates(c)...)
 	}
 	backend := &maabackend.Backend{Runtime: rt, NewController: maabackend.LiveController(c, rt, *serial)}
 	defer backend.Close()

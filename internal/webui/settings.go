@@ -1,0 +1,235 @@
+package webui
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/portwatcher/aliceloop/pkg/config"
+	"github.com/portwatcher/aliceloop/pkg/harness/maabackend"
+	"github.com/portwatcher/aliceloop/pkg/spend"
+	"github.com/portwatcher/aliceloop/pkg/transport"
+)
+
+// The Settings page: the LLM endpoint `build` uses, read and written in
+// ~/.aliceloop/config.yaml, each value with its source. The API key is
+// write-only: no response carries it.
+
+func (s *Server) settingsRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/settings", handle(func(http.ResponseWriter, *http.Request) (any, error) { return s.settings(), nil }))
+	mux.HandleFunc("PUT /api/settings", handle(s.putSettings))
+	mux.HandleFunc("POST /api/settings/test", handle(s.testConnection))
+}
+
+func (s *Server) configPath() string { return filepath.Join(s.Home, "config.yaml") }
+
+// loadConfig re-reads the configuration, so a build uses what the Settings
+// page saved, not the console's startup snapshot.
+func (s *Server) loadConfig() (config.Config, config.Sources, error) {
+	if s.LoadConfig != nil {
+		return s.LoadConfig()
+	}
+	return config.LoadPath(s.configPath())
+}
+
+// settingsKeys are the settings the page shows, in its order.
+var settingsKeys = []string{"base_url", "llm_api", "model", "reasoning_effort", "api_key", "api_key_file", "budget_usd", "pricing.input_usd_per_m", "pricing.output_usd_per_m"}
+
+type settingField struct {
+	Value  any           `json:"value,omitempty"`
+	Set    *bool         `json:"set,omitempty"`
+	Source config.Source `json:"source"`
+	Env    string        `json:"env"`
+	// Via is api_key_file when the effective key was read from that file.
+	Via string `json:"via,omitempty"`
+}
+
+type settingsView struct {
+	Path       string                  `json:"path"`
+	Precedence []config.Source         `json:"precedence"`
+	Fields     map[string]settingField `json:"fields"`
+	// Price is what the spend guard reserves per million tokens, margin
+	// included; PriceError why it refuses the configured model.
+	Price      *priceView `json:"price,omitempty"`
+	PriceError string     `json:"price_error,omitempty"`
+	Error      string     `json:"error,omitempty"`
+}
+
+type priceView struct {
+	InputUSDPerM  float64 `json:"input_usd_per_m"`
+	OutputUSDPerM float64 `json:"output_usd_per_m"`
+	Builtin       bool    `json:"builtin"`
+}
+
+func (s *Server) settings() settingsView {
+	c, src, err := s.loadConfig()
+	v := settingsView{Path: s.configPath(), Precedence: []config.Source{config.SourceFlag, config.SourceEnv, config.SourceFile, config.SourceDefault}, Fields: map[string]settingField{}}
+	if err != nil {
+		v.Error = err.Error()
+	}
+	values := map[string]any{"base_url": c.BaseURL, "llm_api": c.LLMAPI, "model": c.Model, "reasoning_effort": c.ReasoningEffort,
+		"api_key_file": c.APIKeyFile, "budget_usd": c.BudgetUSD,
+		"pricing.input_usd_per_m": c.Pricing.InputUSDPerM, "pricing.output_usd_per_m": c.Pricing.OutputUSDPerM}
+	for _, key := range settingsKeys {
+		f := settingField{Value: values[key], Source: src.Of(key), Env: config.EnvVar(key)}
+		if key == "api_key" {
+			set := c.APIKey != ""
+			f.Set = &set
+			if via, ok := src[config.KeyFromFile]; ok {
+				f.Source, f.Via = via, "api_key_file"
+			}
+		}
+		v.Fields[key] = f
+	}
+	if err == nil {
+		if in, out, perr := maabackend.Quote(c); perr != nil {
+			v.PriceError = perr.Error()
+		} else {
+			v.Price = &priceView{InputUSDPerM: in, OutputUSDPerM: out, Builtin: spend.Builtin(c.Model) && !c.Pricing.Set()}
+		}
+	}
+	return v
+}
+
+// settingsRequest is PUT /api/settings. An absent field is unchanged; an
+// empty string or a zero removes the key from the file, so its default
+// applies. APIKey replaces the stored key and ClearAPIKey removes it.
+type settingsRequest struct {
+	BaseURL         *string  `json:"base_url"`
+	LLMAPI          *string  `json:"llm_api"`
+	Model           *string  `json:"model"`
+	ReasoningEffort *string  `json:"reasoning_effort"`
+	APIKey          *string  `json:"api_key"`
+	ClearAPIKey     bool     `json:"clear_api_key"`
+	APIKeyFile      *string  `json:"api_key_file"`
+	BudgetUSD       *float64 `json:"budget_usd"`
+	Pricing         *struct {
+		InputUSDPerM  *float64 `json:"input_usd_per_m"`
+		OutputUSDPerM *float64 `json:"output_usd_per_m"`
+	} `json:"pricing"`
+}
+
+// changes lists the request's edits; a key the environment overrides is
+// refused, since saving it would change nothing the user can see.
+func (req settingsRequest) changes(env func(string) (string, bool)) ([]config.Change, error) {
+	var out []config.Change
+	add := func(key string, value any, remove bool) error {
+		if name := config.EnvVar(key); name != "" {
+			if _, ok := env(name); ok {
+				return failf(http.StatusConflict, name+" is set in the environment and overrides "+key+"; change or unset it there")
+			}
+		}
+		if remove {
+			value = nil
+		}
+		out = append(out, config.Change{Key: key, Value: value})
+		return nil
+	}
+	text := func(key string, p *string) error {
+		if p == nil {
+			return nil
+		}
+		v := strings.TrimSpace(*p)
+		return add(key, v, v == "")
+	}
+	number := func(key string, p *float64) error {
+		if p == nil {
+			return nil
+		}
+		return add(key, *p, *p == 0)
+	}
+	errs := []error{text("base_url", req.BaseURL), text("llm_api", req.LLMAPI), text("model", req.Model),
+		text("reasoning_effort", req.ReasoningEffort), text("api_key_file", req.APIKeyFile), number("budget_usd", req.BudgetUSD)}
+	if req.Pricing != nil {
+		errs = append(errs, number("pricing.input_usd_per_m", req.Pricing.InputUSDPerM), number("pricing.output_usd_per_m", req.Pricing.OutputUSDPerM))
+	}
+	switch {
+	case req.ClearAPIKey:
+		errs = append(errs, add("api_key", nil, true))
+	case req.APIKey != nil && strings.TrimSpace(*req.APIKey) != "":
+		errs = append(errs, add("api_key", strings.TrimSpace(*req.APIKey), false))
+	}
+	return out, errors.Join(errs...)
+}
+
+// putSettings edits config.yaml, keeping its other keys, and saves it only
+// when the result passes config.Load's rules with the current environment.
+func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) (any, error) {
+	var req settingsRequest
+	if err := readJSON(w, r, &req); err != nil {
+		return nil, err
+	}
+	changes, err := req.changes(os.LookupEnv)
+	if err != nil {
+		var ae *apiError
+		if errors.As(err, &ae) {
+			return nil, &apiError{status: ae.status, msg: err.Error()}
+		}
+		return nil, err
+	}
+	s.settingsMu.Lock()
+	defer s.settingsMu.Unlock()
+	path := s.configPath()
+	old, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	next, err := config.Apply(old, changes)
+	if err != nil {
+		return nil, failf(http.StatusBadRequest, "config.yaml: "+err.Error())
+	}
+	if _, _, err := config.Parse(next, os.LookupEnv); err != nil {
+		return nil, failf(http.StatusBadRequest, err.Error())
+	}
+	if err := config.WriteFile(path, next); err != nil {
+		return nil, err
+	}
+	return s.settings(), nil
+}
+
+// connectionTestBudgetUSD is the cumulative ceiling of the connection
+// tests' own ledger, ~/.aliceloop/connection-test-spend.json.
+const connectionTestBudgetUSD = 1
+
+// testConnection sends one minimal request through the normal transport
+// and spend guard: the configured model with one strict function tool, as
+// a build's turn has, so an endpoint that cannot serve a build fails here.
+func (s *Server) testConnection(w http.ResponseWriter, r *http.Request) (any, error) {
+	c, _, err := s.loadConfig()
+	if err != nil {
+		return nil, failf(http.StatusBadRequest, err.Error())
+	}
+	model, err := maabackend.Model(c)
+	if err != nil {
+		return nil, failf(http.StatusBadRequest, err.Error())
+	}
+	guard, err := spend.Open(filepath.Join(s.Home, "connection-test-spend.json"), connectionTestBudgetUSD, maabackend.Rates(c)...)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(transport.WithSpendGuard(r.Context(), guard), c.Timeout())
+	defer cancel()
+	reply, err := model.Turn(ctx, transport.TurnRequest{
+		System:          "This is a connection test. Answer in one short sentence.",
+		Messages:        []transport.TurnMessage{{Role: "user", Text: "Reply with OK and your model name. Do not call the tool."}},
+		Tools:           []transport.FunctionTool{{Name: "noop", Description: "Does nothing; part of the connection test.", Parameters: json.RawMessage(`{"type":"object","properties":{},"required":[],"additionalProperties":false}`)}},
+		MaxOutputTokens: 512,
+	})
+	out := map[string]any{"model": c.Model, "base_url": c.BaseURL, "llm_api": c.LLMAPI}
+	if snap, serr := guard.Snapshot(context.Background()); serr == nil {
+		out["ledger"] = snap
+	}
+	if err != nil {
+		out["error"] = err.Error()
+		return nil, &apiError{status: http.StatusBadGateway, msg: err.Error(), extra: out}
+	}
+	out["reply"], out["usage"] = reply.Text, reply.Usage
+	if len(reply.Calls) > 0 {
+		out["called"] = reply.Calls[0].Name
+	}
+	return out, nil
+}

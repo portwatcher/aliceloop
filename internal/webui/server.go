@@ -1,6 +1,7 @@
-// Package webui serves the local console: the Run, Library and Build pages
-// and their JSON API. Every route sits behind the loopback and same-origin
-// rules, so a DNS-rebinding page or another site cannot drive the game.
+// Package webui serves the local console: the Run, Library, Build and
+// Settings pages and their JSON API. Every route sits behind the loopback
+// and same-origin rules, so a DNS-rebinding page or another site cannot
+// drive the game.
 // Runs and builds start in-process through the same code as the CLI
 // (pkg/runrecipe, pkg/harness), and their events stream to the page as
 // server-sent events.
@@ -28,18 +29,24 @@ import (
 var assets embed.FS
 
 // Server is one console process. Home is ~/.aliceloop (the library,
-// games.json, runs and builds); Examples is the directory whose
-// subdirectories are offered as example recipes. RunFunc and BuildSetup
-// start the real thing; tests replace them.
+// games.json, runs, builds and config.yaml); Examples is the directory
+// whose subdirectories are offered as example recipes. Config is the
+// startup configuration runs use; builds and the Settings page re-read
+// Home's config.yaml and the environment each time (LoadConfig, when set,
+// replaces that). RunFunc and BuildSetup start the real thing; tests
+// replace them.
 type Server struct {
 	Config     config.Config
 	Home       string
 	Examples   string
+	LoadConfig func() (config.Config, config.Sources, error)
 	RunFunc    RunFunc
 	BuildSetup BuildSetup
 
 	ctx  context.Context
 	stop context.CancelFunc
+
+	settingsMu sync.Mutex
 
 	mu      sync.Mutex
 	scratch string
@@ -107,6 +114,7 @@ func (s *Server) Handler() http.Handler {
 	s.recipeRoutes(mux)
 	s.runRoutes(mux)
 	s.buildRoutes(mux)
+	s.settingsRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host
 		if h, _, e := net.SplitHostPort(host); e == nil {

@@ -6,7 +6,6 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
-	"net"
 	"net/url"
 	"strings"
 
@@ -64,7 +63,8 @@ func reserveRequest(ctx context.Context, endpoint string, body []byte) (*spend.T
 	if err != nil {
 		return nil, err
 	}
-	if err = pricedOrigin(u); err != nil {
+	origin, err := guardedOrigin(u)
+	if err != nil {
 		return nil, err
 	}
 	path := strings.TrimSuffix(u.Path, "/")
@@ -99,7 +99,7 @@ func reserveRequest(ctx context.Context, endpoint string, body []byte) (*spend.T
 		}
 	}
 	model, _ := data["model"].(string)
-	r := spend.Request{Model: model, Endpoint: api}
+	r := spend.Request{Model: model, Endpoint: api, Origin: origin}
 	if tier, exists := data["service_tier"]; exists && tier != "default" {
 		return nil, fmt.Errorf("spend guard requires default service tier")
 	}
@@ -155,20 +155,17 @@ func reserveRequest(ctx context.Context, endpoint string, body []byte) (*spend.T
 	return guard.Reserve(ctx, r)
 }
 
-func pricedOrigin(u *url.URL) error {
+// guardedOrigin is the URL's origin for pricing. The guard prices a model
+// only at the origins its price holds for (spend.Request.Origin): the
+// built-in table at OpenAI and loopback, a configured rate at its own.
+func guardedOrigin(u *url.URL) (string, error) {
 	if u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-		return fmt.Errorf("spend guard requires an API URL without credentials, query, or fragment")
+		return "", fmt.Errorf("spend guard requires an API URL without credentials, query, or fragment")
 	}
-	host := strings.ToLower(u.Hostname())
-	if host == "api.openai.com" && u.Scheme == "https" && (u.Port() == "" || u.Port() == "443") {
-		return nil
+	if (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" {
+		return "", fmt.Errorf("spend guard has no verified pricing for API origin %q", u.Host)
 	}
-	// Loopback is reserved for local compatible services and offline fixtures.
-	// A remote gateway with a familiar model name need not use OpenAI's prices.
-	if address := net.ParseIP(host); address != nil && address.IsLoopback() && (u.Scheme == "http" || u.Scheme == "https") {
-		return nil
-	}
-	return fmt.Errorf("spend guard has no verified pricing for API origin %q", u.Host)
+	return spend.Origin(u), nil
 }
 
 func positiveInteger(v any) (int64, error) {
