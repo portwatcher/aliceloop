@@ -17,6 +17,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/agent"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/runrecipe"
 )
 
 // run --queue keeps one controller connection (one UAC approval
@@ -226,6 +227,7 @@ type queueSetup struct {
 	Runtime       maaext.Runtime
 	Load          func() (*recipe.Loaded, error)
 	Factory       func(context.Context) (maa.CustomController, *maa.Controller, error)
+	Fallback      *runrecipe.Fallback
 }
 
 // serveQueue runs the initial entries, if any, then the queue, all through
@@ -243,7 +245,7 @@ func serveQueue(ctx context.Context, s queueSetup, l *recipe.Loaded, entries []m
 		}
 		rctx, cancel := context.WithTimeout(ctx, total)
 		defer cancel()
-		reports, err := newRunner(s.Runtime, cache.Get, stopOnBlocker).RunSequence(rctx, l, entries, evidenceRuns(s.Root, l.Name))
+		reports, err := newRunner(s.Runtime, cache.Get, stopOnBlocker, s.Fallback).RunSequence(rctx, l, entries, evidenceRuns(s.Root, l.Name))
 		if err != nil && (len(reports) == 0 || !cache.Connected()) {
 			err = controllerError{err}
 		}

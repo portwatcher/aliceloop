@@ -11,6 +11,7 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/harness/maabackend"
+	"github.com/portwatcher/aliceloop/pkg/runrecipe"
 	"github.com/portwatcher/aliceloop/pkg/spend"
 	"github.com/portwatcher/aliceloop/pkg/transport"
 )
@@ -37,7 +38,8 @@ func (s *Server) loadConfig() (config.Config, config.Sources, error) {
 }
 
 // settingsKeys are the settings the page shows, in its order.
-var settingsKeys = []string{"base_url", "llm_api", "model", "reasoning_effort", "api_key", "api_key_file", "budget_usd", "pricing.input_usd_per_m", "pricing.output_usd_per_m"}
+var settingsKeys = []string{"base_url", "llm_api", "model", "reasoning_effort", "api_key", "api_key_file", "budget_usd", "pricing.input_usd_per_m", "pricing.output_usd_per_m",
+	"decision_provider", "run_budget_usd", "run_model_calls"}
 
 type settingField struct {
 	Value  any           `json:"value,omitempty"`
@@ -56,7 +58,10 @@ type settingsView struct {
 	// included; PriceError why it refuses the configured model.
 	Price      *priceView `json:"price,omitempty"`
 	PriceError string     `json:"price_error,omitempty"`
-	Error      string     `json:"error,omitempty"`
+	// Fallback is runrecipe.FallbackStatus: what a run's model fallback
+	// would use, or why it is off.
+	Fallback string `json:"fallback,omitempty"`
+	Error    string `json:"error,omitempty"`
 }
 
 type priceView struct {
@@ -73,7 +78,8 @@ func (s *Server) settings() settingsView {
 	}
 	values := map[string]any{"base_url": c.BaseURL, "llm_api": c.LLMAPI, "model": c.Model, "reasoning_effort": c.ReasoningEffort,
 		"api_key_file": c.APIKeyFile, "budget_usd": c.BudgetUSD,
-		"pricing.input_usd_per_m": c.Pricing.InputUSDPerM, "pricing.output_usd_per_m": c.Pricing.OutputUSDPerM}
+		"pricing.input_usd_per_m": c.Pricing.InputUSDPerM, "pricing.output_usd_per_m": c.Pricing.OutputUSDPerM,
+		"decision_provider": c.DecisionProvider, "run_budget_usd": c.RunBudgetUSD, "run_model_calls": float64(c.RunModelCalls)}
 	for _, key := range settingsKeys {
 		f := settingField{Value: values[key], Source: src.Of(key), Env: config.EnvVar(key)}
 		if key == "api_key" {
@@ -86,6 +92,7 @@ func (s *Server) settings() settingsView {
 		v.Fields[key] = f
 	}
 	if err == nil {
+		v.Fallback = runrecipe.FallbackStatus(c)
 		if in, out, perr := maabackend.Quote(c); perr != nil {
 			v.PriceError = perr.Error()
 		} else {
@@ -107,7 +114,12 @@ type settingsRequest struct {
 	ClearAPIKey     bool     `json:"clear_api_key"`
 	APIKeyFile      *string  `json:"api_key_file"`
 	BudgetUSD       *float64 `json:"budget_usd"`
-	Pricing         *struct {
+	// DecisionProvider, RunBudgetUSD and RunModelCalls are the run's model
+	// fallback; a zero cap turns it off, which the file records as 0.
+	DecisionProvider *string  `json:"decision_provider"`
+	RunBudgetUSD     *float64 `json:"run_budget_usd"`
+	RunModelCalls    *float64 `json:"run_model_calls"`
+	Pricing          *struct {
 		InputUSDPerM  *float64 `json:"input_usd_per_m"`
 		OutputUSDPerM *float64 `json:"output_usd_per_m"`
 	} `json:"pricing"`
@@ -142,8 +154,17 @@ func (req settingsRequest) changes(env func(string) (string, bool)) ([]config.Ch
 		}
 		return add(key, *p, *p == 0)
 	}
+	// A run cap of 0 is kept in the file: it is the way to turn the
+	// fallback off, while the default is on.
+	kept := func(key string, p *float64) error {
+		if p == nil {
+			return nil
+		}
+		return add(key, *p, false)
+	}
 	errs := []error{text("base_url", req.BaseURL), text("llm_api", req.LLMAPI), text("model", req.Model),
-		text("reasoning_effort", req.ReasoningEffort), text("api_key_file", req.APIKeyFile), number("budget_usd", req.BudgetUSD)}
+		text("reasoning_effort", req.ReasoningEffort), text("api_key_file", req.APIKeyFile), number("budget_usd", req.BudgetUSD),
+		text("decision_provider", req.DecisionProvider), kept("run_budget_usd", req.RunBudgetUSD), kept("run_model_calls", req.RunModelCalls)}
 	if req.Pricing != nil {
 		errs = append(errs, number("pricing.input_usd_per_m", req.Pricing.InputUSDPerM), number("pricing.output_usd_per_m", req.Pricing.OutputUSDPerM))
 	}

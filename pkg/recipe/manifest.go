@@ -74,10 +74,22 @@ type Repeat struct {
 	From  string `json:"from,omitempty"`
 }
 
-// MaxEntries bounds the sequence and MaxPasses a repeat.
+// Recovery is one thing a model-backed resolver (design §8.6) may do when
+// a recipe's blocker reaches it: run Node as a sub-task. The model sees
+// only the descriptions and the screen, and chooses one of them or none;
+// it never writes a node, a coordinate or a key. A recovery is a node of
+// the recipe such as its close-everything entry or a single ESC press.
+type Recovery struct {
+	Node        string `json:"node"`
+	Description string `json:"description"`
+}
+
+// MaxEntries bounds the sequence, MaxPasses a repeat and MaxRecoveries the
+// choices a resolver offers a model (one more, "none", is always added).
 const (
-	MaxEntries = 64
-	MaxPasses  = 20
+	MaxEntries    = 64
+	MaxPasses     = 20
+	MaxRecoveries = 25
 )
 
 var (
@@ -190,6 +202,25 @@ func (r Recipe) validateEntries(idx map[string]*Node) error {
 			}
 			block[k] = i
 		}
+	}
+	return nil
+}
+
+func (r Recipe) validateRecoveries(idx map[string]*Node) error {
+	if len(r.Recoveries) > MaxRecoveries {
+		return fmt.Errorf("recoveries: at most %d", MaxRecoveries)
+	}
+	seen := map[string]bool{}
+	for i, rc := range r.Recoveries {
+		switch {
+		case idx[rc.Node] == nil:
+			return fmt.Errorf("recoveries[%d]: node %q is not defined", i, rc.Node)
+		case seen[rc.Node]:
+			return fmt.Errorf("recoveries[%d]: node %q listed twice", i, rc.Node)
+		case strings.TrimSpace(rc.Description) == "" || len(rc.Description) > 200:
+			return fmt.Errorf("recoveries[%d] (%s): description must be 1–200 characters", i, rc.Node)
+		}
+		seen[rc.Node] = true
 	}
 	return nil
 }

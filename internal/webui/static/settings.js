@@ -14,8 +14,13 @@ const inputs = {
   budget_usd: $("#budget_usd"),
   "pricing.input_usd_per_m": $("#price_in"),
   "pricing.output_usd_per_m": $("#price_out"),
+  decision_provider: $("#decision_provider"),
+  run_budget_usd: $("#run_budget_usd"),
+  run_model_calls: $("#run_model_calls"),
 };
-const numeric = new Set(["budget_usd", "pricing.input_usd_per_m", "pricing.output_usd_per_m"]);
+const numeric = new Set(["budget_usd", "pricing.input_usd_per_m", "pricing.output_usd_per_m", "run_budget_usd", "run_model_calls"]);
+// Caps whose 0 is a real value (the fallback off), shown and sent as 0.
+const zeroable = new Set(["run_budget_usd", "run_model_calls"]);
 const sourceText = { env: "环境变量", file: "配置文件", default: "默认", flag: "命令行" };
 const sourceState = { env: "warn", file: "ok", default: "", flag: "warn" };
 
@@ -25,6 +30,7 @@ const ui = {
   loadError: $("#load-error"),
   clearKey: $("#clear_api_key"),
   price: $("#price"),
+  fallback: $("#fallback"),
   save: $("#save"),
   test: $("#test"),
   saveStatus: $("#save-status"),
@@ -37,6 +43,7 @@ let view = null;
 let loaded = {}; // the values as loaded, to send only what changed
 
 function shown(key, f) {
+  if (zeroable.has(key)) return f.value === undefined || f.value === null ? "0" : String(f.value);
   if (numeric.has(key)) return f.value ? String(f.value) : "";
   return f.value || "";
 }
@@ -71,6 +78,7 @@ function render(v) {
   } else if (v.price_error) {
     setStatus(ui.price, `构建会被花费守卫拒绝：${v.price_error}`, true);
   } else setStatus(ui.price, "");
+  setStatus(ui.fallback, v.fallback ? `运行时兜底：${v.fallback}` : "");
 }
 
 // changes is the PUT body: the fields that differ from what was loaded,

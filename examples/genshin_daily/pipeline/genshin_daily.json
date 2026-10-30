@@ -4117,6 +4117,21 @@
     },
     "timeout": 10000
   },
+  "CLM.Skip": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Dm.Outside",
+          "Read.EphemeralRow"
+        ]
+      },
+      "type": "Or"
+    }
+  },
   "CLM.Snap": {
     "action": {
       "param": {
@@ -4427,6 +4442,21 @@
     "recognition": {
       "param": {},
       "type": "DirectHit"
+    }
+  },
+  "CLR.Skip": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Dm.Outside",
+          "Sig.Result"
+        ]
+      },
+      "type": "Or"
     }
   },
   "CLR.Snap": {
@@ -8330,14 +8360,14 @@
       "param": {},
       "type": "DoNothing"
     },
-    "inverse": true,
     "recognition": {
       "param": {
-        "all_of": [
-          "Read.AutoExit"
-        ]
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Read.AutoExit"
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "Dm.ResinLow": {
@@ -16963,6 +16993,21 @@
       "type": "And"
     },
     "timeout": 30000
+  },
+  "Rcv.Esc": {
+    "action": {
+      "param": {
+        "key": [
+          27
+        ]
+      },
+      "type": "ClickKey"
+    },
+    "post_delay": 1500,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
   },
   "Read.AutoExit": {
     "action": {

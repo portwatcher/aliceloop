@@ -53,7 +53,8 @@ the world shows. For development, `--entry` runs single stages from any screen:
 ./aliceloop run - examples/genshin_daily --entry Domain:3m --entry DomainDoor:8m
 ```
 
-`run` makes no model calls; evidence goes under
+`run` makes no model calls unless its fallback is configured (README,
+Configuration); evidence goes under
 `~/.aliceloop/runs/genshin_daily/<run id>/`.
 
 | Entry | What it does | Ends on |
@@ -226,7 +227,7 @@ label proves that a reward has been claimed; only the page's 4/4 does.
 | G2 | 3.3 feedback-driven movement and unsticking | Each `BenchWalk` leg turns until the arrow is within 10° of its bearing; an unreadable heading turns the camera a little; observed macros stop on the prompt; node timeouts bound every walk; `DropWall` lets go of a wall the character climbed | No node of this recipe notices a blocked walk. pkg/node's navigation leg has stuck detection and `unstuck_*` choices, but the recipe's walks do not use it | data |
 | G3 | 3.2 bounded map zoom; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | `Heal` searches the map for a statue icon one tile at a time; `CraftOpen` clicks the 合成 row and presses F on it, without the wheel; `Fight` holds LMB for a fixed 4.2 s | Charge completion is unverified: frames inside a macro are not saved, so no screenshot proves the third beam | observation |
 | G4 | 7 domain combat | `Fight` won IV in 54–58 s four times on 2026-10-28 (02:37, 02:48, 03:06, 03:52), with every switch verified and watches on the revive dialog, the won state and red health | A challenge begun hurt ends on the red-health exit (hence `LeaveAny` and a statue before every challenge); switch verification once failed eleven times in a row (03:43); burst availability is not read; the translucent party column hides a fallen member during a fight | perception reliability and live verification |
-| G5 | 11 escalation; a captcha or login expiry stops all input for the night | Node `timeout`, `max_hit` and `on_error`; blockers go to the resolver chain, which pauses, or end the run with `--stop-on-blocker`; `run` makes no model calls, so nothing requests recovery | The screen catalog has no security-check or login-expiry screen: such a page reaches the resolver as an unknown screen like any other, so the book's all-night input lock is not expressed | data |
+| G5 | 11 escalation; a captcha or login expiry stops all input for the night | Node `timeout`, `max_hit` and `on_error`; blockers go to the resolver chain, which pauses, or end the run with `--stop-on-blocker`; a configured model fallback may run one of the manifest's `recoveries` (Close, LeaveAny, one ESC) on an unknown screen, capped per run, and hands the blocker on when the screen does not change | The screen catalog has no security-check or login-expiry screen: such a page reaches the resolver as an unknown screen like any other, so the book's all-night input lock is not expressed | data |
 | G6 | 4.4–4.7 craft and reconcile; 8.4 continue while resin > 0; 9.4 claim while eligible and x < 4 | `CraftMake` snapshots condensed, resin and count before 合成; `Claim` and `ClaimResin` verify −1 and −40 with `AliceVerifyDelta`; `Commission` taps the gift once and ends on an observed 4/4, and skips at 4/4 | No node compares a craft with its snapshot; the last condensed claim cannot be verified (the result page hides condensed at 0); the manifest's crafting condition (`Cr.NoCraft`) and challenge loop (`Rs.Spent`) have not run live | data |
 
 Not gaps: text-menu navigation (sections 5, 9, 10.3) through catalog screens
@@ -246,7 +247,9 @@ OCR crops with their replace patterns, read twice where a crop is unreliable.
    policy before it. On 2026-10-26 the limit was USD 20 absolute with paid
    calls stopped at USD 18; the CLI budget flags were removed on 2026-10-28
    and `pkg/spend` remains for the harness.
-4. `run` makes no model calls, so a live run spends game resources only. Run
+4. With the fallback off (`run_budget_usd: 0`) `run` makes no model calls,
+   so a live run spends game resources only; with it on, a run charges at
+   most `run_budget_usd`. Run
    each entry alone first with `--entry`, keeping its evidence. A complete
    daily run (`run GAME examples/genshin_daily`), including correct
    already-completed skips, is the last step, not the first.

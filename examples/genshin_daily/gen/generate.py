@@ -18,7 +18,7 @@ import domain
 import expedition
 import heal
 import hud
-from genshin import nodes, refs, screens
+from genshin import add, nodes, refs, screens
 
 hud.build()
 catalog.define()
@@ -62,6 +62,15 @@ game = {"id": "genshin_impact", "title": "Genshin Impact (CN PC client, 1600x900
         "window_title": "原神", "process_name": "GenshinImpact.exe", "language": "zh-CN",
         "platform": "windows", "start_screen": "world", "other_start_screens": ["receipt", "welkin", "map", "craft_panel", "handbook_commission", "domain_entrance"], "elevated": True}
 NO_CRAFT = "Cr.NoCraft"
+# Recoveries: what the run's model fallback may do on a blocker (design
+# §8.6). It picks one by description from the screen, or none; each is a
+# node of this recipe, run as a sub-task.
+add({"name": "Rcv.Esc", "recognition": {"type": "DirectHit"}, "action": {"type": "ClickKey", "keys": [27]}, "post_delay_ms": 1500})
+recoveries = [
+    {"node": "Close", "description": "Close what is open (a receipt, the welkin page, the map, the crafting panel, the commission handbook or a domain entrance) and return to the open world"},
+    {"node": "LeaveAny", "description": "Leave a domain from its result page or from inside it, back to the open world"},
+    {"node": "Rcv.Esc", "description": "Press ESC once: closes a dialog, a panel or a menu; on the open world it opens the pause menu"},
+]
 entries = [
     {"name": "Close", "description": "Close a receipt such as the login's welkin moon", "timeout": "1m", "optional": True},
     {"name": "Craft", "description": "Read condensed and original resin on the map; the map stays open", "timeout": "2m"},
@@ -82,8 +91,8 @@ entries = [
     {"name": "CloseEntrance", "description": "Leave a domain entrance that had nothing to spend", "timeout": "1m", "optional": True, "skip_when": "Sig.World"},
     {"name": "FindReward", "description": "Walk to the petrified tree", "timeout": "3m", "skip_when": "Dm.Outside"},
     {"name": "ClaimOpen", "description": "Open the reward dialog", "timeout": "1m", "skip_when": "Dm.Outside"},
-    {"name": "Claim", "description": "Claim with condensed resin, verified -1", "timeout": "1m", "optional": True, "skip_when": "Read.EphemeralRow"},
-    {"name": "ClaimResin", "description": "Claim with 40 original resin, verified -40", "timeout": "1m", "optional": True, "skip_when": "Sig.Result",
+    {"name": "Claim", "description": "Claim with condensed resin, verified -1", "timeout": "1m", "optional": True, "skip_when": "CLM.Skip"},
+    {"name": "ClaimResin", "description": "Claim with 40 original resin, verified -40", "timeout": "1m", "optional": True, "skip_when": "CLR.Skip",
      "repeat": {"until": "Rs.Spent", "max": 10, "from": "LeaveAny"}},
     {"name": "LeaveAny", "description": "Leave the domain", "timeout": "2m", "skip_when": "Sig.World"},
     {"name": "Commission", "description": "Claim the daily commission reward once 4/4 and the resin are done", "timeout": "3m"},
@@ -92,6 +101,6 @@ entries = [
 recipe = {"version": "aliceloop.recipe/1", "name": "genshin_daily", "game": game,
           "client_size": [1600, 900], "entry": "Observe", "nodes": nodes, "screens": screens,
           "attachments": attachments(), "avoid": ["原石", "脆弱树脂", "须臾树脂", "刹那树脂", "补充", "祈愿", "分解", "强化", "复苏"],
-          "entries": entries}
+          "entries": entries, "recoveries": recoveries}
 with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
     json.dump(recipe, f, ensure_ascii=False, indent=2)

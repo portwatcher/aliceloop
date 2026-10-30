@@ -174,3 +174,28 @@ func (c *Components) decide(ctx *maa.Context, arg *maa.CustomRecognitionArg) (*m
 	}
 	return hitResult(fullBox(arg.Img), detail)
 }
+
+type absentDetail struct {
+	Node  string `json:"node"`
+	Boxes int    `json:"boxes,omitempty"`
+	Error string `json:"error,omitempty"`
+}
+
+// absent is AliceAbsent: a hit when the named node misses on the frame.
+func (c *Components) absent(ctx *maa.Context, arg *maa.CustomRecognitionArg) (*maa.CustomRecognitionResult, bool) {
+	var p node.AbsentParams
+	if err := decode(arg.CustomRecognitionParam, &p); err != nil {
+		c.record(node.Absent, arg.CurrentTaskName, false, nil, err, nil)
+		return missResult(absentDetail{Error: err.Error()})
+	}
+	hit, obs, err := p.Hit(frameObserver{ctx, arg.Img})
+	detail := absentDetail{Node: p.Node, Boxes: len(obs.Boxes)}
+	if err != nil {
+		detail.Error = err.Error()
+	}
+	c.record(node.Absent, arg.CurrentTaskName, hit, detail, err, nil)
+	if !hit {
+		return missResult(detail)
+	}
+	return hitResult(fullBox(arg.Img), detail)
+}

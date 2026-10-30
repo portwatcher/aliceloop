@@ -13,10 +13,14 @@ Only `aliceloop build` makes model calls: the recipe build harness
 ([harness.md](harness.md), decision D3) is a tool-use loop over this
 endpoint (`base_url`, `model`, `llm_api`, `reasoning_effort`, the key, and
 `pricing` for a model without a built-in price), every request guarded by a
-spend ledger, under mandatory dollar, tool-call, input and time caps. `run` builds no decider: an AliceDecide node with two or more
-eligible candidates fails, which hands the node to the resolver chain, and a
-node with one eligible candidate is chosen locally. No command calls the
-planner, and `doctor` only reports the configuration below. Until 2026-10-28
+spend ledger, under mandatory dollar, tool-call, input and time caps. `run` builds one decider from the same
+configuration for its bounded fallback (design §8.6, since 2026-10-30):
+`AliceDecide`'s ranking of two or more eligible candidates and the
+model-backed resolver that offers the recipe's `recoveries` on a blocker,
+both inside a `decider.Capped` bounded by `run_budget_usd` and
+`run_model_calls` per run; a node with one eligible candidate is chosen
+locally, and without a key or with a cap of 0 a run makes no model calls.
+No command calls the planner, and `doctor` only reports the configuration below. Until 2026-10-28
 the YAML tick engine also used these models for runtime tactical decisions,
 recovery and vision OCR fallback; that code is in git history up to fca43f2.
 
@@ -83,8 +87,9 @@ API contract; no other model name is checked); only one of the two `pricing`
 values, or a price that is negative, nonfinite or above 10000 USD per million
 tokens; `timeout_seconds` outside 1–600; a negative or nonfinite budget; and
 base or Jev URLs that are not http(s). A model the guard cannot price still
-loads, since `run` makes no model calls; `doctor` reports it as `REFUSED` and
-`build` refuses it before the first request. `doctor` prints the LLM settings
+loads; `doctor` reports it as `REFUSED`, `build` refuses it before the first
+request, and a run's fallback is off (`doctor`'s `Run fallback` line says
+why). `doctor` prints the LLM settings
 with their sources, whether a key is set, the guard's price, whether web search
 is on, the budget, whether a Jev endpoint and key are set, and the Decisions
 settings; it never prints credentials or calls the API.
@@ -151,8 +156,16 @@ schema check, so the planner is told to keep citations inside `assumptions`.
 choices)`); `decider.Normalize` rejects unknown, duplicate, negative or
 nonfinite scores, adds missing candidates at zero and normalizes the
 distribution. `pkg/node`'s AliceDecide calls a decider only for two or more
-eligible candidates and takes the highest score. Three model-backed deciders
+eligible candidates and takes the highest score. Four model-backed deciders
 exist:
+
+- `LLMDecider` (`decision_provider: llm`, the default) asks the configured
+  `model` at `base_url` — over Responses or Chat Completions as `llm_api`
+  says, with `reasoning_effort` — through one strict function tool `choose`
+  whose `choice` is an enum of the candidate IDs, with the frame as an
+  inline PNG when the caller gives one (`RankVisualChoices`). The chosen ID
+  gets the whole probability mass; a reply without the call, or with an
+  unlisted ID, is an error. Screen text is declared data, not instructions.
 
 - `OpenAIDecisionsDecider` (`decision_provider: openai_decisions`) posts to
   `/decisions`: the state as `input_json`, optionally the frame as a
@@ -171,8 +184,11 @@ exist:
   accepts a list of scores or an object with `choices` or `probabilities`. Do
   not point it at `/v1/decisions`.
 
-Only the configuration and the deciders exist today; no command constructs
-a decider.
+`run` constructs the configured decider inside a `decider.Capped`
+(`runrecipe.ModelFallback`): at most `run_model_calls` calls and
+`run_budget_usd` dollars charged on the ledger since the run started, each
+request under the spend guard (Jev excepted: its endpoint is not priced, so
+only the call cap bounds it). `build` constructs none.
 
 ## Persistent API budget
 

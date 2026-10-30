@@ -78,6 +78,8 @@ var envVars = map[string]string{
 	"pricing.input_usd_per_m":  "ALICELOOP_PRICE_INPUT_USD_PER_M",
 	"pricing.output_usd_per_m": "ALICELOOP_PRICE_OUTPUT_USD_PER_M",
 	"budget_usd":               "ALICELOOP_BUDGET_USD",
+	"run_budget_usd":           "ALICELOOP_RUN_BUDGET_USD",
+	"run_model_calls":          "ALICELOOP_RUN_MODEL_CALLS",
 	"spend_ledger":             "ALICELOOP_SPEND_LEDGER",
 	"decision_provider":        "ALICELOOP_DECISION_PROVIDER",
 	"decision_model":           "ALICELOOP_DECISION_MODEL",

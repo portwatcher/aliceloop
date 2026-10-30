@@ -13,7 +13,7 @@ import lottery
 import rewards
 import combat
 import video
-from zzz import nodes, screens
+from zzz import ESC, add, nodes, screens
 
 catalog.define()
 handbook.readings()
@@ -40,6 +40,13 @@ game = {"id": "zenless_zone_zero", "title": "Zenless Zone Zero (CN PC client, 12
         "other_start_screens": ["title", "login_event", "monthly_card", "obtained", "handbook_daily", "coffee_shop", "video_store", "lottery", "sim_editor",
                                 "sim_setup", "sim_result"],
         "elevated": True}
+# Recoveries: what the run's model fallback may do on a blocker (design
+# §8.6). It picks one by description from the screen, or none; each is a
+# node of this recipe, run as a sub-task.
+add({"name": "Rcv.Esc", "recognition": {"type": "DirectHit"}, "action": {"type": "ClickKey", "keys": [ESC]}, "post_delay_ms": 1500})
+recoveries = [
+    {"node": "Rcv.Esc", "description": "Press ESC once: closes a popup, a dialog or a menu page, or steps one page back"},
+]
 entries = [
     {"name": "Video", "description": "Open the video store with a promoter and a shelved catalog", "timeout": "5m"},
     {"name": "Lottery", "description": "Claim the free snack box", "timeout": "3m"},
@@ -50,6 +57,6 @@ entries = [
 
 recipe = {"version": "aliceloop.recipe/1", "name": "zzz_daily", "game": game,
           "client_size": [1280, 720], "entry": "Observe", "nodes": nodes, "screens": screens,
-          "avoid": ["菲林", "以太电池", "储备电量", "调频", "分享", "自动战斗"], "entries": entries}
+          "avoid": ["菲林", "以太电池", "储备电量", "调频", "分享", "自动战斗"], "entries": entries, "recoveries": recoveries}
 with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
     json.dump(recipe, f, ensure_ascii=False, indent=2)

@@ -92,7 +92,7 @@ func runRecipe(ctx context.Context, args []string, c config.Config) error {
 	if o.queue != "" {
 		load := func() (*recipe.Loaded, error) { return runrecipe.Load(p.Dir) }
 		return serveQueue(ctx, queueSetup{Dir: o.queue, Root: p.Options.Root, Timeout: o.timeout, StopOnBlocker: o.stopOnBlocker,
-			Runtime: p.Runtime, Load: load, Factory: p.Target.Factory}, p.Loaded, o.entries)
+			Runtime: p.Runtime, Load: load, Factory: p.Target.Factory, Fallback: p.Fallback}, p.Loaded, o.entries)
 	}
 	record, err := p.Run(ctx, func(seq *evidence.Run) { fmt.Printf("evidence: %s\n", seq.Dir) })
 	printPlan(p.Loaded, record.PlanReport)
@@ -145,8 +145,8 @@ func checkEntries(l *recipe.Loaded, entries []maaext.Entry, def time.Duration) (
 	return runrecipe.CheckEntries(l, entries, def)
 }
 
-func newRunner(rt maaext.Runtime, factory runrecipe.Factory, stopOnBlocker bool) *maaext.Runner {
-	return runrecipe.NewRunner(rt, factory, stopOnBlocker, nil, nil)
+func newRunner(rt maaext.Runtime, factory runrecipe.Factory, stopOnBlocker bool, fb *runrecipe.Fallback) *maaext.Runner {
+	return runrecipe.NewRunner(rt, factory, stopOnBlocker, nil, nil, fb)
 }
 
 // evidenceRuns opens one evidence run per entry under root (--queue).

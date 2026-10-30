@@ -35,6 +35,28 @@ type Config struct {
 	TimeoutSeconds    int     `yaml:"timeout_seconds"`
 	BudgetUSD         float64 `yaml:"budget_usd"`
 	SpendLedger       string  `yaml:"spend_ledger"`
+	// RunBudgetUSD caps what one `run` may charge for its model fallback
+	// (AliceDecide and the model-backed resolver); 0 turns the fallback
+	// off. RunModelCalls caps its calls. budget_usd remains the ledger's
+	// ceiling over every process.
+	RunBudgetUSD  float64 `yaml:"run_budget_usd"`
+	RunModelCalls int     `yaml:"run_model_calls"`
+}
+
+// Decision providers: the configured chat model (the default), OpenAI's
+// Decisions endpoint, or a Jev-style endpoint.
+const (
+	ProviderLLM       = "llm"
+	ProviderDecisions = "openai_decisions"
+	ProviderJev       = "jev"
+)
+
+// Provider is the effective decision_provider ("" is ProviderLLM).
+func (c Config) Provider() string {
+	if c.DecisionProvider == "" {
+		return ProviderLLM
+	}
+	return c.DecisionProvider
 }
 
 // Pricing is the operator's price for the configured model, in US dollars
@@ -84,7 +106,8 @@ func LoadPath(path string) (Config, Sources, error) {
 // records where every effective value came from. A command flag sits above
 // the environment; the command that has one marks its key SourceFlag.
 func Parse(file []byte, env func(string) (string, bool)) (Config, Sources, error) {
-	c := Config{BaseURL: "https://api.openai.com/v1", Model: "gpt-4o-mini", DecisionModel: "gpt-6-luna", DecisionTimeoutMS: 5000, ADBPath: "adb", RuntimeDir: filepath.Join(HomeDir(), "runtime"), TimeoutSeconds: 30, SpendLedger: "~/.aliceloop/spend.json"}
+	c := Config{BaseURL: "https://api.openai.com/v1", Model: "gpt-4o-mini", DecisionModel: "gpt-6-luna", DecisionTimeoutMS: 5000, ADBPath: "adb", RuntimeDir: filepath.Join(HomeDir(), "runtime"), TimeoutSeconds: 30, SpendLedger: "~/.aliceloop/spend.json",
+		RunBudgetUSD: 0.5, RunModelCalls: 20}
 	src := Sources{}
 	if len(file) > 0 {
 		if e := yaml.Unmarshal(file, &c); e != nil {
@@ -99,7 +122,7 @@ func Parse(file []byte, env func(string) (string, bool)) (Config, Sources, error
 			*p, src[key] = v, SourceEnv
 		}
 	}
-	for key, p := range map[string]*float64{"budget_usd": &c.BudgetUSD, "pricing.input_usd_per_m": &c.Pricing.InputUSDPerM, "pricing.output_usd_per_m": &c.Pricing.OutputUSDPerM} {
+	for key, p := range map[string]*float64{"budget_usd": &c.BudgetUSD, "run_budget_usd": &c.RunBudgetUSD, "pricing.input_usd_per_m": &c.Pricing.InputUSDPerM, "pricing.output_usd_per_m": &c.Pricing.OutputUSDPerM} {
 		if v, ok := env(EnvVar(key)); ok {
 			n, e := strconv.ParseFloat(strings.TrimSpace(v), 64)
 			if e != nil {
@@ -108,8 +131,17 @@ func Parse(file []byte, env func(string) (string, bool)) (Config, Sources, error
 			*p, src[key] = n, SourceEnv
 		}
 	}
-	if math.IsNaN(c.BudgetUSD) || math.IsInf(c.BudgetUSD, 0) || c.BudgetUSD < 0 {
-		return c, src, fmt.Errorf("budget_usd must be a finite nonnegative number")
+	for key, v := range map[string]float64{"budget_usd": c.BudgetUSD, "run_budget_usd": c.RunBudgetUSD} {
+		if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
+			return c, src, fmt.Errorf("%s must be a finite nonnegative number", key)
+		}
+	}
+	if value, ok := env(EnvVar("run_model_calls")); ok {
+		var e error
+		if c.RunModelCalls, e = strconv.Atoi(value); e != nil {
+			return c, src, fmt.Errorf("run_model_calls must be an integer")
+		}
+		src["run_model_calls"] = SourceEnv
 	}
 	if value, ok := env(EnvVar("decision_timeout_ms")); ok {
 		var e error
@@ -159,11 +191,19 @@ func (c Config) validate() error {
 	if c.PlannerWebSearch && c.LLMAPI != "responses" {
 		return fmt.Errorf("planner_web_search requires llm_api responses")
 	}
-	if c.DecisionProvider != "" && c.DecisionProvider != "openai_decisions" {
-		return fmt.Errorf("decision_provider must be openai_decisions or empty")
+	switch c.DecisionProvider {
+	case "", ProviderLLM, ProviderDecisions, ProviderJev:
+	default:
+		return fmt.Errorf("decision_provider must be %s, %s, %s or empty", ProviderLLM, ProviderDecisions, ProviderJev)
 	}
-	if c.DecisionProvider == "openai_decisions" && c.DecisionModel != "gpt-6-luna" {
+	if c.DecisionProvider == ProviderDecisions && c.DecisionModel != "gpt-6-luna" {
 		return fmt.Errorf("OpenAI Decisions currently requires decision_model gpt-6-luna")
+	}
+	if c.DecisionProvider == ProviderJev && c.JevEndpoint == "" {
+		return fmt.Errorf("decision_provider jev needs jev_endpoint")
+	}
+	if c.RunModelCalls < 0 || c.RunModelCalls > 1000 {
+		return fmt.Errorf("run_model_calls must be 0–1000")
 	}
 	if c.DecisionTimeoutMS < 100 || c.DecisionTimeoutMS > 60000 {
 		return fmt.Errorf("decision_timeout_ms must be 100–60000")

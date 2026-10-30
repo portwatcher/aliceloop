@@ -113,6 +113,38 @@ window on macOS or on Linux with WebKitGTK, the Windows fallback without the
 WebView2 Runtime, navigating between the console's pages inside the window by
 hand, and a second launch restoring the saved bounds.
 
+## 2026-10-30: the engine gaps behind the night, and the bounded model fallback (offline)
+
+After the night the owner asked for the engine gaps behind the failures to
+be fixed and cancelled the "run makes no model calls" rule in favour of a
+bounded fallback (design §8.6 and D4). Built and verified offline, at $0:
+
+- `AliceRequire`, `AliceSnapshot` and `AliceVerifyDelta` rescan: up to two
+  further frames while the one taken does not authorize or verify
+  (`TestRescanJudgesFurtherFramesUntilOneAuthorizes`, `TestRescansAreBounded`).
+  The ZZZ recipe's `retry` nodes are gone.
+- `AliceAbsent` negates a node inside an And/Or or a manifest condition
+  (`TestAbsentHitsOnlyWhenTheNodeMisses`, `TestRecoveriesAndAbsentValidate`
+  for the recipe format and the generated pipeline). The Genshin manifest's
+  `Dm.Outside` is one, and `CLM.Skip`/`CLR.Skip` Or it with the old skips.
+- The manifest's `recoveries`, `resolver.Model`
+  (`TestModelRunsTheChosenRecoveryAndResolvesOnAScreenChange`,
+  `TestModelDeclinesWhatItCannotFix`,
+  `TestModelDeclinesOtherKindsNestedBlockersAndRecipesWithoutRecoveries`),
+  `decider.Capped` (`TestCappedBoundsCallsAndDollars`), `decider.LLMDecider`
+  against a loopback Chat Completions server
+  (`TestLLMDeciderChoosesThroughOneStrictFunctionCall`,
+  `TestLLMDeciderRejectsAnUnlistedOrMissingChoice`), and
+  `runrecipe.ModelFallback` with a temporary ledger
+  (`TestFallbackIsOffWithoutAKeyACapOrAPrice`,
+  `TestFallbackBuildsACappedDeciderAndAModelResolver`).
+- Both example recipes regenerate and pass `recipe check` (ZZZ 451 nodes,
+  Genshin 605).
+
+*Unverified:* all of it against a game — the rescans and `AliceAbsent` on a
+live frame, and the model resolver with a paid endpoint; `run.json`'s
+`model` block has not been produced by a real run.
+
 ## 2026-10-30: both dailies live again, the day after
 
 Same setup as 2026-10-29 (elevated queue runner, one UAC, both games open,

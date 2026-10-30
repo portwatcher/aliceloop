@@ -57,6 +57,37 @@ type RequireParams struct {
 	Repeat int `json:"repeat,omitempty"`
 	// Avoid lists labels the click target must never contain.
 	Avoid []string `json:"avoid,omitempty"`
+	// Rescans is how many further fresh frames the action captures, RescanDelay
+	// apart, when the guard is unknown or false on the frame it took: a
+	// single OCR read can miss a label the step's own recognition just saw
+	// (下一步 and 查看经营状况 on 2026-10-30), and a value can be mid-animation.
+	// nil is DefaultRescans; 0 fails on the first frame; at most MaxRescans.
+	// Every frame is judged whole: the input still needs all its evidence
+	// on one capture.
+	Rescans *int `json:"rescans,omitempty"`
+}
+
+// Rescan bounds of AliceRequire, AliceSnapshot and AliceVerifyDelta.
+const (
+	DefaultRescans = 2
+	MaxRescans     = 10
+)
+
+// RescanCount is the number of further frames p allows.
+func (p RequireParams) RescanCount() int { return rescanCount(p.Rescans) }
+
+func rescanCount(p *int) int {
+	if p == nil {
+		return DefaultRescans
+	}
+	return *p
+}
+
+func validateRescans(p *int) error {
+	if p != nil && (*p < 0 || *p > MaxRescans) {
+		return fmt.Errorf("rescans must be 0–%d", MaxRescans)
+	}
+	return nil
 }
 
 // MoveParams is a relative mouse movement in device units.
@@ -131,6 +162,9 @@ func (p RequireParams) Validate() error {
 		if strings.TrimSpace(a) == "" {
 			return fmt.Errorf("%s avoid entries must not be blank", Require)
 		}
+	}
+	if err := validateRescans(p.Rescans); err != nil {
+		return fmt.Errorf("%s: %w", Require, err)
 	}
 	return nil
 }

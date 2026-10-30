@@ -1,9 +1,10 @@
 // Package runrecipe is `aliceloop run GAME RECIPE` as a function the CLI
 // and the console both call: resolve the recipe, find or start the game,
 // check the start screen and run the manifest's entries through one
-// connection, with the evidence under ~/.aliceloop/runs. A run makes no
-// model calls: AliceDecide with several eligible candidates fails into the
-// resolver chain instead.
+// connection, with the evidence under ~/.aliceloop/runs. A run's only model
+// use is the bounded Fallback (fallback.go): AliceDecide's ranking and the
+// model-backed resolver, under the run's dollar and call caps; without a
+// configured key or cap a run makes no model calls.
 package runrecipe
 
 import (
@@ -86,7 +87,9 @@ type Prepared struct {
 	Plan    maaext.Plan
 	Target  Target
 	Runtime maaext.Runtime
-	cleanup func()
+	// Fallback is the run's bounded model use, or why it has none.
+	Fallback *Fallback
+	cleanup  func()
 }
 
 // Close removes a recipe unpacked from a .zip for this run.
@@ -110,6 +113,9 @@ func Prepare(ctx context.Context, o Options, c config.Config) (*Prepared, error)
 		p.Close()
 		return nil, err
 	}
+	p.Fallback = ModelFallback(ctx, c)
+	p.Fallback.ForRecipe(p.Loaded)
+	o.Log("%s", p.Fallback)
 	if p.Target, err = PrepareTarget(ctx, o, p.Loaded, c, p.Runtime); err != nil {
 		p.Close()
 		return nil, err
@@ -160,6 +166,9 @@ type Record struct {
 	Controller string     `json:"controller"`
 	Started    string     `json:"started"`
 	Ended      string     `json:"ended"`
+	// Model is the fallback's use: its provider and caps, the calls made
+	// and refused, and what they charged.
+	Model *ModelRecord `json:"model,omitempty"`
 	maaext.PlanReport
 }
 
@@ -180,8 +189,9 @@ func (p *Prepared) Run(ctx context.Context, opened func(*evidence.Run)) (Record,
 	// the connection and up to an hour of paused blockers included.
 	rctx, cancel := context.WithTimeout(ctx, p.Plan.MaxDuration()+p.Plan.StartSettle+time.Hour)
 	defer cancel()
-	report, err := NewRunner(p.Runtime, p.Target.Factory, o.StopOnBlocker, o.Log, o.Notify).RunPlan(rctx, p.Loaded, p.Plan, seq, EntryRuns(seq))
+	report, err := NewRunner(p.Runtime, p.Target.Factory, o.StopOnBlocker, o.Log, o.Notify, p.Fallback).RunPlan(rctx, p.Loaded, p.Plan, seq, EntryRuns(seq))
 	record.PlanReport, record.Ended = report, time.Now().Format(time.RFC3339)
+	record.Model = p.Fallback.Record(ctx)
 	return record, errors.Join(err, seq.WriteJSON("run.json", record), seq.Close())
 }
 
@@ -212,8 +222,9 @@ func CheckEntries(l *recipe.Loaded, entries []maaext.Entry, def time.Duration) (
 
 // NewRunner is the runner of a run: blocker notices go to log and notify;
 // with stopOnBlocker the first unresolved blocker ends the run, otherwise
-// it pauses until the screen changes.
-func NewRunner(rt maaext.Runtime, factory Factory, stopOnBlocker bool, log func(string, ...any), notify resolver.Notifier) *maaext.Runner {
+// it pauses until the screen changes. A fallback with a decider ranks
+// AliceDecide's candidates and resolves blockers before the last resolver.
+func NewRunner(rt maaext.Runtime, factory Factory, stopOnBlocker bool, log func(string, ...any), notify resolver.Notifier, fb *Fallback) *maaext.Runner {
 	if log == nil {
 		log = func(f string, a ...any) { fmt.Fprintf(os.Stderr, f+"\n", a...) }
 	}
@@ -222,6 +233,10 @@ func NewRunner(rt maaext.Runtime, factory Factory, stopOnBlocker bool, log func(
 		sinks = append(sinks, notify)
 	}
 	runner := &maaext.Runner{Runtime: rt, NewController: factory, Notify: sinks}
+	if fb != nil && fb.Off == "" {
+		runner.Decider = fb.Decider
+		runner.Resolvers.Resolvers = []resolver.Resolver{fb.Resolver}
+	}
 	if stopOnBlocker {
 		runner.Resolvers.Last = resolver.Stop{}
 	}

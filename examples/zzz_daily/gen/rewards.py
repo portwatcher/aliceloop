@@ -4,7 +4,7 @@ badge shows it is claimable, acknowledge 获得, and end only when all four
 100/200/300/400 tiers show their claimed check."""
 
 from handbook import chain
-from zzz import add, blocked, color, done, entry, gated, presence, refs, retry, scr, text, wait
+from zzz import add, blocked, color, done, entry, gated, presence, refs, scr, text, wait
 
 # Tier node centres on the activity bar (1280x720 client, observed
 # 2026-10-27); the red "!" badge sits up-left of a claimable node.
@@ -24,8 +24,7 @@ def build():
     done("RW.Done", {"type": "And", "all_of": ["Is.Handbook", *[f"Act{t}.Claimed" for t in TIERS]]})
     claims = [f"RW.Claim{t}" for t in TIERS]
     c_list = refs("RW.Done", "RW.Obtained", *claims, "RW.C.Wait")
-    c_err = refs("RW.C.Retry", "RW.C.Blocked")
-    retry("RW.C.Retry", c_list)
+    c_err = refs("RW.C.Blocked")
     a_list, a_err = chain("RW.A", ["RW.Done", *claims], "rewards: the handbook's daily page was not reached")
     entry("Rewards", refs("RW.Obtained") + a_list, a_err)
     for tier in TIERS:

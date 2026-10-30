@@ -22,7 +22,13 @@ var ErrNumericEvidence = errors.New("numeric evidence is missing or inconsistent
 type SnapshotParams struct {
 	ID       string    `json:"id"`
 	Readings []Reading `json:"readings"`
+	// Rescans is as in RequireParams: further frames when a reading is
+	// missing or malformed on the one taken.
+	Rescans *int `json:"rescans,omitempty"`
 }
+
+// RescanCount is the number of further frames p allows.
+func (p SnapshotParams) RescanCount() int { return rescanCount(p.Rescans) }
 
 func (p SnapshotParams) Validate() error {
 	if !validName(p.ID) {
@@ -35,6 +41,9 @@ func (p SnapshotParams) Validate() error {
 		if r.Kind != KindNumber {
 			return fmt.Errorf("%s reading %s must be a number", Snapshot, r.Name)
 		}
+	}
+	if err := validateRescans(p.Rescans); err != nil {
+		return fmt.Errorf("%s: %w", Snapshot, err)
 	}
 	return nil
 }
@@ -61,7 +70,14 @@ func (p SnapshotParams) names() []string {
 type VerifyDeltaParams struct {
 	Readings []Reading           `json:"readings"`
 	Checks   []cond.NumericDelta `json:"checks"`
+	// Rescans is as in RequireParams: further frames when a reading is
+	// missing or a change does not verify on the one taken (a counter
+	// still animating), each judged whole.
+	Rescans *int `json:"rescans,omitempty"`
 }
+
+// RescanCount is the number of further frames p allows.
+func (p VerifyDeltaParams) RescanCount() int { return rescanCount(p.Rescans) }
 
 func (p VerifyDeltaParams) Validate() error {
 	if _, err := validateReadings(p.Readings); err != nil {
@@ -74,6 +90,9 @@ func (p VerifyDeltaParams) Validate() error {
 	}
 	if len(p.Checks) == 0 || len(p.Checks) > 16 {
 		return fmt.Errorf("%s needs 1–16 checks", VerifyDelta)
+	}
+	if err := validateRescans(p.Rescans); err != nil {
+		return fmt.Errorf("%s: %w", VerifyDelta, err)
 	}
 	current := map[string]bool{}
 	for _, r := range p.Readings {

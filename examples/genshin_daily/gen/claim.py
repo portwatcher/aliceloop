@@ -81,8 +81,9 @@ def find():
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "reward_prompt", "readings": [number("hp", "Read.HpCur")]}},
          "post_delay_ms": 0})
     # Outside a challenge (no 自动退出 countdown): the manifest skips the
-    # stages inside the domain. Inverse on the node itself, as Rs.Spent.
-    add({"name": "Dm.Outside", "recognition": {"type": "And", "all_of": ["Read.AutoExit"]}, "action": {"type": "DoNothing"}, "inverse": True})
+    # stages inside the domain. An AliceAbsent, not an inverse node, so the
+    # Claim and ClaimResin skips can Or it with their own condition.
+    add({"name": "Dm.Outside", "recognition": {"type": "AliceAbsent", "absent": {"node": "Read.AutoExit"}}, "action": {"type": "DoNothing"}})
     live = ["Sig.World", "Read.AutoExit"]
     exit_shown = {"roi": "exit", "contains": "自动退出"}
     guard = {"readings": [text("party", "Read.Party"), text("exit", "Read.AutoExit")], "when": {"all": [WORLD, exit_shown]}}
@@ -225,6 +226,9 @@ def claim():
     # 04:42): the manifest skips Claim on it. Recognition only; the label is
     # avoided for every input.
     ocr("Read.EphemeralRow", "须臾树脂", [550, 495, 320, 45])
+    # Skipped outside a challenge too (2026-10-30 05:28: outside, the entry
+    # ran and failed as optional, since the skip could not say "or").
+    combo("CLM.Skip", "Or", ["Dm.Outside", "Read.EphemeralRow"])
     add({"name": "Cl.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.TreeCondensed"), "op": "eq", "right": number("condensed2", "Read.TreeCondensed2")}},
         "action": {"type": "DoNothing"}})
@@ -285,6 +289,7 @@ def claim_resin():
     # instead (2026-10-28 04:42), so the resin claim recognizes the dialog
     # by its title and the 原粹树脂 row, not by the condensed row.
     combo("Sig.TreeResin", "And", ["Lbl.Tree", "Read.ResinRow"])
+    combo("CLR.Skip", "Or", ["Dm.Outside", "Sig.Result"])
     lst, err = refs("CLR.Snap"), refs("CLR.Blocked")
     entry("ClaimResin", lst, err)
     add({"name": "CLR.Snap", "recognition": {"type": "And", "all_of": ["Sig.TreeResin", "Read.TreeResin"]},

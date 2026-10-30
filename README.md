@@ -5,8 +5,10 @@ screen-driven game tasks on Windows and Android. A task is a **recipe**: a
 per-game Maa pipeline that Maa's Tasker runs, plus the custom nodes AliceLoop
 registers for screen classification, exact resource accounting, guarded input,
 closed-loop navigation and blocker resolution. Running a recipe makes no model
-calls. Per-game knowledge lives in the recipe's data; the engine does not change
-per game, and no input is ever recorded and replayed.
+calls on its happy path; when a run is stuck, a configured model may only pick
+one of the recipe's own recovery nodes, under a per-run cap. Per-game knowledge
+lives in the recipe's data; the engine does not change per game, and no input
+is ever recorded and replayed.
 
 [Design](docs/design.md) describes the architecture and the
 [direction decided on 2026-10-28](docs/design.md#9-direction-2026-10-28):
@@ -54,7 +56,7 @@ imports and lists recipes and 构建 (Build) builds one
 
 | Command | Behavior |
 | --- | --- |
-| `run GAME RECIPE [flags]` | Find or start the game and run the recipe's entries through Maa's Tasker over one connection, writing the evidence; no model calls ([Running a recipe](#running-a-recipe)) |
+| `run GAME RECIPE [flags]` | Find or start the game and run the recipe's entries through Maa's Tasker over one connection, writing the evidence; a configured model may only choose a recovery node when the run is stuck, capped per run ([Running a recipe](#running-a-recipe), [Configuration](#configuration)) |
 | `recipe check DIR` | Validate a recipe: the manifest, references, parameters, attachment digests and the generated pipeline |
 | `recipe generate DIR` | Validate a hand-edited `recipe.json` and regenerate `pipeline/<name>.json` from it |
 | `recipe pack DIR [-o FILE.zip]` | Check a recipe and zip exactly its recipe files (default `NAME.zip`) |
@@ -439,12 +441,14 @@ pricing:                  # needed for a model without a built-in price
 planner_web_search: false
 api_key: ""
 api_key_file: ~/.aliceloop/openai_api_key
-decision_provider: openai_decisions
+decision_provider: llm    # llm (the model above, the default), openai_decisions or jev
 decision_model: gpt-6-luna
 decision_images: true
 decision_timeout_ms: 10000
 budget_usd: 18
 spend_ledger: ~/.aliceloop/spend.json
+run_budget_usd: 0.5       # a run's model fallback: at most this per run, 0 turns it off
+run_model_calls: 20       # and at most this many calls
 jev_endpoint: ""
 jev_api_key: ""
 adb_path: adb
@@ -462,15 +466,31 @@ the key. The variables:
 - `ALICELOOP_LLM_API`, `ALICELOOP_REASONING_EFFORT`
 - `ALICELOOP_PRICE_INPUT_USD_PER_M`, `ALICELOOP_PRICE_OUTPUT_USD_PER_M`
 - `ALICELOOP_DECISION_PROVIDER`, `ALICELOOP_DECISION_MODEL`, `ALICELOOP_DECISION_TIMEOUT_MS`
-- `ALICELOOP_BUDGET_USD`, `ALICELOOP_SPEND_LEDGER`
+- `ALICELOOP_BUDGET_USD`, `ALICELOOP_SPEND_LEDGER`, `ALICELOOP_RUN_BUDGET_USD`, `ALICELOOP_RUN_MODEL_CALLS`
 - `ALICELOOP_JEV_ENDPOINT`, `ALICELOOP_JEV_API_KEY`
 - `ALICELOOP_ADB_PATH`, `ALICELOOP_MAA_LIB_PATH`, `ALICELOOP_MAA_RESOURCE_PATH`, `ALICELOOP_RUNTIME_DIR`
 
 The private key file contains just the key and stays outside the repository.
 Between `api_key` and `api_key_file` the one from the higher source wins, and
-`api_key` on a tie. Only `build` calls a model, with `base_url`, `model`,
+`api_key` on a tie. `build` calls the model with `base_url`, `model`,
 `llm_api` and `reasoning_effort`; `budget_usd` is the default of its
-`--budget-usd`. `run` makes no model calls.
+`--budget-usd` and the ledger's ceiling over every process.
+
+`run` makes no model calls on its happy path. When a run is stuck — a blocker
+no node handles, or an `AliceDecide` with several eligible candidates — it
+may ask a model, bounded in every direction (design §8.6): the model sees the
+screen and chooses one of the recipe's `recoveries` (its own nodes, such as
+"close whatever is open" or "press ESC once") or none; it never writes a step,
+a key or a coordinate; a run charges at most `run_budget_usd` and makes at
+most `run_model_calls` calls, on top of `budget_usd`; and a recovery that
+does not change the screen hands the blocker to the pause or stop it would
+have reached anyway. `decision_provider` picks the model: `llm` (the model
+above, through one strict function call with the frame as an image, the
+default), `openai_decisions` (`decision_model`, `decision_images`) or `jev`
+(`jev_endpoint`, not priced by the ledger, so only the call cap bounds it).
+`run_budget_usd: 0` turns the fallback off; without a key, a ledger ceiling
+or a price for the model it is off as well, and `doctor` says why. The
+run's `run.json` records the calls made, refused and charged.
 
 Any OpenAI-compatible endpoint works (Responses, or Chat Completions with
 strict function tools), but the spend guard must be able to price the model

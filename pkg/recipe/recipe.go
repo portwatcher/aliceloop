@@ -49,6 +49,10 @@ type Recipe struct {
 	// Entries is the sequence `run` executes; they leave the generated
 	// pipeline unchanged.
 	Entries []Entry `json:"entries,omitempty"`
+	// Recoveries are the nodes a model-backed resolver may run on a
+	// blocker, each with the description the model chooses by; see
+	// Recovery.
+	Recoveries []Recovery `json:"recoveries,omitempty"`
 }
 
 // Node is one Maa pipeline node.
@@ -106,6 +110,7 @@ type Recognition struct {
 	Decide  *node.DecideParams  `json:"decide,omitempty"`
 	Heading *node.HeadingParams `json:"heading,omitempty"`
 	Bearing *node.BearingParams `json:"bearing,omitempty"`
+	Absent  *node.AbsentParams  `json:"absent,omitempty"`
 }
 
 // OCRParams mirror Maa's OCR fields. Expected entries are regular
@@ -244,6 +249,9 @@ func (b Recipe) Validate() error {
 		return err
 	}
 	if err := b.validateEntries(idx); err != nil {
+		return err
+	}
+	if err := b.validateRecoveries(idx); err != nil {
 		return err
 	}
 	for _, a := range b.Avoid {

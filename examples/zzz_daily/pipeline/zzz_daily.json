@@ -1467,7 +1467,6 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 2500,
@@ -1561,7 +1560,6 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 1500,
@@ -1644,7 +1642,6 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 1500,
@@ -1726,7 +1723,6 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 3000,
@@ -1811,7 +1807,6 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 6000,
@@ -1948,7 +1943,6 @@
       "CB.F.Wait"
     ],
     "on_error": [
-      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 3000,
@@ -2757,7 +2751,6 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 1500,
@@ -3093,7 +3086,6 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 1500,
@@ -3178,7 +3170,6 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 1500,
@@ -3196,40 +3187,6 @@
       "type": "Custom"
     },
     "timeout": 30000
-  },
-  "CB.G.Retry": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "max_hit": 3,
-    "next": [
-      "CB.CloseRename",
-      "CB.FinishSetup",
-      "CB.Complete",
-      "CB.Fight",
-      "CB.Snap",
-      "CB.Ed.Save",
-      "CB.Ed.Remove5",
-      "CB.Ed.Remove4",
-      "CB.Ed.Remove3",
-      "CB.Ed.Remove2",
-      "CB.Edit",
-      "CB.Next",
-      "CB.Bounty",
-      "CB.ConfirmTeleport",
-      "CB.Basic",
-      "CB.Sim",
-      "CB.Training",
-      "CB.G.ClaimMonthly",
-      "CB.G.CloseLogin",
-      "CB.G.Wait"
-    ],
-    "post_delay": 1000,
-    "recognition": {
-      "param": {},
-      "type": "DirectHit"
-    }
   },
   "CB.G.Wait": {
     "action": {
@@ -3260,7 +3217,6 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 0,
@@ -3432,7 +3388,6 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 2000,
@@ -3579,7 +3534,6 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 1500,
@@ -3624,7 +3578,6 @@
       "CB.Deploy"
     ],
     "on_error": [
-      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 0,
@@ -3705,7 +3658,6 @@
       "CB.G.Wait"
     ],
     "on_error": [
-      "CB.G.Retry",
       "CB.G.Blocked"
     ],
     "post_delay": 1500,
@@ -5268,28 +5220,6 @@
       "type": "DirectHit"
     }
   },
-  "CF.B.Retry": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "max_hit": 3,
-    "next": [
-      "CF.Order",
-      "CF.Talk",
-      "CF.Interact",
-      "CF.ConfirmTeleport",
-      "CF.Go.Col2",
-      "CF.Go.Col3",
-      "CF.Go.Col4",
-      "CF.B.Wait"
-    ],
-    "post_delay": 1000,
-    "recognition": {
-      "param": {},
-      "type": "DirectHit"
-    }
-  },
   "CF.B.Wait": {
     "action": {
       "param": {},
@@ -5307,7 +5237,6 @@
       "CF.B.Wait"
     ],
     "on_error": [
-      "CF.B.Retry",
       "CF.B.Blocked"
     ],
     "post_delay": 0,
@@ -5391,7 +5320,6 @@
       "CF.C.Wait"
     ],
     "on_error": [
-      "CF.C.Retry",
       "CF.C.Blocked"
     ],
     "post_delay": 1500,
@@ -5447,7 +5375,6 @@
       "CF.C.Wait"
     ],
     "on_error": [
-      "CF.C.Retry",
       "CF.C.Blocked"
     ],
     "post_delay": 1500,
@@ -5517,7 +5444,6 @@
       "CF.C.Wait"
     ],
     "on_error": [
-      "CF.C.Retry",
       "CF.C.Blocked"
     ],
     "post_delay": 1500,
@@ -5600,27 +5526,6 @@
     },
     "timeout": 30000
   },
-  "CF.C.Retry": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "max_hit": 3,
-    "next": [
-      "CF.Verify",
-      "CF.C.Obtained",
-      "CF.C.CloseHint",
-      "CF.C.Leave",
-      "CF.C.Talk",
-      "CF.C.OpenHandbook",
-      "CF.C.Wait"
-    ],
-    "post_delay": 1000,
-    "recognition": {
-      "param": {},
-      "type": "DirectHit"
-    }
-  },
   "CF.C.Talk": {
     "action": {
       "param": {
@@ -5674,7 +5579,6 @@
       "CF.C.Wait"
     ],
     "on_error": [
-      "CF.C.Retry",
       "CF.C.Blocked"
     ],
     "post_delay": 1200,
@@ -5707,7 +5611,6 @@
       "CF.C.Wait"
     ],
     "on_error": [
-      "CF.C.Retry",
       "CF.C.Blocked"
     ],
     "post_delay": 0,
@@ -5779,7 +5682,6 @@
       "CF.B.Wait"
     ],
     "on_error": [
-      "CF.B.Retry",
       "CF.B.Blocked"
     ],
     "post_delay": 6000,
@@ -5861,7 +5763,6 @@
       "CF.B.Wait"
     ],
     "on_error": [
-      "CF.B.Retry",
       "CF.B.Blocked"
     ],
     "post_delay": 2500,
@@ -5940,7 +5841,6 @@
       "CF.B.Wait"
     ],
     "on_error": [
-      "CF.B.Retry",
       "CF.B.Blocked"
     ],
     "post_delay": 2500,
@@ -6019,7 +5919,6 @@
       "CF.B.Wait"
     ],
     "on_error": [
-      "CF.B.Retry",
       "CF.B.Blocked"
     ],
     "post_delay": 2500,
@@ -6089,7 +5988,6 @@
       "CF.B.Wait"
     ],
     "on_error": [
-      "CF.B.Retry",
       "CF.B.Blocked"
     ],
     "post_delay": 2000,
@@ -6145,7 +6043,6 @@
       "CF.C.Wait"
     ],
     "on_error": [
-      "CF.C.Retry",
       "CF.C.Blocked"
     ],
     "post_delay": 2500,
@@ -6217,7 +6114,6 @@
       "CF.B.Wait"
     ],
     "on_error": [
-      "CF.B.Retry",
       "CF.B.Blocked"
     ],
     "post_delay": 0,
@@ -6285,7 +6181,6 @@
       "CF.B.Wait"
     ],
     "on_error": [
-      "CF.B.Retry",
       "CF.B.Blocked"
     ],
     "post_delay": 1200,
@@ -6329,7 +6224,6 @@
       "type": "Custom"
     },
     "on_error": [
-      "CF.C.Retry",
       "CF.C.Blocked"
     ],
     "post_delay": 0,
@@ -9921,7 +9815,6 @@
       "LT.B.Wait"
     ],
     "on_error": [
-      "LT.B.Retry",
       "LT.B.Blocked"
     ],
     "post_delay": 1500,
@@ -9999,7 +9892,6 @@
       "LT.B.Wait"
     ],
     "on_error": [
-      "LT.B.Retry",
       "LT.B.Blocked"
     ],
     "post_delay": 1500,
@@ -10017,33 +9909,6 @@
       "type": "Custom"
     },
     "timeout": 30000
-  },
-  "LT.B.Retry": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "max_hit": 3,
-    "next": [
-      "LT.Claimed",
-      "LT.CardOK",
-      "LT.Result",
-      "LT.OpenBox",
-      "LT.Choose",
-      "LT.Interact",
-      "LT.ConfirmTeleport",
-      "LT.Go.Col2",
-      "LT.Go.Col3",
-      "LT.Go.Col4",
-      "LT.B.ClaimMonthly",
-      "LT.B.CloseLogin",
-      "LT.B.Wait"
-    ],
-    "post_delay": 1000,
-    "recognition": {
-      "param": {},
-      "type": "DirectHit"
-    }
   },
   "LT.B.Wait": {
     "action": {
@@ -10067,7 +9932,6 @@
       "LT.B.Wait"
     ],
     "on_error": [
-      "LT.B.Retry",
       "LT.B.Blocked"
     ],
     "post_delay": 0,
@@ -10097,7 +9961,6 @@
       "LT.C.Wait"
     ],
     "on_error": [
-      "LT.B.Retry",
       "LT.B.Blocked"
     ],
     "post_delay": 0,
@@ -10163,7 +10026,6 @@
       "LT.C.Wait"
     ],
     "on_error": [
-      "LT.B.Retry",
       "LT.B.Blocked"
     ],
     "post_delay": 1500,
@@ -10241,7 +10103,6 @@
       "LT.B.Wait"
     ],
     "on_error": [
-      "LT.B.Retry",
       "LT.B.Blocked"
     ],
     "post_delay": 1800,
@@ -10333,7 +10194,6 @@
       "LT.B.Wait"
     ],
     "on_error": [
-      "LT.B.Retry",
       "LT.B.Blocked"
     ],
     "post_delay": 6000,
@@ -10420,7 +10280,6 @@
       "LT.B.Wait"
     ],
     "on_error": [
-      "LT.B.Retry",
       "LT.B.Blocked"
     ],
     "post_delay": 2500,
@@ -10504,7 +10363,6 @@
       "LT.B.Wait"
     ],
     "on_error": [
-      "LT.B.Retry",
       "LT.B.Blocked"
     ],
     "post_delay": 2500,
@@ -10588,7 +10446,6 @@
       "LT.B.Wait"
     ],
     "on_error": [
-      "LT.B.Retry",
       "LT.B.Blocked"
     ],
     "post_delay": 2500,
@@ -10663,7 +10520,6 @@
       "LT.B.Wait"
     ],
     "on_error": [
-      "LT.B.Retry",
       "LT.B.Blocked"
     ],
     "post_delay": 2000,
@@ -10738,7 +10594,6 @@
       "LT.B.Wait"
     ],
     "on_error": [
-      "LT.B.Retry",
       "LT.B.Blocked"
     ],
     "post_delay": 2500,
@@ -10805,7 +10660,6 @@
       "LT.C.Wait"
     ],
     "on_error": [
-      "LT.B.Retry",
       "LT.B.Blocked"
     ],
     "post_delay": 1500,
@@ -10888,7 +10742,6 @@
       "LT.B.Wait"
     ],
     "on_error": [
-      "LT.B.Retry",
       "LT.B.Blocked"
     ],
     "post_delay": 0,
@@ -13167,27 +13020,6 @@
       "type": "DirectHit"
     }
   },
-  "RW.C.Retry": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "max_hit": 3,
-    "next": [
-      "RW.Done",
-      "RW.Obtained",
-      "RW.Claim100",
-      "RW.Claim200",
-      "RW.Claim300",
-      "RW.Claim400",
-      "RW.C.Wait"
-    ],
-    "post_delay": 1000,
-    "recognition": {
-      "param": {},
-      "type": "DirectHit"
-    }
-  },
   "RW.C.Wait": {
     "action": {
       "param": {},
@@ -13204,7 +13036,6 @@
       "RW.C.Wait"
     ],
     "on_error": [
-      "RW.C.Retry",
       "RW.C.Blocked"
     ],
     "post_delay": 0,
@@ -13284,7 +13115,6 @@
       "RW.C.Wait"
     ],
     "on_error": [
-      "RW.C.Retry",
       "RW.C.Blocked"
     ],
     "post_delay": 1500,
@@ -13363,7 +13193,6 @@
       "RW.C.Wait"
     ],
     "on_error": [
-      "RW.C.Retry",
       "RW.C.Blocked"
     ],
     "post_delay": 1500,
@@ -13442,7 +13271,6 @@
       "RW.C.Wait"
     ],
     "on_error": [
-      "RW.C.Retry",
       "RW.C.Blocked"
     ],
     "post_delay": 1500,
@@ -13521,7 +13349,6 @@
       "RW.C.Wait"
     ],
     "on_error": [
-      "RW.C.Retry",
       "RW.C.Blocked"
     ],
     "post_delay": 1500,
@@ -13610,7 +13437,6 @@
       "RW.C.Wait"
     ],
     "on_error": [
-      "RW.C.Retry",
       "RW.C.Blocked"
     ],
     "post_delay": 1500,
@@ -13628,6 +13454,21 @@
       "type": "Custom"
     },
     "timeout": 30000
+  },
+  "Rcv.Esc": {
+    "action": {
+      "param": {
+        "key": [
+          27
+        ]
+      },
+      "type": "ClickKey"
+    },
+    "post_delay": 1500,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
   },
   "Read.BasicGo": {
     "action": {
@@ -18236,7 +18077,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 1500,
@@ -18320,7 +18160,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 1500,
@@ -18338,39 +18177,6 @@
       "type": "Custom"
     },
     "timeout": 30000
-  },
-  "VD.B.Retry": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "max_hit": 3,
-    "next": [
-      "VD.Finished",
-      "VD.Opened",
-      "VD.ConfirmBiz",
-      "VD.Begin",
-      "VD.Recommend",
-      "VD.Catalog",
-      "VD.ConfirmPromoter",
-      "VD.Promoter",
-      "VD.Ledger",
-      "VD.View",
-      "VD.Talk",
-      "VD.Interact",
-      "VD.ConfirmTeleport",
-      "VD.Go.Col2",
-      "VD.Go.Col3",
-      "VD.Go.Col4",
-      "VD.B.ClaimMonthly",
-      "VD.B.CloseLogin",
-      "VD.B.Wait"
-    ],
-    "post_delay": 1000,
-    "recognition": {
-      "param": {},
-      "type": "DirectHit"
-    }
   },
   "VD.B.Wait": {
     "action": {
@@ -18400,7 +18206,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 0,
@@ -18510,7 +18315,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 1800,
@@ -18614,7 +18418,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 1500,
@@ -18698,7 +18501,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 1700,
@@ -18782,7 +18584,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 1500,
@@ -18866,7 +18667,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 6000,
@@ -18975,7 +18775,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 2500,
@@ -19065,7 +18864,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 2500,
@@ -19155,7 +18953,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 2500,
@@ -19236,7 +19033,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 2000,
@@ -19317,7 +19113,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 1500,
@@ -19401,7 +19196,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 1500,
@@ -19494,7 +19288,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 1500,
@@ -19564,7 +19357,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 1500,
@@ -19637,7 +19429,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 0,
@@ -19716,7 +19507,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 1200,
@@ -19784,7 +19574,6 @@
       "VD.B.Wait"
     ],
     "on_error": [
-      "VD.B.Retry",
       "VD.B.Blocked"
     ],
     "post_delay": 2000,

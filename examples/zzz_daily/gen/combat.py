@@ -5,7 +5,7 @@ screen, and again until the observed battery is below 20. Each enemy card
 costs 20 battery."""
 
 from handbook import chain, popups
-from zzz import KEY_E, LMB, R_MENU, RMB, SPACE, add, blocked, color, combo, done, entry, gated, number, ocr, point, presence, refs, retry, roi, scr, screen, text, wait
+from zzz import KEY_E, LMB, R_MENU, RMB, SPACE, add, blocked, color, combo, done, entry, gated, number, ocr, point, presence, refs, roi, scr, screen, text, wait
 
 
 def build():
@@ -17,7 +17,7 @@ def build():
     # A guard reading can miss once on a fresh frame (2026-10-30 03:19: 下一步
     # read empty on the setup page while the screen itself matched it); an
     # error first rescans the list a few times before it is a blocker.
-    g_list, g_err = refs(*g_names), refs("CB.G.Retry", "CB.G.Blocked")
+    g_list, g_err = refs(*g_names), refs("CB.G.Blocked")
     a_list, a_err = chain("CB.A", ["CB.Training"], "combat: the handbook was not reached")
     entry("Combat", g_list + a_list, a_err)
     gated("CB.Training", scr("handbook_daily"),
@@ -162,7 +162,6 @@ def build():
     fight()
     popups("CB.G", g_list, g_err)
     wait("CB.G.Wait", g_list, g_err, 20)
-    retry("CB.G.Retry", g_list)
     blocked("CB.G.Blocked", "unknown_screen", "combat: no calibrated step matched (new screen observed; see the last frame)", g_list)
 
 

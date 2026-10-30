@@ -88,9 +88,9 @@ func only(want string, blocks map[string]bool) error {
 
 func (b Recipe) validateRecognition(r Recognition, ref func(string, string) error) error {
 	blocks := map[string]bool{"ocr": r.OCR != nil, "image": r.Image != nil, "color": r.Color != nil, "all_of": len(r.AllOf) > 0, "any_of": len(r.AnyOf) > 0,
-		"screen": r.Screen != nil, "compare": r.Compare != nil, "decide": r.Decide != nil, "heading": r.Heading != nil, "bearing": r.Bearing != nil}
+		"screen": r.Screen != nil, "compare": r.Compare != nil, "decide": r.Decide != nil, "heading": r.Heading != nil, "bearing": r.Bearing != nil, "absent": r.Absent != nil}
 	want := map[string]string{DirectHit: "", OCR: "ocr", TemplateMatch: "image", FeatureMatch: "image", ColorMatch: "color", And: "all_of", Or: "any_of",
-		node.Screen: "screen", node.Compare: "compare", node.Decide: "decide", node.Heading: "heading", node.Bearing: "bearing"}
+		node.Screen: "screen", node.Compare: "compare", node.Decide: "decide", node.Heading: "heading", node.Bearing: "bearing", node.Absent: "absent"}
 	block, ok := want[r.Type]
 	if !ok {
 		return fmt.Errorf("unknown recognition type %q", r.Type)
@@ -120,6 +120,11 @@ func (b Recipe) validateRecognition(r Recognition, ref func(string, string) erro
 		}
 	case node.Screen:
 		return r.Screen.Validate(b.Catalog())
+	case node.Absent:
+		if err := r.Absent.Validate(); err != nil {
+			return err
+		}
+		return ref("absent", r.Absent.Node)
 	case node.Heading:
 		return r.Heading.Validate()
 	case node.Bearing:

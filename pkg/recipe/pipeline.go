@@ -91,10 +91,10 @@ func (b Recipe) recognition(r Recognition) map[string]any {
 		param["all_of"] = r.AllOf
 	case Or:
 		param["any_of"] = r.AnyOf
-	case node.Screen, node.Compare, node.Decide, node.Heading, node.Bearing:
+	case node.Screen, node.Compare, node.Decide, node.Heading, node.Bearing, node.Absent:
 		typ = "Custom"
 		param["custom_recognition"] = r.Type
-		param["custom_recognition_param"] = firstNonNil(r.Screen, r.Compare, r.Decide, r.Heading, r.Bearing)
+		param["custom_recognition_param"] = firstNonNil(r.Screen, r.Compare, r.Decide, r.Heading, r.Bearing, r.Absent)
 	}
 	return map[string]any{"type": typ, "param": param}
 }
@@ -178,6 +178,8 @@ func isNil(v any) bool {
 	case *node.HeadingParams:
 		return p == nil
 	case *node.BearingParams:
+		return p == nil
+	case *node.AbsentParams:
 		return p == nil
 	case *node.SnapshotParams:
 		return p == nil

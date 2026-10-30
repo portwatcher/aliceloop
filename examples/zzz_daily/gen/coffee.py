@@ -4,7 +4,7 @@ the handbook and verify battery +80 (AliceVerifyDelta)."""
 
 from handbook import COLS, chain, close_hint, skip_done, talk
 from zzz import (F2, F_KEY, R_MENU, add, blocked, combo, done, entry, gated, number, ocr, point, presence,
-                 refs, retry, scr, text, wait)
+                 refs, scr, text, wait)
 
 
 def build():
@@ -24,9 +24,7 @@ def build():
 
     b_list = refs("CF.Order", "CF.Talk", "CF.Interact", "CF.ConfirmTeleport", *[f"CF.Go.Col{c}" for c in COLS], "CF.B.Wait")
     c_list = refs("CF.Verify", "CF.C.Obtained", "CF.C.CloseHint", "CF.C.Leave", "CF.C.Talk", "CF.C.OpenHandbook", "CF.C.Wait")
-    b_err, c_err = refs("CF.B.Retry", "CF.B.Blocked"), refs("CF.C.Retry", "CF.C.Blocked")
-    retry("CF.B.Retry", b_list)
-    retry("CF.C.Retry", c_list)
+    b_err, c_err = refs("CF.B.Blocked"), refs("CF.C.Blocked")
 
     # Skip only on the observed complete card (1/1).
     a_list, a_err = chain("CF.A", ["CF.Snapshot", "CF.Skip"], "coffee: the handbook with an open coffee card was not reached", scan=True)

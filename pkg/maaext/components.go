@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"image"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
@@ -30,6 +31,12 @@ type Components struct {
 	// Resolvers is the blocker chain AliceResolve runs. A nil Last uses the
 	// default pause, which observes through the task's controller.
 	Resolvers resolver.Chain
+	// Recoveries are the recipe's recovery nodes, offered to the chain with
+	// every blocker (resolver.Blocker.Recoveries).
+	Recoveries []resolver.Recovery
+	// resolving is set while AliceResolve runs the chain, so a blocker a
+	// recovery sub-task raises is marked nested.
+	resolving atomic.Bool
 	// Notify receives pause notices besides the evidence log (the console
 	// event stream, a push notification hook).
 	Notify resolver.Notifier
@@ -85,7 +92,7 @@ func (c *Components) Register(res *maa.Resource) error {
 			return err
 		}
 	}
-	recognitions := map[string]maa.CustomRecognitionFunc{node.Screen: c.screen, node.Compare: c.compare, node.Decide: c.decide, node.Heading: c.heading, node.Bearing: c.bearing}
+	recognitions := map[string]maa.CustomRecognitionFunc{node.Screen: c.screen, node.Compare: c.compare, node.Decide: c.decide, node.Heading: c.heading, node.Bearing: c.bearing, node.Absent: c.absent}
 	actions := map[string]maa.CustomActionFunc{node.Require: c.require, node.Snapshot: c.snapshot, node.VerifyDelta: c.verifyDelta, node.Navigate: c.navigate, node.Resolve: c.resolve, probeAction: c.probe}
 	for name, f := range recognitions {
 		if err := res.RegisterCustomRecognition(name, f); err != nil {

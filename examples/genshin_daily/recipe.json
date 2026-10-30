@@ -18210,15 +18210,14 @@
     {
       "name": "Dm.Outside",
       "recognition": {
-        "type": "And",
-        "all_of": [
-          "Read.AutoExit"
-        ]
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Read.AutoExit"
+        }
       },
       "action": {
         "type": "DoNothing"
-      },
-      "inverse": true
+      }
     },
     {
       "name": "FR.Reset",
@@ -19913,6 +19912,19 @@
       }
     },
     {
+      "name": "CLM.Skip",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Dm.Outside",
+          "Read.EphemeralRow"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Cl.Agree",
       "recognition": {
         "type": "AliceCompare",
@@ -20436,6 +20448,19 @@
         "all_of": [
           "Lbl.Tree",
           "Read.ResinRow"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "CLR.Skip",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Dm.Outside",
+          "Sig.Result"
         ]
       },
       "action": {
@@ -24127,6 +24152,19 @@
         "type": "DoNothing"
       },
       "post_delay_ms": 0
+    },
+    {
+      "name": "Rcv.Esc",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          27
+        ]
+      },
+      "post_delay_ms": 1500
     }
   ],
   "screens": [
@@ -24370,14 +24408,14 @@
       "description": "Claim with condensed resin, verified -1",
       "timeout": "1m",
       "optional": true,
-      "skip_when": "Read.EphemeralRow"
+      "skip_when": "CLM.Skip"
     },
     {
       "name": "ClaimResin",
       "description": "Claim with 40 original resin, verified -40",
       "timeout": "1m",
       "optional": true,
-      "skip_when": "Sig.Result",
+      "skip_when": "CLR.Skip",
       "repeat": {
         "until": "Rs.Spent",
         "max": 10,
@@ -24394,6 +24432,20 @@
       "name": "Commission",
       "description": "Claim the daily commission reward once 4/4 and the resin are done",
       "timeout": "3m"
+    }
+  ],
+  "recoveries": [
+    {
+      "node": "Close",
+      "description": "Close what is open (a receipt, the welkin page, the map, the crafting panel, the commission handbook or a domain entrance) and return to the open world"
+    },
+    {
+      "node": "LeaveAny",
+      "description": "Leave a domain from its result page or from inside it, back to the open world"
+    },
+    {
+      "node": "Rcv.Esc",
+      "description": "Press ESC once: closes a dialog, a panel or a menu; on the open world it opens the pause menu"
     }
   ]
 }

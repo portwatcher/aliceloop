@@ -25,6 +25,7 @@ const (
 	Decide  = "AliceDecide"  // recognition: pick one eligible next candidate
 	Heading = "AliceHeading" // recognition: the facing a HUD marker shows, in degrees
 	Bearing = "AliceBearing" // recognition: direction, distance or turn between two boxes
+	// Absent is declared in absent.go: a recognition that hits when a node misses.
 
 	Require     = "AliceRequire"     // action: input authorized on one fresh frame
 	Snapshot    = "AliceSnapshot"    // action: capture exact decimals before spending
@@ -35,7 +36,7 @@ const (
 
 // Recognitions and Actions list the component names by kind.
 var (
-	Recognitions = []string{Screen, Compare, Decide, Heading, Bearing}
+	Recognitions = []string{Screen, Compare, Decide, Heading, Bearing, Absent}
 	Actions      = []string{Require, Snapshot, VerifyDelta, Navigate, Resolve}
 )
 

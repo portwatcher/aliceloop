@@ -113,7 +113,7 @@ func (r *Runner) open(ctx context.Context, b *recipe.Loaded, run *evidence.Run) 
 	}
 	rt := r.Runtime
 	rt.LogDir, rt.SaveDraw = run.MaaLogDir(), r.SaveDraw
-	components := &Components{Catalog: b.Catalog(), Decider: r.Decider, Resolvers: r.Resolvers, Notify: r.Notify, Navigation: b}
+	components := &Components{Catalog: b.Catalog(), Decider: r.Decider, Resolvers: r.Resolvers, Notify: r.Notify, Navigation: b, Recoveries: recoveries(b.Recoveries)}
 	if dc, ok := custom.(*DriverController); ok {
 		// The driver's own input keeps Maa's controller queue out of every
 		// step; a Maa controller sends through its own key and move posts.
@@ -138,4 +138,13 @@ func (r *Runner) runEntry(ctx context.Context, s *Session, entry string, run *ev
 		report.FailedNode, report.FailedKind, report.FailedText = e.Node, e.Kind, e.Error
 	}
 	return report
+}
+
+// recoveries is the manifest's recovery list as the resolver chain takes it.
+func recoveries(rs []recipe.Recovery) []resolver.Recovery {
+	out := make([]resolver.Recovery, 0, len(rs))
+	for _, r := range rs {
+		out = append(out, resolver.Recovery{Node: r.Node, Description: r.Description})
+	}
+	return out
 }

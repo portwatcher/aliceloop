@@ -49,6 +49,31 @@ type Blocker struct {
 	At     time.Time `json:"at"`
 	// Frame is the screenshot that showed the blocker.
 	Frame image.Image `json:"-"`
+	// Recoveries are the recipe's recovery nodes a model-backed resolver
+	// may run; Actor runs them and observes the screen. Both are supplied
+	// by the session that found the blocker and are nil for one found
+	// outside a pipeline.
+	Recoveries []Recovery `json:"recoveries,omitempty"`
+	Actor      Actor      `json:"-"`
+	// Nested marks a blocker raised by a sub-task a resolver is running: a
+	// model-backed resolver declines it, so one blocker cannot spend on
+	// its own recovery's blockers.
+	Nested bool `json:"nested,omitempty"`
+}
+
+// Recovery is one recipe node a model may choose to run on a blocker, with
+// the description it chooses by (recipe.Recovery).
+type Recovery struct {
+	Node        string `json:"node"`
+	Description string `json:"description"`
+}
+
+// Actor is what a resolver may do to the game: run one recipe node as a
+// sub-task, and capture and classify the current screen. The session
+// supplies it; the resolver never sends input itself.
+type Actor interface {
+	Act(ctx context.Context, node string) error
+	Observe(ctx context.Context) (Observation, error)
 }
 
 // Resolver handles one class of blockers. Detail is kept as evidence.
