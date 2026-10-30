@@ -118,6 +118,16 @@ func (r *run) status() runStatus {
 	for i := range st.Entries {
 		st.Entries[i].Passes = append([]entryPass(nil), st.Entries[i].Passes...)
 	}
+	// The pointers are copied too: finish clears Blocker.Waiting under the
+	// lock while an earlier copy may still be on its way to a JSON encoder.
+	if r.st.Blocker != nil {
+		b := *r.st.Blocker
+		st.Blocker = &b
+	}
+	if r.st.Report != nil {
+		rp := *r.st.Report
+		st.Report = &rp
+	}
 	return st
 }
 
