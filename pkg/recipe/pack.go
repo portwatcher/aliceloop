@@ -32,7 +32,7 @@ func Pack(dir string, w io.Writer) (*Loaded, error) {
 	if err != nil {
 		return nil, err
 	}
-	files, err := packFiles(l)
+	files, err := Files(l)
 	if err != nil {
 		return nil, err
 	}
@@ -53,8 +53,10 @@ func Pack(dir string, w io.Writer) (*Loaded, error) {
 	return l, zw.Close()
 }
 
-// packFiles lists the recipe's files as slash paths, sorted.
-func packFiles(l *Loaded) ([]string, error) {
+// Files lists the recipe's own files as slash paths, sorted: recipe.json,
+// the generated pipeline, everything under image/ and every attachment.
+// Pack zips them and a derived cook copies them.
+func Files(l *Loaded) ([]string, error) {
 	files := []string{ManifestFile, "pipeline/" + l.Name + ".json"}
 	err := filepath.WalkDir(filepath.Join(l.Dir, "image"), func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {

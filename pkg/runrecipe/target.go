@@ -4,11 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"time"
 	"unsafe"
 
@@ -45,29 +43,9 @@ func Library() recipe.Library {
 func Games() launch.Games { return launch.Games{Path: filepath.Join(config.HomeDir(), "games.json")} }
 
 // ResolveRecipe finds RECIPE: a directory, a .zip (unpacked to a temporary
-// directory for this run) or an installed recipe's name.
+// directory for this run) or an installed recipe's name (recipe.Resolve).
 func ResolveRecipe(arg string, lib recipe.Library) (string, func(), error) {
-	none := func() {}
-	if strings.EqualFold(filepath.Ext(arg), ".zip") {
-		tmp, err := os.MkdirTemp("", "aliceloop-recipe-")
-		if err != nil {
-			return "", none, err
-		}
-		cleanup := func() { os.RemoveAll(tmp) }
-		dir := filepath.Join(tmp, "recipe")
-		if _, err := recipe.Unpack(arg, dir); err != nil {
-			cleanup()
-			return "", none, err
-		}
-		return dir, cleanup, nil
-	}
-	if st, err := os.Stat(arg); err == nil && st.IsDir() {
-		return arg, none, nil
-	}
-	if dir, ok := lib.Dir(arg); ok {
-		return dir, none, nil
-	}
-	return "", none, fmt.Errorf("recipe %q is not a directory, a .zip or an installed recipe (aliceloop recipe list)", arg)
+	return recipe.Resolve(arg, lib)
 }
 
 // GameRecord is the target part of run.json.
