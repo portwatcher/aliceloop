@@ -1,0 +1,66 @@
+name: Release
+# A tag v<version> publishes the Windows desktop binary as a GitHub
+# release. Only Windows is released for now; the other targets stay in
+# Verify's cross-compile matrix. Run by hand (workflow_dispatch) it builds
+# the same binary and keeps it as a workflow artifact, publishing nothing,
+# so the job can be tried before a tag is pushed.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+          cache: true
+      # The tag's commit is verified again here rather than trusting the
+      # Verify run on main: a tag may point anywhere.
+      - run: CGO_ENABLED=0 go test ./...
+      - run: CGO_ENABLED=0 go vet ./...
+      - name: Build the Windows desktop binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The version is the tag without its v; a manual run is marked by
+          # its commit so `aliceloop version` says where the binary came from.
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=${GITHUB_REF_NAME#v}
+          else
+            version=0.0.0-dev.$(git rev-parse --short HEAD)
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          mkdir -p dist
+          # The GUI-subsystem binary opens no console window when
+          # double-clicked, as the Verify matrix builds it.
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
+            go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=$version" \
+            -o "dist/aliceloop-$version-windows-amd64.exe" ./cmd/aliceloop
+          (cd dist && sha256sum -- *.exe > SHA256SUMS)
+          ls -l dist
+          cat dist/SHA256SUMS
+        id: build
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: aliceloop-${{ steps.build.outputs.version }}-windows-amd64
+          path: dist/*
+          if-no-files-found: error
+      - name: Publish the GitHub release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+          # A tag with a hyphen (v0.2.0-rc.1) is a pre-release.
+          prerelease: ${{ contains(github.ref_name, '-') }}

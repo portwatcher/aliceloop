@@ -17,8 +17,9 @@ is ever recorded and replayed.
 
 ## Quick start
 
-The released binary needs nothing else: double-click `aliceloop.exe` (or run
-the macOS or Linux binary with no command) and the console window opens and
+The released binary ([Releases](https://github.com/portwatcher/aliceloop/releases),
+Windows for now, see [Releases](#releases)) needs nothing else: double-click
+`aliceloop.exe` (or run a macOS or Linux binary built from source with no command) and the console window opens and
 installs what AliceLoop needs at once, in the background: the official
 MaaFramework release for the platform and its OCR models, from GitHub, into
 `~/.aliceloop/runtime`. Until they are in place the console shows only that
@@ -359,7 +360,7 @@ as the CLI; closing the console (the window, or Ctrl-C in `serve`'s terminal)
 stops them.
 
 On Windows the released `aliceloop.exe` is linked with `-ldflags=-H=windowsgui`
-(as the cross-compile job builds it), so a double-click opens no console
+(as the cross-compile and release jobs build it), so a double-click opens no console
 window. Typed into a terminal, the same binary attaches to that terminal's
 console and prints as usual, with one trade-off: cmd.exe and PowerShell do not
 wait for a GUI-subsystem program, so the prompt comes back at once and the
@@ -790,6 +791,22 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o dist/aliceloop-linux-amd64 ./c
 
 `go test -race ./...` additionally checks concurrency on hosts with the Go race
 runtime/toolchain. It is separate from the CGO-free release build.
+
+### Releases
+
+A tag `v<version>` pushed to GitHub (`git tag v0.2.0 && git push origin v0.2.0`)
+runs `.github/workflows/release.yml` on the CI runner: it tests and vets
+the tagged commit again, builds the Windows desktop binary with
+`-H=windowsgui -X main.version=<version>` (so `aliceloop version` reports the
+tag), and publishes a GitHub release with generated notes holding
+`aliceloop-<version>-windows-amd64.exe` and `SHA256SUMS`. A tag with a hyphen
+(`v0.2.0-rc.1`) becomes a pre-release. Only Windows is released for now; the
+other targets are built by Verify but not published. Started by hand from the
+Actions tab (workflow_dispatch) the same job builds `0.0.0-dev.<commit>` and
+keeps it as a workflow artifact without publishing anything, which is how to
+try the job before tagging. The binary installs the MaaFramework runtime and
+OCR models on first start ([Quick start](#quick-start)); nothing else ships
+with it.
 
 The tests in `pkg/maaext` run Maa's Tasker against the simulator whenever
 `aliceloop runtime install` (or `ALICELOOP_MAA_TEST_LIB`, with
