@@ -243,3 +243,27 @@ func (s *syncBuffer) String() string {
 	defer s.mu.Unlock()
 	return s.b.String()
 }
+
+// The window hands the console the paths of dropped files and its native
+// open dialog, which the Cook page reaches over /api/desktop; once the
+// window closes the console has no picker.
+func TestRunBridgesDropsAndThePicker(t *testing.T) {
+	noBrowser(t)
+	c := newConsole(t)
+	shell := &fakeShell{see: func(w Window) {
+		if w.FilesDropped == nil || w.Ready == nil {
+			t.Fatal("the window got no bridge")
+		}
+		w.Ready(func(folder bool) ([]string, error) { return []string{`C:\Games\Game.exe`}, nil })
+		w.FilesDropped([]string{`D:\routes\a.json`})
+		if code, body := get(t, w.URL, "/api/desktop"); code != http.StatusOK || !strings.Contains(body, `"window":true`) || !strings.Contains(body, `"drop_seq":1`) {
+			t.Errorf("bridge: %d %s", code, body)
+		}
+		if code, body := get(t, w.URL, "/api/desktop/drop?after=0"); code != http.StatusOK || !strings.Contains(body, "a.json") {
+			t.Errorf("drop: %d %s", code, body)
+		}
+	}}
+	if err := Run(context.Background(), c, shell, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+}

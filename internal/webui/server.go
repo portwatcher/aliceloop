@@ -57,12 +57,18 @@ type Server struct {
 	active  *run
 	builds  map[string]*build
 	wg      sync.WaitGroup
+
+	// stages counts what each upload stage holds (cook_uploads.go).
+	stageMu sync.Mutex
+	stages  map[string]stageUsage
+	// native is the desktop window's side (desktop.go).
+	native nativeBridge
 }
 
 func New(ctx context.Context, c config.Config) *Server {
 	ctx, cancel := context.WithCancel(ctx)
 	s := &Server{Config: c, Home: config.HomeDir(), Examples: "examples", ctx: ctx, stop: cancel,
-		runs: map[string]*run{}, builds: map[string]*build{}}
+		runs: map[string]*run{}, builds: map[string]*build{}, stages: map[string]stageUsage{}}
 	s.RunFunc = s.realRun
 	s.CookSetup = s.realCook
 	return s
@@ -119,6 +125,8 @@ func (s *Server) Handler() http.Handler {
 	s.recipeRoutes(mux)
 	s.runRoutes(mux)
 	s.buildRoutes(mux)
+	s.uploadRoutes(mux)
+	s.desktopRoutes(mux)
 	s.settingsRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host

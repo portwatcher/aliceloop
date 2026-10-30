@@ -6,6 +6,7 @@
     <meta name="description" content="AliceLoop 控制台：烹制配方" />
     <title>烹制 · AliceLoop</title>
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/cook.css" />
     <script type="module" src="/cook.js"></script>
   </head>
   <body>
@@ -22,48 +23,95 @@
       </nav>
     </header>
     <main id="main">
-      <section id="start-panel" class="panel" aria-labelledby="start-title">
-        <div class="row" style="justify-content: space-between">
-          <h2 id="start-title">烹制配方</h2>
-          <div class="row">
-            <label for="sessions" class="small">本次控制台的烹制</label>
-            <select id="sessions" style="width: auto"></select>
+      <div id="start-stage" class="cook-start">
+        <section id="start-panel" class="panel" aria-labelledby="start-title">
+          <div class="row" style="justify-content: space-between">
+            <h2 id="start-title" style="margin: 0">烹制配方</h2>
+            <div class="row">
+              <label for="sessions" class="small">本次控制台的烹制</label>
+              <select id="sessions" style="width: auto"></select>
+            </div>
           </div>
-        </div>
-        <p class="notice small">
-          真实烹制会调用<a href="/settings.html">设置</a>中的模型（按量计费），启动游戏并向游戏发送点击和按键；以下上限都会强制执行。勾选“演练”则用脚本模型在模拟器上烹制菜单链，不花钱、不碰游戏（需要已安装 Maa 运行时）。
-        </p>
-        <p id="endpoint" class="status-line" role="status" aria-live="polite"></p>
-        <form id="start" class="form" autocomplete="off">
-          <span></span>
-          <label class="check"><input id="dry-run" type="checkbox" /> 演练（dry run，$0，模拟器）</label>
-          <label for="name">配方名称</label>
-          <input id="name" type="text" class="mono" placeholder="my_daily（保存到 ~/.aliceloop/drafts/my_daily）" />
-          <label for="dir">或目录</label>
-          <input id="dir" type="text" class="mono" placeholder="D:\recipes\my_daily（绝对路径，优先于名称）" />
-          <label for="task">任务说明</label>
-          <textarea id="task" placeholder="配方要做什么：从哪个画面开始，依次完成哪些日常，哪些操作绝不能点（购买、账号）……"></textarea>
-          <label for="attachments">附件</label>
-          <textarea id="attachments" class="mono" rows="2" placeholder="可选，每行一个本机路径：基础配方（目录、.zip 或已安装的名称，烹制会从它派生）、.md/.txt 任务说明、参考截图、游戏 .exe、路线等文件"></textarea>
-          <label for="game">游戏路径</label>
-          <input id="game" type="text" class="mono" placeholder="可选：C:\Games\Game\Game.exe；不填时烹制会在需要时提问" />
-          <span></span>
-          <label class="check"><input id="resume" type="checkbox" /> 继续这个配方最近的烹制会话</label>
-          <label>上限</label>
-          <div class="row">
-            <label for="budget">预算 USD</label>
-            <input id="budget" type="number" min="0.01" max="1000" step="0.01" value="5" style="width: 90px" />
-            <label for="calls">工具调用</label>
-            <input id="calls" type="number" min="1" max="5000" value="200" style="width: 90px" />
-            <label for="inputs">输入</label>
-            <input id="inputs" type="number" min="0" max="2000" value="60" style="width: 80px" />
-            <label for="minutes">时长（分钟）</label>
-            <input id="minutes" type="number" min="1" max="1440" value="120" style="width: 80px" />
-          </div>
-          <span></span>
-          <div class="row"><button type="submit" class="primary" id="start-button">开始烹制</button><span id="start-status" class="small" role="status" aria-live="polite"></span></div>
-        </form>
-      </section>
+          <form id="start" class="steps" autocomplete="off">
+            <fieldset class="step">
+              <legend><span class="step-n" aria-hidden="true">1</span>配方要做什么</legend>
+              <div class="prompt-box">
+                <label for="task" class="sr-only">任务说明</label>
+                <textarea id="task" rows="7" placeholder="例如：从游戏主界面开始，领取每日委托奖励，把体力花在璃月的副本上；绝不点击购买和账号相关的按钮。&#10;&#10;把参考截图、路线文件、任务说明或要派生的配方拖到这里。"></textarea>
+                <div class="drop-hint" aria-hidden="true">松开以添加附件</div>
+              </div>
+              <ul id="chips" class="chips" aria-label="附件"></ul>
+              <div class="row">
+                <button type="button" id="add-files" class="small">添加文件…</button>
+                <button type="button" id="add-folder" class="small">添加文件夹…</button>
+                <input id="file-input" type="file" multiple hidden />
+                <input id="folder-input" type="file" webkitdirectory hidden />
+                <span class="small muted">也可以拖入文件或文件夹，或粘贴截图、文件、本机路径。</span>
+              </div>
+              <p class="small muted">
+                含 recipe.json 的文件夹或配方 .zip 是基础配方（烹制从它派生）；.md/.txt 并入任务；图片作为参考图；路线等其他文件放进配方的 attachments/。游戏的 .exe 不上传，请在第 2 步填路径。
+              </p>
+              <p id="attach-status" class="small" role="status" aria-live="polite"></p>
+              <details>
+                <summary class="small">按路径添加（每行一个本机路径或已安装配方的名称）</summary>
+                <div class="row" style="margin-top: 6px; align-items: flex-start">
+                  <label for="attachments" class="sr-only">附件路径</label>
+                  <textarea id="attachments" class="mono" rows="2" style="flex: 1; min-height: 56px" placeholder="D:\routes\liyue.json&#10;zzz_daily"></textarea>
+                  <button type="button" id="add-paths" class="small">添加</button>
+                </div>
+              </details>
+              <div id="base" class="base hidden" aria-live="polite"></div>
+            </fieldset>
+            <fieldset class="step">
+              <legend><span class="step-n" aria-hidden="true">2</span>游戏</legend>
+              <div id="games" class="game-options" role="radiogroup" aria-label="游戏的可执行文件"></div>
+              <div id="game-path" class="row hidden">
+                <label for="game" class="sr-only">游戏路径</label>
+                <input id="game" type="text" class="mono" style="flex: 1" placeholder="C:\Games\Game\Game.exe" />
+                <button type="button" id="pick-game" class="small hidden">浏览…</button>
+              </div>
+              <p id="game-note" class="small muted" role="status" aria-live="polite"></p>
+            </fieldset>
+            <fieldset class="step">
+              <legend><span class="step-n" aria-hidden="true">3</span>上限与花费</legend>
+              <p id="endpoint" class="status-line" role="status" aria-live="polite"></p>
+              <div class="row">
+                <label for="budget">预算 USD</label>
+                <input id="budget" type="number" min="0.01" max="1000" step="0.01" value="5" style="width: 90px" />
+                <label for="calls">工具调用</label>
+                <input id="calls" type="number" min="1" max="5000" value="200" style="width: 90px" />
+                <label for="inputs">输入</label>
+                <input id="inputs" type="number" min="0" max="2000" value="60" style="width: 80px" />
+                <label for="minutes">时长（分钟）</label>
+                <input id="minutes" type="number" min="1" max="1440" value="120" style="width: 80px" />
+              </div>
+              <p id="cost" class="notice small"></p>
+              <label class="check"><input id="dry-run" type="checkbox" /> 演练（dry run，$0，模拟器）</label>
+              <p id="dry-note" class="small muted hidden">
+                演练用脚本模型在模拟器上烹制菜单链，不花钱、不碰游戏（需要已安装 Maa 运行时）。脚本不读任务说明，不派生基础配方，也不用参考图（脚本的画面编号从 img-0001 起）；文本和文件附件照常进入会话。游戏留空时，烹制会在对话里问可执行文件的路径。
+              </p>
+            </fieldset>
+            <details class="step where">
+              <summary>保存位置 <span id="where-line" class="small muted mono"></span></summary>
+              <div class="form" style="margin-top: 10px">
+                <label for="name">配方名称</label>
+                <input id="name" type="text" class="mono" placeholder="my_daily（保存到 ~/.aliceloop/drafts/my_daily）" />
+                <label for="dir">或目录</label>
+                <input id="dir" type="text" class="mono" placeholder="D:\recipes\my_daily（绝对路径，优先于名称）" />
+              </div>
+            </details>
+            <div class="row">
+              <button type="submit" class="primary" id="start-button">开始烹制</button>
+              <span id="start-status" class="small" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+        </section>
+        <section id="continue-panel" class="panel" aria-labelledby="continue-title">
+          <h2 id="continue-title">继续</h2>
+          <p class="small muted">最近的烹制会话（~/.aliceloop/cooks，以及旧版的 builds）。继续时沿用当时的任务和附件，上限取第 3 步。</p>
+          <ul id="continue" class="list continue"></ul>
+        </section>
+      </div>
       <div id="session" class="cols hidden">
         <section class="panel stack" aria-labelledby="chat-title" style="gap: 12px">
           <div class="row" style="justify-content: space-between">
@@ -71,6 +119,7 @@
             <div class="row">
               <span id="cook-state"></span>
               <button type="button" id="stop" class="danger">停止</button>
+              <button type="button" id="new-cook" class="small">新的烹制</button>
             </div>
           </div>
           <div id="meter" class="meter" aria-label="花费与上限"></div>

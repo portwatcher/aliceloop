@@ -5,8 +5,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"path/filepath"
-	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -25,9 +23,11 @@ type CookRequest struct {
 	// reference images, the game's executable, files for the recipe).
 	Attachments []harness.Attachment
 	DryRun      bool
-	Resume      bool
-	Caps        harness.Caps
-	ADB         string
+	// ResumeDir is the session a 继续 continues; RecipeDir is then the
+	// session's.
+	ResumeDir string
+	Caps      harness.Caps
+	ADB       string
 }
 
 // CookSetup returns a cook's harness options (backend, model, spend
@@ -47,7 +47,7 @@ func (s *Server) realCook(_ context.Context, req CookRequest) (harness.Options, 
 		if err != nil {
 			return harness.Options{}, nil, err
 		}
-		return maabackend.DryRun(rt, filepath.Join(dir, "menu_chain"), dir, req.Caps)
+		return dryRunOptions(rt, dir, req)
 	}
 	model, err := maabackend.Model(c)
 	if err != nil {
@@ -60,12 +60,7 @@ func (s *Server) realCook(_ context.Context, req CookRequest) (harness.Options, 
 	o := harness.Options{Root: s.cooksRoot(), RecipeDir: req.RecipeDir, TaskBook: req.TaskBook, Attachments: req.Attachments, Library: s.library(), Caps: req.Caps, Model: model,
 		Backend: backend, Launcher: harness.ExecLauncher{}, Games: &harness.GameStore{Path: s.games().Path},
 		OpenGuard: harness.SessionLedger(req.Caps.BudgetUSD, maabackend.Rates(c)...)}
-	if req.Resume {
-		if o.Resume, err = harness.ResumeDir([]string{s.cooksRoot(), filepath.Join(s.Home, "builds")}, req.RecipeDir, ""); err != nil {
-			backend.Close()
-			return o, nil, failf(http.StatusBadRequest, err.Error())
-		}
-	}
+	o.Resume = req.ResumeDir
 	return o, func() { backend.Close() }, nil
 }
 
@@ -123,97 +118,6 @@ func (s *Server) liveBuild() string {
 		}
 	}
 	return ""
-}
-
-type capsRequest struct {
-	BudgetUSD      float64 `json:"budget_usd"`
-	MaxToolCalls   int     `json:"max_tool_calls"`
-	MaxInputs      *int    `json:"max_inputs"`
-	TimeoutMinutes float64 `json:"timeout_minutes"`
-}
-
-type startCookRequest struct {
-	Name string `json:"name"`
-	Dir  string `json:"dir"`
-	Task string `json:"task"`
-	// Attach are paths on this machine, typed like the terminal's pasted
-	// files and --attach.
-	Attach []string    `json:"attachments"`
-	Game   string      `json:"game"`
-	DryRun bool        `json:"dry_run"`
-	Resume bool        `json:"resume"`
-	ADB    string      `json:"adb"`
-	Caps   capsRequest `json:"caps"`
-}
-
-var draftName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$`)
-
-// buildRequest validates the page's request: a recipe directory (an
-// absolute path, or a name under ~/.aliceloop/drafts) that a cook may
-// write (harness.CheckRecipeDir), a task unless resuming, the attachments,
-// the caps, and the game's executable when one is given.
-func (s *Server) buildRequest(req startCookRequest) (CookRequest, string, error) {
-	caps := harness.DefaultCaps()
-	if c, _, err := s.loadConfig(); err == nil && c.BudgetUSD > 0 {
-		caps.BudgetUSD = c.BudgetUSD
-	}
-	if req.Caps.BudgetUSD != 0 {
-		caps.BudgetUSD = req.Caps.BudgetUSD
-	}
-	if req.Caps.MaxToolCalls != 0 {
-		caps.MaxToolCalls = req.Caps.MaxToolCalls
-	}
-	if req.Caps.MaxInputs != nil {
-		caps.MaxInputs = *req.Caps.MaxInputs
-	}
-	if req.Caps.TimeoutMinutes != 0 {
-		caps.Timeout = time.Duration(req.Caps.TimeoutMinutes * float64(time.Minute))
-	}
-	if err := caps.Validate(); err != nil {
-		return CookRequest{}, "", failf(http.StatusBadRequest, err.Error())
-	}
-	out := CookRequest{TaskBook: strings.TrimSpace(req.Task), DryRun: req.DryRun, Resume: req.Resume, Caps: caps, ADB: strings.TrimSpace(req.ADB)}
-	if req.DryRun {
-		return out, "", nil
-	}
-	switch dir := strings.Trim(strings.TrimSpace(req.Dir), `"'`); {
-	case dir != "":
-		if !filepath.IsAbs(dir) {
-			return out, "", failf(http.StatusBadRequest, "the recipe directory must be an absolute path")
-		}
-		out.RecipeDir = filepath.Clean(dir)
-	case draftName.MatchString(req.Name):
-		out.RecipeDir = filepath.Join(s.Home, "drafts", req.Name)
-	default:
-		return out, "", failf(http.StatusBadRequest, "give a recipe name (letters, digits, _ . -) or an absolute directory")
-	}
-	for _, p := range req.Attach {
-		a, err := harness.Attach(strings.Trim(strings.TrimSpace(p), `"'`), s.library())
-		if err != nil {
-			return out, "", failf(http.StatusBadRequest, err.Error())
-		}
-		out.Attachments = append(out.Attachments, a)
-	}
-	if !req.Resume {
-		derive := false
-		for _, a := range out.Attachments {
-			derive = derive || a.Kind == harness.AttachRecipe
-		}
-		if _, err := harness.CheckRecipeDir(out.RecipeDir, derive); err != nil {
-			return out, "", failf(http.StatusBadRequest, err.Error())
-		}
-	}
-	if out.TaskBook == "" && !req.Resume && !hasText(out.Attachments) {
-		return out, "", failf(http.StatusBadRequest, "describe what the recipe should do (the task)")
-	}
-	game := ""
-	if strings.TrimSpace(req.Game) != "" {
-		var err error
-		if game, err = checkGamePath(req.Game); err != nil {
-			return out, "", err
-		}
-	}
-	return out, game, nil
 }
 
 // startBuild opens the session (so a bad option fails the request) and
@@ -275,6 +179,11 @@ func (s *Server) startBuild(w http.ResponseWriter, r *http.Request) (any, error)
 	s.wg.Add(1)
 	s.mu.Unlock()
 	bd.hub.publish("status", bd.status())
+	for _, a := range br.Attachments {
+		if br.DryRun && !dryRunTakes(a) {
+			bd.hub.publish("log", map[string]any{"at": time.Now(), "text": "dry run: " + a.Kind + " " + a.Name + " is not used; the scripted model cooks the simulator's menu chain on its own frames"})
+		}
+	}
 	go func() {
 		defer s.wg.Done()
 		defer release()
@@ -436,13 +345,4 @@ func (s *Server) stopBuild(_ http.ResponseWriter, r *http.Request) (any, error) 
 		bd.cancel()
 	}
 	return bd.status(), nil
-}
-
-func hasText(atts []harness.Attachment) bool {
-	for _, a := range atts {
-		if a.Kind == harness.AttachText {
-			return true
-		}
-	}
-	return false
 }

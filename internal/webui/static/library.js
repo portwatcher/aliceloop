@@ -1,6 +1,6 @@
 // The Library page: installed recipes and examples with their manifests
-// and last run, import and export as zip, removal, and the remembered game
-// paths.
+// and last run, import and export as zip, 派生 (cook a new recipe from
+// one), removal, and the remembered game paths.
 import { $, api, badge, clear, dateTime, el, setStatus } from "/common.js";
 
 const ui = {
@@ -32,6 +32,7 @@ function renderRecipes(list) {
       : el("span", { class: "muted" }, "—");
     const actions = el("td", {}, el("div", { class: "row" },
       el("a", { class: "button small", href: `/?recipe=${encodeURIComponent(r.ref)}` }, "运行"),
+      r.error ? "" : el("a", { class: "button small", href: `/cook.html?base=${encodeURIComponent(r.ref)}`, title: `以 ${r.name} 为基础配方烹制一个新配方` }, "派生"),
       r.error ? "" : el("a", { class: "button small", href: `/api/recipes/${encodeURIComponent(r.ref)}/export`, download: `${r.name}.zip` }, "导出"),
       r.source === "installed" ? el("button", { type: "button", class: "small danger", onclick: () => remove(r) }, "删除") : ""));
     ui.recipes.append(el("tr", {},
