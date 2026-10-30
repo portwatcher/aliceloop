@@ -201,3 +201,52 @@ and the nothing-to-spend day after the reset (05:28-05:31). Engine change:
 §4, unit-tested, not yet exercised live); everything else was recipe data
 (docs/zzz_daily.md, docs/genshin_daily.md). Offline: `CGO_ENABLED=0 go test
 ./...`, vet, build, selftest, doctor, race tests and the four cross-builds.
+
+## 2026-10-30: `build` becomes `cook`, the interactive flow, attachments
+
+Verified on Windows 11 amd64 with Go 1.27.3 and MaaFramework v5.14.3
+installed, running the commands of `.github/workflows/ci.yml`:
+`CGO_ENABLED=0 go test ./...` (every package passed, the native
+`pkg/maaext`, `pkg/harness/maabackend`, `internal/webui` and
+`cmd/aliceloop` dry-run tests included), `CGO_ENABLED=0 go vet ./...` (also
+with GOOS linux and darwin for the packages with platform files), the
+CGO-free build, `selftest` (navigation leg, menu chain pipeline, both
+example recipes), `doctor` (runtime loaded, OCR models ready; its LLM rows
+now say `cook`), `go test -race ./...` and the cross-compilation targets
+linux/amd64, linux/arm64, darwin/arm64, darwin/amd64 and windows/amd64
+(with `-H=windowsgui`). `aliceloop build` now fails with a message naming
+`cook`.
+
+The dry run, three ways, all at $0 and ending `verified` with `cook.json`
+written (21 rounds, 28 tool calls, 8 inputs, $4.99 simulated): `aliceloop
+cook --dry-run` from the command line without a terminal;
+`TestDryRunThroughTheInteractiveFlow` (the flow as a Bubble Tea program on
+piped keys); and the console build of `aliceloop.exe` started inside a
+Windows pseudo console (ConPTY, 120×40, driven by a scratch program that
+pressed Enter at the prompt and at the budget): the flow detected the
+terminal, drew the header, the prefilled prompt, the budget with the
+simulated-spend note, the progress lines above the live meter, and the end
+block with the recipe, `cook.json` and the session.
+
+What the tests establish offline is listed in
+[harness.md](harness.md#10-what-is-verified-where): the argument and
+directory rules, attachment typing, the derivation of `zzz_liyue` from
+`examples/zzz_daily` with a text, an image, a route and an executable
+attached, resuming a session of `aliceloop build` from `~/.aliceloop/builds`,
+the path parser (quoted, `file://`, `~/`, several paths, a bare installed
+name, prose with a slash, MSYS paths), the prompt box, the question view,
+and the Cook page's directory rules and attachments.
+
+Not verified: no paid model request was made, so no cook (new, continued,
+derived or with attachments) has run against a real model, and the
+derivation guide's effect on a model is untested; no game was started or
+driven. The flow was not seen by a person in Windows Terminal, conhost or
+mintty: the pseudo console proves the console input path (keys arrive as
+console input records, as in Windows Terminal), not how each terminal
+renders the colours and box, nor what a terminal sends for a dragged file
+(the parser covers the forms terminals are documented to write). Shift+Enter
+was exercised as a key message, not typed. The desktop build
+(`-H=windowsgui`) typed into cmd or PowerShell opens the flow in a console
+window of its own, because the shell does not wait for it; that path
+compiles and was not run. The console's new attachments field was tested
+through its API, not in a browser.

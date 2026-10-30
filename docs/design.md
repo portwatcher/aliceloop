@@ -49,8 +49,8 @@ Rules that follow from the decisions:
 portwatcher/aliceloop/
 ├── cmd/
 │   └── aliceloop/
-│       ├── main.go                  # CLI entrypoint (version, doctor, runtime, sandbox, recipe, run, build, import, desktop, serve, selftest); no command runs desktop
-│       ├── build.go                 # build RECIPE_DIR: the recipe build harness with caps; build --dry-run
+│       ├── main.go                  # CLI entrypoint (version, doctor, runtime, sandbox, recipe, run, cook, import, desktop, serve, selftest); no command runs desktop
+│       ├── cook.go                  # cook [RECIPE_DIR]: the recipe cook harness with caps, attachments, the interactive flow; cook --dry-run
 │       ├── recipe.go                # recipe check / generate / pack / install / list / remove
 │       ├── run.go                   # run GAME RECIPE: flags and printing over pkg/runrecipe
 │       ├── queue.go                 # run --queue: request files served through one connection
@@ -69,9 +69,9 @@ portwatcher/aliceloop/
 │   │   ├── probe.go                 # Session.Probe: recognition nodes on a fresh frame; Session.Block
 │   │   ├── sequence.go              # Runner.RunPlan: start-screen check, skip_when, repeat, outcomes
 │   │   ├── runner.go                # agent.Runner over a Session; --entry sequences for --queue
-│   │   └── workbench.go             # a build's session: one controller, reloadable resource, recognition probes
+│   │   └── workbench.go             # a cook's session: one controller, reloadable resource, recognition probes
 │   ├── runrecipe/                   # run GAME RECIPE as a function: recipe, target, plan, run.json (CLI and console)
-│   ├── harness/                     # aliceloop build: tool-use loop, tools, measurement rule, done criteria (D3); observer, uploads, Inspect
+│   ├── harness/                     # aliceloop cook: tool-use loop, tools, measurement rule, done criteria (D3); attachments, derivation; observer, uploads, Inspect
 │   │   └── maabackend/              # the harness's live backend on a maaext.Workbench; model, live controller, dry-run wiring
 │   ├── node/                        # node types: parameters, validation, logic; no binding import
 │   ├── recipe/                      # recipe.json → Maa pipeline v2 JSON; manifest; attachments; pack, unpack, library
@@ -94,9 +94,10 @@ portwatcher/aliceloop/
 │   └── bridge/
 │       ├── driver.go                # TargetDriver and optional input interfaces
 │       └── adb/  win32/  sim/       # AliceLoop's drivers and the simulator
+├── internal/cooktui/                # cook's interactive terminal flow (Bubble Tea v2): prompt with pasted/dragged attachments, picks, live meter, inline questions
 ├── internal/desktop/                # the console's native window (MyGo shell, browser fallback, serve) and the Windows console attach
 ├── internal/webui/                  # embedded console: server.go (rules, routes), recipes.go, runs.go, tail.go, builds.go, builds_api.go, settings.go (the LLM endpoint), hub.go (SSE)
-│   └── static/                      # index.html (Run), library.html, build.html, *.js modules, style.css
+│   └── static/                      # index.html (Run), library.html, cook.html, *.js modules, style.css
 ├── examples/
 │   ├── zzz_daily/  genshin_daily/   # recipes: recipe.json, gen/ generators, pipeline/, image/
 │   └── genshin_daily.txt            # the Genshin task book
@@ -145,7 +146,7 @@ portwatcher/aliceloop/
 4. `aliceloop recipe generate DIR` — validates a hand-edited `recipe.json` and regenerates its pipeline.
 5. `aliceloop recipe pack DIR [-o FILE.zip]`, `recipe install FILE.zip [--force]`, `recipe list`, `recipe remove NAME` — a recipe as a zip of its own files and the library of installed recipes (§8.3).
 6. `aliceloop run GAME RECIPE [--entry NODE[:TIMEOUT]]... [--controller native|maa] [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]` — finds or starts the game from the manifest, checks the start screen and runs the manifest's entries through one connection, through Maa's Tasker, and writes the evidence (§8.7); model calls only as the capped fallback of §8.6.
-7. `aliceloop build RECIPE_DIR [--task FILE] [--game PATH] [--resume] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]` — builds a recipe with a model until it is verified live (§8.7, [harness.md](harness.md)); `build --dry-run` runs the loop at $0 against the simulator.
+7. `aliceloop cook [RECIPE_DIR] [--task FILE | --prompt TEXT] [--attach PATH]... [--game PATH] [--resume] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]` — cooks a recipe with a model until it is verified live (§8.7, [harness.md](harness.md)); with no task on a terminal, an interactive flow; an attached recipe is the base it derives from; `cook --dry-run` runs the loop at $0 against the simulator.
 8. `aliceloop import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` — an attachment pack from BetterGI's Genshin data ([bettergi_import.md](bettergi_import.md)).
 9. `aliceloop sandbox [status|up|down]` — a Redroid Android target.
 10. `aliceloop desktop` — the console below in a native window, and `aliceloop serve [--port 7788] [--no-browser]` — the same console in the browser: Run (pick a recipe and the game's path, start, stop, live entries, events, judged frames, blocker notice), Library (installed recipes and examples, import/export zip, remove, game paths), Build (the harness with caps or the $0 dry run: chat, questions, uploads, spend meter, recipe preview with ROIs over frames) and Settings (the model endpoint, key, price and default budget in `config.yaml`, each with its source, and a guarded connection test); `aliceloop` without a command runs `desktop`.
@@ -342,7 +343,7 @@ task book + attachments ──compile──▶ recipe dir ──recipe.Load─�
 
 `agent.Loop` sequences four interfaces — `Compiler`, `Runner`, `Classifier`, `Repairer` — and enforces mandatory caps: dollars (read from the persistent `pkg/spend` ledger before every compile, run and repair; the loop's share is the charge since it started), wall time (one context for the whole loop) and attempts (1–50). A passing run ends it (`passed`); an `engine_gap` classification ends it with that failure as the owner's report and no repair; a task-book or attachment failure is repaired as data — a replaced task book text or replaced attachments, never code — and fed to the next compile with the previous recipe. A repair must answer the class it was asked for.
 
-**Recipe construction (2026-10-28, §9 D3).** `aliceloop build` (`pkg/harness`, [harness.md](harness.md)) replaces the model-backed compiler: a tool-use loop over the configured endpoint in which the model screenshots, OCRs and matches live frames through a `maaext.Workbench` (one connected controller, a resource reloaded after every recipe change, recognitions run on stored frames inside a one-node probe task, so the engine is the one a run uses), patches `recipe.json`, confirms nodes with `test_node` and runs one entry at a time live. The harness refuses frame-space values (ROIs, rects, colour bounds, templates, `client_size`) that were not measured on a live frame unless they are recorded as assumptions, gates input until the start screen was classified and until each input node's recognition held on a live frame, and ends `verified` only when every manifest entry passed live from the start screen with stop-on-blocker, every screen, signature and frame-space node held on a live frame in its current definition, and no assumption is open. Dollars (the spend guard, a per-session ledger by default), tool calls, exploration inputs and wall time are mandatory caps; the session persists after every call and resumes. `harness.Compiler` is the loop's `Compiler`; the harness itself does not use `Runner`, `Classifier` or `Repairer`.
+**Recipe construction (2026-10-28, §9 D3).** `aliceloop cook` (named `build` until 2026-10-30; `pkg/harness`, [harness.md](harness.md)) replaces the model-backed compiler: a tool-use loop over the configured endpoint in which the model screenshots, OCRs and matches live frames through a `maaext.Workbench` (one connected controller, a resource reloaded after every recipe change, recognitions run on stored frames inside a one-node probe task, so the engine is the one a run uses), patches `recipe.json`, confirms nodes with `test_node` and runs one entry at a time live. The harness refuses frame-space values (ROIs, rects, colour bounds, templates, `client_size`) that were not measured on a live frame unless they are recorded as assumptions, gates input until the start screen was classified and until each input node's recognition held on a live frame, and ends `verified` only when every manifest entry passed live from the start screen with stop-on-blocker, every screen, signature and frame-space node held on a live frame in its current definition, and no assumption is open. Dollars (the spend guard, a per-session ledger by default), tool calls, exploration inputs and wall time are mandatory caps; the session persists after every call and resumes. `harness.Compiler` is the loop's `Compiler`; the harness itself does not use `Runner`, `Classifier` or `Repairer`.
 
 `RuleClassifier` decides without a model: `ErrNotImplemented`, unknown node types and controller operations a driver does not support are engine gaps; two eligible decide candidates with no decider is a task-book fact (the book does not say which the owner wants); everything else defaults to an attachment problem. A model-backed classifier and repairer are not implemented; the loop is tested with scripted ones.
 
@@ -362,7 +363,7 @@ task book + attachments ──compile──▶ recipe dir ──recipe.Load─�
     maa/           Maa's log directory (maafw.log; recognition drawings when SaveDraw is set)
     task.json      Maa's task detail: each executed node with its recognition and action detail
 ~/.aliceloop/runs/<task>/<run id>/      one entry of a --queue request, or one attempt of agent.Loop (spend.json, repair.json)
-~/.aliceloop/builds/<task>/<run id>/    the recipe compiled for that attempt
+~/.aliceloop/builds/<task>/<run id>/    the recipe compiled for that attempt (agent.Loop's WorkDir)
 ~~~
 
 Maa's log directory is process-global and its file stays open, so a session points it at the directory of whatever runs (the run, or the pass of an entry) and moves it to `$TMP/aliceloop-maa-log` on close; one process runs one pipeline at a time.
@@ -442,11 +443,13 @@ The owner decided the following on 2026-10-28. They replace the earlier migratio
 
 - `aliceloop run GAME RECIPE` is the whole command: `GAME` the path of the game's executable (`-` reuses the path remembered per `game.id`), `RECIPE` a recipe directory, an installed name or a zip. Everything else comes from the recipe's manifest. Development flags: `--entry NAME[:T]`, `--controller maa|native` (default native on Windows), `--adb SERIAL`, `--stop-on-blocker` (default on), `--launch-timeout`, `--evidence-root`, `--timeout`. Built in phase 2a (§8.7).
 - `recipe.json` carries two manifest blocks, validated by `recipe.Validate` (§8.3): `game` (`id`, `title`, `window_title`, `process_name`, `language`, `platform`, `start_screen`, `elevated`) and the ordered `entries` (`name`, `description`, `timeout`, `optional`, and since phase 2a `skip_when` and `repeat`) that `run` executes; an optional entry that fails does not stop the sequence. Phase 2a added `game.other_start_screens`. Both example recipes carry them.
-- `aliceloop` with no arguments is `aliceloop serve` (phase 2a): the web console is the GUI launcher, with Run, Library and Build pages (phase 3) and a Settings page for the model endpoint (2026-10-30). Since 2026-10-30 it is `aliceloop desktop`: the same console in a native MyGo window, so starting the GUI needs no terminal (§2.4).
+- `aliceloop` with no arguments is `aliceloop serve` (phase 2a): the web console is the GUI launcher, with Run, Library and Cook (then Build) pages (phase 3) and a Settings page for the model endpoint (2026-10-30). Since 2026-10-30 it is `aliceloop desktop`: the same console in a native MyGo window, so starting the GUI needs no terminal (§2.4).
 
 ### D3. Recipe construction becomes an agent harness
 
-`aliceloop build` (`pkg/harness`) is a tool-use loop over the owner's OpenAI-compatible endpoint that builds a recipe until it is verified live, under spend, time and call caps, with tools such as `ask_user`, `ask_exe_dir`, `launch_game`, `screenshot`, `ocr`, `template_match`, `recipe_patch`, `recipe_check` and `run_entry`. It replaces `compile`. As built (phase 2b, [harness.md](harness.md)) it does not call `planner.Compile[T]`, whose single structured reply cannot see tool results; it reuses `pkg/jsonschema` (strict tool arguments), `pkg/clarify`, `pkg/transport` and the spend guard.
+`aliceloop cook` (`pkg/harness`) is a tool-use loop over the owner's OpenAI-compatible endpoint that cooks a recipe until it is verified live, under spend, time and call caps, with tools such as `ask_user`, `ask_exe_dir`, `launch_game`, `screenshot`, `ocr`, `template_match`, `recipe_patch`, `recipe_check` and `run_entry`. It replaces `compile`. As built (phase 2b, [harness.md](harness.md)) it does not call `planner.Compile[T]`, whose single structured reply cannot see tool results; it reuses `pkg/jsonschema` (strict tool arguments), `pkg/clarify`, `pkg/transport` and the spend guard.
+
+Revised on 2026-10-30: the command is `aliceloop cook` (it was `build`); `RECIPE_DIR` defaults to the current directory (a directory with `recipe.json` is continued, an empty or new one receives a new recipe, any other is refused); the task is optional, and with none on a terminal `cook` runs an interactive flow in the spirit of Claude Code's prompt, where files are pasted or dragged in; files given to a cook are typed by what they are (`--attach` without a terminal), and an attached recipe is the base a new recipe is derived from: copied and renamed, the model told what to change, the done criteria unchanged (nothing of the base's verification carries over; untouched nodes are re-confirmed, not re-measured). The console gets the same flow next.
 
 ### D4. Standing rules
 
@@ -462,7 +465,8 @@ The owner decided the following on 2026-10-28. They replace the earlier migratio
 | 1 | Delete the YAML engine (D1), rename the pipeline format to recipe, add the `game` and `entries` manifests (D2), offline `selftest`, docs | done on 2026-10-28 |
 | 2a | `run GAME RECIPE` with game launch from the manifest, `skip_when`/`repeat` entry conditions, `recipe pack/install/list/remove`, `aliceloop` alone runs `serve` | built on 2026-10-28, offline-verified; not run against a game |
 | 2b | The `build` harness (D3): `build` and `build --dry-run` (verified at $0 against the simulator through Maa) | built on 2026-10-28; no paid run yet |
-| 3 | The console rewrite: Run, Library and Build pages behind `aliceloop` alone, over `pkg/runrecipe` and the harness's observer, upload and `Inspect` | built on 2026-10-29; driven in a browser against the simulator (a run and the dry-run build); no game, no paid build |
+| 2c | `build` becomes `cook` (D3, revised 2026-10-30): optional `RECIPE_DIR` and task, the interactive terminal flow, typed attachments (`--attach`, paste and drag), derivation from a base recipe, sessions under `~/.aliceloop/cooks`, the console's Cook page and API | built on 2026-10-30; the flow and the dry run verified at $0 (offline, through Maa and on piped keys); no paid run, no derived cook on a real model |
+| 3 | The console rewrite: Run, Library and Build (now Cook) pages behind `aliceloop` alone, over `pkg/runrecipe` and the harness's observer, upload and `Inspect` | built on 2026-10-29; driven in a browser against the simulator (a run and the dry-run build); no game, no paid build |
 
 Gaps after phase 2a:
 

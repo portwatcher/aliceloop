@@ -9,7 +9,7 @@ rank two or more eligible candidates. Every request goes through
 (`pkg/spend`). The dual-system idea comes from [discussion.md](discussion.md);
 that historical discussion is not evidence about measured behavior.
 
-Only `aliceloop build` makes model calls: the recipe build harness
+`aliceloop cook` (named `build` until 2026-10-30) calls the model: the recipe cook harness
 ([harness.md](harness.md), decision D3) is a tool-use loop over this
 endpoint (`base_url`, `model`, `llm_api`, `reasoning_effort`, the key, and
 `pricing` for a model without a built-in price), every request guarded by a
@@ -27,7 +27,7 @@ recovery and vision OCR fallback; that code is in git history up to fca43f2.
 ## Configure
 
 There are three ways to set the endpoint, with one precedence order: a
-command flag where one exists (today only `build --budget-usd`, over
+command flag where one exists (today only `cook --budget-usd`, over
 `budget_usd`), then the `ALICELOOP_*` environment, then
 `~/.aliceloop/config.yaml`, then the default. `config.LoadPath` and
 `config.Parse` return each setting's source with the configuration
@@ -73,7 +73,7 @@ from the higher source supplies the key, and `api_key` on a tie (so
 `ALICELOOP_API_KEY_FILE` beats an `api_key` in the file); `~/` is expanded in
 the key file and ledger paths. Without a file the defaults are
 `https://api.openai.com/v1`, `gpt-4o-mini` over Chat Completions (which has no
-built-in price, so a build needs `pricing` or another model),
+built-in price, so a cook needs `pricing` or another model),
 `decision_model: gpt-6-luna`, a 5000 ms decision timeout, a 30 s request
 timeout and the ledger `~/.aliceloop/spend.json`, with no budget.
 
@@ -87,7 +87,7 @@ API contract; no other model name is checked); only one of the two `pricing`
 values, or a price that is negative, nonfinite or above 10000 USD per million
 tokens; `timeout_seconds` outside 1–600; a negative or nonfinite budget; and
 base or Jev URLs that are not http(s). A model the guard cannot price still
-loads; `doctor` reports it as `REFUSED`, `build` refuses it before the first
+loads; `doctor` reports it as `REFUSED`, `cook` refuses it before the first
 request, and a run's fallback is off (`doctor`'s `Run fallback` line says
 why). `doctor` prints the LLM settings
 with their sources, whether a key is set, the guard's price, whether web search
@@ -216,7 +216,7 @@ operator (`pkg/operator`, `computer_use`) behind one `decider.Cap`
 (`runrecipe.ModelFallback`): at most `run_model_calls` calls and
 `run_budget_usd` dollars charged on the ledger since the run started, each
 request under the spend guard (a Jev-like endpoint is not priced, so only
-the call cap bounds its own calls). `build` constructs none.
+the call cap bounds its own calls). `cook` constructs none.
 
 ## Persistent API budget
 
@@ -225,7 +225,7 @@ process that opens it. A caller opens it with `spend.Open(path, budgetUSD)`
 (a finite budget in (0, 1000000]) and attaches it with
 `transport.WithSpendGuard(ctx, guard)`; every request on that context is then
 guarded. `config.Config.SpendLedgerPath` resolves `spend_ledger` without ever
-falling back to the current directory. `aliceloop build` opens a guard for
+falling back to the current directory. `aliceloop cook` opens a guard for
 every session: by default its own ledger in the session directory
 (`spend-<n>.json` per invocation, opened with what remains of `--budget-usd`),
 or with `--spend-ledger PATH` a shared ledger whose cumulative ceiling is
@@ -321,7 +321,7 @@ allowlisted HTTP error fields, the ledger across reopen, concurrent
 reservations in one and several processes, ledger closure on unexpected
 usage, structured output pricing, configured prices by model and origin,
 configuration precedence, sources and rejections, the Settings API (the key
-never echoed, the rest of the file kept, a build after a save using it),
+never echoed, the rest of the file kept, a cook after a save using it),
 and the Decisions, logprobs and Jev wire contracts and invalid distributions.
 No live check exists in the current code; no live search has been run.
 

@@ -12,8 +12,9 @@ data, and a report of which routes can run today and why the others cannot.
 No command consumes a pack yet. Its attachments go into a recipe's
 `recipe.json` (`attachments`) and its action nodes into the recipe's nodes;
 `aliceloop recipe check` then validates the references and digests. Choosing
-runnable routes and placing them automatically is the job of the build
-harness planned for phase 2 (`aliceloop build`).
+runnable routes and placing them automatically is the job of the cook
+harness (`aliceloop cook`): attach a route file and it is copied into the
+recipe's `attachments/` for the model to register with `put_attachment`.
 
 ```sh
 aliceloop import bettergi --scripts path/to/bettergi-scripts-list --out genshin-pack \

@@ -5,8 +5,8 @@ the routine on the Chinese PC client through Maa's Tasker.
 [examples/genshin_daily.txt](../examples/genshin_daily.txt) is the
 natural-language task book, written in Chinese because the target is the
 Chinese PC client and every observation is a Chinese UI label. No command
-compiles the task book today; it is the input of phase 2's `aliceloop build`
-harness, and the recipe was written by hand from it. Every entry of the recipe
+compiles the task book today; it is the input of the `aliceloop cook`
+harness (attach it, or pass it as `--task`), and the recipe was written by hand from it. Every entry of the recipe
 has run against the game and the level IV challenge has been won; no run has
 covered the whole daily as one sequence, and the walk to Katheryne is not
 built. The dated records below state what each run established.
@@ -193,7 +193,7 @@ Markers inside the task book:
 
 - `【待填写】` account-owner data: team, rotation, thresholds. The recipe holds
   this account's answers as data (the team and rotation of `Fight`, the IV-only
-  rule of `DomainDoor`). Phase 2's build harness is to ask for them through
+  rule of `DomainDoor`). The cook harness is to ask for them through
   the clarifier ([clarifier.md](clarifier.md)) when a user is present.
 - `【待实机确认】` UI labels, list orders and map assets written from memory.
   The recipe's labels, ROIs and templates (`image/`) are calibrated on frames
@@ -241,8 +241,8 @@ OCR crops with their replace patterns, read twice where a crop is unreliable.
 2. Reuse the existing screenshots and templates. The recipe's ROIs are client
    pixels of the 1600×900 client; a 16:9 window is scaled to them and another
    aspect ratio is refused. If a change cannot meet that, report it.
-3. No compile command exists now. Phase 2's `aliceloop build` harness will
-   compile the task book into a recipe; that is a model request, not an
+3. No compile command exists now. The `aliceloop cook` harness
+   turns the task book into a recipe; that is a model request, not an
    offline check, so establish the owner's authorization, budget and retry
    policy before it. On 2026-10-26 the limit was USD 20 absolute with paid
    calls stopped at USD 18; the CLI budget flags were removed on 2026-10-28

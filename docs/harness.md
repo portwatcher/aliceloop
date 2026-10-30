@@ -1,6 +1,6 @@
-# Recipe build harness (`aliceloop build`, `pkg/harness`)
+# Recipe cook harness (`aliceloop cook`, `pkg/harness`)
 
-`aliceloop build RECIPE_DIR` writes a recipe the way the ZZZ and Genshin
+`aliceloop cook [RECIPE_DIR]` writes a recipe the way the ZZZ and Genshin
 recipes were written by hand: look at the live game, measure, write a few
 nodes, run one entry, read the evidence, repair, repeat, until every entry
 passes live. A model drives that loop through tools; the harness owns the
@@ -9,7 +9,8 @@ caps, the measurements, the recipe file and the verdict. It is decision D3 of
 
 It launches the game and sends inputs to it. Every model request costs money
 and passes the spend guard; `--dry-run` shows the whole loop at $0 against the
-simulator.
+simulator. The command was called `aliceloop build` until 2026-10-30; `build`
+now only names its replacement.
 
 ## 1. Shape
 
@@ -27,7 +28,7 @@ session, prints one line per call, checks the caps and the done criteria, and
 sends the next request. The model never acts on the game except through a
 tool; a tool never calls a model.
 
-A build ends with one status, written to `build.json` next to `recipe.json`:
+A cook ends with one status, written to `cook.json` next to `recipe.json`:
 
 | Status | When |
 | --- | --- |
@@ -35,6 +36,105 @@ A build ends with one status, written to `build.json` next to `recipe.json`:
 | `capped` | a cap (§4) was reached; `cap` names it. `--resume` continues |
 | `engine_gap` | the model called `report_engine_gap`; the model's words and the harness's class are recorded |
 | `stopped` | interrupted (Ctrl-C, a closed terminal), the model replied without a tool call, or a fatal error; `--resume` continues |
+
+### Starting a cook
+
+~~~text
+aliceloop cook [RECIPE_DIR] [--task FILE | --prompt TEXT] [--attach PATH]... [--game PATH]
+               [--resume [--session ID]] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60]
+               [--timeout 2h] [--max-output-tokens 8192] [--image-long-side 1280]
+               [--spend-ledger PATH] [--answers FILE] [--adb SERIAL]
+aliceloop cook --dry-run [RECIPE_DIR]
+~~~
+
+`RECIPE_DIR` defaults to the current directory and names the recipe (its base
+name, with characters a recipe name cannot hold replaced by `_`).
+`harness.CheckRecipeDir` decides what happens to it: a directory with
+`recipe.json` is continued (the cook reads it and the model extends or repairs
+it); a missing or empty directory receives a new recipe; a directory with
+other files and no `recipe.json` is refused with a message naming the fix,
+and so is deriving into a directory that already holds a recipe. A
+directory holding only `cook.json` and `attachments/` (a cook that stopped
+before its first patch) counts as empty.
+
+The task comes from `--prompt TEXT`, `--task FILE` or the interactive flow.
+With neither, no `--resume` and no attached text, and with stdin and stdout
+both terminals, `aliceloop cook` runs the interactive flow
+(`internal/cooktui`, Bubble Tea v2 with Bubbles and Lip Gloss, all pure Go):
+
+1. a prompt box with the recipe, its directory and whether it is new,
+   continued or derived. Enter submits; Shift+Enter (reported by Windows
+   consoles and by terminals with the kitty keyboard protocol), Ctrl+J,
+   Alt+Enter or a trailing `\` then Enter insert a new line. Files pasted or
+   dragged onto it are attached (below) and listed under the box; Backspace
+   on an empty box removes the last one;
+2. the game's executable, unless `--game` or an attached `.exe` gives it:
+   the path `~/.aliceloop/games.json` remembers for the base recipe's (or the
+   continued recipe's) `game.id`, a typed path, or "later" (the model asks
+   through `ask_exe_dir`);
+3. the budget, under the standing warning: model requests are billed, the
+   cook launches the game and sends it input, the other caps, Ctrl-C stops
+   and `--resume` continues;
+4. the running cook: the progress lines scroll above a meter (spend, tool
+   calls, inputs, against their caps); `ask_user` and `ask_exe_dir` questions
+   are answered inline (options by arrows, digits or a typed answer; Space
+   toggles a multi-select; a path is checked to exist); the first Ctrl-C
+   stops the cook, which saves its session, and a second leaves at once;
+5. the end: the status, the recipe directory, `cook.json` and the session,
+   with the `--resume` command when the cook did not verify.
+
+Without a terminal, or with `--task`, `--prompt` or `--answers`, the cook runs
+as a plain command: one line per tool call, questions on the terminal
+(`clarify.Console`) or from `--answers FILE`. In Git Bash's mintty (a pipe,
+not a console) the flow cannot start; run `winpty aliceloop cook`, or use
+Windows Terminal. `cook --dry-run` on a terminal goes through the same flow
+with the task prefilled and the budget simulated.
+
+### Attachments and derivation
+
+A file given to a cook (`--attach PATH`, repeatable; a paste or a drag in the
+prompt box; a path in the console's form) is typed by `harness.Attach` from
+what it is, and the list travels as `harness.Options.Attachments`
+(`{path, kind, name, digest, size, stored}`), which `session.json` and
+`cook.json` record:
+
+| Kind | What | What the cook does with it |
+| --- | --- | --- |
+| `recipe` | a directory with `recipe.json`, a recipe `.zip` (`recipe.Unpack`'s rules) or an installed recipe's name | the base to derive from; one at most |
+| `text` | `.txt`, `.md`, `.markdown`, `.text` (UTF-8, at most 256 KiB) | appended to the task under `# Attached <name>` |
+| `image` | a PNG, JPEG or GIF | stored in the session as `img-NNNN` of source `attach:<name>`, not live; sent with the first request beside the task and listed in every status message, so the model can `show_image`, `ocr` or `test_node` it. It measures and confirms nothing |
+| `executable` | a `.exe` | the game's executable: `ask_exe_dir` returns it (and stores it for `game.id`) without asking |
+| `file` | anything else (a route, JSON, YAML, a BetterGI export) | copied to `attachments/<name>` in the recipe directory; the task names it with its digest and shows its text when it is UTF-8 and at most 16 KiB; the model registers it with `put_attachment` when the recipe uses it |
+
+In the prompt box a reference is a quoted path, a `file://` URL (what some
+terminals write for a dragged file), a `~/` path, an absolute or `./` path, a
+path with a separator, or (as a whole paste on its own) a bare name of a file
+or an installed recipe; Windows paths in MSYS form (`/c/Users/…`) are tried as
+`C:\Users\…`, and outside Windows `\ ` escapes a space. A paste made only of
+references attaches them; a paste with prose is text. On Enter, references
+typed or dropped in as keystrokes (conhost types a dragged path) are taken
+out of the text and attached, and the flow waits for another Enter. A
+reference that names nothing (`and/or`) stays text.
+
+**Deriving.** With a recipe attached, `harness.Open` resolves it like `run`'s
+RECIPE argument (`recipe.Resolve`), checks it with `recipe.Load`, copies its
+own files (`recipe.Files`: `recipe.json`, the pipeline, `image/`, the
+attachments) into the recipe directory and renames it to the new name
+(`recipe.json` rewritten, `pipeline/<new>.json` generated, the old pipeline
+file removed). The session and `cook.json` record `from`: the base's name, the
+source as given, the directory copied from, the SHA-256 of its `recipe.json`,
+its entries and its screen and node counts. The first message says
+"Derive this recipe from <base> and change what follows", the system prompt
+gains a derivation section (`deriveGuide`) and the status message names the
+base. The done criteria do not change: a derived recipe is verified on its
+own, since none of the base's confirmations or passes carry over. The guide
+tells the model to change only what the task asks, to re-confirm what the
+task leaves unchanged with `test_node` and `run_entry` rather than
+re-measuring it, and to measure only what it adds or changes. The measurement
+rule already allows that: it checks the frame-space values of new or changed
+nodes, so an untouched copied node passes `recipe_patch` and is confirmed by a
+live hit like any other. `game.id` and the rest of the manifest may change
+when the task says so.
 
 ## 2. The loop
 
@@ -70,7 +170,7 @@ reserves a bound before sending and settles on the reported usage. The model
 is any OpenAI-compatible one the guard can price: `gpt-6-astra` and
 `gpt-6-luna` from its built-in table, any other from the configured
 `pricing` (USD per million input and output tokens, +10%), which the guard
-applies to that model at `base_url`'s origin only; without a price the build
+applies to that model at `base_url`'s origin only; without a price the cook
 is refused before its first request ([openai.md](openai.md#persistent-api-budget)). The guard
 accepts function tools (their definitions are request bytes, so the input
 bound already prices them), `tool_choice` and `parallel_tool_calls`. An inline
@@ -79,9 +179,9 @@ PNG whose header declares at most 2048×2048 pixels is reserved at
 (a 1280×720 copy: 3865 tokens); any other image keeps the envelope. The bound
 is wider than every published image-token formula but is not verified for
 `gpt-6-astra`; usage above a reservation closes the ledger (existing guard
-behaviour), so a wrong bound stops the build instead of overspending.
+behaviour), so a wrong bound stops the cook instead of overspending.
 
-**Ledger.** By default a build has its own ledger, `spend-<n>.json` in the
+**Ledger.** By default a cook has its own ledger, `spend-<n>.json` in the
 session directory, opened with the remaining session budget
 (`--budget-usd` minus what earlier invocations of the same session charged),
 so `--budget-usd` is the whole session's allowance across resumes and a
@@ -90,9 +190,10 @@ a shared ledger instead, with the old meaning (a cumulative ceiling that can
 only decrease).
 
 **Questions.** `ask_user` and `ask_exe_dir` go through `pkg/clarify`: the
-terminal (`clarify.Console`) on a TTY, `--answers FILE` otherwise. Without
-either, both tools return "no user reachable" and the model must proceed or
-record an assumption.
+interactive flow's question view, the terminal (`clarify.Console`) on a TTY,
+`--answers FILE` otherwise, or the console's Cook page. Without any, both
+tools return "no user reachable" and the model must proceed or record an
+assumption.
 
 ## 3. Tools
 
@@ -115,7 +216,7 @@ ids (`20261028T104500Z-3f9a1c2e`).
 | `ask_user` | `reason`, `questions[]` (`id`, `header`, `question`, `options[]`, `multi_select`; 1–4) | the answers (`pkg/clarify` normalized) |
 | `ask_exe_dir` | `question`, `reask` | `{game_id, exe, exists}`. Asks a question of kind `path` (the terminal re-prompts until the file exists; empty skips) and stores the answer in `~/.aliceloop/games.json` under `game.id`. `--game PATH` answers it in advance; a stored path is returned without asking unless `reask` |
 | `launch_game` | `wait_s` (0–300) | `{started, pid, exe}`; refused before `ask_exe_dir` produced an existing file. Starts the executable without arguments in its own directory; an elevated game must already run or be started by the owner (phase 2a's `pkg/launch` replaces this launcher) |
-| `find_window` | `title` (null: `game.window_title`), `timeout_s` (0–300) | `{found, title, width, height}`; connects the build's controller to that window: on Windows AliceLoop's own Win32 driver behind `maaext.DriverController` (foreground input; the elevated helper, one permission prompt, when the game runs as administrator), with `--adb SERIAL` Maa's ADB controller. Every live tool below needs it |
+| `find_window` | `title` (null: `game.window_title`), `timeout_s` (0–300) | `{found, title, width, height}`; connects the cook's controller to that window: on Windows AliceLoop's own Win32 driver behind `maaext.DriverController` (foreground input; the elevated helper, one permission prompt, when the game runs as administrator), with `--adb SERIAL` Maa's ADB controller. Every live tool below needs it |
 
 ### Observation (no input)
 
@@ -225,12 +326,12 @@ Each input counts against `--max-inputs`.
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
-| `finish` | `summary` | ends the build `verified` if every done criterion holds; otherwise the list of open criteria (the build continues) |
-| `report_engine_gap` | `need`, `tried`, `node_kind` | ends the build `engine_gap`. The harness classifies the need as `reserved_kind` (a declared but unimplemented kind such as the `minimap` localizer), `controller_op` (an input the controllers lack) or `missing_node` (no node provides it) |
+| `finish` | `summary` | ends the cook `verified` if every done criterion holds; otherwise the list of open criteria (the cook continues) |
+| `report_engine_gap` | `need`, `tried`, `node_kind` | ends the cook `engine_gap`. The harness classifies the need as `reserved_kind` (a declared but unimplemented kind such as the `minimap` localizer), `controller_op` (an input the controllers lack) or `missing_node` (no node provides it) |
 
 ## 4. Caps
 
-All caps are mandatory and have defaults; a cap reached ends the build
+All caps are mandatory and have defaults; a cap reached ends the cook
 `capped` with the session saved.
 
 | Flag | Default | Counts |
@@ -247,7 +348,7 @@ a cap is reached (they are recorded as `not executed`).
 
 ## 5. Done criteria
 
-The build is `verified` when all of these hold (the status message and
+The cook is `verified` when all of these hold (the status message and
 `recipe_check` list the open ones):
 
 1. `recipe.Load` succeeds on the directory (validation, pipeline, digests),
@@ -263,7 +364,7 @@ The build is `verified` when all of these hold (the status message and
    definition.
 4. No assumption is open.
 
-`build.json` (next to `recipe.json`) records the status, the cap or the gap,
+`cook.json` (next to `recipe.json`) records the status, the cap or the gap,
 the session id, the recipe digest, each entry's passing run, each
 confirmation's evidence id, the assumptions with their evidence, the spend,
 the tool and input counts and the times.
@@ -298,7 +399,7 @@ emulate a missing node with blind inputs.
 ## 7. Session state and resume
 
 ~~~text
-~/.aliceloop/builds/<recipe name>/<session id>/
+~/.aliceloop/cooks/<recipe name>/<session id>/
   session.json   rounds (model text, calls, results, image ids, spend), measurements,
                  confirmations, entry passes, assumptions, counters, caps, status
   tools.jsonl    one evidence.Event per tool call, in order
@@ -307,17 +408,24 @@ emulate a missing node with blind inputs.
   spend-<n>.json the ledger of the n-th invocation (without --spend-ledger)
 ~~~
 
+Sessions of `aliceloop build` (before 2026-10-30) live under
+`~/.aliceloop/builds/` with `session.json` version `aliceloop.build/1`;
+`--resume` looks there after `~/.aliceloop/cooks/` (with the default
+`--root`) and loads them, and the next save writes them in place with the
+new version `aliceloop.cook/1`. A recipe directory's old `build.json` stays
+until the next cook writes `cook.json` beside it.
+
 `session.json` is written atomically after every tool call and every model
-reply. `build RECIPE_DIR --resume` (with `--session ID` for another) loads the newest (or named) session
-of the recipe, reconnects (`find_window` again when the build had a
+reply. `cook RECIPE_DIR --resume` (with `--session ID` for another) loads the newest (or named) session
+of the recipe, reconnects (`find_window` again when the cook had a
 window), re-reads the recipe from disk, records calls of the last round that
-never ran as `not executed: the build stopped before this call`, and
+never ran as `not executed: the cook stopped before this call`, and
 continues. Measurements made on images survive a restart; the live
 controller and the model's reasoning do not.
 
-### The console's view of a build
+### The console's view of a cook
 
-The console's Build page (README, "The console") runs the same `harness.Open`
+The console's Cook page (README, "The console") runs the same `harness.Open`
 and `Build.Run` in its own process. Three entry points serve it.
 `Options.Observe` receives an `Event` per model reply (`round`, its calls not
 run yet), per executed call (`call`, with summary, result and image ids), per
@@ -328,26 +436,40 @@ user took; the loop stores it before its next request as `img-NNNN` of source
 model can `show_image`, `ocr` or `test_node` it, which measures and confirms
 nothing. `harness.Inspect(sessionDir)` reads `session.json` and the recipe
 from disk and evaluates the done criteria per entry, screen and node, which
-is safe while the build runs because the session is replaced atomically (the
+is safe while the cook runs because the session is replaced atomically (the
 save retries the rename on Windows while a reader holds the file).
 Questions reach the page through `clarify.Broker`; a path answer is checked to
-be an existing file before the build sees it.
+be an existing file before the cook sees it.
+
+The page's API (`internal/webui/builds.go`, `builds_api.go`): `POST
+/api/cooks` takes `{name | dir, task, attachments: [path], game, dry_run,
+resume, adb, caps: {budget_usd, max_tool_calls, max_inputs,
+timeout_minutes}}`; the server types each attachment with `harness.Attach`,
+applies `harness.CheckRecipeDir` (deriving when a recipe is attached),
+builds `harness.Options` through `CookSetup` and answers with the cook's
+status. `GET /api/cooks` lists the console's cooks (`{cooks: [...]}`), and
+`/api/cooks/{id}` serves the status, `/events` (server-sent: `status`,
+`round`, `call`, `image`, `question`, `answered`, `upload`, `log`, `meter`),
+`/images/{img-NNNN.png}`, `/answer`, `/upload`, `/stop`, `/recipe` (the
+`Inspect` preview), `/recipe.json`, `/export` and `/install`. One cook runs
+at a time, and none while a run drives the game. The old page address
+`/build.html` redirects to `/cook.html`.
 
 ## 8. `pkg/agent` and `pkg/planner`
 
-The harness implements `agent.Compiler` (`harness.Compiler`): one build per
-compile request into its `OutDir`, which fails unless the build ends
-`verified`. The task book becomes the build's task book, its attachment files
+The harness implements `agent.Compiler` (`harness.Compiler`): one cook per
+compile request into its `OutDir`, which fails unless the cook ends
+`verified`. The task book becomes the cook's task book, its attachment files
 are copied into the recipe directory (the model registers them with
 `put_attachment`), and a `Repair` is appended as the owner's correction.
-`Previous` is not copied; an interrupted build continues with `--resume`.
+`Previous` is not copied; an interrupted cook continues with `--resume`.
 `agent.Runner`, `Classifier` and `Repairer` are not used by the harness: it
 runs, reads evidence and repairs inside one model conversation in finer
 steps than a whole-recipe attempt, and its done criteria replace the loop's
 `passed`.
 
 The harness does not call `planner.Compile[T]`. A compile is one structured
-reply; a build is a conversation of tool calls whose results the model must
+reply; a cook is a conversation of tool calls whose results the model must
 see before its next step. It reuses the same pieces instead: strict schemas
 from Go types (`pkg/jsonschema`) for every tool's arguments, `pkg/clarify` for
 questions, `pkg/transport` and the spend guard for every request. Assumptions
@@ -355,8 +477,8 @@ live in `recipe_patch` and the done criteria rather than in a reply envelope.
 
 ## 9. Dry run
 
-`aliceloop build --dry-run` (the recipe directory is optional and defaults to
-a new temporary directory, which is kept for inspection) builds the simulator's menu chain with a scripted model: a
+`aliceloop cook --dry-run` (the recipe directory is optional and defaults to
+a new temporary directory, which is kept for inspection) cooks the simulator's menu chain with a scripted model: a
 loopback HTTP server that answers Responses requests from a fixed script,
 picking each step by the round number in the status message. It needs the Maa
 runtime (`aliceloop runtime install`) and a CJK system font, so Maa's OCR can
@@ -376,11 +498,11 @@ input at the full rate. The dry run raises its simulated budget to $20.
 Offline (`go test ./...`, no Maa, no key), in `pkg/harness`: the dry-run
 script against a loopback Responses server and against Chat Completions,
 with a fake backend that reads the simulator's text metadata and interprets
-the menu-chain subset of a pipeline, ending `verified` with `build.json`
+the menu-chain subset of a pipeline, ending `verified` with `cook.json`
 written and the executable stored in `games.json`; the tool-call cap reached
 in the middle of a round (the round's remaining call recorded as not
 executed) and `--resume` from `session.json` in a new process finishing the
-build; the spend guard refusing the first request over budget before
+cook; the spend guard refusing the first request over budget before
 anything is sent (`capped`, budget); an invalid patch refused with
 `recipe.Validate`'s error; an unmeasured ROI refused, accepted as an
 assumption, blocking the done criteria and closed by a live hit; a click on
@@ -394,16 +516,53 @@ reply without a tool call ending `stopped`; RFC 6902 patches;
 bound and the envelope for larger or unreadable images, refused tool
 choices and tools. In `pkg/clarify`: the path question. In
 `cmd/aliceloop`: cap validation, a missing key, `--game` answering the path
-question.
+question, the argument and directory rules (two positionals, `--task` with
+`--prompt`, `--attach` with `--resume`, a non-empty directory without
+`recipe.json`, deriving into a recipe, a missing attachment), and `build`
+naming `cook`.
+
+Attachments and derivation (`pkg/harness`, offline): `Attach` types a recipe
+directory, a packed `.zip`, an installed name, a `.md` text, a PNG, an
+`.exe`, JSON and YAML files and a `.png` that is not an image, and refuses a
+plain directory, a missing file and an unknown name; two base recipes are
+refused; `CheckRecipeDir`'s four cases. `TestDeriveWithAttachments` derives
+`zzz_liyue` from `examples/zzz_daily` with a task text, a reference image, a
+route and an executable attached: the copy loads under the new name with the
+base's pipeline file gone, the session records `from` with the base's digest
+and entries, the task holds the text, the route is in `attachments/`, the
+image is stored as a non-live `attach:` image and travels in the first
+request, the system prompt ends with the derivation guide, the status names
+the base, `ask_exe_dir` answers from the attached executable without a user,
+and `cook.json` records `from` and the five attachments.
+
+The interactive flow (`internal/cooktui`, no terminal needed): the path
+parser on quoted paths, `file://` URLs (with and without `localhost`, and a
+remote host refused), `~/` paths, several paths in one paste, a bare
+installed name, prose with a slash, mixed prose, and an MSYS path on Windows;
+the prompt box (Shift+Enter and a trailing `\` adding lines, a paste of a
+recipe and a text attached and typed, a dragged path typed as keys attached
+on Enter, Backspace removing the last attachment, a task carried by an
+attached text alone, Esc going back, a bad budget refused, the executable
+pick skipped); the question view (a single pick, a multi-select, a free
+answer, a missing path refused, a skipped path); and the whole flow as a
+Bubble Tea program on piped keys with a fake cook that prints, reports its
+meter and asks a question, ending verified. In `internal/webui`: the Cook
+page's directory rules and attachments.
 
 With the Maa runtime (skipped without it), in `pkg/harness/maabackend`: the
 dry-run script against `pkg/bridge/sim`'s menu world drawn with a system CJK
 font, every observation through Maa's OCR and probe tasks, the entry through
-Maa's Tasker, ending `verified` (about 40 s). `aliceloop build --dry-run` ran
-the same from the command line on 2026-10-28.
+Maa's Tasker, ending `verified` (about 40 s). In `cmd/aliceloop`,
+`TestDryRunThroughTheInteractiveFlow` runs the same dry run through the
+interactive flow on piped keys (Enter on the prefilled task, Enter on the
+budget) until it ends `verified` with `cook.json` written. The dry run ran
+from the command line as `aliceloop build --dry-run` on 2026-10-28 and as
+`aliceloop cook --dry-run` on 2026-10-30.
 
-Not verified: any paid model run; a real game window; the image token bound
-against `gpt-6-astra`'s actual usage; Android.
+Not verified: any paid model run, so no derived or attached cook has been
+judged on a real model's behaviour; a real game window; the image token bound
+against `gpt-6-astra`'s actual usage; Android; the interactive flow on a real
+terminal beyond what [verification.md](verification.md) lists.
 
 ## 11. Cost
 
@@ -411,7 +570,7 @@ Every request carries the guide (8 KB) and the 23 tool schemas (14 KB),
 about 6k tokens, plus the task book, the status message (the recipe summary
 grows with the recipe, capped at 120 node lines), up to 16 rounds of results
 and the images of the two newest image-bearing rounds (a 1280×720 copy is
-roughly 1–1.5k tokens). A request in the middle of a real build is therefore
+roughly 1–1.5k tokens). A request in the middle of a real cook is therefore
 about 15–25k input tokens; output (reasoning, call arguments, node JSON)
 about 1–3k.
 

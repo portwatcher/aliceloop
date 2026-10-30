@@ -7,11 +7,12 @@ nobody can answer, it never waits and records what it assumed instead.
 them; `planner.Compile` runs the rounds. The reply format itself is described
 in [compile infrastructure](compile.md).
 
-`aliceloop build` asks through the same types: its `ask_user` tool sends one
+`aliceloop cook` asks through the same types: its `ask_user` tool sends one
 round of 1–4 questions, and `ask_exe_dir` one question of kind `path` (an
-existing file, the game's executable). On a terminal they go to
-`clarify.Console`, with `--answers FILE` to `clarify.Scripted`, and `--game
-PATH` answers the path question in advance ([harness.md](harness.md)). No
+existing file, the game's executable). In the interactive flow they are
+answered in its question view (`internal/cooktui`); otherwise on a terminal
+they go to `clarify.Console`, with `--answers FILE` to `clarify.Scripted`, and `--game
+PATH` (or an attached `.exe`) answers the path question in advance ([harness.md](harness.md)). No
 command calls the planner, and the console is a stub without a clarification
 panel (the console's file picker for path questions is phase 3). Until 2026-10-28 the YAML recipe also
 carried a `plan` of macro tasks that the tick engine tracked and the console

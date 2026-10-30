@@ -13,7 +13,7 @@ is ever recorded and replayed.
 [Design](docs/design.md) describes the architecture and the
 [direction decided on 2026-10-28](docs/design.md#9-direction-2026-10-28):
 `aliceloop run GAME RECIPE` with a GUI launcher, and an agent harness
-(`aliceloop build`) that constructs recipes until they are verified live.
+(`aliceloop cook`) that constructs recipes until they are verified live.
 
 ## Quick start
 
@@ -49,8 +49,15 @@ its OCR models; a recipe needs them to run.
 Without a terminal, start AliceLoop by double-clicking `aliceloop.exe` (or
 running the macOS or Linux binary with no command): a window titled AliceLoop
 opens with the console, where 运行 (Run) starts a recipe, 配方库 (Library)
-imports and lists recipes and 构建 (Build) builds one
+imports and lists recipes and 烹制 (Cook) cooks one
 ([The console](#the-console)). Closing the window stops AliceLoop.
+
+To make a recipe of your own, run `aliceloop cook` in a new, empty directory
+on a terminal: type what the recipe should do, paste or drag in what helps (a
+recipe to start from, a task file, screenshots, the game's `.exe`), confirm the
+budget and watch it work ([Cook a recipe](#cook-a-recipe)). It spends money on
+model requests and drives the game; `aliceloop cook --dry-run` shows the same
+flow at $0 on the simulator.
 
 ## Commands
 
@@ -63,13 +70,14 @@ imports and lists recipes and 构建 (Build) builds one
 | `recipe install FILE.zip [--force]` | Check a packed recipe and install it as `~/.aliceloop/recipes/<name>/`; `--force` replaces an installed one of that name |
 | `recipe list` / `recipe remove NAME` | List the installed recipes (game, window, entries, install time) or remove one |
 | `desktop` | The console in a native window, also what `aliceloop` alone (or a double-click) runs; closing the window exits. Without a webview or a display it serves the console as `serve` does ([The console](#the-console)) |
-| `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library and Build pages) in the system browser, for headless hosts; `--no-browser` opens none ([The console](#the-console)) |
+| `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library and Cook pages) in the system browser, for headless hosts; `--no-browser` opens none ([The console](#the-console)) |
 | `version` | Version, platform, and supported drivers |
 | `doctor` | ADB devices, the MaaFramework runtime loaded through the binding, OCR models, and configuration status; never prints keys |
 | `runtime install [--dir PATH] [--no-ocr]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, and install the `MaaCommonAssets` OCR models unless `--no-ocr` is set |
 | `sandbox [status\|up\|down] [--name NAME] [--port 5555]` | Inspect, start, or stop a containerized Redroid Android target via Docker and connect ADB |
-| `build RECIPE_DIR [--task FILE] [--game PATH] [--resume] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]` | Build a recipe with a model until it is verified live, under mandatory caps; it calls the configured model, launches the game and sends it input ([Build a recipe](#build-a-recipe)) |
-| `build --dry-run [RECIPE_DIR]` | The whole build loop at $0: a scripted model builds the simulator's menu chain through Maa's OCR and Tasker |
+| `cook [RECIPE_DIR]` | On a terminal with no task: the interactive flow, a prompt box that takes pasted or dragged files, the budget, then the running cook ([Cook a recipe](#cook-a-recipe)). `RECIPE_DIR` defaults to the current directory |
+| `cook [RECIPE_DIR] --task FILE \| --prompt TEXT [--attach PATH]... [--game PATH] [--resume [--session ID]] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]` | Cook a recipe with a model until it is verified live, under mandatory caps, without prompts (`--answers FILE` answers questions); it calls the configured model, launches the game and sends it input |
+| `cook --dry-run [RECIPE_DIR]` | The whole cook loop at $0: a scripted model cooks the simulator's menu chain through Maa's OCR and Tasker; on a terminal through the interactive flow |
 | `import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` | Convert a local bettergi-scripts-list checkout into an attachment pack: routes, the Teyvat map frame, combat macros and a report of which routes can run ([details](docs/bettergi_import.md)) |
 | `selftest [DIR...]` | The offline checks above, or the recipe directories given; nonzero exit on failure |
 
@@ -103,7 +111,7 @@ Cr.NoCraft` (five condensed resin on the open map, or too little resin to
 craft), and the challenge block repeats until `Rs.Spent` (nothing left to claim
 with on the domain's result page).
 
-A recipe is built by `aliceloop build` (below) or written by hand: the two
+A recipe is cooked by `aliceloop cook` (below) or written by hand: the two
 examples were, through their generators (`examples/*/gen/generate.py` writes
 `recipe.json`); after editing one, run `recipe generate DIR`. `recipe check` and every run refuse a pipeline edited by
 hand. A recipe declares the client size its pixels belong to as `client_size`; a
@@ -140,25 +148,58 @@ Conditions in `AliceRequire` and the numeric nodes use one grammar
 satisfying path. [Design §8](docs/design.md#8-recipes-on-maaframework) lists
 every node's parameters, the evidence layout and the known gaps.
 
-## Build a recipe
+## Cook a recipe
 
-`aliceloop build RECIPE_DIR --task task.txt` gives a model the task book and a
-set of tools, and lets it build the recipe the way the examples were built by
-hand: it asks for the game's executable (stored per game in
-`~/.aliceloop/games.json`; `--game PATH` answers in advance), launches the game,
+`aliceloop cook` gives a model the task and a set of tools, and lets it write
+the recipe the way the examples were written by hand: it asks for the game's
+executable (stored per game in `~/.aliceloop/games.json`), launches the game,
 finds its window, takes screenshots, reads them with Maa's OCR and matchers,
 writes nodes with `recipe_patch`, confirms them with `test_node`, and runs one
 entry at a time live with `run_entry`, reading the evidence and repairing the
 data until every entry has passed from the start screen. It never writes a
 pixel value it has not measured on a live frame; an unmeasured value must be
 recorded as an assumption, and a recipe with open assumptions is not
-verified. The build ends `verified`, `capped`, `engine_gap` (something no node
-provides) or `stopped`, and writes `build.json` next to `recipe.json`.
+verified. The cook ends `verified`, `capped`, `engine_gap` (something no node
+provides) or `stopped`, and writes `cook.json` next to `recipe.json`.
+
+`RECIPE_DIR` is optional and defaults to the current directory. A directory
+holding `recipe.json` is continued or extended; an empty directory, or a path
+that does not exist yet, receives a new recipe named after the directory; a
+directory with other files and no `recipe.json` is refused. There are three
+ways to start:
+
+- **Interactive.** `aliceloop cook` on a terminal (Windows Terminal, conhost;
+  in Git Bash's mintty run it as `winpty aliceloop cook`) opens a prompt box:
+  type what the recipe should do (Enter starts, Shift+Enter, Ctrl+J or a
+  trailing `\` adds a line). Paste or drag files onto it to attach them; each
+  is listed under the box, and Backspace on an empty box removes the last.
+  Then pick the game's executable (the one remembered for the game is
+  offered), confirm the budget under the cost warning, and watch: one line per
+  tool call with the spend and caps so far, the model's questions asked
+  inline, and at the end the status and where the recipe and session are.
+- **Flags.** `aliceloop cook DIR --prompt "..."` or `--task task.txt`, with
+  `--attach PATH` (repeatable) for files, runs without prompts; questions go
+  to the terminal or to `--answers FILE`.
+- **Derive.** Attach an existing recipe (its directory, a `.zip` that
+  `recipe install` accepts, or an installed recipe's name) and say what to
+  change: "everything the same, change the route to the Liyue domain", or
+  "change the team and the rotation". The base is copied into the new
+  directory under the new name, the model is told it derives, and the done
+  criteria are the same as for a new recipe: nothing of the base's
+  verification carries over, so the model re-confirms the untouched nodes
+  with `test_node` and `run_entry` instead of re-measuring them.
+
+Attachments are typed by what they are: a recipe is the base to derive from
+(one at most); a `.md` or `.txt` file is appended to the task; an image is a
+reference picture the model sees in its first request (never a live frame, so
+it measures nothing); a `.exe` is the game's executable; anything else (a
+route, a JSON or YAML file, a BetterGI export) is copied into the recipe's
+`attachments/` for the model to read and register with `put_attachment`.
 
 **It costs money and drives the game.** Every model request goes to the
 configured endpoint (any OpenAI-compatible one, see [Configuration](#configuration))
 and is reserved on a spend ledger first;
-the build launches the game and sends it single clicks, keys, wheel turns and
+the cook launches the game and sends it single clicks, keys, wheel turns and
 key holds while exploring (each after an OCR of the frame that refuses avoid
 labels such as purchases, and only once the start screen was seen), and runs
 the recipe's entries, which send whatever input the recipe says. Run it while
@@ -169,15 +210,17 @@ Caps are mandatory and have defaults: `--budget-usd 5`, or `budget_usd` when
 configured (the session's own
 ledger in its directory, across resumes; `--spend-ledger PATH` uses a shared
 cumulative one instead), `--max-tool-calls 200`, `--max-inputs 60` and
-`--timeout 2h`. A session lives in `~/.aliceloop/builds/<recipe>/<id>/`;
-`build RECIPE_DIR --resume` continues the newest one after a cap, a stop or a
-crash, and a larger `--budget-usd` extends it. A full game daily costs far more
-than the default budget (see the estimates in [harness.md](docs/harness.md#11-cost));
-start with one entry and a small budget.
+`--timeout 2h`. A session lives in `~/.aliceloop/cooks/<recipe>/<id>/`;
+`cook RECIPE_DIR --resume` continues the newest one after a cap, a stop or a
+crash (sessions of the former `aliceloop build` under `~/.aliceloop/builds`
+are found too), and a larger `--budget-usd` extends it. A full game daily costs
+far more than the default budget (see the estimates in
+[harness.md](docs/harness.md#11-cost)); start with one entry and a small budget.
 
-`aliceloop build --dry-run` shows the whole loop at $0: a scripted model on a
-loopback server builds the simulator's menu chain through Maa's OCR and Tasker
-(the runtime and a CJK system font are needed) and ends `verified`. The
+`aliceloop cook --dry-run` shows the whole loop at $0: a scripted model on a
+loopback server cooks the simulator's menu chain through Maa's OCR and Tasker
+(the runtime and a CJK system font are needed) and ends `verified`; on a
+terminal it goes through the interactive flow with the task prefilled. The
 [harness design](docs/harness.md) lists the tools, the measurement rule, the
 done criteria and what is verified offline.
 
@@ -248,7 +291,7 @@ the console in one native window titled AliceLoop: the console's server starts
 on a free loopback port and a [MyGo](https://github.com/egoist/mygo) window
 shows it in the operating system's webview (WebView2 on Windows, WKWebView on
 macOS, WebKitGTK on Linux), which MyGo loads without cgo. The window remembers
-its size and position. Closing it stops the runs and builds and exits. Where no
+its size and position. Closing it stops the runs and cooks and exits. Where no
 window can open (no WebView2 Runtime, WebKitGTK missing, or a Linux host
 without `DISPLAY` or `WAYLAND_DISPLAY`), it says so and serves the console in
 the browser on port 7788 as `serve` does.
@@ -260,7 +303,7 @@ and refuses requests whose host is not a loopback name or whose `Origin` is
 another site, so a web page cannot drive the game through it; the window is a
 page of that same server and gets no other access. Its pages are in Chinese,
 with the CLI's terms (recipe, entry, node, screen) where they name the same
-things. Runs and builds start inside the console process through the same code
+things. Runs and cooks start inside the console process through the same code
 as the CLI; closing the console (the window, or Ctrl-C in `serve`'s terminal)
 stops them.
 
@@ -291,9 +334,12 @@ opens a console window beside the console's window when double-clicked.
   imports a zip (the same checks as `recipe install`, which refuse traversal,
   links and foreign files), exports one and removes an installed one. It also
   edits the remembered game paths.
-- **构建 (Build)** starts `aliceloop build` with its caps (budget, tool calls,
+- **烹制 (Cook)** starts `aliceloop cook` with its caps (budget, tool calls,
   inputs, minutes) for a recipe name (kept under `~/.aliceloop/drafts/<name>`)
-  or a directory, a task book and optionally the game's path. **A real build
+  or a directory, a task, attachments (paths on this machine, one per line,
+  typed as in the terminal: a base recipe to derive from, task texts, images,
+  the game's `.exe`, files for the recipe) and optionally the game's path. The
+  directory rules are the terminal's. **A real cook
   calls the configured model, which is billed, launches the game and sends it
   input**; the page asks for confirmation first. The left side is the chat:
   each model turn, each tool call with a one-line summary that expands to its
@@ -305,10 +351,10 @@ opens a console window beside the console's window when double-clicked.
   frame with the screens' signatures and the nodes' ROIs drawn over it, each
   entry's and node's verification, the assumptions, and downloads of
   `recipe.json` and the zip, or installing it into the library. The 演练 (dry
-  run) checkbox runs `build --dry-run`'s scripted model on the simulator at $0
+  run) checkbox runs `cook --dry-run`'s scripted model on the simulator at $0
   (the Maa runtime and a CJK font are needed); a dry run's files last until the
   console exits. Above the form, a line names the model and `base_url` a real
-  build would use, and the session line repeats them.
+  cook would use, and the session line repeats them.
 - **设置 (Settings)** edits the model endpoint in `~/.aliceloop/config.yaml`:
   `base_url`, the API (Responses or Chat Completions), the model, the reasoning
   effort, the API key, the key file, the default budget and the model's price.
@@ -316,8 +362,8 @@ opens a console window beside the console's window when double-clicked.
   `ALICELOOP_*` variable sets is read-only there, because the variable wins.
   The key is write-only: the page shows only whether one is set. Saving keeps
   every other key of the file (Maa paths, comments) and is refused when the
-  result would not load. Every build re-reads the file, so a saved change
-  applies to the next build without a restart. 测试连接 (test connection) sends
+  result would not load. Every cook re-reads the file, so a saved change
+  applies to the next cook without a restart. 测试连接 (test connection) sends
   one small request with one function tool through the spend guard (after a
   confirmation), on its own ledger `~/.aliceloop/connection-test-spend.json`
   with a cumulative $1 ceiling, and shows the reply or the error.
@@ -340,7 +386,7 @@ describes the whole daily (the conditional crafting chain, the challenge repeate
 until the resin is spent), which has not run live; see
 [genshin_daily.md](docs/genshin_daily.md). The task book it implements,
 [examples/genshin_daily.txt](examples/genshin_daily.txt), is the input of the
-build harness.
+cook harness.
 
 Genshin routes and combat strategies from BetterGI's community repository can be
 imported as attachments; the command reads only local files and never copies map
@@ -459,7 +505,7 @@ timeout_seconds: 120
 ```
 
 Every setting resolves in one order: a command flag where one exists
-(`build --budget-usd`), then the `ALICELOOP_*` environment variable, then the
+(`cook --budget-usd`), then the `ALICELOOP_*` environment variable, then the
 file, then the default. `aliceloop doctor` and the 设置 page show each LLM
 setting's effective value with its source (`env`, `file` or `default`), never
 the key. The variables:
@@ -474,7 +520,7 @@ the key. The variables:
 
 The private key file contains just the key and stays outside the repository.
 Between `api_key` and `api_key_file` the one from the higher source wins, and
-`api_key` on a tie. `build` calls the model with `base_url`, `model`,
+`api_key` on a tie. `cook` calls the model with `base_url`, `model`,
 `llm_api` and `reasoning_effort`; `budget_usd` is the default of its
 `--budget-usd` and the ledger's ceiling over every process.
 
@@ -519,7 +565,7 @@ before the first request. It knows `gpt-6-astra` and `gpt-6-luna` at
 `https://api.openai.com` and loopback addresses; any other model, or those
 names behind another gateway, needs both `pricing` values, which the guard
 applies to that model at `base_url`'s origin with a 10% margin. Without them
-the build is refused before anything is sent, with a message naming the two
+the cook is refused before anything is sent, with a message naming the two
 settings. For a free local model, enter a small nonzero price.
 [OpenAI setup](docs/openai.md) describes the endpoints, the spend guard and the
 deciders; [compile output](docs/compile.md) and [planner questions](docs/clarifier.md)
@@ -559,7 +605,7 @@ skip. `ALICELOOP_TEST_EVIDENCE_DIR` keeps their evidence directories:
 CGO_ENABLED=0 go test -v ./pkg/maaext ./pkg/harness/maabackend
 ```
 
-`pkg/harness/maabackend` runs the dry-run build through Maa the same way.
+`pkg/harness/maabackend` runs the dry-run cook through Maa the same way.
 
 Real-device connectivity, a game's acceptance of input, and paid model services
 need their devices and endpoints and are not implied by the simulator.

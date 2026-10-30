@@ -12,8 +12,8 @@ and pricing in [OpenAI configuration](openai.md).
 No command calls the planner today. Until 2026-10-28 its only target was the
 YAML recipe of the deleted tick engine (`aliceloop compile`, with its schema
 guide, base-recipe patches, recovery and the console's compile panel); that
-code is in git history up to fca43f2. The `aliceloop build` harness
-(pkg/harness, decision D3) does not call it either: a build is a tool-use
+code is in git history up to fca43f2. The `aliceloop cook` harness
+(pkg/harness, decision D3; `build` until 2026-10-30) does not call it either: a cook is a tool-use
 conversation whose steps depend on tool results, which one structured reply
 cannot see ([harness.md](harness.md#8-pkgagent-and-pkgplanner)). The harness
 reuses the pieces underneath (strict schemas from `pkg/jsonschema`,
