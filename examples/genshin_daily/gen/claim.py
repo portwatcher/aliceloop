@@ -222,6 +222,17 @@ def claim():
     for name, r in (("Read.TreeCondensed", [1050, 24, 36, 32]), ("Read.TreeCondensed2", [1056, 27, 26, 26])):
         ocr(name, r"^\d+$", r, only_rec=True, replace=[[r"[^0-9]", ""]])
     combo("Sig.Tree", "And", ["Lbl.Tree", "Read.CondensedRow"])
+    # With a full artifact inventory the game refuses the claim: a toast
+    # (圣遗物背包空间不足，请清理出足够的空间再试, centred at y 445, about
+    # 2 s) and the dialog closes to the world with the F prompt back
+    # (2026-10-31 02:27, 02:34 and 02:36: three identical misses, the
+    # condensed count still 3). The use steps' post delay is 800 ms so the
+    # first poll's frame still shows the toast; the blocker names what the
+    # owner must do, since no step of this recipe can free the inventory.
+    add({"name": "CLM.BagFull", "recognition": {"type": "OCR", "roi": [500, 400, 600, 95], "ocr": {"expected": ["背包空间不足"]}},
+         "action": {"type": "AliceResolve", "resolve": {"kind": "inventory_full",
+                    "reason": "claim: 圣遗物背包空间不足 — the game refused the reward; clear artifacts before the next domain claim"}},
+         "post_delay_ms": 0})
     # With no condensed resin the second row offers 须臾树脂 (2026-10-28
     # 04:42): the manifest skips Claim on it. Recognition only; the label is
     # avoided for every input.
@@ -248,18 +259,18 @@ def claim():
             "left": number("condensed", "Read.TreeCondensed"), "op": op, "value": value}}, "action": {"type": "DoNothing"}})
     gated("CLM.Use", {"type": "And", "all_of": ["Sig.Tree", "Cl.Agree", "Cl.Two"]},
           {"readings": use_reads, "when": {"all": [*use_when, {"roi": "condensed", "min": 2}]}, "click": "use"},
-          refs("CLM.Verify", "CLM.Wait"), err, post=3000, max_hit=1)
+          refs("CLM.Verify", "CLM.BagFull", "CLM.Wait"), err, post=800, max_hit=1)
     # The last one: the result page hides the condensed entry at 0
     # (2026-10-28 03:10, only 脆弱 1 and the resin shown), so −1 cannot be
     # read there; the page itself (获得, 退出秘境 / 继续挑战) ends the claim
     # and its resin count is recorded.
     gated("CLM.UseLast", {"type": "And", "all_of": ["Sig.Tree", "Cl.Agree", "Cl.One"]},
           {"readings": use_reads, "when": {"all": [*use_when, {"roi": "condensed", "min": 1, "max": 1}]}, "click": "use"},
-          refs("CLM.LastDone", "CLM.L.Wait"), err, post=3000, max_hit=1)
+          refs("CLM.LastDone", "CLM.BagFull", "CLM.L.Wait"), err, post=800, max_hit=1)
     add({"name": "CLM.LastDone", "recognition": {"type": "And", "all_of": ["Sig.Result"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "claim_last", "readings": [number("resin", "Read.ResultResin")]}},
          "timeout_ms": 10000, "post_delay_ms": 0})
-    wait("CLM.L.Wait", refs("CLM.LastDone", "CLM.L.Wait"), err, 20)
+    wait("CLM.L.Wait", refs("CLM.LastDone", "CLM.BagFull", "CLM.L.Wait"), err, 20)
     # The result after a claim (2026-10-27): 获得 drops, the condensed count
     # in the top bar ("4" after 5), 退出秘境 / 继续挑战. The count is read by
     # two crops that must agree, and must be the snapshot minus exactly 1.
@@ -268,7 +279,7 @@ def claim():
                     "checks": [{"snapshot": "claim_before", "roi": "condensed", "equals": {"value": "-1"}}]}},
          "on_error": refs("CLM.Delta"), "timeout_ms": 10000, "post_delay_ms": 0})
     blocked("CLM.Delta", "resource_delta", "claim: the condensed count did not fall by exactly 1", [])
-    wait("CLM.Wait", refs("CLM.Verify", "CLM.Wait"), err, 20)
+    wait("CLM.Wait", refs("CLM.Verify", "CLM.BagFull", "CLM.Wait"), err, 20)
     blocked("CLM.Blocked", "unknown_screen", "claim: the 石化古树 dialog with an agreeing condensed count was not reached", [])
     claim_resin()
 
@@ -299,13 +310,13 @@ def claim_resin():
           {"readings": [text("title", "Lbl.Tree"), text("row", "Read.ResinRow"), text("use", "Read.ResinUse"), number("resin", "Read.TreeResin")],
            "when": {"all": [{"roi": "title", "equals": "石化古树"}, {"roi": "row", "contains": "40个原粹树脂"},
                             {"roi": "use", "equals": "使用"}, {"roi": "resin", "min": 40}]}, "click": "use"},
-          refs("CLR.Verify", "CLR.Wait"), err, post=3000, max_hit=1)
+          refs("CLR.Verify", "CLM.BagFull", "CLR.Wait"), err, post=800, max_hit=1)
     add({"name": "CLR.Verify", "recognition": {"type": "And", "all_of": ["Sig.Result", "Read.ResultResin"]},
          "action": {"type": "AliceVerifyDelta", "verify_delta": {"readings": [number("resin", "Read.ResultResin")],
                     "checks": [{"snapshot": "claim_resin_before", "roi": "resin", "equals": {"value": "-40"}, "drift": "1"}]}},  # resin regenerates 1 per 8 min
          "on_error": refs("CLR.Delta"), "timeout_ms": 10000, "post_delay_ms": 0})
     blocked("CLR.Delta", "resource_delta", "claim: the original resin did not fall by exactly 40", [])
-    wait("CLR.Wait", refs("CLR.Verify", "CLR.Wait"), err, 20)
+    wait("CLR.Wait", refs("CLR.Verify", "CLM.BagFull", "CLR.Wait"), err, 20)
     blocked("CLR.Blocked", "unknown_screen", "claim: the 石化古树 dialog with a readable resin count was not reached", [])
     c_err = refs("CLM.Blocked")
     entry("ContinueResin", refs("RS.ContinueResin"), c_err)

@@ -19892,6 +19892,31 @@
       }
     },
     {
+      "name": "CLM.BagFull",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          500,
+          400,
+          600,
+          95
+        ],
+        "ocr": {
+          "expected": [
+            "背包空间不足"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "inventory_full",
+          "reason": "claim: 圣遗物背包空间不足 — the game refused the reward; clear artifacts before the next domain claim"
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
       "name": "Read.EphemeralRow",
       "recognition": {
         "type": "OCR",
@@ -20105,6 +20130,9 @@
           "node": "CLM.Verify"
         },
         {
+          "node": "CLM.BagFull"
+        },
+        {
           "node": "CLM.Wait"
         }
       ],
@@ -20116,7 +20144,7 @@
       "timeout_ms": 30000,
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
-      "post_delay_ms": 3000,
+      "post_delay_ms": 800,
       "max_hit": 1
     },
     {
@@ -20183,6 +20211,9 @@
           "node": "CLM.LastDone"
         },
         {
+          "node": "CLM.BagFull"
+        },
+        {
           "node": "CLM.L.Wait"
         }
       ],
@@ -20194,7 +20225,7 @@
       "timeout_ms": 30000,
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
-      "post_delay_ms": 3000,
+      "post_delay_ms": 800,
       "max_hit": 1
     },
     {
@@ -20237,6 +20268,9 @@
       "next": [
         {
           "node": "CLM.LastDone"
+        },
+        {
+          "node": "CLM.BagFull"
         },
         {
           "node": "CLM.L.Wait"
@@ -20320,6 +20354,9 @@
       "next": [
         {
           "node": "CLM.Verify"
+        },
+        {
+          "node": "CLM.BagFull"
         },
         {
           "node": "CLM.Wait"
@@ -20586,6 +20623,9 @@
           "node": "CLR.Verify"
         },
         {
+          "node": "CLM.BagFull"
+        },
+        {
           "node": "CLR.Wait"
         }
       ],
@@ -20597,7 +20637,7 @@
       "timeout_ms": 30000,
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
-      "post_delay_ms": 3000,
+      "post_delay_ms": 800,
       "max_hit": 1
     },
     {
@@ -20669,6 +20709,9 @@
       "next": [
         {
           "node": "CLR.Verify"
+        },
+        {
+          "node": "CLM.BagFull"
         },
         {
           "node": "CLR.Wait"

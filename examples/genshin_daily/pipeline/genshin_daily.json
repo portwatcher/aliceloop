@@ -4027,6 +4027,33 @@
     },
     "timeout": 30000
   },
+  "CLM.BagFull": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "inventory_full",
+          "reason": "claim: 圣遗物背包空间不足 — the game refused the reward; clear artifacts before the next domain claim"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "expected": [
+          "背包空间不足"
+        ],
+        "roi": [
+          500,
+          400,
+          600,
+          95
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "CLM.Blocked": {
     "action": {
       "param": {
@@ -4069,6 +4096,7 @@
     "max_hit": 20,
     "next": [
       "CLM.LastDone",
+      "CLM.BagFull",
       "CLM.L.Wait"
     ],
     "on_error": [
@@ -4235,12 +4263,13 @@
     "max_hit": 1,
     "next": [
       "CLM.Verify",
+      "CLM.BagFull",
       "CLM.Wait"
     ],
     "on_error": [
       "CLM.Blocked"
     ],
-    "post_delay": 3000,
+    "post_delay": 800,
     "pre_delay": 300,
     "rate_limit": 800,
     "recognition": {
@@ -4322,12 +4351,13 @@
     "max_hit": 1,
     "next": [
       "CLM.LastDone",
+      "CLM.BagFull",
       "CLM.L.Wait"
     ],
     "on_error": [
       "CLM.Blocked"
     ],
-    "post_delay": 3000,
+    "post_delay": 800,
     "pre_delay": 300,
     "rate_limit": 800,
     "recognition": {
@@ -4390,6 +4420,7 @@
     "max_hit": 20,
     "next": [
       "CLM.Verify",
+      "CLM.BagFull",
       "CLM.Wait"
     ],
     "on_error": [
@@ -4561,12 +4592,13 @@
     "max_hit": 1,
     "next": [
       "CLR.Verify",
+      "CLM.BagFull",
       "CLR.Wait"
     ],
     "on_error": [
       "CLR.Blocked"
     ],
-    "post_delay": 3000,
+    "post_delay": 800,
     "pre_delay": 300,
     "rate_limit": 800,
     "recognition": {
@@ -4629,6 +4661,7 @@
     "max_hit": 20,
     "next": [
       "CLR.Verify",
+      "CLM.BagFull",
       "CLR.Wait"
     ],
     "on_error": [
