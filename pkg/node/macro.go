@@ -79,6 +79,8 @@ type MacroOutcome struct {
 	Held map[string]int `json:"held,omitempty"`
 	// Frames counts the frames observed while the macro ran.
 	Frames int `json:"frames"`
+	// Recorded counts the frames record_ms saved.
+	Recorded int `json:"recorded,omitempty"`
 	// Aimed lists each aim step's final horizontal offset in pixels; an
 	// offset beyond its tolerance means the step gave up.
 	Aimed []int `json:"aimed,omitempty"`
@@ -107,6 +109,10 @@ const (
 	// MaxReflexFrames bounds the frames one observed macro saves at its
 	// reflexes, about 1 MB each.
 	MaxReflexFrames = 8
+	// MinRecordMS and MaxRecordFrames bound record_ms: a frame at most every
+	// 100 ms and at most 120 of them per macro (a 20 s fight at 250 ms).
+	MinRecordMS     = 100
+	MaxRecordFrames = 120
 )
 
 // Observed reports whether the step needs frames while the macro runs.
@@ -233,9 +239,9 @@ func ValidateWatch(items []WatchItem) error {
 }
 
 // MacroObserved reports whether the input needs frames while its macro
-// runs: a watch, more than one run, or an observed step.
+// runs: a watch, more than one run, a recording, or an observed step.
 func (in Input) MacroObserved() bool {
-	if len(in.Watch) > 0 || in.Repeat > 1 {
+	if len(in.Watch) > 0 || in.Repeat > 1 || in.RecordMS > 0 {
 		return true
 	}
 	for _, s := range in.Macro {

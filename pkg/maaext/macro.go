@@ -44,6 +44,8 @@ type macroIO interface {
 	move(ctx context.Context, dx, dy int) error
 	// reflex records a reflex with the frame that caused it.
 	reflex(r reflexEvidence, img image.Image)
+	// record saves one of the frames record_ms asks for.
+	record(index int, img image.Image)
 }
 
 // reflexEvidence is what one reflex records: the watch node, the key it
@@ -81,6 +83,9 @@ type observedMacro struct {
 	// beside the frames and finish waits for it.
 	saved  int
 	saving sync.WaitGroup
+	// lastRecord is when record_ms last saved a frame; recorded counts them.
+	lastRecord time.Time
+	recorded   int
 }
 
 func newObservedMacro(io macroIO, in node.Input) *observedMacro {
@@ -137,7 +142,31 @@ func (m *observedMacro) run(parent context.Context) (node.MacroOutcome, error) {
 			return m.finish(nil)
 		}
 		m.publish(frame)
+		m.record(frame)
 	}
+}
+
+// record saves the frame when record_ms has passed since the last one
+// saved, beside the frames like a reflex's, at most MaxRecordFrames per
+// macro.
+func (m *observedMacro) record(frame macroFrame) {
+	if m.in.RecordMS == 0 || frame.img == nil || m.recorded >= node.MaxRecordFrames {
+		return
+	}
+	if !m.lastRecord.IsZero() && frame.at.Sub(m.lastRecord) < time.Duration(m.in.RecordMS)*time.Millisecond {
+		return
+	}
+	m.lastRecord = frame.at
+	m.recorded++
+	index := m.recorded
+	m.mu.Lock()
+	m.outcome.Recorded = index
+	m.mu.Unlock()
+	m.saving.Add(1)
+	go func() {
+		defer m.saving.Done()
+		m.io.record(index, frame.img)
+	}()
 }
 
 func (m *observedMacro) finish(err error) (node.MacroOutcome, error) {
@@ -516,6 +545,12 @@ func (s sessionIO) tap(ctx context.Context, key, holdMS int) error {
 // reflex records an AliceReflex event, with its frame when one is given.
 func (s sessionIO) reflex(r reflexEvidence, img image.Image) {
 	s.c.record("AliceReflex", r.Node, true, r, nil, img)
+}
+
+// record saves an AliceMacroFrame event with its frame: the macro's
+// record_ms evidence, numbered from 1.
+func (s sessionIO) record(index int, img image.Image) {
+	s.c.record("AliceMacroFrame", "Macro", true, map[string]int{"index": index}, nil, img)
 }
 
 func (s sessionIO) move(_ context.Context, dx, dy int) error {

@@ -55,6 +55,11 @@ type RequireParams struct {
 	// a fresh frame observed between runs, so a fight's rotations follow one
 	// another without a pipeline round between them.
 	Repeat int `json:"repeat,omitempty"`
+	// RecordMS saves a frame that often while an observed macro runs, as
+	// calibration evidence of what the watch nodes saw and missed (the ZZZ
+	// parry flash was never among the reflex frames, 2026-10-31); at most
+	// MaxRecordFrames per macro, about 1 MB each. 0 saves none.
+	RecordMS int `json:"record_ms,omitempty"`
 	// Avoid lists labels the click target must never contain.
 	Avoid []string `json:"avoid,omitempty"`
 	// Rescans is how many further fresh frames the action captures, RescanDelay
@@ -105,6 +110,8 @@ type Input struct {
 	Macro  []MacroStep `json:"macro,omitempty"`
 	Watch  []WatchItem `json:"watch,omitempty"`
 	Repeat int         `json:"repeat,omitempty"`
+	// RecordMS is RequireParams.RecordMS.
+	RecordMS int `json:"record_ms,omitempty"`
 }
 
 // MaxHoldMS bounds one held key of AliceRequire; MaxMoveDelta bounds one
@@ -144,8 +151,11 @@ func (p RequireParams) Validate() error {
 		if p.Repeat < 0 || p.Repeat > MaxMacroRepeat {
 			return fmt.Errorf("%s repeat must be 0–%d", Require, MaxMacroRepeat)
 		}
-	} else if len(p.Watch) > 0 || p.Repeat != 0 {
-		return fmt.Errorf("%s watch and repeat need a macro", Require)
+		if p.RecordMS != 0 && (p.RecordMS < MinRecordMS || p.RecordMS > MaxHoldMS) {
+			return fmt.Errorf("%s record_ms must be 0 or %d–%d", Require, MinRecordMS, MaxHoldMS)
+		}
+	} else if len(p.Watch) > 0 || p.Repeat != 0 || p.RecordMS != 0 {
+		return fmt.Errorf("%s watch, repeat and record_ms need a macro", Require)
 	}
 	if p.Click != "" {
 		if _, ok := rois[p.Click]; !ok {
@@ -202,7 +212,7 @@ func (p RequireParams) Authorize(o Observed) (Input, error) {
 		return Input{Move: &m}, nil
 	}
 	if len(p.Macro) > 0 {
-		return Input{Macro: append([]MacroStep(nil), p.Macro...), Watch: append([]WatchItem(nil), p.Watch...), Repeat: p.Repeat}, nil
+		return Input{Macro: append([]MacroStep(nil), p.Macro...), Watch: append([]WatchItem(nil), p.Watch...), Repeat: p.Repeat, RecordMS: p.RecordMS}, nil
 	}
 	boxes := o.Observations[p.Click].Boxes
 	if len(boxes) != 1 {

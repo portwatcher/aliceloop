@@ -37,14 +37,14 @@ func TestRequireWatchAndRepeat(t *testing.T) {
 	key, space := 69, 32
 	macro := []MacroStep{{Key: &key}}
 	p := RequireParams{Readings: readings, When: when, Macro: macro,
-		Watch: []WatchItem{{Node: "Dlg"}, {Node: "Flash", Key: &space, CooldownMS: 600, MinRise: 1500}}, Repeat: 3}
+		Watch: []WatchItem{{Node: "Dlg"}, {Node: "Flash", Key: &space, CooldownMS: 600, MinRise: 1500}}, Repeat: 3, RecordMS: 250}
 	if err := p.Validate(); err != nil {
 		t.Fatal(err)
 	}
 	o := Observed{Values: map[string]string{"exit": "自动退出"}, Observations: map[string]Observation{
 		"exit": {Hit: true, Boxes: []Box{{X: 1, Y: 1, W: 5, H: 5, Text: "自动退出"}}}}}
 	in, err := p.Authorize(o)
-	if err != nil || len(in.Watch) != 2 || in.Repeat != 3 || !in.MacroObserved() {
+	if err != nil || len(in.Watch) != 2 || in.Repeat != 3 || in.RecordMS != 250 || !in.MacroObserved() {
 		t.Fatalf("%+v %v", in, err)
 	}
 	plain := RequireParams{Readings: readings, When: when, Macro: macro}
@@ -63,6 +63,8 @@ func TestRequireWatchAndRepeat(t *testing.T) {
 		"cooldown without key": {Readings: readings, When: when, Macro: macro, Watch: []WatchItem{{Node: "Dlg", CooldownMS: 100}}},
 		"hold without key":     {Readings: readings, When: when, Macro: macro, Watch: []WatchItem{{Node: "Dlg", HoldMS: 100}}},
 		"negative min_rise":    {Readings: readings, When: when, Macro: macro, Watch: []WatchItem{{Node: "Dlg", MinRise: -1}}},
+		"record without macro": {Readings: readings, When: when, Key: &key, RecordMS: 250},
+		"record too often":     {Readings: readings, When: when, Macro: macro, RecordMS: MinRecordMS - 1},
 		"min_rise too large":   {Readings: readings, When: when, Macro: macro, Watch: []WatchItem{{Node: "Dlg", MinRise: MaxMinRise + 1}}},
 	} {
 		if err := p.Validate(); err == nil {

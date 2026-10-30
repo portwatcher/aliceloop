@@ -26,6 +26,7 @@ type scriptedIO struct {
 	log      []string
 	reflexes []reflexEvidence
 	frames   int // reflex frames received
+	recorded int // record_ms frames received
 }
 
 func (f *scriptedIO) observe(nodes []string) (macroFrame, error) {
@@ -70,6 +71,14 @@ func (f *scriptedIO) reflex(r reflexEvidence, img image.Image) {
 	f.reflexes = append(f.reflexes, r)
 	if img != nil {
 		f.frames++
+	}
+}
+
+func (f *scriptedIO) record(_ int, img image.Image) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if img != nil {
+		f.recorded++
 	}
 }
 
@@ -147,6 +156,18 @@ func TestObservedMacroMinRiseTapsOnAFlashNotAStandingColour(t *testing.T) {
 	}
 	if r := io.reflexes[0]; r.Count != 9000 || r.Previous != 1000 || len(r.Boxes) != 1 {
 		t.Fatalf("reflex evidence %+v", r)
+	}
+}
+
+// record_ms saves a frame that often while the macro runs: a 400 ms macro
+// observed every 10 ms and recorded every 100 ms saves four or five frames,
+// never one per frame.
+func TestObservedMacroRecordsFramesAtAnInterval(t *testing.T) {
+	io := &scriptedIO{delay: 10 * time.Millisecond, macroDelay: 400 * time.Millisecond}
+	in := node.Input{Macro: []node.MacroStep{{WaitMS: 400}}, RecordMS: 100}
+	out, err := newObservedMacro(io, in).run(context.Background())
+	if err != nil || out.Recorded < 3 || out.Recorded > 6 || io.recorded != out.Recorded || out.Frames < 2*out.Recorded {
+		t.Fatalf("%+v %v, %d frames received", out, err, io.recorded)
 	}
 }
 
