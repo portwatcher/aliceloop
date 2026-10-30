@@ -588,8 +588,10 @@ for a native call; a cancelled `Connect` returns at once, later operations
 are refused as busy and `Close` does not block; a `ConnectTimeout` reports
 `ErrBackendTimeout` and the backend is usable again once the call returns;
 and a dry-run cook stopped while `find_window` hangs ends `stopped` with the
-call `interrupted`. In `pkg/harness`, `find_window` refuses a timed-out or
-busy connect after one attempt. In `pkg/bridge/win32` (Windows), the window
+call `interrupted`. In `internal/webui`, the console's Stop ends a cook
+whose `find_window` hangs, its release returns, and the next cook starts.
+In `pkg/harness`, `find_window` refuses a timed-out or busy connect after
+one attempt. In `pkg/bridge/win32` (Windows), the window
 search finds a window of the test process whose thread never pumps
 messages, and 2100 searches run without exhausting Go's callbacks.
 
