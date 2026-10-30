@@ -350,7 +350,9 @@ opens a console window beside the console's window when double-clicked.
   arguments and result, the images it produced, the spend and cap meter, the
   questions with answer forms (the executable question takes a path the console
   checks), a screenshot upload (stored as a non-live image the model can `ocr`
-  and `test_node`, which measures nothing) and Stop. The right side previews the
+  and `test_node`, which measures nothing) and Stop, which ends the cook at
+  once even while a tool waits in Maa's native code (the abandoned call is
+  left to finish; [docs/harness.md](docs/harness.md#2-the-loop)). The right side previews the
   recipe as saved: the done criteria still open, the screen catalog, a session
   frame with the screens' signatures and the nodes' ROIs drawn over it, each
   entry's and node's verification, the assumptions, and downloads of

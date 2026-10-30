@@ -36,20 +36,17 @@ func FindWindow(title string) (uintptr, error) {
 	}
 	needle := strings.ToLower(title)
 	var found uintptr
-	callback := syscall.NewCallback(func(hwnd, unused uintptr) uintptr {
+	enumWindows(func(hwnd uintptr) bool {
 		visible, _, _ := user.NewProc("IsWindowVisible").Call(hwnd)
 		if visible == 0 {
-			return 1
+			return true
 		}
-		var buf [1024]uint16
-		n, _, _ := user.NewProc("GetWindowTextW").Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
-		if n > 0 && strings.Contains(strings.ToLower(syscall.UTF16ToString(buf[:n])), needle) {
+		if text := windowText(hwnd); text != "" && strings.Contains(strings.ToLower(text), needle) {
 			found = hwnd
-			return 0
+			return false
 		}
-		return 1
+		return true
 	})
-	user.NewProc("EnumWindows").Call(callback, 0)
 	if found == 0 {
 		return 0, fmt.Errorf("no visible window matching %q", title)
 	}

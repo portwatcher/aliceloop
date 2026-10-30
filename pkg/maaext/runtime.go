@@ -90,6 +90,14 @@ func (r Runtime) Load() error {
 		return fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 	loaded.dir = dir
+	if r.LogDir == "" {
+		// Maa writes no log until it is given a directory; without
+		// one, a cook's workbench, which names none before its first
+		// run_entry, would leave nothing to read after a hang.
+		if err := releaseLogDir(); err != nil {
+			return err
+		}
+	}
 	return r.applyLogging()
 }
 
@@ -105,7 +113,8 @@ func (r Runtime) applyLogging() error {
 	return maa.SetSaveDraw(r.SaveDraw)
 }
 
-// IdleLogDir receives Maa's log between runs.
+// IdleLogDir receives Maa's log between runs, and from the start when the
+// first Load names no LogDir.
 func IdleLogDir() string { return filepath.Join(os.TempDir(), "aliceloop-maa-log") }
 
 func releaseLogDir() error {

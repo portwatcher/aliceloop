@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"syscall"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -22,15 +21,13 @@ func ListWindows(title string) ([]WindowInfo, error) {
 	}
 	needle := strings.ToLower(title)
 	var out []WindowInfo
-	callback := syscall.NewCallback(func(hwnd, unused uintptr) uintptr {
+	enumWindows(func(hwnd uintptr) bool {
 		if visible, _, _ := user.NewProc("IsWindowVisible").Call(hwnd); visible == 0 {
-			return 1
+			return true
 		}
-		var buf [1024]uint16
-		n, _, _ := user.NewProc("GetWindowTextW").Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
-		text := syscall.UTF16ToString(buf[:n])
-		if n == 0 || !strings.Contains(strings.ToLower(text), needle) {
-			return 1
+		text := windowText(hwnd)
+		if text == "" || !strings.Contains(strings.ToLower(text), needle) {
+			return true
 		}
 		w := WindowInfo{Handle: hwnd, Title: text}
 		if pid, err := windowProcess(hwnd); err == nil {
@@ -43,9 +40,8 @@ func ListWindows(title string) ([]WindowInfo, error) {
 			w.Width, w.Height = int(r.Right-r.Left), int(r.Bottom-r.Top)
 		}
 		out = append(out, w)
-		return 1
+		return true
 	})
-	user.NewProc("EnumWindows").Call(callback, 0)
 	return out, nil
 }
 
