@@ -1,11 +1,11 @@
 package maaext
 
 import (
-	"archive/zip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -43,13 +43,8 @@ func FindLibrary(root, override string) (string, error) {
 		}
 	}
 	if override == "" {
-		if b, e := os.ReadFile(filepath.Join(root, "current.json")); e == nil {
-			var m struct {
-				Directory string `json:"directory"`
-			}
-			if json.Unmarshal(b, &m) == nil && filepath.Base(m.Directory) == m.Directory && m.Directory != "" {
-				root = filepath.Join(root, m.Directory)
-			}
+		if m, e := readManifest(root); e == nil {
+			root = filepath.Join(root, m.Directory)
 		}
 	}
 	var found string
@@ -72,6 +67,70 @@ func FindLibrary(root, override string) (string, error) {
 	return filepath.Abs(found)
 }
 
+// manifestFile, under the runtime directory, selects the installed
+// version. It is replaced in one rename, last of all, so an installation
+// that fails leaves the previous one (or none) selected.
+const manifestFile = "current.json"
+
+type runtimeManifest struct {
+	Directory string `json:"directory"`
+	SHA256    string `json:"sha256"`
+	// Files are the installed files' sizes by slash path relative to
+	// Directory; manifests written before 2026-10-30 have none.
+	Files map[string]int64 `json:"files,omitempty"`
+}
+
+func readManifest(root string) (runtimeManifest, error) {
+	var m runtimeManifest
+	b, err := os.ReadFile(filepath.Join(root, manifestFile))
+	if err != nil {
+		return m, err
+	}
+	if err := json.Unmarshal(b, &m); err != nil {
+		return m, fmt.Errorf("%s: %w", manifestFile, err)
+	}
+	if !safeName(m.Directory) {
+		return m, fmt.Errorf("%s names no installed directory", manifestFile)
+	}
+	return m, nil
+}
+
+func safeName(s string) bool {
+	return s != "" && s != "." && s != ".." && filepath.Base(s) == s && !strings.ContainsAny(s, `/\:`)
+}
+
+// Installed is the runtime the manifest selects.
+type Installed struct {
+	Version string // the release tag, its directory's name
+	Library string // the native library's path
+}
+
+// VerifyRuntime checks the runtime under root without loading it: the
+// manifest selects a directory, every file the installation recorded is
+// there at its size, and the library is among them. It reads no file's
+// content, so it is fast enough for every start of the console.
+func VerifyRuntime(root string) (Installed, error) {
+	m, err := readManifest(root)
+	if err != nil {
+		return Installed{}, err
+	}
+	dir := filepath.Join(root, m.Directory)
+	for rel, size := range m.Files {
+		info, err := os.Stat(filepath.Join(dir, filepath.FromSlash(rel)))
+		if err != nil {
+			return Installed{}, fmt.Errorf("%s is missing from %s", rel, m.Directory)
+		}
+		if info.Size() != size {
+			return Installed{}, fmt.Errorf("%s in %s has %d bytes, not %d", rel, m.Directory, info.Size(), size)
+		}
+	}
+	lib, err := FindLibrary(dir, "")
+	if err != nil {
+		return Installed{}, err
+	}
+	return Installed{Version: m.Directory, Library: lib}, nil
+}
+
 func FindResource(root, override string) string {
 	if override != "" {
 		return override
@@ -80,7 +139,7 @@ func FindResource(root, override string) string {
 		return ""
 	}
 	res := filepath.Join(root, "resource")
-	for _, name := range []string{"det.onnx", "rec.onnx", "keys.txt"} {
+	for _, name := range ocrModels {
 		if info, e := os.Stat(filepath.Join(res, "model", "ocr", name)); e != nil || info.IsDir() || info.Size() == 0 {
 			return ""
 		}
@@ -88,250 +147,222 @@ func FindResource(root, override string) string {
 	return res
 }
 
+// Installer installs the official MaaFramework release for this platform
+// and the OCR models. Both are idempotent: what VerifyRuntime and
+// VerifyOCR accept is kept without a request; what they reject is
+// downloaded again, resumed where an earlier try stopped.
 type Installer struct {
-	Client     *http.Client
+	// Client defaults to an *http.Client; tests pass a fake release source.
+	Client     Fetcher
 	ReleaseURL string
 	OCRBaseURL string
 	IncludeOCR bool
+	// Progress, when set, follows the installation.
+	Progress Progress
 }
 
-func (i Installer) Install(ctx context.Context, root string) (string, error) {
-	client := i.Client
-	if client == nil {
-		client = &http.Client{Timeout: 10 * time.Minute}
+func (i Installer) client() Fetcher {
+	if i.Client == nil {
+		return &http.Client{Timeout: 30 * time.Minute}
 	}
+	return i.Client
+}
+
+// Install installs the runtime under root (and the OCR models with
+// IncludeOCR) and returns the library's path.
+func (i Installer) Install(ctx context.Context, root string) (string, error) {
+	inst, err := VerifyRuntime(root)
+	if err != nil {
+		if inst, err = i.installRuntime(ctx, root, err); err != nil {
+			return "", err
+		}
+	}
+	if i.IncludeOCR {
+		if _, err := i.InstallOCR(ctx, root); err != nil {
+			return "", err
+		}
+	}
+	return inst.Library, nil
+}
+
+type releaseAsset struct {
+	Name   string `json:"name"`
+	Digest string `json:"digest"`
+	Size   int64  `json:"size"`
+	URL    string `json:"browser_download_url"`
+}
+
+// latestAsset asks the release API for the newest release's archive for
+// this platform.
+func (i Installer) latestAsset(ctx context.Context) (string, releaseAsset, error) {
 	url := i.ReleaseURL
 	if url == "" {
 		url = "https://api.github.com/repos/MaaXYZ/MaaFramework/releases/latest"
 	}
-	req, e := http.NewRequestWithContext(ctx, "GET", url, nil)
-	if e != nil {
-		return "", e
-	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	resp, e := client.Do(req)
-	if e != nil {
-		return "", e
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
-		return "", fmt.Errorf("release API returned HTTP %d", resp.StatusCode)
-	}
 	var release struct {
-		TagName string `json:"tag_name"`
-		Assets  []struct {
-			Name, Digest string
-			URL          string `json:"browser_download_url"`
-		} `json:"assets"`
+		TagName string         `json:"tag_name"`
+		Assets  []releaseAsset `json:"assets"`
 	}
-	if e = json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&release); e != nil {
-		return "", e
+	var last error
+	for attempt := 1; attempt <= downloadAttempts; attempt++ {
+		if attempt > 1 {
+			select {
+			case <-ctx.Done():
+				return "", releaseAsset{}, ctx.Err()
+			case <-time.After(retryDelay(attempt - 1)):
+			}
+		}
+		if last = i.getJSON(ctx, url, &release); last == nil {
+			break
+		}
+		var perm errPermanent
+		if ctx.Err() != nil || errors.As(last, &perm) {
+			break
+		}
 	}
-	if release.TagName == "" || filepath.Base(release.TagName) != release.TagName || strings.ContainsAny(release.TagName, "/\\") || release.TagName == ".." {
-		return "", fmt.Errorf("invalid release tag")
+	if last != nil {
+		return "", releaseAsset{}, fmt.Errorf("MaaFramework release: %w", last)
+	}
+	if !safeName(release.TagName) {
+		return "", releaseAsset{}, fmt.Errorf("invalid release tag")
 	}
 	osname := map[string]string{"darwin": "macos", "windows": "win", "linux": "linux"}[runtime.GOOS]
 	arch := map[string]string{"amd64": "x86_64", "arm64": "aarch64"}[runtime.GOARCH]
 	if osname == "" || arch == "" {
-		return "", fmt.Errorf("unsupported runtime platform")
+		return "", releaseAsset{}, fmt.Errorf("unsupported runtime platform")
 	}
 	prefix := "MAA-" + osname + "-" + arch + "-"
-	assetURL, digest := "", ""
 	for _, a := range release.Assets {
-		if strings.HasPrefix(a.Name, prefix) && strings.HasSuffix(a.Name, ".zip") {
-			assetURL = a.URL
-			digest = a.Digest
-			break
+		if strings.HasPrefix(a.Name, prefix) && strings.HasSuffix(a.Name, ".zip") && safeName(a.Name) {
+			return release.TagName, a, nil
 		}
 	}
-	if assetURL == "" {
-		return "", fmt.Errorf("release %s has no %s zip", release.TagName, prefix)
+	return "", releaseAsset{}, fmt.Errorf("release %s has no %s zip", release.TagName, prefix)
+}
+
+func (i Installer) getJSON(ctx context.Context, url string, v any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return errPermanent{err}
 	}
-	if e = os.MkdirAll(root, 0700); e != nil {
-		return "", e
+	req.Header.Set("Accept", "application/vnd.github+json")
+	resp, err := i.client().Do(req)
+	if err != nil {
+		return err
 	}
-	stage, e := os.MkdirTemp(root, ".install-*")
-	if e != nil {
-		return "", e
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		err = fmt.Errorf("release API returned HTTP %d", resp.StatusCode)
+		if resp.StatusCode >= 400 && resp.StatusCode < 500 && resp.StatusCode != http.StatusTooManyRequests && resp.StatusCode != http.StatusForbidden {
+			return errPermanent{err}
+		}
+		return err
+	}
+	return json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(v)
+}
+
+// maxArchive bounds the runtime archive.
+const maxArchive = 2 << 30
+
+// installRuntime downloads, checks, unpacks and selects the newest
+// release; why is what VerifyRuntime found wrong.
+func (i Installer) installRuntime(ctx context.Context, root string, why error) (Installed, error) {
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		return Installed{}, err
+	}
+	if !errors.Is(why, os.ErrNotExist) {
+		i.Progress.report("release", "repairing the runtime: "+why.Error(), 0, 0)
+	}
+	// Stages a crashed installation left behind.
+	if old, _ := filepath.Glob(filepath.Join(root, ".install-*")); len(old) > 0 {
+		for _, d := range old {
+			os.RemoveAll(d)
+		}
+	}
+	i.Progress.report("release", "asking for the latest MaaFramework release", 0, 0)
+	tag, asset, err := i.latestAsset(ctx)
+	if err != nil {
+		return Installed{}, err
+	}
+	// The archive is kept between tries in .downloads, so a failed or
+	// cancelled installation resumes it.
+	archive := filepath.Join(root, ".downloads", asset.Name)
+	sum, err := i.fetchArchive(ctx, asset, archive)
+	if err != nil {
+		return Installed{}, err
+	}
+	stage, err := os.MkdirTemp(root, ".install-*")
+	if err != nil {
+		return Installed{}, err
 	}
 	defer os.RemoveAll(stage)
-	archive := filepath.Join(stage, "runtime.zip")
-	req, e = http.NewRequestWithContext(ctx, "GET", assetURL, nil)
-	if e != nil {
-		return "", e
-	}
-	download, e := client.Do(req)
-	if e != nil {
-		return "", e
-	}
-	defer download.Body.Close()
-	if download.StatusCode != 200 {
-		return "", fmt.Errorf("runtime download HTTP %d", download.StatusCode)
-	}
-	f, e := os.OpenFile(archive, os.O_CREATE|os.O_WRONLY, 0600)
-	if e != nil {
-		return "", e
-	}
-	hash := sha256.New()
-	n, e := io.Copy(io.MultiWriter(f, hash), io.LimitReader(download.Body, 2<<30+1))
-	ce := f.Close()
-	if e != nil {
-		return "", e
-	}
-	if ce != nil {
-		return "", ce
-	}
-	if n > 2<<30 {
-		return "", fmt.Errorf("archive exceeds 2GB")
-	}
-	if digest != "" && digest != "sha256:"+hex.EncodeToString(hash.Sum(nil)) {
-		return "", fmt.Errorf("release checksum mismatch")
-	}
 	dest := filepath.Join(stage, "unpacked")
-	if e = extractZip(ctx, archive, dest); e != nil {
-		return "", e
+	i.Progress.report("extract", "unpacking "+asset.Name, 0, 0)
+	if err = extractZip(ctx, archive, dest); err != nil {
+		// A part that resumed into something other than the archive.
+		os.Remove(archive)
+		return Installed{}, fmt.Errorf("unpacking %s: %w", asset.Name, err)
 	}
-	if _, e = FindLibrary(dest, ""); e != nil {
-		return "", e
+	if _, err = FindLibrary(dest, ""); err != nil {
+		return Installed{}, err
 	}
-	final := filepath.Join(root, release.TagName)
-	if _, e = os.Stat(final); e == nil {
-		return "", fmt.Errorf("runtime %s already exists; remove it explicitly to reinstall", final)
+	files, err := fileSizes(dest)
+	if err != nil {
+		return Installed{}, err
 	}
-	if e = os.Rename(dest, final); e != nil {
-		return "", e
-	}
-	manifest, _ := json.Marshal(map[string]string{"directory": release.TagName, "sha256": hex.EncodeToString(hash.Sum(nil))})
-	if e = atomicWrite(filepath.Join(root, "current.json"), manifest); e != nil {
-		return "", e
-	}
-	if i.IncludeOCR {
-		if _, e = i.InstallOCR(ctx, root); e != nil {
-			return "", e
+	final := filepath.Join(root, tag)
+	if _, err = os.Stat(final); err == nil {
+		// A broken copy of this version: set it aside, then drop it.
+		if err = os.Rename(final, filepath.Join(stage, "previous")); err != nil {
+			return Installed{}, fmt.Errorf("replacing the broken %s (is AliceLoop running a recipe?): %w", final, err)
 		}
 	}
-	return FindLibrary(root, "")
+	if err = os.Rename(dest, final); err != nil {
+		return Installed{}, err
+	}
+	manifest, _ := json.Marshal(runtimeManifest{Directory: tag, SHA256: sum, Files: files})
+	if err = atomicWrite(filepath.Join(root, manifestFile), manifest); err != nil {
+		return Installed{}, err
+	}
+	os.Remove(archive)
+	os.Remove(filepath.Dir(archive)) // only when empty
+	return VerifyRuntime(root)
 }
 
-func (i Installer) InstallOCR(ctx context.Context, root string) (string, error) {
-	client := i.Client
-	if client == nil {
-		client = &http.Client{Timeout: 10 * time.Minute}
-	}
-	base := strings.TrimRight(i.OCRBaseURL, "/")
-	if base == "" {
-		base = "https://raw.githubusercontent.com/MaaXYZ/MaaCommonAssets/main/OCR/ppocr_v4/zh_cn"
-	}
-	res := filepath.Join(root, "resource")
-	if e := os.MkdirAll(filepath.Join(res, "pipeline"), 0755); e != nil {
-		return "", e
-	}
-	if e := os.MkdirAll(filepath.Join(res, "model", "ocr"), 0755); e != nil {
-		return "", e
-	}
-	if _, e := os.Stat(filepath.Join(res, "pipeline", "default.json")); os.IsNotExist(e) {
-		if e = atomicWrite(filepath.Join(res, "pipeline", "default.json"), []byte("{}\n")); e != nil {
-			return "", e
-		}
-	}
-	for _, name := range []string{"det.onnx", "rec.onnx", "keys.txt"} {
-		req, e := http.NewRequestWithContext(ctx, "GET", base+"/"+name, nil)
-		if e != nil {
-			return "", e
-		}
-		resp, e := client.Do(req)
-		if e != nil {
-			return "", e
-		}
-		if resp.StatusCode != 200 {
-			resp.Body.Close()
-			return "", fmt.Errorf("OCR asset %s returned HTTP %d", name, resp.StatusCode)
-		}
-		data, e := io.ReadAll(io.LimitReader(resp.Body, 128<<20+1))
-		resp.Body.Close()
-		if e != nil {
-			return "", e
-		}
-		if len(data) == 0 || len(data) > 128<<20 {
-			return "", fmt.Errorf("invalid OCR asset size for %s", name)
-		}
-		if e = atomicWrite(filepath.Join(res, "model", "ocr", name), data); e != nil {
-			return "", e
-		}
-	}
-	return res, nil
-}
-func extractZip(ctx context.Context, path, dest string) error {
-	z, e := zip.OpenReader(path)
-	if e != nil {
-		return e
-	}
-	defer z.Close()
-	var total uint64
-	for _, entry := range z.File {
-		if e := ctx.Err(); e != nil {
-			return e
-		}
-		name := strings.ReplaceAll(entry.Name, "\\", "/")
-		clean := filepath.Clean(filepath.FromSlash(name))
-		if filepath.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) || strings.Contains(clean, ":") || entry.Mode()&os.ModeSymlink != 0 {
-			return fmt.Errorf("unsafe archive entry %q", entry.Name)
-		}
-		total += entry.UncompressedSize64
-		if total > 4<<30 {
-			return fmt.Errorf("expanded runtime exceeds 4GB")
-		}
-		target := filepath.Join(dest, clean)
-		if entry.FileInfo().IsDir() {
-			if e = os.MkdirAll(target, 0755); e != nil {
-				return e
+// fetchArchive downloads asset to path and checks its digest; a file that
+// fails the check is fetched once more from the start. It returns the
+// archive's SHA-256.
+func (i Installer) fetchArchive(ctx context.Context, asset releaseAsset, path string) (string, error) {
+	for try := 1; ; try++ {
+		if _, err := os.Stat(path); err != nil {
+			if err = download(ctx, i.client(), asset.URL, path, maxArchive, asset.Name, i.Progress); err != nil {
+				return "", err
 			}
-			continue
 		}
-		if e = os.MkdirAll(filepath.Dir(target), 0755); e != nil {
-			return e
+		i.Progress.report("verify", "checking "+asset.Name, 0, 0)
+		sum, err := fileSHA256(path)
+		if err != nil {
+			return "", err
 		}
-		src, e := entry.Open()
-		if e != nil {
-			return e
+		if asset.Digest == "" || asset.Digest == "sha256:"+sum {
+			return sum, nil
 		}
-		out, e := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, entry.Mode().Perm()&0755|0600)
-		if e != nil {
-			src.Close()
-			return e
-		}
-		_, e = io.Copy(out, io.LimitReader(src, int64(entry.UncompressedSize64)+1))
-		src.Close()
-		ce := out.Close()
-		if e != nil {
-			return e
-		}
-		if ce != nil {
-			return ce
+		os.Remove(path)
+		if try == 2 {
+			return "", fmt.Errorf("release checksum mismatch for %s", asset.Name)
 		}
 	}
-	return nil
 }
 
-// atomicWrite keeps a cancelled installation from leaving a half-written
-// file behind.
-func atomicWrite(path string, data []byte) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	f, err := os.CreateTemp(filepath.Dir(path), ".alice-*")
+func fileSHA256(path string) (string, error) {
+	f, err := os.Open(path)
 	if err != nil {
-		return err
+		return "", err
 	}
-	defer os.Remove(f.Name())
-	if _, err = f.Write(data); err == nil {
-		err = f.Sync()
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
 	}
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		return err
-	}
-	return os.Rename(f.Name(), path)
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
