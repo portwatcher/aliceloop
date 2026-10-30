@@ -137,3 +137,136 @@ export function appendScrolling(list, item, limit = 2000) {
   while (list.children.length > limit) list.firstChild.remove();
   if (near) list.scrollTop = list.scrollHeight;
 }
+
+// The dependency gate. Every page imports this module, so every page
+// starts it: while MaaFramework or the OCR models are missing, or being
+// installed, the page's header and main are inert and dimmed and one
+// panel lists the dependencies with the install's progress and one
+// button, 安装依赖. The server refuses runs and cooks meanwhile too. When
+// the checks pass the panel goes and the page is usable, without a
+// reload; pages that care listen for the window's "deps-ready" event.
+const depTitles = { maa: "MaaFramework 运行时", ocr: "OCR 模型" };
+const stageTitles = { release: "查询最新发行版", download: "下载", verify: "校验", extract: "解压", ocr: "下载 OCR 模型" };
+const gated = (st) => !st.ready || st.installing;
+const gate = { panel: null, stream: null, last: null };
+
+function mb(n) {
+  return (n / 1048576).toFixed(1);
+}
+
+function depRow(d, st) {
+  let state = "bad";
+  let text = "缺失";
+  if (d.ok) [state, text] = ["ok", "已就绪"];
+  else if (st.installing && st.progress && st.progress.dep === d.name) [state, text] = ["running", "安装中"];
+  else if (!d.required) [state, text] = ["warn", "可选"];
+  const detail = d.ok ? [d.version, d.path].filter(Boolean).join(" · ") : d.detail === "not installed" ? "未安装" : d.detail;
+  return el(
+    "li",
+    {},
+    badge(state, text),
+    el(
+      "span",
+      { class: "grow" },
+      el("strong", {}, depTitles[d.name] || d.title),
+      " ",
+      el("span", { class: "muted small" }, detail || ""),
+      !d.ok && d.url ? [" ", el("a", { href: d.url, target: "_blank", rel: "noopener", class: "small" }, "手动获取")] : null,
+    ),
+  );
+}
+
+function progressRow(p) {
+  if (!p) return el("p", { class: "muted small" }, "正在检查…");
+  const stage = stageTitles[p.stage] || p.stage;
+  const what = p.stage === "download" || p.stage === "ocr" ? `${stage}：${p.message}` : stage;
+  const bar = el("progress", { max: p.total > 0 ? p.total : undefined, value: p.total > 0 ? p.done : undefined, "aria-label": "安装进度" });
+  if (p.total <= 0) bar.removeAttribute("value");
+  const amount = p.total > 0 ? `${mb(p.done)} / ${mb(p.total)} MB（${Math.floor((p.done * 100) / p.total)}%）` : p.done > 0 ? `${mb(p.done)} MB` : "";
+  return el("div", { class: "gate-progress" }, bar, el("p", { class: "small" }, what, amount ? " " : "", amount));
+}
+
+function lockPage(locked) {
+  for (const node of document.querySelectorAll("body > header, body > main")) {
+    node.inert = locked;
+    node.classList.toggle("gated", locked);
+    if (locked) node.setAttribute("aria-hidden", "true");
+    else node.removeAttribute("aria-hidden");
+  }
+}
+
+function showDeps(st) {
+  gate.last = st;
+  if (!gated(st)) {
+    if (gate.panel) {
+      gate.panel.remove();
+      gate.panel = null;
+      lockPage(false);
+      window.dispatchEvent(new CustomEvent("deps-ready", { detail: st }));
+    }
+    return;
+  }
+  const missing = st.deps.filter((d) => d.required && !d.ok);
+  const button = el("button", { type: "button", class: "primary", disabled: st.installing, onclick: installDeps }, st.installing ? "正在安装…" : "安装依赖");
+  const panel = el(
+    "section",
+    { class: "panel gate", role: "region", "aria-labelledby": "gate-title", "aria-busy": st.installing ? "true" : "false" },
+    el("h2", { id: "gate-title" }, st.installing ? "正在安装依赖" : "需要安装依赖"),
+    el(
+      "p",
+      { class: "muted" },
+      st.installing
+        ? "AliceLoop 正在下载 MaaFramework 官方发行版和 OCR 模型到 ~/.aliceloop/runtime，完成后控制台自动可用。"
+        : `运行和烹制配方需要${missing.map((d) => depTitles[d.name] || d.title).join("和") || "以下组件"}。安装会从 GitHub 下载官方发行版到 ~/.aliceloop/runtime，已有的文件不会重复下载。`,
+    ),
+    el("ul", { class: "list" }, st.deps.map((d) => depRow(d, st))),
+    st.installing ? progressRow(st.progress) : null,
+    st.error ? el("p", { class: "error", role: "alert" }, `安装失败：${st.error}`) : null,
+    el("div", { class: "row" }, button, st.error ? el("span", { class: "muted small" }, "检查网络后可重试；已下载的部分会接着下载。") : null),
+  );
+  if (gate.panel) gate.panel.replaceWith(panel);
+  else {
+    const header = document.querySelector("body > header");
+    if (header) header.after(panel);
+    else document.body.prepend(panel);
+    lockPage(true);
+  }
+  gate.panel = panel;
+}
+
+function followDeps(after) {
+  if (gate.stream) return;
+  gate.stream = follow(`/api/deps/events?after=${after}`, {
+    deps: (st) => {
+      showDeps(st);
+      if (!gated(st)) {
+        gate.stream.close();
+        gate.stream = null;
+      }
+    },
+  });
+}
+
+async function installDeps() {
+  try {
+    const st = await api("POST", "/api/deps/install");
+    showDeps(st);
+    followDeps(st.seq);
+  } catch (e) {
+    showDeps({ ...(gate.last || { deps: [] }), ready: false, installing: false, error: e.message });
+  }
+}
+
+async function startGate() {
+  let st;
+  try {
+    st = await api("GET", "/api/deps");
+  } catch {
+    return;
+  }
+  if (!st.managed) return;
+  showDeps(st);
+  if (gated(st)) followDeps(st.seq);
+}
+
+startGate();

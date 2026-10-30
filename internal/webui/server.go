@@ -21,6 +21,7 @@ import (
 	"sync"
 
 	"github.com/portwatcher/aliceloop/pkg/config"
+	"github.com/portwatcher/aliceloop/pkg/deps"
 	"github.com/portwatcher/aliceloop/pkg/launch"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
@@ -63,6 +64,10 @@ type Server struct {
 	stages  map[string]stageUsage
 	// native is the desktop window's side (desktop.go).
 	native nativeBridge
+	// deps gates the console until its dependencies are installed
+	// (deps.go); nil: never gated.
+	deps    *deps.Manager
+	depsHub *hub
 }
 
 func New(ctx context.Context, c config.Config) *Server {
@@ -79,6 +84,7 @@ func New(ctx context.Context, c config.Config) *Server {
 func (s *Server) Close() {
 	s.stop()
 	s.wg.Wait()
+	s.closeDeps()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.scratch != "" {
@@ -128,6 +134,7 @@ func (s *Server) Handler() http.Handler {
 	s.uploadRoutes(mux)
 	s.desktopRoutes(mux)
 	s.settingsRoutes(mux)
+	s.depsRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host
 		if h, _, e := net.SplitHostPort(host); e == nil {

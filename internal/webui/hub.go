@@ -123,3 +123,10 @@ func (h *hub) serve(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 }
+
+// last is the sequence number of the newest event, 0 before the first.
+func (h *hub) last() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.next - 1
+}

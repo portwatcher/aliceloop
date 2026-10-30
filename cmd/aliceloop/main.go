@@ -15,10 +15,8 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/internal/desktop"
-	"github.com/portwatcher/aliceloop/internal/webui"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
-	"github.com/portwatcher/aliceloop/pkg/maaext"
 	"github.com/portwatcher/aliceloop/pkg/sandbox"
 )
 
@@ -87,11 +85,7 @@ func execute(ctx context.Context, args []string) error {
 		if e = fs.Parse(args[2:]); e != nil {
 			return e
 		}
-		path, e := (maaext.Installer{IncludeOCR: !*noOCR}).Install(ctx, *dir)
-		if e == nil {
-			fmt.Println("MaaFramework installed:", path)
-		}
-		return e
+		return installRuntime(ctx, os.Stdout, *dir, !*noOCR, nil)
 	case "sandbox":
 		return runSandbox(ctx, args[1:], c)
 	case "run":
@@ -101,7 +95,7 @@ func execute(ctx context.Context, args []string) error {
 	case "build":
 		return errors.New("aliceloop build is now aliceloop cook (same flags; RECIPE_DIR defaults to the current directory)")
 	case "desktop":
-		return desktop.Run(ctx, webui.New(ctx, c), desktop.MyGo{}, os.Stdout)
+		return desktop.Run(ctx, newConsole(ctx, c), desktop.MyGo{}, os.Stdout)
 	case "serve":
 		fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 		port := fs.Int("port", desktop.DefaultPort, "local port")
@@ -109,7 +103,7 @@ func execute(ctx context.Context, args []string) error {
 		if e = fs.Parse(args[1:]); e != nil {
 			return e
 		}
-		return desktop.Serve(ctx, webui.New(ctx, c), *port, !*noBrowser, os.Stdout)
+		return desktop.Serve(ctx, newConsole(ctx, c), *port, !*noBrowser, os.Stdout)
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
 	}
@@ -131,20 +125,7 @@ func doctor(ctx context.Context, c config.Config) error {
 			fmt.Fprintln(w, "ADB\tOK\t", strings.ReplaceAll(strings.TrimSpace(string(b)), "\n", "; "))
 		}
 	}
-	if path, e := maaext.FindLibrary(c.RuntimeDir, c.MAALibPath); e != nil {
-		fmt.Fprintln(w, "MaaFramework\tOPTIONAL\tNot installed; run aliceloop runtime install")
-	} else {
-		rt := maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}
-		if e := rt.Load(); e != nil {
-			fmt.Fprintln(w, "MaaFramework\tERROR\t", e)
-		} else {
-			ocrStatus := ""
-			if rt.Resource() != "" {
-				ocrStatus = "; OCR models ready"
-			}
-			fmt.Fprintf(w, "MaaFramework\tOK\t%s (%s), loaded through maa-framework-go%s\n", maaext.Version(), path, ocrStatus)
-		}
-	}
+	doctorDeps(ctx, w, consoleDeps(c))
 	if _, src, e := config.LoadPath(config.Path()); e == nil {
 		doctorLLM(w, c, src)
 	} else {

@@ -223,6 +223,9 @@ func (s *Server) startRun(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := readJSON(w, r, &req); err != nil {
 		return nil, err
 	}
+	if err := s.depsGate(r.Context()); err != nil {
+		return nil, err
+	}
 	dir, _, err := s.recipeDir(req.Recipe)
 	if err != nil {
 		return nil, err
