@@ -257,3 +257,59 @@ tests, the five cross-compiles) and `aliceloop cook --dry-run` ended
 `verified`. With `llm_provider: claude_code` or `codex` the cook's banner
 and the flow's budget step say the ledger meters nothing (unit-tested, not
 run against an agent).
+
+## 2026-10-30: the Cook page as the whole flow, with drag and drop
+
+Verified on Windows 11 amd64 with Go 1.27.3 and MaaFramework v5.14.3, on the
+branch that carries the terminal flow (81110d4): `CGO_ENABLED=0 go test
+./...` (the native `internal/webui` dry runs included), `CGO_ENABLED=0 go vet
+./...`, the CGO-free build, `selftest`, `doctor` (on a home with no key:
+pricing refused, the run fallback off), `go test -race ./...` and the
+cross-compiles for linux/amd64, linux/arm64, darwin/arm64, darwin/amd64 and
+windows/amd64 (`-H=windowsgui`).
+
+The Go tests ([harness.md](harness.md#10-what-is-verified-where)) cover the
+upload endpoint (typing, the name and size rules, a Windows directory
+junction, staging, removal), the start request carrying staged files and
+deriving by name, the 继续 list and continuing by key, the draft states, the
+desktop bridge, and `TestNativeDryRunAsksThePage`, the page's dry run with the
+question answered over HTTP, ending `verified`.
+
+The page was driven in the desktop app's built-in browser (Chromium) against
+`aliceloop serve` on an isolated home (`USERPROFILE` pointed at a scratch
+directory: no `config.yaml` key, the Maa runtime from the real home,
+`zzz_daily` installed with `recipe install`, one remembered game), so no
+request could reach a paid endpoint. In order: 配方库 showed 派生 on each
+card, and 派生 on the installed `zzz_daily` opened 烹制 with the base chip and
+its entries and 25 screens previewed; a prompt was typed; two local paths
+(a `.md` and a `.json`) were pasted as text through a scripted `ClipboardEvent`
+and became 任务文本 and 配方文件 chips; a scripted `DragEvent` with a
+`DataTransfer` holding a PNG, a `.txt`, a `.exe` and a `.zip` that is not a
+recipe was dropped on the panel: the PNG and the text were uploaded and typed
+参考图 and 任务文本, the `.exe` was skipped with the hint to give its path, the
+zip became an error chip with the reason and was removed; a PNG pasted as a
+clipboard file became `screenshot-HHMMSS.png`; the base recipe's remembered
+game was preselected; with 演练 ticked and 稍后 chosen the dry run started, its
+log naming the base recipe and the image as unused; the executable question
+appeared in the chat, was answered with a path, and the cook ended `verified`
+(28 tool calls, 8 inputs, $5.07 simulated); 安装到配方库 installed
+`menu_chain`; 新的烹制 returned to an empty form, and 继续 listed a seeded
+legacy `builds` session. A second dry run answered over curl after 90 s also
+ended `verified`.
+
+The desktop build (`-H=windowsgui`, `aliceloop desktop`) opened its MyGo
+window on the isolated home; `/api/desktop` on its port answered
+`{"window":true}`, so the bridge is wired in a real WebView2 window, and
+closing the window exited 0.
+
+Not verified: a physical drag from Explorer, in the browser or into the MyGo
+window (the drops were scripted `DataTransfer` events, which carry `File`
+objects but no directory entries, so a dropped folder went through the Go
+tests and the API only); the desktop window's real drop paths and native
+dialog (MyGo's code shows WebView2 delivering both the page's drop event and
+the paths; the dialog was not opened because it would wait on the owner's
+screen); a real cook through a paid model or a subscription; a real game.
+The first browser dry run stopped in `find_window` (Maa's workbench opening)
+for over two minutes and 停止 could not end it, since the call was native;
+the console was restarted, and none of the later dry runs (three through the
+console, one of them answered after 90 s, and the native tests) repeated it.
