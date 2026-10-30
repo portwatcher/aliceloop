@@ -59,10 +59,12 @@ type settingField struct {
 type settingsView struct {
 	Path string `json:"path"`
 	// Profiles are the provider profiles; Active names the one in use and
-	// ActiveSource what chose it. Listed is false while config.yaml has
-	// no providers list (its flat keys are the profile default).
+	// ActiveSource what chose it; FileActive is config.yaml's active, which
+	// cannot be deleted. Listed is false while config.yaml has no
+	// providers list (its flat keys are the profile default).
 	Profiles     []profileView           `json:"profiles"`
 	Active       string                  `json:"active"`
+	FileActive   string                  `json:"file_active"`
 	ActiveSource config.Source           `json:"active_source"`
 	Listed       bool                    `json:"listed"`
 	KeysDir      string                  `json:"keys_dir"`
@@ -96,8 +98,16 @@ func (s *Server) settings() settingsView {
 		v.Error = err.Error()
 	}
 	v.Active, v.ActiveSource, v.Listed, v.KeysDir = c.Profile, src.Of("active"), len(c.Providers) > 0, s.keysDir()
-	if err == nil {
+	file, _ := os.ReadFile(s.configPath())
+	list, fileActive, _, ferr := config.FileProfiles(file)
+	v.FileActive = fileActive
+	switch {
+	case err == nil:
 		v.Profiles = s.profileViews(c)
+	case ferr == nil:
+		// The profile in use does not load; the list still offers the
+		// others, to fix it or to activate another.
+		v.Profiles = s.profileViews(config.Config{Providers: list})
 	}
 	values := map[string]any{"llm_provider": c.LLMProvider, "agent_path": c.AgentPath, "agent_model": c.AgentModel,
 		"base_url": c.BaseURL, "llm_api": c.LLMAPI, "model": c.Model, "reasoning_effort": c.ReasoningEffort,

@@ -22,26 +22,50 @@
       </nav>
     </header>
     <main id="main">
-      <section class="panel stack" aria-labelledby="llm-title" style="gap: 12px">
-        <h2 id="llm-title" style="margin: 0">模型接口</h2>
+      <section class="panel stack" aria-labelledby="profiles-title" style="gap: 12px">
+        <h2 id="profiles-title" style="margin: 0">模型接口</h2>
         <p class="muted small">
-          只有“烹制”和运行时的有限兜底会调用模型。两种接入方式并列：手动填写一个 OpenAI 兼容接口和 API 密钥（按量计费，经花费守卫），或者借用本机已登录的编程助手——Claude Code 或 Codex——用它的订阅额度。优先级：命令行参数 &gt; 环境变量 ALICELOOP_* &gt; 配置文件 <code id="path" class="mono">~/.aliceloop/config.yaml</code> &gt; 默认值。被环境变量覆盖的项在这里只读，要改请改环境变量。
+          只有“烹制”和运行时的有限兜底会调用模型。这里可以保存多个配置——OpenAI 兼容接口加 API 密钥（按量计费，经花费守卫），或本机已登录的 Claude Code / Codex（用订阅额度）——并启用其中一个。烹制页和命令行的 <code class="mono">--provider 名称</code> 可以临时换用另一个，不改启用。选哪个配置：<code class="mono">--provider</code> &gt; 环境变量 ALICELOOP_PROVIDER &gt; 这里的启用；所选配置的各项再被 ALICELOOP_* 环境变量覆盖。配置文件 <code id="path" class="mono">~/.aliceloop/config.yaml</code>，密钥只写进 <code id="keys-dir" class="mono">~/.aliceloop/keys</code> 下以配置命名的私有文件。
         </p>
         <p id="load-error" class="notice small hidden" role="alert"></p>
-        <form id="settings" class="form" autocomplete="off">
-          <label for="llm_provider">接入方式</label>
+        <p id="active-note" class="notice small hidden" role="status"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">名称</th>
+                <th scope="col">接入方式</th>
+                <th scope="col">模型</th>
+                <th scope="col">状态</th>
+                <th scope="col"><span class="sr-only">操作</span></th>
+              </tr>
+            </thead>
+            <tbody id="profiles"></tbody>
+          </table>
+        </div>
+        <div class="row">
+          <button type="button" id="add" class="primary">新建配置</button>
+          <button type="button" id="detect" class="small">检测本机助手</button>
+          <span id="list-status" class="small" role="status" aria-live="polite"></span>
+        </div>
+        <p id="agents" class="small muted" role="status" aria-live="polite"></p>
+      </section>
+      <section id="editor-panel" class="panel stack hidden" aria-labelledby="editor-title" style="gap: 12px">
+        <h2 id="editor-title" style="margin: 0">编辑配置</h2>
+        <form id="profile" class="form" autocomplete="off">
+          <label for="name">名称</label>
           <div class="row">
-            <select id="llm_provider">
-              <option value="">API 密钥（默认）</option>
-              <option value="api">API 密钥</option>
+            <input id="name" type="text" class="mono" style="flex: 1" placeholder="如 openai、gateway、codex（字母、数字、_ . -）" />
+          </div>
+          <label for="kind">接入方式</label>
+          <div class="row">
+            <select id="kind" style="width: auto">
+              <option value="">API 密钥</option>
               <option value="claude_code">本机 Claude Code 订阅</option>
               <option value="codex">本机 Codex 订阅</option>
             </select>
             <span data-source="llm_provider"></span>
-            <button type="button" id="detect" class="small">检测本机助手</button>
           </div>
-          <span></span>
-          <p id="agents" class="small muted" role="status" aria-live="polite"></p>
           <label for="agent_path" data-mode="agent">助手命令</label>
           <div class="row" data-mode="agent">
             <input id="agent_path" type="text" class="mono" style="flex: 1" placeholder="留空则在 PATH 和常见安装位置查找 claude / codex" />
@@ -70,7 +94,7 @@
           </div>
           <label for="model" data-mode="api">模型</label>
           <div class="row" data-mode="api">
-            <input id="model" type="text" class="mono" style="flex: 1" placeholder="gpt-6-astra" />
+            <input id="model" type="text" class="mono" style="flex: 1" placeholder="gpt-4o-mini" />
             <span data-source="model"></span>
           </div>
           <label for="reasoning_effort">推理强度</label>
@@ -91,18 +115,14 @@
           <div class="row" data-mode="api">
             <input id="api_key" type="password" class="mono" style="flex: 1" autocomplete="new-password" />
             <span data-source="api_key"></span>
-            <label class="check small"><input id="clear_api_key" type="checkbox" /> 删除配置文件中的密钥</label>
+            <label class="check small"><input id="clear_api_key" type="checkbox" /> 删除密钥文件</label>
           </div>
-          <label for="api_key_file" data-mode="api">密钥文件</label>
+          <span data-mode="api"></span>
+          <p id="key-status" class="small muted" data-mode="api" role="status" aria-live="polite"></p>
+          <label for="api_key_file" data-mode="api">自备密钥文件</label>
           <div class="row" data-mode="api">
-            <input id="api_key_file" type="text" class="mono" style="flex: 1" placeholder="~/.aliceloop/openai_api_key（只含密钥的私有文件）" />
+            <input id="api_key_file" type="text" class="mono" style="flex: 1" placeholder="留空用 ~/.aliceloop/keys/<名称>；或指向只含密钥的私有文件" />
             <span data-source="api_key_file"></span>
-          </div>
-          <label for="budget_usd">默认预算 USD</label>
-          <div class="row">
-            <input id="budget_usd" type="number" min="0" max="1000" step="0.01" style="width: 110px" />
-            <span data-source="budget_usd"></span>
-            <span class="small muted">烹制页预算的默认值；0 表示 5</span>
           </div>
           <label for="price_in" data-mode="api">价格（USD / 百万 token）</label>
           <div class="row" data-mode="api">
@@ -113,10 +133,41 @@
             <input id="price_out" type="number" min="0" max="10000" step="any" style="width: 110px" />
             <span data-source="pricing.output_usd_per_m"></span>
           </div>
+          <span></span>
+          <p id="price" class="small" role="status" aria-live="polite"></p>
+          <span></span>
+          <div class="row">
+            <button type="submit" class="primary" id="save">保存</button>
+            <button type="button" id="test">测试连接</button>
+            <button type="button" id="cancel">关闭</button>
+            <span id="save-status" class="small" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+        <p class="muted small" data-mode="api">
+          价格用于花费守卫：内置价格只有 gpt-6-astra 和 gpt-6-luna（在 api.openai.com 或本机地址）；其他模型或其他网关必须填写输入和输出两个价格，否则烹制在发出第一个请求前就会被拒绝。守卫按价格加 10% 预留。输入的密钥写进 ~/.aliceloop/keys/&lt;名称&gt;（仅本人可读），保存后不再显示，也不进配置文件。
+        </p>
+        <p class="muted small" data-mode="agent">
+          订阅方式不经过账本：每一轮都在本机单独启动一次助手的命令行（Claude Code 的 <code class="mono">claude -p</code>，Codex 的 <code class="mono">codex exec</code>），对话作为提示词传入，工具调用由助手以结构化回复的方式给出、由 AliceLoop 执行；助手自己不运行命令、不读写文件。费用是订阅计划的额度与限流；烹制的工具调用、输入和时间上限，以及运行时的调用次数上限照常约束。先在终端用 <code class="mono">claude login</code> 或 <code class="mono">codex login</code> 登录。
+        </p>
+      </section>
+      <section id="test-panel" class="panel stack hidden" aria-labelledby="test-title" style="gap: 8px">
+        <h2 id="test-title" style="margin: 0">测试结果</h2>
+        <p id="test-status" class="status-line" role="status" aria-live="polite"></p>
+        <pre id="test-reply" class="code"></pre>
+      </section>
+      <section class="panel stack" aria-labelledby="run-title" style="gap: 12px">
+        <h2 id="run-title" style="margin: 0">预算与运行时兜底</h2>
+        <form id="globals" class="form" autocomplete="off">
+          <label for="budget_usd">默认预算 USD</label>
+          <div class="row">
+            <input id="budget_usd" type="number" min="0" max="1000" step="0.01" style="width: 110px" />
+            <span data-source="budget_usd"></span>
+            <span class="small muted">烹制页预算的默认值；0 表示 5</span>
+          </div>
           <label for="decision_provider">运行时模型兜底</label>
           <div class="row">
             <select id="decision_provider">
-              <option value="">llm（上面的模型）</option>
+              <option value="">llm（启用的配置）</option>
               <option value="llm">llm</option>
               <option value="openai_decisions">openai_decisions</option>
               <option value="jev">jev</option>
@@ -147,25 +198,11 @@
           <span></span>
           <p id="fallback" class="small muted" role="status" aria-live="polite"></p>
           <span></span>
-          <p id="price" class="small" role="status" aria-live="polite"></p>
-          <span></span>
           <div class="row">
-            <button type="submit" class="primary" id="save">保存</button>
-            <button type="button" id="test">测试连接</button>
-            <span id="save-status" class="small" role="status" aria-live="polite"></span>
+            <button type="submit" class="primary" id="save-globals">保存</button>
+            <span id="globals-status" class="small" role="status" aria-live="polite"></span>
           </div>
         </form>
-        <p class="muted small" data-mode="api">
-          价格用于花费守卫：内置价格只有 gpt-6-astra 和 gpt-6-luna（在 api.openai.com 或本机地址）；其他模型或其他网关必须填写输入和输出两个价格，否则烹制在发出第一个请求前就会被拒绝。守卫按价格加 10% 预留。密钥保存后不再显示；更推荐用密钥文件。
-        </p>
-        <p class="muted small" data-mode="agent">
-          订阅方式不经过账本：每一轮都在本机单独启动一次助手的命令行（Claude Code 的 <code class="mono">claude -p</code>，Codex 的 <code class="mono">codex exec</code>），对话作为提示词传入，工具调用由助手以结构化回复的方式给出、由 AliceLoop 执行；助手自己不运行命令、不读写文件。费用是订阅计划的额度与限流；烹制的工具调用、输入和时间上限，以及运行时的调用次数上限照常约束。先在终端用 <code class="mono">claude login</code> 或 <code class="mono">codex login</code> 登录。
-        </p>
-      </section>
-      <section id="test-panel" class="panel stack hidden" aria-labelledby="test-title" style="gap: 8px">
-        <h2 id="test-title" style="margin: 0">测试结果</h2>
-        <p id="test-status" class="status-line" role="status" aria-live="polite"></p>
-        <pre id="test-reply" class="code"></pre>
       </section>
     </main>
   </body>

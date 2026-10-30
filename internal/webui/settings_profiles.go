@@ -10,6 +10,8 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/agentcli"
 	"github.com/portwatcher/aliceloop/pkg/config"
+	"github.com/portwatcher/aliceloop/pkg/harness/maabackend"
+	"github.com/portwatcher/aliceloop/pkg/spend"
 )
 
 // The Settings page's provider profiles (config.yaml's providers list):
@@ -47,6 +49,19 @@ type profileView struct {
 	KeyPath  string       `json:"key_path,omitempty"`
 	SignedIn string       `json:"signed_in,omitempty"`
 	Tested   *profileTest `json:"tested,omitempty"`
+	// Use is what a cook with this profile would call, defaults and the
+	// environment applied; Price and PriceError the spend guard's view of
+	// it; Error why the profile does not load.
+	Use        *profileUse `json:"use,omitempty"`
+	Price      *priceView  `json:"price,omitempty"`
+	PriceError string      `json:"price_error,omitempty"`
+	Error      string      `json:"error,omitempty"`
+}
+
+type profileUse struct {
+	Model   string `json:"model"`
+	BaseURL string `json:"base_url,omitempty"`
+	LLMAPI  string `json:"llm_api,omitempty"`
 }
 
 // profileTest is a connection test's outcome, kept for the console's life.
@@ -73,9 +88,34 @@ func (s *Server) profileViews(c config.Config) []profileView {
 		if t, ok := s.tested[p.Name]; ok {
 			v.Tested = &t
 		}
+		s.resolveProfile(&v)
 		out = append(out, v)
 	}
 	return out
+}
+
+// resolveProfile loads the configuration as `--provider NAME` would and
+// fills what a cook with the profile would use and pay.
+func (s *Server) resolveProfile(v *profileView) {
+	c, _, err := s.loadConfigFor(v.Name)
+	if err != nil {
+		v.Error = err.Error()
+		return
+	}
+	api := c.LLMAPI
+	if api == "" {
+		api = "chat_completions"
+	}
+	v.Use = &profileUse{Model: c.LLMModelName()}
+	if c.AgentProvider() {
+		return
+	}
+	v.Use.BaseURL, v.Use.LLMAPI = c.BaseURL, api
+	if in, out, err := maabackend.Quote(c); err != nil {
+		v.PriceError = err.Error()
+	} else {
+		v.Price = &priceView{InputUSDPerM: in, OutputUSDPerM: out, Builtin: spend.Builtin(c.Model) && !c.Pricing.Set()}
+	}
 }
 
 func (s *Server) recordTest(name string, err error) {

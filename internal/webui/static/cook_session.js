@@ -81,7 +81,7 @@ function render(st) {
   clear(ui.state).append(badge(st.state), st.dry_run ? el("span", { class: "small muted" }, " 演练") : "");
   ui.stop.disabled = over;
   ui.upload.querySelector("button").disabled = over;
-  let line = `会话 ${st.id}${st.model ? ` · 模型 ${st.model}` : ""}${st.base_url ? ` @ ${st.base_url}` : ""} ·${stateText(st.state)}`;
+  let line = `会话 ${st.id}${st.profile ? ` · 配置 ${st.profile}` : ""}${st.model ? ` · 模型 ${st.model}` : ""}${st.base_url ? ` @ ${st.base_url}` : ""} ·${stateText(st.state)}`;
   if (st.cap) line += `（${st.cap}）`;
   if (st.reason) line += ` · ${st.reason}`;
   setStatus(ui.status, line, st.state === "engine_gap" || (over && st.state === "stopped"));

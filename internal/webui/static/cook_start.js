@@ -24,6 +24,7 @@ const ui = {
   game: $("#game"),
   pickGame: $("#pick-game"),
   gameNote: $("#game-note"),
+  provider: $("#provider"),
   endpoint: $("#endpoint"),
   cost: $("#cost"),
   budget: $("#budget"),
@@ -41,6 +42,7 @@ const ui = {
 };
 
 let endpoint = null; // the model a real cook would use; base_url "" for a subscription
+let profiles = []; // the provider profiles, from the Settings page's view
 let games = []; // remembered executables from games.json
 let nameEdited = false;
 let gameTouched = false; // the person picked a game option themselves
@@ -51,28 +53,50 @@ const attachments = new Attachments(
   { onChange: changed, onGame: (path) => chooseGame("type", path) },
 );
 
-// loadEndpoint shows the model a real cook would call, as the Settings
-// page saved it, and takes the configured default budget.
+// loadEndpoint lists the provider profiles, picks the one in use and
+// takes the configured default budget.
 async function loadEndpoint() {
   try {
     const v = await api("GET", "/api/settings");
-    const f = v.fields;
-    endpoint = { model: f.model.value, base_url: f.base_url.value };
-    let line = `真实烹制将使用：模型 ${endpoint.model} @ ${endpoint.base_url}（${f.llm_api.value || "chat_completions"}）`;
-    let warn = !!(v.error || v.price_error || !f.api_key.set);
-    if (v.agent) {
-      // A coding agent's subscription: no endpoint, no price.
-      endpoint = { model: v.agent.kind + (f.agent_model.value ? "/" + f.agent_model.value : ""), base_url: "" };
-      line = `真实烹制将使用：本机 ${v.agent.kind === "codex" ? "Codex" : "Claude Code"} 订阅（模型 ${f.agent_model.value || "其默认"}）`;
-      warn = !!(v.error || v.agent.error);
-      if (v.agent.error) line += ` · ${v.agent.error}`;
-    } else if (!f.api_key.set) line += " · 未设置 API 密钥";
-    if (v.error) line = `配置无效：${v.error}`;
-    else if (!v.agent && v.price_error) line += " · 没有已知价格，烹制会被拒绝";
-    setStatus(ui.endpoint, line, warn);
-    if (f.budget_usd.value > 0) ui.budget.value = f.budget_usd.value;
+    profiles = v.profiles || [];
+    clear(ui.provider);
+    for (const p of profiles) ui.provider.append(el("option", { value: p.name, selected: p.in_use }, p.in_use ? `${p.name}（启用中）` : p.name));
+    ui.provider.disabled = profiles.length < 2;
+    if (v.error && !profiles.some((p) => p.in_use)) setStatus(ui.endpoint, `配置无效：${v.error}`, true);
+    else showProfile();
+    if (v.fields.budget_usd.value > 0) ui.budget.value = v.fields.budget_usd.value;
   } catch (e) {
     setStatus(ui.endpoint, e.message, true);
+  }
+  costLine();
+}
+
+// picked is the profile the select names.
+function picked() {
+  return profiles.find((p) => p.name === ui.provider.value) || null;
+}
+
+// showProfile shows the model a real cook with the picked profile would
+// call, as the Settings page saved it.
+function showProfile() {
+  const p = picked();
+  endpoint = null;
+  if (!p) return setStatus(ui.endpoint, "没有模型配置：在设置页新建一个。", true);
+  if (p.error) {
+    setStatus(ui.endpoint, `配置 ${p.name} 无法加载：${p.error}`, true);
+  } else if (p.kind === "claude_code" || p.kind === "codex") {
+    // A coding agent's subscription: no endpoint, no price.
+    endpoint = { profile: p.name, model: p.use.model, base_url: "" };
+    let line = `真实烹制将使用配置 ${p.name}：本机 ${p.kind === "codex" ? "Codex" : "Claude Code"} 订阅（模型 ${p.agent_model || "其默认"}）`;
+    const out = p.signed_in === "no" || p.signed_in === "expired";
+    if (out) line += ` · 未登录，请在终端运行 ${p.kind === "codex" ? "codex" : "claude"} login`;
+    setStatus(ui.endpoint, line, out);
+  } else {
+    endpoint = { profile: p.name, model: p.use.model, base_url: p.use.base_url };
+    let line = `真实烹制将使用配置 ${p.name}：模型 ${p.use.model} @ ${p.use.base_url}（${p.use.llm_api}）`;
+    if (p.key !== "present") line += " · 未设置 API 密钥";
+    if (p.price_error) line += " · 没有已知价格，烹制会被拒绝";
+    setStatus(ui.endpoint, line, p.key !== "present" || !!p.price_error);
   }
   costLine();
 }
@@ -81,9 +105,10 @@ async function loadEndpoint() {
 // subscription's quota, or dollars on a per-token endpoint.
 function costLine() {
   const caps = `最多 ${ui.calls.value} 次工具调用、${ui.inputs.value} 次输入、${ui.minutes.value} 分钟`;
+  const using = endpoint ? `配置 ${endpoint.profile} · ` : "";
   if (ui.dryRun.checked) ui.cost.textContent = `演练：脚本模型在本机回环上回答，花费是模拟的，不计费；${caps}。`;
-  else if (endpoint && !endpoint.base_url) ui.cost.textContent = `订阅方式：账本不计费，花费是订阅计划的额度；预算 $${ui.budget.value} 仍是必填上限。烹制会启动游戏并发送点击和按键，${caps}。`;
-  else ui.cost.textContent = `按量计费：模型请求最多花 $${ui.budget.value}。烹制会启动游戏并发送点击和按键，${caps}。以上上限都会强制执行。`;
+  else if (endpoint && !endpoint.base_url) ui.cost.textContent = `${using}订阅方式：账本不计费，花费是订阅计划的额度；预算 $${ui.budget.value} 仍是必填上限。烹制会启动游戏并发送点击和按键，${caps}。`;
+  else ui.cost.textContent = `${using}按量计费：模型请求最多花 $${ui.budget.value}。烹制会启动游戏并发送点击和按键，${caps}。以上上限都会强制执行。`;
 }
 
 // --- step 2: the game ---
@@ -216,12 +241,18 @@ function syncDryRun() {
 
 // --- start and continue ---
 
+// providerBody names the picked profile when it is not the one in use.
+function providerBody() {
+  const p = picked();
+  return p && !p.in_use ? { provider: p.name } : {};
+}
+
 function capsBody() {
   return { budget_usd: Number(ui.budget.value), max_tool_calls: Number(ui.calls.value), max_inputs: Number(ui.inputs.value), timeout_minutes: Number(ui.minutes.value) };
 }
 
 function confirmReal(caps, what) {
-  const using = endpoint ? `\n模型 ${endpoint.model}${endpoint.base_url ? ` @ ${endpoint.base_url}` : "（本机编程助手订阅）"}` : "";
+  const using = endpoint ? `\n配置 ${endpoint.profile}：模型 ${endpoint.model}${endpoint.base_url ? ` @ ${endpoint.base_url}` : "（本机编程助手订阅）"}` : "";
   const cost = endpoint && !endpoint.base_url ? "订阅方式：账本不计费，费用是订阅计划的额度" : `模型请求按量计费，预算上限 $${caps.budget_usd}`;
   return confirm(`${what}？${using}\n${cost}；烹制会启动游戏并发送最多 ${caps.max_inputs} 次输入。`);
 }
@@ -245,7 +276,8 @@ async function start(ev) {
   ev.preventDefault();
   if (attachments.busy()) return setStatus(ui.startStatus, "附件还在上传或识别，请稍候。", true);
   if (attachments.bad().length) return setStatus(ui.startStatus, "先移除标红的附件。", true);
-  const body = { dry_run: ui.dryRun.checked, name: ui.name.value.trim(), dir: ui.dir.value.trim(), task: ui.task.value, game: gameValue(), ...attachments.body(), caps: capsBody() };
+  const body = { dry_run: ui.dryRun.checked, name: ui.name.value.trim(), dir: ui.dir.value.trim(), task: ui.task.value, game: gameValue(), ...attachments.body(), caps: capsBody(), ...providerBody() };
+  if (body.dry_run) delete body.provider;
   if (!body.dry_run && !confirmReal(body.caps, "开始真实烹制")) return;
   const st = await post(body, body.dry_run ? "正在准备演练（加载 Maa 运行时和 OCR）…" : "正在打开烹制会话…");
   if (!st) return;
@@ -282,7 +314,7 @@ async function loadContinue() {
 async function resume(v) {
   const caps = capsBody();
   if (!confirmReal(caps, `继续 ${v.recipe} 的会话 ${v.id}（${stateText(v.status)}）`)) return;
-  const st = await post({ session: v.key, caps }, `正在继续 ${v.recipe}…`);
+  const st = await post({ session: v.key, caps, ...providerBody() }, `正在继续 ${v.recipe}…`);
   if (st) started(st.id);
 }
 
@@ -346,6 +378,7 @@ export function initStart(onStarted) {
   wireDrops();
   ui.form.addEventListener("submit", start);
   ui.dryRun.addEventListener("change", syncDryRun);
+  ui.provider.addEventListener("change", showProfile);
   for (const n of [ui.budget, ui.calls, ui.inputs, ui.minutes]) n.addEventListener("input", costLine);
   ui.name.addEventListener("input", () => {
     nameEdited = ui.name.value.trim() !== "";
