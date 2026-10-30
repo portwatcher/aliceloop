@@ -17,9 +17,17 @@ is ever recorded and replayed.
 
 ## Quick start
 
-Requires Go 1.27.3 or newer (MyGo, the desktop window's library, needs it).
-Building requires no C/C++ compiler and no MaaFramework installation. Build once
-and install the runtime:
+The released binary needs nothing else: double-click `aliceloop.exe` (or run
+the macOS or Linux binary with no command) and the console window opens and
+installs what AliceLoop needs at once, in the background: the official
+MaaFramework release for the platform and its OCR models, from GitHub, into
+`~/.aliceloop/runtime`. Until they are in place the console shows only that
+installation and a 安装依赖 button ([The console](#the-console)); a later start
+with everything present installs nothing.
+
+From source, it requires Go 1.27.3 or newer (MyGo, the desktop window's
+library, needs it). Building requires no C/C++ compiler and no MaaFramework
+installation. The terminal route builds once and installs the runtime itself:
 
 ```sh
 CGO_ENABLED=0 go build -o aliceloop ./cmd/aliceloop
@@ -44,11 +52,13 @@ way with `examples/genshin_daily` and `YuanShen.exe` (see
 `selftest` runs the offline checks: a navigation leg in the simulator, the
 built-in menu chain's validation and pipeline generation, and every recipe under
 `./examples`. `runtime install` downloads the official MaaFramework release and
-its OCR models; a recipe needs them to run.
+its OCR models, the same installation the console runs; a recipe needs them to
+run. `run` and `cook` do not install anything: without the runtime they stop
+and say to run `aliceloop runtime install`.
 
 Without a terminal, start AliceLoop by double-clicking `aliceloop.exe` (or
 running the macOS or Linux binary with no command): a window titled AliceLoop
-opens with the console, where 运行 (Run) starts a recipe, 配方库 (Library)
+opens with the console, installs the runtime the first time, where 运行 (Run) starts a recipe, 配方库 (Library)
 imports and lists recipes and 烹制 (Cook) cooks one
 ([The console](#the-console)). Closing the window stops AliceLoop.
 
@@ -319,6 +329,15 @@ window can open (no WebView2 Runtime, WebKitGTK missing, or a Linux host
 without `DISPLAY` or `WAYLAND_DISPLAY`), it says so and serves the console in
 the browser on port 7788 as `serve` does.
 
+On Windows the window needs the Microsoft Edge WebView2 Runtime (Windows 11 and
+current Windows 10 have it). Where it is missing, a message box says so before
+any window exists and offers Microsoft's Evergreen Bootstrapper: 是 (Yes)
+downloads it from `go.microsoft.com`, checks its Authenticode signature, runs
+it and then opens the window; 否 (No), or a bootstrapper that cannot be
+fetched (its [download page](https://developer.microsoft.com/microsoft-edge/webview2/)
+opens instead), serves the console in the browser. macOS always has WKWebView;
+on Linux, install WebKitGTK from the distribution.
+
 `aliceloop serve` serves the console on `http://127.0.0.1:7788` and opens it in
 the browser; `--port` and `--no-browser` change that, for headless hosts and
 remote use through a tunnel. Either way the console listens on loopback only
@@ -340,6 +359,26 @@ exit status. Redirected or piped (`aliceloop run … | Tee-Object run.log`,
 `start /wait`), the shell waits and gets the exit status. A plain `go build`
 gives a console binary that behaves as a terminal program throughout, but
 opens a console window beside the console's window when double-clicked.
+
+**Dependencies.** Each start of the console, window or `serve`, checks the
+MaaFramework runtime (the manifest's version directory complete at its recorded
+file sizes, and the library loading in the console's process) and the OCR
+models, which takes milliseconds, and installs in the background whatever
+fails the check. While a required one is missing or installing, every page
+shows one panel above its content: the dependencies with each check's result
+and version, the running installation's progress (stage, file, bytes), the
+last error, and 安装依赖 (Install dependencies), which runs the same
+installation and is disabled while one runs. The page behind it is inert and
+dimmed, and the server refuses runs and cooks with HTTP 503 meanwhile. When
+the checks pass, the panel goes and the page is usable, with no reload or
+restart. A failed installation (offline, a download error, a full disk) keeps
+the panel with its error and the button to retry; a download resumes where it
+stopped. Each page load checks again, so a runtime damaged while the console
+runs shows at once. The webview is listed too, as optional: the console never
+installs it, since it is already showing. The API is `GET /api/deps` (the
+checks, whether an installation runs, its progress and last error),
+`POST /api/deps/install` (idempotent; a second call joins the running one) and
+`GET /api/deps/events` (the same state as server-sent events).
 
 - **运行 (Run)** picks an installed recipe or an example, takes the game's
   executable once per `game.id` (a typed path, checked to exist and remembered
@@ -510,10 +549,20 @@ runtime, and the app must already be open (`run` starts no app on a device).
 ./aliceloop runtime install
 ```
 
-The installer uses [official MaaFramework release assets](https://github.com/MaaXYZ/MaaFramework/releases),
+The console runs this installation by itself when it starts
+([The console](#the-console)); the command is the terminal's route to the same
+code. The installer uses [official MaaFramework release assets](https://github.com/MaaXYZ/MaaFramework/releases),
 including `macos-aarch64`, `macos-x86_64`, `win-x86_64`, and `linux-x86_64`.
-Versions live under `~/.aliceloop/runtime/`; an atomic manifest selects the
-current installation. `ALICELOOP_MAA_LIB_PATH` can point to an existing library
+Versions live under `~/.aliceloop/runtime/`; an atomic manifest
+(`current.json`, written last) selects the current installation and records
+every file's size. Both installations are idempotent: what passes its check is
+kept without a network request, so a second `runtime install` downloads
+nothing. A download goes to `.downloads/NAME.part` and resumes with an HTTP
+range request after a failure (four tries per file); the archive must match the
+release's SHA-256 digest, and one that does not is fetched again whole. A
+runtime with a missing or resized file or an unreadable manifest is downloaded
+and unpacked again; a failed installation writes no manifest, so the previous
+one, or none, stays selected. `ALICELOOP_MAA_LIB_PATH` can point to an existing library
 or its directory. AliceLoop loads it at run time through the official Go binding
 [`maa-framework-go`](https://github.com/MaaXYZ/maa-framework-go) (pure Go over
 purego), so building never needs it; `doctor` reports whether it loads.
@@ -521,7 +570,8 @@ purego), so building never needs it; `doctor` reports whether it loads.
 By default, `runtime install` also downloads the
 [MaaCommonAssets](https://github.com/MaaXYZ/MaaCommonAssets/tree/main/OCR)
 PaddleOCR v4 ONNX models into `~/.aliceloop/runtime/resource` (pass `--no-ocr` to
-skip):
+skip), recording their sizes in `runtime/ocr.json`; a missing, empty or resized
+model is downloaded again alone:
 
 ```text
 resource/
@@ -534,6 +584,10 @@ resource/
 Every run loads that directory before the recipe, or the directory
 `ALICELOOP_MAA_RESOURCE_PATH` names (a
 [Maa resource directory](https://github.com/MaaXYZ/MaaFramework/blob/main/docs/en_us/1.1-QuickStarted.md)).
+A library or resource directory given that way is checked but never installed
+into: the console's gate and `doctor` report it as missing until it is fixed or
+unset. `doctor` prints the same checks as the console's gate, one row each for
+the runtime, the OCR models and the webview.
 
 ## Configuration
 

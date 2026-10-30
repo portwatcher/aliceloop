@@ -363,3 +363,47 @@ cross-compiles windows/amd64 (`-H=windowsgui`), darwin/arm64, darwin/amd64,
 linux/amd64 and linux/arm64. Not verified: a stop during a real native hang
 (none could be produced), a live game's `find_window`, and the desktop
 console window under a busy UI thread.
+
+## 2026-10-30: the console installs its own dependencies (the gate)
+
+Verified on Windows 11 amd64 with Go 1.27.3: `CGO_ENABLED=0 go test ./...`,
+`go vet ./...`, `go test -race ./...`, the CGO-free build, `selftest`,
+`doctor`, and the cross-builds linux/amd64, linux/arm64, darwin/arm64,
+darwin/amd64 and windows/amd64 (`-H=windowsgui`) all passed. Offline tests,
+against `pkg/deps/depstest`'s in-memory release source, cover the checks on an
+empty home, an installation followed by a second one that makes no request, a
+download that breaks and resumes with a range request, a truncated archive
+left by a killed installation (resumed) and a corrupt one (fetched again
+whole), a runtime file deleted or a manifest garbled (repaired), a download
+that keeps failing (an error, no manifest, no runtime directory), a deleted or
+resized OCR model (fetched again alone), overrides never installed into, the
+console's API from a failed start through 安装依赖 (a second call joining) to
+ready, the stream's progress events, runs and cooks refused with 503 while
+gated, the window offering a missing webview before falling back to the
+browser, and `doctor` and `runtime install` printing the same checks with and
+without the runtime.
+
+Live, with a temporary empty home (`USERPROFILE` pointed at a scratch
+directory; the real `~/.aliceloop/runtime` untouched): `serve` started with
+`runtime` blocked by a file, so the start-up installation failed and the Run
+page showed the gate with the error, the page inert, and `POST /api/runs`
+answered 503; with the blocker removed, 安装依赖 downloaded
+MaaFramework v5.14.3 (`MAA-win-x86_64-v5.14.3.zip`, 79.5 MB) and the three
+PaddleOCR models from GitHub with progress on the page, and the gate lifted
+in place. Against that home `doctor` loaded v5.14.3 and `cook --dry-run`
+reached `verified` on the simulator through the new runtime and OCR models
+(the first dry run on that home stopped early, its clicks refused because
+`find_window` had found no window; the two complete runs after it verified;
+not reproduced). A second start, with an unreachable
+proxy set, answered ready in 16 ms with no error, so it made no request. An
+OCR model deleted while the console ran showed on the next page load; 安装依赖
+behind the dead proxy kept the gate with the connection error and the retry
+button; the next start, without the proxy, downloaded that model alone. The
+desktop window (WebView2 156.0.4314.50) showed the gate on a blocked home and
+the repaired console on the other. With the real runtime present, the check
+(manifest sizes and loading the library) took 63 ms including the process
+start.
+
+Not verified: a machine without the WebView2 Runtime (the message box and the
+Evergreen Bootstrapper were not run), the webviews on macOS and Linux, and a
+release whose archive GitHub serves without a digest.
