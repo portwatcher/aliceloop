@@ -32,6 +32,8 @@ func (s *Server) buildRoutes(mux *http.ServeMux) {
 		sort.Slice(out, func(i, j int) bool { return out[i].ID > out[j].ID })
 		return map[string]any{"cooks": out}, nil
 	}))
+	mux.HandleFunc("GET /api/cooks/sessions", handle(s.listSessions))
+	mux.HandleFunc("GET /api/cooks/draft", handle(s.draftState))
 	mux.HandleFunc("GET /api/cooks/{id}", handle(func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		bd, err := s.build(r.PathValue("id"))
 		if err != nil {

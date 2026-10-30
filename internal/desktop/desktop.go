@@ -12,6 +12,24 @@ type Window struct {
 	URL                 string
 	Width, Height       int
 	MinWidth, MinHeight int
+	// FilesDropped receives the paths of files dropped on the page (nil:
+	// none wanted). It runs on the window's thread and must not block.
+	FilesDropped func(paths []string)
+	// Ready receives the window's native open dialog once the window
+	// exists, and nil when it closes (nil Ready: not wanted).
+	Ready func(pick Picker)
+}
+
+// Picker shows the window's native open dialog: files, or directories
+// when folder is set, several at once. A cancel returns no paths.
+type Picker func(folder bool) ([]string, error)
+
+// Bridge is a console that takes what only the window gives: the paths
+// of dropped files and the native dialog (webui.Server, whose Cook page
+// attaches them by path).
+type Bridge interface {
+	FilesDropped(paths []string)
+	SetPicker(pick func(folder bool) ([]string, error))
 }
 
 // Shell opens native windows. MyGo is the real one; tests use a fake.
@@ -60,7 +78,13 @@ func Run(ctx context.Context, c Console, shell Shell, out io.Writer) error {
 		case <-win.Done():
 		}
 	}()
-	if err := shell.Show(win, ConsoleWindow(l.URL)); err != nil {
+	w := ConsoleWindow(l.URL)
+	if b, ok := c.(Bridge); ok {
+		w.FilesDropped = b.FilesDropped
+		w.Ready = func(pick Picker) { b.SetPicker(pick) }
+		defer b.SetPicker(nil)
+	}
+	if err := shell.Show(win, w); err != nil {
 		fmt.Fprintf(out, "AliceLoop: the desktop window failed (%v); the console is at %s in the browser instead.\n", err, l.URL)
 		browse(l.URL)
 		return l.wait(ctx)

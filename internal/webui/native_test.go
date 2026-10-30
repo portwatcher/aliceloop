@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -145,8 +146,14 @@ func TestNativeDryRunBuild(t *testing.T) {
 	c.s.LoadConfig = func() (config.Config, config.Sources, error) {
 		return config.Config{RuntimeDir: rt.RuntimeDir, MAALibPath: rt.LibraryPath, MAAResourcePath: rt.ResourcePath}, config.Sources{}, nil
 	}
+	// The console's dry run asks the page for the executable unless the
+	// game step gave one; any existing file answers it.
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
 	var st buildStatus
-	if code := c.do("POST", "/api/cooks", map[string]any{"dry_run": true}, &st); code != 200 || !st.DryRun {
+	if code := c.do("POST", "/api/cooks", map[string]any{"dry_run": true, "game": exe}, &st); code != 200 || !st.DryRun {
 		t.Fatalf("start: %d %+v", code, st)
 	}
 	events := c.stream("/api/cooks/"+st.ID+"/events", 5*time.Minute)
@@ -165,5 +172,56 @@ func TestNativeDryRunBuild(t *testing.T) {
 	}
 	if code := c.do("GET", "/api/cooks/"+last.ID+"/recipe", nil, &preview); code != 200 || !preview.Report.Verified || len(preview.Images) == 0 {
 		t.Fatalf("preview: %d %+v", code, preview)
+	}
+}
+
+// The page's dry run: no game given, so the executable question comes to
+// the page and is answered there; a dropped text goes into the session as
+// the harness types it, while the base recipe and the image stay out of
+// the script's way.
+func TestNativeDryRunAsksThePage(t *testing.T) {
+	rt := nativeRuntime(t)
+	if _, err := sim.SystemCJKFace(20, os.Getenv("ALICELOOP_TEST_CJK_FONT")); err != nil {
+		t.Skip(err)
+	}
+	c := newConsole(t)
+	c.s.LoadConfig = func() (config.Config, config.Sources, error) {
+		return config.Config{RuntimeDir: rt.RuntimeDir, MAALibPath: rt.LibraryPath, MAAResourcePath: rt.ResourcePath}, config.Sources{}, nil
+	}
+	stage, img := c.putItem("", map[string][]byte{"menu.png": pngBytes(t, 32, 18)})
+	_, txt := c.putItem(stage, map[string][]byte{"notes.txt": []byte("skip the lottery")})
+	var st buildStatus
+	if code := c.do("POST", "/api/cooks", map[string]any{"dry_run": true, "task": "typed on the page", "attachments": []string{"example:zzz_daily"},
+		"staged": []string{img.Attachments[0].Ref, txt.Attachments[0].Ref}}, &st); code != 200 {
+		t.Fatalf("start: %d %+v", code, st)
+	}
+	deadline := time.Now().Add(time.Minute)
+	for {
+		c.do("GET", "/api/cooks/"+st.ID, nil, &st)
+		if st.Question != nil || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	if st.Question == nil || st.Question.Questions[0].Kind != "path" {
+		t.Fatalf("no executable question: %+v", st)
+	}
+	exe, _ := os.Executable()
+	var e map[string]any
+	if code := c.do("POST", "/api/cooks/"+st.ID+"/answer", map[string]any{"round": st.Question.Round, "answers": []map[string]any{{"id": st.Question.Questions[0].ID, "text": exe}}}, &e); code != 200 {
+		t.Fatalf("answer: %d %v", code, e)
+	}
+	var last buildStatus
+	for _, ev := range c.stream("/api/cooks/"+st.ID+"/events", 5*time.Minute) {
+		if ev.Type == "status" {
+			json.Unmarshal(ev.Data, &last)
+		}
+	}
+	if last.State != harness.StatusVerified {
+		t.Fatalf("dry run: %+v", last)
+	}
+	s, err := harness.LoadSession(last.SessionDir)
+	if err != nil || len(s.Attachments) != 1 || s.From != nil || !strings.Contains(s.TaskBook, "typed on the page") || !strings.Contains(s.TaskBook, "skip the lottery") {
+		t.Fatalf("session %v %+v", err, s)
 	}
 }

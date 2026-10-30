@@ -162,13 +162,19 @@ recorded as an assumption, and a recipe with open assumptions is not
 verified. The cook ends `verified`, `capped`, `engine_gap` (something no node
 provides) or `stopped`, and writes `cook.json` next to `recipe.json`.
 
-`RECIPE_DIR` is optional and defaults to the current directory. A directory
-holding `recipe.json` is continued or extended; an empty directory, or a path
-that does not exist yet, receives a new recipe named after the directory; a
-directory with other files and no `recipe.json` is refused. There are three
-ways to start:
+There are three ways to start, all the same harness:
 
-- **Interactive.** `aliceloop cook` on a terminal (Windows Terminal, conhost;
+- **In the console (the main path).** Open AliceLoop (a double-click, or
+  `aliceloop`) and go to 烹制 (Cook): type what the recipe should do in the
+  big box, drop the files that help onto it (reference screenshots, a route,
+  a task text, a recipe to derive from; paste works too, including a
+  screenshot from the clipboard or a path copied from Explorer), pick the
+  game's executable, check the caps and the cost line, and start. The chat,
+  the model's questions, the spend meter and the recipe preview follow on the
+  same page, and the verified recipe installs into the library from there.
+  On 配方库 (Library), 派生 (derive) on a recipe opens the same page with that
+  recipe as the base. Details under [The console](#the-console).
+- **Interactive terminal.** `aliceloop cook` on a terminal (Windows Terminal, conhost;
   in Git Bash's mintty run it as `winpty aliceloop cook`) opens a prompt box:
   type what the recipe should do (Enter starts, Shift+Enter, Ctrl+J or a
   trailing `\` adds a line). Paste or drag files onto it to attach them; each
@@ -180,14 +186,22 @@ ways to start:
 - **Flags.** `aliceloop cook DIR --prompt "..."` or `--task task.txt`, with
   `--attach PATH` (repeatable) for files, runs without prompts; questions go
   to the terminal or to `--answers FILE`.
-- **Derive.** Attach an existing recipe (its directory, a `.zip` that
-  `recipe install` accepts, or an installed recipe's name) and say what to
-  change: "everything the same, change the route to the Liyue domain", or
-  "change the team and the rotation". The base is copied into the new
-  directory under the new name, the model is told it derives, and the done
-  criteria are the same as for a new recipe: nothing of the base's
-  verification carries over, so the model re-confirms the untouched nodes
-  with `test_node` and `run_entry` instead of re-measuring them.
+
+`RECIPE_DIR` (the terminal's) is optional and defaults to the current
+directory; the console asks for a name instead and keeps the recipe in
+`~/.aliceloop/drafts/<name>`, or takes a directory under 保存位置. A directory
+holding `recipe.json` is continued or extended; an empty directory, or a path
+that does not exist yet, receives a new recipe named after the directory; a
+directory with other files and no `recipe.json` is refused.
+
+Derive a recipe by attaching an existing one (its directory, a `.zip` that
+`recipe install` accepts, or an installed recipe's name) and saying what to
+change: "everything the same, change the route to the Liyue domain", or
+"change the team and the rotation". The base is copied into the new
+directory under the new name, the model is told it derives, and the done
+criteria are the same as for a new recipe: nothing of the base's
+verification carries over, so the model re-confirms the untouched nodes
+with `test_node` and `run_entry` instead of re-measuring them.
 
 Attachments are typed by what they are: a recipe is the base to derive from
 (one at most); a `.md` or `.txt` file is appended to the task; an image is a
@@ -221,10 +235,15 @@ are found too), and a larger `--budget-usd` extends it. A full game daily costs
 far more than the default budget (see the estimates in
 [harness.md](docs/harness.md#11-cost)); start with one entry and a small budget.
 
-`aliceloop cook --dry-run` shows the whole loop at $0: a scripted model on a
-loopback server cooks the simulator's menu chain through Maa's OCR and Tasker
-(the runtime and a CJK system font are needed) and ends `verified`; on a
-terminal it goes through the interactive flow with the task prefilled. The
+`aliceloop cook --dry-run`, or the console's 演练 (dry run) checkbox, shows the
+whole loop at $0: a scripted model on a loopback server cooks the simulator's
+menu chain through Maa's OCR and Tasker (the runtime and a CJK system font are
+needed) and ends `verified`; on a terminal it goes through the interactive
+flow with the task prefilled. The script follows its own steps: it ignores the
+task, derives nothing and takes no reference images (its frames are
+`img-0001` onwards); the console's dry run still passes text and file
+attachments through the harness and asks the executable question on the page
+when no game was picked. The
 [harness design](docs/harness.md) lists the tools, the measurement rule, the
 done criteria and what is verified offline.
 
@@ -336,31 +355,63 @@ opens a console window beside the console's window when double-clicked.
   `examples/` directory next to where the console was started) with game,
   window title, platform, client size, entries, install time and last run;
   imports a zip (the same checks as `recipe install`, which refuse traversal,
-  links and foreign files), exports one and removes an installed one. It also
-  edits the remembered game paths.
-- **烹制 (Cook)** starts `aliceloop cook` with its caps (budget, tool calls,
-  inputs, minutes) for a recipe name (kept under `~/.aliceloop/drafts/<name>`)
-  or a directory, a task, attachments (paths on this machine, one per line,
-  typed as in the terminal: a base recipe to derive from, task texts, images,
-  the game's `.exe`, files for the recipe) and optionally the game's path. The
-  directory rules are the terminal's. **A real cook
-  calls the configured model, which is billed, launches the game and sends it
-  input**; the page asks for confirmation first. The left side is the chat:
-  each model turn, each tool call with a one-line summary that expands to its
-  arguments and result, the images it produced, the spend and cap meter, the
-  questions with answer forms (the executable question takes a path the console
-  checks), a screenshot upload (stored as a non-live image the model can `ocr`
-  and `test_node`, which measures nothing) and Stop, which ends the cook at
-  once even while a tool waits in Maa's native code (the abandoned call is
-  left to finish; [docs/harness.md](docs/harness.md#2-the-loop)). The right side previews the
-  recipe as saved: the done criteria still open, the screen catalog, a session
-  frame with the screens' signatures and the nodes' ROIs drawn over it, each
-  entry's and node's verification, the assumptions, and downloads of
-  `recipe.json` and the zip, or installing it into the library. The 演练 (dry
-  run) checkbox runs `cook --dry-run`'s scripted model on the simulator at $0
-  (the Maa runtime and a CJK font are needed); a dry run's files last until the
-  console exits. Above the form, a line names the model and `base_url` a real
-  cook would use, and the session line repeats them.
+  links and foreign files), exports one and removes an installed one. 派生
+  (derive) opens 烹制 with that recipe attached as the base and the prompt
+  focused. It also edits the remembered game paths.
+- **烹制 (Cook)** makes a recipe in two stages. The first follows the
+  terminal flow's order: **1** what the recipe should do, in one large box,
+  with the attachments as chips under it, each showing the kind the console
+  typed it as (基础配方 base recipe, 任务文本 task text, 参考图 reference image,
+  配方文件 file for the recipe) and a remove button; **2** the game's
+  executable, offered from the remembered games (`games.json`, the base
+  recipe's game first), typed as a path, or left for the model to ask in the
+  chat; **3** the caps (budget, tool calls, inputs, minutes) with a line that
+  names the model a real cook would use and what it costs (per token up to the
+  budget, a coding agent's subscription the ledger does not meter, or
+  simulated in a dry run), and the 演练 (dry run) checkbox. 保存位置 (where)
+  is folded away: the recipe name follows the base recipe (`<base>_2`) or the
+  first words of the prompt until edited, the draft is
+  `~/.aliceloop/drafts/<name>`, and an absolute directory can replace it; the
+  line says whether that is a new recipe, a continued one or refused (the
+  terminal's directory rules). Beside it, 继续 (continue) lists the recent
+  sessions under `~/.aliceloop/cooks` and the former `builds` with their
+  state, task and spend; 继续 there continues one with its own task and
+  attachments under the caps of step 3. **A real cook calls the configured
+  model, which is billed, launches the game and sends it input**; the page
+  asks for confirmation first.
+
+  Attachments come in four ways. **Drop** files or folders anywhere on the
+  start panel; a folder that holds `recipe.json` is a base recipe, any other
+  folder becomes one attachment per file. **Paste** into the box: a
+  screenshot from the clipboard, files copied in Explorer where the browser
+  hands them over, or local paths as text (one per line, quoted or
+  `file://`). **添加文件… / 添加文件夹…** pick files or a folder. **按路径添加**
+  takes paths or an installed recipe's name, one per line. In a browser a
+  dropped or picked file arrives without its path, so the page uploads it into
+  `~/.aliceloop/drafts/.staging/<stage>/<item>/` (256 MiB a file, 1 GiB and
+  10000 files per cook, names under the install rules: no `..`, absolute,
+  backslash or device names, and no links) and the console types it there
+  with the terminal's rules; a `.zip` is accepted only as a packed recipe.
+  A game's `.exe` is never uploaded: type its path or pick a remembered game.
+  In the desktop window the window itself reports a drop's real paths, so
+  nothing is uploaded, a dropped `.exe` becomes the game, and the file buttons
+  open the native file dialog. Staged files stay for 14 days.
+
+  A base recipe (from a drop, a path, or 派生 on the library) is previewed
+  before the cook starts: its name, game, node count, entries and screens.
+  The second stage is the cook itself, with 新的烹制 (new cook) to go back:
+  the chat on the left, with each model turn, each tool call with a one-line
+  summary that expands to its arguments and result, the images it produced,
+  the spend and cap meter, the questions with answer forms (the executable
+  question takes a path the console checks), a screenshot upload (stored as a
+  non-live image the model can `ocr` and `test_node`, which measures nothing)
+  and Stop, which ends the cook at once even while a tool waits in Maa's
+  native code (the abandoned call is left to finish;
+  [docs/harness.md](docs/harness.md#2-the-loop)); the recipe preview on the right, as saved: the done criteria still
+  open, the screen catalog, a session frame with the screens' signatures and
+  the nodes' ROIs drawn over it, each entry's and node's verification, the
+  assumptions, and downloads of `recipe.json` and the zip, or installing it
+  into the library. A dry run's files last until the console exits.
 - **设置 (Settings)** edits how a model is reached in `~/.aliceloop/config.yaml`,
   one of two ways side by side (`llm_provider`): the API way, `base_url`, the
   API (Responses or Chat Completions), the model, the reasoning effort, the

@@ -31,13 +31,17 @@ func (MyGo) Available() error {
 }
 
 // Show runs MyGo's application loop with one window. The page is plain
-// HTTP from the loopback console, so it binds no Go methods, and the
-// inspector stays off. StateKey keeps the window's size and position in
-// MyGo's user data directory, named after the application.
+// HTTP from the loopback console, so it binds no Go methods (MyGo's bridge
+// refuses calls from a page that is not the app's own), and the inspector
+// stays off. Dropped files still reach Go with their paths: MyGo's bridge
+// script posts every drop of files to WebView2, which resolves the paths,
+// while the page gets its own drop event with the File objects. StateKey
+// keeps the window's size and position in MyGo's user data directory,
+// named after the application.
 func (MyGo) Show(ctx context.Context, w Window) error {
 	mygo.App.SetName(w.Title)
 	mygo.App.WhenReady(func() {
-		mygo.NewWindow(mygo.WindowOptions{
+		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:     w.Title,
 			URL:       w.URL,
 			Width:     w.Width,
@@ -49,6 +53,18 @@ func (MyGo) Show(ctx context.Context, w Window) error {
 			BackgroundColor: "light-dark(#f5f7fb, #0d1119)",
 			Page:            mygo.PageOptions{DevTools: mygo.DevToolsDisabled},
 		})
+		if w.FilesDropped != nil {
+			win.OnFileDrop(func(e *mygo.FileDropEvent) { w.FilesDropped(e.Paths) })
+		}
+		if w.Ready != nil {
+			w.Ready(func(folder bool) ([]string, error) {
+				title := "选择附件"
+				if folder {
+					title = "选择文件夹"
+				}
+				return mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: win, Title: title, Directory: folder, Multiple: true})
+			})
+		}
 	})
 	defer context.AfterFunc(ctx, mygo.App.Quit)()
 	return mygo.App.Run()

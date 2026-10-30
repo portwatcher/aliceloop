@@ -96,7 +96,9 @@ with the task prefilled and the budget simulated.
 ### Attachments and derivation
 
 A file given to a cook (`--attach PATH`, repeatable; a paste or a drag in the
-prompt box; a path in the console's form) is typed by `harness.Attach` from
+prompt box; on the console's Cook page a drop, a paste, a pick or a typed
+path, where a browser's files are first uploaded to a staging area) is typed
+by `harness.Attach` from
 what it is, and the list travels as `harness.Options.Attachments`
 (`{path, kind, name, digest, size, stored}`), which `session.json` and
 `cook.json` record:
@@ -469,13 +471,44 @@ save retries the rename on Windows while a reader holds the file).
 Questions reach the page through `clarify.Broker`; a path answer is checked to
 be an existing file before the cook sees it.
 
-The page's API (`internal/webui/builds.go`, `builds_api.go`): `POST
-/api/cooks` takes `{name | dir, task, attachments: [path], game, dry_run,
-resume, adb, caps: {budget_usd, max_tool_calls, max_inputs,
-timeout_minutes}}`; the server types each attachment with `harness.Attach`,
-applies `harness.CheckRecipeDir` (deriving when a recipe is attached),
-builds `harness.Options` through `CookSetup` and answers with the cook's
-status. `GET /api/cooks` lists the console's cooks (`{cooks: [...]}`), and
+The page's API (`internal/webui/builds.go`, `builds_api.go`,
+`cook_request.go`): `POST /api/cooks` takes `{name | dir, task,
+attachments: [path | installed name | example:<name>], staged: [ref], game,
+dry_run, resume | session, adb, caps: {budget_usd, max_tool_calls,
+max_inputs, timeout_minutes}}`; the server types each attachment and staged
+file with `harness.Attach`, applies `harness.CheckRecipeDir` (deriving when a
+recipe is attached), builds `harness.Options` through `CookSetup` and
+answers with the cook's status. `session` (`cooks/<recipe>/<id>` or
+`builds/<recipe>/<id>`, from `GET /api/cooks/sessions`, the newest 40 under
+both roots) continues that session and takes no attachments.
+
+Files the browser hands over by content are staged (`cook_uploads.go`):
+`POST /api/cooks/uploads?stage=&item=&path=` writes one file's body to
+`~/.aliceloop/drafts/.staging/<stage>/<item>/<path>` (an empty stage or item
+starts one; a folder's files share an item), refusing names `recipe install`
+refuses (`..`, absolute, backslash, drive or device names, trailing dots),
+paths through a link, a file uploaded twice, a `.exe`, a file over 256 MiB
+and a stage over 1 GiB or 10000 files. `POST /api/cooks/uploads/{stage}/{item}`
+types the item: a file by `Attach`, a folder holding `recipe.json` as a base
+recipe, any other folder as one attachment per file, each with the ref the
+start request's `staged` lists; a refused item is removed. `DELETE` removes
+one. `POST /api/cooks/attachments {paths}` types pasted paths for the page's
+chips, and a recipe of either kind comes back with its name, game, entries,
+screens and node count for the preview. `GET /api/cooks/draft?name=&derive=`
+says where a name puts the draft and what `CheckRecipeDir` makes of it.
+Stages untouched for 14 days are removed when a new one starts. In the
+desktop window, `GET /api/desktop/drop?after=N` returns the real paths of
+the next drop on the window (MyGo's `OnFileDrop`), which the page attaches
+by path instead of uploading, and `POST /api/desktop/pick {folder}` opens
+the native dialog.
+
+The page's dry run is `cook --dry-run`'s script with three differences: the
+executable question goes to the page unless a game path or an executable was
+given; text and file attachments go through `placeFiles` (the script ignores
+them); a base recipe and reference images are left out, logged as unused,
+because the script names its frames `img-0001` onwards.
+
+`GET /api/cooks` lists the console's cooks (`{cooks: [...]}`), and
 `/api/cooks/{id}` serves the status, `/events` (server-sent: `status`,
 `round`, `call`, `image`, `question`, `answered`, `upload`, `log`, `meter`),
 `/images/{img-NNNN.png}`, `/answer`, `/upload`, `/stop`, `/recipe` (the
@@ -586,7 +619,19 @@ pick skipped); the question view (a single pick, a multi-select, a free
 answer, a missing path refused, a skipped path); and the whole flow as a
 Bubble Tea program on piped keys with a fake cook that prints, reports its
 meter and asks a question, ending verified. In `internal/webui`: the Cook
-page's directory rules and attachments.
+page's directory rules and attachments; uploads typed like the terminal's (a
+text, an image, a route, a packed recipe and a recipe folder as bases, a
+plain folder as one attachment per file, a zip that is not a recipe refused
+and removed); the upload rules (unsafe and device names, `.exe`, a file
+uploaded twice, the stage cap, the file cap by `Content-Length`, a directory
+junction inside the staging area on Windows); the start request carrying
+staged refs, pasted paths, `example:zzz_daily` and an installed name, and
+refusing staged refs that escape; typed pastes with the base preview; a cook
+derived from an example through the API, writing the copy under the new name;
+the 继续 list with a legacy `builds` session and a broken one skipped, and
+continuing by key; the draft states; the desktop bridge's picker and drop
+long-poll, and `desktop.Run` handing the window's drops and picker to the
+console.
 
 With the Maa runtime (skipped without it), in `pkg/harness/maabackend`: the
 dry-run script against `pkg/bridge/sim`'s menu world drawn with a system CJK
@@ -597,6 +642,10 @@ interactive flow on piped keys (Enter on the prefilled task, Enter on the
 budget) until it ends `verified` with `cook.json` written. The dry run ran
 from the command line as `aliceloop build --dry-run` on 2026-10-28 and as
 `aliceloop cook --dry-run` on 2026-10-30.
+In `internal/webui`, `TestNativeDryRunAsksThePage` runs the console's dry run
+with a staged image and text and an example base: the executable question
+comes to the page and is answered over HTTP, the text joins the task, the
+base and the image stay out, and the cook ends `verified`.
 
 Not verified: any paid model run, so no derived or attached cook has been
 judged on a real model's behaviour; a real game window; the image token bound
