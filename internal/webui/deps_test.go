@@ -81,7 +81,7 @@ func TestDependencyGate(t *testing.T) {
 		t.Fatalf("after a failed start: %d %+v", code, st)
 	}
 	var e map[string]any
-	if code := c.do("POST", "/api/runs", map[string]any{"recipe": "zzz_daily", "game": "C:/Game.exe"}, &e); code != http.StatusServiceUnavailable || !strings.Contains(e["error"].(string), "dependencies missing (MaaFramework runtime)") {
+	if code := c.do("POST", "/api/runs", map[string]any{"recipe": "zzz_daily", "game": "C:/Game.exe"}, &e); code != http.StatusServiceUnavailable || !strings.Contains(e["error"].(string), "dependencies missing: MaaFramework runtime (not installed); install them with \"aliceloop runtime install\"") {
 		t.Fatalf("run while missing: %d %v", code, e)
 	}
 	if code := c.do("POST", "/api/cooks", map[string]any{}, &e); code != http.StatusServiceUnavailable {

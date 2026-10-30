@@ -2,8 +2,6 @@ package runrecipe
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -72,17 +70,15 @@ type Target struct {
 }
 
 // PrepareTarget resolves GAME, finds or starts the game from the manifest
-// and picks the controller.
+// through o.Launcher and picks the controller; a controller the recipe
+// cannot use is refused before GAME is remembered or anything started.
 func PrepareTarget(ctx context.Context, o Options, l *recipe.Loaded, c config.Config, rt maaext.Runtime) (Target, error) {
 	o.defaults()
 	t := Target{Settle: attachSettle, Record: GameRecord{ID: l.Game.ID}}
+	if err := checkController(o, l); err != nil {
+		return t, err
+	}
 	if l.Game.Platform == recipe.PlatformAndroid {
-		if o.Serial == "" {
-			return t, fmt.Errorf("recipe %s targets android: pass --adb SERIAL", l.Name)
-		}
-		if o.ControllerSet && o.Controller == "native" {
-			return t, errors.New("an android recipe runs through Maa's ADB controller; leave --controller out")
-		}
 		if o.Game != "-" {
 			o.Log("note: GAME is not used for an android recipe; the app must be open on the device")
 		}
@@ -90,20 +86,11 @@ func PrepareTarget(ctx context.Context, o Options, l *recipe.Loaded, c config.Co
 		t.Factory = adbController(c, rt, o.Serial)
 		return t, nil
 	}
-	if o.Serial != "" {
-		return t, fmt.Errorf("recipe %s targets %s; --adb is for android recipes", l.Name, l.Game.Platform)
-	}
-	if runtime.GOOS != "windows" {
-		return t, fmt.Errorf("recipe %s targets windows; this host is %s", l.Name, runtime.GOOS)
-	}
 	exe, err := o.Games.Resolve(l.Game.ID, o.Game)
 	if err != nil {
 		return t, err
 	}
-	if o.Controller == "maa" && l.Game.Elevated && !win32.ProcessElevated() {
-		return t, errors.New("Maa's Win32 controller cannot send input to an elevated game from an unelevated process: use --controller native (the elevated helper) or run AliceLoop as administrator")
-	}
-	res, err := launch.Ensure(ctx, launch.Native(), launch.Spec{Executable: exe, WindowTitle: l.Game.WindowTitle, ProcessName: l.Game.ProcessName,
+	res, err := launch.Ensure(ctx, o.Launcher, launch.Spec{Executable: exe, WindowTitle: l.Game.WindowTitle, ProcessName: l.Game.ProcessName,
 		Elevated: l.Game.Elevated, ClientSize: l.ClientSize, Timeout: o.LaunchTimeout,
 		Log: o.Log})
 	if err != nil {

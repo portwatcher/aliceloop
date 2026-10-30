@@ -34,13 +34,14 @@ var assets embed.FS
 // whose subdirectories are offered as example recipes. Config is the
 // startup configuration runs use; cooks and the Settings page re-read
 // Home's config.yaml and the environment each time (LoadConfig, when set,
-// replaces that). RunFunc and CookSetup start the real thing; tests
-// replace them.
+// replaces that). Preflight, RunFunc and CookSetup check and start the
+// real thing; tests replace them.
 type Server struct {
 	Config     config.Config
 	Home       string
 	Examples   string
 	LoadConfig func() (config.Config, config.Sources, error)
+	Preflight  PreflightFunc
 	RunFunc    RunFunc
 	CookSetup  CookSetup
 
@@ -74,6 +75,7 @@ func New(ctx context.Context, c config.Config) *Server {
 	ctx, cancel := context.WithCancel(ctx)
 	s := &Server{Config: c, Home: config.HomeDir(), Examples: "examples", ctx: ctx, stop: cancel,
 		runs: map[string]*run{}, builds: map[string]*build{}, stages: map[string]stageUsage{}}
+	s.Preflight = s.realPreflight
 	s.RunFunc = s.realRun
 	s.CookSetup = s.realCook
 	return s

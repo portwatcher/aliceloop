@@ -267,6 +267,15 @@ done criteria and what is verified offline.
 recipe's `game.id` in `~/.aliceloop/games.json` (a path given is remembered).
 `RECIPE` is a recipe directory, an installed recipe's name or a `.zip`.
 
+0. **Check the prerequisites.** Before it touches the game, `run` loads the
+   recipe, checks that the MaaFramework runtime loads and the OCR models are
+   present (the checks `doctor` and the console's gate show), and that the
+   recipe's controller can be used here: `--adb` and `adb_path` for an
+   `android` recipe, `--controller` against the platform and `game.elevated`.
+   A failure exits with one message naming the fix (`aliceloop runtime
+   install`, or 安装依赖 in the console); nothing is started, no permission
+   prompt appears and no path is remembered. The console's Run refuses with
+   the same message.
 1. **Find or start the game.** `run` looks for a visible window whose title
    contains `game.window_title` and whose process is `game.process_name`. With
    none, it starts `GAME` from its own directory — as administrator when

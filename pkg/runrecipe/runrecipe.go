@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/config"
+	"github.com/portwatcher/aliceloop/pkg/deps"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/launch"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
@@ -52,6 +53,11 @@ type Options struct {
 	// Library and Games default to ~/.aliceloop/recipes and games.json.
 	Library recipe.Library
 	Games   launch.Games
+	// Deps are what Preflight requires (default deps.Standard of the
+	// configuration); Launcher finds and starts the game (default
+	// launch.Native).
+	Deps     []deps.Dependency
+	Launcher launch.System
 }
 
 func (o *Options) defaults() {
@@ -76,6 +82,9 @@ func (o *Options) defaults() {
 	if o.Root == "" {
 		o.Root = filepath.Join(config.HomeDir(), "runs")
 	}
+	if o.Launcher == nil {
+		o.Launcher = launch.Native()
+	}
 }
 
 // Prepared is a recipe loaded and a game connected-to-be: everything a run
@@ -99,8 +108,8 @@ func (p *Prepared) Close() {
 	}
 }
 
-// Prepare resolves and loads the recipe, builds the plan and finds or
-// starts the game.
+// Prepare resolves and loads the recipe, builds the plan, checks the
+// run's prerequisites (Preflight) and finds or starts the game.
 func Prepare(ctx context.Context, o Options, c config.Config) (*Prepared, error) {
 	o.defaults()
 	dir, cleanup, err := ResolveRecipe(o.Recipe, o.Library)
@@ -110,6 +119,10 @@ func Prepare(ctx context.Context, o Options, c config.Config) (*Prepared, error)
 	p := &Prepared{Options: o, Dir: dir, cleanup: cleanup,
 		Runtime: maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}}
 	if err := p.load(); err != nil {
+		p.Close()
+		return nil, err
+	}
+	if err := Preflight(ctx, o, p.Loaded, c); err != nil {
 		p.Close()
 		return nil, err
 	}

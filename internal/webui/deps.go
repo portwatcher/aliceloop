@@ -3,7 +3,6 @@ package webui
 import (
 	"context"
 	"net/http"
-	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/deps"
 )
@@ -75,7 +74,10 @@ func (s *Server) depsGate(ctx context.Context) error {
 	}
 	msg := "dependencies are being installed: wait for 安装依赖 to finish"
 	if !st.Installing {
-		msg = "dependencies missing (" + strings.Join(st.Missing(), ", ") + "): install them with 安装依赖 first"
+		msg = "dependencies missing"
+		if err := deps.Missing(st.Deps); err != nil {
+			msg = err.Error()
+		}
 	}
 	return &apiError{status: http.StatusServiceUnavailable, msg: msg, extra: map[string]any{"deps": st}}
 }

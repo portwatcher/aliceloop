@@ -9,6 +9,7 @@ package deps
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"time"
 )
@@ -69,6 +70,46 @@ func (s State) Missing() []string {
 		}
 	}
 	return out
+}
+
+// MissingError is a required dependency's failed check, said the same way
+// by `run`, the console's run and its gate: what is missing, why, and how
+// to install it.
+type MissingError struct {
+	Deps []Status
+}
+
+func (e *MissingError) Error() string {
+	var parts []string
+	for _, d := range e.Deps {
+		parts = append(parts, d.Title+" ("+d.Detail+")")
+	}
+	return "dependencies missing: " + strings.Join(parts, ", ") + `; install them with "aliceloop runtime install" or the console's 安装依赖, then try again`
+}
+
+// Missing is a MissingError for the required dependencies among sts that
+// failed their checks, or nil when none did.
+func Missing(sts []Status) error {
+	var bad []Status
+	for _, d := range sts {
+		if d.Required && !d.OK {
+			bad = append(bad, d)
+		}
+	}
+	if len(bad) == 0 {
+		return nil
+	}
+	return &MissingError{Deps: bad}
+}
+
+// Require checks every dependency and returns Missing of the result: what
+// a run checks before it touches a game.
+func Require(ctx context.Context, list []Dependency) error {
+	sts := make([]Status, 0, len(list))
+	for _, d := range list {
+		sts = append(sts, d.Check(ctx))
+	}
+	return Missing(sts)
 }
 
 // Manager checks the dependencies and runs one installation at a time.
