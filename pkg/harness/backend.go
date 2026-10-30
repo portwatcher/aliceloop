@@ -40,6 +40,15 @@ type Backend interface {
 	Close() error
 }
 
+// A backend whose operations end in native code that ignores contexts
+// (MaaFramework's waits) abandons an operation when its context ends or
+// its bound passes. ErrBackendTimeout reports the bound; ErrBackendBusy
+// refuses later operations while the abandoned one has not returned.
+var (
+	ErrBackendTimeout = errors.New("backend operation timed out")
+	ErrBackendBusy    = errors.New("an abandoned backend operation is still running")
+)
+
 // ErrNotConnected is returned by live operations before Connect.
 var ErrNotConnected = errors.New("no window connected: call find_window first")
 

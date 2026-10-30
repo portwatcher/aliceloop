@@ -200,6 +200,31 @@ interactive flow's question view, the terminal (`clarify.Console`) on a TTY,
 tools return "no user reachable" and the model must proceed or record an
 assumption.
 
+**Stopping inside native code.** A stop (Ctrl-C, the console's 停止, the
+`--timeout` cap) cancels the cook's context, but every Maa operation ends in
+a native wait (`MaaControllerWait`, `MaaTaskerWait`, `MaaResourceWait`) that
+ignores it. So `maabackend.Backend` runs each operation on its own goroutine
+and stops waiting when the context ends or the operation's bound passes:
+`ConnectTimeout` (default 3 min, covering the elevated helper's permission
+prompt) for `find_window`'s connect (window search, workbench, first
+capture), `CallTimeout` (default 2 min) for a capture, an input, a
+recognition, a classification and a reload, and the context alone for
+`run_entry`, whose task is stopped through Maa first. A stopped call
+records `interrupted` and the cook ends `stopped` at once. A timed-out
+call is an error (`harness.ErrBackendTimeout`); `find_window` reports it as
+a refused result without retrying. The abandoned operation keeps running,
+a documented leak: its goroutine, the workbench and Maa's worker thread
+stay until it returns, or until the process exits when it never does;
+meanwhile every other operation is refused with `harness.ErrBackendBusy`,
+and `Close` returns at once and releases the workbench when the operation
+returns. The Win32 window search reads titles with `InternalGetWindowText`,
+which sends no message (`GetWindowTextW` sends `WM_GETTEXT` to the
+process's own windows, such as the desktop console's, and waits as long
+as their thread is busy), and all searches share one `syscall.NewCallback`
+(each new one is never freed, and about 2000 end the process). Maa logs to
+`%TEMP%/aliceloop-maa-log` from its first load, so a hang before the first
+`run_entry` leaves a log.
+
 ## 3. Tools
 
 Every tool is a Go argument type; its strict JSON schema comes from
@@ -221,7 +246,7 @@ ids (`20261028T104500Z-3f9a1c2e`).
 | `ask_user` | `reason`, `questions[]` (`id`, `header`, `question`, `options[]`, `multi_select`; 1–4) | the answers (`pkg/clarify` normalized) |
 | `ask_exe_dir` | `question`, `reask` | `{game_id, exe, exists}`. Asks a question of kind `path` (the terminal re-prompts until the file exists; empty skips) and stores the answer in `~/.aliceloop/games.json` under `game.id`. `--game PATH` answers it in advance; a stored path is returned without asking unless `reask` |
 | `launch_game` | `wait_s` (0–300) | `{started, pid, exe}`; refused before `ask_exe_dir` produced an existing file. Starts the executable without arguments in its own directory; an elevated game must already run or be started by the owner (phase 2a's `pkg/launch` replaces this launcher) |
-| `find_window` | `title` (null: `game.window_title`), `timeout_s` (0–300) | `{found, title, width, height}`; connects the cook's controller to that window: on Windows AliceLoop's own Win32 driver behind `maaext.DriverController` (foreground input; the elevated helper, one permission prompt, when the game runs as administrator), with `--adb SERIAL` Maa's ADB controller. Every live tool below needs it |
+| `find_window` | `title` (null: `game.window_title`), `timeout_s` (0–300) | `{found, title, width, height}`; connects the cook's controller to that window: on Windows AliceLoop's own Win32 driver behind `maaext.DriverController` (foreground input; the elevated helper, one permission prompt, when the game runs as administrator), with `--adb SERIAL` Maa's ADB controller. Every live tool below needs it. A connect that does not finish within the backend's bound (3 min) is refused, not retried (§2, stopping inside native code) |
 
 ### Observation (no input)
 
@@ -556,6 +581,19 @@ question, the argument and directory rules (two positionals, `--task` with
 `--prompt`, `--attach` with `--resume`, a non-empty directory without
 `recipe.json`, deriving into a recipe, a missing attachment), and `build`
 naming `cook`.
+
+Stopping inside native code (offline, no Maa runtime): in
+`pkg/harness/maabackend`, a controller factory that never returns stands in
+for a native call; a cancelled `Connect` returns at once, later operations
+are refused as busy and `Close` does not block; a `ConnectTimeout` reports
+`ErrBackendTimeout` and the backend is usable again once the call returns;
+and a dry-run cook stopped while `find_window` hangs ends `stopped` with the
+call `interrupted`. In `internal/webui`, the console's Stop ends a cook
+whose `find_window` hangs, its release returns, and the next cook starts.
+In `pkg/harness`, `find_window` refuses a timed-out or busy connect after
+one attempt. In `pkg/bridge/win32` (Windows), the window
+search finds a window of the test process whose thread never pumps
+messages, and 2100 searches run without exhausting Go's callbacks.
 
 Attachments and derivation (`pkg/harness`, offline): `Attach` types a recipe
 directory, a packed `.zip`, an installed name, a `.md` text, a PNG, an

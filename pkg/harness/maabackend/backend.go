@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"sync"
 	"time"
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
@@ -22,13 +23,22 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
-// Backend implements harness.Backend.
+// Backend implements harness.Backend. Every operation runs on its own
+// goroutine and is abandoned when its context ends or its bound passes
+// (native.go).
 type Backend struct {
 	Runtime maaext.Runtime
 	// NewController returns the controller of the window whose title
 	// contains title: a custom one (an AliceLoop driver behind
 	// maaext.DriverController) or one of Maa's own.
 	NewController func(ctx context.Context, title string) (maa.CustomController, *maa.Controller, error)
+	// ConnectTimeout and CallTimeout bound one operation; zero uses
+	// DefaultConnectTimeout and DefaultCallTimeout, a negative value waits
+	// for the context alone.
+	ConnectTimeout, CallTimeout time.Duration
+
+	mu sync.Mutex
+	op *inflight
 
 	w      *maaext.Workbench
 	loaded *recipe.Loaded
@@ -36,10 +46,18 @@ type Backend struct {
 
 var _ harness.Backend = (*Backend)(nil)
 
+// Connect finds the window, opens the workbench and captures once, within
+// ConnectTimeout. The controller keeps ctx, the cook's, for its life.
 func (b *Backend) Connect(ctx context.Context, title string) (harness.Window, error) {
 	if b.NewController == nil {
 		return harness.Window{}, errors.New("backend has no controller factory")
 	}
+	return native(ctx, b, fmt.Sprintf("connecting to %q", title), b.connectTimeout(), func() (harness.Window, error) {
+		return b.connect(ctx, title)
+	})
+}
+
+func (b *Backend) connect(ctx context.Context, title string) (harness.Window, error) {
 	if b.w != nil {
 		b.w.Close()
 		b.w = nil
@@ -72,60 +90,78 @@ func (b *Backend) live() error {
 	return nil
 }
 
-func (b *Backend) Capture(context.Context) (image.Image, error) {
-	if err := b.live(); err != nil {
-		return nil, err
-	}
-	return b.w.Capture()
+func (b *Backend) Capture(ctx context.Context) (image.Image, error) {
+	return native(ctx, b, "capture", b.callTimeout(), func() (image.Image, error) {
+		if err := b.live(); err != nil {
+			return nil, err
+		}
+		return b.w.Capture()
+	})
 }
 
-func (b *Backend) Click(_ context.Context, x, y int) error {
-	if err := b.live(); err != nil {
-		return err
-	}
-	return b.w.Click(x, y)
+func (b *Backend) Click(ctx context.Context, x, y int) error {
+	return nativeErr(ctx, b, "click", b.callTimeout(), func() error {
+		if err := b.live(); err != nil {
+			return err
+		}
+		return b.w.Click(x, y)
+	})
 }
 
-func (b *Backend) Key(_ context.Context, key string) error {
-	if err := b.live(); err != nil {
-		return err
-	}
+func (b *Backend) Key(ctx context.Context, key string) error {
 	code, err := win32.KeyCode(key)
 	if err != nil {
 		return err
 	}
-	return b.w.Key(code)
+	return nativeErr(ctx, b, "key "+key, b.callTimeout(), func() error {
+		if err := b.live(); err != nil {
+			return err
+		}
+		return b.w.Key(code)
+	})
 }
 
-func (b *Backend) KeyHold(_ context.Context, key string, ms int) error {
-	if err := b.live(); err != nil {
-		return err
-	}
+// KeyHold's bound adds the hold itself.
+func (b *Backend) KeyHold(ctx context.Context, key string, ms int) error {
 	code, err := win32.KeyCode(key)
 	if err != nil {
 		return err
 	}
-	return b.w.HoldKey(code, time.Duration(ms)*time.Millisecond)
+	hold := time.Duration(ms) * time.Millisecond
+	limit := b.callTimeout()
+	if limit > 0 {
+		limit += hold
+	}
+	return nativeErr(ctx, b, "key_hold "+key, limit, func() error {
+		if err := b.live(); err != nil {
+			return err
+		}
+		return b.w.HoldKey(code, hold)
+	})
 }
 
 func (b *Backend) Scroll(ctx context.Context, x, y, notches int) error {
-	if err := b.live(); err != nil {
-		return err
-	}
-	return b.w.Scroll(ctx, x, y, notches)
+	return nativeErr(ctx, b, "scroll", b.callTimeout(), func() error {
+		if err := b.live(); err != nil {
+			return err
+		}
+		return b.w.Scroll(ctx, x, y, notches)
+	})
 }
 
-func (b *Backend) Reload(_ context.Context, dir string) error {
+func (b *Backend) Reload(ctx context.Context, dir string) error {
 	l, err := recipe.Load(dir)
 	if err != nil {
 		return err
 	}
 	l.SetAndroid(l.Game.Platform == recipe.PlatformAndroid)
-	b.loaded = l
-	if b.w == nil {
-		return nil
-	}
-	return b.load()
+	return nativeErr(ctx, b, "loading the recipe", b.callTimeout(), func() error {
+		b.loaded = l
+		if b.w == nil {
+			return nil
+		}
+		return b.load()
+	})
 }
 
 func (b *Backend) load() error {
@@ -157,11 +193,13 @@ func hits(results []*maa.RecognitionResult) []harness.Hit {
 
 func box(r maa.Rect) [4]int { return [4]int{r.X(), r.Y(), r.Width(), r.Height()} }
 
-func (b *Backend) Recognize(_ context.Context, img image.Image, r recipe.Recognition) (harness.Recognized, error) {
-	if err := b.live(); err != nil {
-		return harness.Recognized{}, err
-	}
-	res, err := b.w.Recognize(recipe.MaaRecognition(r), img)
+func (b *Backend) Recognize(ctx context.Context, img image.Image, r recipe.Recognition) (harness.Recognized, error) {
+	res, err := native(ctx, b, "recognition", b.callTimeout(), func() (maaext.ProbeResult, error) {
+		if err := b.live(); err != nil {
+			return maaext.ProbeResult{}, err
+		}
+		return b.w.Recognize(recipe.MaaRecognition(r), img)
+	})
 	if err != nil {
 		return harness.Recognized{}, err
 	}
@@ -177,7 +215,13 @@ func (b *Backend) Recognize(_ context.Context, img image.Image, r recipe.Recogni
 	return out, nil
 }
 
-func (b *Backend) TestNodes(_ context.Context, img image.Image, names []string) ([]harness.NodeResult, error) {
+func (b *Backend) TestNodes(ctx context.Context, img image.Image, names []string) ([]harness.NodeResult, error) {
+	return native(ctx, b, "test_node", b.callTimeout(), func() ([]harness.NodeResult, error) {
+		return b.testNodes(img, names)
+	})
+}
+
+func (b *Backend) testNodes(img image.Image, names []string) ([]harness.NodeResult, error) {
 	if err := b.live(); err != nil {
 		return nil, err
 	}
@@ -210,15 +254,26 @@ func (b *Backend) TestNodes(_ context.Context, img image.Image, names []string) 
 	return out, nil
 }
 
-func (b *Backend) Classify(_ context.Context, img image.Image) (string, error) {
-	if err := b.live(); err != nil {
-		return "", err
-	}
-	got, err := b.w.Classify(img)
-	return got.Screen, err
+func (b *Backend) Classify(ctx context.Context, img image.Image) (string, error) {
+	return native(ctx, b, "classify", b.callTimeout(), func() (string, error) {
+		if err := b.live(); err != nil {
+			return "", err
+		}
+		got, err := b.w.Classify(img)
+		return got.Screen, err
+	})
 }
 
+// RunEntry is bounded by ctx alone (run_entry's timeout_s): the run stops
+// its task when ctx ends, and the backend stops waiting when that stop
+// does not return either.
 func (b *Backend) RunEntry(ctx context.Context, entry string, stopOnBlocker bool, run *evidence.Run) (harness.EntryRun, error) {
+	return native(ctx, b, "run_entry "+entry, -1, func() (harness.EntryRun, error) {
+		return b.runEntry(ctx, entry, stopOnBlocker, run)
+	})
+}
+
+func (b *Backend) runEntry(ctx context.Context, entry string, stopOnBlocker bool, run *evidence.Run) (harness.EntryRun, error) {
 	if err := b.live(); err != nil {
 		return harness.EntryRun{}, err
 	}
@@ -239,7 +294,32 @@ func (b *Backend) RunEntry(ctx context.Context, entry string, stopOnBlocker bool
 	return out, nil
 }
 
+// Close releases the workbench. While an abandoned operation is still in
+// native code it returns at once with an error saying so, and the
+// workbench is released when that operation returns (never, when it never
+// does); later operations are refused until then.
 func (b *Backend) Close() error {
+	b.mu.Lock()
+	prev := b.op
+	op := &inflight{what: "closing", since: time.Now(), done: make(chan struct{})}
+	if prev.running() {
+		op.what = "closing after " + prev.what
+	}
+	b.op = op
+	b.mu.Unlock()
+	if !prev.running() {
+		defer close(op.done)
+		return b.close()
+	}
+	go func() {
+		defer close(op.done)
+		<-prev.done
+		b.close()
+	}()
+	return fmt.Errorf("%s is still in native code (abandoned %s ago): the workbench is released when it returns", prev.what, time.Since(prev.since).Round(time.Second))
+}
+
+func (b *Backend) close() error {
 	if b.w == nil {
 		return nil
 	}

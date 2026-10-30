@@ -2,6 +2,7 @@ package harness
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -190,6 +191,11 @@ func (b *Build) findWindow(ctx context.Context, _ *Call, a FindWindowArgs) (any,
 		}
 		if ctx.Err() != nil {
 			return nil, "", ctx.Err()
+		}
+		// A connect stuck in native code was abandoned: retrying would
+		// only meet it again.
+		if errors.Is(err, ErrBackendTimeout) || errors.Is(err, ErrBackendBusy) {
+			return nil, "", refuse("%v: the controller is unusable until it returns; report it, or end the cook so the owner can restart it", err)
 		}
 		if time.Now().After(deadline) {
 			return map[string]any{"found": false, "error": err.Error()}, "not found: " + err.Error(), nil

@@ -31,6 +31,9 @@ type fakeBackend struct {
 	keys   []string
 	// runs overrides RunEntry when set.
 	runs func(entry string, run *evidence.Run) (EntryRun, error)
+	// connectErr fails every Connect when set; connects counts them.
+	connectErr error
+	connects   int
 }
 
 func newFake() *fakeBackend {
@@ -38,6 +41,10 @@ func newFake() *fakeBackend {
 }
 
 func (f *fakeBackend) Connect(ctx context.Context, title string) (Window, error) {
+	f.connects++
+	if f.connectErr != nil {
+		return Window{}, f.connectErr
+	}
 	if !strings.Contains("sim", title) {
 		return Window{}, fmt.Errorf("no window titled %q", title)
 	}

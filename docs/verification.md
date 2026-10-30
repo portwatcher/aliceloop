@@ -313,3 +313,53 @@ The first browser dry run stopped in `find_window` (Maa's workbench opening)
 for over two minutes and 停止 could not end it, since the call was native;
 the console was restarted, and none of the later dry runs (three through the
 console, one of them answered after 90 s, and the native tests) repeated it.
+
+## 2026-10-30: a stop that ends a cook stuck in native code
+
+The problem: the console's first browser dry run on the cook GUI branch
+stayed inside `find_window` for over two minutes, and 停止 did not end it.
+Its session (`aliceloop-console-3661903847` in `%TEMP%`, cook
+`20261030T085921Z-d01eb5c1`) shows `launch_game` logged at 09:00:55Z, right
+after the executable question was answered, then nothing: `find_window`
+never returned. The dry run's controller factory runs no Win32 code, so the
+call was waiting in the Maa workbench it opens (controller connection, the
+OCR resource load, the first capture: each a native `...Wait` with no
+context) or in a custom-controller callback on Maa's thread. Which one is
+not known: the console gave Maa no log directory until a cook's first
+`run_entry`, so that process wrote no `maafw.log`. Stop could not work in
+any case: the cancelled context reached the tool, but the tool was blocked
+in `Job.Wait`, and closing the workbench would have waited on the same
+call.
+
+Not reproduced: six fresh-process `aliceloop cook --dry-run` runs and one
+fresh console dry run over the API (on this branch, where the dry run
+answers the executable question itself, so the 90-second answer of the
+hung run was not repeated) all connected in about a second and ended
+`verified`; the earlier session's five dry runs after the hang, one with a
+90-second answer, did the same. Reproduced, in the Win32 window search the live `find_window`
+uses: a search blocked for good on a window of its own process whose thread
+did not pump messages (`GetWindowTextW` sends `WM_GETTEXT` to such a
+window, as it would to the desktop console's own window), and 2100 searches
+ended the process with `fatal error: too many callback functions` (one
+`syscall.NewCallback` per search, never freed; `find_window` searches every
+two seconds). Both tests fail on the old code and pass on the new.
+
+The fix ([harness.md](harness.md#2-the-loop), stopping inside native
+code): every `maabackend.Backend` operation runs on its own goroutine and is
+abandoned when its context ends or its bound passes (connect 3 min, other
+operations 2 min, `run_entry` its context); an abandoned operation leaks
+until it returns and refuses the operations after it as busy; `find_window`
+reports a timed-out or busy connect as a refused result; the window search
+uses `InternalGetWindowText` and one shared callback; Maa logs to
+`%TEMP%/aliceloop-maa-log` from its first load. Offline tests cover the
+cancel path without the Maa runtime, including a dry-run cook stopped while
+`find_window` hangs, which now ends `stopped` within the test's bound.
+
+The commands of `.github/workflows/ci.yml` passed on Windows 11 amd64 with
+Go 1.27.3 and MaaFramework v5.14.3: `CGO_ENABLED=0 go test -v ./...` (the
+native dry-run tests included), `go vet` (also with GOOS linux and darwin),
+the CGO-free build, `selftest`, `doctor`, `go test -race ./...` and the
+cross-compiles windows/amd64 (`-H=windowsgui`), darwin/arm64, darwin/amd64,
+linux/amd64 and linux/arm64. Not verified: a stop during a real native hang
+(none could be produced), a live game's `find_window`, and the desktop
+console window under a busy UI thread.
