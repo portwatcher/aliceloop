@@ -14,6 +14,14 @@ import (
 )
 
 type Config struct {
+	// LLMProvider is how build and run's fallback reach a model: "api"
+	// (the default: base_url, the key and the price below), "claude_code"
+	// or "codex" (the local coding agent's CLI and its subscription;
+	// pkg/agentcli). AgentPath names the CLI when it is not on PATH;
+	// AgentModel the model it is asked for ("" is the agent's default).
+	LLMProvider       string  `yaml:"llm_provider"`
+	AgentPath         string  `yaml:"agent_path"`
+	AgentModel        string  `yaml:"agent_model"`
 	APIKey            string  `yaml:"api_key"`
 	APIKeyFile        string  `yaml:"api_key_file"`
 	BaseURL           string  `yaml:"base_url"`
@@ -48,6 +56,42 @@ type Config struct {
 	// "on" (the default) or "off". Both ride under the run caps.
 	Escalation  string `yaml:"escalation"`
 	ComputerUse string `yaml:"computer_use"`
+}
+
+// LLM providers (llm_provider): the manual endpoint, or a coding agent's
+// subscription through its CLI.
+const (
+	LLMProviderAPI        = "api"
+	LLMProviderClaudeCode = "claude_code"
+	LLMProviderCodex      = "codex"
+)
+
+// LLMProviders lists llm_provider's values.
+var LLMProviders = []string{LLMProviderAPI, LLMProviderClaudeCode, LLMProviderCodex}
+
+// LLMProviderName is the effective llm_provider ("" is LLMProviderAPI).
+func (c Config) LLMProviderName() string {
+	if c.LLMProvider == "" {
+		return LLMProviderAPI
+	}
+	return c.LLMProvider
+}
+
+// AgentProvider reports whether a coding agent's CLI serves as the LLM:
+// no key, endpoint or price is needed, and the spend ledger prices
+// nothing, since the subscription is billed by the agent's own plan.
+func (c Config) AgentProvider() bool { return c.LLMProviderName() != LLMProviderAPI }
+
+// LLMModelName is the model build and run name: the configured model at
+// the endpoint, or the agent and the model it is asked for.
+func (c Config) LLMModelName() string {
+	if !c.AgentProvider() {
+		return c.Model
+	}
+	if c.AgentModel == "" {
+		return c.LLMProviderName() + " (its default model)"
+	}
+	return c.LLMProviderName() + "/" + c.AgentModel
 }
 
 // Decision providers: the configured chat model (the default), OpenAI's
@@ -147,7 +191,7 @@ func Parse(file []byte, env func(string) (string, bool)) (Config, Sources, error
 			return c, src, e
 		}
 	}
-	for key, p := range map[string]*string{"api_key": &c.APIKey, "api_key_file": &c.APIKeyFile, "base_url": &c.BaseURL, "model": &c.Model, "llm_api": &c.LLMAPI, "reasoning_effort": &c.ReasoningEffort, "decision_provider": &c.DecisionProvider, "decision_model": &c.DecisionModel, "escalation": &c.Escalation, "computer_use": &c.ComputerUse, "jev_endpoint": &c.JevEndpoint, "jev_api_key": &c.JevAPIKey, "maa_lib_path": &c.MAALibPath, "maa_resource_path": &c.MAAResourcePath, "adb_path": &c.ADBPath, "runtime_dir": &c.RuntimeDir, "spend_ledger": &c.SpendLedger} {
+	for key, p := range map[string]*string{"llm_provider": &c.LLMProvider, "agent_path": &c.AgentPath, "agent_model": &c.AgentModel, "api_key": &c.APIKey, "api_key_file": &c.APIKeyFile, "base_url": &c.BaseURL, "model": &c.Model, "llm_api": &c.LLMAPI, "reasoning_effort": &c.ReasoningEffort, "decision_provider": &c.DecisionProvider, "decision_model": &c.DecisionModel, "escalation": &c.Escalation, "computer_use": &c.ComputerUse, "jev_endpoint": &c.JevEndpoint, "jev_api_key": &c.JevAPIKey, "maa_lib_path": &c.MAALibPath, "maa_resource_path": &c.MAAResourcePath, "adb_path": &c.ADBPath, "runtime_dir": &c.RuntimeDir, "spend_ledger": &c.SpendLedger} {
 		if v, ok := env(EnvVar(key)); ok {
 			*p, src[key] = v, SourceEnv
 		}
@@ -215,6 +259,14 @@ func (c *Config) readKeyFile(src Sources) error {
 
 // validate holds the rules Load enforces whatever the source.
 func (c Config) validate() error {
+	switch c.LLMProvider {
+	case "", LLMProviderAPI, LLMProviderClaudeCode, LLMProviderCodex:
+	default:
+		return fmt.Errorf("llm_provider must be %s or empty", strings.Join(LLMProviders, ", "))
+	}
+	if c.AgentModel != "" && strings.ContainsAny(c.AgentModel, " \t\r\n\"'") {
+		return fmt.Errorf("agent_model must be one model name")
+	}
 	if c.LLMAPI != "" && c.LLMAPI != "chat_completions" && c.LLMAPI != "responses" {
 		return fmt.Errorf("llm_api must be responses or chat_completions")
 	}

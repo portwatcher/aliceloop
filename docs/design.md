@@ -83,7 +83,8 @@ portwatcher/aliceloop/
 │   ├── evidence/                    # run identity and the per-run evidence directory
 │   ├── planner/                     # target-independent compile requests: schema, assumptions, questions, repair, web search
 │   ├── clarify/                     # planner question/answer types and hand-off
-│   ├── transport/  jsonschema/      # OpenAI-compatible requests, spend guard hook; strict schemas from Go types
+│   ├── transport/  jsonschema/      # OpenAI-compatible requests, spend guard hook, the Turner interface; strict schemas from Go types
+│   ├── agentcli/                    # a local coding agent (Claude Code, Codex) as the model: its CLI per turn, the subscription as the provider
 │   ├── spend/                       # persistent dollar ledger and pre-request reservations
 │   ├── decider/                     # Decider interface, provider registry (llm, openai_decisions, jev, clef), escalation, the run cap
 │   ├── operator/                    # computer use: an operator that drives the screen one step per model call
@@ -96,7 +97,7 @@ portwatcher/aliceloop/
 │       └── adb/  win32/  sim/       # AliceLoop's drivers and the simulator
 ├── internal/cooktui/                # cook's interactive terminal flow (Bubble Tea v2): prompt with pasted/dragged attachments, picks, live meter, inline questions
 ├── internal/desktop/                # the console's native window (MyGo shell, browser fallback, serve) and the Windows console attach
-├── internal/webui/                  # embedded console: server.go (rules, routes), recipes.go, runs.go, tail.go, builds.go, builds_api.go, settings.go (the LLM endpoint), hub.go (SSE)
+├── internal/webui/                  # embedded console: server.go (rules, routes), recipes.go, runs.go, tail.go, builds.go, builds_api.go, settings.go (the LLM endpoint or coding agent), hub.go (SSE)
 │   └── static/                      # index.html (Run), library.html, cook.html, *.js modules, style.css
 ├── examples/
 │   ├── zzz_daily/  genshin_daily/   # recipes: recipe.json, gen/ generators, pipeline/, image/
@@ -149,7 +150,7 @@ portwatcher/aliceloop/
 7. `aliceloop cook [RECIPE_DIR] [--task FILE | --prompt TEXT] [--attach PATH]... [--game PATH] [--resume] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]` — cooks a recipe with a model until it is verified live (§8.7, [harness.md](harness.md)); with no task on a terminal, an interactive flow; an attached recipe is the base it derives from; `cook --dry-run` runs the loop at $0 against the simulator.
 8. `aliceloop import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` — an attachment pack from BetterGI's Genshin data ([bettergi_import.md](bettergi_import.md)).
 9. `aliceloop sandbox [status|up|down]` — a Redroid Android target.
-10. `aliceloop desktop` — the console below in a native window, and `aliceloop serve [--port 7788] [--no-browser]` — the same console in the browser: Run (pick a recipe and the game's path, start, stop, live entries, events, judged frames, blocker notice), Library (installed recipes and examples, import/export zip, remove, game paths), Build (the harness with caps or the $0 dry run: chat, questions, uploads, spend meter, recipe preview with ROIs over frames) and Settings (the model endpoint, key, price and default budget in `config.yaml`, each with its source, and a guarded connection test); `aliceloop` without a command runs `desktop`.
+10. `aliceloop desktop` — the console below in a native window, and `aliceloop serve [--port 7788] [--no-browser]` — the same console in the browser: Run (pick a recipe and the game's path, start, stop, live entries, events, judged frames, blocker notice), Library (installed recipes and examples, import/export zip, remove, game paths), Cook (the harness with caps or the $0 dry run, attachments by path: chat, questions, uploads, spend meter, recipe preview with ROIs over frames) and Settings (how a model is reached, in `config.yaml`, each value with its source: the API way with endpoint, key and price, or a local coding agent's subscription, Claude Code or Codex through its CLI (`pkg/agentcli`, [coding-agents.md](coding-agents.md)); the default budget; a guarded connection test); `aliceloop` without a command runs `desktop`.
 11. `aliceloop selftest [DIR...]` — the offline checks of §7; nonzero exit on failure.
 
 ---

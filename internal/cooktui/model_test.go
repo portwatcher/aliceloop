@@ -231,3 +231,16 @@ func TestFlowRunsACookHeadless(t *testing.T) {
 		}
 	}
 }
+
+// With a coding agent's subscription the budget step does not say the
+// requests are billed: the ledger meters none of them.
+func TestBudgetWarningForAnUnmeteredAgent(t *testing.T) {
+	cfg := attachCfg(t)
+	cfg.Model, cfg.Unmetered = "codex/gpt-6 through its CLI", true
+	m := New(context.Background(), cfg)
+	m.enter(stepBudget)
+	v := m.View().Content
+	if !strings.Contains(v, "the ledger meters none of its") || strings.Contains(v, "Cooking spends money") {
+		t.Fatalf("view %s", v)
+	}
+}

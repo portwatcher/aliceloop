@@ -43,8 +43,11 @@ type Config struct {
 	CapsLine  string
 	// Caps seed the meter until the cook reports its own.
 	Caps harness.CapsView
-	// Model names the model and endpoint for the cost warning.
-	Model string
+	// Model names the model and how it is reached, for the cost warning.
+	// Unmetered is a coding agent's subscription (llm_provider
+	// claude_code or codex): the ledger prices none of its turns.
+	Model     string
+	Unmetered bool
 	// Attach types a path pasted or dragged onto the prompt
 	// (harness.Attach); Installed says whether a pasted bare word is an
 	// installed recipe's name.

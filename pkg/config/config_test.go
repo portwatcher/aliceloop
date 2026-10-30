@@ -50,6 +50,7 @@ func TestPrivateKeyFileAndEnvironmentPrecedence(t *testing.T) {
 func TestRejectUnsupportedProvidersModelsAndTimeouts(t *testing.T) {
 	for _, content := range []string{
 		"llm_api: unknown", "decision_provider: unknown", "decision_provider: openai_decisions\ndecision_model: gpt-6-astra",
+		"llm_provider: gemini", "llm_provider: claude_code\nagent_model: 'a b'",
 		"decision_provider: clef\njev_endpoint: https://x.example/run\ndecision_model: jev-latest", "decision_provider: jev", "escalation: maybe", "computer_use: sometimes",
 		"model: gpt-6-astra", "model: gpt-6-astra\nllm_api: responses\nreasoning_effort: none", "reasoning_effort: unknown",
 		"decision_timeout_ms: 0", "decision_timeout_ms: 60001", "api_key_file: absent",
@@ -110,5 +111,24 @@ func TestPlannerWebSearchWithResponses(t *testing.T) {
 	isolatedConfig(t, "llm_api: responses\nplanner_web_search: true\n")
 	if c, err := Load(); err != nil || !c.PlannerWebSearch {
 		t.Fatalf("web search config: %+v %v", c, err)
+	}
+}
+
+// A coding agent as the provider: its keys load from the file and the
+// environment, and the model name it reports names the agent.
+func TestCodingAgentProviderSettings(t *testing.T) {
+	isolatedConfig(t, "llm_provider: codex\nagent_model: gpt-6-astra\nagent_path: ~/bin/codex\n")
+	c, src, err := LoadPath(Path())
+	if err != nil || !c.AgentProvider() || c.LLMProviderName() != LLMProviderCodex || c.LLMModelName() != "codex/gpt-6-astra" || src.Of("agent_path") != SourceFile {
+		t.Fatalf("file: %+v %v", c, err)
+	}
+	t.Setenv("ALICELOOP_LLM_PROVIDER", "claude_code")
+	t.Setenv("ALICELOOP_AGENT_MODEL", "")
+	c, src, err = LoadPath(Path())
+	if err != nil || c.LLMProviderName() != LLMProviderClaudeCode || c.LLMModelName() != "claude_code (its default model)" || src.Of("llm_provider") != SourceEnv {
+		t.Fatalf("env: %+v %v", c, err)
+	}
+	if c, _, err := Parse(nil, func(string) (string, bool) { return "", false }); err != nil || c.AgentProvider() || c.LLMProviderName() != LLMProviderAPI || c.LLMModelName() != "gpt-4o-mini" {
+		t.Fatalf("default: %+v %v", c, err)
 	}
 }

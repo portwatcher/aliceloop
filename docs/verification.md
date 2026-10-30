@@ -250,3 +250,10 @@ was exercised as a key message, not typed. The desktop build
 window of its own, because the shell does not wait for it; that path
 compiles and was not run. The console's new attachments field was tested
 through its API, not in a browser.
+
+After merging main's coding-agent provider (c4481fa) into the branch, the
+same CI list passed again (tests, vet, build, `selftest`, `doctor`, race
+tests, the five cross-compiles) and `aliceloop cook --dry-run` ended
+`verified`. With `llm_provider: claude_code` or `codex` the cook's banner
+and the flow's budget step say the ledger meters nothing (unit-tested, not
+run against an agent).

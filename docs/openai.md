@@ -26,6 +26,13 @@ recovery and vision OCR fallback; that code is in git history up to fca43f2.
 
 ## Configure
 
+This page is the API way, `llm_provider: api` (the default). The other way
+is a local coding agent's subscription, `llm_provider: claude_code` or
+`codex`, which needs no endpoint, key or price and is described in
+[coding-agents.md](coding-agents.md); the other settings below (the
+reasoning effort, the budget, the run caps, the decision providers other
+than `openai_decisions`) apply to both.
+
 There are three ways to set the endpoint, with one precedence order: a
 command flag where one exists (today only `cook --budget-usd`, over
 `budget_usd`), then the `ALICELOOP_*` environment, then
@@ -45,6 +52,7 @@ it as `api_key` in the configuration file, which it writes with mode 0600. In
 `~/.aliceloop/config.yaml`:
 
 ```yaml
+llm_provider: api        # or claude_code / codex (coding-agents.md)
 base_url: https://api.openai.com/v1
 api_key_file: ~/.aliceloop/openai_api_key
 model: gpt-6-astra

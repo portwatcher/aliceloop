@@ -8,7 +8,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
+	"github.com/portwatcher/aliceloop/pkg/agentcli"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/harness/maabackend"
 	"github.com/portwatcher/aliceloop/pkg/runrecipe"
@@ -16,7 +18,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/transport"
 )
 
-// The Settings page: the LLM endpoint `build` uses, read and written in
+// The Settings page: the LLM endpoint `cook` uses, read and written in
 // ~/.aliceloop/config.yaml, each value with its source. The API key is
 // write-only: no response carries it.
 
@@ -24,11 +26,12 @@ func (s *Server) settingsRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/settings", handle(func(http.ResponseWriter, *http.Request) (any, error) { return s.settings(), nil }))
 	mux.HandleFunc("PUT /api/settings", handle(s.putSettings))
 	mux.HandleFunc("POST /api/settings/test", handle(s.testConnection))
+	mux.HandleFunc("GET /api/settings/agents", handle(s.agents))
 }
 
 func (s *Server) configPath() string { return filepath.Join(s.Home, "config.yaml") }
 
-// loadConfig re-reads the configuration, so a build uses what the Settings
+// loadConfig re-reads the configuration, so a cook uses what the Settings
 // page saved, not the console's startup snapshot.
 func (s *Server) loadConfig() (config.Config, config.Sources, error) {
 	if s.LoadConfig != nil {
@@ -38,7 +41,7 @@ func (s *Server) loadConfig() (config.Config, config.Sources, error) {
 }
 
 // settingsKeys are the settings the page shows, in its order.
-var settingsKeys = []string{"base_url", "llm_api", "model", "reasoning_effort", "api_key", "api_key_file", "budget_usd", "pricing.input_usd_per_m", "pricing.output_usd_per_m",
+var settingsKeys = []string{"llm_provider", "agent_path", "agent_model", "base_url", "llm_api", "model", "reasoning_effort", "api_key", "api_key_file", "budget_usd", "pricing.input_usd_per_m", "pricing.output_usd_per_m",
 	"decision_provider", "escalation", "computer_use", "run_budget_usd", "run_model_calls"}
 
 type settingField struct {
@@ -58,6 +61,11 @@ type settingsView struct {
 	// included; PriceError why it refuses the configured model.
 	Price      *priceView `json:"price,omitempty"`
 	PriceError string     `json:"price_error,omitempty"`
+	// Agent is the configured coding agent's status (llm_provider
+	// claude_code or codex): the CLI found, its version, its login. Such
+	// a provider is unmetered: the ledger prices none of its turns.
+	Agent     *agentcli.Status `json:"agent,omitempty"`
+	Unmetered bool             `json:"unmetered,omitempty"`
 	// Fallback is runrecipe.FallbackStatus: what a run's model fallback
 	// would use, or why it is off.
 	Fallback string `json:"fallback,omitempty"`
@@ -76,7 +84,8 @@ func (s *Server) settings() settingsView {
 	if err != nil {
 		v.Error = err.Error()
 	}
-	values := map[string]any{"base_url": c.BaseURL, "llm_api": c.LLMAPI, "model": c.Model, "reasoning_effort": c.ReasoningEffort,
+	values := map[string]any{"llm_provider": c.LLMProvider, "agent_path": c.AgentPath, "agent_model": c.AgentModel,
+		"base_url": c.BaseURL, "llm_api": c.LLMAPI, "model": c.Model, "reasoning_effort": c.ReasoningEffort,
 		"api_key_file": c.APIKeyFile, "budget_usd": c.BudgetUSD,
 		"pricing.input_usd_per_m": c.Pricing.InputUSDPerM, "pricing.output_usd_per_m": c.Pricing.OutputUSDPerM,
 		"decision_provider": c.DecisionProvider, "escalation": c.Escalation, "computer_use": c.ComputerUse, "run_budget_usd": c.RunBudgetUSD, "run_model_calls": float64(c.RunModelCalls)}
@@ -93,7 +102,10 @@ func (s *Server) settings() settingsView {
 	}
 	if err == nil {
 		v.Fallback = runrecipe.FallbackStatus(c)
-		if in, out, perr := maabackend.Quote(c); perr != nil {
+		if c.AgentProvider() {
+			st := s.detectAgent(agentcli.Kind(c.LLMProviderName()), c.AgentPath)
+			v.Agent, v.Unmetered = &st, true
+		} else if in, out, perr := maabackend.Quote(c); perr != nil {
 			v.PriceError = perr.Error()
 		} else {
 			v.Price = &priceView{InputUSDPerM: in, OutputUSDPerM: out, Builtin: spend.Builtin(c.Model) && !c.Pricing.Set()}
@@ -106,6 +118,9 @@ func (s *Server) settings() settingsView {
 // empty string or a zero removes the key from the file, so its default
 // applies. APIKey replaces the stored key and ClearAPIKey removes it.
 type settingsRequest struct {
+	LLMProvider     *string  `json:"llm_provider"`
+	AgentPath       *string  `json:"agent_path"`
+	AgentModel      *string  `json:"agent_model"`
 	BaseURL         *string  `json:"base_url"`
 	LLMAPI          *string  `json:"llm_api"`
 	Model           *string  `json:"model"`
@@ -164,7 +179,8 @@ func (req settingsRequest) changes(env func(string) (string, bool)) ([]config.Ch
 		}
 		return add(key, *p, false)
 	}
-	errs := []error{text("base_url", req.BaseURL), text("llm_api", req.LLMAPI), text("model", req.Model),
+	errs := []error{text("llm_provider", req.LLMProvider), text("agent_path", req.AgentPath), text("agent_model", req.AgentModel),
+		text("base_url", req.BaseURL), text("llm_api", req.LLMAPI), text("model", req.Model),
 		text("reasoning_effort", req.ReasoningEffort), text("api_key_file", req.APIKeyFile), number("budget_usd", req.BudgetUSD),
 		text("decision_provider", req.DecisionProvider), text("escalation", req.Escalation), text("computer_use", req.ComputerUse),
 		kept("run_budget_usd", req.RunBudgetUSD), kept("run_model_calls", req.RunModelCalls)}
@@ -221,7 +237,7 @@ const connectionTestBudgetUSD = 1
 
 // testConnection sends one minimal request through the normal transport
 // and spend guard: the configured model with one strict function tool, as
-// a build's turn has, so an endpoint that cannot serve a build fails here.
+// a cook's turn has, so an endpoint that cannot serve a cook fails here.
 func (s *Server) testConnection(w http.ResponseWriter, r *http.Request) (any, error) {
 	c, _, err := s.loadConfig()
 	if err != nil {
@@ -243,7 +259,10 @@ func (s *Server) testConnection(w http.ResponseWriter, r *http.Request) (any, er
 		Tools:           []transport.FunctionTool{{Name: "noop", Description: "Does nothing; part of the connection test.", Parameters: json.RawMessage(`{"type":"object","properties":{},"required":[],"additionalProperties":false}`)}},
 		MaxOutputTokens: 512,
 	})
-	out := map[string]any{"model": c.Model, "base_url": c.BaseURL, "llm_api": c.LLMAPI}
+	out := map[string]any{"provider": c.LLMProviderName(), "model": model.Name(), "base_url": c.BaseURL, "llm_api": c.LLMAPI}
+	if c.AgentProvider() {
+		out["base_url"] = ""
+	}
 	if snap, serr := guard.Snapshot(context.Background()); serr == nil {
 		out["ledger"] = snap
 	}
@@ -254,6 +273,50 @@ func (s *Server) testConnection(w http.ResponseWriter, r *http.Request) (any, er
 	out["reply"], out["usage"] = reply.Text, reply.Usage
 	if len(reply.Calls) > 0 {
 		out["called"] = reply.Calls[0].Name
+	}
+	return out, nil
+}
+
+// agentStatusTTL is how long a detected agent's status is reused: the
+// check starts the CLI for its version, which costs a second or two.
+const agentStatusTTL = 30 * time.Second
+
+type agentStatus struct {
+	at time.Time
+	st agentcli.Status
+}
+
+// detectAgent is agentcli.Detect with a short cache per agent and path.
+func (s *Server) detectAgent(kind agentcli.Kind, path string) agentcli.Status {
+	key := string(kind) + "\x00" + path
+	s.agentMu.Lock()
+	if cached, ok := s.agentStatus[key]; ok && time.Since(cached.at) < agentStatusTTL {
+		s.agentMu.Unlock()
+		return cached.st
+	}
+	s.agentMu.Unlock()
+	st := agentcli.Detect(s.ctx, kind, path)
+	s.agentMu.Lock()
+	if s.agentStatus == nil {
+		s.agentStatus = map[string]agentStatus{}
+	}
+	s.agentStatus[key] = agentStatus{at: time.Now(), st: st}
+	s.agentMu.Unlock()
+	return st
+}
+
+// agents is GET /api/settings/agents: every supported coding agent's
+// status, for the page's chooser; agent_path applies to the configured
+// one only.
+func (s *Server) agents(http.ResponseWriter, *http.Request) (any, error) {
+	c, _, _ := s.loadConfig()
+	out := map[string]agentcli.Status{}
+	for _, kind := range agentcli.Kinds {
+		path := ""
+		if string(kind) == c.LLMProviderName() {
+			path = c.AgentPath
+		}
+		out[string(kind)] = s.detectAgent(kind, path)
 	}
 	return out, nil
 }

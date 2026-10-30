@@ -263,7 +263,7 @@ func (s *Server) startBuild(w http.ResponseWriter, r *http.Request) (any, error)
 		cancel()
 		return nil, failf(http.StatusBadRequest, err.Error())
 	}
-	model, baseURL := "", ""
+	model, baseURL := o.Model.Name(), ""
 	if e, ok := o.Model.(harness.Endpoint); ok {
 		model, baseURL = e.Model, e.BaseURL
 	}

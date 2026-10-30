@@ -198,7 +198,11 @@ route, a JSON or YAML file, a BetterGI export) is copied into the recipe's
 
 **It costs money and drives the game.** Every model request goes to the
 configured endpoint (any OpenAI-compatible one, see [Configuration](#configuration))
-and is reserved on a spend ledger first;
+and is reserved on a spend ledger first, or, with `llm_provider: claude_code`
+or `codex`, to the local coding agent's CLI, whose subscription quota is the
+cost and which the ledger does not meter (the budget is still required and
+never reached; the interactive flow's budget step says so, and the other caps
+hold);
 the cook launches the game and sends it single clicks, keys, wheel turns and
 key holds while exploring (each after an OCR of the frame that refuses avoid
 labels such as purchases, and only once the start screen was seen), and runs
@@ -355,9 +359,15 @@ opens a console window beside the console's window when double-clicked.
   (the Maa runtime and a CJK font are needed); a dry run's files last until the
   console exits. Above the form, a line names the model and `base_url` a real
   cook would use, and the session line repeats them.
-- **设置 (Settings)** edits the model endpoint in `~/.aliceloop/config.yaml`:
-  `base_url`, the API (Responses or Chat Completions), the model, the reasoning
-  effort, the API key, the key file, the default budget and the model's price.
+- **设置 (Settings)** edits how a model is reached in `~/.aliceloop/config.yaml`,
+  one of two ways side by side (`llm_provider`): the API way, `base_url`, the
+  API (Responses or Chat Completions), the model, the reasoning effort, the
+  API key, the key file and the model's price; or a local coding agent's
+  subscription (`claude_code` or `codex`): the CLI's path when it is not on
+  PATH, the model to ask it for, and a status line with the CLI found, its
+  version and whether a login is on disk, with 检测本机助手 (detect) probing
+  both agents for the choice ([details](docs/coding-agents.md)). The default
+  budget and the run fallback apply to both.
   Each field shows its source (environment, file or default); a field an
   `ALICELOOP_*` variable sets is read-only there, because the variable wins.
   The key is write-only: the page shows only whether one is set. Saving keeps
@@ -567,6 +577,16 @@ names behind another gateway, needs both `pricing` values, which the guard
 applies to that model at `base_url`'s origin with a 10% margin. Without them
 the cook is refused before anything is sent, with a message naming the two
 settings. For a free local model, enter a small nonzero price.
+
+Instead of an endpoint and a key, `llm_provider: claude_code` or `codex` uses
+the Claude Code or Codex CLI installed and logged in on this machine, so a
+coding plan's subscription serves cook and run's fallback: each model turn
+runs the CLI once, headless, with the conversation as its prompt and
+AliceLoop's tools as functions the agent names in a structured reply (the
+idea of [yetone/magpie](https://github.com/yetone/magpie), without its
+gateway). Nothing is priced by the ledger; the plan's quota is the cost, and
+the tool-call, call and time caps still bound every use. See
+[coding agents](docs/coding-agents.md).
 [OpenAI setup](docs/openai.md) describes the endpoints, the spend guard and the
 deciders; [compile output](docs/compile.md) and [planner questions](docs/clarifier.md)
 describe the structured compile infrastructure and the question types. No API credentials or paid calls are required for

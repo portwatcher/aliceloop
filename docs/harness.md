@@ -74,7 +74,10 @@ both terminals, `aliceloop cook` runs the interactive flow
    through `ask_exe_dir`);
 3. the budget, under the standing warning: model requests are billed, the
    cook launches the game and sends it input, the other caps, Ctrl-C stops
-   and `--resume` continues;
+   and `--resume` continues. With a coding agent as the provider
+   (`llm_provider: claude_code` or `codex`, [coding-agents.md](coding-agents.md))
+   the warning says instead that the ledger meters none of its turns, so the
+   budget is required but not reached and the plan's quota is the cost;
 4. the running cook: the progress lines scroll above a meter (spend, tool
    calls, inputs, against their caps); `ask_user` and `ask_exe_dir` questions
    are answered inline (options by arrows, digits or a typed answer; Space
@@ -165,7 +168,7 @@ id, size and scale stated beside it. Every coordinate the model sends or
 reads is in full-frame pixels (the recipe's client pixels), never in the
 downscaled copy's.
 
-**Spend.** Every request goes through `transport.WithSpendGuard`: the guard
+**Spend.** With `llm_provider: claude_code` or `codex` (main, 2026-10-30) the model is the local coding agent's CLI (`pkg/agentcli`, [coding-agents.md](coding-agents.md)): no request reaches the guard, the ledger meters nothing and `--budget-usd` is required but never reached; the tool-call, input, output-token and time caps still bound the cook. Otherwise every request goes through `transport.WithSpendGuard`: the guard
 reserves a bound before sending and settles on the reported usage. The model
 is any OpenAI-compatible one the guard can price: `gpt-6-astra` and
 `gpt-6-luna` from its built-in table, any other from the configured

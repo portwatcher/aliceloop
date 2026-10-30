@@ -212,6 +212,10 @@ func (m *Model) formView() string {
 	case stepBudget:
 		warn := fmt.Sprintf("Cooking spends money: every model request (%s) is charged against this budget, and the cook launches the game and sends it real input. Other caps: %s. Ctrl-C stops; aliceloop cook --resume continues.",
 			firstNonEmpty(m.cfg.Model, "the configured model"), firstNonEmpty(m.cfg.CapsLine, "the defaults"))
+		if m.cfg.Unmetered {
+			warn = fmt.Sprintf("The model is %s: the ledger meters none of its turns, so this budget is required but not reached; the plan's quota is the cost. The cook launches the game and sends it real input. Other caps, which still hold: %s. Ctrl-C stops; aliceloop cook --resume continues.",
+				firstNonEmpty(m.cfg.Model, "a coding agent's subscription"), firstNonEmpty(m.cfg.CapsLine, "the defaults"))
+		}
 		if m.cfg.DryRun {
 			warn = "Dry run: nothing is billed. The spend is simulated on a temporary ledger, and the input goes to the simulator."
 		}

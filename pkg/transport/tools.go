@@ -51,6 +51,12 @@ type TurnRequest struct {
 	MaxOutputTokens int
 }
 
+// Turner answers one tool-use request: the HTTP adapters below through
+// ResponsesTurn or ChatTurn, or a coding agent's CLI (pkg/agentcli).
+type Turner interface {
+	Turn(ctx context.Context, req TurnRequest) (TurnReply, error)
+}
+
 // TurnReply is the model's text and calls. Usage is reported even when the
 // reply is unusable, so the caller's accounting stays complete.
 type TurnReply struct {

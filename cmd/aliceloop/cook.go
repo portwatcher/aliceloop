@@ -155,13 +155,13 @@ func cookRecipe(ctx context.Context, args []string, c config.Config) error {
 	if o.Clarifier, err = cookClarifier(f.answers, f.game); err != nil {
 		return err
 	}
-	cookBanner(os.Stdout, model, c.BaseURL, o)
+	cookBanner(os.Stdout, model, c, o)
 	return cookOutcome(cook(ctx, o))
 }
 
 // options are the harness options of a real cook, without Out, Observe and
 // Clarifier; release closes the backend.
-func (f cookFlags) options(c config.Config, rt maaext.Runtime, model harness.Endpoint, dir, task string, atts []harness.Attachment, budget float64) (harness.Options, func(), error) {
+func (f cookFlags) options(c config.Config, rt maaext.Runtime, model harness.Model, dir, task string, atts []harness.Attachment, budget float64) (harness.Options, func(), error) {
 	caps := f.caps
 	caps.BudgetUSD = budget
 	o := harness.Options{Root: f.root, RecipeDir: dir, TaskBook: task, Attachments: atts, Library: library(), Caps: caps, Model: model,
@@ -180,15 +180,24 @@ func (f cookFlags) options(c config.Config, rt maaext.Runtime, model harness.End
 	return o, func() { backend.Close() }, nil
 }
 
-func cookBanner(w io.Writer, model harness.Endpoint, baseURL string, o harness.Options) {
+func cookBanner(w io.Writer, model harness.Model, c config.Config, o harness.Options) {
 	from := ""
 	for _, a := range o.Attachments {
 		if a.Kind == harness.AttachRecipe {
 			from = " Deriving from " + a.Name + "."
 		}
 	}
-	fmt.Fprintf(w, "aliceloop cook: model %s over %s, caps $%.2f, %d tool calls, %d inputs, %s.%s It launches the game and sends it input; Ctrl-C stops and --resume continues.\n",
-		model.Model, baseURL, o.Caps.BudgetUSD, o.Caps.MaxToolCalls, o.Caps.MaxInputs, o.Caps.Timeout, from)
+	fmt.Fprintf(w, "aliceloop cook: model %s %s, caps $%.2f, %d tool calls, %d inputs, %s.%s It launches the game and sends it input; Ctrl-C stops and --resume continues.\n",
+		model.Name(), modelRoute(c), o.Caps.BudgetUSD, o.Caps.MaxToolCalls, o.Caps.MaxInputs, o.Caps.Timeout, from)
+}
+
+// modelRoute says how the model is reached: an endpoint, or a coding
+// agent's CLI whose subscription is the cost.
+func modelRoute(c config.Config) string {
+	if c.AgentProvider() {
+		return "through its CLI (the subscription is the cost; the ledger meters nothing)"
+	}
+	return "over " + c.BaseURL
 }
 
 // cook opens the session, runs it to its end and says how it ended.
@@ -225,11 +234,11 @@ func cookEnded(r cooktui.Result) error {
 
 // cookInteractive asks for the task, the base, the game and the budget on
 // the terminal, then runs the cook there (internal/cooktui).
-func cookInteractive(ctx context.Context, f cookFlags, c config.Config, rt maaext.Runtime, model harness.Endpoint, dir, name, state string, atts []harness.Attachment) error {
+func cookInteractive(ctx context.Context, f cookFlags, c config.Config, rt maaext.Runtime, model harness.Model, dir, name, state string, atts []harness.Attachment) error {
 	caps := f.caps
 	cfg := cooktui.Config{Dir: dir, Name: name, State: state, Attachments: atts, Game: f.game, BudgetUSD: caps.BudgetUSD,
 		CapsLine: fmt.Sprintf("%d tool calls, %d inputs, %s", caps.MaxToolCalls, caps.MaxInputs, caps.Timeout), Caps: caps.View(),
-		Model: fmt.Sprintf("%s over %s", model.Model, c.BaseURL), Attach: func(p string) (harness.Attachment, error) { return harness.Attach(p, library()) },
+		Model: model.Name() + " " + modelRoute(c), Unmetered: c.AgentProvider(), Attach: func(p string) (harness.Attachment, error) { return harness.Attach(p, library()) },
 		Installed:  func(name string) bool { _, ok := library().Dir(name); return ok },
 		Remembered: func(base string) (string, string) { return rememberedExe(dir, base) }}
 	cfg.Run = func(ctx context.Context, p cooktui.Plan, h cooktui.Hooks) (cooktui.Result, error) {
@@ -239,7 +248,7 @@ func cookInteractive(ctx context.Context, f cookFlags, c config.Config, rt maaex
 		}
 		defer release()
 		o.Out, o.Observe, o.Clarifier = h.Out, h.Observe, h.Clarifier
-		cookBanner(h.Out, model, c.BaseURL, o)
+		cookBanner(h.Out, model, c, o)
 		return cook(ctx, o)
 	}
 	return runFlow(ctx, cfg)
