@@ -363,3 +363,55 @@ cross-compiles windows/amd64 (`-H=windowsgui`), darwin/arm64, darwin/amd64,
 linux/amd64 and linux/arm64. Not verified: a stop during a real native hang
 (none could be produced), a live game's `find_window`, and the desktop
 console window under a busy UI thread.
+
+## 2026-10-30: provider profiles (offline and in the console)
+
+The change: `config.yaml` keeps several provider profiles (`providers`, each
+`kind: api`, `claude_code` or `codex` with that kind's fields) and `active`
+names the one in use; `cook --provider NAME` and `run --provider NAME` pick
+another for one invocation, `ALICELOOP_PROVIDER` sits between the flag and
+`active`, and the old flat keys are the profile `default`. API keys live in
+`~/.aliceloop/keys/<name>` or a profile's `api_key_file`, never in a
+profile. The Settings page lists, edits, duplicates, deletes and activates
+profiles and tests the selected one; the Cook page picks one per cook.
+
+Verified offline, with no key and no network beyond loopback fakes:
+`pkg/config` (the flat keys as `default`, selection and its sources,
+environment overrides of the profile in use, refusals: two of one name, an
+`active` or `--provider` naming nothing, a bad name or kind, an `api_key`
+or unknown key in a profile, a model key beside the list, a broken profile
+not in use; key files read and written mode 0600 in a 0700 directory on
+Unix; the flat-to-list conversion keeping comments and moving a key in
+clear out of the file), `cmd/aliceloop` (`--provider` in every form on
+`cook` and `run`, after `--` ignored, an unknown name refused with the
+choices listed, a cook with the active codex profile stopping on its
+missing CLI; `doctor`'s profile lines without the key), and
+`internal/webui` (add, edit, rename with the key file, duplicate with the
+key file, delete with the key file, activate, the refusals with the file
+untouched, an empty `default` replaced by the first profile added, the
+environment lock on the profile in use, a connection test of a picked
+profile against the loopback fake and of the active agent profile failing
+on its CLI, the outcome badges, and a cook with a picked profile using it
+while `active` stays).
+
+In the console, against a temporary home (`USERPROFILE` pointed at a
+scratch directory, no `ALICELOOP_*` set), driven in the built-in browser:
+the fresh page showed the implicit `default`; an api profile `gateway` at
+`http://127.0.0.1:9/v1` (nothing listening) with a typed key and a price
+replaced it and became active, its key in `keys/gateway` and none in
+`config.yaml`; a `codex` profile showed 未登录 and the `codex login` hint (the
+scratch home has no Codex login); 测试 on `gateway` failed with the refused
+connection and showed 测试失败 with its time, at $0; the Cook page's cost
+line named `gateway`, then `codex` when picked there and, after 设为启用 on
+`codex`, by default; 复制 made `gateway-copy` with its own key file and 删除
+removed it and the file. `doctor` on that home printed `profile codex in
+use (active in config.yaml)` and `gateway: api, model local-model @
+http://127.0.0.1:9/v1; key file present`. No paid request was sent and no
+subscription turn was run.
+
+Not verified: a real cook or run fallback through a profile (the code path
+is the one before, fed the selected profile's fields), the agent badges'
+已登录 and 登录已过期 states in the browser (the scratch home had no login),
+the key file's permissions on Windows (it inherits the user profile's ACL;
+mode 0600 is checked on Unix only), and `ALICELOOP_PROVIDER`'s note on the
+page (covered by the config tests, not driven).

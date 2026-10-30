@@ -12,18 +12,30 @@ and no token is minted.
 
 ## Configure
 
-In `~/.aliceloop/config.yaml`, or the console's 设置 (Settings) page, which
-offers the two ways side by side and can probe both agents (检测本机助手):
+An agent is a provider profile in `~/.aliceloop/config.yaml`'s `providers`
+list, beside API profiles, made in the file or on the console's 设置
+(Settings) page, which lists every profile with the agent's login state and
+can probe both agents (检测本机助手):
 
 ```yaml
-llm_provider: claude_code   # or codex; api (the default) is the endpoint way
-agent_path: ""              # the CLI when it is not on PATH (~ is expanded)
-agent_model: ""             # the model the agent is asked for; "" is its default
-reasoning_effort: low       # passed to the agent when it takes one
+providers:
+  - name: claude
+    kind: claude_code         # or codex; api (the default) is the endpoint way
+    agent_path: ""            # the CLI when it is not on PATH (~ is expanded)
+    agent_model: ""           # the model the agent is asked for; "" is its default
+    reasoning_effort: low     # passed to the agent when it takes one
+  - name: openai
+    model: gpt-6-astra
+    llm_api: responses
+    reasoning_effort: low
+active: claude                # or cook --provider openai for one cook
 ```
 
-`ALICELOOP_LLM_PROVIDER`, `ALICELOOP_AGENT_PATH` and `ALICELOOP_AGENT_MODEL`
-override the file as every other setting does. `agent_model` takes what the
+The flat keys of earlier versions (`llm_provider: claude_code`,
+`agent_path`, `agent_model` at the top of the file) still work as the one
+profile `default`. `ALICELOOP_LLM_PROVIDER`, `ALICELOOP_AGENT_PATH` and
+`ALICELOOP_AGENT_MODEL` override the profile in use as every other setting
+does, and `ALICELOOP_PROVIDER` or `--provider` picks the profile. `agent_model` takes what the
 agent's own `--model` takes: an alias such as `sonnet` or `opus`, or a full
 name, for Claude Code; a model name such as `gpt-6-astra` for Codex. Without
 `agent_path` the CLI is looked for on PATH (`claude`, `codex`), then in the
@@ -39,9 +51,12 @@ npm install -g @openai/codex && codex login
 
 `aliceloop doctor` reports the CLI it found, its version, whether a login is
 on disk (`yes`, `no`, `expired` for a Claude Code token whose time is past,
-`unknown` where the login lives in a keychain) and the run fallback's state;
-the Settings page shows the same, and its 测试连接 (test connection) runs one
-real turn. `decision_provider: llm` asks the agent; `jev` and `clef` answer
+`unknown` where the login lives in a keychain) and the run fallback's state,
+and for an agent profile that is not in use, one line with its login state
+and the `claude login` or `codex login` to run when it is `no`. The Settings
+page shows the login state of every agent profile as a badge, with the same
+hint, the CLI and version of the one in use, and its 测试连接 (test
+connection) runs one real turn of the selected profile. `decision_provider: llm` asks the agent; `jev` and `clef` answer
 first and escalate to the agent; `openai_decisions` still posts to
 `base_url` with the API key and a priced model, so with an agent and no key
 the run fallback is off and `doctor` says why.

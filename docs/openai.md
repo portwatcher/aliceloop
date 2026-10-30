@@ -26,12 +26,22 @@ recovery and vision OCR fallback; that code is in git history up to fca43f2.
 
 ## Configure
 
-This page is the API way, `llm_provider: api` (the default). The other way
-is a local coding agent's subscription, `llm_provider: claude_code` or
-`codex`, which needs no endpoint, key or price and is described in
-[coding-agents.md](coding-agents.md); the other settings below (the
-reasoning effort, the budget, the run caps, the decision providers other
-than `openai_decisions`) apply to both.
+This page is the API way, a provider profile of `kind: api` (the default;
+`llm_provider: api` in the flat keys). The other way is a local coding
+agent's subscription, `kind: claude_code` or `codex`, which needs no
+endpoint, key or price and is described in [coding-agents.md](coding-agents.md);
+the other settings below (the reasoning effort, the budget, the run caps,
+the decision providers other than `openai_decisions`) apply to both.
+
+Several profiles can be kept side by side in `config.yaml`'s `providers`
+list, each with its own endpoint, model, price and key file; `active` names
+the one `cook`, run's fallback and `doctor` use, and `--provider NAME` on
+`cook` or `run` picks another for one invocation (`ALICELOOP_PROVIDER` sits
+between the two). The profile in use is copied over the flat settings
+before the environment is applied (`pkg/config/profiles.go`), so the spend
+guard prices its model at its own `base_url`'s origin exactly as before, and
+`ALICELOOP_MODEL` and the other variables override whichever profile is in
+use. Without a list, the flat keys are the one profile `default`.
 
 There are three ways to set the endpoint, with one precedence order: a
 command flag where one exists (today only `cook --budget-usd`, over
@@ -39,28 +49,40 @@ command flag where one exists (today only `cook --budget-usd`, over
 `~/.aliceloop/config.yaml`, then the default. `config.LoadPath` and
 `config.Parse` return each setting's source with the configuration
 (`config.Sources`: `env`, `file` or `default`; `flag` for a command that marks
-one), and `config.EnvVar` names a setting's variable. The console's 设置
-(Settings) page reads and writes the file through `GET` and `PUT
-/api/settings` (the README's console section), and `aliceloop doctor` prints
-the effective model, `base_url`, API and effort with their sources, whether a
+one; a profile's fields count as `file`), and `config.EnvVar` names a
+setting's variable. The console's 设置 (Settings) page reads the file through
+`GET /api/settings`, edits the profiles through `/api/settings/profiles`
+(add, edit, duplicate, delete) and `/api/settings/active`, and the settings
+beside them through `PUT /api/settings` (the README's console section).
+`aliceloop doctor` prints the profile in use and one line per other profile
+(its model, `base_url` and whether its key file is there), then the
+effective model, `base_url`, API and effort with their sources, whether a
 key is set and from where, and the guard's price for the model.
 
-Put the API key alone in a private file outside the checkout, for example
-`~/.aliceloop/openai_api_key`, restricted with the host's file permissions.
-Never put the key into a recipe or commit it. The Settings page can also store
-it as `api_key` in the configuration file, which it writes with mode 0600. In
+Put the API key alone in a private file outside the checkout. A profile
+reads `~/.aliceloop/keys/<name>` by default, which the Settings page writes
+with mode 0600 in a 0700 directory when a key is typed there, or the file
+its `api_key_file` names, for example `~/.aliceloop/openai_api_key`,
+restricted with the host's file permissions. Never put the key into a recipe
+or commit it; a profile with an `api_key` of its own is refused. In
 `~/.aliceloop/config.yaml`:
 
 ```yaml
-llm_provider: api        # or claude_code / codex (coding-agents.md)
-base_url: https://api.openai.com/v1
-api_key_file: ~/.aliceloop/openai_api_key
-model: gpt-6-astra
-llm_api: responses
-reasoning_effort: low
-pricing:                 # only for a model without a built-in price
-  input_usd_per_m: 0     # USD per million input tokens
-  output_usd_per_m: 0    # USD per million output tokens
+providers:
+  - name: openai
+    kind: api            # or claude_code / codex (coding-agents.md)
+    base_url: https://api.openai.com/v1
+    model: gpt-6-astra
+    llm_api: responses
+    reasoning_effort: low
+    # key: ~/.aliceloop/keys/openai, or api_key_file: ~/.aliceloop/openai_api_key
+  - name: gateway
+    base_url: https://gateway.example/v1
+    model: local-model
+    pricing:             # only for a model without a built-in price
+      input_usd_per_m: 0.5 # USD per million input tokens
+      output_usd_per_m: 2  # USD per million output tokens
+active: openai
 planner_web_search: false
 timeout_seconds: 120
 decision_provider: openai_decisions
@@ -72,11 +94,11 @@ spend_ledger: ~/.aliceloop/spend.json
 ```
 
 Maa runtime and device settings can share this file. Each string field also
-has an `ALICELOOP_` environment variable (`ALICELOOP_API_KEY`,
+has an `ALICELOOP_` environment variable (`ALICELOOP_PROVIDER`, `ALICELOOP_API_KEY`,
 `ALICELOOP_BASE_URL`, `ALICELOOP_MODEL`, `ALICELOOP_LLM_API`, ...), as do
 `ALICELOOP_BUDGET_USD`, `ALICELOOP_DECISION_TIMEOUT_MS` and the prices,
 `ALICELOOP_PRICE_INPUT_USD_PER_M` and `ALICELOOP_PRICE_OUTPUT_USD_PER_M`; the
-environment overrides the file. Between `api_key` and `api_key_file`, the one
+environment overrides the file and the profile in use. Between `api_key` and `api_key_file`, the one
 from the higher source supplies the key, and `api_key` on a tie (so
 `ALICELOOP_API_KEY_FILE` beats an `api_key` in the file); `~/` is expanded in
 the key file and ledger paths. Without a file the defaults are
@@ -91,7 +113,11 @@ Loading rejects: an `llm_api` other than `responses` or `chat_completions`
 empty; `openai_decisions` with a `decision_model` other than `gpt-6-luna`;
 `decision_timeout_ms` outside 100–60000; an unknown `reasoning_effort`;
 `gpt-6-astra` without Responses or with effort `none` or `minimal` (Astra's own
-API contract; no other model name is checked); only one of the two `pricing`
+API contract; no other model name is checked); in a `providers` list, a
+profile without a valid name, two of one name, an unknown key or an
+`api_key` in a profile, a model key at the top of the file beside the list,
+and an `active` (or `--provider`, `ALICELOOP_PROVIDER`) that names no
+profile; any profile breaking the rules here, in use or not; only one of the two `pricing`
 values, or a price that is negative, nonfinite or above 10000 USD per million
 tokens; `timeout_seconds` outside 1–600; a negative or nonfinite budget; and
 base or Jev URLs that are not http(s). A model the guard cannot price still
@@ -328,8 +354,12 @@ redirects, kept reservations on missing usage, timeout and cancellation, the
 allowlisted HTTP error fields, the ledger across reopen, concurrent
 reservations in one and several processes, ledger closure on unexpected
 usage, structured output pricing, configured prices by model and origin,
-configuration precedence, sources and rejections, the Settings API (the key
-never echoed, the rest of the file kept, a cook after a save using it),
+configuration precedence, sources and rejections, provider profiles (the
+flat keys as `default`, selection by `--provider`, `ALICELOOP_PROVIDER` and
+`active`, key files and their mode, the flat-to-list conversion), the
+Settings API (the key never echoed or written to `config.yaml`, the rest of
+the file kept, add, edit, rename, duplicate, delete and activate, a test and
+a cook with a picked profile, a cook after a save using it),
 and the Decisions, logprobs and Jev wire contracts and invalid distributions.
 No live check exists in the current code; no live search has been run.
 

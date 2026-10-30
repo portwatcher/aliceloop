@@ -63,7 +63,7 @@ flow at $0 on the simulator.
 
 | Command | Behavior |
 | --- | --- |
-| `run GAME RECIPE [flags]` | Find or start the game and run the recipe's entries through Maa's Tasker over one connection, writing the evidence; a configured model may only choose a recovery node when the run is stuck, capped per run ([Running a recipe](#running-a-recipe), [Configuration](#configuration)) |
+| `run GAME RECIPE [flags]` | Find or start the game and run the recipe's entries through Maa's Tasker over one connection, writing the evidence; a configured model may only choose a recovery node when the run is stuck, capped per run; `--provider NAME` picks the provider profile it uses ([Running a recipe](#running-a-recipe), [Configuration](#configuration)) |
 | `recipe check DIR` | Validate a recipe: the manifest, references, parameters, attachment digests and the generated pipeline |
 | `recipe generate DIR` | Validate a hand-edited `recipe.json` and regenerate `pipeline/<name>.json` from it |
 | `recipe pack DIR [-o FILE.zip]` | Check a recipe and zip exactly its recipe files (default `NAME.zip`) |
@@ -72,11 +72,11 @@ flow at $0 on the simulator.
 | `desktop` | The console in a native window, also what `aliceloop` alone (or a double-click) runs; closing the window exits. Without a webview or a display it serves the console as `serve` does ([The console](#the-console)) |
 | `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library and Cook pages) in the system browser, for headless hosts; `--no-browser` opens none ([The console](#the-console)) |
 | `version` | Version, platform, and supported drivers |
-| `doctor` | ADB devices, the MaaFramework runtime loaded through the binding, OCR models, and configuration status; never prints keys |
+| `doctor` | ADB devices, the MaaFramework runtime loaded through the binding, OCR models, and configuration status: the provider profile in use and one line per other profile; never prints keys |
 | `runtime install [--dir PATH] [--no-ocr]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, and install the `MaaCommonAssets` OCR models unless `--no-ocr` is set |
 | `sandbox [status\|up\|down] [--name NAME] [--port 5555]` | Inspect, start, or stop a containerized Redroid Android target via Docker and connect ADB |
 | `cook [RECIPE_DIR]` | On a terminal with no task: the interactive flow, a prompt box that takes pasted or dragged files, the budget, then the running cook ([Cook a recipe](#cook-a-recipe)). `RECIPE_DIR` defaults to the current directory |
-| `cook [RECIPE_DIR] --task FILE \| --prompt TEXT [--attach PATH]... [--game PATH] [--resume [--session ID]] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]` | Cook a recipe with a model until it is verified live, under mandatory caps, without prompts (`--answers FILE` answers questions); it calls the configured model, launches the game and sends it input |
+| `cook [RECIPE_DIR] --task FILE \| --prompt TEXT [--provider NAME] [--attach PATH]... [--game PATH] [--resume [--session ID]] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]` | Cook a recipe with a model until it is verified live, under mandatory caps, without prompts (`--answers FILE` answers questions); it calls the active provider profile's model (`--provider NAME` another one for this cook), launches the game and sends it input |
 | `cook --dry-run [RECIPE_DIR]` | The whole cook loop at $0: a scripted model cooks the simulator's menu chain through Maa's OCR and Tasker; on a terminal through the interactive flow |
 | `import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` | Convert a local bettergi-scripts-list checkout into an attachment pack: routes, the Teyvat map frame, combat macros and a report of which routes can run ([details](docs/bettergi_import.md)) |
 | `selftest [DIR...]` | The offline checks above, or the recipe directories given; nonzero exit on failure |
@@ -412,24 +412,43 @@ opens a console window beside the console's window when double-clicked.
   the nodes' ROIs drawn over it, each entry's and node's verification, the
   assumptions, and downloads of `recipe.json` and the zip, or installing it
   into the library. A dry run's files last until the console exits.
-- **设置 (Settings)** edits how a model is reached in `~/.aliceloop/config.yaml`,
-  one of two ways side by side (`llm_provider`): the API way, `base_url`, the
-  API (Responses or Chat Completions), the model, the reasoning effort, the
-  API key, the key file and the model's price; or a local coding agent's
-  subscription (`claude_code` or `codex`): the CLI's path when it is not on
-  PATH, the model to ask it for, and a status line with the CLI found, its
-  version and whether a login is on disk, with 检测本机助手 (detect) probing
-  both agents for the choice ([details](docs/coding-agents.md)). The default
-  budget and the run fallback apply to both.
-  Each field shows its source (environment, file or default); a field an
-  `ALICELOOP_*` variable sets is read-only there, because the variable wins.
-  The key is write-only: the page shows only whether one is set. Saving keeps
-  every other key of the file (Maa paths, comments) and is refused when the
-  result would not load. Every cook re-reads the file, so a saved change
-  applies to the next cook without a restart. 测试连接 (test connection) sends
-  one small request with one function tool through the spend guard (after a
+- **设置 (Settings)** keeps several ways to reach a model as provider
+  profiles in `~/.aliceloop/config.yaml` and marks one active. The list shows
+  each profile's name, its kind, the model a cook would call (at which
+  `base_url`), and badges: for an API profile whether its key file is there
+  and whether the spend guard can price the model; for a coding agent
+  whether its login is on disk, with the hint to run `claude login` or
+  `codex login` when it is not; and how the profile's last connection test
+  went (未测试, untested, until one runs in this console). Each row offers
+  设为启用 (activate), 编辑 (edit), 测试 (test), 复制 (duplicate, with its key
+  file) and 删除 (delete, with its managed key file; the active profile cannot
+  be deleted). The editor is one profile: its name, one of two ways
+  (`kind`): the API way, `base_url`, the API (Responses or Chat
+  Completions), the model, the reasoning effort, the API key, a key file of
+  your own and the model's price; or a local coding agent's subscription
+  (`claude_code` or `codex`): the CLI's path when it is not on PATH, the
+  model to ask it for, and the CLI found, its version and whether a login is
+  on disk, with 检测本机助手 (detect) probing both agents
+  ([details](docs/coding-agents.md)). A key typed there goes to
+  `~/.aliceloop/keys/<name>` (mode 0600), never into `config.yaml`, and
+  never comes back: the page shows only whether a key file is there. The
+  first edit turns a file's flat model keys into the profile `default` and
+  moves an `api_key` in clear into its key file. Below the profiles, the
+  default budget and the run fallback (`decision_provider`, whose `llm`
+  option is the active profile, escalation, computer use, the run caps)
+  apply whichever profile is active.
+  Each field shows its source (environment, file or default); in the profile
+  in use, a field an `ALICELOOP_*` variable sets is read-only, because the
+  variable wins, and `ALICELOOP_PROVIDER` overrides the page's activation
+  (a note says so). Saving keeps every other key of the file (Maa paths,
+  comments) and is refused when the result would not load. Every cook
+  re-reads the file, so a saved change applies to the next cook without a
+  restart. 测试连接 (test connection) runs for the selected profile: one small
+  request with one function tool through the spend guard (after a
   confirmation), on its own ledger `~/.aliceloop/connection-test-spend.json`
-  with a cumulative $1 ceiling, and shows the reply or the error.
+  with a cumulative $1 ceiling, and shows the reply or the error. The Cook
+  page's step 3 picks the profile for one cook (the active one by default)
+  without changing the active one, and its cost line names it.
 
 ## Examples
 
@@ -540,21 +559,32 @@ Every run loads that directory before the recipe, or the directory
 Optional `~/.aliceloop/config.yaml`, which the console's 设置 page also edits:
 
 ```yaml
-base_url: https://api.openai.com/v1
-model: gpt-6-astra
-llm_api: responses
-reasoning_effort: low
-pricing:                  # needed for a model without a built-in price
-  input_usd_per_m: 0      # USD per million input tokens
-  output_usd_per_m: 0     # USD per million output tokens
+providers:                # named ways to reach a model; one is active
+  - name: openai
+    kind: api             # api (the default), claude_code or codex
+    base_url: https://api.openai.com/v1
+    model: gpt-6-astra
+    llm_api: responses
+    reasoning_effort: low
+    # the key: ~/.aliceloop/keys/openai, or a file of your own:
+    # api_key_file: ~/.aliceloop/openai_api_key
+  - name: gateway
+    base_url: https://gateway.example/v1
+    model: local-model
+    pricing:              # needed for a model without a built-in price
+      input_usd_per_m: 0.5  # USD per million input tokens
+      output_usd_per_m: 2   # USD per million output tokens
+  - name: codex
+    kind: codex           # the Codex CLI's subscription (docs/coding-agents.md)
+    agent_model: gpt-6-astra
+    agent_path: ""        # the CLI, when it is not on PATH
+active: openai            # without it, the first profile
 planner_web_search: false
-api_key: ""
-api_key_file: ~/.aliceloop/openai_api_key
-decision_provider: llm    # llm (the model above, the default), openai_decisions, jev or clef
+decision_provider: llm    # llm (the active profile, the default), openai_decisions, jev or clef
 decision_model: ""        # the provider's model: gpt-6-luna, jev-latest, clef or clef-flash
 decision_images: true     # send the frame to an image-capable provider
-escalation: llm           # a Jev-like provider hands what it cannot settle to the model above; none turns it off
-computer_use: on          # the model above may drive the screen on a blocker the recoveries did not clear; off turns it off
+escalation: llm           # a Jev-like provider hands what it cannot settle to the active profile; none turns it off
+computer_use: on          # the active profile's model may drive the screen on a blocker the recoveries did not clear; off turns it off
 decision_timeout_ms: 10000
 budget_usd: 18
 spend_ledger: ~/.aliceloop/spend.json
@@ -567,12 +597,40 @@ maa_resource_path: ""
 timeout_seconds: 120
 ```
 
-Every setting resolves in one order: a command flag where one exists
-(`cook --budget-usd`), then the `ALICELOOP_*` environment variable, then the
-file, then the default. `aliceloop doctor` and the 设置 page show each LLM
-setting's effective value with its source (`env`, `file` or `default`), never
-the key. The variables:
+A **provider profile** holds one way to reach a model: an API profile's
+`base_url`, `model`, `llm_api`, `reasoning_effort`, `pricing` and its key,
+or a coding agent's `agent_path`, `agent_model` and `reasoning_effort`.
+`cook`, run's fallback and `doctor` use the profile in use, chosen in this
+order: `--provider NAME` on `cook` or `run` (for that invocation only), then
+`ALICELOOP_PROVIDER`, then `active`, then the first profile. A name that
+names no profile is an error that lists the names; so are two profiles of
+one name, an unknown key in a profile, and a model key (`model`,
+`base_url`, ...) at the top of a file that has a `providers` list.
 
+The flat keys of earlier versions still work: without a `providers` list,
+`llm_provider`, `base_url`, `model`, `llm_api`, `reasoning_effort`,
+`pricing`, `api_key`, `api_key_file`, `agent_path` and `agent_model` at the
+top of the file form the one profile `default`. The 设置 page writes the list
+on its first profile edit, and moves an `api_key` in clear into the key
+file.
+
+**Keys never sit in a profile.** An API profile reads its key from
+`api_key_file` when set, else from `~/.aliceloop/keys/<name>` when that file
+exists; the 设置 page writes typed keys there, mode 0600 in a 0700 directory
+(on Windows the file inherits the user profile's permissions). An `api_key`
+inside a profile is refused. Only the profile in use is read, so a missing
+key file elsewhere does not stop a run.
+
+Every setting resolves in one order: a command flag where one exists
+(`cook --budget-usd`, `--provider`), then the `ALICELOOP_*` environment
+variable, then the file, then the default. The profile in use counts as the
+file: `ALICELOOP_MODEL`, `ALICELOOP_BASE_URL`, `ALICELOOP_API_KEY` and the
+rest override its fields, whichever profile it is. `aliceloop doctor` and
+the 设置 page show each LLM setting's effective value with its source
+(`env`, `file` or `default`), never the key. The variables:
+
+- `ALICELOOP_PROVIDER` (the profile in use)
+- `ALICELOOP_LLM_PROVIDER`, `ALICELOOP_AGENT_PATH`, `ALICELOOP_AGENT_MODEL`
 - `ALICELOOP_API_KEY`, `ALICELOOP_API_KEY_FILE`, `ALICELOOP_BASE_URL`, `ALICELOOP_MODEL`
 - `ALICELOOP_LLM_API`, `ALICELOOP_REASONING_EFFORT`
 - `ALICELOOP_PRICE_INPUT_USD_PER_M`, `ALICELOOP_PRICE_OUTPUT_USD_PER_M`
@@ -581,11 +639,12 @@ the key. The variables:
 - `ALICELOOP_JEV_ENDPOINT`, `ALICELOOP_JEV_API_KEY`
 - `ALICELOOP_ADB_PATH`, `ALICELOOP_MAA_LIB_PATH`, `ALICELOOP_MAA_RESOURCE_PATH`, `ALICELOOP_RUNTIME_DIR`
 
-The private key file contains just the key and stays outside the repository.
-Between `api_key` and `api_key_file` the one from the higher source wins, and
-`api_key` on a tie. `cook` calls the model with `base_url`, `model`,
-`llm_api` and `reasoning_effort`; `budget_usd` is the default of its
-`--budget-usd` and the ledger's ceiling over every process.
+A key file contains just the key and stays outside the repository. Between
+`ALICELOOP_API_KEY` (or a flat `api_key`) and the key file the one from the
+higher source wins, and `api_key` on a tie. `cook` calls the model with the
+profile's `base_url`, `model`, `llm_api` and `reasoning_effort`;
+`budget_usd` is the default of its `--budget-usd` and the ledger's ceiling
+over every process.
 
 `run` makes no model calls on its happy path. When a run is stuck — a blocker
 no node handles, or an `AliceDecide` with several eligible candidates — it
@@ -599,7 +658,7 @@ behind one cap: a run charges at most `run_budget_usd` and makes at most
    returns a calibrated probability per candidate in a few hundred
    milliseconds, with the screen when `decision_images` is on, and is
    offered one extra option, "escalate this to a smarter model". `llm` (the
-   model above, through one strict function call with the frame as an
+   profile in use, through one strict function call with the frame as an
    image, the default) answers directly.
 2. `escalation: llm` (the default) hands the question to the model above
    when the Jev-like provider chose to escalate, answered below 0.5 or
@@ -631,7 +690,8 @@ applies to that model at `base_url`'s origin with a 10% margin. Without them
 the cook is refused before anything is sent, with a message naming the two
 settings. For a free local model, enter a small nonzero price.
 
-Instead of an endpoint and a key, `llm_provider: claude_code` or `codex` uses
+Instead of an endpoint and a key, a profile of `kind: claude_code` or `codex`
+(`llm_provider` in the flat keys) uses
 the Claude Code or Codex CLI installed and logged in on this machine, so a
 coding plan's subscription serves cook and run's fallback: each model turn
 runs the CLI once, headless, with the conversation as its prompt and
