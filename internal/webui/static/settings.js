@@ -15,6 +15,8 @@ const inputs = {
   "pricing.input_usd_per_m": $("#price_in"),
   "pricing.output_usd_per_m": $("#price_out"),
   decision_provider: $("#decision_provider"),
+  escalation: $("#escalation"),
+  computer_use: $("#computer_use"),
   run_budget_usd: $("#run_budget_usd"),
   run_model_calls: $("#run_model_calls"),
 };

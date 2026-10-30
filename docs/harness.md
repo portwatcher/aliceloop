@@ -287,7 +287,7 @@ recipes taught ([zzz_daily.md](zzz_daily.md), [genshin_daily.md](genshin_daily.m
 - one screen is observed without input (screenshot, `ocr`, `test_node`) before
   a step that acts on it is enabled; labels and cards move and text drifts
   between versions, so measure on the current client;
-- `run` never calls a model: `AliceDecide` with two eligible candidates fails;
+- `run` calls a model only as its capped fallback (README): `AliceDecide` with two eligible candidates needs it, so keep candidates mutually exclusive;
 - work in small verified steps: one entry at a time, run it, read the
   evidence, repair the data, run again.
 

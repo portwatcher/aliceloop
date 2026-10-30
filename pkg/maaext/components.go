@@ -37,6 +37,10 @@ type Components struct {
 	// resolving is set while AliceResolve runs the chain, so a blocker a
 	// recovery sub-task raises is marked nested.
 	resolving atomic.Bool
+	// Android says the controller codes keys as Android key codes (the
+	// recipe's platform); otherwise as Win32 virtual keys. The computer-use
+	// resolver's key names are translated with it.
+	Android bool
 	// Notify receives pause notices besides the evidence log (the console
 	// event stream, a push notification hook).
 	Notify resolver.Notifier

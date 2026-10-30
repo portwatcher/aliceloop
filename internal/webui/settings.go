@@ -39,7 +39,7 @@ func (s *Server) loadConfig() (config.Config, config.Sources, error) {
 
 // settingsKeys are the settings the page shows, in its order.
 var settingsKeys = []string{"base_url", "llm_api", "model", "reasoning_effort", "api_key", "api_key_file", "budget_usd", "pricing.input_usd_per_m", "pricing.output_usd_per_m",
-	"decision_provider", "run_budget_usd", "run_model_calls"}
+	"decision_provider", "escalation", "computer_use", "run_budget_usd", "run_model_calls"}
 
 type settingField struct {
 	Value  any           `json:"value,omitempty"`
@@ -79,7 +79,7 @@ func (s *Server) settings() settingsView {
 	values := map[string]any{"base_url": c.BaseURL, "llm_api": c.LLMAPI, "model": c.Model, "reasoning_effort": c.ReasoningEffort,
 		"api_key_file": c.APIKeyFile, "budget_usd": c.BudgetUSD,
 		"pricing.input_usd_per_m": c.Pricing.InputUSDPerM, "pricing.output_usd_per_m": c.Pricing.OutputUSDPerM,
-		"decision_provider": c.DecisionProvider, "run_budget_usd": c.RunBudgetUSD, "run_model_calls": float64(c.RunModelCalls)}
+		"decision_provider": c.DecisionProvider, "escalation": c.Escalation, "computer_use": c.ComputerUse, "run_budget_usd": c.RunBudgetUSD, "run_model_calls": float64(c.RunModelCalls)}
 	for _, key := range settingsKeys {
 		f := settingField{Value: values[key], Source: src.Of(key), Env: config.EnvVar(key)}
 		if key == "api_key" {
@@ -117,6 +117,8 @@ type settingsRequest struct {
 	// DecisionProvider, RunBudgetUSD and RunModelCalls are the run's model
 	// fallback; a zero cap turns it off, which the file records as 0.
 	DecisionProvider *string  `json:"decision_provider"`
+	Escalation       *string  `json:"escalation"`
+	ComputerUse      *string  `json:"computer_use"`
 	RunBudgetUSD     *float64 `json:"run_budget_usd"`
 	RunModelCalls    *float64 `json:"run_model_calls"`
 	Pricing          *struct {
@@ -164,7 +166,8 @@ func (req settingsRequest) changes(env func(string) (string, bool)) ([]config.Ch
 	}
 	errs := []error{text("base_url", req.BaseURL), text("llm_api", req.LLMAPI), text("model", req.Model),
 		text("reasoning_effort", req.ReasoningEffort), text("api_key_file", req.APIKeyFile), number("budget_usd", req.BudgetUSD),
-		text("decision_provider", req.DecisionProvider), kept("run_budget_usd", req.RunBudgetUSD), kept("run_model_calls", req.RunModelCalls)}
+		text("decision_provider", req.DecisionProvider), text("escalation", req.Escalation), text("computer_use", req.ComputerUse),
+		kept("run_budget_usd", req.RunBudgetUSD), kept("run_model_calls", req.RunModelCalls)}
 	if req.Pricing != nil {
 		errs = append(errs, number("pricing.input_usd_per_m", req.Pricing.InputUSDPerM), number("pricing.output_usd_per_m", req.Pricing.OutputUSDPerM))
 	}

@@ -441,15 +441,17 @@ pricing:                  # needed for a model without a built-in price
 planner_web_search: false
 api_key: ""
 api_key_file: ~/.aliceloop/openai_api_key
-decision_provider: llm    # llm (the model above, the default), openai_decisions or jev
-decision_model: gpt-6-luna
-decision_images: true
+decision_provider: llm    # llm (the model above, the default), openai_decisions, jev or clef
+decision_model: ""        # the provider's model: gpt-6-luna, jev-latest, clef or clef-flash
+decision_images: true     # send the frame to an image-capable provider
+escalation: llm           # a Jev-like provider hands what it cannot settle to the model above; none turns it off
+computer_use: on          # the model above may drive the screen on a blocker the recoveries did not clear; off turns it off
 decision_timeout_ms: 10000
 budget_usd: 18
 spend_ledger: ~/.aliceloop/spend.json
 run_budget_usd: 0.5       # a run's model fallback: at most this per run, 0 turns it off
 run_model_calls: 20       # and at most this many calls
-jev_endpoint: ""
+jev_endpoint: ""          # jev: https://api.typesafe.ai/v1/systemone; clef: the account's ai/run URL for @cf/cloudflare/clef
 jev_api_key: ""
 adb_path: adb
 maa_resource_path: ""
@@ -465,7 +467,7 @@ the key. The variables:
 - `ALICELOOP_API_KEY`, `ALICELOOP_API_KEY_FILE`, `ALICELOOP_BASE_URL`, `ALICELOOP_MODEL`
 - `ALICELOOP_LLM_API`, `ALICELOOP_REASONING_EFFORT`
 - `ALICELOOP_PRICE_INPUT_USD_PER_M`, `ALICELOOP_PRICE_OUTPUT_USD_PER_M`
-- `ALICELOOP_DECISION_PROVIDER`, `ALICELOOP_DECISION_MODEL`, `ALICELOOP_DECISION_TIMEOUT_MS`
+- `ALICELOOP_DECISION_PROVIDER`, `ALICELOOP_DECISION_MODEL`, `ALICELOOP_DECISION_TIMEOUT_MS`, `ALICELOOP_ESCALATION`, `ALICELOOP_COMPUTER_USE`
 - `ALICELOOP_BUDGET_USD`, `ALICELOOP_SPEND_LEDGER`, `ALICELOOP_RUN_BUDGET_USD`, `ALICELOOP_RUN_MODEL_CALLS`
 - `ALICELOOP_JEV_ENDPOINT`, `ALICELOOP_JEV_API_KEY`
 - `ALICELOOP_ADB_PATH`, `ALICELOOP_MAA_LIB_PATH`, `ALICELOOP_MAA_RESOURCE_PATH`, `ALICELOOP_RUNTIME_DIR`
@@ -478,19 +480,38 @@ Between `api_key` and `api_key_file` the one from the higher source wins, and
 
 `run` makes no model calls on its happy path. When a run is stuck — a blocker
 no node handles, or an `AliceDecide` with several eligible candidates — it
-may ask a model, bounded in every direction (design §8.6): the model sees the
-screen and chooses one of the recipe's `recoveries` (its own nodes, such as
-"close whatever is open" or "press ESC once") or none; it never writes a step,
-a key or a coordinate; a run charges at most `run_budget_usd` and makes at
-most `run_model_calls` calls, on top of `budget_usd`; and a recovery that
-does not change the screen hands the blocker to the pause or stop it would
-have reached anyway. `decision_provider` picks the model: `llm` (the model
-above, through one strict function call with the frame as an image, the
-default), `openai_decisions` (`decision_model`, `decision_images`) or `jev`
-(`jev_endpoint`, not priced by the ledger, so only the call cap bounds it).
+may ask a model, bounded in every direction (design §8.6), in three stages
+behind one cap: a run charges at most `run_budget_usd` and makes at most
+`run_model_calls` calls, on top of `budget_usd`.
+
+1. `decision_provider` answers first. A Jev-like decision model — `jev`
+   (TypeSafe, at `jev_endpoint`), `clef` (Cloudflare Clef on Workers AI,
+   same wire format) or `openai_decisions` (gpt-6-luna at `base_url`) —
+   returns a calibrated probability per candidate in a few hundred
+   milliseconds, with the screen when `decision_images` is on, and is
+   offered one extra option, "escalate this to a smarter model". `llm` (the
+   model above, through one strict function call with the frame as an
+   image, the default) answers directly.
+2. `escalation: llm` (the default) hands the question to the model above
+   when the Jev-like provider chose to escalate, answered below 0.5 or
+   failed: it is the only stage that reads the screen's text and reasons.
+   On a blocker the chosen answer is one of the recipe's `recoveries` (its
+   own nodes, such as "close whatever is open" or "press ESC once") or
+   none.
+3. `computer_use: on` (the default): when the recoveries did not change the
+   screen, the model above operates it as a desktop agent does — click,
+   double or right click, a key, free typed text (at most 200 bytes), the
+   wheel — one step per call, at most 8 steps, reading the screen itself
+   (Maa's OCR is not consulted; the recipe's `avoid` labels are rules it is
+   told). It resolves the blocker only when the screen then differs; `done`
+   on an unchanged screen, `give_up` and the step cap hand the blocker to
+   the pause or stop it would have reached anyway.
+
 `run_budget_usd: 0` turns the fallback off; without a key, a ledger ceiling
-or a price for the model it is off as well, and `doctor` says why. The
-run's `run.json` records the calls made, refused and charged.
+or a price for the model the LLM stages are off as well (a Jev-like
+provider alone still answers, bounded by the call cap), and `doctor` says
+why. The run's `run.json` records the calls made, refused, escalated and
+charged. None of this has run against a game yet (verification.md).
 
 Any OpenAI-compatible endpoint works (Responses, or Chat Completions with
 strict function tools), but the spend guard must be able to price the model

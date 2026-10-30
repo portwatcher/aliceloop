@@ -12,8 +12,14 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/transport"
 )
 
-// OpenAIDecisionsDecider ranks bounded, fully specified recipe macros. The API
-// selects an ID; it never supplies executable steps or new input coordinates.
+// OpenAIDecisionsDecider ranks bounded, fully specified recipe macros
+// through POST /decisions (gpt-6-luna, the only model it serves as of
+// 2026-10-30): the state as an input_json part, the frame as an
+// input_image part whose image_url is an inline base64 data URL (the API
+// also takes public https URLs, never file IDs; up to 128 images and
+// 32 MB per request; the documented part has no detail field), and one
+// choice question. The API selects an ID; it never supplies executable
+// steps or new input coordinates.
 type OpenAIDecisionsDecider struct {
 	BaseURL, APIKey, Model string
 	Client                 *http.Client
@@ -47,7 +53,7 @@ func (d OpenAIDecisionsDecider) RankVisualChoices(ctx context.Context, state, ru
 	}
 	parts := []any{map[string]any{"type": "input_json", "data": raw}}
 	if d.IncludeFrame && len(frame) > 0 {
-		parts = append(parts, map[string]string{"type": "input_image", "image_url": "data:image/png;base64," + base64.StdEncoding.EncodeToString(frame), "detail": "low"})
+		parts = append(parts, map[string]string{"type": "input_image", "image_url": "data:image/png;base64," + base64.StdEncoding.EncodeToString(frame)})
 	}
 	model := d.Model
 	if model == "" {

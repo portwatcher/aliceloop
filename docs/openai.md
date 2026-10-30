@@ -156,8 +156,12 @@ schema check, so the planner is told to keep citations inside `assumptions`.
 choices)`); `decider.Normalize` rejects unknown, duplicate, negative or
 nonfinite scores, adds missing candidates at zero and normalizes the
 distribution. `pkg/node`'s AliceDecide calls a decider only for two or more
-eligible candidates and takes the highest score. Four model-backed deciders
-exist:
+eligible candidates and takes the highest score. `decider.Provider` is the
+registry (`decider.Lookup`, `decider.Build(name, Options)`): each provider
+says whether it takes the frame, whether the ledger prices it, and whether
+its answer is a calibrated distribution; `decision_provider` names one of
+`llm`, `openai_decisions`, `jev`, `clef`, and a new service is one more
+entry. The deciders:
 
 - `LLMDecider` (`decision_provider: llm`, the default) asks the configured
   `model` at `base_url` — over Responses or Chat Completions as `llm_api`
@@ -168,27 +172,51 @@ exist:
   unlisted ID, is an error. Screen text is declared data, not instructions.
 
 - `OpenAIDecisionsDecider` (`decision_provider: openai_decisions`) posts to
-  `/decisions`: the state as `input_json`, optionally the frame as a
-  low-detail inline image (`IncludeFrame`, the role of `decision_images`,
-  through `RankVisualChoices`; AliceDecide passes no frame), the rules in a developer
-  message, and one `choice` question named `action` over 2–255 candidates. A
-  single candidate returns without a call. Answers with the wrong count, type
-  or name, an unknown choice, an incomplete distribution or a probability
-  above 1 are rejected. The model selects an ID; it never supplies steps or
-  coordinates.
+  `/decisions` (checked against OpenAI's and Azure's Decisions guides on
+  2026-10-30; `gpt-6-luna` is the only model it serves): the state as an
+  `input_json` part, the frame as an `input_image` part whose `image_url`
+  is an inline base64 data URL (`IncludeFrame`, the role of
+  `decision_images`; the API also takes public https URLs, never file IDs,
+  up to 128 images and 32 MB per request, and the documented part has no
+  `detail` field, which an earlier version sent), the rules in a developer
+  message, and one `choice` question named `action` over 2–255 candidates.
+  A single candidate returns without a call. Answers with the wrong count,
+  type or name, an unknown choice, an incomplete distribution or a
+  probability above 1 are rejected; the answer's `confidence` is not used.
+  The model selects an ID; it never supplies steps or coordinates.
 - `OpenAILogprobsDecider` asks Chat Completions for one letter
   (`max_tokens: 1`, `temperature: 0`, `top_logprobs: 10`) over 1–26 choices
   and turns the letter log probabilities into a distribution; without
   logprobs it gives the returned letter 0.95.
-- `JevCloudDecider` posts `{state, context, choices}` to `jev_endpoint` and
-  accepts a list of scores or an object with `choices` or `probabilities`. Do
-  not point it at `/v1/decisions`.
+- `SystemOneDecider` speaks the Jev wire format to `jev_endpoint` with
+  `jev_api_key` as the bearer: `{model, state, questions: {action: {type:
+  "choice", instructions, criteria: {id: description}}}}`, answered by
+  `answers.action` with `choice`, `probabilities` (a map, or a list of
+  `{value, probability}`) and `confidence`; a `refusal`, an unlisted id or a
+  non-object state is an error. Two dialects: `decision_provider: jev`
+  (TypeSafe, `POST https://api.typesafe.ai/v1/systemone`, default model
+  `jev-latest`) sends the frame, when `decision_images` is on, under the
+  opt-in header `TypeSafe-Danger-Zone-Images: true` as an `assets` entry
+  named `screen` that the state references — TypeSafe documents image
+  input as an early feature and only third parties document the JSON
+  form, so a 422 naming the field means that form moved; and
+  `decision_provider: clef` (Cloudflare Workers AI, `jev_endpoint` =
+  `https://api.cloudflare.com/client/v4/accounts/<id>/ai/run/@cf/cloudflare/clef`,
+  `decision_model` `clef` or `clef-flash`) sends it as the `images` array
+  (base64 data URIs, at most four, no remote URLs) and unwraps Cloudflare's
+  `{success, errors, result}` envelope. Replaces the earlier `JevCloudDecider`,
+  whose `{state, context, choices}` body was not any service's format.
+- `Escalating` wraps a Jev-like first decider and the LLM: the first sees
+  the candidates plus `escalate`; the LLM is asked, with the original
+  candidates, when the first chose `escalate`, answered below 0.5, or
+  failed. `escalation: none` turns it off.
 
-`run` constructs the configured decider inside a `decider.Capped`
+`run` constructs the configured decider, the escalation and the computer-use
+operator (`pkg/operator`, `computer_use`) behind one `decider.Cap`
 (`runrecipe.ModelFallback`): at most `run_model_calls` calls and
 `run_budget_usd` dollars charged on the ledger since the run started, each
-request under the spend guard (Jev excepted: its endpoint is not priced, so
-only the call cap bounds it). `build` constructs none.
+request under the spend guard (a Jev-like endpoint is not priced, so only
+the call cap bounds its own calls). `build` constructs none.
 
 ## Persistent API budget
 

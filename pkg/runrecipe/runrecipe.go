@@ -235,7 +235,7 @@ func NewRunner(rt maaext.Runtime, factory Factory, stopOnBlocker bool, log func(
 	runner := &maaext.Runner{Runtime: rt, NewController: factory, Notify: sinks}
 	if fb != nil && fb.Off == "" {
 		runner.Decider = fb.Decider
-		runner.Resolvers.Resolvers = []resolver.Resolver{fb.Resolver}
+		runner.Resolvers.Resolvers = fb.Resolvers
 	}
 	if stopOnBlocker {
 		runner.Resolvers.Last = resolver.Stop{}

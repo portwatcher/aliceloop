@@ -35,7 +35,7 @@ func TestPrivateKeyFileAndEnvironmentPrecedence(t *testing.T) {
 		t.Fatal(err)
 	}
 	c, err := Load()
-	if err != nil || c.APIKey != "fixture-key" || c.DecisionModel != "gpt-6-luna" || c.PlannerWebSearch {
+	if err != nil || c.APIKey != "fixture-key" || c.DecisionModelName() != "gpt-6-luna" || c.PlannerWebSearch {
 		t.Fatalf("file config: %v", err)
 	}
 	t.Setenv("ALICELOOP_API_KEY", "override")
@@ -50,6 +50,7 @@ func TestPrivateKeyFileAndEnvironmentPrecedence(t *testing.T) {
 func TestRejectUnsupportedProvidersModelsAndTimeouts(t *testing.T) {
 	for _, content := range []string{
 		"llm_api: unknown", "decision_provider: unknown", "decision_provider: openai_decisions\ndecision_model: gpt-6-astra",
+		"decision_provider: clef\njev_endpoint: https://x.example/run\ndecision_model: jev-latest", "decision_provider: jev", "escalation: maybe", "computer_use: sometimes",
 		"model: gpt-6-astra", "model: gpt-6-astra\nllm_api: responses\nreasoning_effort: none", "reasoning_effort: unknown",
 		"decision_timeout_ms: 0", "decision_timeout_ms: 60001", "api_key_file: absent",
 		"planner_web_search: true", "planner_web_search: true\nllm_api: chat_completions",

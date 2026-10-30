@@ -95,8 +95,23 @@
               <option value="llm">llm</option>
               <option value="openai_decisions">openai_decisions</option>
               <option value="jev">jev</option>
+              <option value="clef">clef</option>
             </select>
             <span data-source="decision_provider"></span>
+            <label for="escalation" class="small">上报给 llm</label>
+            <select id="escalation">
+              <option value="">是（默认）</option>
+              <option value="llm">是</option>
+              <option value="none">否</option>
+            </select>
+            <span data-source="escalation"></span>
+            <label for="computer_use" class="small">computer use</label>
+            <select id="computer_use">
+              <option value="">开（默认）</option>
+              <option value="on">开</option>
+              <option value="off">关</option>
+            </select>
+            <span data-source="computer_use"></span>
             <label for="run_budget_usd" class="small">每次运行上限 USD</label>
             <input id="run_budget_usd" type="number" min="0" max="100" step="0.01" style="width: 90px" />
             <span data-source="run_budget_usd"></span>

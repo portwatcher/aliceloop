@@ -227,7 +227,8 @@ func (c *Components) resolve(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 		return false
 	}
 	actor := sessionActor{ctx: ctx, c: c}
-	b := resolver.Blocker{Kind: p.Kind, Node: arg.CurrentTaskName, Reason: p.Reason, At: c.now(), Frame: img, Recoveries: c.Recoveries, Actor: actor}
+	var tried []string
+	b := resolver.Blocker{Kind: p.Kind, Node: arg.CurrentTaskName, Reason: p.Reason, At: c.now(), Frame: img, Recoveries: c.Recoveries, Actor: actor, Inputs: actor, Tried: &tried}
 	if len(c.Catalog.Screens) > 0 {
 		if got, err := c.classify(ctx, img); err == nil {
 			b.Screen = got.Screen
@@ -250,39 +251,6 @@ func (c *Components) resolve(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	}
 	c.record(node.Resolve, arg.CurrentTaskName, err == nil, resolveDetail{Blocker: b, Steps: steps}, err, nil)
 	return err == nil
-}
-
-// sessionActor is the resolver.Actor of one AliceResolve callback: it runs
-// a recovery node as a sub-task of the blocked task and observes through
-// the task's controller.
-type sessionActor struct {
-	ctx *maa.Context
-	c   *Components
-}
-
-func (a sessionActor) Act(_ context.Context, name string) error {
-	detail, err := a.ctx.RunTask(name)
-	if err != nil {
-		return err
-	}
-	if detail == nil || !detail.Status.Success() {
-		return fmt.Errorf("recovery %s did not succeed", name)
-	}
-	return nil
-}
-
-func (a sessionActor) Observe(context.Context) (resolver.Observation, error) {
-	frame, err := freshFrame(a.ctx)
-	if err != nil {
-		return resolver.Observation{}, err
-	}
-	obs := resolver.Observation{Frame: frame}
-	if len(a.c.Catalog.Screens) > 0 {
-		if got, err := a.c.classify(a.ctx, frame); err == nil {
-			obs.Screen = got.Screen
-		}
-	}
-	return obs, nil
 }
 
 // notifier sends pause notices to the configured sinks and the evidence.

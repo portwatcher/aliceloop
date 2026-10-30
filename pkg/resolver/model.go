@@ -117,6 +117,9 @@ func (m Model) Resolve(ctx context.Context, b Blocker) (Outcome, string, error) 
 			return NotMine, strings.Join(log, "; "), nil
 		}
 		tried = append(tried, top.ChoiceID)
+		if b.Tried != nil {
+			*b.Tried = append(*b.Tried, top.ChoiceID)
+		}
 		actErr := b.Actor.Act(ctx, top.ChoiceID)
 		select {
 		case <-ctx.Done():
@@ -170,8 +173,15 @@ func changed(screen string, obs Observation, frame image.Image, threshold float6
 // encodeFrame is the frame as a PNG no wider than maxWidth (default 1024),
 // scaled with the aspect ratio kept.
 func encodeFrame(img image.Image, maxWidth int) []byte {
+	b, _, _ := encodeFrameScaled(img, maxWidth)
+	return b
+}
+
+// encodeFrameScaled is encodeFrame with the encoded size, which a
+// computer-use resolver needs to scale the model's coordinates back.
+func encodeFrameScaled(img image.Image, maxWidth int) ([]byte, int, int) {
 	if img == nil {
-		return nil
+		return nil, 0, 0
 	}
 	if maxWidth <= 0 {
 		maxWidth = 1024
@@ -185,7 +195,7 @@ func encodeFrame(img image.Image, maxWidth int) []byte {
 	}
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, img); err != nil {
-		return nil
+		return nil, 0, 0
 	}
-	return buf.Bytes()
+	return buf.Bytes(), img.Bounds().Dx(), img.Bounds().Dy()
 }

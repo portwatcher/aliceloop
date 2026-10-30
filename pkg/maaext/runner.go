@@ -113,7 +113,8 @@ func (r *Runner) open(ctx context.Context, b *recipe.Loaded, run *evidence.Run) 
 	}
 	rt := r.Runtime
 	rt.LogDir, rt.SaveDraw = run.MaaLogDir(), r.SaveDraw
-	components := &Components{Catalog: b.Catalog(), Decider: r.Decider, Resolvers: r.Resolvers, Notify: r.Notify, Navigation: b, Recoveries: recoveries(b.Recoveries)}
+	components := &Components{Catalog: b.Catalog(), Decider: r.Decider, Resolvers: r.Resolvers, Notify: r.Notify, Navigation: b, Recoveries: recoveries(b.Recoveries),
+		Android: b.Game.Platform == recipe.PlatformAndroid}
 	if dc, ok := custom.(*DriverController); ok {
 		// The driver's own input keeps Maa's controller queue out of every
 		// step; a Maa controller sends through its own key and move posts.

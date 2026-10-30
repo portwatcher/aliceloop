@@ -41,15 +41,27 @@ type Config struct {
 	// ceiling over every process.
 	RunBudgetUSD  float64 `yaml:"run_budget_usd"`
 	RunModelCalls int     `yaml:"run_model_calls"`
+	// Escalation says what a Jev-like decision_provider hands a question
+	// to when it cannot settle it: "llm" (the configured model, the
+	// default) or "none". ComputerUse lets the configured model drive the
+	// screen itself on a blocker the recipe's recoveries did not clear:
+	// "on" (the default) or "off". Both ride under the run caps.
+	Escalation  string `yaml:"escalation"`
+	ComputerUse string `yaml:"computer_use"`
 }
 
 // Decision providers: the configured chat model (the default), OpenAI's
-// Decisions endpoint, or a Jev-style endpoint.
+// Decisions endpoint, TypeSafe Jev, or Cloudflare Clef (pkg/decider
+// builds them; the Jev-compatible ones post to jev_endpoint).
 const (
 	ProviderLLM       = "llm"
 	ProviderDecisions = "openai_decisions"
 	ProviderJev       = "jev"
+	ProviderClef      = "clef"
 )
+
+// Providers lists decision_provider's values.
+var Providers = []string{ProviderLLM, ProviderDecisions, ProviderJev, ProviderClef}
 
 // Provider is the effective decision_provider ("" is ProviderLLM).
 func (c Config) Provider() string {
@@ -58,6 +70,24 @@ func (c Config) Provider() string {
 	}
 	return c.DecisionProvider
 }
+
+// JevLike reports whether the provider posts to jev_endpoint.
+func (c Config) JevLike() bool { return c.Provider() == ProviderJev || c.Provider() == ProviderClef }
+
+// DecisionModelName is the decision model the provider uses: decision_model
+// when set, else the provider's own default (gpt-6-luna, jev-latest, clef).
+func (c Config) DecisionModelName() string {
+	if c.DecisionModel != "" {
+		return c.DecisionModel
+	}
+	return map[string]string{ProviderDecisions: "gpt-6-luna", ProviderJev: "jev-latest", ProviderClef: "clef"}[c.Provider()]
+}
+
+// EscalationOn reports whether a Jev-like provider escalates to the LLM.
+func (c Config) EscalationOn() bool { return c.Escalation != "none" }
+
+// ComputerUseOn reports whether the LLM may operate the screen on a blocker.
+func (c Config) ComputerUseOn() bool { return c.ComputerUse != "off" }
 
 // Pricing is the operator's price for the configured model, in US dollars
 // per million tokens. Zero means unset; a model without a built-in price
@@ -106,7 +136,7 @@ func LoadPath(path string) (Config, Sources, error) {
 // records where every effective value came from. A command flag sits above
 // the environment; the command that has one marks its key SourceFlag.
 func Parse(file []byte, env func(string) (string, bool)) (Config, Sources, error) {
-	c := Config{BaseURL: "https://api.openai.com/v1", Model: "gpt-4o-mini", DecisionModel: "gpt-6-luna", DecisionTimeoutMS: 5000, ADBPath: "adb", RuntimeDir: filepath.Join(HomeDir(), "runtime"), TimeoutSeconds: 30, SpendLedger: "~/.aliceloop/spend.json",
+	c := Config{BaseURL: "https://api.openai.com/v1", Model: "gpt-4o-mini", DecisionImages: true, DecisionTimeoutMS: 5000, ADBPath: "adb", RuntimeDir: filepath.Join(HomeDir(), "runtime"), TimeoutSeconds: 30, SpendLedger: "~/.aliceloop/spend.json",
 		RunBudgetUSD: 0.5, RunModelCalls: 20}
 	src := Sources{}
 	if len(file) > 0 {
@@ -117,7 +147,7 @@ func Parse(file []byte, env func(string) (string, bool)) (Config, Sources, error
 			return c, src, e
 		}
 	}
-	for key, p := range map[string]*string{"api_key": &c.APIKey, "api_key_file": &c.APIKeyFile, "base_url": &c.BaseURL, "model": &c.Model, "llm_api": &c.LLMAPI, "reasoning_effort": &c.ReasoningEffort, "decision_provider": &c.DecisionProvider, "decision_model": &c.DecisionModel, "jev_endpoint": &c.JevEndpoint, "jev_api_key": &c.JevAPIKey, "maa_lib_path": &c.MAALibPath, "maa_resource_path": &c.MAAResourcePath, "adb_path": &c.ADBPath, "runtime_dir": &c.RuntimeDir, "spend_ledger": &c.SpendLedger} {
+	for key, p := range map[string]*string{"api_key": &c.APIKey, "api_key_file": &c.APIKeyFile, "base_url": &c.BaseURL, "model": &c.Model, "llm_api": &c.LLMAPI, "reasoning_effort": &c.ReasoningEffort, "decision_provider": &c.DecisionProvider, "decision_model": &c.DecisionModel, "escalation": &c.Escalation, "computer_use": &c.ComputerUse, "jev_endpoint": &c.JevEndpoint, "jev_api_key": &c.JevAPIKey, "maa_lib_path": &c.MAALibPath, "maa_resource_path": &c.MAAResourcePath, "adb_path": &c.ADBPath, "runtime_dir": &c.RuntimeDir, "spend_ledger": &c.SpendLedger} {
 		if v, ok := env(EnvVar(key)); ok {
 			*p, src[key] = v, SourceEnv
 		}
@@ -192,15 +222,28 @@ func (c Config) validate() error {
 		return fmt.Errorf("planner_web_search requires llm_api responses")
 	}
 	switch c.DecisionProvider {
-	case "", ProviderLLM, ProviderDecisions, ProviderJev:
+	case "", ProviderLLM, ProviderDecisions, ProviderJev, ProviderClef:
 	default:
-		return fmt.Errorf("decision_provider must be %s, %s, %s or empty", ProviderLLM, ProviderDecisions, ProviderJev)
+		return fmt.Errorf("decision_provider must be %s or empty", strings.Join(Providers, ", "))
 	}
-	if c.DecisionProvider == ProviderDecisions && c.DecisionModel != "gpt-6-luna" {
+	if c.Provider() == ProviderDecisions && c.DecisionModelName() != "gpt-6-luna" {
 		return fmt.Errorf("OpenAI Decisions currently requires decision_model gpt-6-luna")
 	}
-	if c.DecisionProvider == ProviderJev && c.JevEndpoint == "" {
-		return fmt.Errorf("decision_provider jev needs jev_endpoint")
+	if c.Provider() == ProviderClef && c.DecisionModelName() != "clef" && c.DecisionModelName() != "clef-flash" {
+		return fmt.Errorf("clef requires decision_model clef or clef-flash")
+	}
+	if c.JevLike() && c.JevEndpoint == "" {
+		return fmt.Errorf("decision_provider %s needs jev_endpoint", c.Provider())
+	}
+	switch c.Escalation {
+	case "", "llm", "none":
+	default:
+		return fmt.Errorf("escalation must be llm or none")
+	}
+	switch c.ComputerUse {
+	case "", "on", "off":
+	default:
+		return fmt.Errorf("computer_use must be on or off")
 	}
 	if c.RunModelCalls < 0 || c.RunModelCalls > 1000 {
 		return fmt.Errorf("run_model_calls must be 0–1000")

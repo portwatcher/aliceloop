@@ -35,7 +35,7 @@ func TestFallbackIsOffWithoutAKeyACapOrAPrice(t *testing.T) {
 		cc := c
 		mutate(&cc)
 		f := ModelFallback(context.Background(), cc)
-		if f.Off == "" || f.Decider != nil || f.Resolver != nil {
+		if f.Off == "" || f.Decider != nil || f.Resolvers != nil {
 			t.Fatalf("%s: %+v", name, f)
 		}
 		if !strings.HasPrefix(FallbackStatus(cc), "off: ") {
@@ -54,36 +54,51 @@ func TestFallbackIsOffWithoutAKeyACapOrAPrice(t *testing.T) {
 func TestFallbackBuildsACappedDeciderAndAModelResolver(t *testing.T) {
 	c := baseConfig(t)
 	f := ModelFallback(context.Background(), c)
-	if f.Off != "" || f.Decider == nil || f.Resolver == nil || f.Provider != config.ProviderLLM || f.Model != "gpt-6-luna" || f.BudgetUSD != 0.5 || f.MaxCalls != 20 {
+	if f.Off != "" || f.Decider == nil || len(f.Resolvers) != 2 || f.Provider != config.ProviderLLM || f.Model != "gpt-6-luna" || f.BudgetUSD != 0.5 || f.MaxCalls != 20 {
 		t.Fatalf("%+v", f)
 	}
-	if f.Decider.Name() != "llm/capped" || f.Resolver.Name() != "model" {
-		t.Fatalf("%s %s", f.Decider.Name(), f.Resolver.Name())
+	if f.Decider.Name() != "llm/capped" || f.Resolvers[0].Name() != "model" || f.Resolvers[1].Name() != "computer" || f.Escalation != "n/a" || f.ComputerUse != "llm" {
+		t.Fatalf("%s %s %s %s", f.Decider.Name(), f.Resolvers[0].Name(), f.Escalation, f.ComputerUse)
 	}
-	if !strings.Contains(FallbackStatus(c), "provider llm, model gpt-6-luna, at most $0.50 and 20 calls") {
+	if !strings.Contains(FallbackStatus(c), "provider llm, model gpt-6-luna, escalation n/a, computer use llm, at most $0.50 and 20 calls") {
 		t.Fatal(FallbackStatus(c))
 	}
-	l := &recipe.Loaded{Recipe: recipe.Recipe{Game: recipe.Game{Title: "Genshin Impact", Language: "zh-CN"},
+	l := &recipe.Loaded{Recipe: recipe.Recipe{Game: recipe.Game{Title: "Genshin Impact", Language: "zh-CN"}, Avoid: []string{"补充树脂"},
 		Entries: []recipe.Entry{{Name: "Heal", Description: "Heal at a statue"}}}}
 	f.ForRecipe(l)
 	if !strings.Contains(f.model.Rules, "Genshin Impact") || !strings.Contains(f.model.Rules, "- Heal: Heal at a statue") {
 		t.Fatal(f.model.Rules)
+	}
+	if !strings.Contains(f.computer.Rules, "Never click or confirm anything labelled: 补充树脂") || !strings.Contains(f.computer.Rules, "call done") {
+		t.Fatal(f.computer.Rules)
 	}
 	r := f.Record(context.Background())
 	if r.Off != "" || r.Calls != 0 || r.ChargedUSD != 0 || r.MaxCalls != 20 {
 		t.Fatalf("%+v", r)
 	}
 	c.DecisionProvider, c.DecisionModel = config.ProviderDecisions, "gpt-6-luna"
-	if f = ModelFallback(context.Background(), c); f.Off != "" || f.Decider.Name() != "openai_decisions/capped" {
+	if f = ModelFallback(context.Background(), c); f.Off != "" || f.Decider.Name() != "openai_decisions→llm/capped" {
 		t.Fatalf("decisions: %+v", f)
 	}
-	c.DecisionProvider, c.JevEndpoint = config.ProviderJev, "https://jev.example/decide"
-	if f = ModelFallback(context.Background(), c); f.Off != "" || f.Decider.Name() != "jev/capped" || f.guard != nil {
+	// A Jev-like provider escalates to the LLM and keeps computer use: the
+	// ledger opens for the LLM's share. With escalation none and computer
+	// use off nothing is priced, so no ledger opens.
+	c.DecisionProvider, c.DecisionModel, c.JevEndpoint = config.ProviderJev, "", "https://jev.example/decide"
+	if f = ModelFallback(context.Background(), c); f.Off != "" || f.Decider.Name() != "jev→llm/capped" || f.guard == nil || f.Escalation != "llm" || f.Model != "jev-latest" {
 		t.Fatalf("jev: %+v", f)
 	}
 	runner := NewRunner(maaext.Runtime{}, nil, true, nil, nil, f)
-	if runner.Decider == nil || len(runner.Resolvers.Resolvers) != 1 || runner.Resolvers.Last == nil {
+	if runner.Decider == nil || len(runner.Resolvers.Resolvers) != 2 || runner.Resolvers.Last == nil {
 		t.Fatalf("runner %+v", runner)
+	}
+	c.Escalation, c.ComputerUse = "none", "off"
+	if f = ModelFallback(context.Background(), c); f.Off != "" || f.Decider.Name() != "jev/capped" || f.guard != nil || len(f.Resolvers) != 1 || !strings.HasPrefix(f.Escalation, "off: ") || !strings.HasPrefix(f.ComputerUse, "off: ") {
+		t.Fatalf("jev alone: %+v", f)
+	}
+	c.DecisionProvider, c.DecisionModel, c.Escalation, c.ComputerUse = config.ProviderClef, "clef-flash", "", ""
+	c.APIKey = ""
+	if f = ModelFallback(context.Background(), c); f.Off != "" || f.Decider.Name() != "clef/capped" || f.guard != nil || f.Escalation != "off: no API key (api_key, api_key_file or ALICELOOP_API_KEY)" || f.Model != "clef-flash" {
+		t.Fatalf("clef without an LLM key: %+v", f)
 	}
 	if off := NewRunner(maaext.Runtime{}, nil, false, nil, nil, &Fallback{Off: "x"}); off.Decider != nil || len(off.Resolvers.Resolvers) != 0 {
 		t.Fatalf("off runner %+v", off)

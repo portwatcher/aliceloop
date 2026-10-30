@@ -13,6 +13,13 @@ import (
 )
 
 func Post(ctx context.Context, client *http.Client, url, key string, in, out any) error {
+	return PostWithHeaders(ctx, client, url, key, nil, in, out)
+}
+
+// PostWithHeaders is Post with extra request headers (a service's opt-in
+// flag such as TypeSafe-Danger-Zone-Images). Content-Type and the bearer
+// key are set here and cannot be overridden.
+func PostWithHeaders(ctx context.Context, client *http.Client, url, key string, headers map[string]string, in, out any) error {
 	b, e := json.Marshal(in)
 	if e != nil {
 		return e
@@ -24,6 +31,9 @@ func Post(ctx context.Context, client *http.Client, url, key string, in, out any
 	req, e := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(b))
 	if e != nil {
 		return e
+	}
+	for k, v := range headers {
+		req.Header.Set(k, v)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if key != "" {

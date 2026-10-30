@@ -145,6 +145,51 @@ bounded fallback (design §8.6 and D4). Built and verified offline, at $0:
 live frame, and the model resolver with a paid endpoint; `run.json`'s
 `model` block has not been produced by a real run.
 
+## 2026-10-30: providers, escalation and computer use (offline)
+
+Pushed the night's seven commits to `main` (7a77aec) first; then, on the
+owner's four points — free text input "to the standard of Claude Code's and
+Codex's computer use", the screenshot for image-capable Jev-like APIs, a
+defined rule for Jev versus the LLM with an "escalate to a smarter model"
+option, and a decoupled provider pattern for services to come (Cloudflare's
+Clef) — built and verified offline, at $0:
+
+- Fact check of the image inputs (OpenAI's and Azure's Decisions guides,
+  Cloudflare's Clef model page, third-party Jev docs): Decisions takes
+  `input_image` with an inline base64 data URL or a public https URL and no
+  `detail` field (removed); Clef takes an `images` array of data URIs, at
+  most four, no remote URLs, wrapped in Cloudflare's `result` envelope over
+  REST; TypeSafe Jev takes images behind `TypeSafe-Danger-Zone-Images: true`
+  and documents the JSON form only through third parties. The old
+  `JevCloudDecider` body `{state, context, choices}` was no service's
+  format and is replaced by `SystemOneDecider` with the `jev` and `clef`
+  dialects (`TestSystemOneSendsOneChoiceQuestionInJevFormat`,
+  `TestSystemOneClefDialectUsesTheImagesArrayAndTheResultEnvelope`,
+  `TestSystemOneRejectsRefusalsUnlistedIdsAndBadStates`).
+- `decider.Provider` registry (`TestProvidersBuildFromOptionsWithDefaults`),
+  `decider.Escalating` (`TestEscalatingKeepsAConfidentFirstAnswer`,
+  `TestEscalatingHandsOverOnEscalateLowConfidenceAndFailure`), the shared
+  `decider.Cap`.
+- `pkg/operator` and `resolver.Computer`
+  (`TestLLMOperatorAsksForOneStepWithTheFrame`,
+  `TestLLMOperatorRejectsInvalidStepsAndMissingCalls`, `TestActionValidation`,
+  `TestCappedOperatorStopsAtTheCap`,
+  `TestComputerDrivesTheScreenAndResolvesOnDoneWithAChange`, which also
+  checks that a 2048-wide frame reaches the model at 1024 and the click comes
+  back doubled, `TestComputerDeclinesWhatItCannotFix`); the session's inputs
+  through Maa's direct Click, ClickKey, InputText and Scroll actions
+  (`maaext.sessionActor`, not exercised without the runtime).
+- Configuration `escalation`, `computer_use`, `clef`, `decision_model`
+  defaulting per provider, `decision_images` defaulting to on; the Settings
+  page, `doctor` and `run.json` show the stages
+  (`TestFallbackBuildsACappedDeciderAndAModelResolver`).
+
+*Unverified:* every provider against its real endpoint (no Jev, Clef or
+Decisions account was called), the Jev image form in particular; computer
+use against a game — its inputs through Maa's direct actions, text input
+on a Win32 controller, the scale of a model's click on a real frame; the
+escalation rate and cost on a real blocker.
+
 ## 2026-10-30: both dailies live again, the day after
 
 Same setup as 2026-10-29 (elevated queue runner, one UAC, both games open,

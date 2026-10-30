@@ -71,7 +71,7 @@ func TestLLMDeciderRejectsAnUnlistedOrMissingChoice(t *testing.T) {
 func TestCappedBoundsCallsAndDollars(t *testing.T) {
 	inner := &countingDecider{}
 	spent := 0.0
-	c := &Capped{Decider: inner, MaxCalls: 2, MaxUSD: 0.5, Spent: func(context.Context) (float64, error) { return spent, nil }}
+	c := &Capped{Decider: inner, Cap: &Cap{MaxCalls: 2, MaxUSD: 0.5, Spent: func(context.Context) (float64, error) { return spent, nil }}}
 	if _, err := c.RankChoices(context.Background(), `{}`, "", candidates); err != nil {
 		t.Fatal(err)
 	}

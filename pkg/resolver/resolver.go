@@ -55,10 +55,16 @@ type Blocker struct {
 	// outside a pipeline.
 	Recoveries []Recovery `json:"recoveries,omitempty"`
 	Actor      Actor      `json:"-"`
+	// Inputs lets a computer-use resolver drive the screen; nil for a
+	// session that offers none.
+	Inputs Inputs `json:"-"`
 	// Nested marks a blocker raised by a sub-task a resolver is running: a
 	// model-backed resolver declines it, so one blocker cannot spend on
 	// its own recovery's blockers.
 	Nested bool `json:"nested,omitempty"`
+	// Tried collects the recoveries the chain ran on this blocker, so a
+	// later resolver knows what did not help. The session sets it.
+	Tried *[]string `json:"-"`
 }
 
 // Recovery is one recipe node a model may choose to run on a blocker, with
