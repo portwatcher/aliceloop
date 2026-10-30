@@ -85,11 +85,17 @@ The combat combo is the one from the YAML engine (see History) as taps
 fresh frame between runs; the former W hold and the 750 ms LMB hold stay
 taps. The reflexes ride on it as `watch` items (SPACE on a gold flash, RMB on
 a red flash, with the former cooldowns), and the result screen's 完成 stops
-it. This macro was added after the live run below and has not run live; that
-run used gated taps through the console controller, about 10 s per
-iteration. The battery/cost ratio is read by two crops that must agree; a
-tight crop read 400/100 as 406/100 and 00/100 on live frames. No measured
-perfect-assist success rate is claimed.
+it. This macro was added after the live run below and first ran live on
+2026-10-29/30, where the owner saw almost no parry: the gold node hit 1–2 s
+gold effects on consecutive frames (up to 70k of the crop's 253k pixels), and
+the 完成 OCR (77 ms median) ran on every frame, about 133 ms a frame. Since
+2026-10-31 the 完成 item runs every 600 ms and both flashes need a `min_rise`
+of 1500 pixels over the previous frame (the former YAML `min_increase`); each
+reflex saves its frame as an `AliceReflex` event. Neither is calibrated on a
+frame of the real flash yet. The macro's own SPACE is the party rotation, so a
+parry it lands is luck. The battery/cost ratio is read by two crops that must
+agree; a tight crop read 400/100 as 406/100 and 00/100 on live frames. No
+measured perfect-assist success rate is claimed.
 
 ## Live run on 2026-10-27
 

@@ -176,14 +176,19 @@ def fight():
     console path of the live run (one thing at a time, the flash seen
     between segments at best) was removed on 2026-10-28. Held
     inputs (W during the taps, the 750 ms LMB hold) stay taps. Added
-    2026-10-27 after the Genshin rotation work; not run live (the day's
-    battery was spent)."""
+    2026-10-27 after the Genshin rotation work; ran live 2026-10-29/30,
+    where the owner saw almost no parry: the gold node hit 1–2 s gold
+    effects on every frame (up to 70k px), and the 完成 OCR (77 ms) on
+    every frame held the loop near 133 ms a frame (data fix: every_ms,
+    then engine: min_rise, 2026-10-31). The macro's own SPACE is the
+    party rotation; a parry it lands is luck."""
     f_list = refs("CB.Verify", "CB.Fight", "CB.F.Wait")
     f_err = refs("CB.F.Blocked")
     # Former YAML gold_flash (255,224,64) and red_flash (255,48,48) within 20 %
-    # per channel over the centre of the frame, 2.5 % of its pixels; the
-    # former YAML min_increase (a flash, not a standing colour) has no ColorMatch
-    # equivalent, so the cooldowns bound a standing false positive.
+    # per channel over the centre of the frame, 2.5 % of its pixels; min_rise
+    # is the former YAML min_increase (0.006 of the 640x396 crop, a flash and
+    # not a standing colour) over the previous frame. Not yet calibrated on a
+    # frame of the real flash: each reflex now saves its frame (AliceReflex).
     r_flash = roi(0.25, 0.2, 0.5, 0.55)
     color("Zz.Gold", r_flash, [204, 173, 13], [255, 255, 115], 6000)
     color("Zz.Red", r_flash, [204, 0, 0], [255, 99, 99], 6000)
@@ -193,8 +198,9 @@ def fight():
             combo += [{"key": k}, {"wait_ms": gap}]
     gated("CB.Fight", scr("combat"),
           {"readings": [text("hp", "Sig.Combat")], "when": {"roi": "hp", "contains": "/"}, "macro": combo,
-           "watch": [{"node": "Zz.Gold", "key": SPACE, "cooldown_ms": 650}, {"node": "Zz.Red", "key": RMB, "cooldown_ms": 450},
-                     {"node": "Read.ResultDone"}], "repeat": 8},
+           "watch": [{"node": "Zz.Gold", "key": SPACE, "cooldown_ms": 650, "min_rise": 1500},
+                     {"node": "Zz.Red", "key": RMB, "cooldown_ms": 450, "min_rise": 1500},
+                     {"node": "Read.ResultDone", "every_ms": 600}], "repeat": 8},  # the result screen stays for seconds; its OCR (77 ms) on every frame halved the frame rate
           f_list, f_list, post=0, max_hit=3000, timeout=60000)  # a one-card fight ends inside the macro: the HP text is gone on the next frame, which is the result's fade, not a blocker (2026-10-29 03:17)
     wait("CB.F.Wait", f_list, f_err, 600)
     blocked("CB.F.Blocked", "unknown_screen", "combat: no fight step matched (new screen observed; see the last frame)", f_list)
