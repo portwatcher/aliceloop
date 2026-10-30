@@ -58,10 +58,17 @@ async function loadEndpoint() {
     const f = v.fields;
     endpoint = { model: f.model.value, base_url: f.base_url.value };
     let line = `真实构建将使用：模型 ${endpoint.model} @ ${endpoint.base_url}（${f.llm_api.value || "chat_completions"}）`;
-    if (!f.api_key.set) line += " · 未设置 API 密钥";
+    let warn = !!(v.error || v.price_error || !f.api_key.set);
+    if (v.agent) {
+      // A coding agent's subscription: no endpoint, no price.
+      endpoint = { model: v.agent.kind + (f.agent_model.value ? "/" + f.agent_model.value : ""), base_url: "" };
+      line = `真实构建将使用：本机 ${v.agent.kind === "codex" ? "Codex" : "Claude Code"} 订阅（模型 ${f.agent_model.value || "其默认"}）`;
+      warn = !!(v.error || v.agent.error);
+      if (v.agent.error) line += ` · ${v.agent.error}`;
+    } else if (!f.api_key.set) line += " · 未设置 API 密钥";
     if (v.error) line = `配置无效：${v.error}`;
-    else if (v.price_error) line += " · 没有已知价格，构建会被拒绝";
-    setStatus(ui.endpoint, line, !!(v.error || v.price_error || !f.api_key.set));
+    else if (!v.agent && v.price_error) line += " · 没有已知价格，构建会被拒绝";
+    setStatus(ui.endpoint, line, warn);
     if (f.budget_usd.value > 0) ui.budget.value = f.budget_usd.value;
   } catch (e) {
     setStatus(ui.endpoint, e.message, true);
@@ -101,7 +108,7 @@ async function start(ev) {
     resume: ui.resume.checked,
     caps: { budget_usd: Number(ui.budget.value), max_tool_calls: Number(ui.calls.value), max_inputs: Number(ui.inputs.value), timeout_minutes: Number(ui.minutes.value) },
   };
-  const using = endpoint ? `\n模型 ${endpoint.model} @ ${endpoint.base_url}` : "";
+  const using = endpoint ? `\n模型 ${endpoint.model}${endpoint.base_url ? ` @ ${endpoint.base_url}` : "（本机编程助手订阅）"}` : "";
   if (!body.dry_run && !confirm(`开始真实构建？${using}\n模型请求按量计费，预算上限 $${body.caps.budget_usd}；构建会启动游戏并发送最多 ${body.caps.max_inputs} 次输入。`)) return;
   ui.startButton.disabled = true;
   setStatus(ui.startStatus, body.dry_run ? "正在准备演练（加载 Maa 运行时和 OCR）…" : "正在打开构建会话…");

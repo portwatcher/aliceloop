@@ -14,6 +14,7 @@ import (
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 	maaadb "github.com/MaaXYZ/maa-framework-go/v4/controller/adb"
 
+	"github.com/portwatcher/aliceloop/pkg/agentcli"
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/clarify"
@@ -25,8 +26,13 @@ import (
 
 // The wiring `aliceloop build` and the console's Build page share.
 
-// Model is the configured OpenAI-compatible endpoint with its API key.
-func Model(c config.Config) (harness.Endpoint, error) {
+// Model is the configured model: the OpenAI-compatible endpoint with its
+// API key, or a coding agent's CLI (llm_provider claude_code or codex),
+// which needs no key and whose use the ledger does not price.
+func Model(c config.Config) (harness.Model, error) {
+	if c.AgentProvider() {
+		return Agent(c)
+	}
 	key := c.APIKey
 	if key == "" && c.APIKeyFile != "" {
 		path := c.APIKeyFile
@@ -49,20 +55,36 @@ func Model(c config.Config) (harness.Endpoint, error) {
 	return harness.Endpoint{BaseURL: c.BaseURL, APIKey: key, Model: c.Model, API: c.LLMAPI, ReasoningEffort: c.ReasoningEffort}, nil
 }
 
+// Agent is the configured coding agent, located now so a missing CLI
+// fails before anything starts. A turn gets the request timeout, but
+// never under agentcli.DefaultTimeout: the CLI's start is part of it.
+func Agent(c config.Config) (agentcli.Agent, error) {
+	a := agentcli.Agent{Kind: agentcli.Kind(c.LLMProviderName()), Path: c.AgentPath, Model: c.AgentModel, Effort: c.ReasoningEffort,
+		Dir: filepath.Join(c.RuntimeDir, "agent"), Timeout: max(c.Timeout(), agentcli.DefaultTimeout)}
+	if _, err := agentcli.Locate(a.Kind, a.Path); err != nil {
+		return a, err
+	}
+	return a, nil
+}
+
 // Rates is the configured price of the configured model at base_url's
 // origin, for the spend guard; none when pricing is unset, so the guard
 // then knows only its built-in table.
 func Rates(c config.Config) []spend.Rate {
 	u, err := url.Parse(c.BaseURL)
-	if !c.Pricing.Set() || err != nil || u.Host == "" {
+	if c.AgentProvider() || !c.Pricing.Set() || err != nil || u.Host == "" {
 		return nil
 	}
 	return []spend.Rate{{Model: c.Model, Origin: spend.Origin(u), InputUSDPerM: c.Pricing.InputUSDPerM, OutputUSDPerM: c.Pricing.OutputUSDPerM}}
 }
 
 // Quote is the guard's price for the configured model, margin included,
-// or why the guard would refuse every request to it.
+// or why the guard would refuse every request to it. A coding agent is
+// unmetered: zero, with no error, since the ledger sees no request.
 func Quote(c config.Config) (inputUSDPerM, outputUSDPerM float64, err error) {
+	if c.AgentProvider() {
+		return 0, 0, nil
+	}
 	u, err := url.Parse(c.BaseURL)
 	if err != nil || u.Host == "" {
 		return 0, 0, errors.New("invalid base_url")

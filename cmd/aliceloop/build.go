@@ -99,8 +99,12 @@ func buildRecipe(ctx context.Context, args []string, c config.Config) error {
 	backend := &maabackend.Backend{Runtime: rt, NewController: maabackend.LiveController(c, rt, *serial)}
 	defer backend.Close()
 	o.Backend = backend
-	fmt.Printf("aliceloop build: model %s over %s, caps $%.2f, %d tool calls, %d inputs, %s. It launches the game and sends it input; Ctrl-C stops and --resume continues.\n",
-		model.Model, c.BaseURL, caps.BudgetUSD, caps.MaxToolCalls, caps.MaxInputs, caps.Timeout)
+	over := "over " + c.BaseURL
+	if c.AgentProvider() {
+		over = "through its CLI (the subscription is the cost; the ledger meters nothing)"
+	}
+	fmt.Printf("aliceloop build: model %s %s, caps $%.2f, %d tool calls, %d inputs, %s. It launches the game and sends it input; Ctrl-C stops and --resume continues.\n",
+		model.Name(), over, caps.BudgetUSD, caps.MaxToolCalls, caps.MaxInputs, caps.Timeout)
 	return runBuild(ctx, o)
 }
 

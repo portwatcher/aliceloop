@@ -20,6 +20,9 @@ type Options struct {
 	Images                               bool
 	Timeout                              time.Duration
 	OnUsage                              func(transport.Usage)
+	// Turner, when set, answers the LLM's requests in place of the HTTP
+	// endpoint: a coding agent's subscription (pkg/agentcli).
+	Turner transport.Turner
 }
 
 // Client is an HTTP client with the options' timeout (30 s when unset).
@@ -61,10 +64,10 @@ const (
 var providers = map[string]Provider{
 	ProviderLLM: {Name: ProviderLLM, Summary: "the configured model through one strict choose call, with the frame", Images: true, Priced: true,
 		New: func(o Options) (Decider, error) {
-			if o.Model == "" || o.BaseURL == "" {
+			if o.Turner == nil && (o.Model == "" || o.BaseURL == "") {
 				return nil, fmt.Errorf("llm needs model and base_url")
 			}
-			return LLMDecider{BaseURL: o.BaseURL, APIKey: o.APIKey, Model: o.Model, API: o.API, Effort: o.Effort, Client: o.Client(), OnUsage: o.OnUsage}, nil
+			return LLMDecider{BaseURL: o.BaseURL, APIKey: o.APIKey, Model: o.Model, API: o.API, Effort: o.Effort, Client: o.Client(), OnUsage: o.OnUsage, Turner: o.Turner}, nil
 		}},
 	ProviderDecisions: {Name: ProviderDecisions, Summary: "OpenAI Decisions (gpt-6-luna) at base_url, one choice question", Images: true, Priced: true, Probabilities: true, DefaultModel: "gpt-6-luna",
 		New: func(o Options) (Decider, error) {

@@ -25,6 +25,9 @@ type LLMDecider struct {
 	API, Effort string
 	Client      *http.Client
 	OnUsage     func(transport.Usage)
+	// Turner, when set, answers in place of the endpoint (a coding
+	// agent's subscription); Model and BaseURL are then not needed.
+	Turner transport.Turner
 }
 
 func (LLMDecider) Name() string { return "llm" }
@@ -47,7 +50,7 @@ func (d LLMDecider) RankVisualChoices(ctx context.Context, state, rules string, 
 	if len(choices) < 2 || len(choices) > 64 {
 		return nil, fmt.Errorf("llm decider supports 2–64 choices")
 	}
-	if d.Model == "" || d.BaseURL == "" {
+	if d.Turner == nil && (d.Model == "" || d.BaseURL == "") {
 		return nil, fmt.Errorf("llm decider needs a model and a base_url")
 	}
 	if !json.Valid([]byte(state)) {
@@ -77,9 +80,12 @@ func (d LLMDecider) RankVisualChoices(ctx context.Context, state, rules string, 
 		MaxOutputTokens: 400}
 	var reply transport.TurnReply
 	var err error
-	if d.API == "responses" {
+	switch {
+	case d.Turner != nil:
+		reply, err = d.Turner.Turn(ctx, req)
+	case d.API == "responses":
 		reply, err = transport.ResponsesTurn(ctx, d.Client, d.BaseURL, d.APIKey, req)
-	} else {
+	default:
 		reply, err = transport.ChatTurn(ctx, d.Client, d.BaseURL, d.APIKey, req)
 	}
 	if d.OnUsage != nil && (err == nil || reply.Usage != (transport.Usage{})) {

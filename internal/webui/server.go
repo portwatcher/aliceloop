@@ -47,6 +47,9 @@ type Server struct {
 	stop context.CancelFunc
 
 	settingsMu sync.Mutex
+	// agentStatus caches the coding agents' detection (settings.go).
+	agentMu     sync.Mutex
+	agentStatus map[string]agentStatus
 
 	mu      sync.Mutex
 	scratch string

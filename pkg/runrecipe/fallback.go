@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/portwatcher/aliceloop/pkg/agentcli"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/operator"
@@ -69,6 +71,18 @@ type ModelRecord struct {
 // llmOff says why the configured LLM (and the ledger that prices it)
 // cannot serve a run, or "" when it can.
 func llmOff(c config.Config, model string) string {
+	if c.AgentProvider() {
+		if _, err := agentcli.Locate(agentcli.Kind(c.LLMProviderName()), c.AgentPath); err != nil {
+			return err.Error()
+		}
+		return ""
+	}
+	return apiOff(c, model)
+}
+
+// apiOff is llmOff for a request that goes to base_url with the API key
+// whatever llm_provider says: the endpoint way, and OpenAI Decisions.
+func apiOff(c config.Config, model string) string {
 	switch {
 	case c.APIKey == "":
 		return "no API key (api_key, api_key_file or ALICELOOP_API_KEY)"
@@ -85,7 +99,7 @@ func llmOff(c config.Config, model string) string {
 // the ledger: the provider, its model, the caps, the later stages, or
 // why there is none.
 func planFallback(c config.Config) Fallback {
-	f := Fallback{Provider: c.Provider(), BudgetUSD: c.RunBudgetUSD, MaxCalls: c.RunModelCalls, Model: c.Model}
+	f := Fallback{Provider: c.Provider(), BudgetUSD: c.RunBudgetUSD, MaxCalls: c.RunModelCalls, Model: c.LLMModelName()}
 	p, known := decider.Lookup(f.Provider)
 	if f.Provider != config.ProviderLLM {
 		f.Model = c.DecisionModelName()
@@ -103,7 +117,7 @@ func planFallback(c config.Config) Fallback {
 	case f.Provider == config.ProviderLLM && llm != "":
 		f.Off = llm
 	case f.Provider == config.ProviderDecisions:
-		if off := llmOff(c, f.Model); off != "" {
+		if off := apiOff(c, f.Model); off != "" {
 			f.Off = off
 		}
 	}
@@ -170,6 +184,14 @@ func ModelFallback(ctx context.Context, c config.Config) *Fallback {
 	opts := decider.Options{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, API: c.LLMAPI, Effort: c.ReasoningEffort,
 		Endpoint: c.JevEndpoint, EndpointKey: c.JevAPIKey, DecisionModel: c.DecisionModelName(), Images: c.DecisionImages,
 		Timeout: max(c.DecisionTimeout(), 10*time.Second)}
+	// A coding agent answers the LLM's turns; its decider and operator
+	// get the agent's own timeout, and the ledger prices nothing.
+	var agent *agentcli.Agent
+	if c.AgentProvider() {
+		a := agentcli.Agent{Kind: agentcli.Kind(c.LLMProviderName()), Path: c.AgentPath, Model: c.AgentModel, Effort: c.ReasoningEffort,
+			Dir: filepath.Join(c.RuntimeDir, "agent"), Timeout: max(c.Timeout(), agentcli.DefaultTimeout)}
+		agent, opts.Turner = &a, a
+	}
 	first, err := decider.Build(f.Provider, opts)
 	if err != nil {
 		f.Off = err.Error()
@@ -185,7 +207,7 @@ func ModelFallback(ctx context.Context, c config.Config) *Fallback {
 	}
 	f.cap = &decider.Cap{MaxCalls: f.MaxCalls, MaxUSD: f.BudgetUSD}
 	p, _ := decider.Lookup(f.Provider)
-	if p.Priced || llm != nil {
+	if agent == nil && (p.Priced || llm != nil) {
 		path, err := c.SpendLedgerPath()
 		if err == nil {
 			f.guard, err = spend.Open(path, c.BudgetUSD, rates(c)...)
@@ -214,7 +236,7 @@ func ModelFallback(ctx context.Context, c config.Config) *Fallback {
 	f.model = &resolver.Model{Decider: f.Decider}
 	f.Resolvers = []resolver.Resolver{f.model}
 	if f.ComputerUse == "llm" {
-		op := operator.LLM{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, API: c.LLMAPI, Effort: c.ReasoningEffort, Client: opts.Client()}
+		op := operator.LLM{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, API: c.LLMAPI, Effort: c.ReasoningEffort, Client: opts.Client(), Turner: opts.Turner}
 		f.computer = &resolver.Computer{Operator: operator.Capped{Operator: op, Cap: f.cap}}
 		f.Resolvers = append(f.Resolvers, f.computer)
 	}

@@ -22,6 +22,9 @@ type LLM struct {
 	API, Effort string
 	Client      *http.Client
 	OnUsage     func(transport.Usage)
+	// Turner, when set, answers in place of the endpoint (a coding
+	// agent's subscription); Model and BaseURL are then not needed.
+	Turner transport.Turner
 }
 
 func (LLM) Name() string { return "llm" }
@@ -51,7 +54,7 @@ var schema = func() json.RawMessage {
 
 // Step sends one request and validates the returned action.
 func (l LLM) Step(ctx context.Context, t Turn) (Action, error) {
-	if l.Model == "" || l.BaseURL == "" {
+	if l.Turner == nil && (l.Model == "" || l.BaseURL == "") {
 		return Action{}, fmt.Errorf("operator needs a model and a base_url")
 	}
 	if len(t.Frame) == 0 || t.Width <= 0 || t.Height <= 0 {
@@ -74,9 +77,12 @@ func (l LLM) Step(ctx context.Context, t Turn) (Action, error) {
 		MaxOutputTokens: 400}
 	var reply transport.TurnReply
 	var err error
-	if l.API == "responses" {
+	switch {
+	case l.Turner != nil:
+		reply, err = l.Turner.Turn(ctx, req)
+	case l.API == "responses":
 		reply, err = transport.ResponsesTurn(ctx, l.Client, l.BaseURL, l.APIKey, req)
-	} else {
+	default:
 		reply, err = transport.ChatTurn(ctx, l.Client, l.BaseURL, l.APIKey, req)
 	}
 	if l.OnUsage != nil && (err == nil || reply.Usage != (transport.Usage{})) {

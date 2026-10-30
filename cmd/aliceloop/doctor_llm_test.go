@@ -34,3 +34,23 @@ func TestDoctorLLMShowsSourcesWithoutCredentials(t *testing.T) {
 		t.Fatalf("priced:\n%s", out.String())
 	}
 }
+
+// A coding agent as the model: doctor names the agent, the CLI it found
+// or did not, and that the ledger prices nothing.
+func TestDoctorLLMReportsACodingAgent(t *testing.T) {
+	c, src, err := config.Parse([]byte("llm_provider: codex\nagent_model: gpt-6-astra\nagent_path: /nowhere/codex-absent\n"), func(string) (string, bool) { return "", false })
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	doctorLLM(&out, c, src)
+	text := out.String()
+	for _, want := range []string{"llm_provider codex (file)", "model gpt-6-astra (file)", "Agent CLI\tMISSING\t", "agent_path", "unmetered", "Run fallback\tINFO\toff: "} {
+		if !strings.Contains(text, want) {
+			t.Errorf("%q missing from\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "API key") || strings.Contains(text, "REFUSED") {
+		t.Fatalf("the API way's lines leaked:\n%s", text)
+	}
+}
