@@ -58,6 +58,12 @@ type WatchItem struct {
 	// banner) read by a costly recognition (OCR, 68 ms a frame on
 	// 2026-10-28); zero runs it on every frame.
 	EveryMS int `json:"every_ms,omitempty"`
+	// MinRise counts a color match's hit only when its matched pixel count
+	// rose by at least this much since the previous frame it ran on: a
+	// flash, not a standing colour such as a skill's gold glow (2026-10-30:
+	// the ZZZ parry fired on 1–2 s gold effects). The first frame only sets
+	// the baseline.
+	MinRise int `json:"min_rise,omitempty"`
 }
 
 // MacroOutcome is the evidence of an observed macro.
@@ -68,6 +74,9 @@ type MacroOutcome struct {
 	Interrupted string `json:"interrupted,omitempty"`
 	// Reflexes counts the taps each watch node with a key caused.
 	Reflexes map[string]int `json:"reflexes,omitempty"`
+	// Held counts the hits each min_rise item held back: a colour that
+	// stood rather than rose.
+	Held map[string]int `json:"held,omitempty"`
 	// Frames counts the frames observed while the macro ran.
 	Frames int `json:"frames"`
 	// Aimed lists each aim step's final horizontal offset in pixels; an
@@ -93,6 +102,11 @@ const (
 	DefaultAimGain      = 0.3
 	DefaultAimTolerance = 60
 	DefaultAimSweep     = 300
+	// MaxMinRise bounds a watch item's min_rise: a 4K frame's pixels.
+	MaxMinRise = 3840 * 2160
+	// MaxReflexFrames bounds the frames one observed macro saves at its
+	// reflexes, about 1 MB each.
+	MaxReflexFrames = 8
 )
 
 // Observed reports whether the step needs frames while the macro runs.
@@ -210,6 +224,9 @@ func ValidateWatch(items []WatchItem) error {
 		}
 		if w.EveryMS < 0 || w.EveryMS > 60000 {
 			return fmt.Errorf("watch item %d: every_ms must be 0–60000", i+1)
+		}
+		if w.MinRise < 0 || w.MinRise > MaxMinRise {
+			return fmt.Errorf("watch item %d: min_rise must be 0–%d pixels", i+1, MaxMinRise)
 		}
 	}
 	return nil

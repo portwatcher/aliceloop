@@ -69,9 +69,12 @@ func (b Box) Center() (int, int) { return b.X + b.W/2, b.Y + b.H/2 }
 
 // Observation is what one recognition node returned on one frame. Boxes are
 // the filtered results (for OCR: those matching expected), in reading order.
+// Count is a color match's matched pixel count, read below its threshold
+// too, so a watch item's min_rise can compare one frame with the last.
 type Observation struct {
 	Hit   bool  `json:"hit"`
 	Boxes []Box `json:"boxes,omitempty"`
+	Count int   `json:"count,omitempty"`
 }
 
 // Value is the reading's condition value for its kind.

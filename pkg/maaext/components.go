@@ -176,12 +176,16 @@ func (f frameObserver) Observe(name string) (node.Observation, error) {
 
 // observation keeps the filtered results: for OCR those matching expected,
 // with their text; for other algorithms their boxes; for And/Or the
-// combined box.
+// combined box. A color match also carries its matched pixel count, hit or
+// not.
 func observation(d *maa.RecognitionDetail) node.Observation {
-	if d == nil || !d.Hit {
+	if d == nil {
 		return node.Observation{}
 	}
-	obs := node.Observation{Hit: true}
+	if !d.Hit {
+		return node.Observation{Count: colorCount(d)}
+	}
+	obs := node.Observation{Hit: true, Count: colorCount(d)}
 	if d.Results != nil {
 		for _, r := range d.Results.Filtered {
 			if b, ok := resultBox(r); ok {
@@ -193,6 +197,21 @@ func observation(d *maa.RecognitionDetail) node.Observation {
 		obs.Boxes = []node.Box{rectBox(d.Box, "")}
 	}
 	return obs
+}
+
+// colorCount sums the matched pixels of a color match's results, all of
+// them, so a count below the node's threshold still reads.
+func colorCount(d *maa.RecognitionDetail) int {
+	if d.Results == nil {
+		return 0
+	}
+	n := 0
+	for _, r := range d.Results.All {
+		if v, ok := r.AsColorMatch(); ok {
+			n += v.Count
+		}
+	}
+	return n
 }
 
 func resultBox(r *maa.RecognitionResult) (node.Box, bool) {

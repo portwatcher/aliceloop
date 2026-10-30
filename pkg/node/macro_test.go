@@ -37,7 +37,7 @@ func TestRequireWatchAndRepeat(t *testing.T) {
 	key, space := 69, 32
 	macro := []MacroStep{{Key: &key}}
 	p := RequireParams{Readings: readings, When: when, Macro: macro,
-		Watch: []WatchItem{{Node: "Dlg"}, {Node: "Flash", Key: &space, CooldownMS: 600}}, Repeat: 3}
+		Watch: []WatchItem{{Node: "Dlg"}, {Node: "Flash", Key: &space, CooldownMS: 600, MinRise: 1500}}, Repeat: 3}
 	if err := p.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -62,6 +62,8 @@ func TestRequireWatchAndRepeat(t *testing.T) {
 		"blank watch node":     {Readings: readings, When: when, Macro: macro, Watch: []WatchItem{{Node: " "}}},
 		"cooldown without key": {Readings: readings, When: when, Macro: macro, Watch: []WatchItem{{Node: "Dlg", CooldownMS: 100}}},
 		"hold without key":     {Readings: readings, When: when, Macro: macro, Watch: []WatchItem{{Node: "Dlg", HoldMS: 100}}},
+		"negative min_rise":    {Readings: readings, When: when, Macro: macro, Watch: []WatchItem{{Node: "Dlg", MinRise: -1}}},
+		"min_rise too large":   {Readings: readings, When: when, Macro: macro, Watch: []WatchItem{{Node: "Dlg", MinRise: MaxMinRise + 1}}},
 	} {
 		if err := p.Validate(); err == nil {
 			t.Errorf("%s validated", name)

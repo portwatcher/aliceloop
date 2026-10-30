@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"image"
 	"sync"
 	"time"
 
@@ -31,6 +32,8 @@ type macroFrame struct {
 	// at is when the observation returned; a frame is "after" an input
 	// when its observation returned after it.
 	at time.Time
+	// img is the captured frame, kept for a reflex's evidence.
+	img image.Image
 }
 
 // macroIO is what an observed macro needs from the session.
@@ -39,6 +42,18 @@ type macroIO interface {
 	macro(ctx context.Context, steps []node.MacroStep) error
 	tap(ctx context.Context, key, holdMS int) error
 	move(ctx context.Context, dx, dy int) error
+	// reflex records a reflex with the frame that caused it.
+	reflex(r reflexEvidence, img image.Image)
+}
+
+// reflexEvidence is what one reflex records: the watch node, the key it
+// tapped, and the node's pixel count on that frame and the one before.
+type reflexEvidence struct {
+	Node     string     `json:"node"`
+	Key      int        `json:"key"`
+	Count    int        `json:"count,omitempty"`
+	Previous int        `json:"previous,omitempty"`
+	Boxes    []node.Box `json:"boxes,omitempty"`
 }
 
 // AimUnseen is the offset MacroOutcome.Aimed records when the aimed node
@@ -59,11 +74,19 @@ type observedMacro struct {
 	lastReflex map[string]time.Time
 	// lastWatch is when each throttled watch node (every_ms) last ran.
 	lastWatch map[string]time.Time
+	// lastCount is each min_rise node's pixel count on the previous frame
+	// it ran on.
+	lastCount map[string]int
+	// saved counts the reflex frames handed to the evidence; saving runs
+	// beside the frames and finish waits for it.
+	saved  int
+	saving sync.WaitGroup
 }
 
 func newObservedMacro(io macroIO, in node.Input) *observedMacro {
 	return &observedMacro{io: io, in: in, notify: make(chan struct{}), wanted: map[string]int{},
-		outcome: node.MacroOutcome{Reflexes: map[string]int{}}, lastReflex: map[string]time.Time{}, lastWatch: map[string]time.Time{}}
+		outcome:    node.MacroOutcome{Reflexes: map[string]int{}, Held: map[string]int{}},
+		lastReflex: map[string]time.Time{}, lastWatch: map[string]time.Time{}, lastCount: map[string]int{}}
 }
 
 // observedMacro runs the input's macro with its watch through this session:
@@ -118,11 +141,15 @@ func (m *observedMacro) run(parent context.Context) (node.MacroOutcome, error) {
 }
 
 func (m *observedMacro) finish(err error) (node.MacroOutcome, error) {
+	m.saving.Wait()
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := m.outcome
 	if len(out.Reflexes) == 0 {
 		out.Reflexes = nil
+	}
+	if len(out.Held) == 0 {
+		out.Held = nil
 	}
 	return out, err
 }
@@ -159,11 +186,22 @@ func (m *observedMacro) nodes() []string {
 
 // watch acts on the frame's watch hits: the first keyless hit stops the
 // macro; a hit with a key taps it, once per cooldown. A throttled node
-// absent from this frame is not a miss.
+// absent from this frame is not a miss. A min_rise item's hit counts only
+// when its pixel count rose over the previous frame's.
 func (m *observedMacro) watch(ctx context.Context, frame macroFrame) string {
+	previous := m.counts(frame)
 	for _, w := range m.in.Watch {
-		if obs, ok := frame.nodes[w.Node]; !ok || !obs.Hit {
+		obs, ok := frame.nodes[w.Node]
+		if !ok || !obs.Hit {
 			continue
+		}
+		if w.MinRise > 0 {
+			if before, seen := previous[w.Node]; !seen || obs.Count-before < w.MinRise {
+				m.mu.Lock()
+				m.outcome.Held[w.Node]++
+				m.mu.Unlock()
+				continue
+			}
 		}
 		if w.Key == nil {
 			return w.Node
@@ -177,9 +215,46 @@ func (m *observedMacro) watch(ctx context.Context, frame macroFrame) string {
 			m.mu.Lock()
 			m.outcome.Reflexes[w.Node]++
 			m.mu.Unlock()
+			m.save(reflexEvidence{Node: w.Node, Key: *w.Key, Count: obs.Count, Previous: previous[w.Node], Boxes: obs.Boxes}, frame.img)
 		}
 	}
 	return ""
+}
+
+// counts moves the min_rise nodes' baselines to this frame and returns
+// the previous ones; a node first seen here has none.
+func (m *observedMacro) counts(frame macroFrame) map[string]int {
+	previous := map[string]int{}
+	for _, w := range m.in.Watch {
+		obs, ok := frame.nodes[w.Node]
+		if w.MinRise == 0 || !ok {
+			continue
+		}
+		if _, done := previous[w.Node]; done {
+			continue
+		}
+		if before, seen := m.lastCount[w.Node]; seen {
+			previous[w.Node] = before
+		}
+		m.lastCount[w.Node] = obs.Count
+	}
+	return previous
+}
+
+// save hands a reflex's frame to the evidence beside the frames, at most
+// MaxReflexFrames per macro: a PNG takes longer than a frame.
+func (m *observedMacro) save(r reflexEvidence, img image.Image) {
+	if m.saved >= node.MaxReflexFrames {
+		img = nil
+	}
+	if img != nil {
+		m.saved++
+	}
+	m.saving.Add(1)
+	go func() {
+		defer m.saving.Done()
+		m.io.reflex(r, img)
+	}()
 }
 
 func (m *observedMacro) publish(frame macroFrame) {
@@ -410,7 +485,7 @@ func (s sessionIO) observe(names []string) (macroFrame, error) {
 	if err != nil {
 		return macroFrame{}, err
 	}
-	frame := macroFrame{nodes: map[string]node.Observation{}, width: img.Bounds().Dx()}
+	frame := macroFrame{nodes: map[string]node.Observation{}, width: img.Bounds().Dx(), img: img}
 	obs := frameObserver{s.ctx, img}
 	for _, n := range names {
 		o, err := obs.Observe(n)
@@ -436,6 +511,11 @@ func (s sessionIO) tap(ctx context.Context, key, holdMS int) error {
 		return holdThrough(ctx, s.post, key, ms)
 	}
 	return s.c.Hold(key, ms)
+}
+
+// reflex records an AliceReflex event, with its frame when one is given.
+func (s sessionIO) reflex(r reflexEvidence, img image.Image) {
+	s.c.record("AliceReflex", r.Node, true, r, nil, img)
 }
 
 func (s sessionIO) move(_ context.Context, dx, dy int) error {

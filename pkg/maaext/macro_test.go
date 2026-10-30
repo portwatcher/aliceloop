@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"image"
 	"strings"
 	"sync"
 	"testing"
@@ -20,9 +21,11 @@ type scriptedIO struct {
 	delay      time.Duration
 	macroDelay time.Duration
 
-	mu     sync.Mutex
-	served map[string]int
-	log    []string
+	mu       sync.Mutex
+	served   map[string]int
+	log      []string
+	reflexes []reflexEvidence
+	frames   int // reflex frames received
 }
 
 func (f *scriptedIO) observe(nodes []string) (macroFrame, error) {
@@ -32,7 +35,7 @@ func (f *scriptedIO) observe(nodes []string) (macroFrame, error) {
 	if f.served == nil {
 		f.served = map[string]int{}
 	}
-	frame := macroFrame{nodes: map[string]node.Observation{}, width: 1600}
+	frame := macroFrame{nodes: map[string]node.Observation{}, width: 1600, img: image.NewRGBA(image.Rect(0, 0, 4, 4))}
 	for _, n := range nodes {
 		seq := f.script[n]
 		if len(seq) > 0 {
@@ -59,6 +62,15 @@ func (f *scriptedIO) tap(_ context.Context, key, _ int) error {
 func (f *scriptedIO) move(_ context.Context, dx, _ int) error {
 	f.logf("move %d", dx)
 	return nil
+}
+
+func (f *scriptedIO) reflex(r reflexEvidence, img image.Image) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.reflexes = append(f.reflexes, r)
+	if img != nil {
+		f.frames++
+	}
 }
 
 func (f *scriptedIO) logf(format string, a ...any) {
@@ -106,6 +118,50 @@ func TestObservedMacroReflexTapsOncePerCooldown(t *testing.T) {
 	out, err := m.run(context.Background())
 	if err != nil || strings.Count(io.entries(), "tap 32") != 1 || out.Reflexes["Flash"] != 1 || out.Runs != 1 {
 		t.Fatalf("%+v %v %s", out, err, io.entries())
+	}
+	if len(io.reflexes) != 1 || io.frames != 1 || io.reflexes[0].Node != "Flash" || io.reflexes[0].Key != 32 {
+		t.Fatalf("reflex evidence %+v, %d frames", io.reflexes, io.frames)
+	}
+}
+
+// A min_rise item taps on a rise over the previous frame, not on a colour
+// that stands: the first frame sets the baseline, a standing glow is held
+// back, and a below-threshold count still moves the baseline.
+func TestObservedMacroMinRiseTapsOnAFlashNotAStandingColour(t *testing.T) {
+	gold := func(hit bool, count int) node.Observation {
+		o := node.Observation{Hit: hit, Count: count}
+		if hit {
+			o.Boxes = []node.Box{{X: 320, Y: 144, W: 640, H: 396}}
+		}
+		return o
+	}
+	// Baseline hit (held), standing glow (held), fade below threshold,
+	// a flash (tap), the flash standing (held).
+	seq := []node.Observation{gold(true, 7000), gold(true, 7200), gold(false, 1000), gold(true, 9000), gold(true, 9100)}
+	io := &scriptedIO{script: map[string][]node.Observation{"Gold": seq}, delay: 5 * time.Millisecond, macroDelay: 150 * time.Millisecond}
+	e, space := 69, 32
+	m := newObservedMacro(io, node.Input{Macro: []node.MacroStep{{Key: &e}}, Watch: []node.WatchItem{{Node: "Gold", Key: &space, MinRise: 1500}}})
+	out, err := m.run(context.Background())
+	if err != nil || strings.Count(io.entries(), "tap 32") != 1 || out.Reflexes["Gold"] != 1 || out.Held["Gold"] < 3 {
+		t.Fatalf("%+v %v %s", out, err, io.entries())
+	}
+	if r := io.reflexes[0]; r.Count != 9000 || r.Previous != 1000 || len(r.Boxes) != 1 {
+		t.Fatalf("reflex evidence %+v", r)
+	}
+}
+
+// Reflex frames are capped per macro; the reflexes past the cap are still
+// recorded, without a frame.
+func TestObservedMacroCapsReflexFrames(t *testing.T) {
+	io := &scriptedIO{script: map[string][]node.Observation{"Flash": {hit}}, delay: 2 * time.Millisecond, macroDelay: 200 * time.Millisecond}
+	e, space := 69, 32
+	m := newObservedMacro(io, node.Input{Macro: []node.MacroStep{{Key: &e}}, Watch: []node.WatchItem{{Node: "Flash", Key: &space}}})
+	out, err := m.run(context.Background())
+	if err != nil || out.Reflexes["Flash"] <= node.MaxReflexFrames {
+		t.Fatalf("%+v %v", out, err)
+	}
+	if len(io.reflexes) != out.Reflexes["Flash"] || io.frames != node.MaxReflexFrames {
+		t.Fatalf("%d reflexes recorded, %d frames, outcome %+v", len(io.reflexes), io.frames, out)
 	}
 }
 
