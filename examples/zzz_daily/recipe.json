@@ -22667,7 +22667,8 @@
               "every_ms": 600
             }
           ],
-          "repeat": 8
+          "repeat": 8,
+          "record_ms": 250
         }
       },
       "next": [

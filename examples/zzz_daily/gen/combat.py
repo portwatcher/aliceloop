@@ -197,7 +197,7 @@ def fight():
         for k in keys:
             combo += [{"key": k}, {"wait_ms": gap}]
     gated("CB.Fight", scr("combat"),
-          {"readings": [text("hp", "Sig.Combat")], "when": {"roi": "hp", "contains": "/"}, "macro": combo,
+          {"readings": [text("hp", "Sig.Combat")], "when": {"roi": "hp", "contains": "/"}, "macro": combo, "record_ms": 250,  # calibration night 2026-10-31: a frame every 250 ms (about 1 MB each) to find the real flash; remove once the flash is calibrated
            "watch": [{"node": "Zz.Gold", "key": SPACE, "cooldown_ms": 650, "min_rise": 1500},
                      {"node": "Zz.Red", "key": RMB, "cooldown_ms": 450, "min_rise": 1500},
                      {"node": "Read.ResultDone", "every_ms": 600}], "repeat": 8},  # the result screen stays for seconds; its OCR (77 ms) on every frame halved the frame rate
