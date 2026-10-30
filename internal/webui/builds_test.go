@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"image"
 	"image/png"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -77,8 +78,8 @@ func scriptedSetup(t *testing.T, c *console, steps []harness.ScriptStep) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { server.Close() })
-	c.s.BuildSetup = func(_ context.Context, req BuildRequest) (harness.Options, func(), error) {
-		return harness.Options{Root: c.s.buildsRoot(), RecipeDir: req.RecipeDir, TaskBook: req.TaskBook, Caps: req.Caps, Backend: noBackend{},
+	c.s.CookSetup = func(_ context.Context, req CookRequest) (harness.Options, func(), error) {
+		return harness.Options{Root: c.s.cooksRoot(), RecipeDir: req.RecipeDir, TaskBook: req.TaskBook, Caps: req.Caps, Backend: noBackend{},
 			Model: harness.Endpoint{BaseURL: server.URL, Model: "gpt-6-astra", API: "responses"}, OpenGuard: harness.SessionLedger(req.Caps.BudgetUSD),
 			Games: &harness.GameStore{Path: c.s.games().Path}, Launcher: harness.NoLauncher{}}, nil, nil
 	}
@@ -103,25 +104,25 @@ func TestBuildChatQuestionsUploadAndStop(t *testing.T) {
 		{"name": "daily", "task": "t", "caps": map[string]any{"budget_usd": 5000}},
 		{"name": "daily", "task": "t", "game": filepath.Join(t.TempDir(), "missing.exe")},
 	} {
-		if code := c.do("POST", "/api/builds", body, &e); code != 400 {
+		if code := c.do("POST", "/api/cooks", body, &e); code != 400 {
 			t.Fatalf("%v accepted: %d %v", body, code, e)
 		}
 	}
 	var st buildStatus
-	if code := c.do("POST", "/api/builds", map[string]any{"name": "daily", "task": "Collect the mail.", "caps": map[string]any{"budget_usd": 2, "max_tool_calls": 20, "max_inputs": 0, "timeout_minutes": 5}}, &st); code != 200 {
+	if code := c.do("POST", "/api/cooks", map[string]any{"name": "daily", "task": "Collect the mail.", "caps": map[string]any{"budget_usd": 2, "max_tool_calls": 20, "max_inputs": 0, "timeout_minutes": 5}}, &st); code != 200 {
 		t.Fatalf("start: %d %v", code, st)
 	}
 	if st.RecipeDir != filepath.Join(c.home, "drafts", "daily") || st.Caps.BudgetUSD != 2 || st.Caps.MaxToolCalls != 20 || st.Model != "gpt-6-astra" {
 		t.Fatalf("status %+v", st)
 	}
-	if code := c.do("POST", "/api/builds", map[string]any{"name": "other", "task": "t"}, &e); code != 409 || e["build"] != st.ID {
+	if code := c.do("POST", "/api/cooks", map[string]any{"name": "other", "task": "t"}, &e); code != 409 || e["cook"] != st.ID {
 		t.Fatalf("a second build: %d %v", code, e)
 	}
 	installZZZ(c)
 	if code := c.do("POST", "/api/runs", map[string]any{"recipe": "zzz_daily", "game": writeExe(t, "Z.exe")}, &e); code != 409 {
 		t.Fatalf("a run during a live build: %d %v", code, e)
 	}
-	base := "/api/builds/" + st.ID
+	base := "/api/cooks/" + st.ID
 	pending := func(kind string) *clarify.Request {
 		var q *clarify.Request
 		waitFor(t, func() bool {
@@ -152,9 +153,8 @@ func TestBuildChatQuestionsUploadAndStop(t *testing.T) {
 	if code := answer(q.Round, clarify.Answer{ID: "exe", Text: exe}); code != 200 {
 		t.Fatalf("answer exe: %d %v", code, e)
 	}
-	if got, _ := c.s.games().Remembered("testgame"); got != exe {
-		t.Fatalf("games.json has %q", got)
-	}
+	// The cook stores the answer after the broker hands it over.
+	waitFor(t, func() bool { got, _ := c.s.games().Remembered("testgame"); return got == exe })
 	q = pending("")
 	if code := c.do("POST", base+"/upload?name=menu.png", pngBytes(t, 32, 18), &e); code != 200 || e["queued"] != true {
 		t.Fatalf("upload: %d %v", code, e)
@@ -246,10 +246,34 @@ func TestBuildChatQuestionsUploadAndStop(t *testing.T) {
 func TestBuildNeedsAnAPIKey(t *testing.T) {
 	c := newConsole(t)
 	var e map[string]any
-	if code := c.do("POST", "/api/builds", map[string]any{"name": "daily", "task": "t"}, &e); code != 400 || !strings.Contains(e["error"].(string), "no API key") {
+	if code := c.do("POST", "/api/cooks", map[string]any{"name": "daily", "task": "t"}, &e); code != 400 || !strings.Contains(e["error"].(string), "no API key") {
 		t.Fatalf("no key: %d %v", code, e)
 	}
-	if code := c.do("GET", "/api/builds/nope/recipe", nil, &e); code != 404 {
+	if code := c.do("GET", "/api/cooks/nope/recipe", nil, &e); code != 404 {
 		t.Fatalf("unknown build: %d", code)
+	}
+}
+
+// The Cook page's request follows the terminal's rules: a directory with
+// other files and no recipe.json is refused, attachments are typed, and a
+// base recipe is derived only into a new directory.
+func TestCookRequestDirectoryAndAttachments(t *testing.T) {
+	c := newConsole(t)
+	other := t.TempDir()
+	os.WriteFile(filepath.Join(other, "notes.txt"), nil, 0o600)
+	base, _ := filepath.Abs(filepath.Join("..", "..", "examples", "zzz_daily"))
+	for _, tc := range []struct {
+		body map[string]any
+		want string
+	}{
+		{map[string]any{"dir": other, "task": "t"}, "not empty"},
+		{map[string]any{"name": "daily", "task": "t", "attachments": []string{filepath.Join(other, "missing.md")}}, "no such file"},
+		{map[string]any{"dir": base, "task": "t", "attachments": []string{base}}, "already holds a recipe"},
+		{map[string]any{"name": "liyue", "task": "t", "attachments": []string{base}}, "no API key"},
+	} {
+		var e map[string]any
+		if code := c.do("POST", "/api/cooks", tc.body, &e); code != 400 || !strings.Contains(e["error"].(string), tc.want) {
+			t.Fatalf("%v: %d %v", tc.body, code, e)
+		}
 	}
 }

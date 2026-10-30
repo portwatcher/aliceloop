@@ -17,23 +17,26 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/maaext"
 )
 
-// BuildRequest is a build as the Build page starts it.
-type BuildRequest struct {
+// CookRequest is a cook as the Cook page starts it.
+type CookRequest struct {
 	RecipeDir string
 	TaskBook  string
-	DryRun    bool
-	Resume    bool
-	Caps      harness.Caps
-	ADB       string
+	// Attachments are typed by harness.Attach (a base recipe, task texts,
+	// reference images, the game's executable, files for the recipe).
+	Attachments []harness.Attachment
+	DryRun      bool
+	Resume      bool
+	Caps        harness.Caps
+	ADB         string
 }
 
-// BuildSetup returns a build's harness options (backend, model, spend
+// CookSetup returns a cook's harness options (backend, model, spend
 // guard, games store, launcher, root) and what releases them. The console
 // sets Out and Observe, and the Clarifier unless the setup answers itself
 // (the dry run).
-type BuildSetup func(ctx context.Context, req BuildRequest) (harness.Options, func(), error)
+type CookSetup func(ctx context.Context, req CookRequest) (harness.Options, func(), error)
 
-func (s *Server) realBuild(_ context.Context, req BuildRequest) (harness.Options, func(), error) {
+func (s *Server) realCook(_ context.Context, req CookRequest) (harness.Options, func(), error) {
 	c, _, err := s.loadConfig()
 	if err != nil {
 		return harness.Options{}, nil, failf(http.StatusBadRequest, "configuration: "+err.Error())
@@ -54,11 +57,11 @@ func (s *Server) realBuild(_ context.Context, req BuildRequest) (harness.Options
 		return harness.Options{}, nil, failf(http.StatusBadRequest, err.Error())
 	}
 	backend := &maabackend.Backend{Runtime: rt, NewController: maabackend.LiveController(c, rt, req.ADB)}
-	o := harness.Options{Root: s.buildsRoot(), RecipeDir: req.RecipeDir, TaskBook: req.TaskBook, Caps: req.Caps, Model: model,
+	o := harness.Options{Root: s.cooksRoot(), RecipeDir: req.RecipeDir, TaskBook: req.TaskBook, Attachments: req.Attachments, Library: s.library(), Caps: req.Caps, Model: model,
 		Backend: backend, Launcher: harness.ExecLauncher{}, Games: &harness.GameStore{Path: s.games().Path},
 		OpenGuard: harness.SessionLedger(req.Caps.BudgetUSD, maabackend.Rates(c)...)}
 	if req.Resume {
-		if o.Resume, err = harness.LatestSession(s.buildsRoot(), filepath.Base(req.RecipeDir)); err != nil {
+		if o.Resume, err = harness.ResumeDir([]string{s.cooksRoot(), filepath.Join(s.Home, "builds")}, req.RecipeDir, ""); err != nil {
 			backend.Close()
 			return o, nil, failf(http.StatusBadRequest, err.Error())
 		}
@@ -66,7 +69,7 @@ func (s *Server) realBuild(_ context.Context, req BuildRequest) (harness.Options
 	return o, func() { backend.Close() }, nil
 }
 
-// buildStatus is GET /api/builds/{id}.
+// buildStatus is GET /api/cooks/{id}.
 type buildStatus struct {
 	ID         string           `json:"id"`
 	SessionDir string           `json:"session_dir"`
@@ -129,10 +132,13 @@ type capsRequest struct {
 	TimeoutMinutes float64 `json:"timeout_minutes"`
 }
 
-type startBuildRequest struct {
-	Name   string      `json:"name"`
-	Dir    string      `json:"dir"`
-	Task   string      `json:"task"`
+type startCookRequest struct {
+	Name string `json:"name"`
+	Dir  string `json:"dir"`
+	Task string `json:"task"`
+	// Attach are paths on this machine, typed like the terminal's pasted
+	// files and --attach.
+	Attach []string    `json:"attachments"`
 	Game   string      `json:"game"`
 	DryRun bool        `json:"dry_run"`
 	Resume bool        `json:"resume"`
@@ -143,9 +149,10 @@ type startBuildRequest struct {
 var draftName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$`)
 
 // buildRequest validates the page's request: a recipe directory (an
-// absolute path, or a name under ~/.aliceloop/drafts), a task book unless
-// resuming, the caps, and the game's executable when one is given.
-func (s *Server) buildRequest(req startBuildRequest) (BuildRequest, string, error) {
+// absolute path, or a name under ~/.aliceloop/drafts) that a cook may
+// write (harness.CheckRecipeDir), a task unless resuming, the attachments,
+// the caps, and the game's executable when one is given.
+func (s *Server) buildRequest(req startCookRequest) (CookRequest, string, error) {
 	caps := harness.DefaultCaps()
 	if c, _, err := s.loadConfig(); err == nil && c.BudgetUSD > 0 {
 		caps.BudgetUSD = c.BudgetUSD
@@ -163,9 +170,9 @@ func (s *Server) buildRequest(req startBuildRequest) (BuildRequest, string, erro
 		caps.Timeout = time.Duration(req.Caps.TimeoutMinutes * float64(time.Minute))
 	}
 	if err := caps.Validate(); err != nil {
-		return BuildRequest{}, "", failf(http.StatusBadRequest, err.Error())
+		return CookRequest{}, "", failf(http.StatusBadRequest, err.Error())
 	}
-	out := BuildRequest{TaskBook: strings.TrimSpace(req.Task), DryRun: req.DryRun, Resume: req.Resume, Caps: caps, ADB: strings.TrimSpace(req.ADB)}
+	out := CookRequest{TaskBook: strings.TrimSpace(req.Task), DryRun: req.DryRun, Resume: req.Resume, Caps: caps, ADB: strings.TrimSpace(req.ADB)}
 	if req.DryRun {
 		return out, "", nil
 	}
@@ -180,8 +187,24 @@ func (s *Server) buildRequest(req startBuildRequest) (BuildRequest, string, erro
 	default:
 		return out, "", failf(http.StatusBadRequest, "give a recipe name (letters, digits, _ . -) or an absolute directory")
 	}
-	if out.TaskBook == "" && !req.Resume {
-		return out, "", failf(http.StatusBadRequest, "describe what the recipe should do (the task book)")
+	for _, p := range req.Attach {
+		a, err := harness.Attach(strings.Trim(strings.TrimSpace(p), `"'`), s.library())
+		if err != nil {
+			return out, "", failf(http.StatusBadRequest, err.Error())
+		}
+		out.Attachments = append(out.Attachments, a)
+	}
+	if !req.Resume {
+		derive := false
+		for _, a := range out.Attachments {
+			derive = derive || a.Kind == harness.AttachRecipe
+		}
+		if _, err := harness.CheckRecipeDir(out.RecipeDir, derive); err != nil {
+			return out, "", failf(http.StatusBadRequest, err.Error())
+		}
+	}
+	if out.TaskBook == "" && !req.Resume && !hasText(out.Attachments) {
+		return out, "", failf(http.StatusBadRequest, "describe what the recipe should do (the task)")
 	}
 	game := ""
 	if strings.TrimSpace(req.Game) != "" {
@@ -196,7 +219,7 @@ func (s *Server) buildRequest(req startBuildRequest) (BuildRequest, string, erro
 // startBuild opens the session (so a bad option fails the request) and
 // runs the loop in the background.
 func (s *Server) startBuild(w http.ResponseWriter, r *http.Request) (any, error) {
-	var req startBuildRequest
+	var req startCookRequest
 	if err := readJSON(w, r, &req); err != nil {
 		return nil, err
 	}
@@ -207,16 +230,16 @@ func (s *Server) startBuild(w http.ResponseWriter, r *http.Request) (any, error)
 	s.mu.Lock()
 	if id := s.liveBuild(); id != "" {
 		s.mu.Unlock()
-		return nil, &apiError{status: http.StatusConflict, msg: "a build is running: one build at a time", extra: map[string]any{"build": id}}
+		return nil, &apiError{status: http.StatusConflict, msg: "a cook is running: one cook at a time", extra: map[string]any{"cook": id}}
 	}
 	if !br.DryRun && s.active != nil && !s.active.done() {
 		id := s.active.status().ID
 		s.mu.Unlock()
-		return nil, &apiError{status: http.StatusConflict, msg: "a run is driving the game; stop it before a build", extra: map[string]any{"running": id}}
+		return nil, &apiError{status: http.StatusConflict, msg: "a run is driving the game; stop it before a cook", extra: map[string]any{"running": id}}
 	}
 	s.mu.Unlock()
 	ctx, cancel := context.WithCancel(s.ctx)
-	o, release, err := s.BuildSetup(ctx, br)
+	o, release, err := s.CookSetup(ctx, br)
 	if err != nil {
 		cancel()
 		return nil, err
@@ -360,7 +383,7 @@ func (s *Server) build(id string) (*build, error) {
 	if b := s.builds[id]; b != nil {
 		return b, nil
 	}
-	return nil, failf(http.StatusNotFound, "no build "+id+" in this console")
+	return nil, failf(http.StatusNotFound, "no cook "+id+" in this console")
 }
 
 // answer submits the page's answers to the pending question; a path
@@ -401,7 +424,7 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request) (any, error) {
 	return bd.status(), nil
 }
 
-var errNotRunning = errors.New("the build has ended")
+var errNotRunning = errors.New("the cook has ended")
 
 func (s *Server) stopBuild(_ http.ResponseWriter, r *http.Request) (any, error) {
 	bd, err := s.build(r.PathValue("id"))
@@ -413,4 +436,13 @@ func (s *Server) stopBuild(_ http.ResponseWriter, r *http.Request) (any, error) 
 		bd.cancel()
 	}
 	return bd.status(), nil
+}
+
+func hasText(atts []harness.Attachment) bool {
+	for _, a := range atts {
+		if a.Kind == harness.AttachText {
+			return true
+		}
+	}
+	return false
 }

@@ -119,6 +119,12 @@ func (b *Build) askExe(ctx context.Context, _ *Call, a AskExeArgs) (any, string,
 	if err != nil {
 		return nil, "", err
 	}
+	if exe := b.attachedExecutable(); exe != "" && !a.Reask && exe != stored {
+		if err := b.games.Set(id, exe); err != nil {
+			return nil, "", err
+		}
+		return map[string]any{"game_id": id, "exe": exe, "exists": true}, exe, nil
+	}
 	if stored != "" && isFile(stored) && !a.Reask {
 		return map[string]any{"game_id": id, "exe": stored, "exists": true}, stored, nil
 	}

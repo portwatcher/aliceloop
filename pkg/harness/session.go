@@ -14,10 +14,14 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/transport"
 )
 
-// SessionVersion identifies the session.json format.
-const SessionVersion = "aliceloop.build/1"
+// SessionVersion identifies the session.json format; LoadSession also reads
+// LegacySessionVersion, the sessions of `aliceloop build`.
+const (
+	SessionVersion       = "aliceloop.cook/1"
+	LegacySessionVersion = "aliceloop.build/1"
+)
 
-// Build statuses (docs/harness.md §1).
+// Cook statuses (docs/harness.md §1).
 const (
 	StatusRunning   = "running"
 	StatusVerified  = "verified"
@@ -26,16 +30,20 @@ const (
 	StatusStopped   = "stopped"
 )
 
-// Session is everything a build has done, persisted after every model
+// Session is everything a cook has done, persisted after every model
 // reply and every tool call so --resume continues where it stopped.
 type Session struct {
-	Version   string    `json:"version"`
-	ID        string    `json:"id"`
-	Recipe    string    `json:"recipe"`
-	RecipeDir string    `json:"recipe_dir"`
-	TaskBook  string    `json:"task_book"`
-	Created   time.Time `json:"created"`
-	Updated   time.Time `json:"updated"`
+	Version   string `json:"version"`
+	ID        string `json:"id"`
+	Recipe    string `json:"recipe"`
+	RecipeDir string `json:"recipe_dir"`
+	TaskBook  string `json:"task_book"`
+	// From is the base recipe of a derived cook; Attachments are the
+	// files given with the task and where the cook put them.
+	From        *Base        `json:"from,omitempty"`
+	Attachments []Attachment `json:"attachments,omitempty"`
+	Created     time.Time    `json:"created"`
+	Updated     time.Time    `json:"updated"`
 
 	Status string     `json:"status"`
 	Cap    string     `json:"cap,omitempty"`
@@ -193,7 +201,7 @@ func LoadSession(dir string) (*Session, error) {
 	if err := json.Unmarshal(b, &s); err != nil {
 		return nil, fmt.Errorf("%s: %w", sessionFile, err)
 	}
-	if s.Version != SessionVersion {
+	if s.Version != SessionVersion && s.Version != LegacySessionVersion {
 		return nil, fmt.Errorf("%s: unsupported version %q", sessionFile, s.Version)
 	}
 	if s.Confirmations == nil {
@@ -221,7 +229,7 @@ func LatestSession(root, recipe string) (string, error) {
 		}
 	}
 	if len(ids) == 0 {
-		return "", errors.New("no build session to resume for " + recipe)
+		return "", errors.New("no cook session to resume for " + recipe)
 	}
 	sort.Strings(ids)
 	return filepath.Join(root, recipe, ids[len(ids)-1]), nil

@@ -1,5 +1,5 @@
 /* The console's one stylesheet: tokens for light and dark, then layout and
- * components shared by the Run, Library and Build pages. */
+ * components shared by the Run, Library and Cook pages. */
 :root {
   color-scheme: light dark;
   --bg: #f5f7fb;

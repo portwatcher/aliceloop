@@ -16,7 +16,7 @@
         <ul>
           <li><a href="/">运行</a></li>
           <li><a href="/library.html">配方库</a></li>
-          <li><a href="/build.html">构建</a></li>
+          <li><a href="/cook.html">烹制</a></li>
           <li><a href="/settings.html" aria-current="page">设置</a></li>
         </ul>
       </nav>
@@ -25,7 +25,7 @@
       <section class="panel stack" aria-labelledby="llm-title" style="gap: 12px">
         <h2 id="llm-title" style="margin: 0">模型接口</h2>
         <p class="muted small">
-          只有“构建”会调用模型；运行配方不花钱。任何 OpenAI 兼容接口都可以用（Responses 或 Chat Completions）。优先级：命令行参数 &gt; 环境变量 ALICELOOP_* &gt; 配置文件 <code id="path" class="mono">~/.aliceloop/config.yaml</code> &gt; 默认值。被环境变量覆盖的项在这里只读，要改请改环境变量。
+          只有“烹制”会调用模型；运行配方不花钱。任何 OpenAI 兼容接口都可以用（Responses 或 Chat Completions）。优先级：命令行参数 &gt; 环境变量 ALICELOOP_* &gt; 配置文件 <code id="path" class="mono">~/.aliceloop/config.yaml</code> &gt; 默认值。被环境变量覆盖的项在这里只读，要改请改环境变量。
         </p>
         <p id="load-error" class="notice small hidden" role="alert"></p>
         <form id="settings" class="form" autocomplete="off">
@@ -77,7 +77,7 @@
           <div class="row">
             <input id="budget_usd" type="number" min="0" max="1000" step="0.01" style="width: 110px" />
             <span data-source="budget_usd"></span>
-            <span class="small muted">构建页预算的默认值；0 表示 5</span>
+            <span class="small muted">烹制页预算的默认值；0 表示 5</span>
           </div>
           <label for="price_in">价格（USD / 百万 token）</label>
           <div class="row">
@@ -131,7 +131,7 @@
           </div>
         </form>
         <p class="muted small">
-          价格用于花费守卫：内置价格只有 gpt-6-astra 和 gpt-6-luna（在 api.openai.com 或本机地址）；其他模型或其他网关必须填写输入和输出两个价格，否则构建在发出第一个请求前就会被拒绝。守卫按价格加 10% 预留。密钥保存后不再显示；更推荐用密钥文件。
+          价格用于花费守卫：内置价格只有 gpt-6-astra 和 gpt-6-luna（在 api.openai.com 或本机地址）；其他模型或其他网关必须填写输入和输出两个价格，否则烹制在发出第一个请求前就会被拒绝。守卫按价格加 10% 预留。密钥保存后不再显示；更推荐用密钥文件。
         </p>
       </section>
       <section id="test-panel" class="panel stack hidden" aria-labelledby="test-title" style="gap: 8px">

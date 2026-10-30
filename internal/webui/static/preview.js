@@ -1,4 +1,4 @@
-// The Build page's recipe preview: the recipe as the harness saved it, the
+// The Cook page's recipe preview: the recipe as the harness saved it, the
 // done report, the screen catalog and the verification state, and a frame
 // of the session with the screens' and nodes' ROIs drawn over it.
 import { api, badge, clear, el, pretty, svg } from "/common.js";
@@ -30,14 +30,14 @@ export class Preview {
     ui.follow.addEventListener("change", () => ui.follow.checked && this.data && this.show(this.latest()));
   }
 
-  // attach points the preview at a build and loads it.
+  // attach points the preview at a cook and loads it.
   attach(id) {
     this.id = id;
     this.data = null;
     this.image = "";
     this.hot = "";
-    this.ui.json.href = `/api/builds/${id}/recipe.json`;
-    this.ui.zip.href = `/api/builds/${id}/export`;
+    this.ui.json.href = `/api/cooks/${id}/recipe.json`;
+    this.ui.zip.href = `/api/cooks/${id}/export`;
     clear(this.ui.pick);
     return this.refresh();
   }
@@ -55,7 +55,7 @@ export class Preview {
     if (!this.id) return;
     const id = this.id;
     try {
-      const data = await api("GET", `/api/builds/${id}/recipe`);
+      const data = await api("GET", `/api/cooks/${id}/recipe`);
       if (id !== this.id) return;
       this.data = data;
       this.render();
@@ -164,7 +164,7 @@ export class Preview {
       for (const s of r.screens || []) draw("screen:" + s.name, s.signature, "screen");
       for (const n of d.nodes) draw("node:" + n.name, n.name, "node");
     }
-    const img = el("img", { src: `/api/builds/${this.id}/images/${id}.png`, alt: `${id}（${info.source}）` });
+    const img = el("img", { src: `/api/cooks/${this.id}/images/${id}.png`, alt: `${id}（${info.source}）` });
     clear(wrap).append(img, overlay);
   }
 }

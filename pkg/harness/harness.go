@@ -1,5 +1,5 @@
-// Package harness builds a recipe with a tool-use model until it is
-// verified live (decision D3, docs/harness.md). The model observes the game,
+// Package harness cooks a recipe with a tool-use model until it is
+// verified live (decision D3, docs/harness.md; `aliceloop cook`). The model observes the game,
 // measures, patches the recipe and runs entries only through tools; the
 // harness owns the caps, the measurements, the recipe file and the verdict.
 // A tool never calls a model, and a recipe run never does either.
@@ -25,15 +25,29 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/spend"
 )
 
-// Options configure a build. Backend, Model, Guard and Caps are required.
+// Options configure a cook. Backend, Model, Guard and Caps are required.
 type Options struct {
-	// Root holds the sessions (default ~/.aliceloop/builds).
+	// Root holds the sessions (~/.aliceloop/cooks).
 	Root string
-	// RecipeDir is the recipe directory the build writes.
+	// RecipeDir is the recipe directory the cook writes; the recipe is
+	// named after its base name (RecipeName). CheckRecipeDir says whether
+	// it starts a new recipe or continues one.
 	RecipeDir string
-	TaskBook  string
-	Backend   Backend
-	Model     Model
+	// TaskBook is what the recipe should do (or, with From, what to
+	// change): a task file's text or a prompt typed inline.
+	TaskBook string
+	// Attachments are the files given with the task, typed by Attach. A
+	// recipe is the base the cook derives from: Open copies it into
+	// RecipeDir (which must hold no recipe.json) under the new name. Texts
+	// are appended to the task, images become reference images, an
+	// executable answers ask_exe_dir, and other files are copied into the
+	// recipe directory under attachments/. The session and cook.json record
+	// them. Ignored on Resume.
+	Attachments []Attachment
+	// Library resolves an installed recipe attached by name.
+	Library recipe.Library
+	Backend Backend
+	Model   Model
 	// Guard is the ledger every model request reserves on. Without one,
 	// OpenGuard opens it once the session directory is known.
 	Guard     *spend.Guard
@@ -52,7 +66,7 @@ type Options struct {
 	Observe func(Event)
 }
 
-// Build is one running session.
+// Build is one running cook session.
 type Build struct {
 	S   *Session
 	Dir string
@@ -88,7 +102,7 @@ var safeRecipeName = regexp.MustCompile(`[^A-Za-z0-9_.-]+`)
 // directory.
 func Open(o Options) (*Build, error) {
 	if o.Backend == nil || o.Model == nil || (o.Guard == nil && o.OpenGuard == nil) {
-		return nil, errors.New("a build needs a backend, a model and a spend guard")
+		return nil, errors.New("a cook needs a backend, a model and a spend guard")
 	}
 	if err := o.Caps.Validate(); err != nil {
 		return nil, err
@@ -111,13 +125,34 @@ func Open(o Options) (*Build, error) {
 		if err != nil {
 			return nil, err
 		}
-		name := safeRecipeName.ReplaceAllString(filepath.Base(dir), "_")
+		name, err := RecipeName(dir)
+		if err != nil {
+			return nil, err
+		}
+		if err := checkAttachments(o.Attachments); err != nil {
+			return nil, err
+		}
+		atts := append([]Attachment(nil), o.Attachments...)
+		var from *Base
+		for i, a := range atts {
+			if a.Kind == AttachRecipe {
+				if from, err = derive(a.Path, o.Library, dir, name); err != nil {
+					return nil, err
+				}
+				atts[i].Stored = recipe.ManifestFile
+			}
+		}
+		task, err := placeFiles(atts, dir, o.TaskBook)
+		if err != nil {
+			return nil, err
+		}
 		id := NewSessionID(time.Now())
 		b.Dir = filepath.Join(o.Root, name, id)
 		if err := os.MkdirAll(b.Dir, 0o700); err != nil {
 			return nil, err
 		}
-		b.S = newSession(id, name, dir, o.TaskBook)
+		b.S = newSession(id, name, dir, task)
+		b.S.From, b.S.Attachments = from, atts
 	}
 	b.S.Counters.Invocations++
 	if b.guard == nil {
@@ -128,6 +163,9 @@ func Open(o Options) (*Build, error) {
 		b.guard = g
 	}
 	b.images = newImages(b.Dir, b.caps.ImageLongSide, &b.S.Images)
+	if err := b.storeImages(); err != nil {
+		return nil, err
+	}
 	if err := b.readRecipe(); err != nil {
 		return nil, err
 	}
@@ -171,8 +209,8 @@ func (b *Build) markUnexecuted() {
 			if !c.Executed {
 				c.Executed = true
 				c.Refused = true
-				c.Result = `{"refused":"not executed: the build stopped before this call ran; call it again if it is still needed"}`
-				c.Summary = "not executed (the build stopped)"
+				c.Result = `{"refused":"not executed: the cook stopped before this call ran; call it again if it is still needed"}`
+				c.Summary = "not executed (the cook stopped)"
 			}
 		}
 	}

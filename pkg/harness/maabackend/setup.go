@@ -23,7 +23,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/spend"
 )
 
-// The wiring `aliceloop build` and the console's Build page share.
+// The wiring `aliceloop cook` and the console's Cook page share.
 
 // Model is the configured OpenAI-compatible endpoint with its API key.
 func Model(c config.Config) (harness.Endpoint, error) {
@@ -77,7 +77,7 @@ func LiveController(c config.Config, rt maaext.Runtime, serial string) func(cont
 	return func(ctx context.Context, title string) (maa.CustomController, *maa.Controller, error) {
 		if serial == "" {
 			if runtime.GOOS != "windows" {
-				return nil, nil, errors.New("window builds need Windows; pass --adb SERIAL for Android")
+				return nil, nil, errors.New("cooking for a window needs Windows; pass --adb SERIAL for Android")
 			}
 			if _, err := win32.FindWindow(title); err != nil {
 				return nil, nil, err
@@ -104,7 +104,7 @@ func LiveController(c config.Config, rt maaext.Runtime, serial string) func(cont
 // DryRunTask is the dry run's task book.
 const DryRunTask = "Open the domain's source page from the simulator's main menu and teleport there."
 
-// DryRun is a build of the simulator's menu chain with the scripted model
+// DryRun is a cook of the simulator's menu chain with the scripted model
 // on a loopback server, a temporary ledger and Maa's OCR: the whole loop at
 // $0. The sessions and games.json go under root; "" makes a new temporary
 // directory, kept for inspection, which also holds the recipe when dir is
@@ -158,7 +158,7 @@ func DryRun(rt maaext.Runtime, dir, root string, caps harness.Caps) (o harness.O
 	if caps.BudgetUSD < 20 {
 		caps.BudgetUSD = 20
 	}
-	return harness.Options{Root: filepath.Join(root, "builds"), RecipeDir: dir, TaskBook: DryRunTask,
+	return harness.Options{Root: filepath.Join(root, "cooks"), RecipeDir: dir, TaskBook: DryRunTask,
 		Backend: backend, Model: harness.Endpoint{BaseURL: server.URL, Model: "gpt-6-astra", API: "responses"},
 		OpenGuard: harness.SessionLedger(caps.BudgetUSD), Caps: caps,
 		Clarifier: clarify.Scripted{Answers: map[string]clarify.Answer{"exe": {Text: exe}}},

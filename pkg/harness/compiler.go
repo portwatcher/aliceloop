@@ -56,7 +56,7 @@ func (c Compiler) Compile(ctx context.Context, req agent.CompileRequest) error {
 		return err
 	}
 	if status != StatusVerified {
-		return fmt.Errorf("build %s ended %s%s: %s", b.S.ID, status, capSuffix(b.S.Cap), b.S.Reason)
+		return fmt.Errorf("cook %s ended %s%s: %s", b.S.ID, status, capSuffix(b.S.Cap), b.S.Reason)
 	}
 	return nil
 }

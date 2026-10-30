@@ -44,8 +44,8 @@ Commands (aliceloop alone runs desktop):
   sandbox [status|up|down] [--name NAME] [--port 5555]
   recipe check DIR | generate DIR | pack DIR [-o FILE.zip] | install FILE.zip [--force] | list | remove NAME
   run GAME RECIPE [--entry NODE[:TIMEOUT]]... [--controller native|maa] [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]
-  build RECIPE_DIR [--task FILE] [--game PATH] [--resume] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]
-  build --dry-run [RECIPE_DIR]
+  cook [RECIPE_DIR] [--task FILE | --prompt TEXT] [--attach PATH]... [--game PATH] [--resume] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]
+  cook --dry-run [RECIPE_DIR]   (no task on a terminal: the interactive flow)
   import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]
   serve [--port 7788] [--no-browser]
   selftest [DIR...]`)
@@ -96,8 +96,10 @@ func execute(ctx context.Context, args []string) error {
 		return runSandbox(ctx, args[1:], c)
 	case "run":
 		return runRecipe(ctx, args[1:], c)
+	case "cook":
+		return cookRecipe(ctx, args[1:], c)
 	case "build":
-		return buildRecipe(ctx, args[1:], c)
+		return errors.New("aliceloop build is now aliceloop cook (same flags; RECIPE_DIR defaults to the current directory)")
 	case "desktop":
 		return desktop.Run(ctx, webui.New(ctx, c), desktop.MyGo{}, os.Stdout)
 	case "serve":

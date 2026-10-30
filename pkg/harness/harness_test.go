@@ -33,7 +33,7 @@ type fixture struct {
 func newFixture(t *testing.T, steps []ScriptStep) *fixture {
 	t.Helper()
 	tmp := t.TempDir()
-	f := &fixture{t: t, root: filepath.Join(tmp, "builds"), dir: filepath.Join(tmp, "menu_chain"), ledger: filepath.Join(tmp, "spend.json"),
+	f := &fixture{t: t, root: filepath.Join(tmp, "cooks"), dir: filepath.Join(tmp, "menu_chain"), ledger: filepath.Join(tmp, "spend.json"),
 		exe: filepath.Join(tmp, "Sim.exe"), fake: newFake(), games: &GameStore{Path: filepath.Join(tmp, "games.json")}}
 	if err := os.WriteFile(f.exe, []byte("MZ"), 0o600); err != nil {
 		t.Fatal(err)
@@ -82,10 +82,10 @@ func TestMenuChainScriptEndsVerified(t *testing.T) {
 			if visits[len(visits)-1] != "teleported" || slices.Contains(visits, "purchase") {
 				t.Fatalf("visits %v", visits)
 			}
-			var rec BuildRecord
-			raw, err := os.ReadFile(filepath.Join(f.dir, "build.json"))
+			var rec CookRecord
+			raw, err := os.ReadFile(filepath.Join(f.dir, RecordFile))
 			if err != nil || json.Unmarshal(raw, &rec) != nil || rec.Status != StatusVerified || rec.Passes["Start"].Run == "" || len(rec.Open) != 0 {
-				t.Fatalf("build.json %s: %v", raw, err)
+				t.Fatalf("cook.json %s: %v", raw, err)
 			}
 			if exe, _ := f.games.Get("simulator"); exe != f.exe {
 				t.Fatalf("games.json has %q", exe)

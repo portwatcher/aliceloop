@@ -15,14 +15,14 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
-// maxUploadBytes bounds a screenshot the user uploads to a build.
+// maxUploadBytes bounds a screenshot the user uploads to a cook.
 const maxUploadBytes = 32 << 20
 
 var buildImage = regexp.MustCompile(`^img-[0-9]{4,}(\.model)?\.png$`)
 
 func (s *Server) buildRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("POST /api/builds", handle(s.startBuild))
-	mux.HandleFunc("GET /api/builds", handle(func(http.ResponseWriter, *http.Request) (any, error) {
+	mux.HandleFunc("POST /api/cooks", handle(s.startBuild))
+	mux.HandleFunc("GET /api/cooks", handle(func(http.ResponseWriter, *http.Request) (any, error) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		out := []buildStatus{}
@@ -30,16 +30,16 @@ func (s *Server) buildRoutes(mux *http.ServeMux) {
 			out = append(out, b.status())
 		}
 		sort.Slice(out, func(i, j int) bool { return out[i].ID > out[j].ID })
-		return map[string]any{"builds": out}, nil
+		return map[string]any{"cooks": out}, nil
 	}))
-	mux.HandleFunc("GET /api/builds/{id}", handle(func(_ http.ResponseWriter, r *http.Request) (any, error) {
+	mux.HandleFunc("GET /api/cooks/{id}", handle(func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		bd, err := s.build(r.PathValue("id"))
 		if err != nil {
 			return nil, err
 		}
 		return bd.status(), nil
 	}))
-	mux.HandleFunc("GET /api/builds/{id}/events", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/cooks/{id}/events", func(w http.ResponseWriter, r *http.Request) {
 		bd, err := s.build(r.PathValue("id"))
 		if err != nil {
 			fail(w, r, err)
@@ -47,13 +47,13 @@ func (s *Server) buildRoutes(mux *http.ServeMux) {
 		}
 		bd.hub.serve(w, r)
 	})
-	mux.HandleFunc("GET /api/builds/{id}/images/{file}", s.buildImage)
-	mux.HandleFunc("POST /api/builds/{id}/answer", handle(s.answer))
-	mux.HandleFunc("POST /api/builds/{id}/upload", handle(s.upload))
-	mux.HandleFunc("POST /api/builds/{id}/stop", handle(s.stopBuild))
-	mux.HandleFunc("GET /api/builds/{id}/recipe", handle(s.buildRecipe))
-	mux.HandleFunc("GET /api/builds/{id}/recipe.json", s.buildManifest)
-	mux.HandleFunc("GET /api/builds/{id}/export", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/cooks/{id}/images/{file}", s.buildImage)
+	mux.HandleFunc("POST /api/cooks/{id}/answer", handle(s.answer))
+	mux.HandleFunc("POST /api/cooks/{id}/upload", handle(s.upload))
+	mux.HandleFunc("POST /api/cooks/{id}/stop", handle(s.stopBuild))
+	mux.HandleFunc("GET /api/cooks/{id}/recipe", handle(s.buildRecipe))
+	mux.HandleFunc("GET /api/cooks/{id}/recipe.json", s.buildManifest)
+	mux.HandleFunc("GET /api/cooks/{id}/export", func(w http.ResponseWriter, r *http.Request) {
 		handle(func(w http.ResponseWriter, r *http.Request) (any, error) {
 			bd, err := s.build(r.PathValue("id"))
 			if err != nil {
@@ -62,7 +62,7 @@ func (s *Server) buildRoutes(mux *http.ServeMux) {
 			return nil, sendZip(w, bd.status().RecipeDir)
 		})(w, r)
 	})
-	mux.HandleFunc("POST /api/builds/{id}/install", handle(s.installBuild))
+	mux.HandleFunc("POST /api/cooks/{id}/install", handle(s.installBuild))
 }
 
 func fail(w http.ResponseWriter, r *http.Request, err error) {
@@ -117,7 +117,7 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) (any, error) {
 	b := img.Bounds()
 	bd.hub.publish("upload", map[string]any{"name": name, "width": b.Dx(), "height": b.Dy()})
 	return map[string]any{"queued": true, "name": name, "width": b.Dx(), "height": b.Dy(),
-		"note": "the build stores it before its next model request; an image event then names its id"}, nil
+		"note": "the cook stores it before its next model request; an image event then names its id"}, nil
 }
 
 // buildRecipe is the preview: the recipe as saved, the done report, each
@@ -159,14 +159,14 @@ func (s *Server) buildManifest(w http.ResponseWriter, r *http.Request) {
 	w.Write(raw)
 }
 
-// installBuild packs the built recipe and installs it into the library
+// installBuild packs the cooked recipe and installs it into the library
 // (?force=1 replaces an installed recipe of that name).
 func (s *Server) installBuild(_ http.ResponseWriter, r *http.Request) (any, error) {
 	bd, err := s.build(r.PathValue("id"))
 	if err != nil {
 		return nil, err
 	}
-	tmp, err := os.CreateTemp("", "aliceloop-build-*.zip")
+	tmp, err := os.CreateTemp("", "aliceloop-cook-*.zip")
 	if err != nil {
 		return nil, err
 	}

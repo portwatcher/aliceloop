@@ -286,9 +286,11 @@ func (b *Build) confirmed(key string) bool {
 	return c.Digest == nodeDigest(b.recipe, strings.TrimPrefix(key, "node:"))
 }
 
-// BuildRecord is build.json, written next to recipe.json when a build ends.
-type BuildRecord struct {
+// CookRecord is cook.json, written next to recipe.json when a cook ends.
+type CookRecord struct {
 	Version       string                  `json:"version"`
+	From          *Base                   `json:"from,omitempty"`
+	Attachments   []Attachment            `json:"attachments,omitempty"`
 	Status        string                  `json:"status"`
 	Cap           string                  `json:"cap,omitempty"`
 	EngineGap     *EngineGap              `json:"engine_gap,omitempty"`
@@ -306,7 +308,7 @@ type BuildRecord struct {
 }
 
 func (b *Build) writeRecord(report Report) error {
-	rec := BuildRecord{Version: SessionVersion, Status: b.S.Status, Cap: b.S.Cap, EngineGap: b.S.Gap, Reason: b.S.Reason,
+	rec := CookRecord{Version: SessionVersion, From: b.S.From, Attachments: b.S.Attachments, Status: b.S.Status, Cap: b.S.Cap, EngineGap: b.S.Gap, Reason: b.S.Reason,
 		Session: b.S.ID, SessionDir: b.Dir, Open: report.Open, Passes: b.S.Passes, Confirmations: b.S.Confirmations,
 		Assumptions: b.S.Assumptions, Counters: b.S.Counters, Started: b.S.Created, Ended: time.Now().UTC()}
 	if raw, err := os.ReadFile(filepath.Join(b.S.RecipeDir, recipe.ManifestFile)); err == nil {
@@ -322,7 +324,7 @@ func (b *Build) writeRecord(report Report) error {
 	if err := os.MkdirAll(b.S.RecipeDir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(b.S.RecipeDir, "build.json"), append(data, '\n'), 0o644)
+	return os.WriteFile(filepath.Join(b.S.RecipeDir, RecordFile), append(data, '\n'), 0o644)
 }
 
 func firstNonEmpty(a, b string) string {

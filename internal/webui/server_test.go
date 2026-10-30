@@ -132,7 +132,7 @@ func (c *console) stream(path string, timeout time.Duration) []sse {
 
 func TestConsoleServesThePages(t *testing.T) {
 	c := newConsole(t)
-	for path, want := range map[string]string{"/": "运行配方", "/library.html": "导入配方", "/build.html": "构建配方", "/settings.html": "模型接口", "/style.css": "prefers-color-scheme"} {
+	for path, want := range map[string]string{"/": "运行配方", "/library.html": "导入配方", "/cook.html": "烹制配方", "/settings.html": "模型接口", "/style.css": "prefers-color-scheme"} {
 		var body []byte
 		if code := c.do("GET", path, nil, &body); code != 200 || !strings.Contains(string(body), want) {
 			t.Fatalf("%s: %d", path, code)
@@ -157,7 +157,7 @@ func TestConsoleRejectsCrossOriginAndRebinding(t *testing.T) {
 		{"GET", "/api/recipes", "127.0.0.1:7788", "https://attacker.example", ""},
 		{"POST", "/api/runs", "127.0.0.1:7788", "http://attacker.example", ""},
 		{"POST", "/api/runs", "127.0.0.1:7788", "https://127.0.0.1:7788", ""},
-		{"POST", "/api/builds", "127.0.0.1:7788", "", "cross-site"},
+		{"POST", "/api/cooks", "127.0.0.1:7788", "", "cross-site"},
 		{"DELETE", "/api/recipes/x", "192.168.1.5:7788", "", ""},
 	} {
 		r := httptest.NewRequest(tc.method, "http://127.0.0.1:7788"+tc.path, strings.NewReader("{}"))

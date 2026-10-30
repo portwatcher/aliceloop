@@ -11,7 +11,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/transport"
 )
 
-var errTimeoutCap = errors.New("the build's --timeout ran out")
+var errTimeoutCap = errors.New("the cook's --timeout ran out")
 
 // Window bounds: the newest rounds travel in full; when windowMax rounds
 // are in full, the oldest windowStep move into the summary at once, so the
@@ -23,7 +23,7 @@ const (
 
 // Run drives the loop until the build ends and returns its status. The
 // session is saved after every model reply and every tool call, and
-// build.json is written at the end.
+// cook.json is written at the end.
 func (b *Build) Run(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeoutCause(transport.WithSpendGuard(ctx, b.guard), b.caps.Timeout, errTimeoutCap)
 	defer cancel()
@@ -31,7 +31,7 @@ func (b *Build) Run(ctx context.Context) (string, error) {
 		b.S.Counters.WallSeconds += time.Since(b.started).Seconds()
 		b.S.save(b.Dir)
 	}()
-	b.printf("build session %s (%s)", b.S.ID, b.Dir)
+	b.printf("cook session %s (%s)", b.S.ID, b.Dir)
 	if b.resumed && b.S.Window != "" {
 		// The controller does not survive a restart; reconnect to the
 		// window the build had, or leave it to find_window.
@@ -57,7 +57,7 @@ func (b *Build) Run(ctx context.Context) (string, error) {
 		}
 	}
 	report := b.done()
-	b.printf("build %s%s: %s", b.S.Status, capSuffix(b.S.Cap), firstNonEmpty(b.S.Reason, report.String()))
+	b.printf("cook %s%s: %s", b.S.Status, capSuffix(b.S.Cap), firstNonEmpty(b.S.Reason, report.String()))
 	err := b.S.save(b.Dir)
 	if err == nil {
 		err = b.writeRecord(report)
@@ -151,7 +151,7 @@ func (b *Build) round(ctx context.Context) error {
 		c := &r.Calls[i]
 		if b.finished || b.capReached() != "" {
 			c.Executed, c.Refused = true, true
-			c.Result = `{"refused":"not executed: the build ended before this call"}`
+			c.Result = `{"refused":"not executed: the cook ended before this call"}`
 			c.Summary = "not executed"
 			continue
 		}
@@ -195,7 +195,25 @@ func (b *Build) request() (transport.TurnRequest, error) {
 	if strings.TrimSpace(task) == "" {
 		task = "(no task book was given: ask the user what the recipe should do)"
 	}
-	req.Messages = append(req.Messages, transport.TurnMessage{Role: "user", Text: fmt.Sprintf("Task book:\n%s\n\nRecipe directory: %s", task, b.S.RecipeDir)})
+	if b.S.From != nil {
+		req.System += deriveGuide
+		task = fmt.Sprintf("Derive this recipe from %s and change what follows.\n%s", b.S.From.Name, task)
+	}
+	first := transport.TurnMessage{Role: "user", Text: fmt.Sprintf("Task book:\n%s\n\nRecipe directory: %s%s", task, b.S.RecipeDir, b.attachmentsText())}
+	if len(b.S.Rounds) == 0 {
+		// Attached reference images travel with the first request; later
+		// the model fetches them by id with show_image.
+		for _, a := range b.S.Attachments {
+			if a.Kind == AttachImage && a.Stored != "" {
+				img, err := b.turnImage(a.Stored)
+				if err != nil {
+					return req, err
+				}
+				first.Images = append(first.Images, img)
+			}
+		}
+	}
+	req.Messages = append(req.Messages, first)
 	if b.S.WindowStart > 0 {
 		var lines []string
 		for _, r := range b.S.Rounds[:b.S.WindowStart] {

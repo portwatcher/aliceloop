@@ -1,4 +1,4 @@
-// The Build page: start the recipe-construction harness (real, with caps,
+// The Cook page: start the recipe cook harness (real, with caps,
 // or the $0 dry run), follow its chat of model turns and tool calls,
 // answer its questions, upload screenshots, and watch the recipe preview.
 import { $, api, appendScrolling, badge, clear, clock, el, follow, pretty, setStatus, stateText } from "/common.js";
@@ -11,6 +11,7 @@ const ui = {
   dir: $("#dir"),
   task: $("#task"),
   game: $("#game"),
+  attachments: $("#attachments"),
   resume: $("#resume"),
   budget: $("#budget"),
   calls: $("#calls"),
@@ -21,10 +22,10 @@ const ui = {
   endpoint: $("#endpoint"),
   sessions: $("#sessions"),
   session: $("#session"),
-  state: $("#build-state"),
+  state: $("#cook-state"),
   stop: $("#stop"),
   meter: $("#meter"),
-  status: $("#build-status"),
+  status: $("#cook-status"),
   chat: $("#chat"),
   upload: $("#upload"),
   shot: $("#shot"),
@@ -48,19 +49,19 @@ const preview = new Preview({
 });
 
 let current = null;
-let endpoint = null; // the model and base_url a real build would use
+let endpoint = null; // the model and base_url a real cook would use
 
-// loadEndpoint shows the model a real build would call, as the Settings
+// loadEndpoint shows the model a real cook would call, as the Settings
 // page saved it, and takes the configured default budget.
 async function loadEndpoint() {
   try {
     const v = await api("GET", "/api/settings");
     const f = v.fields;
     endpoint = { model: f.model.value, base_url: f.base_url.value };
-    let line = `真实构建将使用：模型 ${endpoint.model} @ ${endpoint.base_url}（${f.llm_api.value || "chat_completions"}）`;
+    let line = `真实烹制将使用：模型 ${endpoint.model} @ ${endpoint.base_url}（${f.llm_api.value || "chat_completions"}）`;
     if (!f.api_key.set) line += " · 未设置 API 密钥";
     if (v.error) line = `配置无效：${v.error}`;
-    else if (v.price_error) line += " · 没有已知价格，构建会被拒绝";
+    else if (v.price_error) line += " · 没有已知价格，烹制会被拒绝";
     setStatus(ui.endpoint, line, !!(v.error || v.price_error || !f.api_key.set));
     if (f.budget_usd.value > 0) ui.budget.value = f.budget_usd.value;
   } catch (e) {
@@ -73,11 +74,11 @@ const callNodes = new Map(); // seq → the call's chat element
 // The dry run fixes its own task and recipe; the fields would mislead.
 function syncDryRun() {
   for (const n of [ui.name, ui.dir, ui.task, ui.game, ui.resume]) n.disabled = ui.dryRun.checked;
-  ui.startButton.textContent = ui.dryRun.checked ? "开始演练" : "开始构建";
+  ui.startButton.textContent = ui.dryRun.checked ? "开始演练" : "开始烹制";
 }
 
 async function loadSessions(select) {
-  const { builds } = await api("GET", "/api/builds");
+  const { cooks: builds } = await api("GET", "/api/cooks");
   clear(ui.sessions).append(el("option", { value: "" }, builds.length ? "选择…" : "（无）"));
   for (const b of builds) {
     ui.sessions.append(el("option", { value: b.id }, `${b.id}${b.dry_run ? " 演练" : ""} · ${stateText(b.state)}`));
@@ -98,15 +99,17 @@ async function start(ev) {
     dir: ui.dir.value.trim(),
     task: ui.task.value,
     game: ui.game.value.trim(),
+    attachments: ui.attachments.value.split(/?
+/).map((l) => l.trim()).filter(Boolean),
     resume: ui.resume.checked,
     caps: { budget_usd: Number(ui.budget.value), max_tool_calls: Number(ui.calls.value), max_inputs: Number(ui.inputs.value), timeout_minutes: Number(ui.minutes.value) },
   };
   const using = endpoint ? `\n模型 ${endpoint.model} @ ${endpoint.base_url}` : "";
-  if (!body.dry_run && !confirm(`开始真实构建？${using}\n模型请求按量计费，预算上限 $${body.caps.budget_usd}；构建会启动游戏并发送最多 ${body.caps.max_inputs} 次输入。`)) return;
+  if (!body.dry_run && !confirm(`开始真实烹制？${using}\n模型请求按量计费，预算上限 $${body.caps.budget_usd}；烹制会启动游戏并发送最多 ${body.caps.max_inputs} 次输入。`)) return;
   ui.startButton.disabled = true;
-  setStatus(ui.startStatus, body.dry_run ? "正在准备演练（加载 Maa 运行时和 OCR）…" : "正在打开构建会话…");
+  setStatus(ui.startStatus, body.dry_run ? "正在准备演练（加载 Maa 运行时和 OCR）…" : "正在打开烹制会话…");
   try {
-    const st = await api("POST", "/api/builds", body);
+    const st = await api("POST", "/api/cooks", body);
     setStatus(ui.startStatus, "");
     await loadSessions(st.id);
   } catch (e) {
@@ -123,7 +126,7 @@ function watch(id) {
   clear(ui.log);
   ui.session.classList.remove("hidden");
   preview.attach(id);
-  stream = follow(`/api/builds/${id}/events`, {
+  stream = follow(`/api/cooks/${id}/events`, {
     status: render,
     round: addRound,
     call: addCall,
@@ -141,7 +144,7 @@ function watch(id) {
     log: (d) => appendScrolling(ui.log, el("li", {}, el("time", {}, clock(d.at)), d.text)),
     meter,
   }, () => {
-    api("GET", `/api/builds/${id}`).then(render).catch(() => {});
+    api("GET", `/api/cooks/${id}`).then(render).catch(() => {});
     preview.refresh();
   });
 }
@@ -158,7 +161,7 @@ function render(st) {
   setStatus(ui.status, line, st.state === "engine_gap" || (over && st.state === "stopped"));
   meter({ counters: st.counters, caps: st.caps });
   if (over && !ui.chat.querySelector(".turn.end")) {
-    addTurn("end", el("strong", {}, `构建结束：${stateText(st.state)}`), st.reason ? el("div", { class: "small" }, st.reason) : "");
+    addTurn("end", el("strong", {}, `烹制结束：${stateText(st.state)}`), st.reason ? el("div", { class: "small" }, st.reason) : "");
   }
 }
 
@@ -212,7 +215,7 @@ function addCall(c) {
     for (const key of c.images) {
       const id = key.split("@")[0];
       thumbs.append(el("button", { type: "button", title: `在预览中显示 ${key}`, onclick: () => preview.select(id) },
-        el("img", { src: `/api/builds/${current.id}/images/${id}.png`, alt: key, loading: "lazy" })));
+        el("img", { src: `/api/cooks/${current.id}/images/${id}.png`, alt: key, loading: "lazy" })));
     }
     node.details.after(thumbs);
     preview.follow(c.images[c.images.length - 1].split("@")[0]);
@@ -226,7 +229,7 @@ function answerText(a) {
 }
 
 // addQuestion renders a question round as a form; a path question takes
-// a file path the server checks before the build sees it.
+// a file path the server checks before the cook sees it.
 function addQuestion(q) {
   const form = el("form", { "data-round": String(q.round) });
   const fields = [];
@@ -252,7 +255,7 @@ function addQuestion(q) {
       skipped: skip,
     }));
     try {
-      await api("POST", `/api/builds/${current.id}/answer`, { round: q.round, answers });
+      await api("POST", `/api/cooks/${current.id}/answer`, { round: q.round, answers });
     } catch (e) {
       err.textContent = e.message;
     }
@@ -274,7 +277,7 @@ async function upload(ev) {
   const form = new FormData();
   form.append("file", file);
   try {
-    await api("POST", `/api/builds/${current.id}/upload`, form);
+    await api("POST", `/api/cooks/${current.id}/upload`, form);
     setStatus(ui.uploadStatus, "已上传");
     ui.upload.reset();
   } catch (e) {
@@ -285,12 +288,12 @@ async function upload(ev) {
 async function install() {
   if (!current) return;
   try {
-    const r = await api("POST", `/api/builds/${current.id}/install`);
+    const r = await api("POST", `/api/cooks/${current.id}/install`);
     setStatus(ui.status, `已安装到配方库：${r.name}`);
   } catch (e) {
     if (e.message.includes("installed already") && confirm(`${e.message}\n替换已安装的版本？`)) {
       try {
-        const r = await api("POST", `/api/builds/${current.id}/install?force=1`);
+        const r = await api("POST", `/api/cooks/${current.id}/install?force=1`);
         setStatus(ui.status, `已替换配方库中的 ${r.name}`);
       } catch (e2) {
         setStatus(ui.status, e2.message, true);
@@ -306,7 +309,7 @@ ui.stop.addEventListener("click", async () => {
   if (!current) return;
   ui.stop.disabled = true;
   try {
-    render(await api("POST", `/api/builds/${current.id}/stop`));
+    render(await api("POST", `/api/cooks/${current.id}/stop`));
   } catch (e) {
     setStatus(ui.status, e.message, true);
   }

@@ -1,8 +1,8 @@
-// Package webui serves the local console: the Run, Library, Build and
+// Package webui serves the local console: the Run, Library, Cook and
 // Settings pages and their JSON API. Every route sits behind the loopback
 // and same-origin rules, so a DNS-rebinding page or another site cannot
 // drive the game.
-// Runs and builds start in-process through the same code as the CLI
+// Runs and cooks start in-process through the same code as the CLI
 // (pkg/runrecipe, pkg/harness), and their events stream to the page as
 // server-sent events.
 package webui
@@ -29,11 +29,11 @@ import (
 var assets embed.FS
 
 // Server is one console process. Home is ~/.aliceloop (the library,
-// games.json, runs, builds and config.yaml); Examples is the directory
+// games.json, runs, cooks and config.yaml); Examples is the directory
 // whose subdirectories are offered as example recipes. Config is the
-// startup configuration runs use; builds and the Settings page re-read
+// startup configuration runs use; cooks and the Settings page re-read
 // Home's config.yaml and the environment each time (LoadConfig, when set,
-// replaces that). RunFunc and BuildSetup start the real thing; tests
+// replaces that). RunFunc and CookSetup start the real thing; tests
 // replace them.
 type Server struct {
 	Config     config.Config
@@ -41,7 +41,7 @@ type Server struct {
 	Examples   string
 	LoadConfig func() (config.Config, config.Sources, error)
 	RunFunc    RunFunc
-	BuildSetup BuildSetup
+	CookSetup  CookSetup
 
 	ctx  context.Context
 	stop context.CancelFunc
@@ -61,11 +61,11 @@ func New(ctx context.Context, c config.Config) *Server {
 	s := &Server{Config: c, Home: config.HomeDir(), Examples: "examples", ctx: ctx, stop: cancel,
 		runs: map[string]*run{}, builds: map[string]*build{}}
 	s.RunFunc = s.realRun
-	s.BuildSetup = s.realBuild
+	s.CookSetup = s.realCook
 	return s
 }
 
-// Close stops the runs and builds, waits for them to end and removes the
+// Close stops the runs and cooks, waits for them to end and removes the
 // dry runs' directories.
 func (s *Server) Close() {
 	s.stop()
@@ -101,8 +101,8 @@ func (s *Server) games() launch.Games {
 	return launch.Games{Path: filepath.Join(s.Home, "games.json")}
 }
 
-func (s *Server) runsRoot() string   { return filepath.Join(s.Home, "runs") }
-func (s *Server) buildsRoot() string { return filepath.Join(s.Home, "builds") }
+func (s *Server) runsRoot() string  { return filepath.Join(s.Home, "runs") }
+func (s *Server) cooksRoot() string { return filepath.Join(s.Home, "cooks") }
 
 // Handler serves the console. Requests must name a loopback host, so a DNS
 // rebinding page cannot reach it, and a browser-sent Origin must be this
@@ -111,6 +111,8 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	static, _ := fs.Sub(assets, "static")
 	mux.Handle("GET /", http.FileServer(http.FS(static)))
+	// The Build page became the Cook page.
+	mux.Handle("GET /build.html", http.RedirectHandler("/cook.html", http.StatusMovedPermanently))
 	s.recipeRoutes(mux)
 	s.runRoutes(mux)
 	s.buildRoutes(mux)

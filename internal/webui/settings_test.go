@@ -123,14 +123,14 @@ func TestBuildAfterPutUsesTheNewSettings(t *testing.T) {
 	c.writeConfig("model: gpt-6-astra\nllm_api: responses\nreasoning_effort: low\n")
 	start := map[string]any{"name": "daily", "task": "Collect the mail.", "caps": map[string]any{"budget_usd": 1, "max_tool_calls": 5, "max_inputs": 0, "timeout_minutes": 5}}
 	var e map[string]any
-	if code := c.do("POST", "/api/builds", start, &e); code != 400 || !strings.Contains(e["error"].(string), "API key") {
+	if code := c.do("POST", "/api/cooks", start, &e); code != 400 || !strings.Contains(e["error"].(string), "API key") {
 		t.Fatalf("a build without a key: %d %v", code, e)
 	}
 	put := map[string]any{"base_url": server.URL, "model": "local-model", "llm_api": "chat_completions", "reasoning_effort": "", "api_key": secret}
 	if code := c.do("PUT", "/api/settings", put, &e); code != 200 {
 		t.Fatalf("put: %d %v", code, e)
 	}
-	if code := c.do("POST", "/api/builds", start, &e); code != 400 || !strings.Contains(e["error"].(string), "pricing.input_usd_per_m") || server.Requests() != 0 {
+	if code := c.do("POST", "/api/cooks", start, &e); code != 400 || !strings.Contains(e["error"].(string), "pricing.input_usd_per_m") || server.Requests() != 0 {
 		t.Fatalf("an unpriced model: %d %v", code, e)
 	}
 	var tested map[string]any
@@ -144,12 +144,12 @@ func TestBuildAfterPutUsesTheNewSettings(t *testing.T) {
 		t.Fatalf("connection test: %d %v", code, tested)
 	}
 	var st buildStatus
-	if code := c.do("POST", "/api/builds", start, &st); code != 200 || st.Model != "local-model" || st.BaseURL != server.URL {
+	if code := c.do("POST", "/api/cooks", start, &st); code != 200 || st.Model != "local-model" || st.BaseURL != server.URL {
 		t.Fatalf("start: %d %+v", code, st)
 	}
 	waitFor(t, func() bool {
 		var cur buildStatus
-		c.do("GET", "/api/builds/"+st.ID, nil, &cur)
+		c.do("GET", "/api/cooks/"+st.ID, nil, &cur)
 		if cur.Ended != nil {
 			t.Fatalf("the build ended: %+v", cur)
 		}
@@ -158,7 +158,7 @@ func TestBuildAfterPutUsesTheNewSettings(t *testing.T) {
 	if body := string(server.LastBody()); !strings.Contains(body, `"local-model"`) || !strings.Contains(body, "max_completion_tokens") {
 		t.Fatalf("the request did not use the saved settings: %.300s", body)
 	}
-	if code := c.do("POST", "/api/builds/"+st.ID+"/stop", nil, &st); code != 200 {
+	if code := c.do("POST", "/api/cooks/"+st.ID+"/stop", nil, &st); code != 200 {
 		t.Fatalf("stop: %d", code)
 	}
 }

@@ -78,7 +78,7 @@ function render(v) {
   if (v.price) {
     setStatus(ui.price, `花费守卫按每百万 token 输入 $${v.price.input_usd_per_m}、输出 $${v.price.output_usd_per_m} 预留（${v.price.builtin ? "内置价格" : "配置价格"}，已含 10% 余量）。`);
   } else if (v.price_error) {
-    setStatus(ui.price, `构建会被花费守卫拒绝：${v.price_error}`, true);
+    setStatus(ui.price, `烹制会被花费守卫拒绝：${v.price_error}`, true);
   } else setStatus(ui.price, "");
   setStatus(ui.fallback, v.fallback ? `运行时兜底：${v.fallback}` : "");
 }
@@ -121,7 +121,7 @@ async function save(ev) {
   setStatus(ui.saveStatus, "正在保存…");
   try {
     render(await api("PUT", "/api/settings", body));
-    setStatus(ui.saveStatus, "已保存；下一次构建使用新设置");
+    setStatus(ui.saveStatus, "已保存；下一次烹制使用新设置");
   } catch (e) {
     setStatus(ui.saveStatus, e.message, true);
   } finally {

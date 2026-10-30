@@ -56,7 +56,7 @@ export async function api(method, path, body) {
 }
 
 // follow opens a server-sent event stream: handlers by event type, and
-// onEnd once the run or build ended. close() stops following.
+// onEnd once the run or cook ended. close() stops following.
 export function follow(path, handlers, onEnd) {
   const source = new EventSource(path);
   for (const [type, f] of Object.entries(handlers)) {
@@ -88,7 +88,7 @@ export function dateTime(t) {
   return isNaN(d) ? "" : d.toLocaleString(undefined, { hour12: false });
 }
 
-// stateText names a run, entry or build state in Chinese.
+// stateText names a run, entry or cook state in Chinese.
 const states = {
   pending: "待运行",
   preparing: "准备中",

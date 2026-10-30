@@ -146,10 +146,10 @@ func TestNativeDryRunBuild(t *testing.T) {
 		return config.Config{RuntimeDir: rt.RuntimeDir, MAALibPath: rt.LibraryPath, MAAResourcePath: rt.ResourcePath}, config.Sources{}, nil
 	}
 	var st buildStatus
-	if code := c.do("POST", "/api/builds", map[string]any{"dry_run": true}, &st); code != 200 || !st.DryRun {
+	if code := c.do("POST", "/api/cooks", map[string]any{"dry_run": true}, &st); code != 200 || !st.DryRun {
 		t.Fatalf("start: %d %+v", code, st)
 	}
-	events := c.stream("/api/builds/"+st.ID+"/events", 5*time.Minute)
+	events := c.stream("/api/cooks/"+st.ID+"/events", 5*time.Minute)
 	var last buildStatus
 	for _, ev := range events {
 		if ev.Type == "status" {
@@ -163,7 +163,7 @@ func TestNativeDryRunBuild(t *testing.T) {
 		Report harness.Report `json:"report"`
 		Images []harness.ImageInfo
 	}
-	if code := c.do("GET", "/api/builds/"+last.ID+"/recipe", nil, &preview); code != 200 || !preview.Report.Verified || len(preview.Images) == 0 {
+	if code := c.do("GET", "/api/cooks/"+last.ID+"/recipe", nil, &preview); code != 200 || !preview.Report.Verified || len(preview.Images) == 0 {
 		t.Fatalf("preview: %d %+v", code, preview)
 	}
 }

@@ -26,7 +26,7 @@ const DefaultPort = 7788
 // Console is the server the window or browser shows: webui.Server.
 type Console interface {
 	Handler() http.Handler
-	// Close stops the console's runs and builds and waits for them.
+	// Close stops the console's runs and cooks and waits for them.
 	Close()
 }
 
@@ -70,7 +70,7 @@ func (l *listener) wait(ctx context.Context) error {
 	}
 }
 
-// close ends the console's runs and builds first, so their event streams
+// close ends the console's runs and cooks first, so their event streams
 // close and the HTTP shutdown does not wait on them, then the server.
 func (l *listener) close(c Console) {
 	c.Close()

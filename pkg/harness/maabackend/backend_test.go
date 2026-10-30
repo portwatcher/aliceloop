@@ -42,7 +42,7 @@ func testRuntime(t *testing.T) maaext.Runtime {
 	return r
 }
 
-// TestDryRunScriptEndsVerifiedThroughMaa is `aliceloop build --dry-run`:
+// TestDryRunScriptEndsVerifiedThroughMaa is `aliceloop cook --dry-run`:
 // the scripted model builds the simulator's menu chain through Maa's OCR,
 // probes and Tasker, and the build ends verified.
 func TestDryRunScriptEndsVerifiedThroughMaa(t *testing.T) {
@@ -78,7 +78,7 @@ func TestDryRunScriptEndsVerifiedThroughMaa(t *testing.T) {
 	caps.BudgetUSD = 50
 	var log strings.Builder
 	dir := filepath.Join(tmp, "menu_chain")
-	b, err := harness.Open(harness.Options{Root: filepath.Join(tmp, "builds"), RecipeDir: dir, TaskBook: "Teleport to the domain.",
+	b, err := harness.Open(harness.Options{Root: filepath.Join(tmp, "cooks"), RecipeDir: dir, TaskBook: "Teleport to the domain.",
 		Backend: backend, Model: harness.Endpoint{BaseURL: server.URL, Model: "gpt-6-astra", API: "responses"}, Guard: guard, Caps: caps,
 		Clarifier: clarify.Scripted{Answers: map[string]clarify.Answer{"exe": {Text: exe}}}, Games: &harness.GameStore{Path: filepath.Join(tmp, "games.json")},
 		Launcher: harness.NoLauncher{}, Out: &log})

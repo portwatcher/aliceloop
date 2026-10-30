@@ -8,7 +8,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
-// MenuChainScript is the scripted model of `aliceloop build --dry-run`: it
+// MenuChainScript is the scripted model of `aliceloop cook --dry-run`: it
 // builds the simulator's menu chain 角色 → 圣遗物 → 圣遗物推荐 → 来源 →
 // 传送 (pkg/bridge/sim GenshinMenu) the way a model would, one verified step
 // at a time, and ends verified. Image ids are deterministic: every

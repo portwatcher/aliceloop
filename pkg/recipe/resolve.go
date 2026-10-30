@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Resolve finds a recipe given as `run` and `cook --from` take it: a
+// Resolve finds a recipe given as `run` and a cook's attachments take it: a
 // directory, a .zip (unpacked to a temporary directory that cleanup
 // removes) or the name of a recipe installed in lib.
 func Resolve(arg string, lib Library) (dir string, cleanup func(), err error) {
