@@ -69,6 +69,7 @@ func (s Sources) markFile(file []byte) error {
 
 // envVars names the environment variable of each setting that has one.
 var envVars = map[string]string{
+	"active":                   "ALICELOOP_PROVIDER",
 	"llm_provider":             "ALICELOOP_LLM_PROVIDER",
 	"agent_path":               "ALICELOOP_AGENT_PATH",
 	"agent_model":              "ALICELOOP_AGENT_MODEL",

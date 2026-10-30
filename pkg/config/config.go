@@ -14,6 +14,12 @@ import (
 )
 
 type Config struct {
+	// Providers are named profiles of the model settings below and Active
+	// the one in use (profiles.go); without a list, the flat keys form the
+	// one profile "default". Profile names the profile Parse selected.
+	Providers []Profile `yaml:"providers"`
+	Active    string    `yaml:"active"`
+	Profile   string    `yaml:"-"`
 	// LLMProvider is how build and run's fallback reach a model: "api"
 	// (the default: base_url, the key and the price below), "claude_code"
 	// or "codex" (the local coding agent's CLI and its subscription;
@@ -137,8 +143,8 @@ func (c Config) ComputerUseOn() bool { return c.ComputerUse != "off" }
 // per million tokens. Zero means unset; a model without a built-in price
 // needs both (docs/openai.md).
 type Pricing struct {
-	InputUSDPerM  float64 `yaml:"input_usd_per_m"`
-	OutputUSDPerM float64 `yaml:"output_usd_per_m"`
+	InputUSDPerM  float64 `yaml:"input_usd_per_m" json:"input_usd_per_m"`
+	OutputUSDPerM float64 `yaml:"output_usd_per_m" json:"output_usd_per_m"`
 }
 
 // Set reports whether both prices are configured.
@@ -167,19 +173,36 @@ func Load() (Config, error) {
 
 // LoadPath reads the configuration file at path (a missing file is empty)
 // and the process environment, and reports each setting's source.
-func LoadPath(path string) (Config, Sources, error) {
+func LoadPath(path string) (Config, Sources, error) { return LoadPathWith(path, Options{}) }
+
+// LoadPathWith is LoadPath with options; the managed key files default to
+// the keys directory beside path.
+func LoadPathWith(path string, o Options) (Config, Sources, error) {
 	b, err := os.ReadFile(path)
 	if err != nil && !os.IsNotExist(err) {
 		return Config{}, Sources{}, err
 	}
-	return Parse(b, os.LookupEnv)
+	if o.KeysDir == "" {
+		o.KeysDir = filepath.Join(filepath.Dir(path), "keys")
+	}
+	return ParseWith(b, os.LookupEnv, o)
 }
 
-// Parse applies the precedence environment > file > default to the file's
-// content and env (os.LookupEnv outside tests), validates the result and
-// records where every effective value came from. A command flag sits above
-// the environment; the command that has one marks its key SourceFlag.
+// Parse is ParseWith without options.
 func Parse(file []byte, env func(string) (string, bool)) (Config, Sources, error) {
+	return ParseWith(file, env, Options{})
+}
+
+// ParseWith applies the precedence environment > file > default to the
+// file's content and env (os.LookupEnv outside tests), validates the result
+// and records where every effective value came from. A command flag sits
+// above the environment; the command that has one marks its key SourceFlag.
+// The profile in use is chosen first (profiles.go): its fields count as
+// the file's, so the environment overrides them.
+func ParseWith(file []byte, env func(string) (string, bool), o Options) (Config, Sources, error) {
+	if o.KeysDir == "" {
+		o.KeysDir = KeysDir()
+	}
 	c := Config{BaseURL: "https://api.openai.com/v1", Model: "gpt-4o-mini", DecisionImages: true, DecisionTimeoutMS: 5000, ADBPath: "adb", RuntimeDir: filepath.Join(HomeDir(), "runtime"), TimeoutSeconds: 30, SpendLedger: "~/.aliceloop/spend.json",
 		RunBudgetUSD: 0.5, RunModelCalls: 20}
 	src := Sources{}
@@ -190,6 +213,9 @@ func Parse(file []byte, env func(string) (string, bool)) (Config, Sources, error
 		if e := src.markFile(file); e != nil {
 			return c, src, e
 		}
+	}
+	if err := c.selectProfile(file, src, env, o); err != nil {
+		return c, src, err
 	}
 	for key, p := range map[string]*string{"llm_provider": &c.LLMProvider, "agent_path": &c.AgentPath, "agent_model": &c.AgentModel, "api_key": &c.APIKey, "api_key_file": &c.APIKeyFile, "base_url": &c.BaseURL, "model": &c.Model, "llm_api": &c.LLMAPI, "reasoning_effort": &c.ReasoningEffort, "decision_provider": &c.DecisionProvider, "decision_model": &c.DecisionModel, "escalation": &c.Escalation, "computer_use": &c.ComputerUse, "jev_endpoint": &c.JevEndpoint, "jev_api_key": &c.JevAPIKey, "maa_lib_path": &c.MAALibPath, "maa_resource_path": &c.MAAResourcePath, "adb_path": &c.ADBPath, "runtime_dir": &c.RuntimeDir, "spend_ledger": &c.SpendLedger} {
 		if v, ok := env(EnvVar(key)); ok {
@@ -259,16 +285,8 @@ func (c *Config) readKeyFile(src Sources) error {
 
 // validate holds the rules Load enforces whatever the source.
 func (c Config) validate() error {
-	switch c.LLMProvider {
-	case "", LLMProviderAPI, LLMProviderClaudeCode, LLMProviderCodex:
-	default:
-		return fmt.Errorf("llm_provider must be %s or empty", strings.Join(LLMProviders, ", "))
-	}
-	if c.AgentModel != "" && strings.ContainsAny(c.AgentModel, " \t\r\n\"'") {
-		return fmt.Errorf("agent_model must be one model name")
-	}
-	if c.LLMAPI != "" && c.LLMAPI != "chat_completions" && c.LLMAPI != "responses" {
-		return fmt.Errorf("llm_api must be responses or chat_completions")
+	if err := c.flatProfile().validate(); err != nil {
+		return err
 	}
 	if c.PlannerWebSearch && c.LLMAPI != "responses" {
 		return fmt.Errorf("planner_web_search requires llm_api responses")
@@ -303,32 +321,11 @@ func (c Config) validate() error {
 	if c.DecisionTimeoutMS < 100 || c.DecisionTimeoutMS > 60000 {
 		return fmt.Errorf("decision_timeout_ms must be 100–60000")
 	}
-	switch c.ReasoningEffort {
-	case "", "none", "minimal", "low", "medium", "high", "xhigh", "max":
-	default:
-		return fmt.Errorf("invalid reasoning_effort")
-	}
-	// Astra's own API contract, not a spend rule; other models are free.
-	if c.Model == "gpt-6-astra" && (c.LLMAPI != "responses" || c.ReasoningEffort == "none" || c.ReasoningEffort == "minimal") {
-		return fmt.Errorf("gpt-6-astra requires llm_api responses and reasoning_effort low, medium, high, xhigh, or max")
-	}
-	for key, v := range map[string]float64{"pricing.input_usd_per_m": c.Pricing.InputUSDPerM, "pricing.output_usd_per_m": c.Pricing.OutputUSDPerM} {
-		if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 || v > MaxPriceUSDPerM {
-			return fmt.Errorf("%s must be a price in (0, %d] USD per million tokens", key, MaxPriceUSDPerM)
-		}
-	}
-	if (c.Pricing.InputUSDPerM > 0) != (c.Pricing.OutputUSDPerM > 0) {
-		return fmt.Errorf("pricing needs both input_usd_per_m and output_usd_per_m (%s, %s)", EnvVar("pricing.input_usd_per_m"), EnvVar("pricing.output_usd_per_m"))
-	}
 	if c.TimeoutSeconds < 1 || c.TimeoutSeconds > 600 {
 		return fmt.Errorf("timeout_seconds must be 1–600")
 	}
-	for _, s := range []string{c.BaseURL, c.JevEndpoint} {
-		if s == "" {
-			continue
-		}
-		u, e := url.Parse(s)
-		if e != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
+	if c.JevEndpoint != "" {
+		if u, e := url.Parse(c.JevEndpoint); e != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
 			return fmt.Errorf("invalid API URL")
 		}
 	}

@@ -17,12 +17,13 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/runrecipe"
 )
 
-const runUsage = "usage: aliceloop run GAME RECIPE [--entry NODE[:TIMEOUT]]... [--controller native|maa] [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]"
+const runUsage = "usage: aliceloop run GAME RECIPE [--provider NAME] [--entry NODE[:TIMEOUT]]... [--controller native|maa] [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]"
 
 // runOptions are run's arguments: GAME is the game's executable or "-" for
 // the remembered one, RECIPE a directory, an installed name or a .zip.
 type runOptions struct {
 	game, recipe  string
+	provider      string
 	entries       entryFlag
 	controller    string
 	serial        string
@@ -36,6 +37,7 @@ type runOptions struct {
 func parseRun(args []string) (runOptions, error) {
 	o := runOptions{}
 	fs := flag.NewFlagSet("run", flag.ContinueOnError)
+	fs.StringVar(&o.provider, "provider", "", "the provider profile the model fallback uses for this run, instead of active (config.yaml's providers)")
 	fs.Var(&o.entries, "entry", "development: run these nodes instead of the manifest's entries, as NAME[:TIMEOUT]; repeated, in order")
 	fs.StringVar(&o.controller, "controller", runrecipe.DefaultController(), "native (AliceLoop's Win32 driver and elevated helper) or maa (Maa's own Win32 or ADB controller)")
 	fs.StringVar(&o.serial, "adb", "", "Android device serial or host:port, for a recipe whose game.platform is android")
@@ -89,6 +91,9 @@ func runRecipe(ctx context.Context, args []string, c config.Config) error {
 		return err
 	}
 	defer p.Close()
+	if o.provider != "" {
+		fmt.Printf("model fallback: profile %s, %s\n", c.Profile, runrecipe.FallbackStatus(c))
+	}
 	if o.queue != "" {
 		load := func() (*recipe.Loaded, error) { return runrecipe.Load(p.Dir) }
 		return serveQueue(ctx, queueSetup{Dir: o.queue, Root: p.Options.Root, Timeout: o.timeout, StopOnBlocker: o.stopOnBlocker,

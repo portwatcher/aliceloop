@@ -43,8 +43,8 @@ Commands (aliceloop alone runs desktop):
   runtime install [--dir PATH] [--no-ocr]
   sandbox [status|up|down] [--name NAME] [--port 5555]
   recipe check DIR | generate DIR | pack DIR [-o FILE.zip] | install FILE.zip [--force] | list | remove NAME
-  run GAME RECIPE [--entry NODE[:TIMEOUT]]... [--controller native|maa] [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]
-  cook [RECIPE_DIR] [--task FILE | --prompt TEXT] [--attach PATH]... [--game PATH] [--resume] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]
+  run GAME RECIPE [--provider NAME] [--entry NODE[:TIMEOUT]]... [--controller native|maa] [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]
+  cook [RECIPE_DIR] [--provider NAME] [--task FILE | --prompt TEXT] [--attach PATH]... [--game PATH] [--resume] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]
   cook --dry-run [RECIPE_DIR]   (no task on a terminal: the interactive flow)
   import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]
   serve [--port 7788] [--no-browser]
@@ -70,13 +70,13 @@ func execute(ctx context.Context, args []string) error {
 	case "recipe":
 		return recipeCommand(args[1:])
 	}
-	c, e := config.Load()
+	c, src, e := loadConfig(args)
 	if e != nil {
 		return e
 	}
 	switch args[0] {
 	case "doctor":
-		return doctor(ctx, c)
+		return doctor(ctx, c, src)
 	case "runtime":
 		if len(args) < 2 || args[1] != "install" {
 			return fmt.Errorf("usage: aliceloop runtime install [--dir PATH] [--no-ocr]")
@@ -114,7 +114,39 @@ func execute(ctx context.Context, args []string) error {
 		return fmt.Errorf("unknown command %q", args[0])
 	}
 }
-func doctor(ctx context.Context, c config.Config) error {
+
+// loadConfig reads the configuration; cook and run take --provider NAME,
+// which picks a profile for this invocation above ALICELOOP_PROVIDER and
+// active, so it is read before the configuration is.
+func loadConfig(args []string) (config.Config, config.Sources, error) {
+	var o config.Options
+	if args[0] == "cook" || args[0] == "run" {
+		o.Provider = providerFlag(args[1:])
+	}
+	return config.LoadPathWith(config.Path(), o)
+}
+
+// providerFlag is --provider's value among args ("" when absent); the
+// command's own flag set parses it again and ignores it.
+func providerFlag(args []string) string {
+	name := ""
+	for i, a := range args {
+		if a == "--" {
+			break
+		}
+		switch {
+		case (a == "--provider" || a == "-provider") && i+1 < len(args):
+			name = args[i+1]
+		case strings.HasPrefix(a, "--provider="):
+			name = strings.TrimPrefix(a, "--provider=")
+		case strings.HasPrefix(a, "-provider="):
+			name = strings.TrimPrefix(a, "-provider=")
+		}
+	}
+	return name
+}
+
+func doctor(ctx context.Context, c config.Config, src config.Sources) error {
 	w := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
 	defer w.Flush()
 	fmt.Fprintln(w, "CHECK\tSTATUS\tDETAIL")
@@ -145,11 +177,7 @@ func doctor(ctx context.Context, c config.Config) error {
 			fmt.Fprintf(w, "MaaFramework\tOK\t%s (%s), loaded through maa-framework-go%s\n", maaext.Version(), path, ocrStatus)
 		}
 	}
-	if _, src, e := config.LoadPath(config.Path()); e == nil {
-		doctorLLM(w, c, src)
-	} else {
-		doctorLLM(w, c, config.Sources{})
-	}
+	doctorLLM(w, c, src)
 	jev := "Not configured"
 	if c.JevEndpoint != "" {
 		jev = "Endpoint configured"

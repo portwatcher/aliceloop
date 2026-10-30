@@ -16,6 +16,7 @@ import (
 // value with its source (env, file or default), and whether the spend guard
 // can price the model. It never prints a credential or calls the API.
 func doctorLLM(w io.Writer, c config.Config, src config.Sources) {
+	doctorProfiles(w, c, src, config.KeysDir())
 	if c.AgentProvider() {
 		doctorAgent(w, c, src)
 		return
@@ -56,6 +57,53 @@ func doctorLLM(w io.Writer, c config.Config, src config.Sources) {
 	}
 	fmt.Fprintf(w, "Run fallback\tINFO\t%s (run_budget_usd %s, run_model_calls %s, decision_provider %s)\n", runrecipe.FallbackStatus(c),
 		src.Of("run_budget_usd"), src.Of("run_model_calls"), src.Of("decision_provider"))
+}
+
+// doctorProfiles prints the provider profile in use and every other one,
+// one line each: its kind, model and whether its key file or the agent's
+// login is there. It reads no key and starts no CLI.
+func doctorProfiles(w io.Writer, c config.Config, src config.Sources, keysDir string) {
+	name := c.Profile
+	if name == "" {
+		name = config.DefaultProfile
+	}
+	how := map[config.Source]string{config.SourceFlag: "--provider", config.SourceEnv: config.EnvVar("active"), config.SourceFile: "active in config.yaml"}[src.Of("active")]
+	switch {
+	case len(c.Providers) == 0:
+		how = "the flat settings; no providers list"
+	case how == "":
+		how = "the first in providers; no active"
+	}
+	fmt.Fprintf(w, "Provider\tINFO\tprofile %s in use (%s); cook and run take --provider NAME for one invocation\n", name, how)
+	for _, p := range c.Profiles() {
+		if p.Name != name {
+			fmt.Fprintf(w, "Profile\tINFO\t%s: %s\n", p.Name, profileLine(p, keysDir))
+		}
+	}
+}
+
+// profileLine is one profile in a few words.
+func profileLine(p config.Profile, keysDir string) string {
+	if p.Agent() {
+		model := p.AgentModel
+		if model == "" {
+			model = "its default"
+		}
+		line := fmt.Sprintf("%s, model %s; login on disk: %s", p.KindName(), model, agentcli.SignedIn(agentcli.Kind(p.KindName())))
+		if agentcli.SignedIn(agentcli.Kind(p.KindName())) == "no" {
+			line += " (run " + map[string]string{config.LLMProviderClaudeCode: "claude", config.LLMProviderCodex: "codex"}[p.KindName()] + " login)"
+		}
+		return line
+	}
+	model, base := p.Model, p.BaseURL
+	if model == "" {
+		model = "gpt-4o-mini"
+	}
+	if base == "" {
+		base = "https://api.openai.com/v1"
+	}
+	key := map[string]string{config.KeyPresent: "key file present", config.KeyAbsent: "no key file (" + p.ManagedKeyFile(keysDir) + ")", config.KeyMissing: "api_key_file " + p.APIKeyFile + " is missing"}[p.KeyState(keysDir)]
+	return fmt.Sprintf("api, model %s @ %s; %s", model, base, key)
 }
 
 // doctorAgent is the report for a coding agent as the model: the CLI,

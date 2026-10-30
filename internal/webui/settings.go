@@ -18,8 +18,9 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/transport"
 )
 
-// The Settings page: the LLM endpoint `cook` uses, read and written in
-// ~/.aliceloop/config.yaml, each value with its source. The API key is
+// The Settings page: the provider profiles `cook` and run's fallback use
+// (settings_profiles.go) and the settings beside them, read and written in
+// ~/.aliceloop/config.yaml, each value with its source. An API key is
 // write-only: no response carries it.
 
 func (s *Server) settingsRoutes(mux *http.ServeMux) {
@@ -27,6 +28,7 @@ func (s *Server) settingsRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/settings", handle(s.putSettings))
 	mux.HandleFunc("POST /api/settings/test", handle(s.testConnection))
 	mux.HandleFunc("GET /api/settings/agents", handle(s.agents))
+	s.profileRoutes(mux)
 }
 
 func (s *Server) configPath() string { return filepath.Join(s.Home, "config.yaml") }
@@ -37,10 +39,11 @@ func (s *Server) loadConfig() (config.Config, config.Sources, error) {
 	if s.LoadConfig != nil {
 		return s.LoadConfig()
 	}
-	return config.LoadPath(s.configPath())
+	return config.LoadPathWith(s.configPath(), config.Options{KeysDir: s.keysDir()})
 }
 
-// settingsKeys are the settings the page shows, in its order.
+// settingsKeys are the settings the page shows, in its order: those of the
+// profile in use, with the environment's overrides, then the global ones.
 var settingsKeys = []string{"llm_provider", "agent_path", "agent_model", "base_url", "llm_api", "model", "reasoning_effort", "api_key", "api_key_file", "budget_usd", "pricing.input_usd_per_m", "pricing.output_usd_per_m",
 	"decision_provider", "escalation", "computer_use", "run_budget_usd", "run_model_calls"}
 
@@ -54,9 +57,17 @@ type settingField struct {
 }
 
 type settingsView struct {
-	Path       string                  `json:"path"`
-	Precedence []config.Source         `json:"precedence"`
-	Fields     map[string]settingField `json:"fields"`
+	Path string `json:"path"`
+	// Profiles are the provider profiles; Active names the one in use and
+	// ActiveSource what chose it. Listed is false while config.yaml has
+	// no providers list (its flat keys are the profile default).
+	Profiles     []profileView           `json:"profiles"`
+	Active       string                  `json:"active"`
+	ActiveSource config.Source           `json:"active_source"`
+	Listed       bool                    `json:"listed"`
+	KeysDir      string                  `json:"keys_dir"`
+	Precedence   []config.Source         `json:"precedence"`
+	Fields       map[string]settingField `json:"fields"`
 	// Price is what the spend guard reserves per million tokens, margin
 	// included; PriceError why it refuses the configured model.
 	Price      *priceView `json:"price,omitempty"`
@@ -83,6 +94,10 @@ func (s *Server) settings() settingsView {
 	v := settingsView{Path: s.configPath(), Precedence: []config.Source{config.SourceFlag, config.SourceEnv, config.SourceFile, config.SourceDefault}, Fields: map[string]settingField{}}
 	if err != nil {
 		v.Error = err.Error()
+	}
+	v.Active, v.ActiveSource, v.Listed, v.KeysDir = c.Profile, src.Of("active"), len(c.Providers) > 0, s.keysDir()
+	if err == nil {
+		v.Profiles = s.profileViews(c)
 	}
 	values := map[string]any{"llm_provider": c.LLMProvider, "agent_path": c.AgentPath, "agent_model": c.AgentModel,
 		"base_url": c.BaseURL, "llm_api": c.LLMAPI, "model": c.Model, "reasoning_effort": c.ReasoningEffort,
@@ -114,21 +129,11 @@ func (s *Server) settings() settingsView {
 	return v
 }
 
-// settingsRequest is PUT /api/settings. An absent field is unchanged; an
-// empty string or a zero removes the key from the file, so its default
-// applies. APIKey replaces the stored key and ClearAPIKey removes it.
+// settingsRequest is PUT /api/settings: the settings beside the profiles.
+// An absent field is unchanged; an empty string or a zero removes the key
+// from the file, so its default applies.
 type settingsRequest struct {
-	LLMProvider     *string  `json:"llm_provider"`
-	AgentPath       *string  `json:"agent_path"`
-	AgentModel      *string  `json:"agent_model"`
-	BaseURL         *string  `json:"base_url"`
-	LLMAPI          *string  `json:"llm_api"`
-	Model           *string  `json:"model"`
-	ReasoningEffort *string  `json:"reasoning_effort"`
-	APIKey          *string  `json:"api_key"`
-	ClearAPIKey     bool     `json:"clear_api_key"`
-	APIKeyFile      *string  `json:"api_key_file"`
-	BudgetUSD       *float64 `json:"budget_usd"`
+	BudgetUSD *float64 `json:"budget_usd"`
 	// DecisionProvider, RunBudgetUSD and RunModelCalls are the run's model
 	// fallback; a zero cap turns it off, which the file records as 0.
 	DecisionProvider *string  `json:"decision_provider"`
@@ -136,10 +141,6 @@ type settingsRequest struct {
 	ComputerUse      *string  `json:"computer_use"`
 	RunBudgetUSD     *float64 `json:"run_budget_usd"`
 	RunModelCalls    *float64 `json:"run_model_calls"`
-	Pricing          *struct {
-		InputUSDPerM  *float64 `json:"input_usd_per_m"`
-		OutputUSDPerM *float64 `json:"output_usd_per_m"`
-	} `json:"pricing"`
 }
 
 // changes lists the request's edits; a key the environment overrides is
@@ -179,20 +180,9 @@ func (req settingsRequest) changes(env func(string) (string, bool)) ([]config.Ch
 		}
 		return add(key, *p, false)
 	}
-	errs := []error{text("llm_provider", req.LLMProvider), text("agent_path", req.AgentPath), text("agent_model", req.AgentModel),
-		text("base_url", req.BaseURL), text("llm_api", req.LLMAPI), text("model", req.Model),
-		text("reasoning_effort", req.ReasoningEffort), text("api_key_file", req.APIKeyFile), number("budget_usd", req.BudgetUSD),
+	errs := []error{number("budget_usd", req.BudgetUSD),
 		text("decision_provider", req.DecisionProvider), text("escalation", req.Escalation), text("computer_use", req.ComputerUse),
 		kept("run_budget_usd", req.RunBudgetUSD), kept("run_model_calls", req.RunModelCalls)}
-	if req.Pricing != nil {
-		errs = append(errs, number("pricing.input_usd_per_m", req.Pricing.InputUSDPerM), number("pricing.output_usd_per_m", req.Pricing.OutputUSDPerM))
-	}
-	switch {
-	case req.ClearAPIKey:
-		errs = append(errs, add("api_key", nil, true))
-	case req.APIKey != nil && strings.TrimSpace(*req.APIKey) != "":
-		errs = append(errs, add("api_key", strings.TrimSpace(*req.APIKey), false))
-	}
 	return out, errors.Join(errs...)
 }
 
@@ -236,15 +226,23 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) (any, error
 const connectionTestBudgetUSD = 1
 
 // testConnection sends one minimal request through the normal transport
-// and spend guard: the configured model with one strict function tool, as
-// a cook's turn has, so an endpoint that cannot serve a cook fails here.
+// and spend guard: the profile's model (the one in use unless the body
+// names another) with one strict function tool, as a cook's turn has, so
+// an endpoint that cannot serve a cook fails here.
 func (s *Server) testConnection(w http.ResponseWriter, r *http.Request) (any, error) {
-	c, _, err := s.loadConfig()
+	var req struct {
+		Profile string `json:"profile"`
+	}
+	if err := readJSON(w, r, &req); err != nil {
+		return nil, err
+	}
+	c, _, err := s.loadConfigFor(req.Profile)
 	if err != nil {
 		return nil, failf(http.StatusBadRequest, err.Error())
 	}
 	model, err := maabackend.Model(c)
 	if err != nil {
+		s.recordTest(c.Profile, err)
 		return nil, failf(http.StatusBadRequest, err.Error())
 	}
 	guard, err := spend.Open(filepath.Join(s.Home, "connection-test-spend.json"), connectionTestBudgetUSD, maabackend.Rates(c)...)
@@ -259,7 +257,8 @@ func (s *Server) testConnection(w http.ResponseWriter, r *http.Request) (any, er
 		Tools:           []transport.FunctionTool{{Name: "noop", Description: "Does nothing; part of the connection test.", Parameters: json.RawMessage(`{"type":"object","properties":{},"required":[],"additionalProperties":false}`)}},
 		MaxOutputTokens: 512,
 	})
-	out := map[string]any{"provider": c.LLMProviderName(), "model": model.Name(), "base_url": c.BaseURL, "llm_api": c.LLMAPI}
+	s.recordTest(c.Profile, err)
+	out := map[string]any{"profile": c.Profile, "provider": c.LLMProviderName(), "model": model.Name(), "base_url": c.BaseURL, "llm_api": c.LLMAPI}
 	if c.AgentProvider() {
 		out["base_url"] = ""
 	}

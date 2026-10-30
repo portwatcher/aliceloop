@@ -21,11 +21,12 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/spend"
 )
 
-const cookUsage = "usage: aliceloop cook [RECIPE_DIR] [--task FILE | --prompt TEXT] [--attach PATH]... [--game PATH] [--resume [--session ID]] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h] [--max-output-tokens 8192] [--image-long-side 1280] [--spend-ledger PATH] [--answers FILE] [--adb SERIAL] | aliceloop cook --dry-run [RECIPE_DIR]"
+const cookUsage = "usage: aliceloop cook [RECIPE_DIR] [--provider NAME] [--task FILE | --prompt TEXT] [--attach PATH]... [--game PATH] [--resume [--session ID]] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h] [--max-output-tokens 8192] [--image-long-side 1280] [--spend-ledger PATH] [--answers FILE] [--adb SERIAL] | aliceloop cook --dry-run [RECIPE_DIR]"
 
 // cookFlags are the parsed arguments of `aliceloop cook`.
 type cookFlags struct {
 	dir, task, prompt, game       string
+	provider                      string
 	attach                        []string
 	session, ledger, answers, adb string
 	root                          string
@@ -41,6 +42,7 @@ func parseCook(args []string, c config.Config) (cookFlags, error) {
 		defaults.BudgetUSD = c.BudgetUSD
 	}
 	fs := flag.NewFlagSet("cook", flag.ContinueOnError)
+	fs.StringVar(&f.provider, "provider", "", "the provider profile to cook with, instead of active (config.yaml's providers)")
 	fs.StringVar(&f.task, "task", "", "a text file describing what the recipe should do")
 	fs.StringVar(&f.prompt, "prompt", "", "what the recipe should do, inline (instead of --task)")
 	fs.Func("attach", "attach a file, typed by what it is: a recipe (directory, .zip or installed name) to derive from, a .md/.txt task text, a reference image, the game's .exe, or a file for the recipe (repeatable)", func(v string) error {
@@ -187,8 +189,17 @@ func cookBanner(w io.Writer, model harness.Model, c config.Config, o harness.Opt
 			from = " Deriving from " + a.Name + "."
 		}
 	}
-	fmt.Fprintf(w, "aliceloop cook: model %s %s, caps $%.2f, %d tool calls, %d inputs, %s.%s It launches the game and sends it input; Ctrl-C stops and --resume continues.\n",
-		model.Name(), modelRoute(c), o.Caps.BudgetUSD, o.Caps.MaxToolCalls, o.Caps.MaxInputs, o.Caps.Timeout, from)
+	fmt.Fprintf(w, "aliceloop cook: profile %s, model %s %s, caps $%.2f, %d tool calls, %d inputs, %s.%s It launches the game and sends it input; Ctrl-C stops and --resume continues.\n",
+		profileName(c), model.Name(), modelRoute(c), o.Caps.BudgetUSD, o.Caps.MaxToolCalls, o.Caps.MaxInputs, o.Caps.Timeout, from)
+}
+
+// profileName is the provider profile in use; a Config built in code,
+// not parsed, has none and is the default one.
+func profileName(c config.Config) string {
+	if c.Profile == "" {
+		return config.DefaultProfile
+	}
+	return c.Profile
 }
 
 // modelRoute says how the model is reached: an endpoint, or a coding
@@ -238,7 +249,7 @@ func cookInteractive(ctx context.Context, f cookFlags, c config.Config, rt maaex
 	caps := f.caps
 	cfg := cooktui.Config{Dir: dir, Name: name, State: state, Attachments: atts, Game: f.game, BudgetUSD: caps.BudgetUSD,
 		CapsLine: fmt.Sprintf("%d tool calls, %d inputs, %s", caps.MaxToolCalls, caps.MaxInputs, caps.Timeout), Caps: caps.View(),
-		Model: model.Name() + " " + modelRoute(c), Unmetered: c.AgentProvider(), Attach: func(p string) (harness.Attachment, error) { return harness.Attach(p, library()) },
+		Model: model.Name() + " " + modelRoute(c) + " (profile " + profileName(c) + ")", Unmetered: c.AgentProvider(), Attach: func(p string) (harness.Attachment, error) { return harness.Attach(p, library()) },
 		Installed:  func(name string) bool { _, ok := library().Dir(name); return ok },
 		Remembered: func(base string) (string, string) { return rememberedExe(dir, base) }}
 	cfg.Run = func(ctx context.Context, p cooktui.Plan, h cooktui.Hooks) (cooktui.Result, error) {

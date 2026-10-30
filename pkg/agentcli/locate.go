@@ -175,6 +175,10 @@ func Detect(ctx context.Context, kind Kind, configured string) Status {
 	return s
 }
 
+// SignedIn is the login check alone ("yes", "no", "expired" or
+// "unknown"), without starting the CLI.
+func SignedIn(kind Kind) string { return signedIn(kind) }
+
 // signedIn looks for the agent's login where its CLI keeps it: Claude
 // Code in ~/.claude/.credentials.json (a keychain on macOS, which is
 // "unknown" here), Codex in ~/.codex/auth.json; an API key in the

@@ -28,6 +28,9 @@ type CookRequest struct {
 	ResumeDir string
 	Caps      harness.Caps
 	ADB       string
+	// Provider is the provider profile the cook uses, resolved when it
+	// starts ("" with a test's LoadConfig, which has no profiles).
+	Provider string
 }
 
 // CookSetup returns a cook's harness options (backend, model, spend
@@ -37,7 +40,7 @@ type CookRequest struct {
 type CookSetup func(ctx context.Context, req CookRequest) (harness.Options, func(), error)
 
 func (s *Server) realCook(_ context.Context, req CookRequest) (harness.Options, func(), error) {
-	c, _, err := s.loadConfig()
+	c, _, err := s.loadConfigFor(req.Provider)
 	if err != nil {
 		return harness.Options{}, nil, failf(http.StatusBadRequest, "configuration: "+err.Error())
 	}
@@ -72,6 +75,7 @@ type buildStatus struct {
 	DryRun     bool             `json:"dry_run"`
 	Model      string           `json:"model,omitempty"`
 	BaseURL    string           `json:"base_url,omitempty"`
+	Profile    string           `json:"profile,omitempty"`
 	State      string           `json:"state"`
 	Cap        string           `json:"cap,omitempty"`
 	Reason     string           `json:"reason,omitempty"`
@@ -172,7 +176,7 @@ func (s *Server) startBuild(w http.ResponseWriter, r *http.Request) (any, error)
 		model, baseURL = e.Model, e.BaseURL
 	}
 	bd.b = hb
-	bd.st = buildStatus{ID: hb.S.ID, SessionDir: hb.Dir, RecipeDir: hb.S.RecipeDir, DryRun: br.DryRun, Model: model, BaseURL: baseURL, State: harness.StatusRunning,
+	bd.st = buildStatus{ID: hb.S.ID, SessionDir: hb.Dir, RecipeDir: hb.S.RecipeDir, DryRun: br.DryRun, Model: model, BaseURL: baseURL, Profile: br.Provider, State: harness.StatusRunning,
 		Counters: hb.S.Counters, Caps: o.Caps.View(), Started: time.Now()}
 	s.mu.Lock()
 	s.builds[bd.st.ID] = bd

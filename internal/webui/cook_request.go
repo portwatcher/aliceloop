@@ -37,6 +37,9 @@ type startCookRequest struct {
 	Session string      `json:"session"`
 	ADB     string      `json:"adb"`
 	Caps    capsRequest `json:"caps"`
+	// Provider picks a provider profile for this cook, as cook's
+	// --provider does; "" is the active one.
+	Provider string `json:"provider"`
 }
 
 var draftName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$`)
@@ -58,6 +61,15 @@ func (s *Server) buildRequest(req startCookRequest) (CookRequest, string, error)
 	}
 	if req.DryRun && resuming {
 		return out, "", failf(http.StatusBadRequest, "a dry run follows a fixed script and continues nothing")
+	}
+	if !req.DryRun {
+		// The profile is fixed when the cook starts: a later 启用 on the
+		// Settings page does not move a running cook.
+		c, _, err := s.loadConfigFor(strings.TrimSpace(req.Provider))
+		if err != nil {
+			return out, "", failf(http.StatusBadRequest, "configuration: "+err.Error())
+		}
+		out.Provider = c.Profile
 	}
 	switch dir := strings.Trim(strings.TrimSpace(req.Dir), `"'`); {
 	case req.DryRun:

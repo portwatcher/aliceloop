@@ -47,6 +47,9 @@ type Server struct {
 	stop context.CancelFunc
 
 	settingsMu sync.Mutex
+	// tested is each profile's last connection test (settings_profiles.go).
+	testedMu sync.Mutex
+	tested   map[string]profileTest
 	// agentStatus caches the coding agents' detection (settings.go).
 	agentMu     sync.Mutex
 	agentStatus map[string]agentStatus

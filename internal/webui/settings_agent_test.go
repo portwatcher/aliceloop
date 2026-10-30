@@ -18,11 +18,14 @@ func TestSettingsCodingAgentModeReportsTheAgentInsteadOfAPrice(t *testing.T) {
 	c.writeConfig("model: gpt-6-astra\nllm_api: responses\nreasoning_effort: low\n")
 	absent := filepath.Join(t.TempDir(), "claude-absent")
 	var v settingsView
-	if code := c.do("PUT", "/api/settings", map[string]any{"llm_provider": "claude_code", "agent_path": absent, "agent_model": "sonnet"}, &v); code != 200 {
+	if code := c.do("PUT", "/api/settings/profiles/default", map[string]any{"kind": "claude_code", "agent_path": absent, "agent_model": "sonnet"}, &v); code != 200 {
 		t.Fatalf("put: %d %+v", code, v)
 	}
 	if f := v.Fields["llm_provider"]; f.Value != "claude_code" || f.Source != config.SourceFile || f.Env != "ALICELOOP_LLM_PROVIDER" {
 		t.Fatalf("provider %+v", f)
+	}
+	if len(v.Profiles) != 1 || v.Profiles[0].SignedIn == "" || v.Profiles[0].Key != "" {
+		t.Fatalf("agent profile %+v", v.Profiles)
 	}
 	if v.Price != nil || v.PriceError != "" || !v.Unmetered || v.Agent == nil || v.Agent.Kind != agentcli.KindClaudeCode || !strings.Contains(v.Agent.Error, "agent_path") || v.Agent.Install == "" {
 		t.Fatalf("agent view %+v %+v", v, v.Agent)
@@ -31,7 +34,7 @@ func TestSettingsCodingAgentModeReportsTheAgentInsteadOfAPrice(t *testing.T) {
 		t.Fatalf("fallback %q", v.Fallback)
 	}
 	file := c.readConfig()
-	for _, want := range []string{"llm_provider: claude_code", "agent_model: sonnet", "model: gpt-6-astra"} {
+	for _, want := range []string{"kind: claude_code", "agent_model: sonnet", "model: gpt-6-astra"} {
 		if !strings.Contains(file, want) {
 			t.Fatalf("%q missing from\n%s", want, file)
 		}
@@ -48,14 +51,14 @@ func TestSettingsCodingAgentModeReportsTheAgentInsteadOfAPrice(t *testing.T) {
 	}
 	// An unknown provider and a model name that is not one are refused.
 	var e map[string]any
-	for _, bad := range []map[string]any{{"llm_provider": "gemini"}, {"agent_model": "two words"}} {
-		if code := c.do("PUT", "/api/settings", bad, &e); code != 400 || c.readConfig() != file {
+	for _, bad := range []map[string]any{{"kind": "gemini"}, {"agent_model": "two words"}} {
+		if code := c.do("PUT", "/api/settings/profiles/default", bad, &e); code != 400 || c.readConfig() != file {
 			t.Fatalf("%v: %d %v", bad, code, e)
 		}
 	}
 	// Back to the API way: the price rules apply again.
 	var again settingsView
-	if code := c.do("PUT", "/api/settings", map[string]any{"llm_provider": "", "agent_path": "", "agent_model": ""}, &again); code != 200 || again.Agent != nil || again.Unmetered || again.Price == nil || strings.Contains(c.readConfig(), "agent_") {
+	if code := c.do("PUT", "/api/settings/profiles/default", map[string]any{"kind": "", "agent_path": "", "agent_model": ""}, &again); code != 200 || again.Agent != nil || again.Unmetered || again.Price == nil || strings.Contains(c.readConfig(), "agent_") {
 		t.Fatalf("api again: %d %+v\n%s", code, again, c.readConfig())
 	}
 }
