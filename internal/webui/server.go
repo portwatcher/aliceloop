@@ -21,6 +21,7 @@ import (
 	"sync"
 
 	"github.com/portwatcher/aliceloop/pkg/config"
+	"github.com/portwatcher/aliceloop/pkg/deps"
 	"github.com/portwatcher/aliceloop/pkg/launch"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
@@ -33,13 +34,14 @@ var assets embed.FS
 // whose subdirectories are offered as example recipes. Config is the
 // startup configuration runs use; cooks and the Settings page re-read
 // Home's config.yaml and the environment each time (LoadConfig, when set,
-// replaces that). RunFunc and CookSetup start the real thing; tests
-// replace them.
+// replaces that). Preflight, RunFunc and CookSetup check and start the
+// real thing; tests replace them.
 type Server struct {
 	Config     config.Config
 	Home       string
 	Examples   string
 	LoadConfig func() (config.Config, config.Sources, error)
+	Preflight  PreflightFunc
 	RunFunc    RunFunc
 	CookSetup  CookSetup
 
@@ -66,12 +68,17 @@ type Server struct {
 	stages  map[string]stageUsage
 	// native is the desktop window's side (desktop.go).
 	native nativeBridge
+	// deps gates the console until its dependencies are installed
+	// (deps.go); nil: never gated.
+	deps    *deps.Manager
+	depsHub *hub
 }
 
 func New(ctx context.Context, c config.Config) *Server {
 	ctx, cancel := context.WithCancel(ctx)
 	s := &Server{Config: c, Home: config.HomeDir(), Examples: "examples", ctx: ctx, stop: cancel,
 		runs: map[string]*run{}, builds: map[string]*build{}, stages: map[string]stageUsage{}}
+	s.Preflight = s.realPreflight
 	s.RunFunc = s.realRun
 	s.CookSetup = s.realCook
 	return s
@@ -82,6 +89,7 @@ func New(ctx context.Context, c config.Config) *Server {
 func (s *Server) Close() {
 	s.stop()
 	s.wg.Wait()
+	s.closeDeps()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.scratch != "" {
@@ -131,6 +139,7 @@ func (s *Server) Handler() http.Handler {
 	s.uploadRoutes(mux)
 	s.desktopRoutes(mux)
 	s.settingsRoutes(mux)
+	s.depsRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host
 		if h, _, e := net.SplitHostPort(host); e == nil {

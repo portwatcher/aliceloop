@@ -131,6 +131,9 @@ func (s *Server) startBuild(w http.ResponseWriter, r *http.Request) (any, error)
 	if err := readJSON(w, r, &req); err != nil {
 		return nil, err
 	}
+	if err := s.depsGate(r.Context()); err != nil {
+		return nil, err
+	}
 	br, game, err := s.buildRequest(req)
 	if err != nil {
 		return nil, err

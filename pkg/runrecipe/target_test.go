@@ -93,8 +93,8 @@ func TestRunRefusesATargetItCannotDrive(t *testing.T) {
 				t.Fatalf("maa on an elevated game: %v", err)
 			}
 		}
-		if got, _ := Games().Remembered("zenless_zone_zero"); got != exe {
-			t.Fatalf("the given path was not remembered: %q", got)
+		if got, _ := Games().Remembered("zenless_zone_zero"); got != "" {
+			t.Fatalf("a refused target remembered its path: %q", got)
 		}
 	}
 	android := *l

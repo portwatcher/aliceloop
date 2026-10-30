@@ -33,6 +33,9 @@ func newConsole(t *testing.T) *console {
 	home := filepath.Join(t.TempDir(), ".aliceloop")
 	s := New(context.Background(), config.Config{})
 	s.Home, s.Examples = home, filepath.Join("..", "..", "examples")
+	// No Maa runtime here: runs skip the preflight unless a test restores
+	// it (TestRunPreflightTouchesNothing).
+	s.Preflight = nil
 	ts := httptest.NewServer(s.Handler())
 	t.Cleanup(func() {
 		s.Close()

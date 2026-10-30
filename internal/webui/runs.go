@@ -42,6 +42,15 @@ type RunHooks struct {
 // real one is runrecipe.Prepare and Prepared.Run, the CLI's code path.
 type RunFunc func(ctx context.Context, req RunRequest, h RunHooks) (runrecipe.Record, error)
 
+// PreflightFunc checks a run's prerequisites before startRun remembers the
+// game's path and starts it; the real one is runrecipe.Preflight, which
+// Prepare runs again.
+type PreflightFunc func(ctx context.Context, req RunRequest, l *recipe.Loaded) error
+
+func (s *Server) realPreflight(ctx context.Context, req RunRequest, l *recipe.Loaded) error {
+	return runrecipe.Preflight(ctx, runrecipe.Options{Game: req.Game, Serial: req.ADB}, l, s.Config)
+}
+
 func (s *Server) realRun(ctx context.Context, req RunRequest, h RunHooks) (runrecipe.Record, error) {
 	p, err := runrecipe.Prepare(ctx, runrecipe.Options{Game: req.Game, Recipe: req.Dir, Entries: req.Entries, Serial: req.ADB,
 		StopOnBlocker: req.StopOnBlocker, Root: s.runsRoot(), Library: s.library(), Games: s.games(), Log: h.Log, Notify: h.Notify}, s.Config)
@@ -223,6 +232,9 @@ func (s *Server) startRun(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := readJSON(w, r, &req); err != nil {
 		return nil, err
 	}
+	if err := s.depsGate(r.Context()); err != nil {
+		return nil, err
+	}
 	dir, _, err := s.recipeDir(req.Recipe)
 	if err != nil {
 		return nil, err
@@ -240,9 +252,6 @@ func (s *Server) startRun(w http.ResponseWriter, r *http.Request) (any, error) {
 		if rr.Game, err = checkGamePath(req.Game); err != nil {
 			return nil, err
 		}
-		if err := s.games().Remember(l.Game.ID, rr.Game); err != nil {
-			return nil, err
-		}
 	} else if path, _ := s.games().Remembered(l.Game.ID); path == "" {
 		return nil, failf(http.StatusBadRequest, fmt.Sprintf("no executable remembered for %s: give the game's path once", l.Game.ID))
 	}
@@ -258,6 +267,18 @@ func (s *Server) startRun(w http.ResponseWriter, r *http.Request) (any, error) {
 	} else {
 		for i, e := range l.Entries {
 			st.Entries = append(st.Entries, entryState{Index: i, Name: e.Name, Optional: e.Optional, State: "pending", Passes: []entryPass{}})
+		}
+	}
+	// The CLI's checks, before the path is remembered: a run that cannot
+	// start never touches the game.
+	if s.Preflight != nil {
+		if err := s.Preflight(r.Context(), rr, l); err != nil {
+			return nil, failf(http.StatusBadRequest, err.Error())
+		}
+	}
+	if rr.Game != "-" {
+		if err := s.games().Remember(l.Game.ID, rr.Game); err != nil {
+			return nil, err
 		}
 	}
 	s.mu.Lock()

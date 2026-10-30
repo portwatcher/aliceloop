@@ -54,12 +54,15 @@ func ConsoleWindow(url string) Window {
 
 // Run is `aliceloop` alone: the console on a free loopback port, shown in
 // one native window; closing the window stops the console. Where shell
-// has no window, Run serves the console as `aliceloop serve` does, in the
-// browser on DefaultPort, and says so on out.
+// has no window, Run first lets a shell that can offer to install its
+// webview do so (MyGo on Windows), then serves the console as `aliceloop
+// serve` does, in the browser on DefaultPort, and says so on out.
 func Run(ctx context.Context, c Console, shell Shell, out io.Writer) error {
 	if err := shell.Available(); err != nil {
-		fmt.Fprintf(out, "AliceLoop: no desktop window here (%v); serving the console in the browser instead.\n", err)
-		return serve(ctx, c, fallbackPort, true, out)
+		if o, ok := shell.(webViewOfferer); !ok || !o.OfferWebView(ctx, err) {
+			fmt.Fprintf(out, "AliceLoop: no desktop window here (%v); serving the console in the browser instead.\n", err)
+			return serve(ctx, c, fallbackPort, true, out)
+		}
 	}
 	l, err := listen(c.Handler(), 0)
 	if err != nil {

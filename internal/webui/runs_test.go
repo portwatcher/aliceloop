@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"net/http"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
@@ -217,4 +219,32 @@ func waitFor(t *testing.T, ok func() bool) {
 func mustJSON(v any) string {
 	b, _ := json.Marshal(v)
 	return string(b)
+}
+
+// The console's run checks what the CLI's checks, before it remembers the
+// game's path or starts anything, and refuses with the CLI's message.
+func TestRunPreflightTouchesNothing(t *testing.T) {
+	c := newConsole(t)
+	c.s.Preflight = c.s.realPreflight
+	c.s.Config = config.Config{RuntimeDir: filepath.Join(t.TempDir(), "runtime"), ADBPath: "adb"}
+	started := false
+	c.s.RunFunc = func(context.Context, RunRequest, RunHooks) (runrecipe.Record, error) {
+		started = true
+		return runrecipe.Record{}, nil
+	}
+	installZZZ(c)
+	exe := writeExe(t, "ZenlessZoneZero.exe")
+	var e map[string]any
+	code := c.do("POST", "/api/runs", map[string]any{"recipe": "zzz_daily", "game": exe}, &e)
+	l, err := runrecipe.Load(filepath.Join("..", "..", "examples", "zzz_daily"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cli := runrecipe.Preflight(context.Background(), runrecipe.Options{Game: exe}, l, c.s.Config)
+	if code != http.StatusBadRequest || cli == nil || e["error"] != cli.Error() || !strings.Contains(cli.Error(), "aliceloop runtime install") {
+		t.Fatalf("console %d %v, CLI %v", code, e["error"], cli)
+	}
+	if path, _ := c.s.games().Remembered(l.Game.ID); path != "" || started {
+		t.Fatalf("remembered %q, started %v", path, started)
+	}
 }
