@@ -19,6 +19,10 @@ import (
 // NavigationData resolves AliceNavigate's per-game references.
 type NavigationData interface {
 	Route(id string) (node.Route, error)
+	// MapFrame and WorldMap serve the minimap localizer: a map_frame
+	// attachment and its world_map image, decoded once per session.
+	MapFrame(id string) (node.MapFrame, error)
+	WorldMap(id string) (image.Image, error)
 	// Android selects Android key codes for steering input; otherwise
 	// steering sends Windows virtual-key codes.
 	Android() bool
@@ -47,7 +51,7 @@ func (c *Components) navigate(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 		c.record(node.Navigate, arg.CurrentTaskName, false, nil, err, nil)
 		return false
 	}
-	io := &maaLeg{ctx: ctx, android: c.Navigation.Android()}
+	io := &maaLeg{ctx: ctx, data: c.Navigation, android: c.Navigation.Android()}
 	result, err := node.RunLeg(c.context(), p, route, io, func(s node.LegStep) {
 		c.record(node.Navigate+".step", arg.CurrentTaskName, true, s, nil, nil)
 	})
@@ -56,11 +60,21 @@ func (c *Components) navigate(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 }
 
 // maaLeg implements node.LegIO through the tasker's controller and recipe
-// nodes.
+// nodes, and node.MapIO through the recipe's map attachments and Maa's
+// FeatureMatch.
 type maaLeg struct {
 	ctx       *maa.Context
+	data      NavigationData
 	android   bool
 	lastFrame image.Image
+}
+
+func (l *maaLeg) MapFrame(id string) (node.MapFrame, error) { return l.data.MapFrame(id) }
+
+func (l *maaLeg) WorldMap(id string) (image.Image, error) { return l.data.WorldMap(id) }
+
+func (l *maaLeg) FeatureMatcher(detector string, minInliers int) nav.FeatureMatcher {
+	return featureMatcher{ctx: l.ctx, detector: detector, count: minInliers}
 }
 
 func (l *maaLeg) Observe(_ context.Context, readings []node.Reading) (nav.Frame, time.Time, error) {

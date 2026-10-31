@@ -2,6 +2,7 @@ package recipe
 
 import (
 	"fmt"
+	"image"
 	"regexp"
 
 	"github.com/portwatcher/aliceloop/pkg/node"
@@ -242,6 +243,27 @@ func (b Recipe) validateNavigate(p node.NavigateParams, ref func(string, string)
 	a, ok := attachments[p.Target.Route]
 	if !ok || a.Kind != KindRoute {
 		return fmt.Errorf("navigate route %q is not a route attachment", p.Target.Route)
+	}
+	if m := p.Localizer.Minimap; m != nil {
+		return b.validateMinimap(*m, ref, attachments)
+	}
+	return nil
+}
+
+// validateMinimap checks the minimap localizer's references and that its
+// circle lies inside the client area. That the frame's image is a world_map
+// and the route is drawn in the frame needs the files: Load checks those.
+func (b Recipe) validateMinimap(m node.MinimapSpec, ref func(string, string) error, attachments map[string]Attachment) error {
+	if a, ok := attachments[m.Frame]; !ok || a.Kind != KindMapFrame {
+		return fmt.Errorf("navigate minimap frame %q is not a map_frame attachment", m.Frame)
+	}
+	if m.Heading != nil {
+		if err := readingRefs([]node.Reading{*m.Heading}, ref); err != nil {
+			return err
+		}
+	}
+	if s := b.ClientSize; len(s) == 2 && !m.Circle().In(image.Rect(0, 0, s[0], s[1])) {
+		return fmt.Errorf("navigate minimap circle %v lies outside the %dx%d client area", m.Circle(), s[0], s[1])
 	}
 	return nil
 }

@@ -150,7 +150,7 @@ AliceLoop registers these custom nodes once the Maa runtime has loaded:
 | `AliceDecide` | recognition | Choose among eligible next candidates; with two or more eligible and no decider (as in `run`), it fails into the resolver chain |
 | `AliceRequire` | action | Authorize and locate one click, key, finite key hold (`hold_ms`), relative mouse `move` or timed key `macro` on a fresh frame; a macro may be observed while it runs (`watch` nodes stop it or tap a reflex key, `repeat` runs, a switch verified `until` a node hits, an `aim` at a node's box); refuse avoided labels and ambiguous targets |
 | `AliceSnapshot` / `AliceVerifyDelta` | action | Record exact decimals before spending and verify the exact change afterwards |
-| `AliceNavigate` | action | One closed-loop navigation leg (HUD coordinates and a coordinate route in this build) |
+| `AliceNavigate` | action | One closed-loop navigation leg along a coordinate route, localized by HUD coordinates or by a north-up minimap registered on a world map |
 | `AliceResolve` | action | Hand a blocker to the resolver chain; the default pauses, notifies and resumes when the screen changes |
 
 Conditions in `AliceRequire` and the numeric nodes use one grammar

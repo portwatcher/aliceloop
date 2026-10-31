@@ -284,8 +284,8 @@ func TestSessionFileRoundTrips(t *testing.T) {
 }
 
 func TestEngineGapEndsTheBuild(t *testing.T) {
-	kind := "minimap"
-	f := newFixture(t, []ScriptStep{{Calls: []ScriptCall{{"report_engine_gap", GapArgs{Need: "localize on the minimap while walking", Tried: "HUD coordinates are not shown", NodeKind: &kind}}}}})
+	kind := "map_marker"
+	f := newFixture(t, []ScriptStep{{Calls: []ScriptCall{{"report_engine_gap", GapArgs{Need: "localize on the opened full map", Tried: "neither HUD coordinates nor a minimap are shown", NodeKind: &kind}}}}})
 	b := f.open(DefaultCaps(), 50, "", "responses")
 	status, err := b.Run(context.Background())
 	if err != nil || status != StatusEngineGap || b.S.Gap.Class != "reserved_kind" {

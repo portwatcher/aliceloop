@@ -14,7 +14,7 @@ import (
 // of running a guessed substitute.
 const (
 	LocalizerHUDCoords = "hud_coords" // coordinates printed on the HUD (OCR)
-	LocalizerMinimap   = "minimap"    // reserved: minimap registered on the world map (FeatureMatch)
+	LocalizerMinimap   = "minimap"    // north-up minimap registered on a world map (FeatureMatch)
 	LocalizerMapMarker = "map_marker" // reserved: player marker on the opened full map
 
 	TargetRouteWaypoint = "route_waypoint" // absolute coordinates from a route attachment
@@ -88,6 +88,17 @@ func (f MapFrame) Coordinate(px, py float64) (float64, float64) {
 	return x, y
 }
 
+// Heading converts a facing on the north-up map, in degrees clockwise from
+// up (AliceHeading's convention), to the frame's angle: atan2(Δy, Δx) of
+// the facing in frame coordinates, the convention of the tracker's
+// differential heading.
+func (f MapFrame) Heading(clockwiseFromUp float64) float64 {
+	if f.YAxis == "up" {
+		return nav.NormalizeDegrees(90 - clockwiseFromUp)
+	}
+	return nav.NormalizeDegrees(clockwiseFromUp - 90)
+}
+
 // RouteWaypoint is one point of a route. Action names a pipeline node run
 // on arrival (an interaction, a pickup); empty means pass through.
 type RouteWaypoint struct {
@@ -138,7 +149,8 @@ type NavigateParams struct {
 	Target    TargetSpec    `json:"target"`
 	Steering  string        `json:"steering,omitempty"` // ground (default) | free_6dof (reserved)
 	Controls  nav.Controls  `json:"controls,omitempty"`
-	// ArrivalRadius and StuckThreshold are in the localizer's units.
+	// ArrivalRadius, StuckThreshold and MaxSpeed are in the localizer's
+	// units: the HUD's for hud_coords, the map frame's for minimap.
 	ArrivalRadius     float64 `json:"arrival_radius"`
 	StuckThreshold    float64 `json:"stuck_threshold,omitempty"`
 	StuckObservations int     `json:"stuck_observations,omitempty"`
@@ -156,10 +168,12 @@ type NavigateParams struct {
 	ProgressTimeoutMS int `json:"progress_timeout_ms,omitempty"`
 }
 
-// LocalizerSpec selects where-am-I. Coords is the hud_coords reading.
+// LocalizerSpec selects where-am-I. Coords is the hud_coords reading;
+// Minimap is the minimap localizer's block.
 type LocalizerSpec struct {
-	Kind   string   `json:"kind"`
-	Coords *Reading `json:"coords,omitempty"`
+	Kind    string       `json:"kind"`
+	Coords  *Reading     `json:"coords,omitempty"`
+	Minimap *MinimapSpec `json:"minimap,omitempty"`
 }
 
 // TargetSpec selects where-is-the-goal. Route names a route attachment;
@@ -173,13 +187,20 @@ type TargetSpec struct {
 func (p NavigateParams) Validate() error {
 	switch p.Localizer.Kind {
 	case LocalizerHUDCoords:
-		if p.Localizer.Coords == nil || p.Localizer.Coords.Kind != KindText {
-			return fmt.Errorf("%s hud_coords needs a text coords reading", Navigate)
+		if p.Localizer.Coords == nil || p.Localizer.Coords.Kind != KindText || p.Localizer.Minimap != nil {
+			return fmt.Errorf("%s hud_coords needs a text coords reading and no minimap block", Navigate)
 		}
 		if _, err := validateReadings([]Reading{*p.Localizer.Coords}); err != nil {
 			return fmt.Errorf("%s: %w", Navigate, err)
 		}
-	case LocalizerMinimap, LocalizerMapMarker:
+	case LocalizerMinimap:
+		if p.Localizer.Minimap == nil || p.Localizer.Coords != nil {
+			return fmt.Errorf("%s minimap needs a minimap block and no coords reading", Navigate)
+		}
+		if err := p.Localizer.Minimap.Validate(); err != nil {
+			return fmt.Errorf("%s: %w", Navigate, err)
+		}
+	case LocalizerMapMarker:
 		return fmt.Errorf("%s localizer %s: %w", Navigate, p.Localizer.Kind, ErrNotImplemented)
 	default:
 		return fmt.Errorf("%s has unknown localizer %q", Navigate, p.Localizer.Kind)

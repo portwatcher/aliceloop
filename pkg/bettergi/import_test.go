@@ -45,7 +45,7 @@ func TestImportClassifiesEveryRoute(t *testing.T) {
 		{"测试花/01-测试花-蒙德-风起地.json", string(EngineGap), string(EngineGap)},
 		{"其他/01-测试花-复制.json", string(EngineGap), string(EngineGap)},
 		{"02-测试怪-璃月-混合.json", string(EngineGap), string(EngineGap)},
-		{"03-测试矿-步行.json", string(EngineGap), Runnable},
+		{"03-测试矿-步行.json", string(NeedsData), Runnable},
 		{"04-层岩-测试.json", string(OutOfFrame), string(OutOfFrame)},
 		{"05-未来版本.json", string(OutOfFrame), string(OutOfFrame)},
 		{"06-损坏.json", string(Invalid), string(Invalid)},
@@ -62,7 +62,7 @@ func TestImportClassifiesEveryRoute(t *testing.T) {
 		subjects[g.Subject] = g.Class
 	}
 	for s, c := range map[string]Class{
-		LocalizerSubject: EngineGap, "type teleport": EngineGap, "type orientation": EngineGap,
+		LocalizerSubject: NeedsData, "type teleport": EngineGap, "type orientation": EngineGap,
 		"move_mode dash": EngineGap, "move_mode fly": EngineGap, "action fight": EngineGap, "action stop_flying(1000)": EngineGap,
 		"action combat_script(钟离 e(hold))": NeedsData, "action combat_script(万叶 e(wait,hold),attack(0.2))": EngineGap,
 	} {
@@ -147,7 +147,8 @@ func TestImportReportSaysWhatRunsAndWhy(t *testing.T) {
 	for _, want := range []string{
 		"**Runnable today: 0.**",
 		"| runnable | 0 | 1 |",
-		"| engine_gap | 4 | 3 |",
+		"| needs_data | 1 | 0 |",
+		"| engine_gap | 3 | 3 |",
 		"| out_of_frame | 2 | 2 |",
 		"| invalid | 1 | 1 |",
 		"has no license file",
@@ -157,7 +158,7 @@ func TestImportReportSaysWhatRunsAndWhy(t *testing.T) {
 		"| log_output | 1 | 1 | mapped | DoNothing |",
 		"`moveby`", "`dash`",
 		"| 06-损坏 | 其他/06-损坏.json | invalid |",
-		"| 03-测试矿-步行 | 矿物/03-测试矿-步行.json | engine_gap | runnable |",
+		"| 03-测试矿-步行 | 矿物/03-测试矿-步行.json | needs_data | runnable |",
 		"map_name TheChasm (out_of_frame)",
 		"bgi_version 0.99.0 (out_of_frame)",
 	} {

@@ -74,8 +74,9 @@ type frameValue struct {
 }
 
 // frameValues lists the frame-space values of a node: its recognition's
-// ROI, colour bounds and templates, AliceHeading's ROI and colours, and
-// its action's target and end rectangles.
+// ROI, colour bounds and templates, AliceHeading's ROI and colours, its
+// action's target and end rectangles, and the square around AliceNavigate's
+// minimap circle.
 func frameValues(n recipe.Node, digests map[string]string) []frameValue {
 	var out []frameValue
 	field := func(f string) string { return n.Name + "/" + f }
@@ -99,6 +100,10 @@ func frameValues(n recipe.Node, digests map[string]string) []frameValue {
 		if t != nil && t.Rect != nil {
 			out = append(out, frameValue{Field: field(name), kind: "rect", key: rectKey(*t.Rect)})
 		}
+	}
+	if p := n.Action.Navigate; p != nil && p.Localizer.Minimap != nil {
+		c := p.Localizer.Minimap.Circle()
+		out = append(out, frameValue{Field: field("action.navigate.localizer.minimap"), kind: "rect", key: rectKey([4]int{c.Min.X, c.Min.Y, c.Dx(), c.Dy()})})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Field < out[j].Field })
 	return out

@@ -6,8 +6,9 @@ import (
 	"strings"
 )
 
-// LocalizerSubject is the gap subject every in-frame route shares until the
-// minimap localizer is implemented.
+// LocalizerSubject is the gap subject every in-frame route shares: the
+// minimap localizer, which needs the owner's client measurements and the
+// world map.
 const LocalizerSubject = "localizer minimap"
 
 // Report renders import-report.md from the manifest: licenses, what can run
@@ -59,11 +60,15 @@ func writeSummary(b *strings.Builder, m *Manifest) {
 	}
 	order := []string{Runnable, string(NeedsData), string(EngineGap), string(OutOfFrame), string(Invalid)}
 	fmt.Fprintf(b, "## Summary\n\n%d routes. Status is the most severe gap: `needs_data` routes need only owner or game data, `engine_gap` routes need a node type AliceLoop does not have.\n\n", len(m.Routes))
-	fmt.Fprintf(b, "| Status | Today | Once the minimap localizer exists |\n| --- | ---: | ---: |\n")
+	fmt.Fprintf(b, "| Status | Today | With the minimap localizer's data |\n| --- | ---: | ---: |\n")
 	for _, s := range order {
 		fmt.Fprintf(b, "| %s | %d | %d |\n", s, counts[s], after[s])
 	}
-	if v := LocalizerVerdict(); v.Class != Mapped {
+	switch v := LocalizerVerdict(); v.Class {
+	case Mapped:
+	case NeedsData:
+		fmt.Fprintf(b, "\n**Runnable today: %d.** Every route on the Teyvat frame localizes on the world map, which needs data: %s.\n", counts[Runnable], v.Reason)
+	default:
 		fmt.Fprintf(b, "\n**Runnable today: %d.** Every route on the Teyvat frame needs the engine to localize on the world map: %s.\n", counts[Runnable], v.Reason)
 	}
 	fmt.Fprintf(b, "\n### What blocks routes\n\n| Construct | Class | Routes | Why |\n| --- | --- | ---: | --- |\n")

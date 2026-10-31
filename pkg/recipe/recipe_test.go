@@ -162,7 +162,7 @@ func TestRoutesNameADeclaredMapFrame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f, err := l.Frame("teyvat"); err != nil || f.OriginY != 20 {
+	if f, err := l.MapFrame("teyvat"); err != nil || f.OriginY != 20 {
 		t.Fatalf("frame: %+v %v", f, err)
 	}
 	bad := write("routes/r.json", node.Route{ID: "r", Frame: "teyvat_map", Waypoints: []node.RouteWaypoint{{ID: "a"}}})

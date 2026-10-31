@@ -136,9 +136,9 @@ func (n noJump) KeyTap(ctx context.Context, key string) error {
 
 func TestNavigateReservedKindsReportTheGap(t *testing.T) {
 	_, p := patrol()
-	p.Localizer = LocalizerSpec{Kind: LocalizerMinimap}
+	p.Localizer = LocalizerSpec{Kind: LocalizerMapMarker}
 	if err := p.Validate(); !errors.Is(err, ErrNotImplemented) {
-		t.Fatalf("minimap: %v", err)
+		t.Fatalf("map_marker: %v", err)
 	}
 	route, p := patrol()
 	route.Waypoints[0].Move = "fly"

@@ -36,8 +36,10 @@ type LegStep struct {
 	Error    float64 `json:"angle_error"`
 	Stuck    bool    `json:"stuck"`
 	Noisy    bool    `json:"noisy,omitempty"`
-	Command  string  `json:"command,omitempty"`
-	Reflex   string  `json:"reflex,omitempty"`
+	// Lost marks a frame the localizer found no fix on; no input follows it.
+	Lost    bool   `json:"lost,omitempty"`
+	Command string `json:"command,omitempty"`
+	Reflex  string `json:"reflex,omitempty"`
 }
 
 // LegResult summarizes a finished leg.
@@ -54,14 +56,20 @@ var (
 )
 
 // RunLeg drives one leg to the last waypoint. It reuses pkg/nav: the
-// hud_coords localizer, the tracker's differential heading, chirality and
-// stuck detection, and ground steering's synthesized macros.
+// hud_coords and minimap localizers, the tracker's differential heading,
+// chirality and stuck detection, and ground steering's synthesized macros.
+// A frame without a fix sends no input: the leg observes again, within its
+// caps.
 func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep func(LegStep)) (LegResult, error) {
 	var out LegResult
 	if err := p.Validate(); err != nil {
 		return out, err
 	}
 	waypoints, err := p.Waypoints(route)
+	if err != nil {
+		return out, err
+	}
+	loc, err := p.localization(route, io)
 	if err != nil {
 		return out, err
 	}
@@ -73,8 +81,7 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(p.TimeoutMS)*time.Millisecond)
 	defer cancel()
 	tracker := nav.NewTracker(nav.TrackerConfig{StuckThreshold: p.StuckThreshold, StuckTicks: p.StuckObservations, MaxSpeed: p.MaxSpeed}, controls.YawPxPerDegree)
-	coords := *p.Localizer.Coords
-	localizer := nav.HUDCoords{ROI: coords.Name}
+	tracker.Chirality = loc.chirality
 	var view nav.View
 	last := ""
 	best, bestAt := -1.0, time.Time{}
@@ -83,7 +90,7 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 		if err := legErr(ctx); err != nil {
 			return out, err
 		}
-		frame, at, err := io.Observe(ctx, []Reading{coords})
+		frame, at, err := io.Observe(ctx, loc.readings)
 		if err != nil {
 			return out, legErrOr(ctx, fmt.Errorf("observe: %w", err))
 		}
@@ -103,21 +110,24 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 		}
 		target := waypoints[index]
 		goal := nav.Point{X: target.X, Y: target.Y, Z: target.Z}
-		fix, ok, err := localizer.Locate(frame)
+		if loc.planar {
+			goal.Z = 0
+		}
+		fix, ok, err := loc.localizer.Locate(frame)
 		if err != nil {
 			return out, legErrOr(ctx, err)
 		}
 		if ok {
 			tracker.Observe(fix, nav.Observation{LastAction: last, Now: at, Target: &goal, PrevError: view.AngleError, PrevDistance: view.Distance, ArrivalRadius: p.ArrivalRadius})
 		}
-		view = legView(tracker, goal, target.ID, p.ArrivalRadius, view.AngleError)
-		record.Distance, record.Known, record.Heading, record.Error, record.Stuck, record.Noisy = view.Distance, view.DistanceKnown, view.Heading, view.AngleError, view.Stuck, view.Noisy
-		if view.DistanceKnown && !view.Noisy {
+		view = legView(tracker, goal, target.ID, p.ArrivalRadius, view.AngleError, loc)
+		record.Distance, record.Known, record.Heading, record.Error, record.Stuck, record.Noisy, record.Lost = view.Distance, view.DistanceKnown, view.Heading, view.AngleError, view.Stuck, view.Noisy, !ok
+		if ok && view.DistanceKnown && !view.Noisy {
 			if best < 0 || best-view.Distance >= max(p.StuckThreshold, 0.01) {
 				best, bestAt = view.Distance, at
 			}
 		}
-		if view.Status.Arrived {
+		if ok && view.Status.Arrived {
 			if err := io.Arrive(ctx, target); err != nil {
 				return out, legErrOr(ctx, fmt.Errorf("arrival action at %s: %w", target.ID, err))
 			}
@@ -136,6 +146,16 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 		}
 		if p.ProgressTimeoutMS > 0 && !bestAt.IsZero() && at.Sub(bestAt) > time.Duration(p.ProgressTimeoutMS)*time.Millisecond {
 			return out, fmt.Errorf("%w: best distance %.2f to %s", ErrLegProgress, best, target.ID)
+		}
+		if !ok {
+			// Without a fix the view is the last one; steering on it would
+			// walk blind. The displacement the next fix measures is still
+			// the last command's.
+			out.Steps = append(out.Steps, record)
+			if onStep != nil {
+				onStep(record)
+			}
+			continue
 		}
 		cmd, ok := steering.Next(nav.Situation{View: view, ArrivalRadius: p.ArrivalRadius, Speed: tracker.Speed, Yaw: tracker.Yaw})
 		if !ok {
@@ -160,8 +180,28 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 	return out, fmt.Errorf("%w (%d) before %s", ErrLegSteps, p.MaxSteps, waypoints[index].ID)
 }
 
+// legLocalization is the leg's localizer with what it implies: the readings
+// it observes, the units of its fixes, whether they carry an altitude and
+// the tracker's initial chirality.
+type legLocalization struct {
+	localizer nav.Localizer
+	readings  []Reading
+	units     string
+	// planar fixes have no altitude, so the waypoints' z is ignored.
+	planar    bool
+	chirality float64
+}
+
+func (p NavigateParams) localization(route Route, io LegIO) (legLocalization, error) {
+	if p.Localizer.Kind == LocalizerMinimap {
+		return minimapLocalization(*p.Localizer.Minimap, route, io)
+	}
+	coords := *p.Localizer.Coords
+	return legLocalization{localizer: nav.HUDCoords{ROI: coords.Name}, readings: []Reading{coords}, units: "world", chirality: 1}, nil
+}
+
 // legView is the tracker's state against one goal.
-func legView(t *nav.Tracker, goal nav.Point, id string, radius, prevError float64) nav.View {
+func legView(t *nav.Tracker, goal nav.Point, id string, radius, prevError float64, loc legLocalization) nav.View {
 	v := nav.View{Position: t.Position, PositionKnown: t.PositionKnown, Heading: t.Heading, HeadingKnown: t.HeadingKnown, Chirality: t.Chirality, Stuck: t.Stuck, Noisy: t.Noisy, ArrivalRadius: radius, AngleError: prevError}
 	v.Distance = nav.Distance(t.Position, goal)
 	v.DistanceKnown = t.PositionKnown
@@ -169,7 +209,7 @@ func legView(t *nav.Tracker, goal nav.Point, id string, radius, prevError float6
 	if t.HeadingKnown {
 		v.AngleError = nav.BearingError(t.Position, t.Heading, t.Chirality, goal)
 	}
-	v.Status = nav.Status{Localizer: LocalizerHUDCoords, Target: TargetRouteWaypoint, Steering: nav.SteeringGround, TargetID: id, Units: "world",
+	v.Status = nav.Status{Localizer: loc.localizer.Name(), Target: TargetRouteWaypoint, Steering: nav.SteeringGround, TargetID: id, Units: loc.units,
 		Arrived: v.DistanceKnown && !v.Noisy && v.Distance <= radius, BearingKnown: t.HeadingKnown, YawPxPerDegree: t.Yaw.PerDegree}
 	return v
 }

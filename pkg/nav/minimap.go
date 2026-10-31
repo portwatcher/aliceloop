@@ -8,9 +8,9 @@ import (
 	"math"
 )
 
-// LocalizerMinimap names the minimap localizer. It is a prototype and is not
-// part of the recipe schema yet.
-const LocalizerMinimap = "minimap_feature"
+// LocalizerMinimap names the minimap localizer (AliceNavigate's
+// localizer kind "minimap").
+const LocalizerMinimap = "minimap"
 
 // FeatureHit is one feature-match result: the template's bounding box in
 // scene pixels and the number of matched keypoints inside it.
@@ -21,7 +21,7 @@ type FeatureHit struct {
 
 // FeatureMatcher finds a template inside a scene by local features, best
 // result first. Pure green (0,255,0) template pixels must be ignored. The
-// Maa bridge implements it with FeatureMatch and green_mask.
+// Maa extension implements it with FeatureMatch and green_mask.
 type FeatureMatcher interface {
 	MatchFeatures(template, scene image.Image) ([]FeatureHit, error)
 }

@@ -297,11 +297,13 @@ values.
 **Measurement rule.** The harness never writes a frame-space value the model
 has not measured on a live frame. Frame-space values are a recognition's
 `roi`, an action target's `rect`, ColorMatch and AliceHeading colour bounds,
-image templates and `client_size`. A value is measured when:
+image templates, `client_size` and the square `[x−r, y−r, 2r, 2r]` around an
+`AliceNavigate` minimap's circle (field `<node>/action.navigate.localizer.minimap`).
+A value is measured when:
 
-- `roi` / `rect`: it equals the `roi` of an `ocr`, `template_match`,
-  `color_match` or `feature_match` call on a live frame that hit, or a box
-  such a call returned;
+- `roi` / `rect` / the minimap's square: it equals the `roi` of an `ocr`,
+  `template_match`, `color_match` or `feature_match` call on a live frame
+  that hit, or a box such a call returned;
 - colour bounds: a `color_match` call with the same method, lower and upper
   hit on a live frame;
 - a template: `crop_template` wrote that file from a live frame (its digest
@@ -357,7 +359,7 @@ Each input counts against `--max-inputs`.
 | Tool | Arguments | Result |
 | --- | --- | --- |
 | `finish` | `summary` | ends the cook `verified` if every done criterion holds; otherwise the list of open criteria (the cook continues) |
-| `report_engine_gap` | `need`, `tried`, `node_kind` | ends the cook `engine_gap`. The harness classifies the need as `reserved_kind` (a declared but unimplemented kind such as the `minimap` localizer), `controller_op` (an input the controllers lack) or `missing_node` (no node provides it) |
+| `report_engine_gap` | `need`, `tried`, `node_kind` | ends the cook `engine_gap`. The harness classifies the need as `reserved_kind` (a declared but unimplemented kind such as the `map_marker` localizer), `controller_op` (an input the controllers lack) or `missing_node` (no node provides it) |
 
 ## 4. Caps
 

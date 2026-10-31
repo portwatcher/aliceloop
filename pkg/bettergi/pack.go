@@ -134,7 +134,7 @@ func status(gaps []Gap) string {
 }
 
 // StatusWithout is the route's status if gaps on the given subject were
-// closed, e.g. once the minimap localizer is implemented.
+// closed, e.g. once the minimap localizer's data is supplied.
 func (r RouteEntry) StatusWithout(subject string) string {
 	var rest []Gap
 	for _, g := range r.Gaps {

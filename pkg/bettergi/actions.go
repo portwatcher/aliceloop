@@ -69,17 +69,20 @@ func MoveModeVerdict(mode string) Verdict {
 }
 
 // LocalizerVerdict asks AliceNavigate whether the minimap localizer, the only
-// way to localize in the Teyvat frame, is implemented in this build.
+// way to localize in the Teyvat frame, is implemented in this build. Where it
+// is, a route still needs what a pack cannot carry: the minimap's circle and
+// scale on the owner's client and the world map image.
 func LocalizerVerdict() Verdict {
+	probe := node.MinimapSpec{Center: [2]int{140, 104}, Radius: 78, Arrow: 14, Frame: TeyvatFrameID, Scale: 1}
 	p := node.NavigateParams{
-		Localizer:     node.LocalizerSpec{Kind: node.LocalizerMinimap},
+		Localizer:     node.LocalizerSpec{Kind: node.LocalizerMinimap, Minimap: &probe},
 		Target:        node.TargetSpec{Kind: node.TargetRouteWaypoint, Route: "probe"},
 		ArrivalRadius: 4, MaxSteps: 1, TimeoutMS: 1,
 	}
 	err := p.Validate()
 	switch {
 	case err == nil:
-		return Verdict{Mapped, "AliceNavigate", "minimap localizer registered on the world map"}
+		return Verdict{NeedsData, "AliceNavigate", "minimap localizer: the minimap's circle, pointer and scale measured on the owner's client, and the world map image " + TeyvatMapID + ", which a pack never contains"}
 	case errors.Is(err, node.ErrNotImplemented):
 		return Verdict{EngineGap, "", "AliceNavigate localizer minimap: " + node.ErrNotImplemented.Error() + " (Genshin's HUD shows no coordinates, so hud_coords cannot localize)"}
 	}

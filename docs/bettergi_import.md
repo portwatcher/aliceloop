@@ -108,13 +108,19 @@ route's `config` turns it off) is `needs_data`: an `AliceNavigate` reflex that
 presses F on the pickup prompt, whose template the pack cannot carry.
 
 No BetterGI route runs today. Genshin's HUD shows no coordinates, so routes
-on the Teyvat frame need the `minimap` localizer, which is reserved; every
-route in the repository also contains a `teleport` waypoint, and teleport
-to a coordinate has no node yet. The report's summary shows the counts today
-and once the localizer exists.
+on the Teyvat frame localize with the `minimap` localizer (design §5). It runs
+since 2026-10-31, but it needs data a pack cannot carry: the minimap's
+circle, pointer and scale measured on the owner's client, and the Teyvat
+world map image (`bettergi_teyvat_map`), so it is a `needs_data` gap on
+every route on the frame. Every route in the repository also contains a
+`teleport` waypoint, and teleport to a coordinate has no node yet. The
+report's summary shows the counts today and with the localizer's data
+supplied.
 
 Against `bettergi-scripts-list` at `0a16996` (5315 routes): 0 runnable,
-5108 `engine_gap`, 204 `out_of_frame`, 3 `invalid`.
+5108 `engine_gap`, 204 `out_of_frame`, 3 `invalid`. These counts were taken
+while the localizer was still an engine gap; every route on the frame there
+also has a `teleport` waypoint, so the reclassification does not change them.
 
 BetterGI constructs with no AliceLoop node type: `teleport` and
 `orientation` waypoints; move modes `run`, `dash`, `fly`, `jump`, `climb`,
