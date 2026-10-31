@@ -21,8 +21,8 @@ The released binary ([Releases](https://github.com/portwatcher/aliceloop/release
 Windows for now, see [Releases](#releases)) needs nothing else: double-click
 `aliceloop.exe` (or run a macOS or Linux binary built from source with no command) and the console window opens and
 installs what AliceLoop needs at once, in the background: the official
-MaaFramework release for the platform and its OCR models, from GitHub, into
-`~/.aliceloop/runtime`. Until they are in place the console shows only that
+MaaFramework release for the platform, its OCR models and the classifier
+models recipes use, from GitHub, into `~/.aliceloop/runtime`. Until they are in place the console shows only that
 installation and a 安装依赖 button ([The console](#the-console)); a later start
 with everything present installs nothing.
 
@@ -83,8 +83,8 @@ flow at $0 on the simulator.
 | `desktop` | The console in a native window, also what `aliceloop` alone (or a double-click) runs; closing the window exits. Without a webview or a display it serves the console as `serve` does ([The console](#the-console)) |
 | `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library and Cook pages) in the system browser, for headless hosts; `--no-browser` opens none ([The console](#the-console)) |
 | `version` | Version, platform, and supported drivers |
-| `doctor` | ADB devices, the MaaFramework runtime loaded through the binding, OCR models, and configuration status: the provider profile in use and one line per other profile; never prints keys |
-| `runtime install [--dir PATH] [--no-ocr]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, and install the `MaaCommonAssets` OCR models unless `--no-ocr` is set |
+| `doctor` | ADB devices, the MaaFramework runtime loaded through the binding, OCR models, classifier models, and configuration status: the provider profile in use and one line per other profile; never prints keys |
+| `runtime install [--dir PATH] [--no-ocr] [--no-models]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, install the `MaaCommonAssets` OCR models unless `--no-ocr` is set, and the classifier models (checked against pinned SHA-256 digests) unless `--no-models` is set |
 | `sandbox [status\|up\|down] [--name NAME] [--port 5555]` | Inspect, start, or stop a containerized Redroid Android target via Docker and connect ADB |
 | `cook [RECIPE_DIR]` | On a terminal with no task: the interactive flow, a prompt box that takes pasted or dragged files, the budget, then the running cook ([Cook a recipe](#cook-a-recipe)). `RECIPE_DIR` defaults to the current directory |
 | `cook [RECIPE_DIR] --task FILE \| --prompt TEXT [--provider NAME] [--attach PATH]... [--game PATH] [--resume [--session ID]] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]` | Cook a recipe with a model until it is verified live, under mandatory caps, without prompts (`--answers FILE` answers questions); it calls the active provider profile's model (`--provider NAME` another one for this cook), launches the game and sends it input |
@@ -137,8 +137,17 @@ extracted recipe, and installs it under its name; `run` then takes the name
 (`./aliceloop run - zzz_daily`) or the zip itself, which it unpacks to a
 temporary directory for that run.
 
-Maa provides OCR, template/feature/color matching, input actions, `next`,
-`[JumpBack]` handlers, `on_error`, timeouts, rate limits and hit limits.
+Maa provides OCR, template/feature/color matching, image classification,
+input actions, `next`, `[JumpBack]` handlers, `on_error`, timeouts, rate limits
+and hit limits. A `NeuralNetworkClassify` node names a classifier model and the
+classes that hit: `{"type": "NeuralNetworkClassify", "classify": {"model":
+"zzz_flash", "expected": ["yellow"]}}` (optional `roi`, whole frame without;
+optional `labels`, by default those of the model AliceLoop installs). It hits
+when the model's top class is an expected label, with no score threshold (Maa
+softmaxes the model output again, so a confident class of three scores about
+0.58). The model is not part of the recipe: `runtime install` puts it under the
+runtime's resource directory, and `run` refuses a recipe whose model is
+missing.
 AliceLoop registers these custom nodes once the Maa runtime has loaded:
 
 | Node | Kind | Purpose |
@@ -269,8 +278,9 @@ recipe's `game.id` in `~/.aliceloop/games.json` (a path given is remembered).
 `RECIPE` is a recipe directory, an installed recipe's name or a `.zip`.
 
 0. **Check the prerequisites.** Before it touches the game, `run` loads the
-   recipe, checks that the MaaFramework runtime loads and the OCR models are
-   present (the checks `doctor` and the console's gate show), and that the
+   recipe, checks that the MaaFramework runtime loads and the OCR models and
+   the classifier models its classify nodes name are present (the checks
+   `doctor` and the console's gate show), and that the
    recipe's controller can be used here: `--adb` and `adb_path` for an
    `android` recipe, `--controller` against the platform and `game.elevated`.
    A failure exits with one message naming the fix (`aliceloop runtime
@@ -572,7 +582,7 @@ the run uses Maa's ADB controller with the agent binary from the installed
 runtime, and the app must already be open (`run` starts no app on a device).
 `aliceloop sandbox up` starts a Redroid container as a local Android target.
 
-### MaaFramework and OCR
+### MaaFramework, OCR and classifier models
 
 ```sh
 ./aliceloop runtime install
@@ -602,12 +612,25 @@ PaddleOCR v4 ONNX models into `~/.aliceloop/runtime/resource` (pass `--no-ocr` t
 skip), recording their sizes in `runtime/ocr.json`; a missing, empty or resized
 model is downloaded again alone:
 
+It also installs the classifier models recipes' `NeuralNetworkClassify` nodes
+name (pass `--no-models` to skip), from a table in `pkg/classifier` that pins
+each one's release asset, archive SHA-256, model SHA-256 and size, and labels.
+Today that is `zzz_flash`, the Zenless Zone Zero parry/dodge flash classifier
+of [ZenlessZoneZero-OneDragon](https://github.com/OneDragon-Anything/ZenlessZoneZero-OneDragon),
+downloaded from the `zzz_model` release of
+[OneDragon-YOLO](https://github.com/OneDragon-Anything/OneDragon-YOLO)
+(`yolov8n-640-flash-20250921.zip`, classes none, red, yellow; see
+[License](#license)). Only the model is unpacked, after the archive, the model
+and its `labels.csv` have matched their digests; a missing or resized model
+is downloaded again alone:
+
 ```text
 resource/
   pipeline/default.json     # at least an empty JSON object: {}
   model/ocr/det.onnx
   model/ocr/rec.onnx
   model/ocr/keys.txt
+  model/classify/zzz_flash.onnx
 ```
 
 Every run loads that directory before the recipe, or the directory
@@ -616,7 +639,8 @@ Every run loads that directory before the recipe, or the directory
 A library or resource directory given that way is checked but never installed
 into: the console's gate and `doctor` report it as missing until it is fixed or
 unset. `doctor` prints the same checks as the console's gate, one row each for
-the runtime, the OCR models and the webview.
+the runtime, the OCR models, the classifier models (optional there; required
+by `run` for a recipe that names one) and the webview.
 
 ## Configuration
 
@@ -805,8 +829,8 @@ other targets are built by Verify but not published. Started by hand from the
 Actions tab (workflow_dispatch) the same job builds `0.0.0-dev.<commit>` and
 keeps it as a workflow artifact without publishing anything, which is how to
 try the job before tagging. The binary installs the MaaFramework runtime and
-OCR models on first start ([Quick start](#quick-start)); nothing else ships
-with it.
+OCR and classifier models on first start ([Quick start](#quick-start));
+nothing else ships with it.
 
 The tests in `pkg/maaext` run Maa's Tasker against the simulator whenever
 `aliceloop runtime install` (or `ALICELOOP_MAA_TEST_LIB`, with
@@ -837,5 +861,5 @@ The ZZZ daily's parry and dodge reflex uses the flash classifier of
 (`yolov8n-640-flash-20250921.zip`; that repository carries no license file of
 its own). AliceLoop neither includes nor redistributes the model: `aliceloop
 runtime install` downloads it from that release at install time and checks it
-against a pinned SHA-256 ([MaaFramework and OCR](#maaframework-and-ocr)).
+against a pinned SHA-256 ([MaaFramework, OCR and classifier models](#maaframework-ocr-and-classifier-models)).
 Thanks to the OneDragon authors for training and publishing it.
