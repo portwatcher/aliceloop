@@ -24,7 +24,9 @@ const (
 	// AttachText (.txt, .md, .markdown, .text) is appended to the task.
 	AttachText = "text"
 	// AttachImage (PNG, JPEG, GIF) is stored as a reference image the
-	// model sees in its first request; it is not a live frame.
+	// model sees in its first request; it is not a live frame. A copy goes
+	// to attachments/ in the recipe directory, so a supplied map can be
+	// registered as a world_map attachment.
 	AttachImage = "image"
 	// AttachExecutable (.exe) is the game's executable; it answers
 	// ask_exe_dir.
@@ -45,7 +47,9 @@ const (
 
 // Attachment is one file or recipe given to a cook (Options.Attachments):
 // pasted or dragged into the terminal flow, --attach, or uploaded in the
-// console. Stored says where the cook put it.
+// console. Stored says where the cook put it: a file's copy in the recipe
+// directory, an image's id in the session. File is an image's copy in the
+// recipe directory.
 type Attachment struct {
 	Path   string `json:"path"`
 	Kind   string `json:"kind"`
@@ -53,6 +57,7 @@ type Attachment struct {
 	Digest string `json:"digest"`
 	Size   int64  `json:"size,omitempty"`
 	Stored string `json:"stored,omitempty"`
+	File   string `json:"file,omitempty"`
 }
 
 // Attach types path: a directory with recipe.json, a recipe .zip or (when
@@ -157,8 +162,10 @@ func checkAttachments(list []Attachment) error {
 	return nil
 }
 
-// placeFiles copies the attached files into the recipe directory before
-// the session starts and returns the task with the attached texts.
+// placeFiles copies the attached files and images into the recipe
+// directory before the session starts and returns the task with the
+// attached texts. An image's copy is only a file the model may register
+// (a world_map); the image itself is stored in the session by storeImages.
 func placeFiles(list []Attachment, recipeDir, task string) (string, error) {
 	for i := range list {
 		a := &list[i]
@@ -176,6 +183,12 @@ func placeFiles(list []Attachment, recipeDir, task string) (string, error) {
 				return "", err
 			}
 			a.Stored = rel
+		case AttachImage:
+			rel, err := copyIntoRecipe(a.Path, recipeDir)
+			if err != nil {
+				return "", err
+			}
+			a.File = rel
 		}
 	}
 	return task, nil
@@ -261,6 +274,9 @@ func (b *Build) attachmentsText() string {
 		switch a.Kind {
 		case AttachImage:
 			fmt.Fprintf(&s, "\nAttached reference image %s (%s): shown below; not a live frame, so it measures and confirms nothing. Use it to recognise screens, never as a source of coordinates.", a.Stored, a.Name)
+			if a.File != "" {
+				fmt.Fprintf(&s, " It is also copied to %s in the recipe directory (sha256 %s): when it is a map of the game world, register that file with put_attachment as kind world_map for a minimap localizer; it never becomes a template (templates come from crop_template).", a.File, a.Digest)
+			}
 		case AttachExecutable:
 			fmt.Fprintf(&s, "\nAttached game executable: %s (ask_exe_dir returns it).", a.Path)
 		case AttachFile:

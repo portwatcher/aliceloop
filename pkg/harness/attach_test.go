@@ -223,3 +223,61 @@ func TestResumeFindsLegacySessions(t *testing.T) {
 		t.Fatalf("no session: %v", err)
 	}
 }
+
+// An attached map image is a reference image and also a file in the
+// recipe directory, which put_attachment registers as a world_map that
+// recipe.Load accepts; it never measures anything or becomes a template.
+func TestAttachedMapBecomesAWorldMap(t *testing.T) {
+	src := filepath.Join(t.TempDir(), "aion_map.png")
+	pngFile(t, src, 400, 300)
+	a, err := Attach(src, recipe.Library{})
+	if err != nil || a.Kind != AttachImage {
+		t.Fatalf("attach: %+v %v", a, err)
+	}
+	_, b := startedWith(t, []Attachment{a})
+	att := b.S.Attachments[0]
+	if att.File != "attachments/aion_map.png" || !strings.HasPrefix(att.Stored, "img-") {
+		t.Fatalf("stored %+v", att)
+	}
+	data, err := os.ReadFile(filepath.Join(b.S.RecipeDir, "attachments", "aion_map.png"))
+	if err != nil || recipe.Hash(data) != a.Digest {
+		t.Fatalf("copy: %v", err)
+	}
+	if info, _ := b.images.info(att.Stored); info.Live {
+		t.Fatal("an attached image counts as live")
+	}
+	if text := b.attachmentsText(); !strings.Contains(text, "attachments/aion_map.png") || !strings.Contains(text, "world_map") {
+		t.Fatalf("task text %q", text)
+	}
+	put := func(value string) Call {
+		return call(t, b, "recipe_patch", PatchArgs{Ops: []PatchOp{{Op: opPutAttachment, Value: &value}}, Assumptions: []NewAssumption{}, VerifyAssumptions: []VerifyArg{}})
+	}
+	if c := put(`{"id":"aion_world","kind":"world_map","path":"attachments/aion_map.png","source":"attached by the owner"}`); c.Refused || c.Failed {
+		t.Fatalf("put world_map: %s", c.Result)
+	}
+	l, err := recipe.Load(b.S.RecipeDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m, err := l.WorldMap("aion_world"); err != nil || m.Bounds().Dx() != 400 {
+		t.Fatalf("world map: %v", err)
+	}
+	// Not an image: refused as a world_map; a map under image/ is refused.
+	os.WriteFile(filepath.Join(b.S.RecipeDir, "attachments", "notes.json"), []byte("{}"), 0o644)
+	if c := put(`{"id":"bad","kind":"world_map","path":"attachments/notes.json","source":""}`); !c.Refused || !strings.Contains(c.Result, "PNG or JPEG") {
+		t.Fatalf("a JSON world map: %s", c.Result)
+	}
+	os.MkdirAll(filepath.Join(b.S.RecipeDir, "image"), 0o755)
+	os.WriteFile(filepath.Join(b.S.RecipeDir, "image", "map.png"), data, 0o644)
+	if c := put(`{"id":"map2","kind":"world_map","path":"image/map.png","source":""}`); !c.Refused || !strings.Contains(c.Result, "under image/") {
+		t.Fatalf("a world map under image/: %s", c.Result)
+	}
+	// The map is no template: template_match refuses it, and its path is
+	// not a template the measurement rule could count.
+	if c := call(t, b, "template_match", TemplateArgs{Image: att.Stored, Template: "attachments/aion_map.png", Threshold: .8, Method: 5}); !c.Refused {
+		t.Fatalf("the map as a template: %s", c.Result)
+	}
+	if d := templateDigests(b.recipe); len(d) != 0 {
+		t.Fatalf("template digests %v", d)
+	}
+}

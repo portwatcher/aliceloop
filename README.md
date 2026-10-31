@@ -231,7 +231,8 @@ with `test_node` and `run_entry` instead of re-measuring them.
 Attachments are typed by what they are: a recipe is the base to derive from
 (one at most); a `.md` or `.txt` file is appended to the task; an image is a
 reference picture the model sees in its first request (never a live frame, so
-it measures nothing); a `.exe` is the game's executable; anything else (a
+it measures nothing), also copied to `attachments/` so a supplied world map
+can be registered as the recipe's `world_map`; a `.exe` is the game's executable; anything else (a
 route, a JSON or YAML file, a BetterGI export) is copied into the recipe's
 `attachments/` for the model to read and register with `put_attachment`.
 

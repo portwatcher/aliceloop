@@ -28,6 +28,8 @@ type fixture struct {
 	games   *GameStore
 	answers clarify.Clarifier
 	log     strings.Builder
+	// atts are the files given with the task.
+	atts []Attachment
 }
 
 func newFixture(t *testing.T, steps []ScriptStep) *fixture {
@@ -55,7 +57,7 @@ func (f *fixture) open(caps Caps, budget float64, resume, api string) *Build {
 	if err != nil {
 		f.t.Fatal(err)
 	}
-	b, err := Open(Options{Root: f.root, RecipeDir: f.dir, TaskBook: "Teleport to the domain through the menu.", Backend: f.fake,
+	b, err := Open(Options{Root: f.root, RecipeDir: f.dir, TaskBook: "Teleport to the domain through the menu.", Attachments: f.atts, Backend: f.fake,
 		Model: Endpoint{BaseURL: f.server.URL, Model: "gpt-6-astra", API: api}, Guard: guard, Caps: caps,
 		Clarifier: f.answers, Games: f.games, Launcher: NoLauncher{}, Out: &f.log, Resume: resume})
 	if err != nil {
@@ -165,8 +167,12 @@ func call(t *testing.T, b *Build, name string, args any) Call {
 }
 
 // started is a build with the main screen written and classified.
-func started(t *testing.T) (*fixture, *Build) {
+func started(t *testing.T) (*fixture, *Build) { return startedWith(t, nil) }
+
+// startedWith is started with files given to the cook.
+func startedWith(t *testing.T, atts []Attachment) (*fixture, *Build) {
 	f := newFixture(t, nil)
+	f.atts = atts
 	b := f.open(DefaultCaps(), 50, "", "responses")
 	steps := MenuChainScript()
 	for _, step := range steps[:3] {

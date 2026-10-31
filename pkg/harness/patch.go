@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"image"
 	"os"
 	"path"
 	"path/filepath"
@@ -131,6 +132,9 @@ func applyOps(r *recipe.Recipe, dir string, ops []PatchOp) (*recipe.Recipe, []st
 			if err != nil {
 				return nil, nil, fail(fmt.Errorf("the file must already be in the recipe directory: %w", err))
 			}
+			if err := checkAttachmentFile(a.Kind, clean, data); err != nil {
+				return nil, nil, fail(err)
+			}
 			att := recipe.Attachment{ID: a.ID, Kind: a.Kind, Path: a.Path, SHA256: recipe.Hash(data), Source: a.Source}
 			if j := slices.IndexFunc(out.Attachments, func(m recipe.Attachment) bool { return m.ID == a.ID }); j >= 0 {
 				out.Attachments[j] = att
@@ -157,6 +161,27 @@ func applyOps(r *recipe.Recipe, dir string, ops []PatchOp) (*recipe.Recipe, []st
 		}
 	}
 	return out, changes, nil
+}
+
+// checkAttachmentFile refuses what recipe.Validate cannot see without the
+// file: only templates live under image/ (Maa loads that directory as
+// templates, and the measurement rule pins a template to its crop), and a
+// world_map must be a PNG or JPEG that recipe.Loaded.WorldMap decodes.
+func checkAttachmentFile(kind, rel string, data []byte) error {
+	if kind != recipe.KindImage && strings.HasPrefix(rel, "image/") {
+		return fmt.Errorf("only image attachments (templates from crop_template) live under image/; keep a %s under attachments/", kind)
+	}
+	if kind != recipe.KindWorldMap {
+		return nil
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || format != "png" && format != "jpeg" {
+		return fmt.Errorf("a world_map must be a PNG or JPEG image: %v", err)
+	}
+	if side := recipe.MaxWorldMapSide; cfg.Width > side || cfg.Height > side {
+		return fmt.Errorf("a world_map of %dx%d is over %d px a side: crop it to the region the recipe walks", cfg.Width, cfg.Height, side)
+	}
+	return nil
 }
 
 func deref(s *string) string {

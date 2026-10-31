@@ -39,7 +39,8 @@ type Options struct {
 	// Attachments are the files given with the task, typed by Attach. A
 	// recipe is the base the cook derives from: Open copies it into
 	// RecipeDir (which must hold no recipe.json) under the new name. Texts
-	// are appended to the task, images become reference images, an
+	// are appended to the task, images become reference images (and are
+	// copied under attachments/ for put_attachment, a world_map), an
 	// executable answers ask_exe_dir, and other files are copied into the
 	// recipe directory under attachments/. The session and cook.json record
 	// them. Ignored on Resume.

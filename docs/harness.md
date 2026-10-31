@@ -107,7 +107,7 @@ what it is, and the list travels as `harness.Options.Attachments`
 | --- | --- | --- |
 | `recipe` | a directory with `recipe.json`, a recipe `.zip` (`recipe.Unpack`'s rules) or an installed recipe's name | the base to derive from; one at most |
 | `text` | `.txt`, `.md`, `.markdown`, `.text` (UTF-8, at most 256 KiB) | appended to the task under `# Attached <name>` |
-| `image` | a PNG, JPEG or GIF | stored in the session as `img-NNNN` of source `attach:<name>`, not live; sent with the first request beside the task and listed in every status message, so the model can `show_image`, `ocr` or `test_node` it. It measures and confirms nothing |
+| `image` | a PNG, JPEG or GIF | stored in the session as `img-NNNN` of source `attach:<name>`, not live; sent with the first request beside the task and listed in every status message, so the model can `show_image`, `ocr` or `test_node` it. It measures and confirms nothing. A copy also goes to `attachments/<name>` (the attachment's `file`), named in the task with its digest, so a supplied world map is registered with `put_attachment` as a `world_map`; it never becomes a template |
 | `executable` | a `.exe` | the game's executable: `ask_exe_dir` returns it (and stores it for `game.id`) without asking |
 | `file` | anything else (a route, JSON, YAML, a BetterGI export) | copied to `attachments/<name>` in the recipe directory; the task names it with its digest and shows its text when it is UTF-8 and at most 16 KiB; the model registers it with `put_attachment` when the recipe uses it |
 
@@ -284,7 +284,7 @@ recipe directory was reloaded into the session's resource if it changed.
 | `put_screen` | — | a `node.ScreenDef` (`{name, signature}`) |
 | `remove_screen` | screen | — |
 | `set` | `name`, `entry`, `game`, `client_size`, `avoid`, `entries` | that field's JSON |
-| `put_attachment` | — | `{id, kind, path, source}` of a file already in the recipe directory (a route, a key-binding file); the harness computes its digest |
+| `put_attachment` | — | `{id, kind, path, source}` of a file already in the recipe directory (a route, a key-binding file, an attached map as `world_map`); the harness computes its digest. Only `image` attachments may live under `image/`, and a `world_map` must decode as a PNG or JPEG of at most `recipe.MaxWorldMapSide` a side |
 | `remove_attachment` | attachment id | — (the file stays on disk) |
 | `json_patch` | — | an RFC 6902 array (`add`, `remove`, `replace`, `test`) on the recipe document |
 
@@ -610,6 +610,10 @@ image is stored as a non-live `attach:` image and travels in the first
 request, the system prompt ends with the derivation guide, the status names
 the base, `ask_exe_dir` answers from the attached executable without a user,
 and `cook.json` records `from` and the five attachments.
+`TestAttachedMapBecomesAWorldMap` attaches a PNG: it is a non-live image and
+a copy in `attachments/` with the same digest, `put_attachment` registers it
+as a `world_map` that `recipe.Load` decodes, a JSON file as a `world_map`
+and a map under `image/` are refused, and `template_match` refuses it.
 
 The interactive flow (`internal/cooktui`, no terminal needed): the path
 parser on quoted paths, `file://` URLs (with and without `localhost`, and a

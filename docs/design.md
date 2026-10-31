@@ -236,7 +236,7 @@ A recipe is a [Maa resource](https://github.com/MaaXYZ/MaaFramework/blob/main/do
 
 There is no attachment kind for recorded input.
 
-`aliceloop import bettergi` produces route and map_frame attachments from BetterGI's Genshin data as an attachment pack (`manifest.json` lists recipe attachments plus external files such as the world map, which a pack never contains); see [bettergi_import.md](bettergi_import.md).
+`aliceloop import bettergi` produces route and map_frame attachments from BetterGI's Genshin data as an attachment pack (`manifest.json` lists recipe attachments plus external files such as the world map, which a pack never contains); see [bettergi_import.md](bettergi_import.md). A cook registers a map image attached to it as a `world_map` from its copy under `attachments/` ([harness.md](harness.md#attachments-and-derivation)).
 
 ### 8.4 The node-type set
 
