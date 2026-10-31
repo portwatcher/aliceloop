@@ -105,9 +105,11 @@ without it. Offline through Maa on the 195 frames of that night's first fight
 it named exactly the four real flashes (red on frames 55 and 172, yellow on
 96 and 134) and nothing else. Maa softmaxes the model's already softmaxed
 output, so a confident class scores about 0.58: the nodes have no threshold.
-Each reflex still saves its frame as an `AliceReflex` event, and the fight
-still records a frame every 250 ms (`record_ms`) until a live run has shown
-the classifier on real flashes. The macro's own SPACE is the party rotation,
+Each reflex still saves its frame as an `AliceReflex` event. The fight no
+longer records a frame every 250 ms (`record_ms`, the 2026-10-31 calibration):
+two live runs that day showed the classifier on real flashes (6 of 6 and 1 of
+1 reflexes real, none false, one parry and one dodge landed), so only the
+reflex frames are kept. The macro's own SPACE is the party rotation,
 so a parry it lands is luck. The battery/cost ratio is read by two crops that must
 agree; a tight crop read 400/100 as 406/100 and 00/100 on live frames. No
 measured perfect-assist success rate is claimed.
