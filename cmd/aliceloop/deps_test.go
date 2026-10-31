@@ -31,7 +31,7 @@ func TestDoctorAndRuntimeInstallShareTheChecks(t *testing.T) {
 	src, dir := depstest.New(), t.TempDir()
 	var out bytes.Buffer
 	doctorDeps(context.Background(), &out, fakeList(src, dir))
-	for _, want := range []string{"MaaFramework runtime\tMISSING\tnot installed; run aliceloop runtime install", "OCR models\tMISSING\tmissing or damaged", "Classifier models\tOPTIONAL\tfake_flash not installed", "WebView2 Runtime\tOPTIONAL\tnot installed"} {
+	for _, want := range []string{"MaaFramework runtime\tMISSING\tnot installed; run aliceloop runtime install", "OCR models\tMISSING\tmissing or damaged", "Classifier models\tOPTIONAL\tfake_flash not installed; run aliceloop runtime install", "WebView2 Runtime\tOPTIONAL\tnot installed"} {
 		if !strings.Contains(out.String(), want) {
 			t.Fatalf("doctor without the runtime lacks %q:\n%s", want, out.String())
 		}

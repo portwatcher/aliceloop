@@ -94,8 +94,10 @@ func doctorDeps(ctx context.Context, w io.Writer, list []deps.Dependency) {
 			fmt.Fprintf(w, "%s\tOK\t%s\n", st.Title, detail)
 		case st.Required:
 			fmt.Fprintf(w, "%s\tMISSING\t%s; run aliceloop runtime install or start the console\n", st.Title, st.Detail)
-		default:
+		case st.Manual:
 			fmt.Fprintf(w, "%s\tOPTIONAL\t%s\n", st.Title, st.Detail)
+		default:
+			fmt.Fprintf(w, "%s\tOPTIONAL\t%s; run aliceloop runtime install\n", st.Title, st.Detail)
 		}
 	}
 }
