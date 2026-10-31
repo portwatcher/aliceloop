@@ -51,6 +51,59 @@ type MinimapSpec struct {
 	// Without it, or on a frame it misses, the tracker measures the heading
 	// from the displacement after a forward move.
 	Heading *Reading `json:"heading,omitempty"`
+	// Anchor optionally re-finds a minimap the player moved: Center and
+	// Radius are where the recipe was measured, and a HUD that can be
+	// rearranged may put the circle elsewhere.
+	Anchor *MinimapAnchor `json:"anchor,omitempty"`
+}
+
+// MinimapAnchor is a template of a HUD element that moves with the minimap
+// (its frame, a compass letter), cropped at cook time, and the offset from
+// the top-left of the template's box to the circle's centre. At the leg's
+// start, and after AfterLost frames in a row without a fix, the leg
+// template-matches it on the frame and puts the circle at box + offset; a
+// miss keeps the circle where it was.
+type MinimapAnchor struct {
+	// Template names an image attachment, relative to image/.
+	Template string `json:"template"`
+	Offset   [2]int `json:"offset"`
+	// Threshold is TemplateMatch's (default 0.8, 0.5–1).
+	Threshold float64 `json:"threshold,omitempty"`
+	// AfterLost is how many lost frames in a row re-anchor (default 3).
+	AfterLost int `json:"after_lost,omitempty"`
+}
+
+func (a MinimapAnchor) Validate() error {
+	if strings.TrimSpace(a.Template) == "" || strings.ContainsAny(a.Template, `/\`) {
+		return fmt.Errorf("minimap anchor needs a template name under image/")
+	}
+	if a.Threshold != 0 && (a.Threshold < .5 || a.Threshold > 1) || a.AfterLost < 0 || a.AfterLost > 100 {
+		return fmt.Errorf("minimap anchor threshold must be 0 (default) or 0.5–1, after_lost 0 (default) to 100")
+	}
+	if a.Offset[0] < -4096 || a.Offset[0] > 4096 || a.Offset[1] < -4096 || a.Offset[1] > 4096 {
+		return fmt.Errorf("minimap anchor offset must be within 4096 px")
+	}
+	return nil
+}
+
+func (a MinimapAnchor) threshold() float64 {
+	if a.Threshold > 0 {
+		return a.Threshold
+	}
+	return .8
+}
+
+func (a MinimapAnchor) afterLost() int {
+	if a.AfterLost > 0 {
+		return a.AfterLost
+	}
+	return 3
+}
+
+// AnchorCorner is where the anchor's box starts when the circle is at the
+// recipe's centre: the box a cook-time match of the template returned.
+func (s MinimapSpec) AnchorCorner() image.Point {
+	return image.Pt(s.Center[0]-s.Anchor.Offset[0], s.Center[1]-s.Anchor.Offset[1])
 }
 
 const defaultMinInliers = 20
@@ -77,6 +130,11 @@ func (s MinimapSpec) Validate() error {
 	}
 	if s.Detector != "" && !slices.Contains(FeatureDetectors, s.Detector) {
 		return fmt.Errorf("minimap detector %q is not one of %s", s.Detector, strings.Join(FeatureDetectors, ", "))
+	}
+	if s.Anchor != nil {
+		if err := s.Anchor.Validate(); err != nil {
+			return err
+		}
 	}
 	if s.Heading != nil {
 		if s.Heading.Kind != KindNumber {
@@ -140,21 +198,41 @@ type MapIO interface {
 	FeatureMatcher(detector string, minInliers int) nav.FeatureMatcher
 }
 
+// AnchorIO finds a recipe template on a frame, for the minimap anchor: the
+// Maa adapter runs TemplateMatch. RunLeg refuses an anchored minimap leg
+// whose io lacks it.
+type AnchorIO interface {
+	FindTemplate(img image.Image, template string, threshold float64) (image.Rectangle, bool, error)
+}
+
 // minimapLocalizer reports nav.Minimap's world-map fixes in the frame's
 // coordinates, with the heading reading as the fix's heading when it reads.
 type minimapLocalizer struct {
 	minimap *nav.Minimap
 	frame   MapFrame
 	heading string
+	// anchor re-finds the circle on the first frame and after a run of
+	// lost ones.
+	anchor   *MinimapAnchor
+	finder   AnchorIO
+	anchored bool
+	lost     int
 }
 
 func (l *minimapLocalizer) Name() string { return LocalizerMinimap }
 
 func (l *minimapLocalizer) Locate(f nav.Frame) (nav.Fix, bool, error) {
+	if l.anchor != nil && (!l.anchored || l.lost >= l.anchor.afterLost()) {
+		if err := l.reanchor(f.Image); err != nil {
+			return nav.Fix{}, false, err
+		}
+	}
 	fix, ok, err := l.minimap.Locate(f)
 	if err != nil || !ok {
+		l.lost++
 		return nav.Fix{}, false, err
 	}
+	l.lost = 0
 	x, y := l.frame.Coordinate(fix.Position.X, fix.Position.Y)
 	fix.Position = nav.Point{X: x, Y: y}
 	if l.heading != "" {
@@ -163,6 +241,25 @@ func (l *minimapLocalizer) Locate(f nav.Frame) (nav.Fix, bool, error) {
 		}
 	}
 	return fix, true, nil
+}
+
+// reanchor moves the circle to the anchor's box plus the offset when the
+// anchor matches and the circle there lies inside the frame.
+func (l *minimapLocalizer) reanchor(img image.Image) error {
+	l.anchored, l.lost = true, 0
+	if img == nil {
+		return nil
+	}
+	box, ok, err := l.finder.FindTemplate(img, l.anchor.Template, l.anchor.threshold())
+	if err != nil {
+		return fmt.Errorf("minimap anchor %s: %w", l.anchor.Template, err)
+	}
+	c := box.Min.Add(image.Pt(l.anchor.Offset[0], l.anchor.Offset[1]))
+	r := image.Pt(l.minimap.Radius, l.minimap.Radius)
+	if ok && (image.Rectangle{Min: c.Sub(r), Max: c.Add(r)}).In(img.Bounds()) {
+		l.minimap.Center = c
+	}
+	return nil
 }
 
 // degrees parses a heading reading; a blank or malformed one is unknown, so
@@ -195,7 +292,12 @@ func minimapLocalization(s MinimapSpec, route Route, io LegIO) (legLocalization,
 	if world == nil || world.Bounds().Empty() {
 		return legLocalization{}, fmt.Errorf("world map %s is empty", frame.Image)
 	}
-	l := &minimapLocalizer{frame: frame, minimap: s.NewMinimap(world, maps.FeatureMatcher)}
+	l := &minimapLocalizer{frame: frame, minimap: s.NewMinimap(world, maps.FeatureMatcher), anchor: s.Anchor}
+	if s.Anchor != nil {
+		if l.finder, ok = io.(AnchorIO); !ok {
+			return legLocalization{}, fmt.Errorf("%s minimap: this controller cannot find the minimap's anchor", Navigate)
+		}
+	}
 	out := legLocalization{localizer: l, units: frame.Units, planar: true, chirality: 1}
 	// A north-up map is seen from above, where turning right (the mouse to
 	// the right) is clockwise: that raises the angle of a y-down frame and

@@ -1,6 +1,7 @@
 package harness
 
 import (
+	"context"
 	"encoding/json"
 	"image"
 	"image/color"
@@ -191,5 +192,58 @@ func TestMinimapProbeOnAReferenceImageMeasuresNothing(t *testing.T) {
 	}
 	if b.S.Measurements.Rects["480,50,120,120"] != "" {
 		t.Fatal("a reference image measured the square")
+	}
+}
+
+// anchorFake answers the minimap anchor's TemplateMatch with box.
+type anchorFake struct {
+	*fakeBackend
+	box [4]int
+}
+
+func (a *anchorFake) Recognize(ctx context.Context, img image.Image, r recipe.Recognition) (Recognized, error) {
+	if r.Type == recipe.TemplateMatch {
+		return Recognized{Hit: true, Hits: []Hit{{Box: a.box, Score: .95}}}, nil
+	}
+	return a.fakeBackend.Recognize(ctx, img, r)
+}
+
+// The probe matches the anchor as the leg does at its start and probes the
+// circle where the anchor puts it; with the anchor cropped and the square
+// probed on live frames, the leg's node needs no assumption.
+func TestMinimapProbeFollowsTheAnchor(t *testing.T) {
+	f, b, _ := mapRecipe(t)
+	if c := call(t, b, "map_frame_fit", FrameFitArgs{ID: "frame", Image: "world", Units: "px", Points: []FramePoint{{PX: 0, PY: 0}, {X: 100, Y: 100, PX: 100, PY: 100}}, Tolerance: .01}); c.Refused {
+		t.Fatalf("fit: %s", c.Result)
+	}
+	var live struct{ Image string }
+	json.Unmarshal([]byte(call(t, b, "screenshot", Empty{}).Result), &live)
+	if c := call(t, b, "crop_template", CropArgs{Image: live.Image, Rect: [4]int{400, 20, 30, 30}, Name: "minimap_frame"}); c.Refused || c.Failed {
+		t.Fatalf("crop: %s", c.Result)
+	}
+	calls := 0
+	f.fake.features = truthMatcher(t, image.Rect(310, 160, 490, 340), 42, &calls)
+	fake := &anchorFake{fakeBackend: f.fake, box: [4]int{400, 20, 30, 30}}
+	b.backend = fake
+	spec := `{"center":[540,110],"radius":60,"arrow":12,"frame":"frame","scale":1.5,"anchor":{"template":"minimap_frame.png","offset":[140,90]}}`
+	c := call(t, b, "minimap_probe", ProbeArgs{Image: live.Image, Minimap: spec})
+	if !strings.Contains(c.Result, `"hit":true`) || !strings.Contains(c.Result, `"center":[540,110]`) || b.S.Measurements.Rects["480,50,120,120"] == "" {
+		t.Fatalf("anchored probe: %s", c.Result)
+	}
+	// The HUD moved: the anchor puts the probed circle 100 px left, 40 down.
+	fake.box = [4]int{300, 60, 30, 30}
+	if c = call(t, b, "minimap_probe", ProbeArgs{Image: live.Image, Minimap: spec}); !strings.Contains(c.Result, `"center":[440,150]`) || !strings.Contains(c.Result, `"square":[380,90,120,120]`) {
+		t.Fatalf("a moved anchor: %s", c.Result)
+	}
+	os.WriteFile(filepath.Join(b.S.RecipeDir, "attachments", "r.json"), []byte(`{"id":"r","frame":"frame","waypoints":[{"id":"a","x":1,"y":2}]}`), 0o644)
+	route := `{"id":"r","kind":"route","path":"attachments/r.json","source":"test"}`
+	walk := `{"name":"Walk","recognition":{"type":"DirectHit"},"action":{"type":"AliceNavigate","navigate":{"localizer":{"kind":"minimap","minimap":` + spec +
+		`},"target":{"kind":"route_waypoint","route":"r"},"arrival_radius":2,"max_steps":10,"timeout_ms":1000}}}`
+	c = call(t, b, "recipe_patch", PatchArgs{Ops: []PatchOp{{Op: opPutAttachment, Value: &route}, {Op: opPutNode, Value: &walk}}, Assumptions: []NewAssumption{}, VerifyAssumptions: []VerifyArg{}})
+	if c.Refused || c.Failed {
+		t.Fatalf("the anchored leg's node: %s", c.Result)
+	}
+	if _, err := recipe.Load(b.S.RecipeDir); err != nil {
+		t.Fatal(err)
 	}
 }

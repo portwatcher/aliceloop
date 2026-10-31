@@ -42,7 +42,7 @@ var patchAnnotations = jsonschema.Annotations{
 	"PatchOp.op":           {Enum: []any{opPutNode, opRemoveNode, opPutScreen, opRemoveScreen, opSet, opPutAttachment, opRemoveAttachment, opJSONPatch}},
 	"PatchOp.name":         {Description: "remove_node/remove_screen/remove_attachment: the name or id; set: one of name, entry, game, client_size, avoid, entries; otherwise null."},
 	"PatchOp.value":        {Description: "JSON text: put_node a recipe node, put_screen {name, signature}, put_attachment {id, kind, path, source} for a file already in the recipe directory (its digest is computed; an attached map image registers as kind world_map from its attachments/ copy), set the field's value, json_patch an RFC 6902 array; null for removals."},
-	"NewAssumption.field":  {Description: "The frame-space value this covers, as \"<node>/recognition.roi\", \"<node>/recognition.color\", \"<node>/recognition.image.templates\", \"<node>/recognition.heading.roi\", \"<node>/recognition.heading.color\", \"<node>/action.target.rect\", \"<node>/action.end.rect\", \"<node>/action.navigate.localizer.minimap\" or \"client_size\"; null for a stated fact."},
+	"NewAssumption.field":  {Description: "The frame-space value this covers, as \"<node>/recognition.roi\", \"<node>/recognition.color\", \"<node>/recognition.image.templates\", \"<node>/recognition.heading.roi\", \"<node>/recognition.heading.color\", \"<node>/action.target.rect\", \"<node>/action.end.rect\", \"<node>/action.navigate.localizer.minimap\", \"<node>/action.navigate.localizer.minimap.anchor\", \"<node>/action.navigate.localizer.minimap.anchor.template\" or \"client_size\"; null for a stated fact."},
 	"NewAssumption.verify": {Description: "The observation or run that will confirm it."},
 }
 

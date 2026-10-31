@@ -297,8 +297,11 @@ values.
 **Measurement rule.** The harness never writes a frame-space value the model
 has not measured on a live frame. Frame-space values are a recognition's
 `roi`, an action target's `rect`, ColorMatch and AliceHeading colour bounds,
-image templates, `client_size` and the square `[x−r, y−r, 2r, 2r]` around an
-`AliceNavigate` minimap's circle (field `<node>/action.navigate.localizer.minimap`).
+image templates, `client_size`, the square `[x−r, y−r, 2r, 2r]` around an
+`AliceNavigate` minimap's circle (field `<node>/action.navigate.localizer.minimap`)
+and, for a minimap `anchor`, its template and its box's corner, the centre
+minus the offset (`….minimap.anchor`): measured when a measured box starts
+there (the anchor's `crop_template`, or a `template_match` hit of it).
 A value is measured when:
 
 - `roi` / `rect` / the minimap's square: it equals the `roi` of an `ocr`,
@@ -411,8 +414,10 @@ in y and lie on the map. Neither tool overwrites a file under
 searches the whole map; the box's mean side over the minimap's diameter is
 the `scale` to declare, and `inliers` against `min_inliers` says how much
 margin a fix has. A miss returns the last search's candidates with their
-counts and implied scales. A hit on a live frame measures the minimap's
-square for the measurement rule; on a reference image it measures nothing.
+counts and implied scales. With an `anchor` it first template-matches the
+anchor, as the leg does at its start, and probes the circle where the
+anchor puts it. A hit on a live frame measures the probed square for the
+measurement rule; on a reference image it measures nothing.
 
 ### End
 
@@ -696,7 +701,10 @@ the template is masked: a hit at scale 0 reports the fix, 42 inliers and
 scale 1.5 and measures the square; too few inliers miss with the
 candidates; a frame that is no `map_frame`, a square off the frame, a block
 without a scale and an unknown field are refused. A probe on a reference
-image hits and measures nothing. In `pkg/bridge/win32`, the
+image hits and measures nothing. `TestMinimapProbeFollowsTheAnchor`: the
+anchor's crop and a probe measure everything an anchored leg's node
+carries, which `recipe_patch` then accepts without an assumption, and a
+moved anchor moves the probed circle. In `pkg/bridge/win32`, the
 foreground drag's order (focus, place, press, 20 moves, release), the
 release after a failed move or a cancellation, and the elevated helper's
 foreground swipe.

@@ -328,6 +328,9 @@ func (b Recipe) validateMinimap(m node.MinimapSpec, ref func(string, string) err
 			return err
 		}
 	}
+	if a := m.Anchor; a != nil && !slices.ContainsFunc(b.Attachments, func(at Attachment) bool { return at.Kind == KindImage && at.Path == "image/"+a.Template }) {
+		return fmt.Errorf("navigate minimap anchor %q is not an image attachment under image/", a.Template)
+	}
 	if s := b.ClientSize; len(s) == 2 && !m.Circle().In(image.Rect(0, 0, s[0], s[1])) {
 		return fmt.Errorf("navigate minimap circle %v lies outside the %dx%d client area", m.Circle(), s[0], s[1])
 	}

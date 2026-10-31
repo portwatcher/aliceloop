@@ -148,12 +148,16 @@ func (b *Build) minimapProbe(ctx context.Context, c *Call, a ProbeArgs) (any, st
 	if err != nil {
 		return nil, "", refuse("%v", err)
 	}
+	if err := b.ensureLoaded(ctx); err != nil {
+		return nil, "", err
+	}
+	anchor, err := b.probeAnchor(ctx, c, a.Image, &spec)
+	if err != nil {
+		return nil, "", err
+	}
 	square := spec.Circle()
 	if !square.In(img.Bounds()) {
 		return nil, "", refuse("the minimap's square %v lies outside the %dx%d frame", square, img.Bounds().Dx(), img.Bounds().Dy())
-	}
-	if err := b.ensureLoaded(ctx); err != nil {
-		return nil, "", err
 	}
 	var last []nav.FeatureHit
 	searches := 0
@@ -178,6 +182,9 @@ func (b *Build) minimapProbe(ctx context.Context, c *Call, a ProbeArgs) (any, st
 	scaleOf := func(r image.Rectangle) float64 { return math.Round(float64(r.Dx()+r.Dy())/2/diameter*1000) / 1000 }
 	sq := [4]int{square.Min.X, square.Min.Y, square.Dx(), square.Dy()}
 	out := map[string]any{"image": a.Image, "live": info.Live, "hit": ok, "searches": searches, "square": sq, "min_inliers": m.MinInliers}
+	if anchor != nil {
+		out["anchor"] = anchor
+	}
 	if !ok {
 		var candidates []map[string]any
 		for i, h := range last {
@@ -205,3 +212,31 @@ func (b *Build) minimapProbe(ctx context.Context, c *Call, a ProbeArgs) (any, st
 }
 
 func boxOf(r image.Rectangle) [4]int { return [4]int{r.Min.X, r.Min.Y, r.Dx(), r.Dy()} }
+
+// probeAnchor template-matches the block's anchor on the frame, as the leg
+// does at its start, and moves the probed circle to the box plus the
+// offset when it hits. A hit on a live frame measures the anchor's box.
+func (b *Build) probeAnchor(ctx context.Context, c *Call, id string, spec *node.MinimapSpec) (map[string]any, error) {
+	if spec.Anchor == nil {
+		return nil, nil
+	}
+	name, err := b.templatePath(spec.Anchor.Template)
+	if err != nil {
+		return nil, err
+	}
+	threshold := spec.Anchor.Threshold
+	if threshold == 0 {
+		threshold = .8
+	}
+	got, _, err := b.recognize(ctx, c, id, recipe.Recognition{Type: recipe.TemplateMatch,
+		Image: &recipe.ImageParams{Templates: []string{name}, Threshold: []float64{threshold}, Method: 5, OrderBy: "Score"}}, "")
+	if err != nil {
+		return nil, err
+	}
+	if !got.Hit || len(got.Hits) == 0 {
+		return map[string]any{"hit": false, "center": spec.Center}, nil
+	}
+	box := got.Hits[0].Box
+	spec.Center = [2]int{box[0] + spec.Anchor.Offset[0], box[1] + spec.Anchor.Offset[1]}
+	return map[string]any{"hit": true, "box": box, "score": got.Hits[0].Score, "center": spec.Center}, nil
+}

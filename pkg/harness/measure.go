@@ -67,7 +67,7 @@ func remember(m map[string]string, key, evidence string) {
 // it, such as "Read.Gems/recognition.roi".
 type frameValue struct {
 	Field string
-	kind  string // rect, color, template, size
+	kind  string // rect, color, template, size, corner
 	key   string
 	// digest is a template's content hash, checked against the crop.
 	digest string
@@ -75,8 +75,8 @@ type frameValue struct {
 
 // frameValues lists the frame-space values of a node: its recognition's
 // ROI, colour bounds and templates, AliceHeading's ROI and colours, its
-// action's target and end rectangles, and the square around AliceNavigate's
-// minimap circle.
+// action's target and end rectangles, the square around AliceNavigate's
+// minimap circle, and the minimap anchor's template and box corner.
 func frameValues(n recipe.Node, digests map[string]string) []frameValue {
 	var out []frameValue
 	field := func(f string) string { return n.Name + "/" + f }
@@ -102,8 +102,14 @@ func frameValues(n recipe.Node, digests map[string]string) []frameValue {
 		}
 	}
 	if p := n.Action.Navigate; p != nil && p.Localizer.Minimap != nil {
-		c := p.Localizer.Minimap.Circle()
+		m := p.Localizer.Minimap
+		c := m.Circle()
 		out = append(out, frameValue{Field: field("action.navigate.localizer.minimap"), kind: "rect", key: rectKey([4]int{c.Min.X, c.Min.Y, c.Dx(), c.Dy()})})
+		if m.Anchor != nil {
+			corner := m.AnchorCorner()
+			out = append(out, frameValue{Field: field("action.navigate.localizer.minimap.anchor.template"), kind: "template", key: m.Anchor.Template, digest: digests[m.Anchor.Template]},
+				frameValue{Field: field("action.navigate.localizer.minimap.anchor"), kind: "corner", key: fmt.Sprintf("%d,%d", corner.X, corner.Y)})
+		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Field < out[j].Field })
 	return out
@@ -134,6 +140,19 @@ func (m Measurements) measured(v frameValue) string {
 		}
 	case "size":
 		return m.Sizes[v.key]
+	case "corner":
+		// The anchor's box (centre − offset) is where a measured box
+		// starts: the anchor's crop or a template_match hit of it.
+		var found []string
+		for k, ev := range m.Rects {
+			if strings.HasPrefix(k, v.key+",") {
+				found = append(found, ev)
+			}
+		}
+		sort.Strings(found)
+		if len(found) > 0 {
+			return found[0]
+		}
 	}
 	return ""
 }

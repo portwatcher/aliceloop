@@ -126,6 +126,10 @@ type minimapLeg struct {
 	hidden   func(frame int) bool
 	commands int
 	arrived  []string
+	// hud, when set, is where the player put the minimap on each frame
+	// (minimap_anchor_test.go); otherwise it is the recipe's centre.
+	hud     func(frame int) image.Point
+	anchors int
 }
 
 func (m *minimapLeg) Observe(ctx context.Context, readings []Reading) (nav.Frame, time.Time, error) {
@@ -152,6 +156,10 @@ func (m *minimapLeg) render(hidden bool) *image.RGBA {
 		img.Pix[i] = 30
 	}
 	c, r := image.Pt(m.spec.Center[0], m.spec.Center[1]), m.spec.Radius
+	if m.hud != nil {
+		c = m.hud(m.frames)
+		drawAnchor(img, c)
+	}
 	px, py := m.frame.Pixel(m.d.Position.X, m.d.Position.Y)
 	for dy := -r; dy < r; dy++ {
 		for dx := -r; dx < r; dx++ {

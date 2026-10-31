@@ -114,10 +114,10 @@ func TestBuildChatQuestionsUploadAndStop(t *testing.T) {
 		}
 	}
 	var st buildStatus
-	if code := c.do("POST", "/api/cooks", map[string]any{"name": "daily", "task": "Collect the mail.", "caps": map[string]any{"budget_usd": 2, "max_tool_calls": 20, "max_inputs": 0, "timeout_minutes": 5}}, &st); code != 200 {
+	if code := c.do("POST", "/api/cooks", map[string]any{"name": "daily", "task": "Collect the mail.", "caps": map[string]any{"budget_usd": 5, "max_tool_calls": 20, "max_inputs": 0, "timeout_minutes": 5}}, &st); code != 200 {
 		t.Fatalf("start: %d %v", code, st)
 	}
-	if st.RecipeDir != filepath.Join(c.home, "drafts", "daily") || st.Caps.BudgetUSD != 2 || st.Caps.MaxToolCalls != 20 || st.Model != "gpt-6-astra" {
+	if st.RecipeDir != filepath.Join(c.home, "drafts", "daily") || st.Caps.BudgetUSD != 5 || st.Caps.MaxToolCalls != 20 || st.Model != "gpt-6-astra" {
 		t.Fatalf("status %+v", st)
 	}
 	if code := c.do("POST", "/api/cooks", map[string]any{"name": "other", "task": "t"}, &e); code != 409 || e["cook"] != st.ID {

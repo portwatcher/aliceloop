@@ -47,6 +47,25 @@ type minimapWorld struct {
 	world *image.RGBA
 	frame node.MapFrame
 	spec  node.MinimapSpec
+	// hud, when set, is where the player moved the minimap; an anchored
+	// spec's glyph is drawn at the circle's centre minus the offset.
+	hud image.Point
+}
+
+// anchorGlyph is the HUD element that moves with the minimap: a magenta
+// tile with a yellow cross, textured enough for TemplateMatch.
+func anchorGlyph() *image.RGBA {
+	g := image.NewRGBA(image.Rect(0, 0, 16, 16))
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 16; x++ {
+			c := color.RGBA{230, 20, 210, 255}
+			if x == y || x == 15-y || x == y+1 || x+1 == 15-y {
+				c = color.RGBA{250, 230, 30, 255}
+			}
+			g.SetRGBA(x, y, c)
+		}
+	}
+	return g
 }
 
 func (m *minimapWorld) Screencap(ctx context.Context) (image.Image, []byte, error) {
@@ -56,6 +75,13 @@ func (m *minimapWorld) Screencap(ctx context.Context) (image.Image, []byte, erro
 	img := image.NewRGBA(image.Rect(0, 0, 640, 360))
 	draw.Draw(img, img.Bounds(), &image.Uniform{color.RGBA{16, 23, 35, 255}}, image.Point{}, draw.Src)
 	c, r, s := image.Pt(m.spec.Center[0], m.spec.Center[1]), m.spec.Radius, m.spec.Scale
+	if m.hud != (image.Point{}) {
+		c = m.hud
+	}
+	if a := m.spec.Anchor; a != nil {
+		at := c.Sub(image.Pt(a.Offset[0], a.Offset[1]))
+		draw.Draw(img, image.Rect(at.X, at.Y, at.X+16, at.Y+16), anchorGlyph(), image.Point{}, draw.Src)
+	}
 	px, py := m.frame.Pixel(m.Driver.Position.X, m.Driver.Position.Y)
 	for dy := -r; dy < r; dy++ {
 		for dx := -r; dx < r; dx++ {
@@ -97,6 +123,15 @@ func minimapRecipe(t *testing.T, dir string, world *image.RGBA, frame node.MapFr
 		{ID: "cube_altamia_01", X: 24, Action: "Interact.F"},
 		{ID: "cube_altamia_02", X: 42, Y: 8, Z: 4, Action: "Interact.F"},
 		{ID: "ore_mithril_01", X: 58, Z: 4, Action: "Interact.F"}}})
+	var images []recipe.Attachment
+	if spec.Anchor != nil {
+		var glyph bytes.Buffer
+		if err := png.Encode(&glyph, anchorGlyph()); err != nil {
+			t.Fatal(err)
+		}
+		files["image/"+spec.Anchor.Template] = glyph.Bytes()
+		images = append(images, recipe.Attachment{ID: "image.anchor", Kind: recipe.KindImage, Path: "image/" + spec.Anchor.Template, SHA256: recipe.Hash(glyph.Bytes()), Source: "the HUD glyph"})
+	}
 	for name, data := range files {
 		if err := os.MkdirAll(filepath.Join(dir, filepath.Dir(name)), 0o755); err != nil {
 			t.Fatal(err)
@@ -120,6 +155,7 @@ func minimapRecipe(t *testing.T, dir string, world *image.RGBA, frame node.MapFr
 			{Name: "Interact.F", Recognition: recipe.Recognition{Type: recipe.DirectHit}, Action: recipe.Action{Type: recipe.ClickKey, Keys: []int{70}}},
 			{Name: "Read.Facing", Recognition: recipe.Recognition{Type: node.Heading, Heading: &pointer}, Action: recipe.Action{Type: recipe.DoNothing}},
 		}}
+	b.Attachments = append(b.Attachments, images...)
 	if err := b.Write(dir); err != nil {
 		t.Fatal(err)
 	}
@@ -130,6 +166,25 @@ func minimapRecipe(t *testing.T, dir string, world *image.RGBA, frame node.MapFr
 // minimap against a block of the recipe's world_map, converted into the
 // route's map frame, and the facing is AliceHeading on the pointer.
 func TestMinimapLegRunsOnMaaFeatureMatch(t *testing.T) {
+	spec := node.MinimapSpec{Center: [2]int{540, 110}, Radius: 60, Arrow: 12, Frame: "sim_map", Scale: 1.5,
+		Heading: &node.Reading{Name: "facing", Node: "Read.Facing", Kind: node.KindNumber}}
+	walkMinimapPatrol(t, "minimap", spec, image.Point{})
+}
+
+// The player moved the minimap 100 px left and 90 px down: the leg finds
+// the anchor glyph with Maa's TemplateMatch at its start and localizes on
+// the circle where it is now. The heading reading still looks at the
+// recipe's pointer, so the tracker measures the heading by walking.
+func TestMinimapLegFollowsAMovedHUDOnMaa(t *testing.T) {
+	spec := node.MinimapSpec{Center: [2]int{540, 110}, Radius: 60, Arrow: 12, Frame: "sim_map", Scale: 1.5,
+		Heading: &node.Reading{Name: "facing", Node: "Read.Facing", Kind: node.KindNumber},
+		Anchor:  &node.MinimapAnchor{Template: "minimap_frame.png", Offset: [2]int{76, 76}}}
+	walkMinimapPatrol(t, "minimap_anchor", spec, image.Pt(440, 200))
+}
+
+// walkMinimapPatrol runs the patrol leg through a Maa session on the
+// simulator's minimap world and requires all three waypoints.
+func walkMinimapPatrol(t *testing.T, name string, spec node.MinimapSpec, hud image.Point) {
 	if testing.Short() {
 		t.Skip("real-time navigation leg")
 	}
@@ -137,15 +192,13 @@ func TestMinimapLegRunsOnMaaFeatureMatch(t *testing.T) {
 	if root == "" {
 		root = t.TempDir()
 	}
-	run, err := evidence.Open(root, "minimap", evidence.NewRunID(time.Now()))
+	run, err := evidence.Open(root, name, evidence.NewRunID(time.Now()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer run.Close()
 	rt := testRuntime(t, run.MaaLogDir())
 	frame := node.MapFrame{ID: "sim_map", Image: "sim_world", Units: "sim", OriginX: 220, OriginY: 300, Scale: 4, YAxis: "up"}
-	spec := node.MinimapSpec{Center: [2]int{540, 110}, Radius: 60, Arrow: 12, Frame: frame.ID, Scale: 1.5,
-		Heading: &node.Reading{Name: "facing", Node: "Read.Facing", Kind: node.KindNumber}}
 	world := textureMap(900, 600, 3)
 	dir := filepath.Join(t.TempDir(), "recipe")
 	minimapRecipe(t, dir, world, frame, spec)
@@ -157,7 +210,7 @@ func TestMinimapLegRunsOnMaaFeatureMatch(t *testing.T) {
 	d := sim.New(route, 4)
 	// A y-up map seen from above turns clockwise for the mouse moved right.
 	d.Heading, d.ReverseTurns = 130, true
-	game := &minimapWorld{hudWorld: &hudWorld{Driver: d, down: map[string]time.Time{}}, world: world, frame: frame, spec: spec}
+	game := &minimapWorld{hudWorld: &hudWorld{Driver: d, down: map[string]time.Time{}}, world: world, frame: frame, spec: spec, hud: hud}
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	defer cancel()
 	ctrl := &DriverController{Driver: game, Ctx: ctx}

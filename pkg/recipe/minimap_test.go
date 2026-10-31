@@ -160,3 +160,17 @@ func TestMinimapLegNeedsItsRouteInTheFrame(t *testing.T) {
 		t.Fatalf("a route outside the frame: %v", err)
 	}
 }
+
+// A minimap anchor names an image attachment: a crop under image/.
+func TestMinimapAnchorNamesAnImageAttachment(t *testing.T) {
+	dir := t.TempDir()
+	b, spec := minimapRecipe(t, dir, "world")
+	spec.Anchor = &node.MinimapAnchor{Template: "minimap_frame.png", Offset: [2]int{40, 30}}
+	if err := b.Validate(); err == nil || !strings.Contains(err.Error(), "anchor") {
+		t.Fatalf("an anchor without its template: %v", err)
+	}
+	b.Attachments = append(b.Attachments, Attachment{ID: "image.minimap_frame", Kind: KindImage, Path: "image/minimap_frame.png", SHA256: strings.Repeat("a", 64)})
+	if err := b.Validate(); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -77,6 +77,22 @@ func (l *maaLeg) FeatureMatcher(detector string, minInliers int) nav.FeatureMatc
 	return featureMatcher{ctx: l.ctx, detector: detector, count: minInliers}
 }
 
+// FindTemplate is the minimap anchor's TemplateMatch of a recipe template
+// (a name under image/) on the frame.
+func (l *maaLeg) FindTemplate(img image.Image, template string, threshold float64) (image.Rectangle, bool, error) {
+	b := img.Bounds()
+	d, err := l.ctx.RunRecognitionDirect(maa.RecognitionTypeTemplateMatch, &maa.TemplateMatchParam{
+		ROI:       maa.NewTargetRect(maa.Rect{0, 0, b.Dx(), b.Dy()}),
+		Template:  maa.StringList{template},
+		Threshold: []float64{threshold},
+		OrderBy:   maa.TemplateMatchOrderByScore,
+	}, img)
+	if err != nil || d == nil || !d.Hit {
+		return image.Rectangle{}, false, err
+	}
+	return image.Rect(d.Box.X(), d.Box.Y(), d.Box.X()+d.Box.Width(), d.Box.Y()+d.Box.Height()), true, nil
+}
+
 func (l *maaLeg) Observe(_ context.Context, readings []node.Reading) (nav.Frame, time.Time, error) {
 	img, err := freshFrame(l.ctx)
 	if err != nil {
