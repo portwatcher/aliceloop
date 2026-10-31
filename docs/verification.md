@@ -466,3 +466,61 @@ is the one before, fed the selected profile's fields), the agent badges'
 the key file's permissions on Windows (it inherits the user profile's ACL;
 mode 0600 is checked on Unix only), and `ALICELOOP_PROVIDER`'s note on the
 page (covered by the config tests, not driven).
+
+## 2026-10-31: revising a recipe from a run (offline and in the console)
+
+Verified on Windows 11 amd64 with Go 1.27.3, the Maa runtime v5.14.3
+installed under `~/.aliceloop/runtime`: `CGO_ENABLED=0 go test ./...` (33
+packages), `CGO_ENABLED=0 go vet ./...`, the CGO-free build, `selftest`
+(navigation leg, menu chain, `genshin_daily`, `zzz_daily`: PASS), `doctor`
+(runtime, OCR and classifier models OK; ADB missing, as on this host) and
+the four cross-compilation targets (Windows amd64 with `-H=windowsgui`,
+macOS arm64 and amd64, Linux amd64) passed. `go test -race ./...` passed on
+its second run; the first failed once in `pkg/planner`, which this change
+does not touch, where `TestCompileValidationRepairNeverRetriesNonValidationFailures/http`
+gives its client 30 ms and the request did not reach the loopback server in
+time while the whole suite ran under the race detector; the package passed
+alone.
+
+Offline, against fabricated run directories laid out as `aliceloop run`
+writes them: in `pkg/harness`, a run directory typed as `run` (name the run
+id, digest of `run.json`), a bare id found with `FindRun` only when a runs
+root is given, an entry pass's directory and a cook's own `run_entry` run
+refused, an id under two recipes refused; a cook derived from
+`examples/zzz_daily` with a failed run of it attached by id records the
+failure in `imported_runs` with its node, kind, reason, evidence id and two
+judged frames (a `maa.*` event left out), marks the run `same` recipe, ends
+its system prompt with `reviseGuide`, names the failure, ids and frame path
+in the first message and the status, reads the run's summary, the pass's
+events and task through `read_evidence`, imports the pass's and the start
+check's frames as live images, refuses ten malformed or foreign ids and a
+frame path leaving the pass, creates no confirmation, pass or run, and
+writes `imported_runs` to `cook.json` and `session.json`; a run of another
+`recipe.json` is `other`. In `pkg/runrecipe`, `recipe_digest` is the hash
+of `recipe.json` and a marshalled `Record` decodes through
+`harness.ReadRunSummary`. In `cmd/aliceloop`, `--attach` takes a run by
+directory and by id, and the banner says where it failed; in
+`internal/cooktui`, the header, the prompt title and the attachment label
+name the run. In `internal/webui`, a recipe's last run carries `dir` and
+`failed`; a run directory and a bare id are typed as runs with where they
+failed, an entry pass is refused, the start request carries the run, and
+the dry run leaves runs out.
+
+In the console, against a temporary home (`USERPROFILE` at a scratch
+directory with one fabricated failed run of `zzz_daily`,
+`ALICELOOP_RUNTIME_DIR` at the installed runtime), driven in the built-in
+browser: the Library's last-run column showed `Lottery 第 1 遍 · 节点
+Lottery.Claim：no target box for 领取` and a 修订 button on `zzz_daily`
+only; it opened 烹制 with the 基础配方 and 运行证据 chips, the task prefilled
+`上次运行 … 在 entry Lottery 的节点 Lottery.Claim 失败：…。修复它，其余保持不变。`,
+the 修订自运行 line above the base's preview, the name `zzz_daily_2` following
+the base, and the dry run's note that it reads no run. The Run page loaded
+with 用这次运行修订配方 hidden and, shown by hand, laid out under the status
+line; no console errors.
+
+Not verified: a paid cook revising a recipe from a real failed run (no
+model was called), a live run writing `recipe_digest` (no game was driven;
+the field is set from the same file the run loads), the Run page's link
+after a real failed run (its state comes from a live run), and a run
+folder dropped into a plain browser, which is still uploaded and typed file
+by file rather than as a run.

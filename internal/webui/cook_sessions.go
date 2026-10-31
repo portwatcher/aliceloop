@@ -180,6 +180,36 @@ func (s *Server) describeBase(path string) (*baseView, error) {
 	return v, nil
 }
 
+// runView is a run attachment as the page shows it: how the run went,
+// where it failed as one line (runFailure) and as the failure that ended
+// it (Entry "" with a Reason: the start check), for the prefilled task.
+type runView struct {
+	ID      string `json:"id"`
+	Recipe  string `json:"recipe"`
+	Started string `json:"started,omitempty"`
+	Ended   string `json:"ended,omitempty"`
+	Passed  bool   `json:"passed"`
+	Failed  string `json:"failed,omitempty"`
+	Error   string `json:"error,omitempty"`
+	Entries int    `json:"entries"`
+	Entry   string `json:"entry,omitempty"`
+	Node    string `json:"node,omitempty"`
+	Reason  string `json:"reason,omitempty"`
+}
+
+// describeRun reads a run attachment's record.
+func describeRun(dir string) (*runView, error) {
+	r, err := harness.ReadRun(dir)
+	if err != nil {
+		return nil, err
+	}
+	v := &runView{ID: r.ID, Recipe: r.Recipe, Started: r.Started, Ended: r.Ended, Passed: r.Passed, Failed: runFailure(r), Error: r.Error, Entries: len(r.Entries)}
+	if f := r.Stop(); f != nil && !r.Passed {
+		v.Entry, v.Node, v.Reason = f.Entry, f.Node, f.Reason
+	}
+	return v, nil
+}
+
 // draftState is GET /api/cooks/draft?name=&derive=: where a recipe name
 // puts the draft and what a cook would do there (harness.CheckRecipeDir).
 func (s *Server) draftState(_ http.ResponseWriter, r *http.Request) (any, error) {

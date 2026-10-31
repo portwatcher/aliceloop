@@ -75,7 +75,8 @@ func TestLibraryImportListExportRemove(t *testing.T) {
 	// A finished run of the recipe is its last run.
 	runDir := filepath.Join(c.home, "runs", "zzz_daily", "20261029T010000Z-00000000")
 	os.MkdirAll(runDir, 0o700)
-	os.WriteFile(filepath.Join(runDir, "run.json"), []byte(`{"started":"2026-10-29T01:00:00Z","ended":"2026-10-29T01:05:00Z","passed":false,"error":"Domain failed"}`), 0o600)
+	os.WriteFile(filepath.Join(runDir, "run.json"), []byte(`{"recipe":"zzz_daily","started":"2026-10-29T01:00:00Z","ended":"2026-10-29T01:05:00Z","passed":false,"error":"Domain failed",
+		"entries":[{"index":0,"name":"Video","pass":1,"outcome":"passed"},{"index":1,"name":"Domain","pass":2,"outcome":"failed","report":{"failed_node":"Domain.Enter","failed_text":"no box for 进入"}}]}`), 0o600)
 	var list recipeList
 	if code := c.do("GET", "/api/recipes", nil, &list); code != 200 {
 		t.Fatalf("list: %d", code)
@@ -88,7 +89,8 @@ func TestLibraryImportListExportRemove(t *testing.T) {
 	if in.Game.ID != "zenless_zone_zero" || in.Game.WindowTitle == "" || len(in.ClientSize) != 2 || len(in.Entries) == 0 || in.InstalledAt == "" {
 		t.Fatalf("installed %+v", in)
 	}
-	if in.LastRun == nil || in.LastRun.Passed || in.LastRun.Error != "Domain failed" {
+	if in.LastRun == nil || in.LastRun.Passed || in.LastRun.Error != "Domain failed" || in.LastRun.Dir != runDir ||
+		in.LastRun.Failed != "Domain 第 2 遍 · 节点 Domain.Enter：no box for 进入" {
 		t.Fatalf("last run %+v", in.LastRun)
 	}
 	if ex.Source != "example" || ex.Game.ID != "genshin_impact" || byRef["example:zzz_daily"].Ref == "" {

@@ -211,8 +211,17 @@ function updateWhere() {
 
 function renderBase() {
   const a = attachments.base();
-  ui.base.classList.toggle("hidden", !a);
+  const runs = attachments.runs().filter((r) => r.run);
+  ui.base.classList.toggle("hidden", !a && !runs.length);
   clear(ui.base);
+  for (const { run } of runs) {
+    ui.base.append(el("div", {}, el("strong", {}, `修订自运行 ${run.id}`), " · ",
+      run.passed ? "通过" : el("span", { class: "error" }, run.failed || run.error || "失败")));
+  }
+  if (runs.length) {
+    ui.base.append(ui.dryRun.checked ? el("div", { class: "small error" }, "演练不读运行证据：脚本模型照常烹制模拟器菜单链。")
+      : el("div", { class: "small muted" }, "模型从失败的 entry 读起：运行判定过的画面是游戏的实时画面，可以测量；运行的结果不算验证，每个 entry 都要在这次烹制里重新通过。"));
+  }
   if (!a || !a.base) return;
   const b = a.base;
   ui.base.append(
@@ -371,8 +380,19 @@ function wireDrops() {
   });
 }
 
+// revisionTask is the task a 修订 link prefills: the run's failure to fix,
+// or a passed run as reference.
+function revisionTask(run) {
+  if (run.passed) return `参考上次运行 ${run.id}（通过）的证据。`;
+  if (run.entry) return `上次运行 ${run.id} 在 entry ${run.entry}${run.node ? ` 的节点 ${run.node}` : ""} 失败：${run.reason || run.error || "原因未记录"}。修复它，其余保持不变。`;
+  if (run.reason) return `上次运行 ${run.id} 在起始画面检查失败：${run.reason}。修复它，其余保持不变。`;
+  return `上次运行 ${run.id} 失败：${run.error || "原因未记录"}。修复它，其余保持不变。`;
+}
+
 // initStart wires the stage; onStarted(id) shows a cook. A ?base=REF
-// (配方库's 派生) attaches that recipe and focuses the prompt.
+// (配方库's 派生) attaches that recipe and focuses the prompt; with
+// &run=DIR (配方库's or the Run page's 修订) the run's evidence too, and an
+// empty task is prefilled with its failure.
 export function initStart(onStarted) {
   started = onStarted;
   wireDrops();
@@ -390,8 +410,18 @@ export function initStart(onStarted) {
   loadEndpoint();
   loadGames();
   loadContinue();
-  const base = new URLSearchParams(location.search).get("base");
-  if (base) {
+  const params = new URLSearchParams(location.search);
+  const base = params.get("base");
+  const run = params.get("run");
+  if (run) {
+    attachments.addPaths([base, run].filter(Boolean)).then(() => {
+      const r = attachments.runs().find((a) => a.run);
+      if (!r) return;
+      // The name keeps following the base: only the task is prefilled.
+      if (!ui.task.value.trim()) ui.task.value = revisionTask(r.run);
+      setStatus(ui.attachStatus, `用运行 ${r.run.id} 的证据修订${base ? ` ${base.replace(/^example:/, "")}` : "配方"}：补充要修的地方，或直接开始。`);
+    });
+  } else if (base) {
     attachments.addPaths([base]);
     setStatus(ui.attachStatus, `从配方库派生 ${base.replace(/^example:/, "")}：描述要改什么。`);
   }

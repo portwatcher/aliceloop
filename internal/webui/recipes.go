@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/portwatcher/aliceloop/pkg/harness"
 	"github.com/portwatcher/aliceloop/pkg/launch"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
@@ -48,13 +49,17 @@ type entryView struct {
 	Optional    bool   `json:"optional,omitempty"`
 }
 
-// lastRun is the newest run.json under the evidence root for a recipe.
+// lastRun is the newest run.json under the evidence root for a recipe:
+// Dir is its evidence directory (what 修订 attaches to a cook), Failed
+// one line on where it failed (runFailure), empty when it passed.
 type lastRun struct {
 	ID      string `json:"id"`
+	Dir     string `json:"dir"`
 	Started string `json:"started,omitempty"`
 	Ended   string `json:"ended,omitempty"`
 	Passed  bool   `json:"passed"`
 	Error   string `json:"error,omitempty"`
+	Failed  string `json:"failed,omitempty"`
 }
 
 func (s *Server) recipeRoutes(mux *http.ServeMux) {
@@ -147,9 +152,38 @@ func (s *Server) lastRun(name string) *lastRun {
 		if json.Unmarshal(raw, &rec) != nil {
 			continue
 		}
-		return &lastRun{ID: e.Name(), Started: rec.Started, Ended: rec.Ended, Passed: rec.Passed, Error: rec.Error}
+		dir := filepath.Join(root, e.Name())
+		last := &lastRun{ID: e.Name(), Dir: dir, Started: rec.Started, Ended: rec.Ended, Passed: rec.Passed, Error: rec.Error}
+		// A run.json older than the recipe runner's record has no entries
+		// to name the failure from.
+		if !rec.Passed {
+			if r, err := harness.ReadRun(dir); err == nil {
+				last.Failed = runFailure(r)
+			}
+		}
+		return last
 	}
 	return nil
+}
+
+// runFailure is where a run failed, for the page: "<entry> 第 <pass> 遍 ·
+// 节点 <node>：<reason>", or "" when it passed or names no failure.
+func runFailure(r harness.ImportedRun) string {
+	f := r.Stop()
+	switch {
+	case r.Passed || f == nil:
+		return ""
+	case f.Entry == "":
+		return "起始画面检查：" + f.Reason
+	}
+	s := fmt.Sprintf("%s 第 %d 遍", f.Entry, f.Pass)
+	if f.Node != "" {
+		s += " · 节点 " + f.Node
+	}
+	if f.Reason != "" {
+		s += "：" + f.Reason
+	}
+	return s
 }
 
 // recipeDir resolves a reference from the page: an installed name or

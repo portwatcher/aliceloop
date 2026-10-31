@@ -11,6 +11,7 @@ import { api, clear, el, setStatus } from "/common.js";
 
 export const kindText = {
   recipe: "基础配方",
+  run: "运行证据",
   text: "任务文本",
   image: "参考图",
   executable: "游戏",
@@ -64,7 +65,7 @@ export class Attachments {
   constructor(ui, hooks) {
     this.ui = ui;
     this.hooks = hooks;
-    this.list = []; // {key, name, kind, size, ref, staged, item, base, busy, error}
+    this.list = []; // {key, name, kind, size, ref, staged, item, base, run, busy, error}
     this.stage = "";
     this.note = ""; // a hint that stays beside chip errors (a skipped .exe)
     this.desktop = { window: false, drop_seq: 0 };
@@ -94,6 +95,11 @@ export class Attachments {
     return this.list.find((a) => a.kind === "recipe" && !a.error && !a.busy) || null;
   }
 
+  // runs are the attached runs' evidence (several are allowed).
+  runs() {
+    return this.list.filter((a) => a.kind === "run" && !a.error && !a.busy);
+  }
+
   // reset forgets the chips after a cook started; the staged files stay
   // for the session that read them.
   reset() {
@@ -117,7 +123,7 @@ export class Attachments {
   // accept files a typed attachment replaces or refuses: one base recipe,
   // and the executable goes to the game step instead of a chip.
   accept(a, view) {
-    Object.assign(a, { kind: view.kind, name: view.name || a.name, size: view.size, ref: view.ref, base: view.base, busy: false });
+    Object.assign(a, { kind: view.kind, name: view.name || a.name, size: view.size, ref: view.ref, base: view.base, run: view.run, busy: false });
     if (a.kind === "executable") {
       this.list = this.list.filter((x) => x !== a);
       this.hooks.onGame(view.path);
@@ -128,7 +134,8 @@ export class Attachments {
     }
   }
 
-  // addPaths types local paths, installed recipe names or example:<name>.
+  // addPaths types local paths, installed recipe names, run ids or
+  // example:<name>.
   async addPaths(paths) {
     if (!paths.length) return;
     const chips = paths.map((p) => this.chip(p.split(/[\\/]/).pop() || p));

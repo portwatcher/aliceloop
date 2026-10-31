@@ -246,6 +246,7 @@ type stagedView struct {
 	Ref string `json:"ref"`
 	harness.Attachment
 	Base *baseView `json:"base,omitempty"`
+	Run  *runView  `json:"run,omitempty"`
 }
 
 // finishItem types a complete item: a file by harness.Attach; a folder
@@ -307,17 +308,25 @@ func stagedError(err error, itemDir string) string {
 }
 
 func (s *Server) typeOne(ref, path string) (stagedView, error) {
-	a, err := harness.Attach(path, s.library())
+	a, err := s.attacher().Attach(path)
 	if err != nil {
 		return stagedView{}, err
 	}
+	return s.describe(ref, a)
+}
+
+// describe is a typed attachment as the page shows it: a base recipe's
+// manifest, a run's outcome.
+func (s *Server) describe(ref string, a harness.Attachment) (stagedView, error) {
 	v := stagedView{Ref: ref, Attachment: a}
-	if a.Kind == harness.AttachRecipe {
-		if v.Base, err = s.describeBase(a.Path); err != nil {
-			return stagedView{}, err
-		}
+	var err error
+	switch a.Kind {
+	case harness.AttachRecipe:
+		v.Base, err = s.describeBase(a.Path)
+	case harness.AttachRun:
+		v.Run, err = describeRun(a.Path)
 	}
-	return v, nil
+	return v, err
 }
 
 func (s *Server) removeItem(_ http.ResponseWriter, r *http.Request) (any, error) {
@@ -387,8 +396,14 @@ func (s *Server) pruneStages() {
 	}
 }
 
+// attacher types attachments with the library and the runs root, so an
+// installed recipe's name and a bare run id work like paths.
+func (s *Server) attacher() harness.Attacher {
+	return harness.Attacher{Library: s.library(), RunsRoot: s.runsRoot()}
+}
+
 // attachPath types a path pasted on the page, an installed recipe's name,
-// or example:<name> (a library card's 派生).
+// a run id, or example:<name> (a library card's 派生).
 func (s *Server) attachPath(p string) (harness.Attachment, error) {
 	p = strings.Trim(strings.TrimSpace(p), `"'`)
 	if strings.HasPrefix(p, examplePrefix) {
@@ -398,7 +413,7 @@ func (s *Server) attachPath(p string) (harness.Attachment, error) {
 		}
 		p = dir
 	}
-	a, err := harness.Attach(p, s.library())
+	a, err := s.attacher().Attach(p)
 	if err != nil {
 		return a, failf(http.StatusBadRequest, err.Error())
 	}
@@ -425,10 +440,8 @@ func (s *Server) typePaths(w http.ResponseWriter, r *http.Request) (any, error) 
 		t := typed{Given: p}
 		a, err := s.attachPath(p)
 		if err == nil {
-			v := stagedView{Ref: strings.Trim(strings.TrimSpace(p), `"'`), Attachment: a}
-			if a.Kind == harness.AttachRecipe {
-				v.Base, err = s.describeBase(a.Path)
-			}
+			var v stagedView
+			v, err = s.describe(strings.Trim(strings.TrimSpace(p), `"'`), a)
 			t.View = &v
 		}
 		if err != nil {

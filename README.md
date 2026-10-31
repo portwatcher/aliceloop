@@ -247,7 +247,11 @@ AliceLoop's controller, so `ocr`, `template_match` and `test_node` measure
 and confirm on them as on a screenshot; nothing of the run's outcome counts
 as verified, so every entry must pass again live in the cook. The evidence
 is read where it is (nothing is copied), and the session and `cook.json`
-record it as `imported_runs`.
+record it as `imported_runs`. In the console, 修订 (revise) on a Library
+recipe with a last run, or 用这次运行修订配方 under a failed run on the Run
+page, opens 烹制 with the recipe as the base and the run attached, and the
+task prefilled with where the run failed; the revision is cooked as a new
+recipe (named `<name>_2` until renamed), and the original stays as it is.
 
 For a game whose HUD prints no coordinates, the cook can stitch the game's
 own full-screen map into the recipe's world map, fit the map frame from
@@ -447,19 +451,24 @@ checks, whether an installation runs, its progress and last error),
   screen, and a blocker notice that says when the run waits for the screen to
   change. 停止 (Stop) does what Ctrl-C does to `run`: Maa's tasker is stopped
   and held input released. One run at a time; a second start is refused with
-  the running run's id.
+  the running run's id. A run that ended failed shows 用这次运行修订配方
+  (revise the recipe from this run), which opens 烹制 with the recipe and the
+  run's evidence attached.
 - **配方库 (Library)** lists the installed recipes and the examples (the
   `examples/` directory next to where the console was started) with game,
   window title, platform, client size, entries, install time and last run;
   imports a zip (the same checks as `recipe install`, which refuse traversal,
   links and foreign files), exports one and removes an installed one. 派生
   (derive) opens 烹制 with that recipe attached as the base and the prompt
-  focused. It also edits the remembered game paths.
+  focused. The last run column names where the run failed (entry, pass,
+  node and reason), and 修订 (revise) opens 烹制 with the recipe as the base,
+  that run's evidence attached and the task prefilled with the failure
+  ([Cook a recipe](#cook-a-recipe)). It also edits the remembered game paths.
 - **烹制 (Cook)** makes a recipe in two stages. The first follows the
   terminal flow's order: **1** what the recipe should do, in one large box,
   with the attachments as chips under it, each showing the kind the console
-  typed it as (基础配方 base recipe, 任务文本 task text, 参考图 reference image,
-  配方文件 file for the recipe) and a remove button; **2** the game's
+  typed it as (基础配方 base recipe, 运行证据 run evidence, 任务文本 task text,
+  参考图 reference image, 配方文件 file for the recipe) and a remove button; **2** the game's
   executable, offered from the remembered games (`games.json`, the base
   recipe's game first), typed as a path, or left for the model to ask in the
   chat; **3** the caps (budget, tool calls, inputs, minutes) with a line that

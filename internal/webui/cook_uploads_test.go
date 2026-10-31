@@ -261,3 +261,46 @@ func TestTypePaths(t *testing.T) {
 		t.Fatalf("typed %+v", a)
 	}
 }
+
+// A run's evidence is typed as a run by its directory and by its bare id
+// (the Library's and the Run page's 修订), with where it failed; the
+// start request carries it, and the dry run leaves it out.
+func TestRunsAreTypedForRevision(t *testing.T) {
+	c := newConsole(t)
+	id := "20261031T101500Z-3f9a1c2e"
+	dir := filepath.Join(c.home, "runs", "zzz_daily", id)
+	os.MkdirAll(dir, 0o700)
+	os.WriteFile(filepath.Join(dir, "run.json"), []byte(`{"recipe":"zzz_daily","started":"2026-10-31T10:15:00+08:00","passed":false,"error":"Lottery failed",
+		"entries":[{"index":0,"name":"Video","pass":1,"outcome":"passed"},{"index":1,"name":"Lottery","pass":1,"outcome":"failed","report":{"failed_node":"Lottery.Claim","failed_text":"no box"}}]}`), 0o600)
+	pass := filepath.Join(dir, "entries", "02-Lottery-1")
+	os.MkdirAll(pass, 0o700)
+	os.WriteFile(filepath.Join(pass, "run.json"), []byte(`{"run_id":"02-Lottery-1","success":false}`), 0o600)
+	var out struct {
+		Attachments []struct {
+			View  *stagedView `json:"attachment"`
+			Error string      `json:"error"`
+		} `json:"attachments"`
+	}
+	if code := c.do("POST", "/api/cooks/attachments", map[string]any{"paths": []string{dir, id, pass}}, &out); code != 200 {
+		t.Fatalf("type: %d", code)
+	}
+	a := out.Attachments
+	for _, v := range a[:2] {
+		if v.View == nil || v.View.Kind != harness.AttachRun || v.View.Path != dir || v.View.Run == nil || v.View.Run.ID != id ||
+			v.View.Run.Failed != "Lottery 第 1 遍 · 节点 Lottery.Claim：no box" || v.View.Run.Entries != 2 {
+			t.Fatalf("typed run %+v", v)
+		}
+	}
+	if a[1].View.Ref != id || a[2].View != nil || !strings.Contains(a[2].Error, "entry pass") {
+		t.Fatalf("bare id or entry pass %+v", a)
+	}
+	got := captureCook(c)
+	var e map[string]any
+	if code := c.do("POST", "/api/cooks", map[string]any{"name": "zzz_fix", "task": "fix the claim", "attachments": []string{"example:zzz_daily", id}}, &e); code != http.StatusTeapot ||
+		len(got.Attachments) != 2 || got.Attachments[1].Kind != harness.AttachRun || got.Attachments[1].Path != dir {
+		t.Fatalf("start: %d %v %+v", code, e, got.Attachments)
+	}
+	if dryRunTakes(got.Attachments[1]) || dryRunTakes(got.Attachments[0]) || !dryRunTakes(harness.Attachment{Kind: harness.AttachText}) {
+		t.Fatal("the dry run takes a run or a base")
+	}
+}

@@ -1,5 +1,6 @@
 // The Run page: pick a recipe and the game's path, start and stop a run,
-// and watch its entries, events, judged frames and blockers live.
+// and watch its entries, events, judged frames and blockers live; a failed
+// run links to a cook that revises the recipe from its evidence.
 import { $, api, appendScrolling, badge, clear, clock, el, follow, setStatus, stateText } from "/common.js";
 
 const ui = {
@@ -17,6 +18,7 @@ const ui = {
   start: $("#start"),
   stop: $("#stop"),
   status: $("#status"),
+  revise: $("#revise"),
   blocker: $("#blocker"),
   entryList: $("#entry-list"),
   events: $("#events"),
@@ -160,6 +162,9 @@ function render(st) {
   if (st.error) line += ` · ${st.error}`;
   if (over && st.dir) line += ` · 证据 ${st.dir}`;
   setStatus(ui.status, line, st.state === "failed");
+  const revise = over && st.state === "failed" && !!st.dir;
+  ui.revise.classList.toggle("hidden", !revise);
+  if (revise) ui.revise.href = `/cook.html?base=${encodeURIComponent(st.recipe)}&run=${encodeURIComponent(st.dir)}`;
   renderEntries(st.entries);
   renderBlocker(st.blocker, over);
 }

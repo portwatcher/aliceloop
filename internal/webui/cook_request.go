@@ -104,7 +104,7 @@ func (s *Server) buildRequest(req startCookRequest) (CookRequest, string, error)
 		if err != nil {
 			return out, "", err
 		}
-		a, err := harness.Attach(p, s.library())
+		a, err := s.attacher().Attach(p)
 		if err != nil {
 			return out, "", failf(http.StatusBadRequest, err.Error())
 		}
@@ -181,9 +181,10 @@ func dryRunOptions(rt maaext.Runtime, dir string, req CookRequest) (harness.Opti
 	return o, release, nil
 }
 
-// dryRunTakes says whether the dry run uses an attachment.
+// dryRunTakes says whether the dry run uses an attachment: its script
+// derives nothing, sees no reference image and revises from no run.
 func dryRunTakes(a harness.Attachment) bool {
-	return a.Kind != harness.AttachRecipe && a.Kind != harness.AttachImage
+	return a.Kind != harness.AttachRecipe && a.Kind != harness.AttachImage && a.Kind != harness.AttachRun
 }
 
 func hasKind(atts []harness.Attachment, kind string) bool {

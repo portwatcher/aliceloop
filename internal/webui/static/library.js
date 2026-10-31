@@ -1,6 +1,7 @@
 // The Library page: installed recipes and examples with their manifests
 // and last run, import and export as zip, 派生 (cook a new recipe from
-// one), removal, and the remembered game paths.
+// one), 修订 (cook a revision from the last run's evidence), removal, and
+// the remembered game paths.
 import { $, api, badge, clear, dateTime, el, setStatus } from "/common.js";
 
 const ui = {
@@ -28,11 +29,12 @@ function renderRecipes(list) {
     const run = r.last_run;
     const last = run
       ? el("span", {}, badge(run.passed ? "passed" : "failed"), " ", el("span", { class: "small muted" }, dateTime(run.ended || run.started)),
-        run.error ? el("div", { class: "small error" }, run.error) : "")
+        run.failed || run.error ? el("div", { class: "small error" }, run.failed || run.error) : "")
       : el("span", { class: "muted" }, "—");
     const actions = el("td", {}, el("div", { class: "row" },
       el("a", { class: "button small", href: `/?recipe=${encodeURIComponent(r.ref)}` }, "运行"),
       r.error ? "" : el("a", { class: "button small", href: `/cook.html?base=${encodeURIComponent(r.ref)}`, title: `以 ${r.name} 为基础配方烹制一个新配方` }, "派生"),
+      r.error || !run ? "" : el("a", { class: "button small", href: `/cook.html?base=${encodeURIComponent(r.ref)}&run=${encodeURIComponent(run.dir)}`, title: "用上次运行的证据修订配方" }, "修订"),
       r.error ? "" : el("a", { class: "button small", href: `/api/recipes/${encodeURIComponent(r.ref)}/export`, download: `${r.name}.zip` }, "导出"),
       r.source === "installed" ? el("button", { type: "button", class: "small danger", onclick: () => remove(r) }, "删除") : ""));
     ui.recipes.append(el("tr", {},
