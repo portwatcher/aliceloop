@@ -35,6 +35,10 @@ func main() {
 	defer cancel()
 	if e := execute(ctx, os.Args[1:]); e != nil && !errors.Is(e, context.Canceled) {
 		fmt.Fprintln(os.Stderr, "aliceloop:", e)
+		var c exitCode
+		if errors.As(e, &c) {
+			os.Exit(c.code)
+		}
 		os.Exit(1)
 	}
 }
@@ -54,7 +58,8 @@ Commands (aliceloop alone runs desktop):
   cook --dry-run [RECIPE_DIR]   (no task on a terminal: the interactive flow)
   import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]
   serve [--port 7788] [--no-browser]
-  selftest [DIR...]`)
+  selftest [DIR...]
+  bench [--suite run|cook-dry|cook] [--scenario NAME]... [--seeds N] [--out bench/results] [--baseline FILE] [--tolerance 0.1] [--provider NAME --budget-usd X]`)
 }
 func execute(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -105,6 +110,8 @@ func execute(ctx context.Context, args []string) error {
 		return runSandbox(ctx, args[1:], c)
 	case "run":
 		return runRecipe(ctx, args[1:], c)
+	case "bench":
+		return benchCommand(ctx, args[1:], c, os.Stdout)
 	case "cook":
 		return cookRecipe(ctx, args[1:], c)
 	case "build":
@@ -116,12 +123,12 @@ func execute(ctx context.Context, args []string) error {
 	}
 }
 
-// loadConfig reads the configuration; cook and run take --provider NAME,
+// loadConfig reads the configuration; cook, run and bench take --provider NAME,
 // which picks a profile for this invocation above ALICELOOP_PROVIDER and
 // active, so it is read before the configuration is.
 func loadConfig(args []string) (config.Config, config.Sources, error) {
 	var o config.Options
-	if args[0] == "cook" || args[0] == "run" {
+	if args[0] == "cook" || args[0] == "run" || args[0] == "bench" {
 		o.Provider = providerFlag(args[1:])
 	}
 	return config.LoadPathWith(config.Path(), o)

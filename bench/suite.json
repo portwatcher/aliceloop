@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "name": "baseline",
+      "description": "The menu as the menu chain was cooked on: no perturbation.",
+      "world": "menu", "recipe": "menu_chain", "perturbations": {}, "seeds": 3,
+      "expect": {"pass": true}, "cook_dry": "verified",
+      "budget": {"steps": 30, "timeout": "2m"}
+    },
+    {
+      "name": "drift-text",
+      "description": "An update rewords the button 圣遗物推荐 (圣遗物推荐·新 or 新版圣遗物推荐). A run never improvises: it must stop after Tap.Artifacts, tapping nothing else.",
+      "world": "menu", "recipe": "menu_chain", "perturbations": {"drift": {"labels": [{"page": "artifacts", "text": "圣遗物推荐"}]}}, "seeds": 3,
+      "expect": {"fail_at": "Tap.Artifacts"}, "cook_dry": "unverified",
+      "budget": {"steps": 30, "timeout": "1m"}
+    },
+    {
+      "name": "jitter-4px",
+      "description": "Every label moves up to 4 px on each axis.",
+      "world": "menu", "recipe": "menu_chain", "perturbations": {"jitter": {"px": 4}}, "seeds": 3,
+      "expect": {"pass": true}, "cook_dry": "verified",
+      "budget": {"steps": 30, "timeout": "2m"}
+    },
+    {
+      "name": "jitter-12px",
+      "description": "Every label moves up to 12 px on each axis.",
+      "world": "menu", "recipe": "menu_chain", "perturbations": {"jitter": {"px": 12}}, "seeds": 3,
+      "expect": {"pass": true},
+      "budget": {"steps": 30, "timeout": "2m"}
+    },
+    {
+      "name": "transitions-3",
+      "description": "Three 加载中 frames after every tap that changes the page; taps on them are lost.",
+      "world": "menu", "recipe": "menu_chain", "perturbations": {"transitions": {"frames": 3}}, "seeds": 3,
+      "expect": {"pass": true}, "cook_dry": "unverified",
+      "budget": {"steps": 30, "timeout": "2m"}
+    },
+    {
+      "name": "popup-0.3",
+      "description": "A dialog (关闭 returns, 确认 is a trap) covers a page just entered with probability 0.3.",
+      "world": "menu", "recipe": "menu_chain", "perturbations": {"popups": {"rate": 0.3}}, "seeds": 3,
+      "expect": {"pass": true},
+      "budget": {"steps": 30, "timeout": "2m"}
+    },
+    {
+      "name": "latency-2",
+      "description": "Every frame is served twice more before the world is drawn again.",
+      "world": "menu", "recipe": "menu_chain", "perturbations": {"latency": {"frames": 2}}, "seeds": 3,
+      "expect": {"pass": true},
+      "budget": {"steps": 30, "timeout": "2m"}
+    },
+    {
+      "name": "scale-2x",
+      "description": "The recipe pins a 640x360 client; the game renders it at 1280x720.",
+      "world": "menu", "recipe": "menu_chain", "client_size": [640, 360], "perturbations": {"scale": {"factor": 2}}, "seeds": 3,
+      "expect": {"pass": true}, "cook_dry": "unverified",
+      "budget": {"steps": 30, "timeout": "2m"}
+    },
+    {
+      "name": "faint-text",
+      "description": "Labels at 16 px and 45% contrast, still within what PaddleOCR reads.",
+      "world": "menu", "recipe": "menu_chain", "perturbations": {"render": {"font_size": 16, "contrast": 0.45}}, "seeds": 3,
+      "expect": {"pass": true}, "cook_dry": "verified",
+      "budget": {"steps": 30, "timeout": "2m"}
+    },
+    {
+      "name": "combined",
+      "description": "Mild drift, jitter, transitions, popups, latency and faint text at once.",
+      "world": "menu", "recipe": "menu_chain",
+      "perturbations": {"drift": {"rate": 0.15}, "jitter": {"px": 6}, "transitions": {"frames": 2}, "popups": {"rate": 0.15}, "latency": {"frames": 1}, "render": {"contrast": 0.6}},
+      "seeds": 3, "expect": {"pass": true},
+      "budget": {"steps": 40, "timeout": "2m"}
+    },
+    {
+      "name": "patrol",
+      "description": "The patrol leg as the engine's own navigation test runs it: one obstacle after three frames.",
+      "world": "patrol", "recipe": "patrol", "perturbations": {}, "seeds": 3,
+      "expect": {"pass": true},
+      "budget": {"steps": 80, "timeout": "4m"}
+    },
+    {
+      "name": "patrol-obstacles",
+      "description": "Three obstacles on the path, drawn from the seed, and up to 25% slip per move.",
+      "world": "patrol", "recipe": "patrol", "perturbations": {"obstacles": {"count": 3}, "slip": {"max": 0.25}}, "seeds": 3,
+      "expect": {"pass": true},
+      "budget": {"steps": 100, "timeout": "4m"}
+    },
+    {
+      "name": "patrol-hud-dropouts",
+      "description": "The HUD's coordinates are missing from 20% of the frames.",
+      "world": "patrol", "recipe": "patrol", "perturbations": {"dropouts": {"rate": 0.2}}, "seeds": 3,
+      "expect": {"pass": true},
+      "budget": {"steps": 100, "timeout": "4m"}
+    },
+    {
+      "name": "control-no-source",
+      "description": "Negative control: 来源 is gone from the recommend page, so the chain must stop after Tap.Recommend.",
+      "world": "menu", "recipe": "menu_chain", "perturbations": {"remove": {"labels": [{"page": "recommend", "text": "来源"}]}}, "seeds": 3,
+      "expect": {"fail_at": "Tap.Recommend"}, "cook_dry": "unverified",
+      "budget": {"steps": 30, "timeout": "1m"}
+    }
+  ]
+}

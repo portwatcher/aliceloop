@@ -158,6 +158,7 @@ portwatcher/aliceloop/
 10. `aliceloop desktop` — the console below in a native window, and `aliceloop serve [--port 7788] [--no-browser]` — the same console in the browser: Run (pick a recipe and the game's path, start, stop, live entries, events, judged frames, blocker notice), Library (installed recipes and examples, import/export zip, remove, game paths), Cook (prompt first, as the terminal flow: the task with dropped, pasted or picked attachments typed like the terminal's, the game, the caps and cost, or 继续 a recent session; then the harness with caps or the $0 dry run: chat, questions, uploads, spend meter, recipe preview with ROIs over frames; 派生 on the Library derives from a recipe) and Settings (how a model is reached, in `config.yaml`, each value with its source: the API way with endpoint, key and price, or a local coding agent's subscription, Claude Code or Codex through its CLI (`pkg/agentcli`, [coding-agents.md](coding-agents.md)); the default budget; a guarded connection test; the version and updates, §2.4); every page shows a newer release as a bar with 更新并重启; `aliceloop` without a command runs `desktop`.
 11. `aliceloop selftest [DIR...]` — the offline checks of §7; nonzero exit on failure.
 12. `aliceloop update [--check]` — the newest GitHub release, installed in place of the executable unless `--check` (§2.4).
+13. `aliceloop bench [--suite run|cook-dry|cook] [--scenario NAME]... [--seeds N] [--baseline FILE]` — the simulator's scenarios under seeded perturbations, run through the engine (or cooked by the scripted model, or by a real one on request), scored into results that compare across commits ([bench.md](bench.md)).
 
 ---
 
@@ -167,7 +168,8 @@ portwatcher/aliceloop/
 2. **Tests without native dependencies:** `CGO_ENABLED=0 go test ./...` and `go test -race ./...` pass with no Maa library, no device and no API key; the native tests in `pkg/maaext` run when the runtime is installed and skip otherwise.
 3. **Selftest:** `aliceloop selftest` drives a navigation leg through the simulator's 3D patrol (three waypoints collected, an obstacle jumped), validates the built-in menu chain and generates its pipeline, and loads every `examples/*/recipe.json`; any failure exits nonzero.
 4. **Recipes:** `aliceloop recipe check` passes on both example recipes, and their pipelines are the ones `recipe generate` writes.
-5. **Live runs** need the game, the account and the owner's approval; they are recorded in [verification.md](verification.md) and the per-game documents.
+5. **Simulator bench:** `aliceloop bench --baseline bench/baseline.json` runs every scenario of `bench/suite.json` through Maa's Tasker and OCR and fails on a pass rate below the baseline's minus the tolerance or a negative control that passes ([bench.md](bench.md)); it needs the runtime and a CJK font.
+6. **Live runs** need the game, the account and the owner's approval; they are recorded in [verification.md](verification.md) and the per-game documents.
 
 ---
 

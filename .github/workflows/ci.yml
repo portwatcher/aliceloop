@@ -21,6 +21,58 @@ jobs:
       - run: ./aliceloop selftest
       - run: ./aliceloop doctor
       - run: go test -race ./...
+  bench:
+    # The simulator bench (docs/bench.md): the engine on every scenario of
+    # bench/suite.json through Maa's Tasker and OCR, compared with
+    # bench/baseline.json. The runtime and the font live under the job's
+    # temporary directory, restored from the Actions cache, so the shared
+    # host is left as it was.
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+          cache: true
+      - run: CGO_ENABLED=0 go build -o aliceloop ./cmd/aliceloop
+      - shell: bash
+        run: |
+          echo "ALICELOOP_RUNTIME_DIR=$RUNNER_TEMP/aliceloop-runtime" >> "$GITHUB_ENV"
+          echo "BENCH_FONT_DIR=$RUNNER_TEMP/aliceloop-font" >> "$GITHUB_ENV"
+      # A new key installs the newest Maa release; the results record
+      # which one ran.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/aliceloop-runtime
+            ${{ runner.temp }}/aliceloop-font
+          key: bench-maa-runtime-font-linux-x64-v1
+      - name: Maa runtime
+        shell: bash
+        run: |
+          if [ ! -f "$ALICELOOP_RUNTIME_DIR/current.json" ]; then
+            ./aliceloop runtime install --dir "$ALICELOOP_RUNTIME_DIR" --no-models
+          fi
+      - name: CJK font
+        shell: bash
+        run: |
+          # The bench draws its labels with a CJK font: the same one on every
+          # run, Noto Sans SC (OFL) from Google Fonts' repository.
+          font="$BENCH_FONT_DIR/NotoSansSC.ttf"
+          if [ ! -s "$font" ]; then
+            mkdir -p "$BENCH_FONT_DIR"
+            curl -fsSL --retry 3 -o "$font" 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf'
+          fi
+          echo "ALICELOOP_TEST_CJK_FONT=$font" >> "$GITHUB_ENV"
+      - run: ./aliceloop bench --suite run --seeds 3 --baseline bench/baseline.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-results
+          path: bench/results/*.json
+          if-no-files-found: warn
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
