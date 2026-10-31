@@ -98,6 +98,7 @@ flow at $0 on the simulator.
 | `cook --dry-run [RECIPE_DIR]` | The whole cook loop at $0: a scripted model cooks the simulator's menu chain through Maa's OCR and Tasker; on a terminal through the interactive flow |
 | `import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]` | Convert a local bettergi-scripts-list checkout into an attachment pack: routes, the Teyvat map frame, combat macros and a report of which routes can run ([details](docs/bettergi_import.md)) |
 | `selftest [DIR...]` | The offline checks above, or the recipe directories given; nonzero exit on failure |
+| `bench [--suite run\|cook-dry\|cook] [--scenario NAME]... [--seeds N] [--baseline FILE] [--tolerance 0.1]` | Score the engine (or the scripted cook) on the simulator's scenarios under seeded perturbations and write comparable results; needs the Maa runtime and a CJK font (exit 2 without them), exits 1 on a regression ([Benchmark](#benchmark)) |
 
 ## Recipes
 
@@ -868,6 +869,28 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o dist/aliceloop-linux-amd64 ./c
 
 `go test -race ./...` additionally checks concurrency on hosts with the Go race
 runtime/toolchain. It is separate from the CGO-free release build.
+
+### Benchmark
+
+`aliceloop bench` runs fixed scenarios against the simulator, each a world
+under seeded perturbations that model what broke the live nights (reworded
+labels, moved labels, loading frames, popups, stale captures, another
+resolution, faint text, obstacles, slip, HUD dropouts), through the engine
+`aliceloop run` uses, and writes `bench/results/<UTC time>-<sha>.json` with a
+Markdown table on stdout. It measures outcomes and never replays input.
+
+```sh
+aliceloop bench --baseline bench/baseline.json     # the run suite, 3 seeds per scenario
+aliceloop bench --scenario latency-2 --seeds 10    # one scenario, more seeds
+aliceloop bench --suite cook-dry                   # the dry run's scripted cook under perturbation
+```
+
+A pass rate below the baseline's minus `--tolerance` (0.1), or a negative
+control that passes, exits 1; a missing Maa runtime or CJK font exits 2. The
+`cook` suite (`--provider NAME --budget-usd X`) cooks with a real model and is
+never run by default. CI runs the run suite in CI against
+`bench/baseline.json`. The scenarios, metrics and how to refresh the
+baseline: [docs/bench.md](docs/bench.md).
 
 ### Releases
 

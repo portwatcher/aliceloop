@@ -15,6 +15,7 @@ import (
 	maaadb "github.com/MaaXYZ/maa-framework-go/v4/controller/adb"
 
 	"github.com/portwatcher/aliceloop/pkg/agentcli"
+	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/clarify"
@@ -133,6 +134,49 @@ const DryRunTask = "Open the domain's source page from the simulator's main menu
 // "". The options lack Out, Clarifier answers only the executable
 // question, and close releases the server and the backend.
 func DryRun(rt maaext.Runtime, dir, root string, caps harness.Caps) (o harness.Options, close func(), err error) {
+	if err := rt.Load(); err != nil {
+		return o, nil, fmt.Errorf("the dry run reads the simulator with Maa's OCR: %w (aliceloop runtime install)", err)
+	}
+	face, err := sim.SystemCJKFace(sim.MenuFontSize, os.Getenv("ALICELOOP_TEST_CJK_FONT"))
+	if err != nil {
+		return o, nil, err
+	}
+	menu := sim.GenshinMenu()
+	menu.Face = face
+	return DryRunOn(rt, dir, root, caps, menu)
+}
+
+// DryRunOn is DryRun against another simulated menu, such as one under the
+// benchmark's perturbations: the same script, which clicks fixed points.
+func DryRunOn(rt maaext.Runtime, dir, root string, caps harness.Caps, world bridge.TargetDriver) (o harness.Options, close func(), err error) {
+	server, err := harness.StartScript(harness.MenuChainScript())
+	if err != nil {
+		return o, nil, err
+	}
+	if o, close, err = Simulator(rt, dir, root, world); err != nil {
+		server.Close()
+		return o, nil, err
+	}
+	release := close
+	close = func() { release(); server.Close() }
+	if caps.BudgetUSD < 20 {
+		caps.BudgetUSD = 20
+	}
+	o.Model, o.Caps = harness.Endpoint{BaseURL: server.URL, Model: "gpt-6-astra", API: "responses"}, caps
+	o.OpenGuard = harness.SessionLedger(caps.BudgetUSD)
+	return o, close, nil
+}
+
+// Simulator is a cook of the simulator's task against world without its
+// model, guard and caps: Maa's OCR, a backend whose only window is the
+// simulator ("sim"), no launcher, and the executable question answered.
+// The sessions and games.json go under root; "" makes a new temporary
+// directory, kept for inspection, which also holds the recipe when dir is
+// "". close releases the backend.
+func Simulator(rt maaext.Runtime, dir, root string, world bridge.TargetDriver) (o harness.Options, close func(), err error) {
+	if err := rt.Load(); err != nil {
+		return o, nil, fmt.Errorf("the dry run reads the simulator with Maa's OCR: %w (aliceloop runtime install)", err)
+	}
 	if root == "" {
 		if root, err = os.MkdirTemp("", "aliceloop-dry-run-"); err != nil {
 			return o, nil, err
@@ -141,31 +185,6 @@ func DryRun(rt maaext.Runtime, dir, root string, caps harness.Caps) (o harness.O
 	if dir == "" {
 		dir = filepath.Join(root, "menu_chain")
 	}
-	var closers []func()
-	release := func() {
-		for i := len(closers) - 1; i >= 0; i-- {
-			closers[i]()
-		}
-	}
-	defer func() {
-		if err != nil {
-			release()
-		}
-	}()
-	if err := rt.Load(); err != nil {
-		return o, nil, fmt.Errorf("the dry run reads the simulator with Maa's OCR: %w (aliceloop runtime install)", err)
-	}
-	face, err := sim.SystemCJKFace(20, os.Getenv("ALICELOOP_TEST_CJK_FONT"))
-	if err != nil {
-		return o, nil, err
-	}
-	menu := sim.GenshinMenu()
-	menu.Face = face
-	server, err := harness.StartScript(harness.MenuChainScript())
-	if err != nil {
-		return o, nil, err
-	}
-	closers = append(closers, func() { server.Close() })
 	exe, err := os.Executable()
 	if err != nil {
 		return o, nil, err
@@ -174,15 +193,9 @@ func DryRun(rt maaext.Runtime, dir, root string, caps harness.Caps) (o harness.O
 		if !strings.Contains("sim", title) {
 			return nil, nil, fmt.Errorf("no simulator window titled %q", title)
 		}
-		return &maaext.DriverController{Driver: menu, Ctx: ctx}, nil, nil
+		return &maaext.DriverController{Driver: world, Ctx: ctx}, nil, nil
 	}}
-	closers = append(closers, func() { backend.Close() })
-	if caps.BudgetUSD < 20 {
-		caps.BudgetUSD = 20
-	}
-	return harness.Options{Root: filepath.Join(root, "cooks"), RecipeDir: dir, TaskBook: DryRunTask,
-		Backend: backend, Model: harness.Endpoint{BaseURL: server.URL, Model: "gpt-6-astra", API: "responses"},
-		OpenGuard: harness.SessionLedger(caps.BudgetUSD), Caps: caps,
+	return harness.Options{Root: filepath.Join(root, "cooks"), RecipeDir: dir, TaskBook: DryRunTask, Backend: backend,
 		Clarifier: clarify.Scripted{Answers: map[string]clarify.Answer{"exe": {Text: exe}}},
-		Games:     &harness.GameStore{Path: filepath.Join(root, "games.json")}, Launcher: harness.NoLauncher{}}, release, nil
+		Games:     &harness.GameStore{Path: filepath.Join(root, "games.json")}, Launcher: harness.NoLauncher{}}, func() { backend.Close() }, nil
 }
