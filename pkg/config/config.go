@@ -62,6 +62,10 @@ type Config struct {
 	// "on" (the default) or "off". Both ride under the run caps.
 	Escalation  string `yaml:"escalation"`
 	ComputerUse string `yaml:"computer_use"`
+	// UpdateCheck lets the console look for a newer release on GitHub as
+	// it starts and twice a day: "on" (the default) or "off". Installing
+	// one is always the person's click (pkg/update).
+	UpdateCheck string `yaml:"update_check"`
 }
 
 // LLM providers (llm_provider): the manual endpoint, or a coding agent's
@@ -138,6 +142,9 @@ func (c Config) EscalationOn() bool { return c.Escalation != "none" }
 
 // ComputerUseOn reports whether the LLM may operate the screen on a blocker.
 func (c Config) ComputerUseOn() bool { return c.ComputerUse != "off" }
+
+// UpdateCheckOn reports whether the console checks for updates by itself.
+func (c Config) UpdateCheckOn() bool { return c.UpdateCheck != "off" }
 
 // Pricing is the operator's price for the configured model, in US dollars
 // per million tokens. Zero means unset; a model without a built-in price
@@ -217,7 +224,7 @@ func ParseWith(file []byte, env func(string) (string, bool), o Options) (Config,
 	if err := c.selectProfile(file, src, env, o); err != nil {
 		return c, src, err
 	}
-	for key, p := range map[string]*string{"llm_provider": &c.LLMProvider, "agent_path": &c.AgentPath, "agent_model": &c.AgentModel, "api_key": &c.APIKey, "api_key_file": &c.APIKeyFile, "base_url": &c.BaseURL, "model": &c.Model, "llm_api": &c.LLMAPI, "reasoning_effort": &c.ReasoningEffort, "decision_provider": &c.DecisionProvider, "decision_model": &c.DecisionModel, "escalation": &c.Escalation, "computer_use": &c.ComputerUse, "jev_endpoint": &c.JevEndpoint, "jev_api_key": &c.JevAPIKey, "maa_lib_path": &c.MAALibPath, "maa_resource_path": &c.MAAResourcePath, "adb_path": &c.ADBPath, "runtime_dir": &c.RuntimeDir, "spend_ledger": &c.SpendLedger} {
+	for key, p := range map[string]*string{"llm_provider": &c.LLMProvider, "agent_path": &c.AgentPath, "agent_model": &c.AgentModel, "api_key": &c.APIKey, "api_key_file": &c.APIKeyFile, "base_url": &c.BaseURL, "model": &c.Model, "llm_api": &c.LLMAPI, "reasoning_effort": &c.ReasoningEffort, "decision_provider": &c.DecisionProvider, "decision_model": &c.DecisionModel, "escalation": &c.Escalation, "computer_use": &c.ComputerUse, "update_check": &c.UpdateCheck, "jev_endpoint": &c.JevEndpoint, "jev_api_key": &c.JevAPIKey, "maa_lib_path": &c.MAALibPath, "maa_resource_path": &c.MAAResourcePath, "adb_path": &c.ADBPath, "runtime_dir": &c.RuntimeDir, "spend_ledger": &c.SpendLedger} {
 		if v, ok := env(EnvVar(key)); ok {
 			*p, src[key] = v, SourceEnv
 		}
@@ -314,6 +321,11 @@ func (c Config) validate() error {
 	case "", "on", "off":
 	default:
 		return fmt.Errorf("computer_use must be on or off")
+	}
+	switch c.UpdateCheck {
+	case "", "on", "off":
+	default:
+		return fmt.Errorf("update_check must be on or off")
 	}
 	if c.RunModelCalls < 0 || c.RunModelCalls > 1000 {
 		return fmt.Errorf("run_model_calls must be 0–1000")

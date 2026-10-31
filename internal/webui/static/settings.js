@@ -1,10 +1,12 @@
 // The Settings page: the provider profiles (a list with the one in use, an
 // editor for one of them: settings_profile.js) and the settings beside
 // them, the default budget and run's model fallback, each value with its
-// source. A value the environment sets is read-only here; an API key is
-// write-only and never comes back from the server.
+// source, then the version and updates (settings_update.js). A value the
+// environment sets is read-only here; an API key is write-only and never
+// comes back from the server.
 import { $, api, badge, clear, dateTime, el, setStatus } from "/common.js";
 import { Editor, agentLine, agentName, loginHint, signedText, sourceState, sourceText } from "/settings_profile.js";
+import "/settings_update.js";
 
 // The global inputs by setting key.
 const globals = {

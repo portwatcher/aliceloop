@@ -18,12 +18,19 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/sandbox"
+	"github.com/portwatcher/aliceloop/pkg/update"
 )
 
-var version = "0.1.0"
+// version is the release's, set by the release workflow (-X
+// main.version=...); a build from source is a dev build, which never
+// updates itself.
+var version = "0.0.0-dev"
 
 func main() {
 	desktop.AttachConsole()
+	if exe, err := update.Executable(); err == nil {
+		update.Cleanup(exe)
+	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	if e := execute(ctx, os.Args[1:]); e != nil && !errors.Is(e, context.Canceled) {
@@ -37,6 +44,7 @@ func usage() {
 Commands (aliceloop alone runs desktop):
   desktop
   version
+  update [--check]
   doctor
   runtime install [--dir PATH] [--no-ocr] [--no-models]
   sandbox [status|up|down] [--name NAME] [--port 5555]
@@ -67,6 +75,12 @@ func execute(ctx context.Context, args []string) error {
 		return importCommand(args[1:])
 	case "recipe":
 		return recipeCommand(args[1:])
+	case "update":
+		exe, err := update.Executable()
+		if err != nil {
+			return err
+		}
+		return updateCommand(ctx, os.Stdout, args[1:], exe)
 	}
 	c, src, e := loadConfig(args)
 	if e != nil {
@@ -95,16 +109,8 @@ func execute(ctx context.Context, args []string) error {
 		return cookRecipe(ctx, args[1:], c)
 	case "build":
 		return errors.New("aliceloop build is now aliceloop cook (same flags; RECIPE_DIR defaults to the current directory)")
-	case "desktop":
-		return desktop.Run(ctx, newConsole(ctx, c), desktop.MyGo{}, os.Stdout)
-	case "serve":
-		fs := flag.NewFlagSet("serve", flag.ContinueOnError)
-		port := fs.Int("port", desktop.DefaultPort, "local port")
-		noBrowser := fs.Bool("no-browser", false, "do not open a browser")
-		if e = fs.Parse(args[1:]); e != nil {
-			return e
-		}
-		return desktop.Serve(ctx, newConsole(ctx, c), *port, !*noBrowser, os.Stdout)
+	case "desktop", "serve":
+		return runConsole(ctx, args, c)
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
 	}

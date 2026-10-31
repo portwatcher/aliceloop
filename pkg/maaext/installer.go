@@ -353,7 +353,7 @@ func (i Installer) fetchArchive(ctx context.Context, asset releaseAsset, path st
 			}
 		}
 		i.Progress.report("verify", "checking "+asset.Name, 0, 0)
-		sum, err := fileSHA256(path)
+		sum, err := FileSHA256(path)
 		if err != nil {
 			return "", err
 		}
@@ -367,7 +367,8 @@ func (i Installer) fetchArchive(ctx context.Context, asset releaseAsset, path st
 	}
 }
 
-func fileSHA256(path string) (string, error) {
+// FileSHA256 is the hex SHA-256 of the file at path.
+func FileSHA256(path string) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return "", err

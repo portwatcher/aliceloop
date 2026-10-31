@@ -89,6 +89,7 @@ var envVars = map[string]string{
 	"decision_model":           "ALICELOOP_DECISION_MODEL",
 	"escalation":               "ALICELOOP_ESCALATION",
 	"computer_use":             "ALICELOOP_COMPUTER_USE",
+	"update_check":             "ALICELOOP_UPDATE_CHECK",
 	"decision_timeout_ms":      "ALICELOOP_DECISION_TIMEOUT_MS",
 	"jev_endpoint":             "ALICELOOP_JEV_ENDPOINT",
 	"jev_api_key":              "ALICELOOP_JEV_API_KEY",

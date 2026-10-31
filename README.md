@@ -18,7 +18,8 @@ is ever recorded and replayed.
 **Download:** [the latest release](https://github.com/portwatcher/aliceloop/releases/latest)
 holds the Windows desktop binary `aliceloop-<version>-windows-amd64.exe` and
 its `SHA256SUMS`. Nothing else is needed: on first start it installs the
-MaaFramework runtime and its models itself.
+MaaFramework runtime and its models itself, and later it finds and installs
+newer releases ([Updates](#updates)).
 
 ## Quick start
 
@@ -87,7 +88,8 @@ flow at $0 on the simulator.
 | `recipe list` / `recipe remove NAME` | List the installed recipes (game, window, entries, install time) or remove one |
 | `desktop` | The console in a native window, also what `aliceloop` alone (or a double-click) runs; closing the window exits. Without a webview or a display it serves the console as `serve` does ([The console](#the-console)) |
 | `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library and Cook pages) in the system browser, for headless hosts; `--no-browser` opens none ([The console](#the-console)) |
-| `version` | Version, platform, and supported drivers |
+| `version` | Version, platform, and supported drivers; a build from source reports `0.0.0-dev` |
+| `update [--check]` | Look for a newer release on GitHub and, without `--check`, download it, check its SHA-256 and put it in place of this executable ([Updates](#updates)); a build from source only reports |
 | `doctor` | ADB devices, the MaaFramework runtime loaded through the binding, OCR models, classifier models, and configuration status: the provider profile in use and one line per other profile; never prints keys |
 | `runtime install [--dir PATH] [--no-ocr] [--no-models]` | Download the official current MaaFramework release, verify its published checksum when supplied, safely extract it, install the `MaaCommonAssets` OCR models unless `--no-ocr` is set, and the classifier models (checked against pinned SHA-256 digests) unless `--no-models` is set |
 | `sandbox [status\|up\|down] [--name NAME] [--port 5555]` | Inspect, start, or stop a containerized Redroid Android target via Docker and connect ADB |
@@ -518,7 +520,12 @@ checks, whether an installation runs, its progress and last error),
   confirmation), on its own ledger `~/.aliceloop/connection-test-spend.json`
   with a cumulative $1 ceiling, and shows the reply or the error. The Cook
   page's step 3 picks the profile for one cook (the active one by default)
-  without changing the active one, and its cost line names it.
+  without changing the active one, and its cost line names it. Last, 版本与更新
+  (version and updates): the running version, the newest release the last
+  check found, 自动检查更新 (`update_check`) with its source, 检查更新 and,
+  when a newer release can be installed, 更新并重启 ([Updates](#updates)).
+- Every page shows a newer release as a bar under the header, with its
+  release notes, 更新并重启 and 稍后 (hide it for that version).
 
 ## Examples
 
@@ -684,6 +691,7 @@ decision_model: ""        # the provider's model: gpt-6-luna, jev-latest, clef o
 decision_images: true     # send the frame to an image-capable provider
 escalation: llm           # a Jev-like provider hands what it cannot settle to the active profile; none turns it off
 computer_use: on          # the active profile's model may drive the screen on a blocker the recoveries did not clear; off turns it off
+update_check: on          # the console looks for a newer release as it starts and every 12 hours; off turns it off
 decision_timeout_ms: 10000
 budget_usd: 18
 spend_ledger: ~/.aliceloop/spend.json
@@ -842,6 +850,35 @@ keeps it as a workflow artifact without publishing anything, which is how to
 try the job before tagging. The binary installs the MaaFramework runtime and
 OCR and classifier models on first start ([Quick start](#quick-start));
 nothing else ships with it.
+
+### Updates
+
+A released AliceLoop updates itself from these releases (`pkg/update`). The
+console asks the GitHub release API for the newest release as it starts and
+every 12 hours while `update_check` is on (the default; `update_check: off` in
+`config.yaml`, `ALICELOOP_UPDATE_CHECK=off`, or 自动检查更新 on the Settings
+page turns it off; 检查更新 there asks at any time). Drafts are skipped, and
+pre-releases too unless the running version is one. A newer release shows as a
+bar under every page's header; 更新并重启 downloads
+`aliceloop-<version>-<os>-<arch>[.exe]` next to the executable, checks it
+against the SHA-256 digest the release API reports (or the release's
+`SHA256SUMS` when it reports none; a release with neither is refused), renames
+the running executable to `aliceloop.exe.old`, moves the new one into its
+place, and restarts the console: the desktop window reopens, a `serve` tab
+reloads itself. Nothing is installed or restarted while a run or a cook is in
+progress; a run that starts during the download leaves the update installed
+and the bar offers 立即重启 later. The restarted console removes
+`aliceloop.exe.old` once the old process has exited (any later start does too).
+`aliceloop update` does the same from a terminal and `aliceloop update --check`
+only reports. A binary in a directory the user cannot write (Program Files)
+cannot replace itself; the error says so and the release page is the way.
+
+Only release builds update themselves: a binary built from source, or by hand
+from the workflow, reports `0.0.0-dev[.<commit>]`, never checks by itself, and
+only reports what `update` or 检查更新 find. While the repository is private the
+release API answers 404 without a token: AliceLoop sends `GH_TOKEN` or
+`GITHUB_TOKEN` when set, otherwise the token of a signed-in `gh` CLI
+(`gh auth token`), to `api.github.com` only.
 
 The tests in `pkg/maaext` run Maa's Tasker against the simulator whenever
 `aliceloop runtime install` (or `ALICELOOP_MAA_TEST_LIB`, with

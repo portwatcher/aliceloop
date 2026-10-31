@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/gate.css" />
     <script type="module" src="/settings.js"></script>
+    <script type="module" src="/update.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">跳到正文</a>
@@ -204,6 +205,26 @@
             <span id="globals-status" class="small" role="status" aria-live="polite"></span>
           </div>
         </form>
+      </section>
+      <section class="panel stack" aria-labelledby="update-title" style="gap: 12px">
+        <h2 id="update-title" style="margin: 0">版本与更新</h2>
+        <p class="muted small">
+          自动检查开启时，控制台启动后和每 12 小时向 GitHub 查询一次最新发行版，有新版本时页面顶部会提示。安装只在你点击“更新并重启”后进行：下载、校验 SHA-256、替换 AliceLoop 程序并重启；运行或烹制进行中时不会安装。仓库是私有的时，需要环境变量 GH_TOKEN 或已登录的 gh 命令行。
+        </p>
+        <p id="update-version" class="small"></p>
+        <p id="update-latest" class="small" role="status" aria-live="polite"></p>
+        <div class="row">
+          <label for="update_check" class="small">自动检查更新</label>
+          <select id="update_check">
+            <option value="">开（默认）</option>
+            <option value="on">开</option>
+            <option value="off">关</option>
+          </select>
+          <span id="update-source"></span>
+          <button type="button" id="update-check-now" class="small">检查更新</button>
+          <button type="button" id="update-install" class="primary small hidden">更新并重启</button>
+          <span id="update-status" class="small" role="status" aria-live="polite"></span>
+        </div>
       </section>
     </main>
   </body>

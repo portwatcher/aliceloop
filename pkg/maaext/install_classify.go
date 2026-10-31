@@ -105,7 +105,7 @@ func (i Installer) installClassifier(ctx context.Context, root string, m classif
 				return err
 			}
 		}
-		sum, err := fileSHA256(archive)
+		sum, err := FileSHA256(archive)
 		if err != nil {
 			return err
 		}

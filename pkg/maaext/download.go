@@ -43,6 +43,12 @@ type errPermanent struct{ error }
 
 func (e errPermanent) Unwrap() error { return e.error }
 
+// Download is download for other installers (pkg/update): f adds any
+// header the source needs, and every retry goes through it again.
+func Download(ctx context.Context, f Fetcher, url, dest string, limit int64, label string, progress Progress) error {
+	return download(ctx, f, url, dest, limit, label, progress)
+}
+
 // download fetches url to dest through a sibling dest+".part": a try that
 // fails keeps the part, and the next one asks for the rest with a Range
 // request (a server that ignores it sends the whole file again). The part

@@ -151,6 +151,9 @@ type settingsRequest struct {
 	ComputerUse      *string  `json:"computer_use"`
 	RunBudgetUSD     *float64 `json:"run_budget_usd"`
 	RunModelCalls    *float64 `json:"run_model_calls"`
+	// UpdateCheck is update_check, which the Settings page's update
+	// section shows (GET /api/update).
+	UpdateCheck *string `json:"update_check"`
 }
 
 // changes lists the request's edits; a key the environment overrides is
@@ -192,7 +195,7 @@ func (req settingsRequest) changes(env func(string) (string, bool)) ([]config.Ch
 	}
 	errs := []error{number("budget_usd", req.BudgetUSD),
 		text("decision_provider", req.DecisionProvider), text("escalation", req.Escalation), text("computer_use", req.ComputerUse),
-		kept("run_budget_usd", req.RunBudgetUSD), kept("run_model_calls", req.RunModelCalls)}
+		kept("run_budget_usd", req.RunBudgetUSD), kept("run_model_calls", req.RunModelCalls), text("update_check", req.UpdateCheck)}
 	return out, errors.Join(errs...)
 }
 

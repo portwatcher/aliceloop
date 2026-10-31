@@ -1,5 +1,5 @@
 // Package webui serves the local console: the Run, Library, Cook and
-// Settings pages and their JSON API. Every route sits behind the loopback
+// Settings pages and their JSON API, and the update banner. Every route sits behind the loopback
 // and same-origin rules, so a DNS-rebinding page or another site cannot
 // drive the game.
 // Runs and cooks start in-process through the same code as the CLI
@@ -72,6 +72,8 @@ type Server struct {
 	// (deps.go); nil: never gated.
 	deps    *deps.Manager
 	depsHub *hub
+	// upd checks for and installs updates (update.go); nil: never.
+	upd *updates
 }
 
 func New(ctx context.Context, c config.Config) *Server {
@@ -90,6 +92,7 @@ func (s *Server) Close() {
 	s.stop()
 	s.wg.Wait()
 	s.closeDeps()
+	s.closeUpdates()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.scratch != "" {
@@ -140,6 +143,7 @@ func (s *Server) Handler() http.Handler {
 	s.desktopRoutes(mux)
 	s.settingsRoutes(mux)
 	s.depsRoutes(mux)
+	s.updateRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host
 		if h, _, e := net.SplitHostPort(host); e == nil {
