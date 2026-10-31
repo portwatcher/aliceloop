@@ -618,7 +618,7 @@ confirms every signature and gate with `test_node`, runs the entry and ends
 `verified`. The ledger is a temporary one and the fixture reports token
 counts derived from the request size (a quarter token per byte, 1000 per
 image), so the printed spend shows the shape, not a bill: 21 rounds and 28
-tool calls, about $4.90 at `gpt-6-astra`'s guard prices, which charge cached
+tool calls, about $5.78 at `gpt-6-astra`'s guard prices, which charge cached
 input at the full rate. The dry run raises its simulated budget to $20.
 
 ## 10. What is verified where
@@ -776,7 +776,7 @@ rate), which are what `--budget-usd` counts:
 
 | Scope | Requests | Billed (list) | Charged by the guard |
 | --- | ---: | ---: | ---: |
-| The dry-run shape (21 rounds, small frames) | 21 | — | $4.90 simulated |
+| The dry-run shape (21 rounds, small frames) | 21 | — | $5.78 simulated |
 | One ZZZ entry with 3–5 screens (Lottery, Handbook) | 40–70 | $8–20 | $20–45 |
 | The ZZZ daily (5 entries, about 24 screens) | 200–300 | $45–85 | $130–175 |
 
