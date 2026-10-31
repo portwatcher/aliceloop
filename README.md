@@ -15,6 +15,11 @@ is ever recorded and replayed.
 `aliceloop run GAME RECIPE` with a GUI launcher, and an agent harness
 (`aliceloop cook`) that constructs recipes until they are verified live.
 
+**Download:** [the latest release](https://github.com/portwatcher/aliceloop/releases/latest)
+holds the Windows desktop binary `aliceloop-<version>-windows-amd64.exe` and
+its `SHA256SUMS`. Nothing else is needed: on first start it installs the
+MaaFramework runtime and its models itself.
+
 ## Quick start
 
 The released binary ([Releases](https://github.com/portwatcher/aliceloop/releases),
