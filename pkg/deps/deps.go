@@ -1,6 +1,6 @@
 // Package deps is what AliceLoop needs installed beside its own binary:
-// the MaaFramework runtime, the OCR models and, for the desktop window,
-// the operating system's webview. Each Dependency has a fast Check (is it
+// the MaaFramework runtime, the OCR and classifier models and, for the
+// desktop window, the operating system's webview. Each Dependency has a fast Check (is it
 // there and usable, and which version) and an idempotent Install that
 // does nothing when the check passes. Manager runs the checks and one
 // installation at a time for the console; `aliceloop runtime install` and

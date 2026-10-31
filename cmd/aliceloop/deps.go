@@ -27,13 +27,17 @@ func newConsole(ctx context.Context, c config.Config) *webui.Server {
 }
 
 // installRuntime is `aliceloop runtime install`: the runtime (and the OCR
-// models with ocr) under dir, through the same dependencies the console
-// installs, printing progress to out. list replaces them in tests.
-func installRuntime(ctx context.Context, out io.Writer, dir string, ocr bool, list []deps.Dependency) error {
+// models with ocr, the classifier models with models) under dir, through
+// the same dependencies the console installs, printing progress to out.
+// list replaces them in tests.
+func installRuntime(ctx context.Context, out io.Writer, dir string, ocr, models bool, list []deps.Dependency) error {
 	if list == nil {
 		list = []deps.Dependency{&deps.Runtime{Dir: dir}}
 		if ocr {
 			list = append(list, &deps.OCR{Dir: dir})
+		}
+		if models {
+			list = append(list, &deps.Models{Dir: dir})
 		}
 	}
 	for _, d := range list {

@@ -1,8 +1,9 @@
 // Package depstest is a fake MaaFramework release source for tests: the
-// release API, the platform's runtime archive and the OCR models, served
-// from memory through the installer's Fetcher interface, with every
-// request recorded and failures on demand. It imports nothing of
-// AliceLoop, so pkg/maaext's own tests can use it.
+// release API, the platform's runtime archive, the OCR models and a
+// classifier model, served from memory through the installer's Fetcher
+// interface, with every request recorded and failures on demand. It
+// imports nothing of AliceLoop but the dependency-free classifier table
+// type, so pkg/maaext's own tests can use it.
 package depstest
 
 import (
@@ -14,17 +15,22 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/portwatcher/aliceloop/pkg/classifier"
 )
 
 // URLs the fake answers.
 const (
 	ReleaseURL = "https://fake.test/repos/MaaXYZ/MaaFramework/releases/latest"
 	OCRBaseURL = "https://fake.test/ocr"
+	ModelURL   = "https://fake.test/models/fake_flash.zip"
 	Tag        = "v9.9.9"
 )
 
@@ -67,22 +73,49 @@ type Source struct {
 	cut      map[string]int64
 }
 
+// Fixture classifier content.
+const (
+	ModelONNX   = "fixture onnx model"
+	ModelLabels = "idx,label\r\n00,none\r\n01,red\r\n02,yellow\r\n"
+)
+
+// Classifier is the table entry of the fake classifier model ModelURL
+// serves.
+func Classifier() classifier.Model {
+	z := modelArchive()
+	return classifier.Model{Name: "fake_flash", Title: "fixture flash", URL: ModelURL,
+		ZipSHA256: hexSum([]byte(z)), ZipSize: int64(len(z)),
+		ONNX: "model.onnx", ONNXSHA256: hexSum([]byte(ModelONNX)), ONNXSize: int64(len(ModelONNX)),
+		LabelsCSV: "labels.csv", LabelsSHA256: hexSum([]byte(ModelLabels)), Labels: []string{"none", "red", "yellow"}}
+}
+
+func modelArchive() string {
+	return string(Archive(map[string]string{"model.onnx": ModelONNX, "labels.csv": ModelLabels}))
+}
+
+func hexSum(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
 // New is a release with a runtime archive (the library and one more
-// file) and the three OCR models.
+// file), the three OCR models and the classifier model.
 func New() *Source {
 	s := &Source{files: map[string][]byte{}, fail: map[string][]int{}, cut: map[string]int64{}}
 	s.files["/assets/"+AssetName()] = Archive(map[string]string{"bin/" + Library(): LibraryContent, "bin/MaaToolkit.data": strings.Repeat("toolkit ", 4096)})
 	for _, name := range []string{"det.onnx", "rec.onnx", "keys.txt"} {
 		s.files["/ocr/"+name] = []byte("ocr fixture " + name)
 	}
+	s.files[strings.TrimPrefix(ModelURL, "https://fake.test")] = []byte(modelArchive())
 	return s
 }
 
-// Archive is a zip of name → content.
+// Archive is a zip of name → content, the same bytes for the same files.
 func Archive(files map[string]string) []byte {
 	var b bytes.Buffer
 	w := zip.NewWriter(&b)
-	for name, content := range files {
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		content := files[name]
 		f, err := w.Create(name)
 		if err != nil {
 			panic(err)
@@ -103,7 +136,7 @@ func (s *Source) Asset() []byte {
 }
 
 // Fail queues statuses for the next requests of path ("/assets/…",
-// "/ocr/…" or "/release"); -1 is a connection error.
+// "/ocr/…", "/models/…" or "/release"); -1 is a connection error.
 func (s *Source) Fail(path string, statuses ...int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

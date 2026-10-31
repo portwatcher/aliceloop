@@ -5,19 +5,34 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
+	"github.com/portwatcher/aliceloop/pkg/classifier"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
 )
 
 // Standard is what AliceLoop needs to run anything: the MaaFramework
-// runtime and the OCR models, where c says they live. The desktop adds
+// runtime and the OCR models, where c says they live, and the classifier
+// models, optional until a recipe needs one (ForRecipe). The desktop adds
 // the webview (internal/desktop).
 func Standard(c config.Config) []Dependency {
 	return []Dependency{
 		&Runtime{Dir: c.RuntimeDir, LibPath: c.MAALibPath},
 		&OCR{Dir: c.RuntimeDir, ResourcePath: c.MAAResourcePath},
+		&Models{Dir: c.RuntimeDir, ResourcePath: c.MAAResourcePath},
 	}
+}
+
+// ForRecipe is Standard for a run of a recipe whose classify nodes name
+// models: those models are required.
+func ForRecipe(c config.Config, models []string) []Dependency {
+	list := Standard(c)
+	if len(models) > 0 {
+		list[2] = &Models{Dir: c.RuntimeDir, ResourcePath: c.MAAResourcePath, Need: models}
+	}
+	return list
 }
 
 // LoadMaa loads the runtime under dir (or the library override names)
@@ -141,6 +156,99 @@ func (o *OCR) Install(ctx context.Context, progress func(Progress)) error {
 	}
 	in := maaext.Installer{Client: o.Client, OCRBaseURL: o.BaseURL, Progress: adapt(progress)}
 	_, err := in.InstallOCR(ctx, o.Dir)
+	return err
+}
+
+// Models is the classifier models (pkg/classifier) under Dir/resource, or
+// under the resource directory ResourcePath names, which is checked but
+// never installed into. With Need it is a recipe's requirement: required,
+// and only the models the recipe's classify nodes name; without, it is
+// optional and covers every model AliceLoop installs, so doctor and the
+// console report and install them.
+type Models struct {
+	Dir, ResourcePath string
+	Need              []string
+	Client            maaext.Fetcher
+	// Catalog replaces classifier.Models (tests).
+	Catalog []classifier.Model
+}
+
+func (m *Models) catalog() []classifier.Model {
+	if m.Catalog == nil {
+		return classifier.Models
+	}
+	return m.Catalog
+}
+
+// models are the table entries checked, and the needed names the table
+// lacks.
+func (m *Models) models() (known []classifier.Model, unknown []string) {
+	if len(m.Need) == 0 {
+		return m.catalog(), nil
+	}
+	for _, name := range m.Need {
+		i := slices.IndexFunc(m.catalog(), func(c classifier.Model) bool { return c.Name == name })
+		if i < 0 {
+			unknown = append(unknown, name)
+			continue
+		}
+		known = append(known, m.catalog()[i])
+	}
+	return known, unknown
+}
+
+func (m *Models) Check(context.Context) Status {
+	st := Status{Name: "models", Title: "Classifier models", Required: len(m.Need) > 0}
+	known, unknown := m.models()
+	res := filepath.Join(m.Dir, "resource")
+	if m.ResourcePath != "" {
+		res = m.ResourcePath
+	}
+	st.Path = filepath.Join(res, filepath.FromSlash(classifier.Dir))
+	var names, bad []string
+	for _, c := range known {
+		names = append(names, c.Name)
+		if !maaext.ClassifierOK(res, c) {
+			bad = append(bad, c.Name)
+		}
+	}
+	if len(known) > 0 {
+		st.URL = known[0].Source
+	}
+	var problems []string
+	if len(bad) > 0 {
+		problems = append(problems, strings.Join(bad, ", ")+" not installed")
+	}
+	if len(unknown) > 0 {
+		problems = append(problems, strings.Join(unknown, ", ")+" not among the models AliceLoop installs (put NAME.onnx under "+st.Path+")")
+	}
+	if len(problems) > 0 {
+		st.Detail = strings.Join(problems, "; ")
+		if m.ResourcePath != "" {
+			st.Detail += " (in maa_resource_path or ALICELOOP_MAA_RESOURCE_PATH)"
+		}
+		return st
+	}
+	st.OK, st.Version = true, strings.Join(names, ", ")
+	if len(names) == 0 {
+		st.Version = "none"
+	}
+	return st
+}
+
+func (m *Models) Install(ctx context.Context, progress func(Progress)) error {
+	if st := m.Check(ctx); st.OK {
+		return nil
+	}
+	if m.ResourcePath != "" {
+		return fmt.Errorf("maa_resource_path (or ALICELOOP_MAA_RESOURCE_PATH) names %s: fix or unset it, AliceLoop does not install there", m.ResourcePath)
+	}
+	known, unknown := m.models()
+	if len(unknown) > 0 {
+		return fmt.Errorf("AliceLoop cannot install the classifier model %s", strings.Join(unknown, ", "))
+	}
+	in := maaext.Installer{Client: m.Client, Classifiers: known, Progress: adapt(progress)}
+	_, err := in.InstallClassifiers(ctx, m.Dir)
 	return err
 }
 

@@ -57,11 +57,12 @@ func TestCheckOnAnEmptyHome(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), ".aliceloop", "runtime")
 	m := NewManager(Standard(config.Config{RuntimeDir: dir})...)
 	st := m.Check(context.Background())
-	if st.Ready || len(st.Deps) != 2 {
+	if st.Ready || len(st.Deps) != 3 {
 		t.Fatalf("state = %+v", st)
 	}
 	for _, d := range st.Deps {
-		if d.OK || !d.Required || d.Detail == "" {
+		// The classifier models are optional until a recipe needs one.
+		if d.OK || d.Required != (d.Name != "models") || d.Detail == "" {
 			t.Fatalf("%s = %+v", d.Name, d)
 		}
 	}
