@@ -50,7 +50,8 @@ def define():
     ocr("Lbl.ArtifactReplace", "^替换$", [1395, 815, 90, 40])
     combo("Sig.Character", "And", ["Lbl.MenuAttr", "Lbl.MenuArtifact", "Lbl.MenuData"]); screen("character", "Sig.Character")
     # Artifact inventory (替换), its recommendation panel, and a set detail.
-    ocr("Lbl.SetFilter", "^套装筛选$", [180, 812, 130, 42])
+    # The button reads 套装筛选生效中 while a set filter is active (2026-11-01).
+    ocr("Lbl.SetFilter", "^套装筛选", [180, 812, 130, 42])
     ocr("Lbl.Recommend", "^圣遗物推荐$", [1225, 16, 140, 34])
     combo("Sig.Inventory", "And", ["Lbl.SetFilter", "Lbl.Recommend"]); screen("artifact_inventory", "Sig.Inventory")
     ocr("Lbl.RecommendPanel", "推荐套装搭配", [725, 22, 170, 46])

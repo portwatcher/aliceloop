@@ -218,8 +218,12 @@ def claim():
     # A lone "1" read "?1" and "O" with detection (2026-10-28 03:09; "3"
     # was at [1060,30,14,19], "2" at [1065,33,10,15]), so both are
     # recognition-only over the digit, non-digits stripped, as at the
-    # entrance; a wrong read makes them disagree.
-    for name, r in (("Read.TreeCondensed", [1050, 24, 36, 32]), ("Read.TreeCondensed2", [1056, 27, 26, 26])):
+    # entrance; a wrong read makes them disagree. The bar slides with the
+    # width of the resin ratio right of it (2026-11-01): at 194/200 the "3"
+    # sat at x 1050-1059 (its icon ending at 1033) and the narrow crop
+    # missed it; at 115/200 at 1057-1066 (icon to 1038). Both crops start
+    # past the icon in either state and reach a digit 10 px further right.
+    for name, r in (("Read.TreeCondensed", [1042, 24, 46, 30]), ("Read.TreeCondensed2", [1046, 27, 38, 26])):
         ocr(name, r"^\d+$", r, only_rec=True, replace=[[r"[^0-9]", ""]])
     combo("Sig.Tree", "And", ["Lbl.Tree", "Read.CondensedRow"])
     # With a full artifact inventory the game refuses the claim: a toast
