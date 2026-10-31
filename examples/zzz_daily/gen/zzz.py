@@ -88,11 +88,11 @@ def refs(*names):
     return [{"node": n} for n in names]
 
 
-def gated(name, recognition, require, nxt, err, post=1500, max_hit=3, timeout=30000):
+def gated(name, recognition, require, nxt, err, post=1500, max_hit=3, timeout=30000, pre=300):
     """A step: Maa recognizes the state, AliceRequire re-authorizes and
     locates the one input on a fresh frame."""
     add({"name": name, "recognition": recognition, "action": {"type": "AliceRequire", "require": require},
-         "next": nxt, "on_error": err, "timeout_ms": timeout, "rate_limit_ms": 800, "pre_delay_ms": 300,
+         "next": nxt, "on_error": err, "timeout_ms": timeout, "rate_limit_ms": 800, "pre_delay_ms": pre,
          "post_delay_ms": post, "max_hit": max_hit})
 
 

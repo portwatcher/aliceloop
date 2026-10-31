@@ -192,7 +192,14 @@ def fight():
     that night's first fight it named exactly the four real flashes (red on
     two, yellow on two) and nothing else (data fix: the recipe's
     recognition; the schema gained NeuralNetworkClassify for it)."""
-    f_list = refs("CB.Verify", "CB.Fight", "CB.F.Wait")
+    # The next macro starts as soon as the HP text is back: on the
+    # 2026-10-31 14:48 live run the watch was off 4.6-7.9 s between macros
+    # (72-84 % of a fight watched) and the first macro began up to 4 s after
+    # the HUD, because CB.Verify and CB.Fight each waited for a whole screen
+    # classification (~2-3 s, every catalog signature). CB.Fight now reads
+    # its own signature only and runs first; CB.Verify reads the result's
+    # signature before the full classification (data fix).
+    f_list = refs("CB.Fight", "CB.Verify", "CB.F.Wait")
     f_err = refs("CB.F.Blocked")
     # The classifier decides on its top class alone: Maa softmaxes the
     # model's already softmaxed output, so a confident class reads about
@@ -205,12 +212,12 @@ def fight():
     for keys, gap in (([LMB, LMB, LMB], 140), ([LMB], 100), ([KEY_E], 100), ([SPACE], 100), ([LMB, LMB, LMB], 140)):
         for k in keys:
             combo += [{"key": k}, {"wait_ms": gap}]
-    gated("CB.Fight", scr("combat"),
+    gated("CB.Fight", {"type": "And", "all_of": ["Sig.Combat"]},
           {"readings": [text("hp", "Sig.Combat")], "when": {"roi": "hp", "contains": "/"}, "macro": combo, "record_ms": 250,  # calibration night 2026-10-31: a frame every 250 ms (about 1 MB each) to find the real flash; remove once the flash is calibrated
            "watch": [{"node": "Zz.Flash.Yellow", "key": SPACE, "cooldown_ms": 650},
                      {"node": "Zz.Flash.Red", "key": RMB, "cooldown_ms": 450},
                      {"node": "Read.ResultDone", "every_ms": 600}], "repeat": 8},  # the result screen stays for seconds; its OCR (77 ms) on every frame halved the frame rate
-          f_list, f_list, post=0, max_hit=3000, timeout=60000)  # a one-card fight ends inside the macro: the HP text is gone on the next frame, which is the result's fade, not a blocker (2026-10-29 03:17)
+          f_list, f_list, post=0, max_hit=3000, timeout=60000, pre=0)  # a one-card fight ends inside the macro: the HP text is gone on the next frame, which is the result's fade, not a blocker (2026-10-29 03:17)
     wait("CB.F.Wait", f_list, f_err, 600)
     blocked("CB.F.Blocked", "unknown_screen", "combat: no fight step matched (new screen observed; see the last frame)", f_list)
 
@@ -240,7 +247,7 @@ def results(ratio, g_list, g_err):
         (f"CB.Verify.Regen{n}", {"value": str(1 - n)}) for n in (100, 80, 60, 40, 20)]
     for i, (name, delta) in enumerate(verify):
         err = refs(verify[i + 1][0]) if i + 1 < len(verify) else refs("CB.R.Blocked")
-        add({"name": name, "recognition": {"type": "And", "all_of": ["Is.Result", "Rs.Agree"]} if i == 0 else {"type": "DirectHit"},
+        add({"name": name, "recognition": {"type": "And", "all_of": ["Sig.SimResult", "Is.Result", "Rs.Agree"]} if i == 0 else {"type": "DirectHit"},
              "action": {"type": "AliceVerifyDelta", "verify_delta": {"readings": [number("battery", "Read.RsBattery")],
                         "checks": [{"snapshot": "combat_before", "roi": "battery", "equals": delta, "drift": "1"}]}},  # the battery regenerates 1 per 6 min during a fight
              "next": after, "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0})

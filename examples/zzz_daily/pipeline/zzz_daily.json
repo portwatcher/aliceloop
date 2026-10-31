@@ -2781,8 +2781,8 @@
       "type": "Custom"
     },
     "next": [
-      "CB.Verify",
       "CB.Fight",
+      "CB.Verify",
       "CB.F.Wait"
     ],
     "post_delay": 0,
@@ -2798,8 +2798,8 @@
     },
     "max_hit": 600,
     "next": [
-      "CB.Verify",
       "CB.Fight",
+      "CB.Verify",
       "CB.F.Wait"
     ],
     "on_error": [
@@ -2924,28 +2924,25 @@
     },
     "max_hit": 3000,
     "next": [
-      "CB.Verify",
       "CB.Fight",
+      "CB.Verify",
       "CB.F.Wait"
     ],
     "on_error": [
-      "CB.Verify",
       "CB.Fight",
+      "CB.Verify",
       "CB.F.Wait"
     ],
     "post_delay": 0,
-    "pre_delay": 300,
+    "pre_delay": 0,
     "rate_limit": 800,
     "recognition": {
       "param": {
-        "custom_recognition": "AliceScreen",
-        "custom_recognition_param": {
-          "expect": [
-            "combat"
-          ]
-        }
+        "all_of": [
+          "Sig.Combat"
+        ]
       },
-      "type": "Custom"
+      "type": "And"
     },
     "timeout": 60000
   },
@@ -3735,6 +3732,7 @@
     "recognition": {
       "param": {
         "all_of": [
+          "Sig.SimResult",
           "Is.Result",
           "Rs.Agree"
         ]

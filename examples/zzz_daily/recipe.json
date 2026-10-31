@@ -22088,6 +22088,7 @@
       "recognition": {
         "type": "And",
         "all_of": [
+          "Sig.SimResult",
           "Is.Result",
           "Rs.Agree"
         ]
@@ -22536,12 +22537,10 @@
     {
       "name": "CB.Fight",
       "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "combat"
-          ]
-        }
+        "type": "And",
+        "all_of": [
+          "Sig.Combat"
+        ]
       },
       "action": {
         "type": "AliceRequire",
@@ -22635,10 +22634,10 @@
       },
       "next": [
         {
-          "node": "CB.Verify"
+          "node": "CB.Fight"
         },
         {
-          "node": "CB.Fight"
+          "node": "CB.Verify"
         },
         {
           "node": "CB.F.Wait"
@@ -22646,10 +22645,10 @@
       ],
       "on_error": [
         {
-          "node": "CB.Verify"
+          "node": "CB.Fight"
         },
         {
-          "node": "CB.Fight"
+          "node": "CB.Verify"
         },
         {
           "node": "CB.F.Wait"
@@ -22657,7 +22656,7 @@
       ],
       "timeout_ms": 60000,
       "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
+      "pre_delay_ms": 0,
       "post_delay_ms": 0,
       "max_hit": 3000
     },
@@ -22676,10 +22675,10 @@
       },
       "next": [
         {
-          "node": "CB.Verify"
+          "node": "CB.Fight"
         },
         {
-          "node": "CB.Fight"
+          "node": "CB.Verify"
         },
         {
           "node": "CB.F.Wait"
@@ -22709,10 +22708,10 @@
       },
       "next": [
         {
-          "node": "CB.Verify"
+          "node": "CB.Fight"
         },
         {
-          "node": "CB.Fight"
+          "node": "CB.Verify"
         },
         {
           "node": "CB.F.Wait"
