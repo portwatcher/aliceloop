@@ -183,6 +183,8 @@ func hits(results []*maa.RecognitionResult) []harness.Hit {
 			h = harness.Hit{Box: box(v.Box), Count: v.Count}
 		} else if v, ok := r.AsFeatureMatch(); ok {
 			h = harness.Hit{Box: box(v.Box), Count: v.Count}
+		} else if v, ok := r.AsNeuralNetworkClassify(); ok {
+			h = harness.Hit{Box: box(v.Box), Text: v.Label, Score: v.Score}
 		} else {
 			continue
 		}

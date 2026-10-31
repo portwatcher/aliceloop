@@ -38,7 +38,7 @@ Commands (aliceloop alone runs desktop):
   desktop
   version
   doctor
-  runtime install [--dir PATH] [--no-ocr]
+  runtime install [--dir PATH] [--no-ocr] [--no-models]
   sandbox [status|up|down] [--name NAME] [--port 5555]
   recipe check DIR | generate DIR | pack DIR [-o FILE.zip] | install FILE.zip [--force] | list | remove NAME
   run GAME RECIPE [--provider NAME] [--entry NODE[:TIMEOUT]]... [--controller native|maa] [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]
@@ -77,15 +77,16 @@ func execute(ctx context.Context, args []string) error {
 		return doctor(ctx, c, src)
 	case "runtime":
 		if len(args) < 2 || args[1] != "install" {
-			return fmt.Errorf("usage: aliceloop runtime install [--dir PATH] [--no-ocr]")
+			return fmt.Errorf("usage: aliceloop runtime install [--dir PATH] [--no-ocr] [--no-models]")
 		}
 		fs := flag.NewFlagSet("runtime install", flag.ContinueOnError)
 		dir := fs.String("dir", c.RuntimeDir, "runtime installation directory")
 		noOCR := fs.Bool("no-ocr", false, "skip MaaCommonAssets OCR model installation")
+		noModels := fs.Bool("no-models", false, "skip classifier model installation (recipes with classify nodes then cannot run)")
 		if e = fs.Parse(args[2:]); e != nil {
 			return e
 		}
-		return installRuntime(ctx, os.Stdout, *dir, !*noOCR, nil)
+		return installRuntime(ctx, os.Stdout, *dir, !*noOCR, !*noModels, nil)
 	case "sandbox":
 		return runSandbox(ctx, args[1:], c)
 	case "run":

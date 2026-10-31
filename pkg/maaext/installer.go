@@ -14,6 +14,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/classifier"
 )
 
 func LibraryName() string {
@@ -147,16 +149,21 @@ func FindResource(root, override string) string {
 	return res
 }
 
-// Installer installs the official MaaFramework release for this platform
-// and the OCR models. Both are idempotent: what VerifyRuntime and
-// VerifyOCR accept is kept without a request; what they reject is
-// downloaded again, resumed where an earlier try stopped.
+// Installer installs the official MaaFramework release for this platform,
+// the OCR models and the classifier models. All are idempotent: what
+// VerifyRuntime, VerifyOCR and VerifyClassifiers accept is kept without a
+// request; what they reject is downloaded again, resumed where an earlier
+// try stopped.
 type Installer struct {
 	// Client defaults to an *http.Client; tests pass a fake release source.
 	Client     Fetcher
 	ReleaseURL string
 	OCRBaseURL string
 	IncludeOCR bool
+	// IncludeModels installs the classifier models too; Classifiers
+	// replaces classifier.Models (tests).
+	IncludeModels bool
+	Classifiers   []classifier.Model
 	// Progress, when set, follows the installation.
 	Progress Progress
 }
@@ -169,7 +176,8 @@ func (i Installer) client() Fetcher {
 }
 
 // Install installs the runtime under root (and the OCR models with
-// IncludeOCR) and returns the library's path.
+// IncludeOCR, the classifier models with IncludeModels) and returns the
+// library's path.
 func (i Installer) Install(ctx context.Context, root string) (string, error) {
 	inst, err := VerifyRuntime(root)
 	if err != nil {
@@ -179,6 +187,11 @@ func (i Installer) Install(ctx context.Context, root string) (string, error) {
 	}
 	if i.IncludeOCR {
 		if _, err := i.InstallOCR(ctx, root); err != nil {
+			return "", err
+		}
+	}
+	if i.IncludeModels {
+		if _, err := i.InstallClassifiers(ctx, root); err != nil {
 			return "", err
 		}
 	}

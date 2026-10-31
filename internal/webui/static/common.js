@@ -145,8 +145,8 @@ export function appendScrolling(list, item, limit = 2000) {
 // button, 安装依赖. The server refuses runs and cooks meanwhile too. When
 // the checks pass the panel goes and the page is usable, without a
 // reload; pages that care listen for the window's "deps-ready" event.
-const depTitles = { maa: "MaaFramework 运行时", ocr: "OCR 模型" };
-const stageTitles = { release: "查询最新发行版", download: "下载", verify: "校验", extract: "解压", ocr: "下载 OCR 模型" };
+const depTitles = { maa: "MaaFramework 运行时", ocr: "OCR 模型", models: "分类模型" };
+const stageTitles = { release: "查询最新发行版", download: "下载", verify: "校验", extract: "解压", ocr: "下载 OCR 模型", models: "下载分类模型" };
 const gated = (st) => !st.ready || st.installing;
 const gate = { panel: null, stream: null, last: null };
 
@@ -179,7 +179,7 @@ function depRow(d, st) {
 function progressRow(p) {
   if (!p) return el("p", { class: "muted small" }, "正在检查…");
   const stage = stageTitles[p.stage] || p.stage;
-  const what = p.stage === "download" || p.stage === "ocr" ? `${stage}：${p.message}` : stage;
+  const what = p.stage === "download" || p.stage === "ocr" || p.stage === "models" ? `${stage}：${p.message}` : stage;
   const bar = el("progress", { max: p.total > 0 ? p.total : undefined, value: p.total > 0 ? p.done : undefined, "aria-label": "安装进度" });
   if (p.total <= 0) bar.removeAttribute("value");
   const amount = p.total > 0 ? `${mb(p.done)} / ${mb(p.total)} MB（${Math.floor((p.done * 100) / p.total)}%）` : p.done > 0 ? `${mb(p.done)} MB` : "";

@@ -20,8 +20,8 @@ type Fetcher interface {
 }
 
 // Progress receives an installation's stage ("release", "download",
-// "extract", "ocr"), a message for a person, and the bytes done of total
-// (total 0 when unknown).
+// "extract", "ocr", "models"), a message for a person, and the bytes done
+// of total (total 0 when unknown).
 type Progress func(stage, message string, done, total int64)
 
 func (p Progress) report(stage, message string, done, total int64) {

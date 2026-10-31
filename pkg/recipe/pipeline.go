@@ -87,6 +87,14 @@ func (b Recipe) recognition(r Recognition) map[string]any {
 		set(param, "method", c.Method, c.Method != 0)
 		set(param, "count", c.Count, c.Count != 0)
 		set(param, "connected", true, c.Connected)
+	case NeuralNetworkClassify:
+		c := r.Classify
+		labels, _ := c.labels()
+		expected, _ := c.indices()
+		// Maa resolves the model under model/classify of its resources.
+		param["model"] = c.Model + ".onnx"
+		param["labels"] = labels
+		param["expected"] = expected
 	case And:
 		param["all_of"] = r.AllOf
 	case Or:

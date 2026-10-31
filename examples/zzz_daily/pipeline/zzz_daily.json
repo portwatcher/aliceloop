@@ -2894,16 +2894,14 @@
           ],
           "watch": [
             {
-              "node": "Zz.Gold",
+              "node": "Zz.Flash.Yellow",
               "key": 32,
-              "cooldown_ms": 650,
-              "min_rise": 1500
+              "cooldown_ms": 650
             },
             {
-              "node": "Zz.Red",
+              "node": "Zz.Flash.Red",
               "key": 2,
-              "cooldown_ms": 450,
-              "min_rise": 1500
+              "cooldown_ms": 450
             },
             {
               "node": "Read.ResultDone",
@@ -19902,70 +19900,44 @@
       "type": "Or"
     }
   },
-  "Zz.Gold": {
+  "Zz.Flash.Red": {
     "action": {
       "param": {},
       "type": "DoNothing"
     },
     "recognition": {
       "param": {
-        "count": 6000,
-        "lower": [
-          [
-            204,
-            173,
-            13
-          ]
+        "expected": [
+          1
         ],
-        "method": 4,
-        "roi": [
-          320,
-          144,
-          640,
-          396
+        "labels": [
+          "none",
+          "red",
+          "yellow"
         ],
-        "upper": [
-          [
-            255,
-            255,
-            115
-          ]
-        ]
+        "model": "zzz_flash.onnx"
       },
-      "type": "ColorMatch"
+      "type": "NeuralNetworkClassify"
     }
   },
-  "Zz.Red": {
+  "Zz.Flash.Yellow": {
     "action": {
       "param": {},
       "type": "DoNothing"
     },
     "recognition": {
       "param": {
-        "count": 6000,
-        "lower": [
-          [
-            204,
-            0,
-            0
-          ]
+        "expected": [
+          2
         ],
-        "method": 4,
-        "roi": [
-          320,
-          144,
-          640,
-          396
+        "labels": [
+          "none",
+          "red",
+          "yellow"
         ],
-        "upper": [
-          [
-            255,
-            99,
-            99
-          ]
-        ]
+        "model": "zzz_flash.onnx"
       },
-      "type": "ColorMatch"
+      "type": "NeuralNetworkClassify"
     }
   }
 }

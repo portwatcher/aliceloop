@@ -64,10 +64,10 @@ func TestRunOnAnEmptyHomeTouchesNothing(t *testing.T) {
 	fake := &recordingLauncher{}
 	_, err := Prepare(context.Background(), Options{Game: exe, Recipe: filepath.Join("..", "..", "examples", "zzz_daily"), Launcher: fake, Log: quiet}, c)
 	var missing *deps.MissingError
-	if !errors.As(err, &missing) || len(missing.Deps) != 2 {
-		t.Fatalf("want both dependencies missing: %v", err)
+	if !errors.As(err, &missing) || len(missing.Deps) != 3 {
+		t.Fatalf("want the runtime, the OCR models and the flash classifier missing: %v", err)
 	}
-	for _, want := range []string{"MaaFramework runtime (not installed)", "OCR models", "aliceloop runtime install", "安装依赖"} {
+	for _, want := range []string{"MaaFramework runtime (not installed)", "OCR models", "Classifier models (zzz_flash not installed)", "aliceloop runtime install", "安装依赖"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Fatalf("%q lacks %q", err, want)
 		}
@@ -128,5 +128,27 @@ func TestPreflightPassesWithItsPrerequisites(t *testing.T) {
 	}
 	if runtime.GOOS != "windows" && (err == nil || !strings.Contains(err.Error(), "targets windows")) {
 		t.Fatalf("windows recipe elsewhere: %v", err)
+	}
+}
+
+// A recipe whose classify nodes name a model requires it: a home without
+// it says which model is missing and how to install it.
+func TestPreflightRequiresTheRecipesClassifierModels(t *testing.T) {
+	home := isolatedHome(t)
+	dir := filepath.Join(t.TempDir(), "menu_chain")
+	r := recipe.MenuChain()
+	r.Nodes = append(r.Nodes, recipe.Node{Name: "Flash", Action: recipe.Action{Type: recipe.DoNothing},
+		Recognition: recipe.Recognition{Type: recipe.NeuralNetworkClassify, Classify: &recipe.ClassifyParams{Model: "zzz_flash", Expected: []string{"red"}}}})
+	if err := r.Write(dir); err != nil {
+		t.Fatal(err)
+	}
+	l, err := recipe.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = Preflight(context.Background(), Options{Game: "-"}, l, config.Config{RuntimeDir: filepath.Join(home, "runtime")})
+	var missing *deps.MissingError
+	if !errors.As(err, &missing) || len(missing.Deps) != 3 || !strings.Contains(err.Error(), "Classifier models (zzz_flash not installed)") {
+		t.Fatalf("want the runtime, OCR and the classifier model missing: %v", err)
 	}
 }
