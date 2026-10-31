@@ -221,5 +221,6 @@ func RunElevatedHelper(ctx context.Context, args []string) error {
 		}
 		return nil
 	}
-	return serveController(ctx, connection, &Driver{hwnd: uintptr(hwnd)}, validate)
+	input, inputErr := openInterception()
+	return serveController(ctx, connection, &Driver{hwnd: uintptr(hwnd), input: input, inputErr: inputErr}, validate)
 }

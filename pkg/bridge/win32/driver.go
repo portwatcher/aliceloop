@@ -15,9 +15,10 @@ type Driver struct {
 	// Window, when set, is the window to connect to (one ListWindows
 	// found); otherwise Connect searches by Title.
 	Window           uintptr
-	InputMethod      uint64
 	OCR              bridge.OCRRecognizer
 	PermissionNotice func(string)
+	input            *interceptionInput
+	inputErr         error
 	hwnd             uintptr
 	remote           bridge.TargetDriver
 	mu               sync.Mutex
@@ -29,9 +30,9 @@ func (d *Driver) Elevated() bool { return d.remote != nil }
 
 func (d *Driver) Name() string {
 	if d.remote != nil {
-		return "win32 (Windows permission approved)"
+		return "win32 (Interception; Windows permission approved)"
 	}
-	return "win32"
+	return "win32 (Interception)"
 }
 func (d *Driver) RecognizeROI(ctx context.Context, img image.Image, r [4]float64, kind string) (string, []bridge.TextBlock, error) {
 	if d.OCR == nil {

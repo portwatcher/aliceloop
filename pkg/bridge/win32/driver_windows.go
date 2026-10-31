@@ -5,13 +5,11 @@ package win32
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"image"
 	"image/png"
 	"strings"
 	"syscall"
-	"time"
 	"unsafe"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
@@ -62,6 +60,17 @@ func (d *Driver) Connect(ctx context.Context) error {
 		// helper. Close resets the window.
 		return nil
 	}
+	// A failed Close retains the original devices for release retry. Never
+	// replace those handles with a new connection while input is unsettled.
+	if d.input != nil {
+		if err := d.input.Close(); err != nil {
+			return fmt.Errorf("release previous Interception input before reconnecting: %w", err)
+		}
+		d.input = nil
+		d.mu.Lock()
+		clear(d.held)
+		d.mu.Unlock()
+	}
 	h := d.Window
 	if h == 0 {
 		var e error
@@ -69,7 +78,6 @@ func (d *Driver) Connect(ctx context.Context) error {
 			return e
 		}
 	}
-	d.hwnd = h
 	needed, e := needsElevation(h)
 	if e != nil {
 		return e
@@ -84,7 +92,14 @@ func (d *Driver) Connect(ctx context.Context) error {
 		}
 		d.remote = remote
 	}
-	return e
+	if !needed {
+		d.input, e = openInterception()
+		if e != nil {
+			return e
+		}
+	}
+	d.hwnd = h
+	return nil
 }
 
 // Screencap captures the client area and encodes it as PNG too;
@@ -185,240 +200,4 @@ func (d *Driver) captureRaw(ctx context.Context) (*image.RGBA, error) {
 		img.Pix[i+3] = 255
 	}
 	return img, nil
-}
-func (d *Driver) post(msg, w, l uintptr) error {
-	ok, _, e := user.NewProc("PostMessageW").Call(d.hwnd, msg, w, l)
-	if ok == 0 {
-		return fmt.Errorf("PostMessageW: %w", e)
-	}
-	return nil
-}
-func packed(x, y int) uintptr { return uintptr(uint32(uint16(x)) | uint32(uint16(y))<<16) }
-func (d *Driver) Tap(ctx context.Context, x, y int) error {
-	if d.remote != nil {
-		if ec, ok := d.remote.(*elevatedController); ok && d.InputMethod == 1 {
-			_, err := ec.call(ctx, controllerRequest{Operation: "tap", X: x, Y: y, Milliseconds: 1})
-			return err
-		}
-		return d.remote.Tap(ctx, x, y)
-	}
-	if e := ctx.Err(); e != nil {
-		return e
-	}
-	if d.InputMethod == 1 {
-		return sendForegroundClick(ctx, d.hwnd, x, y)
-	}
-	if e := d.post(0x201, 1, packed(x, y)); e != nil {
-		return e
-	}
-	return d.post(0x202, 0, packed(x, y))
-}
-
-// Swipe drags with the left button. With InputMethod 1 it is foreground
-// input through SendInput, as a tap is; otherwise posted messages.
-func (d *Driver) Swipe(ctx context.Context, x1, y1, x2, y2, ms int) (err error) {
-	if d.remote != nil {
-		if ec, ok := d.remote.(*elevatedController); ok && d.InputMethod == 1 {
-			_, err := ec.call(ctx, controllerRequest{Operation: "swipe", X: x1, Y: y1, X2: x2, Y2: y2, Milliseconds: ms, Foreground: true})
-			return err
-		}
-		return d.remote.Swipe(ctx, x1, y1, x2, y2, ms)
-	}
-	if e := ctx.Err(); e != nil {
-		return e
-	}
-	if d.InputMethod == 1 {
-		return sendForegroundDrag(ctx, d.hwnd, x1, y1, x2, y2, ms)
-	}
-	if e := d.post(0x201, 1, packed(x1, y1)); e != nil {
-		return e
-	}
-	defer func() { err = errors.Join(err, d.post(0x202, 0, packed(x2, y2))) }()
-	for i := 1; i <= 20; i++ {
-		if e := bridge.Wait(ctx, time.Duration(ms)*time.Millisecond/20); e != nil {
-			return e
-		}
-		if e := ctx.Err(); e != nil {
-			return e
-		}
-		if e := d.post(0x200, 1, packed(x1+(x2-x1)*i/20, y1+(y2-y1)*i/20)); e != nil {
-			return e
-		}
-	}
-	return nil
-}
-func (d *Driver) KeyTap(ctx context.Context, key string) error { return d.KeyHold(ctx, key, 40) }
-func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
-	if d.remote != nil {
-		return d.remote.KeyHold(ctx, key, ms)
-	}
-	keyboard := keyboardController{
-		focus:      func() error { return focusInputWindow(d.hwnd) },
-		foreground: func() bool { return inputWindowForeground(d.hwnd) },
-		scan:       keyboardScanCode, send: sendKeyboardInput,
-	}
-	return keyboard.hold(ctx, key, ms)
-}
-func (d *Driver) KeyDown(ctx context.Context, key string) error {
-	if d.remote != nil {
-		if kt, ok := d.remote.(bridge.KeyToggle); ok {
-			return kt.KeyDown(ctx, key)
-		}
-	}
-	if e := ctx.Err(); e != nil {
-		return e
-	}
-	vk, err := KeyCode(key)
-	if err != nil {
-		return err
-	}
-	in, err := keyboardScanCode(vk)
-	if err != nil {
-		return err
-	}
-	if err = focusedInput(ctx, func() error { return focusInputWindow(d.hwnd) }, func() error { return sendKeyboardInput(in) }); err != nil {
-		return err
-	}
-	d.mu.Lock()
-	if d.held == nil {
-		d.held = map[string]int{}
-	}
-	d.held[strings.ToUpper(key)] = vk
-	d.mu.Unlock()
-	return nil
-}
-func (d *Driver) KeyUp(ctx context.Context, key string) error {
-	if d.remote != nil {
-		if kt, ok := d.remote.(bridge.KeyToggle); ok {
-			return kt.KeyUp(ctx, key)
-		}
-	}
-	return d.releaseKey(key, sendKeyboardInput)
-}
-
-func (d *Driver) releaseKey(key string, send func(keyboardInput) error) error {
-	vk, err := KeyCode(key)
-	if err != nil {
-		return err
-	}
-	in, err := keyboardScanCode(vk)
-	if err != nil {
-		return err
-	}
-	in.Flags |= keyUp
-	if err := send(in); err != nil {
-		return err
-	}
-	d.mu.Lock()
-	delete(d.held, strings.ToUpper(key))
-	d.mu.Unlock()
-	return nil
-}
-func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
-	if d.remote != nil {
-		return d.remote.MouseMoveRel(ctx, dx, dy)
-	}
-	if e := ctx.Err(); e != nil {
-		return e
-	}
-	in := systemInput{Data: mouseInput{DX: int32(dx), DY: int32(dy), Flags: 1}}
-	return focusedInput(ctx, func() error { return focusInputWindow(d.hwnd) }, func() error { return sendSystemInput(&in) })
-}
-func (d *Driver) Wheel(ctx context.Context, at *image.Point, notches int) error {
-	if d.remote != nil {
-		if w, ok := d.remote.(bridge.WheelInput); ok {
-			return w.Wheel(ctx, at, notches)
-		}
-		return fmt.Errorf("%s does not support wheel", d.remote.Name())
-	}
-	wheel := mouseWheel{
-		focus: func() error { return focusInputWindow(d.hwnd) },
-		move:  func(x, y int) error { return moveCursorToClient(d.hwnd, x, y) },
-		send: func(data uint32) error {
-			in := systemInput{Data: mouseInput{MouseData: data, Flags: mouseEventWheel}}
-			return sendSystemInput(&in)
-		},
-	}
-	return wheel.turn(ctx, at, notches)
-}
-func (d *Driver) Close() error {
-	return d.closeWithRelease(sendKeyboardInput)
-}
-
-func (d *Driver) closeWithRelease(send func(keyboardInput) error) error {
-	d.mu.Lock()
-	var held []string
-	for key := range d.held {
-		held = append(held, key)
-	}
-	d.mu.Unlock()
-	var failures []error
-	for _, key := range held {
-		failures = append(failures, d.releaseKey(key, send))
-	}
-	d.hwnd = 0
-	if d.remote != nil {
-		failures = append(failures, d.remote.Close())
-		d.remote = nil
-	}
-	return errors.Join(failures...)
-}
-
-func (d *Driver) releaseControllerPointer(ctx context.Context, r controllerRequest) error {
-	return releaseControllerPointerAt(ctx, d.hwnd, d.InputMethod, r)
-}
-
-func releaseControllerPointerAt(ctx context.Context, hwnd uintptr, inputMethod uint64, r controllerRequest) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	if r.Operation == "tap" && (inputMethod == 1 || r.Milliseconds == 1) || r.Operation == "swipe" && (inputMethod == 1 || r.Foreground) {
-		return sendKeyboardInput(keyboardInput{VK: 1, Flags: keyUp})
-	}
-	x, y := r.X, r.Y
-	if r.Operation == "swipe" {
-		x, y = r.X2, r.Y2
-	}
-	ok, _, err := user.NewProc("PostMessageW").Call(hwnd, 0x202, 0, packed(x, y))
-	if ok == 0 {
-		return fmt.Errorf("release pointer: %w", err)
-	}
-	return nil
-}
-
-func (d *Driver) controllerForegroundTap(ctx context.Context, x, y int) error {
-	return sendForegroundClick(ctx, d.hwnd, x, y)
-}
-
-func (d *Driver) controllerForegroundSwipe(ctx context.Context, x1, y1, x2, y2, ms int) error {
-	return sendForegroundDrag(ctx, d.hwnd, x1, y1, x2, y2, ms)
-}
-
-func (d *Driver) controllerEmergencyRelease() controllerEmergencyRelease {
-	// Captured before any worker starts. This path never reads or mutates the
-	// Driver while a blocked native operation may still be using its fields.
-	hwnd, inputMethod := d.hwnd, d.InputMethod
-	return func(ctx context.Context, keys []string, pointer *controllerRequest) error {
-		var failures []error
-		for _, key := range keys {
-			if err := ctx.Err(); err != nil {
-				return errors.Join(append(failures, err)...)
-			}
-			vk, err := KeyCode(key)
-			if err != nil {
-				failures = append(failures, err)
-				continue
-			}
-			in, err := keyboardScanCode(vk)
-			if err == nil {
-				in.Flags |= keyUp
-				err = sendKeyboardInput(in)
-			}
-			failures = append(failures, err)
-		}
-		if pointer != nil {
-			failures = append(failures, releaseControllerPointerAt(ctx, hwnd, inputMethod, *pointer))
-		}
-		return errors.Join(failures...)
-	}
 }

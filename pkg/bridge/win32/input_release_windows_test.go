@@ -40,6 +40,32 @@ func TestNativeReleaseFailureRetainsKeyAndCloseReportsError(t *testing.T) {
 	}
 }
 
+func TestReconnectDoesNotReplaceDevicesWithPendingRelease(t *testing.T) {
+	kb, mouse := &recordingDevice{}, &recordingDevice{}
+	input := &interceptionInput{keyboard: kb, mouse: mouse}
+	if err := input.sendKey(keyboardInput{Scan: 0x11}); err != nil {
+		t.Fatal(err)
+	}
+	failure := errors.New("previous device cannot release")
+	kb.fail = failure
+	d := &Driver{input: input}
+	// Reconnection must fail at the outstanding release, before window
+	// lookup or opening another device. Nothing reaches a real OS device.
+	if err := d.Connect(context.Background()); !errors.Is(err, failure) {
+		t.Fatalf("reconnect: %v", err)
+	}
+	if kb.closed || mouse.closed {
+		t.Fatal("original device handles were discarded")
+	}
+	kb.fail = nil
+	if err := d.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if !kb.closed || !mouse.closed {
+		t.Fatal("retry did not close the original devices")
+	}
+}
+
 func TestFocusedInputCancellationPreventsLateDownOrMove(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	sent := false

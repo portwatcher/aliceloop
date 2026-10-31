@@ -7,8 +7,6 @@ import (
 	"reflect"
 	"testing"
 	"time"
-
-	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 )
 
 // Fake only the OS boundary: these tests never move the cursor or press a
@@ -56,34 +54,5 @@ func TestMouseDragPressesMovesAndAlwaysReleases(t *testing.T) {
 	}
 	if err := d.drag(context.Background(), 0, 0, 1, 1, maxDragMS+1); err == nil {
 		t.Fatal("an unbounded drag was accepted")
-	}
-}
-
-type swipeDriver struct {
-	*sim.Driver
-	foreground, posted int
-}
-
-func (d *swipeDriver) Swipe(context.Context, int, int, int, int, int) error {
-	d.posted++
-	return nil
-}
-
-func (d *swipeDriver) controllerForegroundSwipe(context.Context, int, int, int, int, int) error {
-	d.foreground++
-	return nil
-}
-
-// The elevated helper drags in the foreground only when asked, as it taps.
-func TestElevatedSwipeHonoursForeground(t *testing.T) {
-	d := &swipeDriver{Driver: sim.New(nil, 4)}
-	for _, fg := range []bool{true, false} {
-		r := controllerOperation(context.Background(), d, controllerRequest{Operation: "swipe", X: 1, Y: 2, X2: 30, Y2: 40, Milliseconds: 200, Foreground: fg})
-		if r.Error != "" {
-			t.Fatal(r.Error)
-		}
-	}
-	if d.foreground != 1 || d.posted != 1 {
-		t.Fatalf("foreground %d, posted %d", d.foreground, d.posted)
 	}
 }

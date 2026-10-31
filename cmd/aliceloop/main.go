@@ -49,7 +49,7 @@ Commands (aliceloop alone runs desktop):
   runtime install [--dir PATH] [--no-ocr] [--no-models]
   sandbox [status|up|down] [--name NAME] [--port 5555]
   recipe check DIR | generate DIR | pack DIR [-o FILE.zip] | install FILE.zip [--force] | list | remove NAME
-  run GAME RECIPE [--provider NAME] [--entry NODE[:TIMEOUT]]... [--controller native|maa] [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]
+  run GAME RECIPE [--provider NAME] [--entry NODE[:TIMEOUT]]... [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]
   cook [RECIPE_DIR] [--provider NAME] [--task FILE | --prompt TEXT] [--attach PATH]... [--game PATH] [--resume] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h]
   cook --dry-run [RECIPE_DIR]   (no task on a terminal: the interactive flow)
   import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]
@@ -67,7 +67,7 @@ func execute(ctx context.Context, args []string) error {
 		usage()
 		return nil
 	case "version":
-		fmt.Printf("AliceLoop %s %s/%s\ndrivers: sim, adb, maa (runtime), win32 (Windows only)\n", version, runtime.GOOS, runtime.GOARCH)
+		fmt.Printf("AliceLoop %s %s/%s\ndrivers: sim, adb, maa (runtime), win32 (Interception; Windows only)\n", version, runtime.GOOS, runtime.GOARCH)
 		return nil
 	case "selftest":
 		return selftest(ctx, os.Stdout, args[1:])
@@ -162,6 +162,13 @@ func doctor(ctx context.Context, c config.Config, src config.Sources) error {
 			fmt.Fprintln(w, "ADB\tERROR\t", e)
 		} else {
 			fmt.Fprintln(w, "ADB\tOK\t", strings.ReplaceAll(strings.TrimSpace(string(b)), "\n", "; "))
+		}
+	}
+	if runtime.GOOS == "windows" {
+		if err := win32.CheckInput(); err != nil {
+			fmt.Fprintf(w, "Windows input\tMISSING\t%v\n", err)
+		} else {
+			fmt.Fprintln(w, "Windows input\tOK\tInterception keyboard and mouse")
 		}
 	}
 	doctorDeps(ctx, w, consoleDeps(c))

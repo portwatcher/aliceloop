@@ -104,7 +104,7 @@ func LiveController(c config.Config, rt maaext.Runtime, serial string) func(cont
 			if _, err := win32.FindWindow(title); err != nil {
 				return nil, nil, err
 			}
-			return &maaext.DriverController{Driver: &win32.Driver{Title: title, InputMethod: 1}, Ctx: ctx}, nil, nil
+			return &maaext.DriverController{Driver: &win32.Driver{Title: title}, Ctx: ctx}, nil, nil
 		}
 		if err := rt.Load(); err != nil {
 			return nil, nil, err

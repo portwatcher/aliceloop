@@ -1,0 +1,174 @@
+package win32
+
+import (
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"io"
+	"sync"
+)
+
+// Interception's IOCTL_WRITE consumes Windows KEYBOARD_INPUT_DATA (12 bytes)
+// and MOUSE_INPUT_DATA (24 bytes), rather than Win32 INPUT or HID reports.
+// Protocol: https://github.com/oblitum/Interception/blob/master/library/interception.c
+const (
+	keyExtended         = 0x0001
+	keyUp               = 0x0002
+	keyScanCode         = 0x0008
+	mouseAbsolute       = 0x0001
+	mouseVirtualDesktop = 0x0002
+)
+
+type keyboardInput struct {
+	VK, Scan uint16
+	Flags    uint32
+}
+
+type mouseInput struct {
+	DX, DY       int32
+	State, Flags uint16
+	Rolling      int16
+}
+
+// packetDevice is an opened kernel device. A successful write acknowledges
+// one complete input packet; closing it releases only our handle, not a key.
+type packetDevice interface {
+	write([]byte) error
+	io.Closer
+}
+
+type interceptionInput struct {
+	mu              sync.Mutex
+	keyboard, mouse packetDevice
+	keys            map[uint32]keyboardInput
+	buttons         map[uint16]bool
+	closed          bool
+}
+
+func isMouseButtonVK(vk int) bool { return vk == 1 || vk == 2 || vk == 4 }
+
+func mouseButtonFlag(vk int, up bool) uint16 {
+	var down uint16
+	switch vk {
+	case 1:
+		down = 0x001
+	case 2:
+		down = 0x004
+	case 4:
+		down = 0x010
+	}
+	if up {
+		return down << 1
+	}
+	return down
+}
+
+func keyboardPacket(k keyboardInput) []byte {
+	b := make([]byte, 12)
+	binary.LittleEndian.PutUint16(b[2:], k.Scan)
+	var flags uint16
+	if k.Flags&keyUp != 0 {
+		flags |= 1
+	} // KEY_BREAK
+	if k.Flags&keyExtended != 0 {
+		flags |= 2
+	} // KEY_E0
+	binary.LittleEndian.PutUint16(b[4:], flags)
+	return b
+}
+
+func mousePacket(m mouseInput) []byte {
+	b := make([]byte, 24)
+	binary.LittleEndian.PutUint16(b[2:], m.Flags)
+	binary.LittleEndian.PutUint16(b[4:], m.State)
+	binary.LittleEndian.PutUint16(b[6:], uint16(m.Rolling))
+	binary.LittleEndian.PutUint32(b[12:], uint32(m.DX))
+	binary.LittleEndian.PutUint32(b[16:], uint32(m.DY))
+	return b
+}
+
+func (i *interceptionInput) sendKey(k keyboardInput) error {
+	if isMouseButtonVK(int(k.VK)) {
+		return i.sendMouse(mouseInput{State: mouseButtonFlag(int(k.VK), k.Flags&keyUp != 0)})
+	}
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if i.closed {
+		return fmt.Errorf("Interception input is closed")
+	}
+	if k.Scan == 0 || k.Scan > 0xff {
+		return fmt.Errorf("invalid keyboard scan code: %d", k.Scan)
+	}
+	id := uint32(k.Scan) | (k.Flags&keyExtended)<<16
+	if k.Flags&keyUp == 0 {
+		if i.keys == nil {
+			i.keys = map[uint32]keyboardInput{}
+		}
+		i.keys[id] = k
+	}
+	// A failed or short write may have reached the device. Remember down
+	// before sending; only an acknowledged up clears the pending release.
+	if err := i.keyboard.write(keyboardPacket(k)); err != nil {
+		return err
+	}
+	if k.Flags&keyUp != 0 {
+		delete(i.keys, id)
+	}
+	return nil
+}
+
+func (i *interceptionInput) sendMouse(m mouseInput) error {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if i.closed {
+		return fmt.Errorf("Interception input is closed")
+	}
+	if i.buttons == nil {
+		i.buttons = map[uint16]bool{}
+	}
+	for _, down := range []uint16{1, 4, 16} {
+		if m.State&down != 0 {
+			i.buttons[down] = true
+		}
+	}
+	if err := i.mouse.write(mousePacket(m)); err != nil {
+		return err
+	}
+	for _, down := range []uint16{1, 4, 16} {
+		if m.State&(down<<1) != 0 {
+			delete(i.buttons, down)
+		}
+	}
+	return nil
+}
+
+// Release through the same devices even after cancellation or focus loss.
+// Retain failed releases and handles so Close can be retried.
+func (i *interceptionInput) Close() error {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if i.closed {
+		return nil
+	}
+	var failures []error
+	for id, k := range i.keys {
+		k.Flags |= keyUp
+		if err := i.keyboard.write(keyboardPacket(k)); err != nil {
+			failures = append(failures, err)
+		} else {
+			delete(i.keys, id)
+		}
+	}
+	for down := range i.buttons {
+		if err := i.mouse.write(mousePacket(mouseInput{State: down << 1})); err != nil {
+			failures = append(failures, err)
+		} else {
+			delete(i.buttons, down)
+		}
+	}
+	if len(failures) != 0 {
+		return errors.Join(failures...)
+	}
+	i.closed = true
+	return errors.Join(i.keyboard.Close(), i.mouse.Close())
+}

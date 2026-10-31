@@ -16,8 +16,7 @@ const maxDragMS = 60000
 
 // mouseDrag presses the left button at one client pixel, moves the cursor
 // to another in dragSteps moves spread over the duration, and releases it
-// there: the foreground counterpart of the posted-message swipe, for a game
-// that reads only real input (InputMethod 1). The OS boundary is
+// there through the input driver. The OS boundary is
 // replaceable so tests never move the cursor or press a button on the test
 // machine.
 type mouseDrag struct {

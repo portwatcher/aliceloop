@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/deps"
 	"github.com/portwatcher/aliceloop/pkg/launch"
@@ -123,8 +124,14 @@ func TestPreflightPassesWithItsPrerequisites(t *testing.T) {
 		t.Fatal(err)
 	}
 	err = Preflight(context.Background(), Options{Game: "-", Deps: []deps.Dependency{present}}, l, config.Config{})
-	if runtime.GOOS == "windows" && err != nil {
-		t.Fatal(err)
+	if runtime.GOOS == "windows" {
+		inputErr := win32.CheckInput()
+		if inputErr == nil && err != nil {
+			t.Fatal(err)
+		}
+		if inputErr != nil && (err == nil || !strings.Contains(err.Error(), "Interception")) {
+			t.Fatalf("missing driver: %v", err)
+		}
 	}
 	if runtime.GOOS != "windows" && (err == nil || !strings.Contains(err.Error(), "targets windows")) {
 		t.Fatalf("windows recipe elsewhere: %v", err)

@@ -8,9 +8,7 @@ import (
 
 const (
 	// wheelDelta is one notch in Windows wheel units (WHEEL_DELTA).
-	wheelDelta = 120
-	// mouseEventWheel is MOUSEEVENTF_WHEEL for SendInput.
-	mouseEventWheel = 0x0800
+	wheelDelta      = 120
 	maxWheelNotches = 100
 )
 
@@ -18,7 +16,7 @@ const (
 // count scrolling down as positive, like screen coordinates and web pages, so
 // the sign flips at this boundary in both directions.
 
-// wheelData is the SendInput mouseData for one notch in recipe direction.
+// wheelData is the signed Windows wheel delta for one recipe notch.
 func wheelData(notch int) uint32 { return uint32(int32(-notch * wheelDelta)) }
 
 // wheelNotches turns Raw Input wheel deltas into recipe notches.

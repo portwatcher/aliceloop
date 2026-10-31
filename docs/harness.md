@@ -369,7 +369,7 @@ automatically when a passing run hit their node.
 | `key` | `key` (`F`, `ESC`, `F2`, `SPACE`, …) | `{image, screen}` |
 | `scroll` | `x`, `y`, `notches` (−10…10) | `{image, screen}`; the point is placed only by a driver that can (the Win32 driver), otherwise the wheel turns where the cursor is |
 | `key_hold` | `key`, `ms` (50–5000) | `{image, screen}` |
-| `drag` | `x`, `y`, `x2`, `y2`, `ms` (50–5000) | `{image, screen}`: the left button (a touch) pressed at one point, moved to the other and released there: `Backend.Drag`, Maa's swipe, which reaches the Win32 driver's foreground drag (`SendInput`, also through the elevated helper) or the ADB controller's swipe |
+| `drag` | `x`, `y`, `x2`, `y2`, `ms` (50–5000) | `{image, screen}`: the left button (a touch) pressed at one point, moved to the other and released there: `Backend.Drag`, Maa's swipe, which reaches the Win32 driver's foreground drag (Interception device input, also through the elevated helper) or the ADB controller's swipe |
 
 `run_entry` refuses an entry that is not a node, `observe_only` on an entry
 whose reachable nodes (the `next`/`on_error` closure) include any input

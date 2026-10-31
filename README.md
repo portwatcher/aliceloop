@@ -320,7 +320,7 @@ recipe's `game.id` in `~/.aliceloop/games.json` (a path given is remembered).
    the classifier models its classify nodes name are present (the checks
    `doctor` and the console's gate show), and that the
    recipe's controller can be used here: `--adb` and `adb_path` for an
-   `android` recipe, `--controller` against the platform and `game.elevated`.
+   `android` recipe, and the Interception keyboard/mouse driver for Windows.
    A failure exits with one message naming the fix (`aliceloop runtime
    install`, or 安装依赖 in the console); nothing is started, no permission
    prompt appears and no path is remembered. The console's Run refuses with
@@ -331,13 +331,13 @@ recipe's `game.id` in `~/.aliceloop/games.json` (a path given is remembered).
    `game.elevated` is set and AliceLoop is not elevated, which shows Windows'
    permission prompt — and waits up to `--launch-timeout` (3 minutes) for the
    window and for its client area to have the recipe's aspect ratio.
-2. **Connect.** The native controller (the default on Windows) is AliceLoop's
+2. **Connect.** The Windows controller is AliceLoop's
    Win32 driver; for an elevated game it starts the elevated helper, which shows
    a second permission prompt unless AliceLoop itself runs as administrator.
    Windows declines a prompt nobody answers within about two minutes, so approve
-   both at the PC. `--controller maa` uses Maa's Win32 controller instead (it
-   cannot reach an elevated game from an unelevated process and is refused
-   then); an `android` recipe uses Maa's ADB controller with `--adb SERIAL`.
+   both at the PC. An `android` recipe uses Maa's ADB controller with
+   `--adb SERIAL`. The platform selects its controller; `--controller` has
+   been removed.
 3. **Check the start screen.** Before any input, fresh frames are classified
    with the recipe's screen catalog until one shows `start_screen` or one of
    `other_start_screens`. A game still loading may take until the launch budget
@@ -597,16 +597,29 @@ can or cannot run; see [docs/bettergi_import.md](docs/bettergi_import.md).
 ### Windows
 
 `run` finds the game's window by the manifest's `window_title` and
-`process_name`. Maa's Win32 controller (`--controller maa`) captures with
-PrintWindow and posts window messages, which some games ignore. The native
-controller uses AliceLoop's driver instead: it captures the client area with
-PrintWindow/BitBlt, sends keys as SendInput scan codes so games that poll
-keyboard state receive held keys, clicks with foreground SendInput cursor
-clicks, and brings the target to the foreground for input (or reports an error
-if Windows refuses focus). Switching windows during a key hold releases the key
-and stops the action; stopping also releases held keys. Some accelerated or
-protected windows expose no useful image through these capture APIs or ignore
-simulated input. Native Windows calls cannot run on macOS or Linux.
+`process_name`. Windows has one input path: the installed
+[Interception driver](https://github.com/oblitum/Interception) for keyboard,
+mouse buttons, relative camera movement, cursor clicks, drags and wheel input.
+AliceLoop writes device packets directly from Go; no Interception DLL or CGO
+is needed. Android continues to use Maa's ADB controller. The `--controller`
+switch and the SendInput/PostMessage input paths have been removed.
+
+Install the driver from its official release as administrator and restart
+Windows before running a Windows recipe. See [Windows input setup](docs/windows-input.md).
+`doctor` reports whether both a keyboard and a mouse are available; `run`
+checks them before starting the game. There is no silent fallback when a driver
+or device is missing. The first attached keyboard and mouse in driver slot
+order are used for the entire connection.
+
+Capture still uses PrintWindow/BitBlt on the client area. Input requires the
+target in the foreground; losing focus during a finite hold or drag ends the
+action and releases its input. Cancellation and closing the connection also
+release pending keys and buttons through the same device handles. A failed
+release is reported and retained for retry. Some accelerated or protected
+windows expose no useful capture or reject driver input. The driver path has
+not yet been verified against a real Windows device or game; the older live
+SendInput results do not establish that it works. Native calls cannot run on
+macOS or Linux.
 
 When the native driver connects to a target running with higher Windows
 privileges, it opens the Windows UAC permission prompt; approve it to continue
@@ -692,7 +705,8 @@ A library or resource directory given that way is checked but never installed
 into: the console's gate and `doctor` report it as missing until it is fixed or
 unset. `doctor` prints the same checks as the console's gate, one row each for
 the runtime, the OCR models, the classifier models (optional there; required
-by `run` for a recipe that names one) and the webview.
+by `run` for a recipe that names one) and the webview. On Windows, `doctor`
+also checks the Interception keyboard and mouse without injecting input.
 
 ## Configuration
 
