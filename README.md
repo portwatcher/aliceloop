@@ -823,3 +823,19 @@ CGO_ENABLED=0 go test -v ./pkg/maaext ./pkg/harness/maabackend
 Real-device connectivity, a game's acceptance of input, and paid model services
 need their devices and endpoints and are not implied by the simulator.
 [Verification](docs/verification.md) records what was checked when.
+
+## License
+
+AliceLoop is free software, licensed under the
+[GNU General Public License v3.0](LICENSE) (GPL-3.0). Copyright (C) 2026 Jury
+Schon.
+
+The ZZZ daily's parry and dodge reflex uses the flash classifier of
+[ZenlessZoneZero-OneDragon](https://github.com/OneDragon-Anything/ZenlessZoneZero-OneDragon)
+(GPL-3.0), published as the `zzz_model` release of
+[OneDragon-Anything/OneDragon-YOLO](https://github.com/OneDragon-Anything/OneDragon-YOLO)
+(`yolov8n-640-flash-20250921.zip`; that repository carries no license file of
+its own). AliceLoop neither includes nor redistributes the model: `aliceloop
+runtime install` downloads it from that release at install time and checks it
+against a pinned SHA-256 ([MaaFramework and OCR](#maaframework-and-ocr)).
+Thanks to the OneDragon authors for training and publishing it.
