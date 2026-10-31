@@ -213,7 +213,7 @@ def fight():
         for k in keys:
             combo += [{"key": k}, {"wait_ms": gap}]
     gated("CB.Fight", {"type": "And", "all_of": ["Sig.Combat"]},
-          {"readings": [text("hp", "Sig.Combat")], "when": {"roi": "hp", "contains": "/"}, "macro": combo, "record_ms": 250,  # calibration night 2026-10-31: a frame every 250 ms (about 1 MB each) to find the real flash; remove once the flash is calibrated
+          {"readings": [text("hp", "Sig.Combat")], "when": {"roi": "hp", "contains": "/"}, "macro": combo,  # record_ms 250 was the 2026-10-31 calibration: two live runs showed the classifier on real flashes, so only reflex frames are kept now
            "watch": [{"node": "Zz.Flash.Yellow", "key": SPACE, "cooldown_ms": 650},
                      {"node": "Zz.Flash.Red", "key": RMB, "cooldown_ms": 450},
                      {"node": "Read.ResultDone", "every_ms": 600}], "repeat": 8},  # the result screen stays for seconds; its OCR (77 ms) on every frame halved the frame rate
