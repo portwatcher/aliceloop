@@ -3,10 +3,8 @@
 package win32
 
 import (
-	"errors"
 	"fmt"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"unsafe"
 
@@ -75,37 +73,10 @@ func StartProcess(executable string, elevate bool) (uint32, error) {
 	if elevate {
 		verbName = "runas"
 	}
-	verb, _ := windows.UTF16PtrFromString(verbName)
-	file, err := windows.UTF16PtrFromString(executable)
+	process, err := launchShell(executable, filepath.Dir(executable), nil, verbName, 1)
 	if err != nil {
 		return 0, err
 	}
-	dir, err := windows.UTF16PtrFromString(filepath.Dir(executable))
-	if err != nil {
-		return 0, err
-	}
-	runtime.LockOSThread()
-	defer runtime.UnlockOSThread()
-	ole := windows.NewLazySystemDLL("ole32.dll")
-	hr, _, _ := ole.NewProc("CoInitializeEx").Call(0, 2|4)
-	if int32(hr) < 0 {
-		return 0, fmt.Errorf("initialize the Windows shell: HRESULT %#x", hr)
-	}
-	defer ole.NewProc("CoUninitialize").Call()
-	// SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI; SW_SHOWNORMAL.
-	info := shellExecuteInfo{Mask: 0x40 | 0x100 | 0x400, Verb: verb, File: file, Directory: dir, Show: 1}
-	info.Size = uint32(unsafe.Sizeof(info))
-	ok, _, err := windows.NewLazySystemDLL("shell32.dll").NewProc("ShellExecuteExW").Call(uintptr(unsafe.Pointer(&info)))
-	if ok == 0 {
-		if errors.Is(err, windows.ERROR_CANCELLED) {
-			return 0, fmt.Errorf("Windows administrator permission to start the game was declined")
-		}
-		return 0, fmt.Errorf("start %s: %w", executable, err)
-	}
-	if info.Process == 0 {
-		return 0, nil
-	}
-	defer windows.CloseHandle(info.Process)
-	pid, err := windows.GetProcessId(info.Process)
-	return pid, err
+	defer windows.CloseHandle(process)
+	return windows.GetProcessId(process)
 }

@@ -24,13 +24,16 @@ newer releases ([Updates](#updates)).
 ## Quick start
 
 The released binary ([Releases](https://github.com/portwatcher/aliceloop/releases),
-Windows for now, see [Releases](#releases)) needs nothing else: double-click
+Windows for now, see [Releases](#releases)): double-click
 `aliceloop.exe` (or run a macOS or Linux binary built from source with no command) and the console window opens and
 installs what AliceLoop needs at once, in the background: the official
 MaaFramework release for the platform, its OCR models and the classifier
 models recipes use, from GitHub, into `~/.aliceloop/runtime`. Until they are in place the console shows only that
 installation and a 安装依赖 button ([The console](#the-console)); a later start
-with everything present installs nothing.
+with everything present installs nothing. On Windows the same startup flow
+also downloads and verifies the Interception input driver installer. Approve
+Windows' administrator permission prompt, then restart Windows when the gate
+asks; restarting the app before that never reinstalls the driver.
 
 From source, it requires Go 1.27.3 or newer (MyGo, the desktop window's
 library, needs it). Building requires no C/C++ compiler and no MaaFramework
@@ -604,10 +607,15 @@ AliceLoop writes device packets directly from Go; no Interception DLL or CGO
 is needed. Android continues to use Maa's ADB controller. The `--controller`
 switch and the SendInput/PostMessage input paths have been removed.
 
-Install the driver from its official release as administrator and restart
-Windows before running a Windows recipe. See [Windows input setup](docs/windows-input.md).
-`doctor` reports whether both a keyboard and a mouse are available; `run`
-checks them before starting the game. There is no silent fallback when a driver
+The console's existing startup installer manages the driver automatically:
+check, download the official release, verify the archive and installer against
+pinned SHA-256 values, request administrator permission, and install once.
+The gate then asks you to restart Windows and reopen AliceLoop. It neither
+reinstalls while waiting nor restarts the computer itself. A command-line
+setup uses `aliceloop runtime install`. See [Windows input setup](docs/windows-input.md).
+`doctor` uses the same dependency check and reports `RESTART` until the reboot;
+afterward it checks that both a keyboard and mouse are usable. `run` checks
+the same dependency before starting the game. There is no silent fallback when a driver
 or device is missing. The first attached keyboard and mouse in driver slot
 order are used for the entire connection.
 

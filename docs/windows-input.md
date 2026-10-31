@@ -6,25 +6,42 @@ through an installed keyboard/mouse filter driver, similar to a macro utility;
 it does not turn the computer into a physical USB macro device. Android uses
 Maa's ADB controller. There is no input backend selector or fallback.
 
-## Setup
+## Automatic setup
 
-1. Download the driver installer from the project's
-   [official release](https://github.com/oblitum/Interception/releases/tag/v1.0.1).
-2. Extract it and open an Administrator terminal in its command-line installer
-   directory. Run `install-interception.exe` for its instructions, then
-   `install-interception.exe /install`.
-3. Restart Windows and connect a keyboard and mouse.
-4. Run `aliceloop doctor`. Its `Windows input` row should say
-   `OK — Interception keyboard and mouse`.
-5. Run or cook a recipe normally. Windows recipes always use this driver;
-   `--controller` was removed. The existing administrator permission prompt
-   still applies when connecting to an elevated game.
+1. Open AliceLoop normally. Its existing dependency manager checks the input
+   driver along with MaaFramework and its models. When absent, it downloads
+   the [official v1.0.1 release](https://github.com/oblitum/Interception/releases/tag/v1.0.1)
+   and verifies both the archive and installer against pinned SHA-256 values.
+2. Approve the Windows administrator permission prompt. AliceLoop runs the
+   official installer with `/install`, using its existing UAC launcher.
+3. The dependency gate shows **需要重启 Windows**. Save other work, restart
+   Windows yourself, then reopen AliceLoop with a keyboard and mouse connected.
+   AliceLoop never restarts the computer automatically.
+4. Run or cook normally. For a terminal setup, `aliceloop runtime install`
+   uses this same dependency, and `aliceloop doctor` reports its current status.
 
-Driver installation is a separate system operation. AliceLoop neither bundles
-nor installs the driver. Its binaries and installer have their own upstream
-license. The upstream README lists Windows XP through Windows 10 as tested;
-AliceLoop's Interception path has not been tested on Windows hardware yet.
-Driver availability on a particular Windows version must be checked there.
+Already usable drivers cause no download or permission prompt. After an
+installation, the receipt under `runtime/interception/installed-boot` records
+Windows' kernel boot timestamp. Another app start or install click on that
+boot waits for restart instead of reinstalling. After a new boot, a driver
+that remains unusable is reported as a device or system problem rather than
+asking for endless restarts. A canceled permission prompt or failed download
+can be retried; verified archives and partial downloads are reused. Partial
+registration is repaired by the official installer on the next attempt.
+
+Driver installation is a system operation. An installer Windows has already
+started is allowed to finish if AliceLoop closes; it is not killed mid-update.
+Recipes and configuration cannot override the download source or digests.
+The release cache retains the upstream archive and its included license
+materials; AliceLoop does not bundle driver or installer binaries. Their
+upstream license remains separate. The upstream README lists Windows XP
+through Windows 10 as tested; actual installation, reboot detection and game
+input on Windows hardware remain **unverified** here.
+
+For manual recovery, download the official release, extract it, and run
+`install-interception.exe /install` from an Administrator terminal in its
+`command line installer` directory, then restart Windows. A manually installed
+driver is detected without being installed again.
 
 ## Delivery and failure behavior
 
@@ -35,8 +52,9 @@ Windows calls. It needs no Interception DLL, compiler, Maa library or network
 request for these input calls. A recipe still needs its usual Maa runtime and
 recognition resources.
 
-No physical input is intercepted: no filters, event hooks or receive loop are
-installed. The user's physical keyboard and mouse remain usable. Missing
+The input connection installs no capture filters, event hooks or receive
+loop; the system driver installed during setup is the keyboard/mouse filter.
+The user's physical keyboard and mouse remain usable. Missing
 devices, access errors, driver rejection and short writes are reported.
 `run` checks the driver before starting a game; `cook` checks on connection.
 The elevated helper opens its own devices and sends startup errors back through
@@ -56,10 +74,14 @@ If Windows refuses foreground activation, focus the target and retry.
 
 ## Manual acceptance on Windows
 
-These checks still need a real Windows host with the driver installed:
+These checks still need a real Windows host:
 
-- Verify `doctor` and a run fail clearly before installation, then pass the
-  driver check after installation and reboot.
+- Launch the console without the driver. Verify download, checksum validation,
+  UAC approval/decline, successful installation and the pending restart gate.
+  Relaunch before reboot: no repeated download or UAC. Restart Windows and
+  verify the gate clears only when both devices are usable. Verify `doctor`
+  reports RESTART before reboot, and an unusable device after reboot is not
+  treated as another installation or restart request.
 - In a disposable target, verify letters, cursor keys, a finite key hold,
   left/right/middle buttons, absolute clicks, a drag, relative movement and
   wheel direction. Check coordinates on a second monitor with negative origin.

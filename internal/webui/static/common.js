@@ -145,8 +145,8 @@ export function appendScrolling(list, item, limit = 2000) {
 // button, 安装依赖. The server refuses runs and cooks meanwhile too. When
 // the checks pass the panel goes and the page is usable, without a
 // reload; pages that care listen for the window's "deps-ready" event.
-const depTitles = { maa: "MaaFramework 运行时", ocr: "OCR 模型", models: "分类模型" };
-const stageTitles = { release: "查询最新发行版", download: "下载", verify: "校验", extract: "解压", ocr: "下载 OCR 模型", models: "下载分类模型" };
+const depTitles = { maa: "MaaFramework 运行时", ocr: "OCR 模型", models: "分类模型", interception: "Windows 键鼠驱动" };
+const stageTitles = { release: "查询最新发行版", download: "下载", verify: "校验", extract: "解压", ocr: "下载 OCR 模型", models: "下载分类模型", permission: "等待管理员授权", restart: "等待重启 Windows" };
 const gated = (st) => !st.ready || st.installing;
 const gate = { panel: null, stream: null, last: null };
 
@@ -159,7 +159,9 @@ function depRow(d, st) {
   let text = "缺失";
   if (d.ok) [state, text] = ["ok", "已就绪"];
   else if (st.installing && st.progress && st.progress.dep === d.name) [state, text] = ["running", "安装中"];
+  else if (d.restart_required) [state, text] = ["warn", "需重启"];
   else if (!d.required) [state, text] = ["warn", "可选"];
+  else if (d.manual) [state, text] = ["warn", "需处理"];
   const detail = d.ok ? [d.version, d.path].filter(Boolean).join(" · ") : d.detail === "not installed" ? "未安装" : d.detail;
   return el(
     "li",
@@ -179,7 +181,7 @@ function depRow(d, st) {
 function progressRow(p) {
   if (!p) return el("p", { class: "muted small" }, "正在检查…");
   const stage = stageTitles[p.stage] || p.stage;
-  const what = p.stage === "download" || p.stage === "ocr" || p.stage === "models" ? `${stage}：${p.message}` : stage;
+  const what = p.message ? `${stage}：${p.message}` : stage;
   const bar = el("progress", { max: p.total > 0 ? p.total : undefined, value: p.total > 0 ? p.done : undefined, "aria-label": "安装进度" });
   if (p.total <= 0) bar.removeAttribute("value");
   const amount = p.total > 0 ? `${mb(p.done)} / ${mb(p.total)} MB（${Math.floor((p.done * 100) / p.total)}%）` : p.done > 0 ? `${mb(p.done)} MB` : "";
@@ -207,22 +209,32 @@ function showDeps(st) {
     return;
   }
   const missing = st.deps.filter((d) => d.required && !d.ok);
-  const button = el("button", { type: "button", class: "primary", disabled: st.installing, onclick: installDeps }, st.installing ? "正在安装…" : "安装依赖");
+  const restarting = missing.some((d) => d.restart_required);
+  const installingDriver = st.deps.some((d) => d.name === "interception" && !d.ok && !d.manual && !d.restart_required);
+  const canInstall = st.deps.some((d) => !d.ok && !d.manual && !d.restart_required);
+  const canRecheck = missing.some((d) => d.manual && !d.restart_required);
+  const button = el("button", { type: "button", class: "primary", disabled: st.installing || (!canInstall && !canRecheck), onclick: installDeps }, st.installing ? "正在安装…" : canInstall ? "安装依赖" : restarting ? "等待重启 Windows" : "重新检查");
   const panel = el(
     "section",
     { class: "panel gate", role: "region", "aria-labelledby": "gate-title", "aria-busy": st.installing ? "true" : "false" },
-    el("h2", { id: "gate-title" }, st.installing ? "正在安装依赖" : "需要安装依赖"),
+    el("h2", { id: "gate-title" }, st.installing ? "正在安装依赖" : restarting ? "需要重启 Windows" : canInstall ? "需要安装依赖" : "需要处理依赖"),
     el(
       "p",
       { class: "muted" },
       st.installing
-        ? "AliceLoop 正在下载 MaaFramework 官方发行版和 OCR 模型到 ~/.aliceloop/runtime，完成后控制台自动可用。"
-        : `运行和烹制配方需要${missing.map((d) => depTitles[d.name] || d.title).join("和") || "以下组件"}。安装会从 GitHub 下载官方发行版到 ~/.aliceloop/runtime，已有的文件不会重复下载。`,
+        ? restarting
+          ? "正在安装其余依赖。键鼠驱动已安装，完成后请重启 Windows 并重新打开 AliceLoop。"
+          : installingDriver
+            ? "AliceLoop 正在下载并校验官方组件。键鼠驱动安装时会请求管理员授权，安装后需要重启 Windows。"
+            : "AliceLoop 正在下载并校验所需组件，完成后控制台自动可用。"
+        : restarting
+          ? "键鼠驱动已安装。请保存其他工作，重启 Windows 后重新打开 AliceLoop；重启前不会重复安装驱动。"
+          : `运行和烹制配方需要${missing.map((d) => depTitles[d.name] || d.title).join("和") || "以下组件"}。已有组件不会重复安装；请按下方状态处理。`,
     ),
     el("ul", { class: "list" }, st.deps.map((d) => depRow(d, st))),
     st.installing ? progressRow(st.progress) : null,
     st.error ? el("p", { class: "error", role: "alert" }, `安装失败：${st.error}`) : null,
-    el("div", { class: "row" }, button, st.error ? el("span", { class: "muted small" }, "检查网络后可重试；已下载的部分会接着下载。") : null),
+    el("div", { class: "row" }, button, st.error ? el("span", { class: "muted small" }, "按错误提示处理后可重试；已下载的部分会接着下载。") : null),
   );
   if (gate.panel) gate.panel.replaceWith(panel);
   else {

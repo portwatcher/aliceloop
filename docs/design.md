@@ -432,6 +432,17 @@ input delivery and game compatibility are **unverified**. The live results
 below describe earlier input implementations, not Interception. Setup and a
 manual acceptance sequence are in [windows-input.md](windows-input.md).
 
+The existing startup dependency manager also manages the Windows driver:
+`deps.Interception` downloads the official pinned archive with the shared
+resumable downloader, verifies archive and installer hashes, and invokes the
+shared Win32 UAC launcher. `Status.RestartRequired` keeps the gate closed while
+Manager skips reinstallation and continues other dependencies. A kernel boot
+timestamp receipt distinguishes awaiting restart from an unusable driver
+after reboot; the latter is a manual device/system problem, never an install
+loop. `runtime install`, `doctor` and Windows recipe preflight use that same
+dependency. No driver or installer binary is bundled. Actual Windows setup
+and reboot behavior remain unverified.
+
 Verified on Windows 11 with MaaFramework v5.14.3 and its OCR models, offline, at $0:
 
 - `TestMenuChainRunsThroughMaaTasker` — the selftest's menu chain 角色 → 圣遗物 → 圣遗物推荐 → 来源 → 传送 drawn with a system CJK font, read by Maa's OCR, driven by Maa's Tasker through `DriverController`: five taps, the resin purchase never visited, one ranked `AliceDecide` decision, the teleport authorized by `AliceRequire` and its frame saved.

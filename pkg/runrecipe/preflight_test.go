@@ -129,7 +129,7 @@ func TestPreflightPassesWithItsPrerequisites(t *testing.T) {
 		if inputErr == nil && err != nil {
 			t.Fatal(err)
 		}
-		if inputErr != nil && (err == nil || !strings.Contains(err.Error(), "Interception")) {
+		if inputErr != nil && (err == nil || !strings.Contains(err.Error(), "Windows input driver")) {
 			t.Fatalf("missing driver: %v", err)
 		}
 	}

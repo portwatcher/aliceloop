@@ -164,13 +164,6 @@ func doctor(ctx context.Context, c config.Config, src config.Sources) error {
 			fmt.Fprintln(w, "ADB\tOK\t", strings.ReplaceAll(strings.TrimSpace(string(b)), "\n", "; "))
 		}
 	}
-	if runtime.GOOS == "windows" {
-		if err := win32.CheckInput(); err != nil {
-			fmt.Fprintf(w, "Windows input\tMISSING\t%v\n", err)
-		} else {
-			fmt.Fprintln(w, "Windows input\tOK\tInterception keyboard and mouse")
-		}
-	}
 	doctorDeps(ctx, w, consoleDeps(c))
 	doctorLLM(w, c, src)
 	jev := "Not configured"

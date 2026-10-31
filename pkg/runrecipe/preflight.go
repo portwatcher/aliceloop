@@ -6,7 +6,6 @@ import (
 	"os/exec"
 	"runtime"
 
-	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/deps"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
@@ -32,7 +31,7 @@ func Preflight(ctx context.Context, o Options, l *recipe.Loaded, c config.Config
 		return err
 	}
 	if l.Game.Platform == recipe.PlatformWindows {
-		if err := win32.CheckInput(); err != nil {
+		if err := deps.Require(ctx, []deps.Dependency{&deps.Interception{Dir: c.RuntimeDir}}); err != nil {
 			return err
 		}
 	}
