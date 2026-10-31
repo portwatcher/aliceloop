@@ -37,6 +37,20 @@ type Driver struct {
 	jumps        int
 	collisions   int
 	gauge        int
+	// obstacles stand on the path instead of the timed one (ObstacleTick);
+	// blocking is 1 + the index of the one walked into, which a jump
+	// clears, or 0.
+	obstacles []obstacle
+	blocking  int
+	// slip is the fraction lost from the nth move; nil loses nothing.
+	slip  func(move int) float64
+	moves int
+}
+
+type obstacle struct {
+	at      nav.Point
+	radius  float64
+	cleared bool
 }
 type hudFrame struct {
 	*image.RGBA
@@ -62,12 +76,8 @@ func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if !d.connected {
-		return nil, nil, fmt.Errorf("simulator is disconnected")
-	}
-	d.tick++
-	if d.tick == d.ObstacleTick {
-		d.blocked = true
+	if err := d.advance(); err != nil {
+		return nil, nil, err
 	}
 	prompt := ""
 	for _, w := range d.Waypoints {
@@ -94,6 +104,19 @@ func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
 	var b bytes.Buffer
 	e := png.Encode(&b, f)
 	return f, b.Bytes(), e
+}
+
+// advance moves the world clock by one capture; the timed obstacle
+// appears at ObstacleTick.
+func (d *Driver) advance() error {
+	if !d.connected {
+		return fmt.Errorf("simulator is disconnected")
+	}
+	d.tick++
+	if d.tick == d.ObstacleTick {
+		d.blocked = true
+	}
+	return nil
 }
 
 // Synthetic OCR returns the text rendered into this immutable frame, never live driver state.
@@ -152,6 +175,10 @@ func (d *Driver) KeyTap(ctx context.Context, key string) error {
 	case "SPACE":
 		d.blocked = false
 		d.jumps++
+		if d.blocking > 0 {
+			d.obstacles[d.blocking-1].cleared = true
+			d.blocking = 0
+		}
 	case "5":
 		d.gauge = 100
 	case "F":
@@ -188,10 +215,41 @@ func (d *Driver) KeyHold(ctx context.Context, key string, ms int) error {
 	default:
 		return nil
 	}
-	d.Position.X += math.Cos(theta) * float64(ms) * scale
-	d.Position.Y += math.Sin(theta) * float64(ms) * scale
-	d.Position.Z = math.Min(4, math.Max(0, (d.Position.X-24)/4))
+	dist := float64(ms) * scale
+	if d.slip != nil {
+		dist *= 1 - d.slip(d.moves)
+	}
+	d.moves++
+	if len(d.obstacles) == 0 {
+		d.moveTo(d.Position.X+math.Cos(theta)*dist, d.Position.Y+math.Sin(theta)*dist)
+		return nil
+	}
+	// Walk in short steps and stop at the first obstacle in the way.
+	from, n := d.Position, max(1, int(math.Ceil(dist/0.25)))
+	for i := 1; i <= n; i++ {
+		x, y := from.X+math.Cos(theta)*dist*float64(i)/float64(n), from.Y+math.Sin(theta)*dist*float64(i)/float64(n)
+		if k := d.obstacleAt(x, y); k >= 0 {
+			d.blocked, d.blocking = true, k+1
+			return nil
+		}
+		d.moveTo(x, y)
+	}
 	return nil
+}
+
+func (d *Driver) moveTo(x, y float64) {
+	d.Position.X, d.Position.Y = x, y
+	d.Position.Z = math.Min(4, math.Max(0, (d.Position.X-24)/4))
+}
+
+// obstacleAt is the uncleared obstacle covering a ground point, or -1.
+func (d *Driver) obstacleAt(x, y float64) int {
+	for i, o := range d.obstacles {
+		if !o.cleared && math.Hypot(x-o.at.X, y-o.at.Y) <= o.radius {
+			return i
+		}
+	}
+	return -1
 }
 func (d *Driver) KeyDown(ctx context.Context, key string) error {
 	return d.KeyHold(ctx, key, 100)
