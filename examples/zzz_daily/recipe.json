@@ -22504,32 +22504,14 @@
       "post_delay_ms": 0
     },
     {
-      "name": "Zz.Gold",
+      "name": "Zz.Flash.Yellow",
       "recognition": {
-        "type": "ColorMatch",
-        "roi": [
-          320,
-          144,
-          640,
-          396
-        ],
-        "color": {
-          "method": 4,
-          "lower": [
-            [
-              204,
-              173,
-              13
-            ]
-          ],
-          "upper": [
-            [
-              255,
-              255,
-              115
-            ]
-          ],
-          "count": 6000
+        "type": "NeuralNetworkClassify",
+        "classify": {
+          "model": "zzz_flash",
+          "expected": [
+            "yellow"
+          ]
         }
       },
       "action": {
@@ -22537,32 +22519,14 @@
       }
     },
     {
-      "name": "Zz.Red",
+      "name": "Zz.Flash.Red",
       "recognition": {
-        "type": "ColorMatch",
-        "roi": [
-          320,
-          144,
-          640,
-          396
-        ],
-        "color": {
-          "method": 4,
-          "lower": [
-            [
-              204,
-              0,
-              0
-            ]
-          ],
-          "upper": [
-            [
-              255,
-              99,
-              99
-            ]
-          ],
-          "count": 6000
+        "type": "NeuralNetworkClassify",
+        "classify": {
+          "model": "zzz_flash",
+          "expected": [
+            "red"
+          ]
         }
       },
       "action": {
@@ -22651,16 +22615,14 @@
           ],
           "watch": [
             {
-              "node": "Zz.Gold",
+              "node": "Zz.Flash.Yellow",
               "key": 32,
-              "cooldown_ms": 650,
-              "min_rise": 1500
+              "cooldown_ms": 650
             },
             {
-              "node": "Zz.Red",
+              "node": "Zz.Flash.Red",
               "key": 2,
-              "cooldown_ms": 450,
-              "min_rise": 1500
+              "cooldown_ms": 450
             },
             {
               "node": "Read.ResultDone",

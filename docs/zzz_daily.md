@@ -83,17 +83,32 @@ task. Recipe-level avoid labels: 菲林, 以太电池, 储备电量, 调频, 分
 The combat combo is the one from the YAML engine (see History) as taps
 (LMB×3, LMB, E, SPACE, LMB×3), sent as one observed macro repeated with a
 fresh frame between runs; the former W hold and the 750 ms LMB hold stay
-taps. The reflexes ride on it as `watch` items (SPACE on a gold flash, RMB on
-a red flash, with the former cooldowns), and the result screen's 完成 stops
-it. This macro was added after the live run below and first ran live on
-2026-10-29/30, where the owner saw almost no parry: the gold node hit 1–2 s
-gold effects on consecutive frames (up to 70k of the crop's 253k pixels), and
-the 完成 OCR (77 ms median) ran on every frame, about 133 ms a frame. Since
-2026-10-31 the 完成 item runs every 600 ms and both flashes need a `min_rise`
-of 1500 pixels over the previous frame (the former YAML `min_increase`); each
-reflex saves its frame as an `AliceReflex` event. Neither is calibrated on a
-frame of the real flash yet. The macro's own SPACE is the party rotation, so a
-parry it lands is luck. The battery/cost ratio is read by two crops that must
+taps. The reflexes ride on it as `watch` items (SPACE on a yellow flash, the
+defensive assist window; RMB on a red one, a dodge; with the former 650 and
+450 ms cooldowns), and the result screen's 完成 stops it. This macro was added
+after the live run below and first ran live on 2026-10-29/30, where the owner
+saw almost no parry: the ColorMatch gold node hit 1–2 s gold effects on
+consecutive frames (up to 70k of the crop's 253k pixels), and the 完成 OCR
+(77 ms median) ran on every frame, about 133 ms a frame. Since 2026-10-31 the
+完成 item runs every 600 ms. That night a `min_rise` of 1500 pixels over the
+previous frame still left all 62 saved reflex frames false (arena
+scaffolding, damage numbers, our own effects, the result banner) and caught
+no real flash, so both reflexes now read a classifier instead of a colour:
+`Zz.Flash.Yellow` and `Zz.Flash.Red` are `NeuralNetworkClassify` nodes on the
+whole frame with the `zzz_flash` model (classes none, red, yellow), the flash
+classifier of
+[ZenlessZoneZero-OneDragon](https://github.com/OneDragon-Anything/ZenlessZoneZero-OneDragon)
+(GPL-3.0) from the `zzz_model` release of
+[OneDragon-YOLO](https://github.com/OneDragon-Anything/OneDragon-YOLO), which
+`aliceloop runtime install` downloads; `run` refuses to start the recipe
+without it. Offline through Maa on the 195 frames of that night's first fight
+it named exactly the four real flashes (red on frames 55 and 172, yellow on
+96 and 134) and nothing else. Maa softmaxes the model's already softmaxed
+output, so a confident class scores about 0.58: the nodes have no threshold.
+Each reflex still saves its frame as an `AliceReflex` event, and the fight
+still records a frame every 250 ms (`record_ms`) until a live run has shown
+the classifier on real flashes. The macro's own SPACE is the party rotation,
+so a parry it lands is luck. The battery/cost ratio is read by two crops that must
 agree; a tight crop read 400/100 as 406/100 and 00/100 on live frames. No
 measured perfect-assist success rate is claimed.
 

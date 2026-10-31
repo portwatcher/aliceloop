@@ -64,10 +64,10 @@ func TestRunOnAnEmptyHomeTouchesNothing(t *testing.T) {
 	fake := &recordingLauncher{}
 	_, err := Prepare(context.Background(), Options{Game: exe, Recipe: filepath.Join("..", "..", "examples", "zzz_daily"), Launcher: fake, Log: quiet}, c)
 	var missing *deps.MissingError
-	if !errors.As(err, &missing) || len(missing.Deps) != 2 {
-		t.Fatalf("want both dependencies missing: %v", err)
+	if !errors.As(err, &missing) || len(missing.Deps) != 3 {
+		t.Fatalf("want the runtime, the OCR models and the flash classifier missing: %v", err)
 	}
-	for _, want := range []string{"MaaFramework runtime (not installed)", "OCR models", "aliceloop runtime install", "安装依赖"} {
+	for _, want := range []string{"MaaFramework runtime (not installed)", "OCR models", "Classifier models (zzz_flash not installed)", "aliceloop runtime install", "安装依赖"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Fatalf("%q lacks %q", err, want)
 		}

@@ -38,6 +38,16 @@ def color(name, r, lower, upper, count, method=4):
          "action": {"type": "DoNothing"}})
 
 
+def classify(name, model, expected, r=None):
+    """A classifier model's verdict (Maa's NeuralNetworkClassify): hits when
+    the model's top class on the ROI (the whole frame without one) is one of
+    the expected labels. `aliceloop runtime install` installs the model."""
+    rec = {"type": "NeuralNetworkClassify", "classify": {"model": model, "expected": expected if isinstance(expected, list) else [expected]}}
+    if r is not None:
+        rec["roi"] = r
+    add({"name": name, "recognition": rec, "action": {"type": "DoNothing"}})
+
+
 def combo(name, typ, refs_):
     key = "all_of" if typ == "And" else "any_of"
     add({"name": name, "recognition": {"type": typ, key: refs_}, "action": {"type": "DoNothing"}})

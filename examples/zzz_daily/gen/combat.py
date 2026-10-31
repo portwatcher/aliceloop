@@ -5,7 +5,7 @@ screen, and again until the observed battery is below 20. Each enemy card
 costs 20 battery."""
 
 from handbook import chain, popups
-from zzz import KEY_E, LMB, R_MENU, RMB, SPACE, add, blocked, color, combo, done, entry, gated, number, ocr, point, presence, refs, roi, scr, screen, text, wait
+from zzz import KEY_E, LMB, R_MENU, RMB, SPACE, add, blocked, classify, color, combo, done, entry, gated, number, ocr, point, presence, refs, scr, screen, text, wait
 
 
 def build():
@@ -181,25 +181,34 @@ def fight():
     effects on every frame (up to 70k px), and the 完成 OCR (77 ms) on
     every frame held the loop near 133 ms a frame (data fix: every_ms,
     then engine: min_rise, 2026-10-31). The macro's own SPACE is the
-    party rotation; a parry it lands is luck."""
+    party rotation; a parry it lands is luck.
+
+    On the 2026-10-31 live night all 62 reflex frames of the ColorMatch
+    flash nodes were false positives (arena scaffolding, damage numbers, our
+    own effects, the result banner) and none was a real flash. The reflexes
+    now read OneDragon's flash classifier (zzz_flash: none, red, yellow;
+    ZenlessZoneZero-OneDragon, GPL-3.0, installed by `aliceloop runtime
+    install`) over the whole frame: offline through Maa on the 195 frames of
+    that night's first fight it named exactly the four real flashes (red on
+    two, yellow on two) and nothing else (data fix: the recipe's
+    recognition; the schema gained NeuralNetworkClassify for it)."""
     f_list = refs("CB.Verify", "CB.Fight", "CB.F.Wait")
     f_err = refs("CB.F.Blocked")
-    # Former YAML gold_flash (255,224,64) and red_flash (255,48,48) within 20 %
-    # per channel over the centre of the frame, 2.5 % of its pixels; min_rise
-    # is the former YAML min_increase (0.006 of the 640x396 crop, a flash and
-    # not a standing colour) over the previous frame. Not yet calibrated on a
-    # frame of the real flash: each reflex now saves its frame (AliceReflex).
-    r_flash = roi(0.25, 0.2, 0.5, 0.55)
-    color("Zz.Gold", r_flash, [204, 173, 13], [255, 255, 115], 6000)
-    color("Zz.Red", r_flash, [204, 0, 0], [255, 99, 99], 6000)
+    # The classifier decides on its top class alone: Maa softmaxes the
+    # model's already softmaxed output, so a confident class reads about
+    # 0.58 and a score threshold would only drop real flashes. A yellow
+    # flash is the defensive assist window (SPACE), a red one an
+    # unblockable attack (dodge). Each reflex saves its frame (AliceReflex).
+    classify("Zz.Flash.Yellow", "zzz_flash", "yellow")
+    classify("Zz.Flash.Red", "zzz_flash", "red")
     combo = []
     for keys, gap in (([LMB, LMB, LMB], 140), ([LMB], 100), ([KEY_E], 100), ([SPACE], 100), ([LMB, LMB, LMB], 140)):
         for k in keys:
             combo += [{"key": k}, {"wait_ms": gap}]
     gated("CB.Fight", scr("combat"),
           {"readings": [text("hp", "Sig.Combat")], "when": {"roi": "hp", "contains": "/"}, "macro": combo, "record_ms": 250,  # calibration night 2026-10-31: a frame every 250 ms (about 1 MB each) to find the real flash; remove once the flash is calibrated
-           "watch": [{"node": "Zz.Gold", "key": SPACE, "cooldown_ms": 650, "min_rise": 1500},
-                     {"node": "Zz.Red", "key": RMB, "cooldown_ms": 450, "min_rise": 1500},
+           "watch": [{"node": "Zz.Flash.Yellow", "key": SPACE, "cooldown_ms": 650},
+                     {"node": "Zz.Flash.Red", "key": RMB, "cooldown_ms": 450},
                      {"node": "Read.ResultDone", "every_ms": 600}], "repeat": 8},  # the result screen stays for seconds; its OCR (77 ms) on every frame halved the frame rate
           f_list, f_list, post=0, max_hit=3000, timeout=60000)  # a one-card fight ends inside the macro: the HP text is gone on the next frame, which is the result's fade, not a blocker (2026-10-29 03:17)
     wait("CB.F.Wait", f_list, f_err, 600)
