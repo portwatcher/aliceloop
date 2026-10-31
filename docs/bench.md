@@ -53,7 +53,13 @@ dynamic ones are keyed by what they act on (the nth entry of a page, the nth
 capture, the nth move), never by wall time. The same seed and the same
 sequence of captures and inputs give the same frames, labels and timings;
 the engine's own timing decides that sequence, so two runs of one seed can
-still differ where the engine polls a different number of times.
+still differ where the engine polls a different number of times. The
+patrol's key holds last as long as the key was really down, so its
+positions also follow the host's timing: a run that ends near a radius
+boundary can pass on one run and fail on the next (`patrol-obstacles`
+seed 2 does). With three seeds one flip moves a pass rate by 0.33, more
+than the tolerance, so the baseline keeps such a scenario's lower rate: a
+rate above the baseline never fails.
 
 | perturbation | world | parameters | what it does |
 |---|---|---|---|

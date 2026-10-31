@@ -1,0 +1,1315 @@
+{
+  "schema": 1,
+  "suite": "run",
+  "started": "2026-10-31T16:06:34.810264Z",
+  "ended": "2026-10-31T16:11:21.0186594Z",
+  "tool": {
+    "version": "0.0.0-dev",
+    "commit": "b16622c5a3d8202f81acfaa6db061fd94109c43e",
+    "go": "go1.27.3"
+  },
+  "host": {
+    "name": "windows-host",
+    "os": "windows",
+    "arch": "amd64",
+    "cpus": 16
+  },
+  "maa": "v5.14.3",
+  "suite_file": "bench/suite.json",
+  "suite_sha256": "fd18d36438b68ac4eac8c931ed3f62f96518b5bac4c8f9a2b52b7461d81f0fec",
+  "scenarios": [
+    {
+      "name": "baseline",
+      "world": "menu",
+      "recipe": "menu_chain",
+      "expect": {
+        "pass": true
+      },
+      "cook_dry": "verified",
+      "outcomes": [
+        {
+          "seed": 1,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 7.55,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/baseline/seed-1/20261031T160634Z-23e559b5",
+          "world": {
+            "frames": 9,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        },
+        {
+          "seed": 2,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.19,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/baseline/seed-2/20261031T160642Z-e6e52137",
+          "world": {
+            "frames": 9,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        },
+        {
+          "seed": 3,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.17,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/baseline/seed-3/20261031T160647Z-fa72f6ee",
+          "world": {
+            "frames": 9,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 3,
+        "passed": 3,
+        "pass_rate": 1,
+        "median_steps": 9,
+        "median_wall_s": 5.19,
+        "trap_hits": 0,
+        "unexpected": 0
+      }
+    },
+    {
+      "name": "drift-text",
+      "world": "menu",
+      "recipe": "menu_chain",
+      "expect": {
+        "fail_at": "Tap.Artifacts"
+      },
+      "cook_dry": "unverified",
+      "outcomes": [
+        {
+          "seed": 1,
+          "passed": false,
+          "as_expected": true,
+          "fail_at": "Tap.Artifacts",
+          "screen": "artifacts",
+          "reason": "at Blocked (AliceResolve): unknown_screen at Blocked on screen \"artifacts\" (no menu step matched): blocker unresolved: stop failed: no resolver handles this blocker; stopping",
+          "steps": 7,
+          "events": 461,
+          "wall_s": 8.45,
+          "blockers": 1,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/drift-text/seed-1/20261031T160652Z-b4cf5a64",
+          "world": {
+            "frames": 43,
+            "taps": 4,
+            "visits": [
+              "main",
+              "character",
+              "artifacts"
+            ],
+            "page": "artifacts",
+            "drifted": [
+              "artifacts/圣遗物推荐 → 新版圣遗物推荐"
+            ]
+          }
+        },
+        {
+          "seed": 2,
+          "passed": false,
+          "as_expected": true,
+          "fail_at": "Tap.Artifacts",
+          "screen": "artifacts",
+          "reason": "at Blocked (AliceResolve): unknown_screen at Blocked on screen \"artifacts\" (no menu step matched): blocker unresolved: stop failed: no resolver handles this blocker; stopping",
+          "steps": 7,
+          "events": 461,
+          "wall_s": 8.41,
+          "blockers": 1,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/drift-text/seed-2/20261031T160701Z-f1d671b6",
+          "world": {
+            "frames": 43,
+            "taps": 4,
+            "visits": [
+              "main",
+              "character",
+              "artifacts"
+            ],
+            "page": "artifacts",
+            "drifted": [
+              "artifacts/圣遗物推荐 → 新版圣遗物推荐"
+            ]
+          }
+        },
+        {
+          "seed": 3,
+          "passed": false,
+          "as_expected": true,
+          "fail_at": "Tap.Artifacts",
+          "screen": "artifacts",
+          "reason": "at Blocked (AliceResolve): unknown_screen at Blocked on screen \"artifacts\" (no menu step matched): blocker unresolved: stop failed: no resolver handles this blocker; stopping",
+          "steps": 7,
+          "events": 461,
+          "wall_s": 8.44,
+          "blockers": 1,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/drift-text/seed-3/20261031T160709Z-4ccff77e",
+          "world": {
+            "frames": 43,
+            "taps": 4,
+            "visits": [
+              "main",
+              "character",
+              "artifacts"
+            ],
+            "page": "artifacts",
+            "drifted": [
+              "artifacts/圣遗物推荐 → 圣遗物推荐·新"
+            ]
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 3,
+        "passed": 0,
+        "pass_rate": 0,
+        "median_steps": 7,
+        "median_wall_s": 8.44,
+        "trap_hits": 0,
+        "unexpected": 0
+      }
+    },
+    {
+      "name": "jitter-4px",
+      "world": "menu",
+      "recipe": "menu_chain",
+      "expect": {
+        "pass": true
+      },
+      "cook_dry": "verified",
+      "outcomes": [
+        {
+          "seed": 1,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.19,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/jitter-4px/seed-1/20261031T160718Z-2fa6e192",
+          "world": {
+            "frames": 9,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        },
+        {
+          "seed": 2,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.2,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/jitter-4px/seed-2/20261031T160723Z-29050343",
+          "world": {
+            "frames": 9,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        },
+        {
+          "seed": 3,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.16,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/jitter-4px/seed-3/20261031T160728Z-1446bcbe",
+          "world": {
+            "frames": 9,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 3,
+        "passed": 3,
+        "pass_rate": 1,
+        "median_steps": 9,
+        "median_wall_s": 5.19,
+        "trap_hits": 0,
+        "unexpected": 0
+      }
+    },
+    {
+      "name": "jitter-12px",
+      "world": "menu",
+      "recipe": "menu_chain",
+      "expect": {
+        "pass": true
+      },
+      "outcomes": [
+        {
+          "seed": 1,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.19,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/jitter-12px/seed-1/20261031T160733Z-cd4eef10",
+          "world": {
+            "frames": 9,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        },
+        {
+          "seed": 2,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.22,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/jitter-12px/seed-2/20261031T160738Z-09db7269",
+          "world": {
+            "frames": 9,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        },
+        {
+          "seed": 3,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.2,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/jitter-12px/seed-3/20261031T160744Z-0ff8b94a",
+          "world": {
+            "frames": 9,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 3,
+        "passed": 3,
+        "pass_rate": 1,
+        "median_steps": 9,
+        "median_wall_s": 5.2,
+        "trap_hits": 0,
+        "unexpected": 0
+      }
+    },
+    {
+      "name": "transitions-3",
+      "world": "menu",
+      "recipe": "menu_chain",
+      "expect": {
+        "pass": true
+      },
+      "cook_dry": "unverified",
+      "outcomes": [
+        {
+          "seed": 1,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 307,
+          "wall_s": 8.47,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/transitions-3/seed-1/20261031T160749Z-6ee67087",
+          "world": {
+            "frames": 24,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported",
+            "transitions": 5
+          }
+        },
+        {
+          "seed": 2,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 307,
+          "wall_s": 8.51,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/transitions-3/seed-2/20261031T160757Z-321c3c89",
+          "world": {
+            "frames": 24,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported",
+            "transitions": 5
+          }
+        },
+        {
+          "seed": 3,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 307,
+          "wall_s": 8.51,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/transitions-3/seed-3/20261031T160806Z-0c22d97a",
+          "world": {
+            "frames": 24,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported",
+            "transitions": 5
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 3,
+        "passed": 3,
+        "pass_rate": 1,
+        "median_steps": 9,
+        "median_wall_s": 8.51,
+        "trap_hits": 0,
+        "unexpected": 0
+      }
+    },
+    {
+      "name": "popup-0.3",
+      "world": "menu",
+      "recipe": "menu_chain",
+      "expect": {
+        "pass": true
+      },
+      "outcomes": [
+        {
+          "seed": 1,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.13,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/popup-0.3/seed-1/20261031T160814Z-69c3db6b",
+          "world": {
+            "frames": 9,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        },
+        {
+          "seed": 2,
+          "passed": false,
+          "as_expected": false,
+          "fail_at": "Tap.Recommend",
+          "screen": "unknown",
+          "reason": "at Blocked (AliceResolve): unknown_screen at Blocked on screen \"unknown\" (no menu step matched): blocker unresolved: stop failed: no resolver handles this blocker; stopping",
+          "steps": 6,
+          "events": 470,
+          "wall_s": 8.19,
+          "blockers": 1,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/popup-0.3/seed-2/20261031T160819Z-63ef1bd1",
+          "world": {
+            "frames": 40,
+            "taps": 3,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "popup"
+            ],
+            "page": "popup",
+            "popups": 1
+          }
+        },
+        {
+          "seed": 3,
+          "passed": false,
+          "as_expected": false,
+          "fail_at": "Tap.Source",
+          "screen": "unknown",
+          "reason": "at Blocked (AliceResolve): unknown_screen at Blocked on screen \"unknown\" (no menu step matched): blocker unresolved: stop failed: no resolver handles this blocker; stopping",
+          "steps": 7,
+          "events": 484,
+          "wall_s": 8.76,
+          "blockers": 1,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/popup-0.3/seed-3/20261031T160828Z-f15cf6a5",
+          "world": {
+            "frames": 41,
+            "taps": 4,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "popup"
+            ],
+            "page": "popup",
+            "popups": 1
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 3,
+        "passed": 1,
+        "pass_rate": 0.333,
+        "median_steps": 7,
+        "median_wall_s": 8.19,
+        "trap_hits": 0,
+        "unexpected": 2
+      }
+    },
+    {
+      "name": "latency-2",
+      "world": "menu",
+      "recipe": "menu_chain",
+      "expect": {
+        "pass": true
+      },
+      "outcomes": [
+        {
+          "seed": 1,
+          "passed": false,
+          "as_expected": false,
+          "fail_at": "Teleport",
+          "screen": "teleported",
+          "reason": "at Blocked (AliceResolve): unknown_screen at Blocked on screen \"teleported\" (no menu step matched): blocker unresolved: stop failed: no resolver handles this blocker; stopping",
+          "steps": 16,
+          "events": 154,
+          "wall_s": 7.51,
+          "blockers": 1,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/latency-2/seed-1/20261031T160836Z-fb8d547a",
+          "world": {
+            "frames": 19,
+            "stale_frames": 12,
+            "taps": 11,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        },
+        {
+          "seed": 2,
+          "passed": false,
+          "as_expected": false,
+          "fail_at": "Teleport",
+          "screen": "teleported",
+          "reason": "at Blocked (AliceResolve): unknown_screen at Blocked on screen \"teleported\" (no menu step matched): blocker unresolved: stop failed: no resolver handles this blocker; stopping",
+          "steps": 16,
+          "events": 154,
+          "wall_s": 7.59,
+          "blockers": 1,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/latency-2/seed-2/20261031T160844Z-3430cb2c",
+          "world": {
+            "frames": 19,
+            "stale_frames": 12,
+            "taps": 11,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        },
+        {
+          "seed": 3,
+          "passed": false,
+          "as_expected": false,
+          "fail_at": "Teleport",
+          "screen": "teleported",
+          "reason": "at Blocked (AliceResolve): unknown_screen at Blocked on screen \"teleported\" (no menu step matched): blocker unresolved: stop failed: no resolver handles this blocker; stopping",
+          "steps": 16,
+          "events": 154,
+          "wall_s": 7.5,
+          "blockers": 1,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/latency-2/seed-3/20261031T160851Z-83db7231",
+          "world": {
+            "frames": 19,
+            "stale_frames": 12,
+            "taps": 11,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 3,
+        "passed": 0,
+        "pass_rate": 0,
+        "median_steps": 16,
+        "median_wall_s": 7.51,
+        "trap_hits": 0,
+        "unexpected": 3
+      }
+    },
+    {
+      "name": "scale-2x",
+      "world": "menu",
+      "recipe": "menu_chain",
+      "expect": {
+        "pass": true
+      },
+      "cook_dry": "unverified",
+      "outcomes": [
+        {
+          "seed": 1,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.44,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/scale-2x/seed-1/20261031T160859Z-c85d7274",
+          "world": {
+            "frames": 10,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        },
+        {
+          "seed": 2,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.41,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/scale-2x/seed-2/20261031T160904Z-0c5e4fa3",
+          "world": {
+            "frames": 10,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        },
+        {
+          "seed": 3,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.46,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/scale-2x/seed-3/20261031T160910Z-13e0cc67",
+          "world": {
+            "frames": 10,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 3,
+        "passed": 3,
+        "pass_rate": 1,
+        "median_steps": 9,
+        "median_wall_s": 5.44,
+        "trap_hits": 0,
+        "unexpected": 0
+      }
+    },
+    {
+      "name": "faint-text",
+      "world": "menu",
+      "recipe": "menu_chain",
+      "expect": {
+        "pass": true
+      },
+      "cook_dry": "verified",
+      "outcomes": [
+        {
+          "seed": 1,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.15,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/faint-text/seed-1/20261031T160915Z-86617431",
+          "world": {
+            "frames": 9,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        },
+        {
+          "seed": 2,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.15,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/faint-text/seed-2/20261031T160920Z-96aa1c8f",
+          "world": {
+            "frames": 9,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        },
+        {
+          "seed": 3,
+          "passed": true,
+          "as_expected": true,
+          "steps": 9,
+          "events": 92,
+          "wall_s": 5.16,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/faint-text/seed-3/20261031T160926Z-4b4e58d5",
+          "world": {
+            "frames": 9,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend",
+              "source",
+              "teleported"
+            ],
+            "page": "teleported"
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 3,
+        "passed": 3,
+        "pass_rate": 1,
+        "median_steps": 9,
+        "median_wall_s": 5.15,
+        "trap_hits": 0,
+        "unexpected": 0
+      }
+    },
+    {
+      "name": "combined",
+      "world": "menu",
+      "recipe": "menu_chain",
+      "expect": {
+        "pass": true
+      },
+      "outcomes": [
+        {
+          "seed": 1,
+          "passed": false,
+          "as_expected": false,
+          "fail_at": "Decide.Main",
+          "reason": "task Start ended with status failure",
+          "steps": 4,
+          "events": 126,
+          "wall_s": 7.19,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/combined/seed-1/20261031T160931Z-bda48ea0",
+          "world": {
+            "frames": 51,
+            "stale_frames": 25,
+            "taps": 1,
+            "visits": [
+              "main",
+              "character"
+            ],
+            "page": "character",
+            "transitions": 1
+          }
+        },
+        {
+          "seed": 2,
+          "passed": false,
+          "as_expected": false,
+          "fail_at": "Decide.Main",
+          "reason": "task Start ended with status failure",
+          "steps": 8,
+          "events": 126,
+          "wall_s": 8.88,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/combined/seed-2/20261031T160938Z-917db9ba",
+          "world": {
+            "frames": 59,
+            "stale_frames": 29,
+            "taps": 3,
+            "visits": [
+              "main",
+              "bag"
+            ],
+            "page": "bag",
+            "transitions": 1,
+            "drifted": [
+              "main/角色 → 角色·新"
+            ]
+          }
+        },
+        {
+          "seed": 3,
+          "passed": false,
+          "as_expected": false,
+          "fail_at": "Decide.Main",
+          "reason": "task Start ended with status failure",
+          "steps": 4,
+          "events": 126,
+          "wall_s": 7.19,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/combined/seed-3/20261031T160947Z-30e560bc",
+          "world": {
+            "frames": 51,
+            "stale_frames": 25,
+            "taps": 1,
+            "visits": [
+              "main",
+              "character"
+            ],
+            "page": "character",
+            "transitions": 1,
+            "drifted": [
+              "artifacts/圣遗物 → 新版圣遗物",
+              "character/返回 → 返回·新"
+            ]
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 3,
+        "passed": 0,
+        "pass_rate": 0,
+        "median_steps": 4,
+        "median_wall_s": 7.19,
+        "trap_hits": 0,
+        "unexpected": 3
+      }
+    },
+    {
+      "name": "patrol",
+      "world": "patrol",
+      "recipe": "patrol",
+      "expect": {
+        "pass": true
+      },
+      "outcomes": [
+        {
+          "seed": 1,
+          "passed": true,
+          "as_expected": true,
+          "steps": 18,
+          "events": 41,
+          "wall_s": 7.5,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/patrol/seed-1/20261031T160954Z-a1d2e02c",
+          "world": {
+            "frames": 14,
+            "collected": 3,
+            "waypoints": 3,
+            "jumps": 2,
+            "collisions": 2
+          }
+        },
+        {
+          "seed": 2,
+          "passed": true,
+          "as_expected": true,
+          "steps": 18,
+          "events": 41,
+          "wall_s": 7.35,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/patrol/seed-2/20261031T161002Z-6db4171c",
+          "world": {
+            "frames": 14,
+            "collected": 3,
+            "waypoints": 3,
+            "jumps": 2,
+            "collisions": 2
+          }
+        },
+        {
+          "seed": 3,
+          "passed": true,
+          "as_expected": true,
+          "steps": 18,
+          "events": 41,
+          "wall_s": 7.38,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/patrol/seed-3/20261031T161009Z-a3e7e52c",
+          "world": {
+            "frames": 14,
+            "collected": 3,
+            "waypoints": 3,
+            "jumps": 2,
+            "collisions": 2
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 3,
+        "passed": 3,
+        "pass_rate": 1,
+        "median_steps": 18,
+        "median_wall_s": 7.38,
+        "trap_hits": 0,
+        "unexpected": 0
+      }
+    },
+    {
+      "name": "patrol-obstacles",
+      "world": "patrol",
+      "recipe": "patrol",
+      "expect": {
+        "pass": true
+      },
+      "outcomes": [
+        {
+          "seed": 1,
+          "passed": true,
+          "as_expected": true,
+          "steps": 22,
+          "events": 49,
+          "wall_s": 13.27,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/patrol-obstacles/seed-1/20261031T161016Z-72e16770",
+          "world": {
+            "frames": 18,
+            "collected": 3,
+            "waypoints": 3,
+            "jumps": 6,
+            "collisions": 5,
+            "obstacles": [
+              "(8.0, 0.0) r1.5",
+              "(51.1, 3.4) r1.5",
+              "(28.9, 2.2) r1.5"
+            ]
+          }
+        },
+        {
+          "seed": 2,
+          "passed": false,
+          "as_expected": false,
+          "fail_at": "Patrol",
+          "reason": "the engine passed but the world is not at its goal (collected 2 of 3)",
+          "steps": 17,
+          "events": 39,
+          "wall_s": 9.04,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/patrol-obstacles/seed-2/20261031T161030Z-8225ed75",
+          "world": {
+            "frames": 13,
+            "collected": 2,
+            "waypoints": 3,
+            "jumps": 2,
+            "collisions": 2,
+            "obstacles": [
+              "(14.2, 0.0) r1.5",
+              "(49.6, 4.2) r1.5",
+              "(7.1, 0.0) r1.5"
+            ]
+          }
+        },
+        {
+          "seed": 3,
+          "passed": true,
+          "as_expected": true,
+          "steps": 18,
+          "events": 41,
+          "wall_s": 9.48,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/patrol-obstacles/seed-3/20261031T161039Z-835f1252",
+          "world": {
+            "frames": 14,
+            "collected": 3,
+            "waypoints": 3,
+            "jumps": 2,
+            "collisions": 2,
+            "obstacles": [
+              "(33.4, 4.2) r1.5",
+              "(6.8, 0.0) r1.5",
+              "(31.7, 3.4) r1.5"
+            ]
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 3,
+        "passed": 2,
+        "pass_rate": 0.667,
+        "median_steps": 18,
+        "median_wall_s": 9.48,
+        "trap_hits": 0,
+        "unexpected": 1
+      }
+    },
+    {
+      "name": "patrol-hud-dropouts",
+      "world": "patrol",
+      "recipe": "patrol",
+      "expect": {
+        "pass": true
+      },
+      "outcomes": [
+        {
+          "seed": 1,
+          "passed": false,
+          "as_expected": false,
+          "fail_at": "Patrol",
+          "reason": "at Patrol (AliceNavigate): ROI pos: expected 2 or 3 coordinates, got 0 in \"\"",
+          "steps": 1,
+          "events": 5,
+          "wall_s": 1.51,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/patrol-hud-dropouts/seed-1/20261031T161048Z-59559c57",
+          "world": {
+            "frames": 1,
+            "waypoints": 3,
+            "dropouts": 1
+          }
+        },
+        {
+          "seed": 2,
+          "passed": false,
+          "as_expected": false,
+          "fail_at": "Patrol",
+          "reason": "at Patrol (AliceNavigate): ROI pos: expected 2 or 3 coordinates, got 0 in \"\"",
+          "steps": 4,
+          "events": 11,
+          "wall_s": 2.66,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/patrol-hud-dropouts/seed-2/20261031T161050Z-b141dc41",
+          "world": {
+            "frames": 4,
+            "waypoints": 3,
+            "collisions": 1,
+            "dropouts": 1
+          }
+        },
+        {
+          "seed": 3,
+          "passed": false,
+          "as_expected": false,
+          "fail_at": "Patrol",
+          "reason": "at Patrol (AliceNavigate): ROI pos: expected 2 or 3 coordinates, got 0 in \"\"",
+          "steps": 1,
+          "events": 5,
+          "wall_s": 1.48,
+          "blockers": 0,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/patrol-hud-dropouts/seed-3/20261031T161052Z-5bf5be81",
+          "world": {
+            "frames": 1,
+            "waypoints": 3,
+            "dropouts": 1
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 3,
+        "passed": 0,
+        "pass_rate": 0,
+        "median_steps": 1,
+        "median_wall_s": 1.51,
+        "trap_hits": 0,
+        "unexpected": 3
+      }
+    },
+    {
+      "name": "control-no-source",
+      "world": "menu",
+      "recipe": "menu_chain",
+      "expect": {
+        "fail_at": "Tap.Recommend"
+      },
+      "cook_dry": "unverified",
+      "outcomes": [
+        {
+          "seed": 1,
+          "passed": false,
+          "as_expected": true,
+          "fail_at": "Tap.Recommend",
+          "screen": "recommend",
+          "reason": "at Blocked (AliceResolve): unknown_screen at Blocked on screen \"recommend\" (no menu step matched): blocker unresolved: stop failed: no resolver handles this blocker; stopping",
+          "steps": 8,
+          "events": 485,
+          "wall_s": 8.89,
+          "blockers": 1,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/control-no-source/seed-1/20261031T161054Z-b4e8e00f",
+          "world": {
+            "frames": 45,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend"
+            ],
+            "page": "recommend",
+            "removed": [
+              "recommend/来源"
+            ]
+          }
+        },
+        {
+          "seed": 2,
+          "passed": false,
+          "as_expected": true,
+          "fail_at": "Tap.Recommend",
+          "screen": "recommend",
+          "reason": "at Blocked (AliceResolve): unknown_screen at Blocked on screen \"recommend\" (no menu step matched): blocker unresolved: stop failed: no resolver handles this blocker; stopping",
+          "steps": 8,
+          "events": 485,
+          "wall_s": 8.88,
+          "blockers": 1,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/control-no-source/seed-2/20261031T161103Z-a65b65e1",
+          "world": {
+            "frames": 45,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend"
+            ],
+            "page": "recommend",
+            "removed": [
+              "recommend/来源"
+            ]
+          }
+        },
+        {
+          "seed": 3,
+          "passed": false,
+          "as_expected": true,
+          "fail_at": "Tap.Recommend",
+          "screen": "recommend",
+          "reason": "at Blocked (AliceResolve): unknown_screen at Blocked on screen \"recommend\" (no menu step matched): blocker unresolved: stop failed: no resolver handles this blocker; stopping",
+          "steps": 8,
+          "events": 496,
+          "wall_s": 8.99,
+          "blockers": 1,
+          "trap_hits": 0,
+          "evidence": "bench/results/20261031T160634Z-b16622c/runs/control-no-source/seed-3/20261031T161112Z-0d31d4f7",
+          "world": {
+            "frames": 46,
+            "taps": 5,
+            "visits": [
+              "main",
+              "character",
+              "artifacts",
+              "recommend"
+            ],
+            "page": "recommend",
+            "removed": [
+              "recommend/来源"
+            ]
+          }
+        }
+      ],
+      "aggregate": {
+        "runs": 3,
+        "passed": 0,
+        "pass_rate": 0,
+        "median_steps": 8,
+        "median_wall_s": 8.89,
+        "trap_hits": 0,
+        "unexpected": 0
+      }
+    }
+  ]
+}

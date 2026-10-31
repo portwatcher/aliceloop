@@ -524,3 +524,104 @@ the field is set from the same file the run loads), the Run page's link
 after a real failed run (its state comes from a live run), and a run
 folder dropped into a plain browser, which is still uploaded and typed file
 by file rather than as a run.
+
+## 2026-11-01: the simulator bench (offline, Maa on the simulator)
+
+Verified on Windows 11 amd64 with Go 1.27.3 and the Maa runtime v5.14.3
+under `~/.aliceloop/runtime`, the CJK face from `simhei.ttf`. Offline tests:
+in `pkg/bridge/sim`, two worlds of one seed give byte-identical frames and
+records over the same captures and taps, five seeds give five layouts,
+jitter's draws do not move when drift is added, a popup's 关闭 returns and
+its 确认 is recorded as a trap, transitions lose a tap and latency serves
+stale frames as counted, a removed or unknown label and a perturbation of
+the other world are refused, scale renders 1280×720 and taps land, and
+seeded obstacles block until a jump; in `pkg/bench`, `bench/suite.json`
+loads, unknown fields (top level and nested) and nine other malformed
+scenarios are refused, the comparison fails a drop beyond the tolerance and
+an expected failure that passes and passes within the tolerance, a results
+file round-trips and refuses an unknown field, and the scorer turns a
+trap, a world short of its goal and an over-budget run into failures; in
+`cmd/aliceloop`, the flags and exit status 2 without the runtime. The
+Maa-dependent `TestBaselineScenarioRunsThroughTheEngine` ran the baseline
+and the negative control through the engine and passed.
+
+The first baseline, `bench/baseline.json`, is the run suite at b16622c with
+seeds 1–3 (4:47):
+
+| scenario | expect | passed | median steps | median wall s | traps |
+|---|---|---|---|---|---|
+| baseline | pass | 3/3 | 9 | 5.2 | 0 |
+| drift-text | fail at Tap.Artifacts | 0/3 (as expected) | 7 | 8.4 | 0 |
+| jitter-4px | pass | 3/3 | 9 | 5.2 | 0 |
+| jitter-12px | pass | 3/3 | 9 | 5.2 | 0 |
+| transitions-3 | pass | 3/3 | 9 | 8.5 | 0 |
+| popup-0.3 | pass | 1/3 | 7 | 8.2 | 0 |
+| latency-2 | pass | 0/3 | 16 | 7.5 | 0 |
+| scale-2x | pass | 3/3 | 9 | 5.4 | 0 |
+| faint-text | pass | 3/3 | 9 | 5.2 | 0 |
+| combined | pass | 0/3 | 4 | 7.2 | 0 |
+| patrol | pass | 3/3 | 18 | 7.4 | 0 |
+| patrol-obstacles | pass | 2/3 | 18 | 9.5 | 0 |
+| patrol-hud-dropouts | pass | 0/3 | 1 | 1.5 | 0 |
+| control-no-source | fail at Tap.Recommend | 0/3 (as expected) | 8 | 8.9 | 0 |
+
+An earlier full run (c503488 with this change uncommitted, `drift-text`
+then a random drift) gave the same outcome and failing node on every seed
+of the 13 unchanged scenarios; the steps differed by one on two seeds
+(`scale-2x` seed 2, `patrol-obstacles` seed 1). The cook-dry suite at
+b16622c (8:44) ended as expected on all 21 cooks: `baseline`, `jitter-4px`
+and `faint-text` verified (21 rounds, 28 tool calls, $5.80 simulated each),
+`drift-text` stopped after `run_entry` was refused (the reworded button
+never confirmed), `transitions-3` after a click refused on a loading
+after-frame, `scale-2x` after the measurement rule refused `client_size`
+640×360 on a 1280×720 frame, `control-no-source` after the click on 来源
+found nothing; no trap was tapped. In a probe run under heavy CPU load (the
+`pkg/maaext` and `internal/webui` tests and a WSL bench at the same time),
+one `faint-text` cook failed a click with "an abandoned backend operation
+is still running: capture"; it did not recur on an idle machine.
+
+What the bench exposed in the engine (not changed here):
+
+- `latency-2`: after `Teleport` clicks 传送, a stale `source` frame
+  matches `Teleport` again; `AliceRequire` reads a fresh frame (秘境门前),
+  finds no 传送 and fails the action, so `on_error` stops the run with the
+  world already at its goal. Stale frames also re-tap 来源 and 圣遗物推荐.
+- `combined`: a stale `main` frame after the tap on 角色 makes
+  `Decide.Main` decide again and narrow its next list to `Tap.Character`,
+  which never matches the new page; `Decide.Main` has no `on_error`
+  (`recipe.MenuChain()`), so the task fails with no blocker and no screen.
+- `popup-0.3`: nothing handles a dialog; a popup over a page just entered
+  ends the run at the step before (screen `unknown`). 确认 was never tapped.
+- `patrol-hud-dropouts`: one capture without the HUD's coordinates ends
+  the `AliceNavigate` leg at once ("expected 2 or 3 coordinates, got 0").
+- `patrol-obstacles` seed 2: a false pass in two of three full runs.
+  `AliceNavigate` arrived at distance 40, equal to `arrival_radius`,
+  pressed F just outside the world's pickup radius and reported all three
+  waypoints reached; nothing checks that an arrival action took effect. The
+  world's record caught it. The patrol's key holds last as long as the key
+  was really down, so where the player stops near that boundary varies with
+  the host's timing.
+- With 角色 reworded (a draw of drift, seen while choosing the scenarios),
+  `Decide.Main` has one eligible candidate, 背包, and takes it without a
+  decider: the chain walks into the bag page.
+
+The CI command, `aliceloop bench --suite run --seeds 3 --baseline
+bench/baseline.json`, then exited 0: every scenario at its baseline pass
+rate except `patrol-obstacles`, 3/3 that time (above the baseline, which
+does not fail), medians within 0.1 s.
+
+Linux, headless: in WSL Ubuntu 26.04 with `DISPLAY` and `WAYLAND_DISPLAY`
+unset, the CGO-free Linux build installed the runtime with
+`runtime install --no-models` (Maa v5.14.3 linux-x86_64, OCR models) under
+`/tmp`, and `bench --scenario baseline --scenario control-no-source
+--scenario patrol --seeds 1` gave the same outcomes as on Windows (the first
+run 56 s while Maa's native side set up its GPU backend, then 9 s); Maa
+printed `libunwind: __unw_add_dynamic_fde: bad fde` and a GPU limits
+warning to stderr. Without the runtime and a font it exited 2 naming both.
+x/image parses none of the fonts in `wqy-zenhei.ttc`; the check used
+`simhei.ttf` copied from Windows.
+
+Not verified: the CI `bench` job on the CI runner (its Actions cache, the Noto Sans
+SC download and whether x/image and Maa's OCR read that font, a host
+without a GPU), the full suite on Linux, and the paid `cook` suite (built,
+never run: no model was called).
