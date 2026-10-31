@@ -332,6 +332,7 @@ automatically when a passing run hit their node.
 | `key` | `key` (`F`, `ESC`, `F2`, `SPACE`, …) | `{image, screen}` |
 | `scroll` | `x`, `y`, `notches` (−10…10) | `{image, screen}`; the point is placed only by a driver that can (the Win32 driver), otherwise the wheel turns where the cursor is |
 | `key_hold` | `key`, `ms` (50–5000) | `{image, screen}` |
+| `drag` | `x`, `y`, `x2`, `y2`, `ms` (50–5000) | `{image, screen}`: the left button (a touch) pressed at one point, moved to the other and released there: `Backend.Drag`, Maa's swipe, which reaches the Win32 driver's foreground drag (`SendInput`, also through the elevated helper) or the ADB controller's swipe |
 
 `run_entry` refuses an entry that is not a node, `observe_only` on an entry
 whose reachable nodes (the `next`/`on_error` closure) include any input
@@ -341,18 +342,50 @@ input node's gate is unconfirmed: the node's own recognition (or, for a
 a live frame first. That is the rule "one screen observed without input before
 its step is enabled".
 
-Input tools (`click`, `key`, `scroll`, `key_hold` and non-observing
-`run_entry`) are disabled until a live frame has been classified as
+Input tools (`click`, `key`, `scroll`, `key_hold`, `drag`, `map_stitch` and
+non-observing `run_entry`) are disabled until a live frame has been classified as
 `game.start_screen`. Before each input the harness captures a fresh frame and
 OCRs it: a `click` whose point lies on (or within 3 px of) a text box that
 contains an avoid label is refused, as is one whose `expect_text` is not under
-the point; `key`, `scroll` and `key_hold` are refused while an avoid label is
+the point or a point outside the frame; a `drag` (and each pan of
+`map_stitch`) is refused when either end does; `key`, `scroll` and `key_hold` are refused while an avoid label is
 visible anywhere on the frame. The avoid labels are the recipe's `avoid` list
 plus the harness defaults (`充值`, `支付`, `付款`, `购买`, `兑换`, `删除`,
 `注销`, `退出登录`, `Top Up`, `Pay`, `Purchase`, `Buy`, `Delete`, `Log Out`).
 Recipe nodes are not bound by the defaults: a purchase belongs in an
 `AliceRequire` with `AliceSnapshot`/`AliceVerifyDelta`, verified by a run.
 Each input counts against `--max-inputs`.
+
+### Maps
+
+A minimap localizer (`AliceNavigate`, [design.md §5](design.md#5-navigation-pkgnav))
+needs a `world_map`, a `map_frame` relating the route's coordinates to it,
+and a minimap block measured on the client. A map image attached to the task
+is registered with `put_attachment`; a game that ships no map image is
+stitched from its own full-screen map:
+
+| Tool | Arguments | Result |
+| --- | --- | --- |
+| `map_stitch` | `id`, `roi` (the map area, no HUD), `from`, `pans[]` (1–64 drag vectors), `ms`, `settle_ms`, `min_score` (0.5–0.99) | `{attachment, path, sha256, width, height, coverage, image, frames: [{image, drag, shift, score, origin}]}`: `attachments/<id>.png` registered as a `world_map` whose `source` names the frames, and the canvas as a stored image (not live) |
+
+The model opens the map at one zoom, north up. The tool captures a frame,
+and for each pan drags from `from` by the vector (one input each, guarded
+like `drag`; refused up front when the pans outnumber the inputs left),
+waits `settle_ms`, captures again and measures the map's translation inside
+`roi` against the previous frame: zero-mean normalized cross-correlation,
+exhaustive over every shift that leaves a quarter of each side overlapping
+on a copy of at most 96 px a side, refined level by level to full
+resolution (`stitch.go`, plain Go: deterministic, and no template under
+`image/`, which Maa would cache by name). A pan is refused, and nothing
+written, when the best shift correlates below `min_score`, when a distinct
+second shift also clears it (a repeating texture) or when the overlap is
+flat. The canvas follows the measured shifts, never the drags, so a map
+that clamps at its edge or slides on is stitched where it went; each pixel
+comes from the first frame that covered it, uncovered ones are black, and
+a canvas over `recipe.MaxWorldMapSide` a side is refused. Every frame is a
+live image of the session, so the evidence stays inspectable. Shifts are
+whole pixels chained frame to frame: a pan at one zoom moves by whole
+pixels, but a capture Maa rescales to `client_size` can blur them.
 
 ### End
 
@@ -370,7 +403,7 @@ All caps are mandatory and have defaults; a cap reached ends the cook
 | --- | --- | --- |
 | `--budget-usd` | `budget_usd`, else 5 | dollars charged by the session's ledger (reservations before settlement included) |
 | `--max-tool-calls` | 200 | tool calls over the session's life, resumes included |
-| `--max-inputs` | 60 | `click`, `key`, `scroll`, `key_hold` over the session's life |
+| `--max-inputs` | 60 | `click`, `key`, `scroll`, `key_hold`, `drag` and each `map_stitch` pan over the session's life |
 | `--timeout` | 2h | wall time of this invocation |
 | `--max-output-tokens` | 8192 | per request (reasoning included) |
 
@@ -614,6 +647,21 @@ and `cook.json` records `from` and the five attachments.
 a copy in `attachments/` with the same digest, `put_attachment` registers it
 as a `world_map` that `recipe.Load` decodes, a JSON file as a `world_map`
 and a map under `image/` are refused, and `template_match` refuses it.
+
+Maps (`pkg/harness`, offline): `measureShift` finds four known shifts of a
+synthetic texture exactly and refuses another place, a flat sea and
+repeating stripes (ambiguous). `TestMapStitchComposesMeasuredFrames` pans a
+fake backend's 1400×800 map through a 560×300 map area five times, one pan
+clamped at the map's edge and measured at 160 px instead of the 250 dragged:
+the canvas equals the source pixel for pixel and `recipe.Load` decodes it
+as a `world_map`. `TestMapStitchRefusesAnUnmeasurablePan`: a jump without
+overlap is refused after two drags with nothing written, and a pan leaving
+`roi` or more pans than inputs left before any input.
+`TestDragIsGuardedLikeAClick`: an end on an avoid label and an end off the
+frame refused, a plain drag counted as one input. In `pkg/bridge/win32`, the
+foreground drag's order (focus, place, press, 20 moves, release), the
+release after a failed move or a cancellation, and the elevated helper's
+foreground swipe.
 
 The interactive flow (`internal/cooktui`, no terminal needed): the path
 parser on quoted paths, `file://` URLs (with and without `localhost`, and a

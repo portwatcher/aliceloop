@@ -63,6 +63,15 @@ type HoldArgs struct {
 	MS  int    `json:"ms"`
 }
 
+// DragArgs is drag: press at x, y, move to x2, y2 over ms, release.
+type DragArgs struct {
+	X  int `json:"x"`
+	Y  int `json:"y"`
+	X2 int `json:"x2"`
+	Y2 int `json:"y2"`
+	MS int `json:"ms"`
+}
+
 // DefaultAvoid are labels exploration input never presses, besides the
 // recipe's own avoid list: real-money purchases, account and data actions.
 var DefaultAvoid = []string{"充值", "支付", "付款", "购买", "兑换", "删除", "注销", "退出登录", "Top Up", "Pay", "Purchase", "Buy", "Delete", "Log Out"}
@@ -86,6 +95,8 @@ func (b *Build) liveTools() {
 		jsonschema.Annotations{"ScrollArgs.notches": {Minimum: jsonschema.Float(-10), Maximum: jsonschema.Float(10)}}, true, true, b.scroll)
 	define(b, "key_hold", "Hold one key for ms milliseconds; refused while an avoid label is visible. Returns the after-frame.",
 		jsonschema.Annotations{"HoldArgs.key": {Pattern: keyPattern}, "HoldArgs.ms": {Minimum: jsonschema.Float(50), Maximum: jsonschema.Float(5000)}}, true, true, b.keyHold)
+	define(b, "drag", "Press the left button (a touch) at x, y, move to x2, y2 over ms milliseconds and release there (full-frame pixels), after an OCR of a fresh frame: refused when either end lies on an avoid label. Pans a map or moves a slider. Returns the after-frame.",
+		jsonschema.Annotations{"DragArgs.ms": {Minimum: jsonschema.Float(50), Maximum: jsonschema.Float(5000)}}, true, true, b.drag)
 }
 
 func (b *Build) avoidLabels() []string {
@@ -106,12 +117,18 @@ func avoided(text string, labels []string) string {
 }
 
 // guardInput OCRs a fresh frame and refuses input that could press an
-// avoided label. With at set, only text under the point counts and expect,
-// when set, must be under it; without, any avoided label refuses.
-func (b *Build) guardInput(ctx context.Context, at *image.Point, expect string) ([]string, error) {
+// avoided label. With points (a click's, a drag's two ends), each must lie
+// inside the frame, only text under one of them counts and expect, when
+// set, must be under one; without, any avoided label refuses.
+func (b *Build) guardInput(ctx context.Context, points []image.Point, expect string) ([]string, error) {
 	img, err := b.backend.Capture(ctx)
 	if err != nil {
 		return nil, err
+	}
+	for _, p := range points {
+		if !p.In(img.Bounds()) {
+			return nil, refuse("the point (%d, %d) lies outside the %dx%d frame", p.X, p.Y, img.Bounds().Dx(), img.Bounds().Dy())
+		}
 	}
 	got, err := b.backend.Recognize(ctx, img, recipe.Recognition{Type: recipe.OCR, OCR: &recipe.OCRParams{}})
 	if err != nil {
@@ -121,11 +138,11 @@ func (b *Build) guardInput(ctx context.Context, at *image.Point, expect string) 
 	var under []string
 	for _, h := range got.Hits {
 		box := image.Rect(h.Box[0]-3, h.Box[1]-3, h.Box[0]+h.Box[2]+3, h.Box[1]+h.Box[3]+3)
-		if at != nil && !at.In(box) {
+		if points != nil && !slices.ContainsFunc(points, func(p image.Point) bool { return p.In(box) }) {
 			continue
 		}
 		if l := avoided(h.Text, labels); l != "" {
-			if at != nil {
+			if points != nil {
 				return nil, refuse("the point lies on %q, which contains the avoid label %q", h.Text, l)
 			}
 			return nil, refuse("the avoid label %q is visible (%q at %v): input is refused on this screen", l, h.Text, h.Box)
@@ -161,7 +178,7 @@ func (b *Build) afterInput(ctx context.Context, c *Call, under []string) (any, s
 }
 
 func (b *Build) click(ctx context.Context, c *Call, a ClickArgs) (any, string, error) {
-	under, err := b.guardInput(ctx, &image.Point{X: a.X, Y: a.Y}, deref(a.ExpectText))
+	under, err := b.guardInput(ctx, []image.Point{{X: a.X, Y: a.Y}}, deref(a.ExpectText))
 	if err != nil {
 		return nil, "", err
 	}
@@ -192,6 +209,19 @@ func (b *Build) scroll(ctx context.Context, c *Call, a ScrollArgs) (any, string,
 		return nil, "", err
 	}
 	if err := b.backend.Scroll(ctx, a.X, a.Y, a.Notches); err != nil {
+		return nil, "", err
+	}
+	return b.afterInput(ctx, c, nil)
+}
+
+func (b *Build) drag(ctx context.Context, c *Call, a DragArgs) (any, string, error) {
+	if a.X == a.X2 && a.Y == a.Y2 {
+		return nil, "", refuse("a drag needs two different points; use click for one")
+	}
+	if _, err := b.guardInput(ctx, []image.Point{{X: a.X, Y: a.Y}, {X: a.X2, Y: a.Y2}}, ""); err != nil {
+		return nil, "", err
+	}
+	if err := b.backend.Drag(ctx, a.X, a.Y, a.X2, a.Y2, a.MS); err != nil {
 		return nil, "", err
 	}
 	return b.afterInput(ctx, c, nil)

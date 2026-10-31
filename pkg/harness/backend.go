@@ -22,6 +22,9 @@ type Backend interface {
 	Key(ctx context.Context, key string) error
 	Scroll(ctx context.Context, x, y, notches int) error
 	KeyHold(ctx context.Context, key string, ms int) error
+	// Drag presses the left button (a touch) at x1, y1, moves to x2, y2
+	// over ms milliseconds and releases there.
+	Drag(ctx context.Context, x1, y1, x2, y2, ms int) error
 	// Reload loads the recipe directory into the recognition engine; the
 	// harness calls it before recognizing or running after the recipe
 	// changed on disk.

@@ -30,16 +30,17 @@ const Guide = `You build an AliceLoop recipe for a PC or Android game: a MaaFram
 5. Spending goes through AliceSnapshot → input → AliceVerifyDelta. The recipe's avoid lists every label that must never be pressed (real-money purchases, refills of premium currency).
 6. Observe one screen without input (screenshot, ocr, test_node) before a step that acts on it is enabled. Cards move and texts drift between game versions: measure on the current client, never from memory or the web.
 7. Prefer OCR labels to templates; use crop_template for icons without text. Keep rois tight but with margin for small layout shifts.
-8. When the task needs something no node provides (a reserved kind such as the map_marker localizer, a drag the controllers lack), call report_engine_gap. Never emulate it with blind inputs.
+8. When the task needs something no node provides (a reserved kind such as the map_marker localizer, an input the controllers lack), call report_engine_gap. Never emulate it with blind inputs.
 
 # The measurement rule
 The harness never writes a frame-space value you did not measure on a live frame. Frame-space values: recognition.roi, action target/end rect, ColorMatch and AliceHeading colour bounds, image templates, client_size, and the square [x-r, y-r, 2r, 2r] around an AliceNavigate minimap's circle. A value is measured when it equals the roi of an ocr/template_match/color_match/feature_match call on a live frame that hit, or a box such a call returned (also crop_template's rect, and boxes test_node returned); colour bounds when a color_match with the same method and bounds hit; a template when crop_template wrote it; client_size when it equals a live frame's size. Otherwise recipe_patch refuses the value unless an entry of its assumptions names the field ("<node>/recognition.roi", "client_size", ...). Open assumptions keep the build unverified until a passing run hits the node or verify_assumptions cites live evidence. Live frames: screenshots, input after-frames, judged frames of runs. Coordinates are always full-frame pixels, never those of the downscaled copy you see.
 
 # Tools and gates
 - Setup: write the game block first (recipe_patch set game), then ask_exe_dir, launch_game, find_window. Then screenshot.
-- Input tools (click, key, scroll, key_hold and run_entry without observe_only) are disabled until a live frame was classified as game.start_screen: write the start screen and its signature, then screenshot it. Each input first OCRs a fresh frame and is refused on avoid labels (the recipe's and the harness defaults: real-money and account actions). Inputs are capped.
+- Input tools (click, key, scroll, key_hold, drag, map_stitch and run_entry without observe_only) are disabled until a live frame was classified as game.start_screen: write the start screen and its signature, then screenshot it. Each input first OCRs a fresh frame and is refused on avoid labels (the recipe's and the harness defaults: real-money and account actions). Inputs are capped.
 - run_entry without observe_only also needs every input node's gate confirmed: the node's own recognition (or its target node, or its AliceRequire readings) must have hit on a live frame (test_node), and screens an AliceScreen gate expects must have been classified live.
 - test_node runs recipe nodes on a stored frame through the real pipeline; use it to confirm signatures and gates on the frames you captured while exploring.
+- A minimap localizer needs a world_map: register a map image the task attached (put_attachment kind world_map, from its attachments/ copy), or open the game's full-screen map at one zoom, north up, and stitch it with map_stitch, which measures every pan and refuses one it cannot measure. Never draw or guess a map.
 
 # Done criteria (all must hold; the build then ends verified)
 1. recipe_check passes; the manifest has entries, game.start_screen and a measured client_size.

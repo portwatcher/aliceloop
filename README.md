@@ -243,8 +243,8 @@ or `codex`, to the local coding agent's CLI, whose subscription quota is the
 cost and which the ledger does not meter (the budget is still required and
 never reached; the interactive flow's budget step says so, and the other caps
 hold);
-the cook launches the game and sends it single clicks, keys, wheel turns and
-key holds while exploring (each after an OCR of the frame that refuses avoid
+the cook launches the game and sends it single clicks, keys, wheel turns,
+key holds and drags (a map's pans) while exploring (each after an OCR of the frame that refuses avoid
 labels such as purchases, and only once the start screen was seen), and runs
 the recipe's entries, which send whatever input the recipe says. Run it while
 you can watch: each tool call prints one line with the spend so far, and Ctrl-C

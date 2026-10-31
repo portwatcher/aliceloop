@@ -73,6 +73,7 @@ func (b *Build) registerTools() {
 	b.observeTools()
 	b.recipeTools()
 	b.liveTools()
+	b.mapTools()
 }
 
 // functionTools lists the tools for a request.

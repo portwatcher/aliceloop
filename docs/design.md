@@ -228,7 +228,7 @@ A recipe is a [Maa resource](https://github.com/MaaXYZ/MaaFramework/blob/main/do
 | Attachment kind | Content |
 | --- | --- |
 | `image` | a template under `image/` |
-| `world_map` | a world map image (PNG or JPEG), named by a `map_frame`; the minimap localizer matches the minimap on it, decoded once per session |
+| `world_map` | a world map image (PNG or JPEG), named by a `map_frame`; the minimap localizer matches the minimap on it, decoded once per session. A cook registers one attached to it or stitches one from the game's own map (`map_stitch`) |
 | `map_features` | precomputed features of a world map (no consumer; Maa cannot use precomputed features, §8.8) |
 | `route` | a `node.Route`: ordered absolute waypoints with `move` and an arrival `action` node, optionally in a named `frame` |
 | `map_frame` | a `node.MapFrame`: how route coordinates map onto a `world_map` image (origin pixel, pixels per unit, y axis down or up), so routes imported from another tool and a map localizer share one space |
@@ -236,7 +236,7 @@ A recipe is a [Maa resource](https://github.com/MaaXYZ/MaaFramework/blob/main/do
 
 There is no attachment kind for recorded input.
 
-`aliceloop import bettergi` produces route and map_frame attachments from BetterGI's Genshin data as an attachment pack (`manifest.json` lists recipe attachments plus external files such as the world map, which a pack never contains); see [bettergi_import.md](bettergi_import.md). A cook registers a map image attached to it as a `world_map` from its copy under `attachments/` ([harness.md](harness.md#attachments-and-derivation)).
+`aliceloop import bettergi` produces route and map_frame attachments from BetterGI's Genshin data as an attachment pack (`manifest.json` lists recipe attachments plus external files such as the world map, which a pack never contains); see [bettergi_import.md](bettergi_import.md). A cook registers a map image attached to it as a `world_map` from its copy under `attachments/`, or stitches the game's own full-screen map into one ([harness.md](harness.md#maps)).
 
 ### 8.4 The node-type set
 

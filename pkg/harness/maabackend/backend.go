@@ -140,6 +140,20 @@ func (b *Backend) KeyHold(ctx context.Context, key string, ms int) error {
 	})
 }
 
+// Drag's bound adds the drag itself.
+func (b *Backend) Drag(ctx context.Context, x1, y1, x2, y2, ms int) error {
+	limit := b.callTimeout()
+	if limit > 0 {
+		limit += time.Duration(ms) * time.Millisecond
+	}
+	return nativeErr(ctx, b, "drag", limit, func() error {
+		if err := b.live(); err != nil {
+			return err
+		}
+		return b.w.Drag(x1, y1, x2, y2, ms)
+	})
+}
+
 func (b *Backend) Scroll(ctx context.Context, x, y, notches int) error {
 	return nativeErr(ctx, b, "scroll", b.callTimeout(), func() error {
 		if err := b.live(); err != nil {

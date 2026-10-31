@@ -30,6 +30,7 @@ func (noBackend) Click(context.Context, int, int) error                 { return
 func (noBackend) Key(context.Context, string) error                     { return harness.ErrNotConnected }
 func (noBackend) Scroll(context.Context, int, int, int) error           { return harness.ErrNotConnected }
 func (noBackend) KeyHold(context.Context, string, int) error            { return harness.ErrNotConnected }
+func (noBackend) Drag(context.Context, int, int, int, int, int) error   { return harness.ErrNotConnected }
 func (noBackend) Reload(context.Context, string) error                  { return nil }
 func (noBackend) Classify(context.Context, image.Image) (string, error) { return "unknown", nil }
 func (noBackend) Close() error                                          { return nil }

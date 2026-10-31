@@ -120,6 +120,55 @@ func sendForegroundClick(ctx context.Context, hwnd uintptr, x, y int) error {
 	})
 }
 
+// sendForegroundDrag drags with the left button through SendInput: the
+// cursor moves as absolute mouse input, which raises the raw-input motion
+// and WM_MOUSEMOVE a game reads during a drag.
+func sendForegroundDrag(ctx context.Context, hwnd uintptr, x1, y1, x2, y2, ms int) error {
+	d := mouseDrag{
+		focus: func() error { return focusInputWindow(hwnd) },
+		move:  func(x, y int) error { return moveCursorAbsolute(hwnd, x, y) },
+		button: func(down bool) error {
+			in := systemInput{Type: 0, Data: mouseInput{Flags: mouseButtonFlag(1, !down)}}
+			return sendSystemInput(&in)
+		},
+		wait: waitContext,
+	}
+	return d.drag(ctx, x1, y1, x2, y2, ms)
+}
+
+func waitContext(ctx context.Context, d time.Duration) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return nil
+	}
+}
+
+// moveCursorAbsolute moves the cursor to a client pixel of hwnd with
+// SendInput (MOUSEEVENTF_MOVE | ABSOLUTE | VIRTUALDESK), whose coordinates
+// are normalized to 0–65535 across the virtual desktop.
+func moveCursorAbsolute(hwnd uintptr, x, y int) error {
+	pt := point{X: int32(x), Y: int32(y)}
+	if ok, _, err := user.NewProc("ClientToScreen").Call(hwnd, uintptr(unsafe.Pointer(&pt))); ok == 0 {
+		return fmt.Errorf("ClientToScreen: %w", err)
+	}
+	metric := user.NewProc("GetSystemMetrics")
+	vx, _, _ := metric.Call(76) // SM_XVIRTUALSCREEN
+	vy, _, _ := metric.Call(77)
+	vw, _, _ := metric.Call(78) // SM_CXVIRTUALSCREEN
+	vh, _, _ := metric.Call(79)
+	if int32(vw) <= 0 || int32(vh) <= 0 {
+		return fmt.Errorf("GetSystemMetrics reports no virtual screen")
+	}
+	nx := (int64(pt.X-int32(vx))*65536 + 32768) / int64(int32(vw))
+	ny := (int64(pt.Y-int32(vy))*65536 + 32768) / int64(int32(vh))
+	in := systemInput{Type: 0, Data: mouseInput{DX: int32(nx), DY: int32(ny), Flags: 0x0001 | 0x8000 | 0x4000}}
+	return sendSystemInput(&in)
+}
+
 func inputWindowForeground(hwnd uintptr) bool {
 	foreground, _, _ := user.NewProc("GetForegroundWindow").Call()
 	return hwnd != 0 && foreground == hwnd

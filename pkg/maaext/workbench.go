@@ -286,6 +286,16 @@ func (w *Workbench) Click(x, y int) error {
 	return w.wait(job, err, "click")
 }
 
+// Drag presses at one point of the recipe's client pixels, moves to
+// another over ms milliseconds and releases: Maa's swipe, which maps the
+// points back to the window when captures are scaled and reaches the
+// custom controller's Swipe (a foreground drag in AliceLoop's Win32 driver)
+// or the ADB controller's.
+func (w *Workbench) Drag(x1, y1, x2, y2, ms int) error {
+	job, err := w.ctrl.PostSwipe(int32(x1), int32(y1), int32(x2), int32(y2), time.Duration(ms)*time.Millisecond)
+	return w.wait(job, err, "drag")
+}
+
 // Key taps a virtual-key code.
 func (w *Workbench) Key(code int) error {
 	job, err := w.ctrl.PostClickKey(int32(code))

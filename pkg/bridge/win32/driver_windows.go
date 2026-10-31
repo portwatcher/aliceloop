@@ -213,12 +213,22 @@ func (d *Driver) Tap(ctx context.Context, x, y int) error {
 	}
 	return d.post(0x202, 0, packed(x, y))
 }
+
+// Swipe drags with the left button. With InputMethod 1 it is foreground
+// input through SendInput, as a tap is; otherwise posted messages.
 func (d *Driver) Swipe(ctx context.Context, x1, y1, x2, y2, ms int) (err error) {
 	if d.remote != nil {
+		if ec, ok := d.remote.(*elevatedController); ok && d.InputMethod == 1 {
+			_, err := ec.call(ctx, controllerRequest{Operation: "swipe", X: x1, Y: y1, X2: x2, Y2: y2, Milliseconds: ms, Foreground: true})
+			return err
+		}
 		return d.remote.Swipe(ctx, x1, y1, x2, y2, ms)
 	}
 	if e := ctx.Err(); e != nil {
 		return e
+	}
+	if d.InputMethod == 1 {
+		return sendForegroundDrag(ctx, d.hwnd, x1, y1, x2, y2, ms)
 	}
 	if e := d.post(0x201, 1, packed(x1, y1)); e != nil {
 		return e
@@ -362,7 +372,7 @@ func releaseControllerPointerAt(ctx context.Context, hwnd uintptr, inputMethod u
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if r.Operation == "tap" && (inputMethod == 1 || r.Milliseconds == 1) {
+	if r.Operation == "tap" && (inputMethod == 1 || r.Milliseconds == 1) || r.Operation == "swipe" && (inputMethod == 1 || r.Foreground) {
 		return sendKeyboardInput(keyboardInput{VK: 1, Flags: keyUp})
 	}
 	x, y := r.X, r.Y
@@ -378,6 +388,10 @@ func releaseControllerPointerAt(ctx context.Context, hwnd uintptr, inputMethod u
 
 func (d *Driver) controllerForegroundTap(ctx context.Context, x, y int) error {
 	return sendForegroundClick(ctx, d.hwnd, x, y)
+}
+
+func (d *Driver) controllerForegroundSwipe(ctx context.Context, x1, y1, x2, y2, ms int) error {
+	return sendForegroundDrag(ctx, d.hwnd, x1, y1, x2, y2, ms)
 }
 
 func (d *Driver) controllerEmergencyRelease() controllerEmergencyRelease {

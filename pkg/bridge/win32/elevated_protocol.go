@@ -28,6 +28,8 @@ type controllerRequest struct {
 	// Notches turns the wheel; At places the cursor at X, Y first.
 	Notches int  `json:",omitempty"`
 	At      bool `json:",omitempty"`
+	// Foreground makes a swipe a SendInput drag (InputMethod 1).
+	Foreground bool `json:",omitempty"`
 }
 
 type controllerResponse struct {
@@ -229,7 +231,13 @@ func controllerOperation(ctx context.Context, driver bridge.TargetDriver, r cont
 			err = driver.Tap(ctx, r.X, r.Y)
 		}
 	case "swipe":
-		err = driver.Swipe(ctx, r.X, r.Y, r.X2, r.Y2, r.Milliseconds)
+		if foreground, ok := driver.(interface {
+			controllerForegroundSwipe(context.Context, int, int, int, int, int) error
+		}); ok && r.Foreground {
+			err = foreground.controllerForegroundSwipe(ctx, r.X, r.Y, r.X2, r.Y2, r.Milliseconds)
+		} else {
+			err = driver.Swipe(ctx, r.X, r.Y, r.X2, r.Y2, r.Milliseconds)
+		}
 	case "key":
 		err = driver.KeyHold(ctx, r.Key, r.Milliseconds)
 	case "key_down":

@@ -76,6 +76,10 @@ func (f *fakeBackend) KeyHold(_ context.Context, k string, _ int) error {
 	f.keys = append(f.keys, "hold "+k)
 	return nil
 }
+func (f *fakeBackend) Drag(_ context.Context, x1, y1, x2, y2, _ int) error {
+	f.keys = append(f.keys, fmt.Sprintf("drag %d,%d>%d,%d", x1, y1, x2, y2))
+	return nil
+}
 func (f *fakeBackend) Close() error { return nil }
 
 func (f *fakeBackend) Reload(_ context.Context, dir string) error {
