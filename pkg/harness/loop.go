@@ -188,7 +188,7 @@ func isInput(name string) bool {
 	return false
 }
 
-// request assembles the next model request (docs/harness.md §2).
+// request assembles the next model request (docs/contract.md C2).
 func (b *Build) request() (transport.TurnRequest, error) {
 	req := transport.TurnRequest{System: Guide, Tools: b.functionTools(), MaxOutputTokens: b.caps.MaxOutputTokens}
 	task := b.S.TaskBook

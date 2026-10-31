@@ -5,7 +5,10 @@ recipes were written by hand: look at the live game, measure, write a few
 nodes, run one entry, read the evidence, repair, repeat, until every entry
 passes live. A model drives that loop through tools; the harness owns the
 caps, the measurements, the recipe file and the verdict. It is decision D3 of
-[design.md](design.md#9-direction-2026-10-28).
+[design.md](design.md#9-direction-2026-10-28). What a cook guarantees (its
+tools and gates, the measurement rule, the attachment kinds, the caps, the
+statuses, the done criteria) is the C part of [contract.md](contract.md); this
+page holds the mechanics behind it and what was verified where.
 
 It launches the game and sends inputs to it. Every model request costs money
 and passes the spend guard; `--dry-run` shows the whole loop at $0 against the
@@ -28,14 +31,8 @@ session, prints one line per call, checks the caps and the done criteria, and
 sends the next request. The model never acts on the game except through a
 tool; a tool never calls a model.
 
-A cook ends with one status, written to `cook.json` next to `recipe.json`:
-
-| Status | When |
-| --- | --- |
-| `verified` | every done criterion (§5) holds; checked after every round and by `finish` |
-| `capped` | a cap (§4) was reached; `cap` names it. `--resume` continues |
-| `engine_gap` | the model called `report_engine_gap`; the model's words and the harness's class are recorded |
-| `stopped` | interrupted (Ctrl-C, a closed terminal), the model replied without a tool call, or a fatal error; `--resume` continues |
+A cook ends `verified`, `capped`, `engine_gap` or `stopped`, written to
+`cook.json` next to `recipe.json`; [contract C9](contract.md#c9) says when.
 
 ### Starting a cook
 
@@ -48,14 +45,10 @@ aliceloop cook --dry-run [RECIPE_DIR]
 ~~~
 
 `RECIPE_DIR` defaults to the current directory and names the recipe (its base
-name, with characters a recipe name cannot hold replaced by `_`).
-`harness.CheckRecipeDir` decides what happens to it: a directory with
-`recipe.json` is continued (the cook reads it and the model extends or repairs
-it); a missing or empty directory receives a new recipe; a directory with
-other files and no `recipe.json` is refused with a message naming the fix,
-and so is deriving into a directory that already holds a recipe. A
-directory holding only `cook.json` and `attachments/` (a cook that stopped
-before its first patch) counts as empty.
+name, with characters a recipe name cannot hold replaced by `_`);
+`harness.CheckRecipeDir` decides whether the cook continues it, writes a new
+recipe there or refuses it ([contract C1](contract.md#c1)), and a refusal
+names the fix.
 
 The task comes from `--prompt TEXT`, `--task FILE` or the interactive flow.
 With neither, no `--resume` and no attached text, and with stdin and stdout
@@ -100,17 +93,19 @@ prompt box; on the console's Cook page a drop, a paste, a pick or a typed
 path, where a browser's files are first uploaded to a staging area) is typed
 by `harness.Attacher` (`harness.Attach` without a runs root) from
 what it is, and the list travels as `harness.Options.Attachments`
-(`{path, kind, name, digest, size, stored}`), which `session.json` and
-`cook.json` record:
-
-| Kind | What | What the cook does with it |
-| --- | --- | --- |
-| `recipe` | a directory with `recipe.json`, a recipe `.zip` (`recipe.Unpack`'s rules) or an installed recipe's name | the base to derive from; one at most |
-| `run` | a run's evidence directory (its `run.json` has `recipe` and `entries`; no `recipe.json` beside it), or a bare run id that `harness.FindRun` finds as `<runs root>/*/<id>/run.json` (exactly one match; the CLI, the terminal flow and the console pass `~/.aliceloop/runs`). `name` is the run id, `digest` the SHA-256 of `run.json`, `path` the absolute directory. One entry pass's directory (a `run.json` with `run_id`/`success` and no `recipe`) is refused with a message naming its run two levels up | evidence to revise the recipe from (below); several are allowed. Nothing is copied: `stored` is `run`, and the session records the run under `imported_runs` |
-| `text` | `.txt`, `.md`, `.markdown`, `.text` (UTF-8, at most 256 KiB) | appended to the task under `# Attached <name>` |
-| `image` | a PNG, JPEG or GIF | stored in the session as `img-NNNN` of source `attach:<name>`, not live; sent with the first request beside the task and listed in every status message, so the model can `show_image`, `ocr` or `test_node` it. It measures and confirms nothing. A copy also goes to `attachments/<name>` (the attachment's `file`), named in the task with its digest, so a supplied world map is registered with `put_attachment` as a `world_map`; it never becomes a template |
-| `executable` | a `.exe` | the game's executable: `ask_exe_dir` returns it (and stores it for `game.id`) without asking |
-| `file` | anything else (a route, JSON, YAML, a BetterGI export) | copied to `attachments/<name>` in the recipe directory; the task names it with its digest and shows its text when it is UTF-8 and at most 16 KiB; the model registers it with `put_attachment` when the recipe uses it |
+(`{path, kind, name, digest, size, stored, file}`), which `session.json` and
+`cook.json` record. The kinds and what the cook does with each are
+[contract C6](contract.md#c6). Beyond that table: a `.zip` is a recipe only
+by `recipe.Unpack`'s rules; a bare run id is found by `harness.FindRun` as
+`<runs root>/*/<id>/run.json` (exactly one match; the CLI, the terminal flow
+and the console pass `~/.aliceloop/runs`), a run's `name` is its id, its
+`digest` the SHA-256 of `run.json`, its `stored` is `run`, and one entry
+pass's directory (a `run.json` with `run_id`/`success` and no `recipe`) is
+refused with a message naming its run two levels up; a text goes into the
+task under `# Attached <name>`; an image is stored as `img-NNNN` of source
+`attach:<name>` and listed in every status message, and its copy under
+`attachments/` is named in the task with its digest; a file's text is shown
+in the task when it is UTF-8 and at most 16 KiB.
 
 In the prompt box a reference is a quoted path, a `file://` URL (what some
 terminals write for a dragged file), a `~/` path, an absolute or `./` path, a
@@ -132,22 +127,19 @@ source as given, the directory copied from, the SHA-256 of its `recipe.json`,
 its entries and its screen and node counts. The first message says
 "Derive this recipe from <base> and change what follows", the system prompt
 gains a derivation section (`deriveGuide`) and the status message names the
-base. The done criteria do not change: a derived recipe is verified on its
-own, since none of the base's confirmations or passes carry over. The guide
-tells the model to change only what the task asks, to re-confirm what the
-task leaves unchanged with `test_node` and `run_entry` rather than
-re-measuring it, and to measure only what it adds or changes. The measurement
-rule already allows that: it checks the frame-space values of new or changed
-nodes, so an untouched copied node passes `recipe_patch` and is confirmed by a
-live hit like any other. `game.id` and the rest of the manifest may change
-when the task says so.
+base. Nothing of the base's verification carries over
+([contract C8](contract.md#c8)): the guide tells the model to change only what
+the task asks, to re-confirm what the task leaves unchanged with `test_node`
+and `run_entry` rather than re-measuring it, and to measure only what it adds
+or changes. `game.id` and the rest of the manifest may change when the task
+says so.
 
 **Revising from a run.** With runs attached, `harness.Open` reads each one's
 `run.json` (`harness.RunSummary`, decoded locally rather than from
-`pkg/runrecipe`) into an `ImportedRun` in `session.json`'s `imported_runs`:
-`{id, dir, recipe, recipe_digest, recipe_match, game, started, ended, passed,
-error, start, entries: [{entry, pass, outcome, optional, evidence_id}],
-failed: [{entry, pass, optional, node, kind, reason, evidence_id, frames}]}`.
+`pkg/runrecipe`) into an `ImportedRun` in `session.json`'s `imported_runs`
+([contract E5](contract.md#e5)): its `entries` are
+`[{entry, pass, outcome, optional, evidence_id}]`, its `failed`
+`[{entry, pass, optional, node, kind, reason, evidence_id, frames}]`.
 A failed pass's `node`, `kind` and `reason` come from its report
 (`failed_node`, `failed_kind`, `failed_text`, else the error); its `frames`
 are the last six AliceLoop events of its `events.jsonl` (not `maa.*`) that
@@ -169,23 +161,17 @@ data (an roi, a label, a signature, a missing screen, a recovery, a wait)
 and only what the failure needs, and asks the user with `ask_user` when the
 failure is the game's state rather than the data (a daily already claimed, a
 resource at zero). The status message has one line per run: how it ended,
-its ids, and that its outcome counts for nothing here. Importing confirms
-nothing and creates no entry pass, the principle of deriving: every entry,
-those that passed in the run included, must pass again in this cook's
-`run_entry`. `cook.json` records `imported_runs` too.
+its ids, and that its outcome counts for nothing here
+([contract C8](contract.md#c8)). `cook.json` records `imported_runs` too.
 
 ## 2. The loop
 
-**Request.** The system prompt is the authoring guide (§6). The input is,
-in order: the task book; a summary of rounds that left the window (one line
-per call); the last rounds in full (their function calls and results); and a
-status message. The status message is regenerated every round: the round
-number, the caps left, the done criteria with what is still open, the recipe
-summary (manifest, entries, screens, node list with types, avoid labels,
-open assumptions) and whether input tools are enabled. The window keeps 8–16
-rounds: when it reaches 16, the oldest 8 move into the summary at once, so
-the request prefix stays stable for 8 rounds and the provider's prompt cache
-can reuse it.
+**Request.** What a request holds is [contract C2](contract.md#c2): the
+authoring guide (§6) as the system prompt, the task, a summary of the rounds
+that left the window, the window and the status message, regenerated every
+round. The window moves 8 rounds at a time (at 16 rounds in full the oldest 8
+leave at once), so the request prefix stays stable for 8 rounds and the
+provider's prompt cache can reuse it.
 
 **APIs.** `llm_api: responses` sends Responses function tools
 (`tools: [{type: function, name, description, parameters, strict: true}]`,
@@ -270,7 +256,8 @@ against `--max-tool-calls`. A refused call is a normal result
 
 `rect` and `roi` are `[x, y, w, h]` in full-frame pixels. `image` is an image
 id (`img-0007`). Evidence ids are image ids, call ids (`call-0012`) and run
-ids (`20261028T104500Z-3f9a1c2e`).
+ids (`20261028T104500Z-3f9a1c2e`). [Contract C3](contract.md#c3) lists every
+tool with its arguments and its gate; the tables below add what each returns.
 
 ### Setup
 
@@ -293,7 +280,6 @@ ids (`20261028T104500Z-3f9a1c2e`).
 | `feature_match` | `image`, `template`, `roi`, `count`, `detector` | `{hits: [{box, count}]}` |
 | `crop_template` | `image`, `rect`, `name` | `{path: "image/<name>.png", sha256, attachment}`: cuts a live frame, writes the file and adds the image attachment to the recipe (validated like a patch) |
 | `test_node` | `image`, `nodes[]` (1–16) | per node `{hit, boxes, text, screen}`: runs the recipe's own recognition nodes (any type, AliceScreen included) on a stored frame through the same Maa pipeline a run uses |
-| `read_evidence` | `run`, `part` (`summary`, `events`, `task`, `frame`), `node`, `offset`, `limit` (≤ 50) | the events or task detail of a run, filtered; `frame` registers a judged frame of that run as a live image id. `run` is a `run_entry` run of this session, or an id of an attached run: `<run id>` is the run's own directory (its `run.json` and the start check's events and frames), `<run id>/<NN>-<entry>-<pass>` the pass under its `entries/`; anything else (`..`, an absolute path, another run, another shape) is refused |
 
 The recognition tools run inside one Maa probe task: a one-node task whose
 custom action runs `Context.RunRecognition` (recipe nodes) or
@@ -322,76 +308,37 @@ recipe directory was reloaded into the session's resource if it changed.
 | `json_patch` | — | an RFC 6902 array (`add`, `remove`, `replace`, `test`) on the recipe document |
 
 A patch is applied to a copy. It is kept only if `recipe.Validate` and
-pipeline generation pass and the **measurement rule** holds; then
-`recipe.json` and `pipeline/<name>.json` are written. Otherwise nothing
-changes and the result is the validator's error or the list of unmeasured
-values.
-
-**Measurement rule.** The harness never writes a frame-space value the model
-has not measured on a live frame. Frame-space values are a recognition's
-`roi`, an action target's `rect`, ColorMatch and AliceHeading colour bounds,
-image templates, `client_size`, the square `[x−r, y−r, 2r, 2r]` around an
-`AliceNavigate` minimap's circle (field `<node>/action.navigate.localizer.minimap`)
-and, for a minimap `anchor`, its template and its box's corner, the centre
-minus the offset (`….minimap.anchor`): measured when a measured box starts
-there (the anchor's `crop_template`, or a `template_match` hit of it).
-A value is measured when:
-
-- `roi` / `rect` / the minimap's square: it equals the `roi` of an `ocr`,
-  `template_match`, `color_match` or `feature_match` call on a live frame
-  that hit, or a box such a call returned; the minimap's square also when a
-  `minimap_probe` of that block hit on a live frame;
-- colour bounds: a `color_match` call with the same method, lower and upper
-  hit on a live frame;
-- a template: `crop_template` wrote that file from a live frame (its digest
-  matches);
-- `client_size`: it equals the size of a live frame.
-
-A value that is not measured is refused unless an entry of the same patch's
-`assumptions` names its field (`{field: "Read.Gems/recognition.roi",
-assumption, reason, verify}`); then it is kept and the assumption is open.
-Control magnitudes (relative moves, scroll notches, hold and wait
-durations, macro timings) are not frame values; `run_entry` verifies them.
-Live frames are screenshots, the after-frames of input tools and judged frames
-of runs; nothing the model drew or a file it supplied is one.
-
-`verify_assumptions[]` items are `{id, evidence}`. The evidence must exist and
-must be live: a run that passed with the node named by the assumption's field
-hit, or a measurement call on a live frame. Field assumptions are also closed
-automatically when a passing run hit their node.
+pipeline generation pass and the measurement rule
+([contract C5](contract.md#c5)) holds; then `recipe.json` and
+`pipeline/<name>.json` are written. Otherwise nothing changes and the result
+is the validator's error or the list of unmeasured values, each as the field
+an assumption would name (`Read.Gems/recognition.roi = 30,10,120,30`). An
+assumption is `{field, assumption, reason, verify}`, kept open with its value;
+`verify_assumptions[]` items are `{id, evidence}`.
 
 ### Live
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
-| `run_entry` | `entry`, `timeout_s` (1–1800), `observe_only`, `stop_on_blocker` | `{run, outcome, from_screen, screens[], failed_node, failed_kind, reason, events[], frames[]}`: runs one entry live through the session (Maa's Tasker, the recipe's pipeline, the resolver chain ending in `Stop` with `stop_on_blocker`), classifies the frame before it (`from_screen`), and returns the classified screen sequence, the last AliceLoop events (≤ 20) and the judged frames registered as image ids |
+| `run_entry` | `entry`, `timeout_s` (1–1800), `observe_only`, `stop_on_blocker` | `{run, outcome, counts_for_done, from_screen, before_image, screens[], failed_node, failed_kind, reason, events[], frames[]}`: runs one entry live through the session (Maa's Tasker, the recipe's pipeline, no decider and no model resolver, the resolver chain ending in `Stop` with `stop_on_blocker`, else `Pause`), classifies the frame before it (`from_screen`), and returns the classified screen sequence, the last AliceLoop events (≤ 20) and the last judged frames (≤ 8) registered as image ids |
+| `read_evidence` | `run`, `part` (`summary`, `events`, `task`, `frame`), `node`, `frame`, `offset`, `limit` (≤ 50) | the events or task detail of a run, filtered; `frame` registers a judged frame of that run as a live image id. `run` is a `run_entry` run of this session, or an id of an attached run: `<run id>` is the run's own directory (its `run.json` and the start check's events and frames), `<run id>/<NN>-<entry>-<pass>` the pass under its `entries/`; anything else (`..`, an absolute path, another run, another shape) is refused |
 | `click` | `x`, `y`, `expect_text` | `{image, screen, under}`: one tap, then the after-frame |
 | `key` | `key` (`F`, `ESC`, `F2`, `SPACE`, …) | `{image, screen}` |
 | `scroll` | `x`, `y`, `notches` (−10…10) | `{image, screen}`; the point is placed only by a driver that can (the Win32 driver), otherwise the wheel turns where the cursor is |
 | `key_hold` | `key`, `ms` (50–5000) | `{image, screen}` |
 | `drag` | `x`, `y`, `x2`, `y2`, `ms` (50–5000) | `{image, screen}`: the left button (a touch) pressed at one point, moved to the other and released there: `Backend.Drag`, Maa's swipe, which reaches the Win32 driver's foreground drag (`SendInput`, also through the elevated helper) or the ADB controller's swipe |
 
-`run_entry` refuses an entry that is not a node, `observe_only` on an entry
-whose reachable nodes (the `next`/`on_error` closure) include any input
-action, and a non-observing run while input tools are disabled or while an
-input node's gate is unconfirmed: the node's own recognition (or, for a
-`DirectHit` node, its target or its `AliceRequire` readings) must have hit on
-a live frame first. That is the rule "one screen observed without input before
-its step is enabled".
-
-Input tools (`click`, `key`, `scroll`, `key_hold`, `drag`, `map_stitch` and
-non-observing `run_entry`) are disabled until a live frame has been classified as
-`game.start_screen`. Before each input the harness captures a fresh frame and
-OCRs it: a `click` whose point lies on (or within 3 px of) a text box that
-contains an avoid label is refused, as is one whose `expect_text` is not under
-the point or a point outside the frame; a `drag` (and each pan of
-`map_stitch`) is refused when either end does; `key`, `scroll` and `key_hold` are refused while an avoid label is
-visible anywhere on the frame. The avoid labels are the recipe's `avoid` list
-plus the harness defaults (`充值`, `支付`, `付款`, `购买`, `兑换`, `删除`,
-`注销`, `退出登录`, `Top Up`, `Pay`, `Purchase`, `Buy`, `Delete`, `Log Out`).
-Recipe nodes are not bound by the defaults: a purchase belongs in an
-`AliceRequire` with `AliceSnapshot`/`AliceVerifyDelta`, verified by a run.
-Each input counts against `--max-inputs`.
+The gates of these tools (the start screen, the avoid labels, the confirmed
+gates of a `run_entry` that sends input, the input cap) are
+[contract C4](contract.md#c4); they are the rule "one screen observed without
+input before its step is enabled". "Reachable" is the closure of every node
+name a node's JSON mentions (`next`, `on_error`, targets, readings, members,
+candidates), and an avoid label counts on a text box within 3 px of a point.
+The harness's default labels (`harness.DefaultAvoid`) are `充值`, `支付`,
+`付款`, `购买`, `兑换`, `删除`, `注销`, `退出登录`, `Top Up`, `Pay`, `Purchase`,
+`Buy`, `Delete` and `Log Out`; recipe nodes are not bound by them: a purchase
+belongs in an `AliceRequire` with `AliceSnapshot`/`AliceVerifyDelta`,
+verified by a run.
 
 ### Maps
 
@@ -461,44 +408,25 @@ measurement rule; on a reference image it measures nothing.
 
 ## 4. Caps
 
-All caps are mandatory and have defaults; a cap reached ends the cook
-`capped` with the session saved.
-
-| Flag | Default | Counts |
-| --- | --- | --- |
-| `--budget-usd` | `budget_usd`, else 5 | dollars charged by the session's ledger (reservations before settlement included) |
-| `--max-tool-calls` | 200 | tool calls over the session's life, resumes included |
-| `--max-inputs` | 60 | `click`, `key`, `scroll`, `key_hold`, `drag` and each `map_stitch` pan over the session's life |
-| `--timeout` | 2h | wall time of this invocation |
-| `--max-output-tokens` | 8192 | per request (reasoning included) |
-
-The model sees the remaining caps every round. A cap is checked before each
-request and after each call; a round's remaining calls are not executed once
-a cap is reached (they are recorded as `not executed`).
+The caps, their defaults and ranges are [contract C7](contract.md#c7). The
+budget counts what the session's ledger charged, reservations before
+settlement included; `--max-inputs` counts `click`, `key`, `scroll`,
+`key_hold`, `drag` and each `map_stitch` pan. The model sees the remaining
+caps every round. A cap is checked before each request and after each call;
+a round's remaining calls are not executed once a cap is reached (they are
+recorded as `not executed`). The input cap ends the cook only after a
+`click`, `key`, `scroll` or `key_hold` reached it (`isInput`); a `drag` or a
+pan that reaches it leaves the cook running with every further input refused.
 
 ## 5. Done criteria
 
-The cook is `verified` when all of these hold (the status message and
-`recipe_check` list the open ones):
-
-1. `recipe.Load` succeeds on the directory (validation, pipeline, digests),
-   and the recipe has at least one entry, a `game.start_screen` and a
-   `client_size` equal to a live frame's size.
-2. Every manifest entry has a passing `run_entry` that was not `observe_only`
-   unless the entry has no input, with `stop_on_blocker`, whose `from_screen`
-   was `game.start_screen`, made against the current definition of every node
-   it can reach (a later patch to one of them makes the pass stale).
-3. Every screen of the catalog was classified on a live frame, and every node
-   with frame-space data (§3, measurement rule) or a screen signature hit on a
-   live frame (`test_node` or a run's task detail), against its current
-   definition.
-4. No assumption is open.
-
-`cook.json` (next to `recipe.json`) records the status, the cap or the gap,
-the session id, the recipe digest, each entry's passing run, each
-confirmation's evidence id, the assumptions with their evidence, the spend,
-the tool and input counts and the times, and the base (`from`), the
-attachments and the attached runs (`imported_runs`) it started from.
+The done criteria are [contract C10](contract.md#c10), quoted from the
+guide; `harness.evaluate` checks them on the recipe as it is on disk, and the
+status message and `recipe_check` list the open ones. A node is confirmed by
+a hit on a live frame through `test_node` or in a run's task detail, a screen
+by a live classification (a screenshot, an after-frame, `test_node`, a run's
+`AliceScreen` events). `cook.json` (next to `recipe.json`) is
+[contract E4](contract.md#e4).
 
 ## 6. The authoring guide (system prompt)
 
@@ -519,26 +447,25 @@ recipes taught ([zzz_daily.md](zzz_daily.md), [genshin_daily.md](genshin_daily.m
 - one screen is observed without input (screenshot, `ocr`, `test_node`) before
   a step that acts on it is enabled; labels and cards move and text drifts
   between versions, so measure on the current client;
-- `run` calls a model only as its capped fallback (README): `AliceDecide` with two eligible candidates needs it, so keep candidates mutually exclusive;
+- `run` calls a model only as its capped fallback ([contract N7](contract.md#n7)): `AliceDecide` with two eligible candidates needs it, so keep candidates mutually exclusive;
 - work in small verified steps: one entry at a time, run it, read the
   evidence, repair the data, run again.
 
-It also lists the tools, the measurement rule, the done criteria and the
-statuses, and tells the model to stop with `report_engine_gap` rather than
-emulate a missing node with blind inputs.
+It also states the recipe format, the tool rules, the measurement rule and
+the done criteria (the last two quoted verbatim in
+[contract C5](contract.md#c5) and [C10](contract.md#c10)), and tells the model
+to stop with `report_engine_gap` rather than emulate a missing node with blind
+inputs. When the cook derives or revises, `deriveGuide` and `reviseGuide`
+are appended.
 
 ## 7. Session state and resume
 
-~~~text
-~/.aliceloop/cooks/<recipe name>/<session id>/
-  session.json   rounds (model text, calls, results, image ids, spend), measurements,
-                 confirmations, entry passes, assumptions, counters, caps, status,
-                 the base (from), the attachments and the attached runs (imported_runs)
-  tools.jsonl    one evidence.Event per tool call, in order
-  images/        img-NNNN.png full frames and img-NNNN.model.png downscaled copies
-  runs/          evidence of each run_entry (evidence.Run layout, design §8.7)
-  spend-<n>.json the ledger of the n-th invocation (without --spend-ledger)
-~~~
+A session's directory is [contract E3](contract.md#e3); `session.json` holds
+the rounds (model text, calls, results, image ids, spend), the measurements,
+confirmations, entry passes, assumptions, counters, the status, the base
+(`from`), the attachments and the attached runs (`imported_runs`), and
+`images/` holds `img-NNNN.png` full frames beside `img-NNNN.model.png`
+downscaled copies.
 
 Sessions of `aliceloop build` (before 2026-10-30) live under
 `~/.aliceloop/builds/` with `session.json` version `aliceloop.build/1`;

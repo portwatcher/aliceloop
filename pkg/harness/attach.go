@@ -10,6 +10,7 @@ import (
 	_ "image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -42,6 +43,9 @@ const (
 	// is copied; its judged frames are live frames of the game.
 	AttachRun = "run"
 )
+
+// AttachKinds are the kinds a cook accepts.
+var AttachKinds = []string{AttachRecipe, AttachRun, AttachText, AttachImage, AttachExecutable, AttachFile}
 
 // Limits of attached files.
 const (
@@ -177,14 +181,13 @@ func recipeAttachment(given, dir string) (Attachment, error) {
 func checkAttachments(list []Attachment) error {
 	recipes, exes := 0, 0
 	for _, a := range list {
-		switch a.Kind {
-		case AttachRecipe:
-			recipes++
-		case AttachExecutable:
-			exes++
-		case AttachText, AttachImage, AttachFile, AttachRun:
-		default:
+		switch {
+		case !slices.Contains(AttachKinds, a.Kind):
 			return fmt.Errorf("attachment %s has unknown kind %q", a.Path, a.Kind)
+		case a.Kind == AttachRecipe:
+			recipes++
+		case a.Kind == AttachExecutable:
+			exes++
 		}
 	}
 	if recipes > 1 {

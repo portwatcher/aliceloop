@@ -1,5 +1,5 @@
-// Package recipe is the compile target: what `aliceloop compile` produces
-// from a task book. A recipe is a Maa resource directory directory —
+// Package recipe is what `aliceloop run` executes and `aliceloop cook`
+// writes (docs/contract.md R). A recipe is a Maa resource directory —
 // pipeline/<name>.json for Maa's Tasker, image/ for templates — plus
 // recipe.json, this package's Recipe, which the pipeline is generated
 // from and which lists the per-game attachments with their hashes.

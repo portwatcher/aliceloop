@@ -163,7 +163,7 @@ AliceLoop registers these custom nodes once the Maa runtime has loaded:
 | `AliceCompare` | recognition | Exact decimal comparison of current numbers; unknown never matches |
 | `AliceHeading` | recognition | The facing a HUD marker (a minimap arrow) shows, in degrees clockwise from up, as a number reading |
 | `AliceBearing` | recognition | Bearing, distance or signed turn between two boxes on the frame (a map's player marker and an icon), as a number reading |
-| `AliceDecide` | recognition | Choose among eligible next candidates; with two or more eligible and no decider (as in `run`), it fails into the resolver chain |
+| `AliceDecide` | recognition | Choose among eligible next candidates; two or more eligible go to the run's capped model fallback, and without one the node misses |
 | `AliceRequire` | action | Authorize and locate one click, key, finite key hold (`hold_ms`), relative mouse `move` or timed key `macro` on a fresh frame; a macro may be observed while it runs (`watch` nodes stop it or tap a reflex key, `repeat` runs, a switch verified `until` a node hits, an `aim` at a node's box); refuse avoided labels and ambiguous targets |
 | `AliceSnapshot` / `AliceVerifyDelta` | action | Record exact decimals before spending and verify the exact change afterwards |
 | `AliceNavigate` | action | One closed-loop navigation leg along a coordinate route, localized by HUD coordinates or by a north-up minimap registered on a world map |
@@ -172,8 +172,10 @@ AliceLoop registers these custom nodes once the Maa runtime has loaded:
 Conditions in `AliceRequire` and the numeric nodes use one grammar
 (`pkg/cond`): string predicates, regular expressions, exact decimal comparisons,
 `all`/`any`, and input guards that need positive current evidence on every
-satisfying path. [Design §8](docs/design.md#8-recipes-on-maaframework) lists
-every node's parameters, the evidence layout and the known gaps.
+satisfying path. [The contract](docs/contract.md) (R) defines `recipe.json`
+field by field and every node type the validator accepts;
+[design §8](docs/design.md#8-recipes-on-maaframework) gives every node's
+parameters, the reasons and the known gaps.
 
 ## Cook a recipe
 
@@ -187,7 +189,9 @@ data until every entry has passed from the start screen. It never writes a
 pixel value it has not measured on a live frame; an unmeasured value must be
 recorded as an assumption, and a recipe with open assumptions is not
 verified. The cook ends `verified`, `capped`, `engine_gap` (something no node
-provides) or `stopped`, and writes `cook.json` next to `recipe.json`.
+provides) or `stopped`, and writes `cook.json` next to `recipe.json`. Its
+tools, gates, measurement rule, caps and done criteria are the C part of
+[the contract](docs/contract.md#c1).
 
 There are three ways to start, all the same harness:
 
@@ -258,15 +262,9 @@ own full-screen map into the recipe's world map, fit the map frame from
 landmarks and probe the minimap localizer before writing a navigation leg
 ([harness.md](docs/harness.md#maps)).
 
-Attachments are typed by what they are: a recipe is the base to derive from
-(one at most); a directory holding a run's `run.json`, or a run id, is a
-run to revise from (several are allowed; one entry pass's directory is
-refused, naming its run); a `.md` or `.txt` file is appended to the task; an image is a
-reference picture the model sees in its first request (never a live frame, so
-it measures nothing), also copied to `attachments/` so a supplied world map
-can be registered as the recipe's `world_map`; a `.exe` is the game's executable; anything else (a
-route, a JSON or YAML file, a BetterGI export) is copied into the recipe's
-`attachments/` for the model to read and register with `put_attachment`.
+Attachments are typed by what they are (a base recipe, a run, a text, a
+reference image, the game's `.exe`, any other file);
+[contract C6](docs/contract.md#c6) says what the cook does with each.
 
 **It costs money and drives the game.** Every model request goes to the
 configured endpoint (any OpenAI-compatible one, see [Configuration](#configuration))
@@ -282,9 +280,9 @@ the recipe's entries, which send whatever input the recipe says. Run it while
 you can watch: each tool call prints one line with the spend so far, and Ctrl-C
 stops at once.
 
-Caps are mandatory and have defaults: `--budget-usd 5`, or `budget_usd` when
-configured (the session's own
-ledger in its directory, across resumes; `--spend-ledger PATH` uses a shared
+Caps are mandatory and have defaults ([contract C7](docs/contract.md#c7)):
+`--budget-usd 5`, or `budget_usd` when configured (the session's own ledger
+in its directory, across resumes; `--spend-ledger PATH` uses a shared
 cumulative one instead), `--max-tool-calls 200`, `--max-inputs 60` and
 `--timeout 2h`. A session lives in `~/.aliceloop/cooks/<recipe>/<id>/`;
 `cook RECIPE_DIR --resume` continues the newest one after a cap, a stop or a
@@ -301,9 +299,9 @@ flow with the task prefilled. The script follows its own steps: it ignores the
 task, derives nothing and takes no reference images (its frames are
 `img-0001` onwards); the console's dry run still passes text and file
 attachments through the harness and asks the executable question on the page
-when no game was picked. The
-[harness design](docs/harness.md) lists the tools, the measurement rule, the
-done criteria and what is verified offline.
+when no game was picked. The [contract](docs/contract.md) lists the tools,
+the measurement rule and the done criteria; the
+[harness design](docs/harness.md) the mechanics and what is verified offline.
 
 ## Running a recipe
 
@@ -314,6 +312,8 @@ done criteria and what is verified offline.
 `GAME` is the game's executable, or `-` for the path remembered for the
 recipe's `game.id` in `~/.aliceloop/games.json` (a path given is remembered).
 `RECIPE` is a recipe directory, an installed recipe's name or a `.zip`.
+What a run checks, does and never does is the N part of
+[the contract](docs/contract.md#n1); in order:
 
 0. **Check the prerequisites.** Before it touches the game, `run` loads the
    recipe, checks that the MaaFramework runtime loads and the OCR models and
@@ -349,15 +349,12 @@ recipe's `game.id` in `~/.aliceloop/games.json` (a path given is remembered).
 
 A blocker no resolver handles stops the run (`--stop-on-blocker`, on by
 default); `--stop-on-blocker=false` pauses instead, notifies, and resumes when
-the screen changes. The run writes `~/.aliceloop/runs/<recipe>/<run id>/`:
-`run.json` (the recipe, its `recipe_digest` — the SHA-256 of the
-`recipe.json` that ran —, the game, the controller, the start check, every
-pass of every entry with its outcome — passed, failed, skipped — and how
-each repeat ended),
-`events.jsonl` and the frames of the probes that decided conditions, and under
-`entries/<NN>-<name>-<pass>/` each pass's own `events.jsonl`, the frames
-AliceLoop nodes judged (including every screen transition `AliceScreen`
-observed), Maa's log, the task's node details and the pass's `run.json`.
+the screen changes ([contract N6](docs/contract.md#n6)). The run writes its
+evidence to `~/.aliceloop/runs/<recipe>/<run id>/`: `run.json` with the
+`recipe_digest` of the `recipe.json` that ran, the start check and every
+entry pass, and under `entries/<NN>-<name>-<pass>/` each pass's events, the
+frames AliceLoop nodes judged, Maa's log and the task's node details
+([contract E1, E2](docs/contract.md#e1)).
 Screenshots can contain account information; keep this output private.
 A failed run's directory, or its id, attached to `aliceloop cook` revises the
 recipe from what the run observed ([Cook a recipe](#cook-a-recipe)).
@@ -789,7 +786,8 @@ over every process.
 
 `run` makes no model calls on its happy path. When a run is stuck — a blocker
 no node handles, or an `AliceDecide` with several eligible candidates — it
-may ask a model, bounded in every direction (design §8.6), in three stages
+may ask a model, bounded in every direction ([contract D](docs/contract.md#d1),
+design §8.6), in three stages
 behind one cap: a run charges at most `run_budget_usd` and makes at most
 `run_model_calls` calls, on top of `budget_usd`.
 
@@ -797,10 +795,11 @@ behind one cap: a run charges at most `run_budget_usd` and makes at most
    (TypeSafe, at `jev_endpoint`), `clef` (Cloudflare Clef on Workers AI,
    same wire format) or `openai_decisions` (gpt-6-luna at `base_url`) —
    returns a calibrated probability per candidate in a few hundred
-   milliseconds, with the screen when `decision_images` is on, and is
-   offered one extra option, "escalate this to a smarter model". `llm` (the
-   profile in use, through one strict function call with the frame as an
-   image, the default) answers directly.
+   milliseconds, with a blocker's screen when `decision_images` is on, and
+   is offered one extra option, "escalate this to a smarter model". `llm`
+   (the profile in use, through one strict function call with a blocker's
+   frame as an image, the default) answers directly. An `AliceDecide`
+   question carries no frame: the candidates' descriptions decide.
 2. `escalation: llm` (the default) hands the question to the model above
    when the Jev-like provider chose to escalate, answered below 0.5 or
    failed: it is the only stage that reads the screen's text and reasons.

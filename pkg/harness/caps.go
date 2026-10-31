@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// Caps bound a build; all are mandatory (docs/harness.md §4).
+// Caps bound a build; all are mandatory (docs/contract.md C7).
 type Caps struct {
 	// BudgetUSD is the session's allowance across resumes.
 	BudgetUSD float64

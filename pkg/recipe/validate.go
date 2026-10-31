@@ -3,6 +3,7 @@ package recipe
 import (
 	"fmt"
 	"image"
+	"maps"
 	"regexp"
 	"slices"
 	"sort"
@@ -90,12 +91,26 @@ func only(want string, blocks map[string]bool) error {
 	return nil
 }
 
+// recognitionBlocks and actionBlocks are every type the validator accepts,
+// Maa's and AliceLoop's (node.Recognitions, node.Actions), with the one
+// parameter block each needs ("" for none).
+var (
+	recognitionBlocks = map[string]string{DirectHit: "", OCR: "ocr", TemplateMatch: "image", FeatureMatch: "image", ColorMatch: "color", NeuralNetworkClassify: "classify", And: "all_of", Or: "any_of",
+		node.Screen: "screen", node.Compare: "compare", node.Decide: "decide", node.Heading: "heading", node.Bearing: "bearing", node.Absent: "absent"}
+	actionBlocks = map[string]string{DoNothing: "", Click: "", LongPress: "", Swipe: "", Scroll: "", ClickKey: "", LongPressKey: "", KeyDown: "", KeyUp: "", InputText: "", StopTask: "",
+		node.Require: "require", node.Snapshot: "snapshot", node.VerifyDelta: "verify_delta", node.Navigate: "navigate", node.Resolve: "resolve"}
+)
+
+// RecognitionTypes lists the recognition types a recipe may use, sorted.
+func RecognitionTypes() []string { return slices.Sorted(maps.Keys(recognitionBlocks)) }
+
+// ActionTypes lists the action types a recipe may use, sorted.
+func ActionTypes() []string { return slices.Sorted(maps.Keys(actionBlocks)) }
+
 func (b Recipe) validateRecognition(r Recognition, ref func(string, string) error) error {
 	blocks := map[string]bool{"ocr": r.OCR != nil, "image": r.Image != nil, "color": r.Color != nil, "classify": r.Classify != nil, "all_of": len(r.AllOf) > 0, "any_of": len(r.AnyOf) > 0,
 		"screen": r.Screen != nil, "compare": r.Compare != nil, "decide": r.Decide != nil, "heading": r.Heading != nil, "bearing": r.Bearing != nil, "absent": r.Absent != nil}
-	want := map[string]string{DirectHit: "", OCR: "ocr", TemplateMatch: "image", FeatureMatch: "image", ColorMatch: "color", NeuralNetworkClassify: "classify", And: "all_of", Or: "any_of",
-		node.Screen: "screen", node.Compare: "compare", node.Decide: "decide", node.Heading: "heading", node.Bearing: "bearing", node.Absent: "absent"}
-	block, ok := want[r.Type]
+	block, ok := recognitionBlocks[r.Type]
 	if !ok {
 		return fmt.Errorf("unknown recognition type %q", r.Type)
 	}
@@ -228,9 +243,7 @@ func (b Recipe) ClassifierModels() []string {
 func (b Recipe) validateAction(n *Node, ref func(string, string) error, attachments map[string]Attachment) error {
 	a := n.Action
 	blocks := map[string]bool{"require": a.Require != nil, "snapshot": a.Snapshot != nil, "verify_delta": a.VerifyDelta != nil, "navigate": a.Navigate != nil, "resolve": a.Resolve != nil}
-	want := map[string]string{DoNothing: "", Click: "", LongPress: "", Swipe: "", Scroll: "", ClickKey: "", LongPressKey: "", KeyDown: "", KeyUp: "", InputText: "", StopTask: "",
-		node.Require: "require", node.Snapshot: "snapshot", node.VerifyDelta: "verify_delta", node.Navigate: "navigate", node.Resolve: "resolve"}
-	block, ok := want[a.Type]
+	block, ok := actionBlocks[a.Type]
 	if !ok {
 		return fmt.Errorf("unknown action type %q", a.Type)
 	}

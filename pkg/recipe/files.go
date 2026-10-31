@@ -13,6 +13,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -29,6 +30,9 @@ const (
 	KindMapFrame    = "map_frame"    // a node.MapFrame JSON file: route coordinates on a world map
 	KindKeyBindings = "key_bindings" // the game's key bindings as JSON {name: code}
 )
+
+// AttachmentKinds are the kinds validation accepts.
+var AttachmentKinds = []string{KindImage, KindWorldMap, KindMapFeatures, KindRoute, KindMapFrame, KindKeyBindings}
 
 // Attachment is one file inside the recipe directory. SHA256 pins the
 // content the recipe was validated with; Load refuses a changed file.
@@ -48,9 +52,7 @@ func (b Recipe) validateAttachments() (map[string]Attachment, error) {
 		if !nodeName.MatchString(a.ID) || out[a.ID].ID != "" {
 			return nil, fmt.Errorf("attachment needs a unique id: %+v", a)
 		}
-		switch a.Kind {
-		case KindImage, KindWorldMap, KindMapFeatures, KindRoute, KindMapFrame, KindKeyBindings:
-		default:
+		if !slices.Contains(AttachmentKinds, a.Kind) {
 			return nil, fmt.Errorf("attachment %s has unsupported kind %q", a.ID, a.Kind)
 		}
 		clean := path.Clean(a.Path)

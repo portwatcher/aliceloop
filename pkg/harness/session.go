@@ -21,7 +21,7 @@ const (
 	LegacySessionVersion = "aliceloop.build/1"
 )
 
-// Cook statuses (docs/harness.md §1).
+// Cook statuses (docs/contract.md C9).
 const (
 	StatusRunning   = "running"
 	StatusVerified  = "verified"

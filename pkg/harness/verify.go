@@ -158,7 +158,7 @@ func needsConfirmation(r *recipe.Recipe, n recipe.Node) bool {
 	return len(frameValues(n, nil)) > 0
 }
 
-// Report is the done criteria (docs/harness.md §5) evaluated now.
+// Report is the done criteria (docs/contract.md C10) evaluated now.
 type Report struct {
 	Verified bool     `json:"verified"`
 	Open     []string `json:"open,omitempty"`

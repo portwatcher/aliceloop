@@ -3,13 +3,15 @@
 // one directory, created exclusively, never reused:
 //
 //	<root>/<task>/<run id>/
-//	  run.json      run metadata: id, task, recipe hash, attempt, times, outcome
+//	  run.json      the caller's record of the run
 //	  events.jsonl  AliceLoop node events and Maa node/recognition/action events, in order
 //	  frames/       PNG frames AliceLoop nodes judged (authorizations, blockers)
 //	  maa/          Maa's own log directory (maa.log; vision/ when draws are saved)
 //	  task.json     Maa's task detail: every node with its recognition and action detail
-//	  spend.json    the persistent API ledger before and after the run
 //
+// run.json is runrecipe.Record for a recipe run (whose entry passes nest
+// under entries/), agent.RunReport for one pass, the run_entry record in a
+// cook; agent.Loop adds spend.json and repair.json (docs/contract.md E1–E3).
 // Screenshots may show account information; the root is local and private.
 package evidence
 
