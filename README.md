@@ -211,8 +211,9 @@ There are three ways to start, all the same harness:
   tool call with the spend and caps so far, the model's questions asked
   inline, and at the end the status and where the recipe and session are.
 - **Flags.** `aliceloop cook DIR --prompt "..."` or `--task task.txt`, with
-  `--attach PATH` (repeatable) for files, runs without prompts; questions go
-  to the terminal or to `--answers FILE`.
+  `--attach PATH` (repeatable) for files and `--attach RUN_ID` for a run's
+  evidence, runs without prompts; questions go to the terminal or to
+  `--answers FILE`.
 
 `RECIPE_DIR` (the terminal's) is optional and defaults to the current
 directory; the console asks for a name instead and keeps the recipe in
@@ -230,13 +231,33 @@ criteria are the same as for a new recipe: nothing of the base's
 verification carries over, so the model re-confirms the untouched nodes
 with `test_node` and `run_entry` instead of re-measuring them.
 
+Revise a recipe from a run by attaching the run's evidence: its directory
+(`--attach ~/.aliceloop/runs/zzz_daily/<run id>`) or its id alone
+(`--attach <run id>`, looked up under `~/.aliceloop/runs`), pasted or
+dragged into the terminal flow the same way. Cook into the recipe's own
+directory to fix it in place, or attach the recipe as well to derive the
+revision as a new recipe. The model's first message carries the run's
+digest: when and on which game it ran, the start check, every entry pass
+with its outcome, and for each failed pass the node, its kind, the reason,
+the last frames AliceLoop judged and the ids `read_evidence` takes
+(`<run id>` for the run's record and start check, `<run id>/<NN>-<entry>-<pass>`
+for one pass). The run's `recipe_digest` tells it whether the run used this
+very `recipe.json`. The judged frames were captured from the game by
+AliceLoop's controller, so `ocr`, `template_match` and `test_node` measure
+and confirm on them as on a screenshot; nothing of the run's outcome counts
+as verified, so every entry must pass again live in the cook. The evidence
+is read where it is (nothing is copied), and the session and `cook.json`
+record it as `imported_runs`.
+
 For a game whose HUD prints no coordinates, the cook can stitch the game's
 own full-screen map into the recipe's world map, fit the map frame from
 landmarks and probe the minimap localizer before writing a navigation leg
 ([harness.md](docs/harness.md#maps)).
 
 Attachments are typed by what they are: a recipe is the base to derive from
-(one at most); a `.md` or `.txt` file is appended to the task; an image is a
+(one at most); a directory holding a run's `run.json`, or a run id, is a
+run to revise from (several are allowed; one entry pass's directory is
+refused, naming its run); a `.md` or `.txt` file is appended to the task; an image is a
 reference picture the model sees in its first request (never a live frame, so
 it measures nothing), also copied to `attachments/` so a supplied world map
 can be registered as the recipe's `world_map`; a `.exe` is the game's executable; anything else (a
@@ -325,13 +346,17 @@ recipe's `game.id` in `~/.aliceloop/games.json` (a path given is remembered).
 A blocker no resolver handles stops the run (`--stop-on-blocker`, on by
 default); `--stop-on-blocker=false` pauses instead, notifies, and resumes when
 the screen changes. The run writes `~/.aliceloop/runs/<recipe>/<run id>/`:
-`run.json` (the game, the controller, the start check, every pass of every
-entry with its outcome — passed, failed, skipped — and how each repeat ended),
+`run.json` (the recipe, its `recipe_digest` — the SHA-256 of the
+`recipe.json` that ran —, the game, the controller, the start check, every
+pass of every entry with its outcome — passed, failed, skipped — and how
+each repeat ended),
 `events.jsonl` and the frames of the probes that decided conditions, and under
 `entries/<NN>-<name>-<pass>/` each pass's own `events.jsonl`, the frames
 AliceLoop nodes judged (including every screen transition `AliceScreen`
 observed), Maa's log, the task's node details and the pass's `run.json`.
 Screenshots can contain account information; keep this output private.
+A failed run's directory, or its id, attached to `aliceloop cook` revises the
+recipe from what the run observed ([Cook a recipe](#cook-a-recipe)).
 
 Development flags: `--entry NAME[:TIMEOUT]` (repeated) runs those nodes instead
 of the manifest's entries, from any screen (no start check), each capped by its

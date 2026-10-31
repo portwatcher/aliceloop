@@ -42,6 +42,8 @@ type Model struct {
 	plan   Plan
 	err    string
 	note   string
+	// runs are the attached runs' outcomes, read once by path.
+	runs map[string]string
 
 	bridge   *bridge
 	cancel   context.CancelFunc

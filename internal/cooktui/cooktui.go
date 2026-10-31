@@ -1,10 +1,10 @@
 // Package cooktui is the interactive terminal flow of `aliceloop cook`
 // (docs/harness.md): a prompt box for what the recipe should do that takes
-// files pasted or dragged onto it as attachments (a base recipe, task
-// texts, reference images, the game's executable, other files), picks for
-// the game's executable and the budget, then the running cook with one
-// line per tool call, a live meter, ask_user questions answered inline and
-// the end status.
+// files pasted or dragged onto it as attachments (a base recipe, a run's
+// evidence, task texts, reference images, the game's executable, other
+// files), picks for the game's executable and the budget, then the running
+// cook with one line per tool call, a live meter, ask_user questions
+// answered inline and the end status.
 //
 // The flow is a Bubble Tea model. The cook itself is the caller's RunFunc,
 // so the model runs headless in tests: feed it messages, read its view.
@@ -49,8 +49,8 @@ type Config struct {
 	Model     string
 	Unmetered bool
 	// Attach types a path pasted or dragged onto the prompt
-	// (harness.Attach); Installed says whether a pasted bare word is an
-	// installed recipe's name.
+	// (harness.Attacher); Installed says whether a pasted bare word is an
+	// installed recipe's name or a run id.
 	Attach    func(path string) (harness.Attachment, error)
 	Installed func(name string) bool
 	// Remembered is the executable games.json holds for the game of the

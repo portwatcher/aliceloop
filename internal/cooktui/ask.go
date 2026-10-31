@@ -177,9 +177,14 @@ func (m *Model) View() tea.View {
 
 func (m *Model) header() string {
 	what := "new recipe"
+	run := m.attachment(harness.AttachRun)
 	switch {
 	case m.cfg.DryRun:
 		what = "dry run: a scripted model on the simulator, $0"
+	case m.hasKind(harness.AttachRecipe) && run != nil:
+		what = "derived from " + m.attachment(harness.AttachRecipe).Name + ", revised from run " + run.Name
+	case run != nil:
+		what = "revises from run " + run.Name
 	case m.cfg.State == harness.DirContinue:
 		what = "continues the recipe in this directory"
 	case m.hasKind(harness.AttachRecipe):
@@ -193,14 +198,16 @@ func (m *Model) formView() string {
 	switch m.step {
 	case stepPrompt:
 		title := "What should the recipe do?"
-		if a := m.attachment(harness.AttachRecipe); a != nil {
+		if r := m.attachment(harness.AttachRun); r != nil {
+			title = "What should the cook fix? Run " + r.Name + " " + m.runOutcome(r)
+		} else if a := m.attachment(harness.AttachRecipe); a != nil {
 			title = "What should change from " + a.Name + "?"
 		} else if m.cfg.State == harness.DirContinue {
 			title = "What should the cook add or fix?"
 		}
 		s := m.st.bold.Render(title) + "\n" + m.prompt.View() + "\n" + m.attachmentsView() +
 			hint("Enter starts · Shift+Enter, Ctrl+J or \\ then Enter: new line · Ctrl-C quits") +
-			hint("Paste or drag files in: a recipe to derive from, a .md/.txt task, screenshots, the game's .exe, routes")
+			hint("Paste or drag files in: a recipe to derive from, a run's evidence directory to revise from, a .md/.txt task, screenshots, the game's .exe, routes")
 		if m.cfg.DryRun {
 			s += hint("The scripted model follows its own script whatever the text says.")
 		}
@@ -229,10 +236,42 @@ func (m *Model) formView() string {
 func (m *Model) attachmentsView() string {
 	var b strings.Builder
 	for _, a := range m.plan.Attachments {
-		what := map[string]string{"recipe": "base recipe", "text": "task text", "image": "reference image", "executable": "game executable", "file": "file for the recipe"}[a.Kind]
+		what := map[string]string{"recipe": "base recipe", "run": "run evidence", "text": "task text", "image": "reference image", "executable": "game executable", "file": "file for the recipe"}[a.Kind]
 		fmt.Fprintf(&b, "  %s %s %s\n", m.st.accent.Render("📎 "+a.Name), m.st.muted.Render(what), m.st.muted.Render(a.Path))
 	}
 	return b.String()
+}
+
+// runOutcome says how an attached run ended ("failed at entry X, node Y:
+// reason", "passed."), reading its run.json once.
+func (m *Model) runOutcome(a *harness.Attachment) string {
+	if s, ok := m.runs[a.Path]; ok {
+		return s
+	}
+	r, err := harness.ReadRun(a.Path)
+	f := r.Stop()
+	var s string
+	switch {
+	case err != nil:
+		s = "could not be read: " + err.Error()
+	case r.Passed:
+		s = "passed."
+	case f == nil:
+		s = "failed: " + firstNonEmpty(r.Error, "no reason recorded")
+	case f.Entry == "":
+		s = "failed at the start check: " + f.Reason
+	default:
+		s = "failed at entry " + f.Entry
+		if f.Node != "" {
+			s += ", node " + f.Node
+		}
+		s += ": " + firstNonEmpty(f.Reason, "no reason recorded")
+	}
+	if m.runs == nil {
+		m.runs = map[string]string{}
+	}
+	m.runs[a.Path] = s
+	return s
 }
 
 func (m *Model) runningView() string {

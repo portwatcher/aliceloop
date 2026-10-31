@@ -84,7 +84,7 @@ const keyPattern = `^([A-Z0-9]|F[1-9]|F1[0-2]|SPACE|ENTER|ESC|TAB|SHIFT|CTRL|ALT
 func (b *Build) liveTools() {
 	define(b, "run_entry", "Run one entry of the recipe live through Maa's Tasker (no model is called during a run) and return the outcome, the frame's screen before it, the classified screen sequence, the AliceLoop events, the failing node and reason, and judged frames as image ids. observe_only is for entries that send no input. A pass counts for the done criteria only from game.start_screen with stop_on_blocker.",
 		jsonschema.Annotations{"RunEntryArgs.timeout_s": {Minimum: jsonschema.Float(1), Maximum: jsonschema.Float(1800)}}, true, false, b.runEntry)
-	define(b, "read_evidence", "Read a previous run's evidence: summary (run.json), events (events.jsonl, optionally of one node), task (Maa's node list) or one judged frame as an image id.",
+	define(b, "read_evidence", "Read a run's evidence: summary (run.json), events (events.jsonl, optionally of one node), task (Maa's node list) or one judged frame as a live image id. run is a run_entry run of this cook, or an attached run's id (its record and start check) or <id>/<NN>-<entry>-<pass> (one entry pass).",
 		jsonschema.Annotations{"EvidenceArgs.part": {Enum: []any{"summary", "events", "task", "frame"}}, "EvidenceArgs.frame": {Description: "For part frame: the frame path an event names (frames/0003-x.png); otherwise null."},
 			"EvidenceArgs.offset": {Minimum: jsonschema.Float(0)}, "EvidenceArgs.limit": {Minimum: jsonschema.Float(1), Maximum: jsonschema.Float(50)}}, false, false, b.readEvidence)
 	define(b, "click", "Tap one point of the live window (full-frame pixels) after an OCR of a fresh frame: refused on an avoid label, or when expect_text is not under the point. Returns the after-frame.",
@@ -397,7 +397,7 @@ func (b *Build) readRun(ctx context.Context, dir, runID string) (screens []strin
 // importFrame registers a judged frame of a run as a live image.
 func (b *Build) importFrame(_ context.Context, dir, runID, rel string) (string, error) {
 	clean := filepath.Clean(filepath.FromSlash(rel))
-	if filepath.IsAbs(clean) || strings.HasPrefix(clean, "..") {
+	if !filepath.IsLocal(clean) {
 		return "", fmt.Errorf("frame path %q leaves the run", rel)
 	}
 	fh, err := os.Open(filepath.Join(dir, clean))
@@ -418,9 +418,6 @@ func (b *Build) importFrame(_ context.Context, dir, runID, rel string) (string, 
 }
 
 func (b *Build) readEvidence(ctx context.Context, _ *Call, a EvidenceArgs) (any, string, error) {
-	if !slices.Contains(b.S.Runs, a.Run) {
-		return nil, "", refuse("no run %q in this session", a.Run)
-	}
 	dir, err := b.runDir(a.Run)
 	if err != nil {
 		return nil, "", refuse("%v", err)
@@ -475,9 +472,13 @@ func (b *Build) readEvidence(ctx context.Context, _ *Call, a EvidenceArgs) (any,
 	}
 }
 
-// runDir finds a run's evidence directory; the recipe's name at the time
-// of the run names its parent.
+// runDir finds a run's evidence directory: a run of this session (the
+// recipe's name at the time of the run names its parent), or an evidence
+// id of an attached run (importedDir).
 func (b *Build) runDir(id string) (string, error) {
+	if !slices.Contains(b.S.Runs, id) {
+		return b.importedDir(id)
+	}
 	matches, err := filepath.Glob(filepath.Join(b.Dir, "runs", "*", id))
 	if err != nil || len(matches) != 1 {
 		return "", fmt.Errorf("evidence of run %s not found", id)

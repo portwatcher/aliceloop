@@ -172,13 +172,16 @@ func Load(dir string) (*recipe.Loaded, error) {
 }
 
 // Record is the run's run.json: the target and every entry's outcome.
+// RecipeDigest is the SHA-256 of the recipe.json that ran, so a cook
+// revising the recipe from this run can tell whether it is the same one.
 type Record struct {
-	Recipe     string     `json:"recipe"`
-	RecipeDir  string     `json:"recipe_dir"`
-	Game       GameRecord `json:"game"`
-	Controller string     `json:"controller"`
-	Started    string     `json:"started"`
-	Ended      string     `json:"ended"`
+	Recipe       string     `json:"recipe"`
+	RecipeDir    string     `json:"recipe_dir"`
+	RecipeDigest string     `json:"recipe_digest,omitempty"`
+	Game         GameRecord `json:"game"`
+	Controller   string     `json:"controller"`
+	Started      string     `json:"started"`
+	Ended        string     `json:"ended"`
 	// Model is the fallback's use: its provider and caps, the calls made
 	// and refused, and what they charged.
 	Model *ModelRecord `json:"model,omitempty"`
@@ -197,7 +200,7 @@ func (p *Prepared) Run(ctx context.Context, opened func(*evidence.Run)) (Record,
 	if opened != nil {
 		opened(seq)
 	}
-	record := Record{Recipe: p.Loaded.Name, RecipeDir: p.Dir, Game: p.Target.Record, Controller: o.Controller, Started: time.Now().Format(time.RFC3339)}
+	record := Record{Recipe: p.Loaded.Name, RecipeDir: p.Dir, RecipeDigest: RecipeDigest(p.Dir), Game: p.Target.Record, Controller: o.Controller, Started: time.Now().Format(time.RFC3339)}
 	// Every entry and probe has its own cap; this bounds the whole run,
 	// the connection and up to an hour of paused blockers included.
 	rctx, cancel := context.WithTimeout(ctx, p.Plan.MaxDuration()+p.Plan.StartSettle+time.Hour)
@@ -206,6 +209,16 @@ func (p *Prepared) Run(ctx context.Context, opened func(*evidence.Run)) (Record,
 	record.PlanReport, record.Ended = report, time.Now().Format(time.RFC3339)
 	record.Model = p.Fallback.Record(ctx)
 	return record, errors.Join(err, seq.WriteJSON("run.json", record), seq.Close())
+}
+
+// RecipeDigest is recipe.Hash of the recipe.json in dir, or "" when it
+// cannot be read.
+func RecipeDigest(dir string) string {
+	raw, err := os.ReadFile(filepath.Join(dir, recipe.ManifestFile))
+	if err != nil {
+		return ""
+	}
+	return recipe.Hash(raw)
 }
 
 // EntryRuns opens each pass of an entry under the run's own directory:

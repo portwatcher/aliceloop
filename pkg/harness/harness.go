@@ -42,8 +42,9 @@ type Options struct {
 	// are appended to the task, images become reference images (and are
 	// copied under attachments/ for put_attachment, a world_map), an
 	// executable answers ask_exe_dir, and other files are copied into the
-	// recipe directory under attachments/. The session and cook.json record
-	// them. Ignored on Resume.
+	// recipe directory under attachments/, and a run's evidence is read
+	// where it is (revise.go). The session and cook.json record them.
+	// Ignored on Resume.
 	Attachments []Attachment
 	// Library resolves an installed recipe attached by name.
 	Library recipe.Library
@@ -134,6 +135,10 @@ func Open(o Options) (*Build, error) {
 			return nil, err
 		}
 		atts := append([]Attachment(nil), o.Attachments...)
+		runs, err := importRuns(atts)
+		if err != nil {
+			return nil, err
+		}
 		var from *Base
 		for i, a := range atts {
 			if a.Kind == AttachRecipe {
@@ -143,6 +148,7 @@ func Open(o Options) (*Build, error) {
 				atts[i].Stored = recipe.ManifestFile
 			}
 		}
+		matchRecipe(runs, from, dir)
 		task, err := placeFiles(atts, dir, o.TaskBook)
 		if err != nil {
 			return nil, err
@@ -153,7 +159,7 @@ func Open(o Options) (*Build, error) {
 			return nil, err
 		}
 		b.S = newSession(id, name, dir, task)
-		b.S.From, b.S.Attachments = from, atts
+		b.S.From, b.S.Attachments, b.S.Imported = from, atts, runs
 	}
 	b.S.Counters.Invocations++
 	if b.guard == nil {

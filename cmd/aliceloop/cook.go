@@ -21,7 +21,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/spend"
 )
 
-const cookUsage = "usage: aliceloop cook [RECIPE_DIR] [--provider NAME] [--task FILE | --prompt TEXT] [--attach PATH]... [--game PATH] [--resume [--session ID]] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h] [--max-output-tokens 8192] [--image-long-side 1280] [--spend-ledger PATH] [--answers FILE] [--adb SERIAL] | aliceloop cook --dry-run [RECIPE_DIR]"
+const cookUsage = "usage: aliceloop cook [RECIPE_DIR] [--provider NAME] [--task FILE | --prompt TEXT] [--attach PATH|RUN_ID]... [--game PATH] [--resume [--session ID]] [--budget-usd 5] [--max-tool-calls 200] [--max-inputs 60] [--timeout 2h] [--max-output-tokens 8192] [--image-long-side 1280] [--spend-ledger PATH] [--answers FILE] [--adb SERIAL] | aliceloop cook --dry-run [RECIPE_DIR]"
 
 // cookFlags are the parsed arguments of `aliceloop cook`.
 type cookFlags struct {
@@ -45,7 +45,7 @@ func parseCook(args []string, c config.Config) (cookFlags, error) {
 	fs.StringVar(&f.provider, "provider", "", "the provider profile to cook with, instead of active (config.yaml's providers)")
 	fs.StringVar(&f.task, "task", "", "a text file describing what the recipe should do")
 	fs.StringVar(&f.prompt, "prompt", "", "what the recipe should do, inline (instead of --task)")
-	fs.Func("attach", "attach a file, typed by what it is: a recipe (directory, .zip or installed name) to derive from, a .md/.txt task text, a reference image, the game's .exe, or a file for the recipe (repeatable)", func(v string) error {
+	fs.Func("attach", "attach a file, typed by what it is: a recipe (directory, .zip or installed name) to derive from, a run's evidence (its directory or run id) to revise from, a .md/.txt task text, a reference image, the game's .exe, or a file for the recipe (repeatable)", func(v string) error {
 		f.attach = append(f.attach, v)
 		return nil
 	})
@@ -185,8 +185,11 @@ func (f cookFlags) options(c config.Config, rt maaext.Runtime, model harness.Mod
 func cookBanner(w io.Writer, model harness.Model, c config.Config, o harness.Options) {
 	from := ""
 	for _, a := range o.Attachments {
-		if a.Kind == harness.AttachRecipe {
-			from = " Deriving from " + a.Name + "."
+		switch a.Kind {
+		case harness.AttachRecipe:
+			from += " Deriving from " + a.Name + "."
+		case harness.AttachRun:
+			from += " Revising from run " + a.Name + revisedAt(a) + "."
 		}
 	}
 	fmt.Fprintf(w, "aliceloop cook: profile %s, model %s %s, caps $%.2f, %d tool calls, %d inputs, %s.%s It launches the game and sends it input; Ctrl-C stops and --resume continues.\n",
@@ -249,8 +252,8 @@ func cookInteractive(ctx context.Context, f cookFlags, c config.Config, rt maaex
 	caps := f.caps
 	cfg := cooktui.Config{Dir: dir, Name: name, State: state, Attachments: atts, Game: f.game, BudgetUSD: caps.BudgetUSD,
 		CapsLine: fmt.Sprintf("%d tool calls, %d inputs, %s", caps.MaxToolCalls, caps.MaxInputs, caps.Timeout), Caps: caps.View(),
-		Model: model.Name() + " " + modelRoute(c) + " (profile " + profileName(c) + ")", Unmetered: c.AgentProvider(), Attach: func(p string) (harness.Attachment, error) { return harness.Attach(p, library()) },
-		Installed:  func(name string) bool { _, ok := library().Dir(name); return ok },
+		Model: model.Name() + " " + modelRoute(c) + " (profile " + profileName(c) + ")", Unmetered: c.AgentProvider(), Attach: attacher().Attach,
+		Installed:  installedOrRun,
 		Remembered: func(base string) (string, string) { return rememberedExe(dir, base) }}
 	cfg.Run = func(ctx context.Context, p cooktui.Plan, h cooktui.Hooks) (cooktui.Result, error) {
 		o, release, err := f.options(c, rt, model, dir, p.Task, p.Attachments, p.BudgetUSD)
@@ -290,17 +293,54 @@ func interactiveOutcome(r cooktui.Result, err error) error {
 	return cookEnded(r)
 }
 
+// revisedAt says where an attached run failed: " (failed at <entry>/<node>)",
+// " (passed)", or "" when its record cannot be read.
+func revisedAt(a harness.Attachment) string {
+	r, err := harness.ReadRun(a.Path)
+	f := r.Stop()
+	switch {
+	case err != nil:
+		return ""
+	case r.Passed:
+		return " (passed)"
+	case f == nil:
+		return " (failed: " + r.Error + ")"
+	case f.Entry == "":
+		return " (failed at the start check)"
+	case f.Node == "":
+		return " (failed at " + f.Entry + ")"
+	}
+	return " (failed at " + f.Entry + "/" + f.Node + ")"
+}
+
+// attacher types the files given to a cook: installed recipes by name and
+// runs by id under ~/.aliceloop/runs.
+func attacher() harness.Attacher {
+	return harness.Attacher{Library: library(), RunsRoot: filepath.Join(config.HomeDir(), "runs")}
+}
+
 // attachAll types the --attach paths.
 func attachAll(paths []string) ([]harness.Attachment, error) {
 	var out []harness.Attachment
 	for _, p := range paths {
-		a, err := harness.Attach(p, library())
+		a, err := attacher().Attach(p)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, a)
 	}
 	return out, nil
+}
+
+// installedOrRun says whether a pasted bare word is an installed recipe's
+// name or a run id.
+func installedOrRun(name string) bool {
+	at := attacher()
+	if _, ok := at.Library.Dir(name); ok {
+		return true
+	}
+	_, err := harness.FindRun(at.RunsRoot, name)
+	return err == nil
 }
 
 func hasRecipe(atts []harness.Attachment) bool { return hasKind(atts, harness.AttachRecipe) }

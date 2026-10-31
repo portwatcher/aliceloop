@@ -2,6 +2,7 @@ package harness
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	_ "image/gif" // attached reference images
@@ -35,6 +36,11 @@ const (
 	// export): copied into the recipe directory under attachments/, for the
 	// model to read in its task and register with put_attachment.
 	AttachFile = "file"
+	// AttachRun is a recipe run's evidence directory (run.json of
+	// `aliceloop run`, ~/.aliceloop/runs/<recipe>/<id>) or a bare run id:
+	// what the run observed, for revising the recipe (revise.go). Nothing
+	// is copied; its judged frames are live frames of the game.
+	AttachRun = "run"
 )
 
 // Limits of attached files.
@@ -60,15 +66,40 @@ type Attachment struct {
 	File   string `json:"file,omitempty"`
 }
 
-// Attach types path: a directory with recipe.json, a recipe .zip or (when
-// no such file exists) the name of a recipe installed in lib is a recipe;
-// other files are typed by extension and content. Digest is the SHA-256
-// of the file, or of recipe.json for a recipe.
+// Attach types path with the recipes installed in lib (Attacher).
 func Attach(path string, lib recipe.Library) (Attachment, error) {
+	return Attacher{Library: lib}.Attach(path)
+}
+
+// Attacher types the files given to a cook. RunsRoot is where recipe runs
+// keep their evidence (~/.aliceloop/runs); without it a bare run id is
+// not looked up.
+type Attacher struct {
+	Library  recipe.Library
+	RunsRoot string
+}
+
+// Attach types path: a directory with recipe.json, a recipe .zip or (when
+// no such file exists) the name of a recipe installed in the library is a
+// recipe; a directory with a run's run.json, or a bare run id found under
+// RunsRoot, is a run; other files are typed by extension and content.
+// Digest is the SHA-256 of the file, of recipe.json for a recipe and of
+// run.json for a run.
+func (at Attacher) Attach(path string) (Attachment, error) {
 	info, err := os.Stat(path)
 	if err != nil {
-		if dir, ok := lib.Dir(path); ok {
+		if dir, ok := at.Library.Dir(path); ok {
 			return recipeAttachment(path, dir)
+		}
+		if at.RunsRoot != "" && runID.MatchString(path) {
+			dir, err := FindRun(at.RunsRoot, path)
+			if err == nil {
+				return runAttachment(path, dir)
+			}
+			if !errors.Is(err, os.ErrNotExist) {
+				return Attachment{}, fmt.Errorf("attach %s: %w", path, err)
+			}
+			return Attachment{}, fmt.Errorf("attach %s: no such file, directory, installed recipe or run", path)
 		}
 		return Attachment{}, fmt.Errorf("attach %s: no such file, directory or installed recipe", path)
 	}
@@ -77,17 +108,20 @@ func Attach(path string, lib recipe.Library) (Attachment, error) {
 		return Attachment{}, err
 	}
 	if info.IsDir() {
-		if _, err := os.Stat(filepath.Join(abs, recipe.ManifestFile)); err != nil {
-			return Attachment{}, fmt.Errorf("attach %s: a directory is attached only as a recipe, and it holds no %s", path, recipe.ManifestFile)
+		if _, err := os.Stat(filepath.Join(abs, recipe.ManifestFile)); err == nil {
+			return recipeAttachment(abs, abs)
 		}
-		return recipeAttachment(abs, abs)
+		if _, err := os.Stat(filepath.Join(abs, runFile)); err == nil {
+			return runAttachment(path, abs)
+		}
+		return Attachment{}, fmt.Errorf("attach %s: a directory is attached only as a recipe (it holds %s) or a run's evidence (it holds %s)", path, recipe.ManifestFile, runFile)
 	}
 	if !info.Mode().IsRegular() {
 		return Attachment{}, fmt.Errorf("attach %s: not a regular file", path)
 	}
 	ext := strings.ToLower(filepath.Ext(abs))
 	if ext == ".zip" {
-		dir, cleanup, err := recipe.Resolve(abs, lib)
+		dir, cleanup, err := recipe.Resolve(abs, at.Library)
 		if err != nil {
 			return Attachment{}, fmt.Errorf("attach %s: a .zip is attached only as a packed recipe: %w", path, err)
 		}
@@ -148,7 +182,7 @@ func checkAttachments(list []Attachment) error {
 			recipes++
 		case AttachExecutable:
 			exes++
-		case AttachText, AttachImage, AttachFile:
+		case AttachText, AttachImage, AttachFile, AttachRun:
 		default:
 			return fmt.Errorf("attachment %s has unknown kind %q", a.Path, a.Kind)
 		}
@@ -286,6 +320,8 @@ func (b *Build) attachmentsText() string {
 			} else {
 				s.WriteString(" It is too large or not text to show here.")
 			}
+		case AttachRun:
+			s.WriteString(b.importedText(a))
 		}
 	}
 	return s.String()

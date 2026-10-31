@@ -2,14 +2,17 @@ package runrecipe
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
 
+	"github.com/portwatcher/aliceloop/pkg/agent"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
+	"github.com/portwatcher/aliceloop/pkg/harness"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
@@ -119,5 +122,39 @@ func pack(t *testing.T, dir, archive string) {
 	defer f.Close()
 	if _, err := recipe.Pack(dir, f); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// run.json carries the digest of the recipe.json that ran, and a cook
+// reads the record back without importing this package
+// (harness.ReadRunSummary).
+func TestRecordCarriesTheRecipeDigest(t *testing.T) {
+	src := filepath.Join("..", "..", "examples", "zzz_daily")
+	raw, err := os.ReadFile(filepath.Join(src, recipe.ManifestFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := RecipeDigest(src); got != recipe.Hash(raw) || len(got) != 64 {
+		t.Fatalf("digest %q", got)
+	}
+	if got := RecipeDigest(t.TempDir()); got != "" {
+		t.Fatalf("digest of no recipe %q", got)
+	}
+	rec := Record{Recipe: "zzz_daily", RecipeDir: src, RecipeDigest: RecipeDigest(src), Game: GameRecord{ID: "zenless_zone_zero"}, Started: "2026-10-31T10:15:00+08:00",
+		PlanReport: maaext.PlanReport{Start: &maaext.StartOutcome{Want: []string{"city"}, Screen: "city", Accepted: true},
+			Entries: []maaext.StepOutcome{{Index: 0, Name: "Video", Pass: 1, Outcome: maaext.OutcomeFailed, Error: "Video failed",
+				Report: &agent.RunReport{RunID: "01-Video-1", FailedNode: "Video.Open", FailedKind: "AliceRequire", FailedText: "no box"}}}}}
+	data, err := json.Marshal(rec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "run.json"), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := harness.ReadRunSummary(dir)
+	if err != nil || s.RecipeDigest != recipe.Hash(raw) || s.Game.ID != "zenless_zone_zero" || s.Start == nil || s.Start.Screen != "city" ||
+		len(s.Entries) != 1 || s.Entries[0].Report == nil || s.Entries[0].Report.FailedNode != "Video.Open" || s.Entries[0].Outcome != "failed" {
+		t.Fatalf("summary %+v: %v", s, err)
 	}
 }

@@ -39,11 +39,13 @@ type Session struct {
 	RecipeDir string `json:"recipe_dir"`
 	TaskBook  string `json:"task_book"`
 	// From is the base recipe of a derived cook; Attachments are the
-	// files given with the task and where the cook put them.
-	From        *Base        `json:"from,omitempty"`
-	Attachments []Attachment `json:"attachments,omitempty"`
-	Created     time.Time    `json:"created"`
-	Updated     time.Time    `json:"updated"`
+	// files given with the task and where the cook put them; Imported
+	// are the attached runs (revise.go).
+	From        *Base         `json:"from,omitempty"`
+	Attachments []Attachment  `json:"attachments,omitempty"`
+	Imported    []ImportedRun `json:"imported_runs,omitempty"`
+	Created     time.Time     `json:"created"`
+	Updated     time.Time     `json:"updated"`
 
 	Status string     `json:"status"`
 	Cap    string     `json:"cap,omitempty"`

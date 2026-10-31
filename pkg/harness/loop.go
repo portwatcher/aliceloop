@@ -199,6 +199,9 @@ func (b *Build) request() (transport.TurnRequest, error) {
 		req.System += deriveGuide
 		task = fmt.Sprintf("Derive this recipe from %s and change what follows.\n%s", b.S.From.Name, task)
 	}
+	if len(b.S.Imported) > 0 {
+		req.System += reviseGuide
+	}
 	first := transport.TurnMessage{Role: "user", Text: fmt.Sprintf("Task book:\n%s\n\nRecipe directory: %s%s", task, b.S.RecipeDir, b.attachmentsText())}
 	if len(b.S.Rounds) == 0 {
 		// Attached reference images travel with the first request; later

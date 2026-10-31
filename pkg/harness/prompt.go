@@ -89,6 +89,7 @@ func (b *Build) status() string {
 		fmt.Fprintf(&s, "Reference images attached to the task (not live: they measure and confirm nothing):\n%s\n", strings.Join(att, "\n"))
 	}
 	s.WriteString(b.derivedStatus())
+	s.WriteString(b.importedStatus())
 	if b.recipe == nil {
 		s.WriteString("Recipe: none yet (recipe_patch creates recipe.json; start with set game).\n")
 	} else {

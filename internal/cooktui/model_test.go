@@ -244,3 +244,30 @@ func TestBudgetWarningForAnUnmeteredAgent(t *testing.T) {
 		t.Fatalf("view %s", v)
 	}
 }
+
+// A run's evidence pasted onto the prompt is a run attachment: the header
+// says the cook revises from it and the prompt asks what to fix, naming
+// where it failed.
+func TestPromptWithARunAttached(t *testing.T) {
+	id := "20261031T101500Z-3f9a1c2e"
+	dir := filepath.Join(t.TempDir(), "zzz_daily", id)
+	os.MkdirAll(dir, 0o755)
+	os.WriteFile(filepath.Join(dir, "run.json"), []byte(`{"recipe":"zzz_daily","passed":false,"error":"Lottery failed",
+		"entries":[{"index":1,"name":"Lottery","pass":1,"outcome":"failed","report":{"failed_node":"Lottery.Claim","failed_text":"no target box"}}]}`), 0o600)
+	m := New(context.Background(), attachCfg(t))
+	m.Update(tea.PasteMsg{Content: fmt.Sprintf("%q", dir)})
+	if len(m.plan.Attachments) != 1 || m.plan.Attachments[0].Kind != harness.AttachRun {
+		t.Fatalf("attachments %+v (%s)", m.plan.Attachments, m.err)
+	}
+	view := m.View().Content
+	for _, want := range []string{"revises from run " + id, "What should the cook fix? Run " + id + " failed at entry Lottery, node Lottery.Claim: no target box", "run evidence"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("view lacks %q:\n%s", want, view)
+		}
+	}
+	base, _ := filepath.Abs(filepath.Join("..", "..", "examples", "zzz_daily"))
+	m.Update(tea.PasteMsg{Content: fmt.Sprintf("%q", base)})
+	if view := m.View().Content; !strings.Contains(view, "derived from zzz_daily, revised from run "+id) {
+		t.Fatalf("view %s", view)
+	}
+}

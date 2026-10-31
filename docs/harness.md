@@ -98,7 +98,7 @@ with the task prefilled and the budget simulated.
 A file given to a cook (`--attach PATH`, repeatable; a paste or a drag in the
 prompt box; on the console's Cook page a drop, a paste, a pick or a typed
 path, where a browser's files are first uploaded to a staging area) is typed
-by `harness.Attach` from
+by `harness.Attacher` (`harness.Attach` without a runs root) from
 what it is, and the list travels as `harness.Options.Attachments`
 (`{path, kind, name, digest, size, stored}`), which `session.json` and
 `cook.json` record:
@@ -106,6 +106,7 @@ what it is, and the list travels as `harness.Options.Attachments`
 | Kind | What | What the cook does with it |
 | --- | --- | --- |
 | `recipe` | a directory with `recipe.json`, a recipe `.zip` (`recipe.Unpack`'s rules) or an installed recipe's name | the base to derive from; one at most |
+| `run` | a run's evidence directory (its `run.json` has `recipe` and `entries`; no `recipe.json` beside it), or a bare run id that `harness.FindRun` finds as `<runs root>/*/<id>/run.json` (exactly one match; the CLI, the terminal flow and the console pass `~/.aliceloop/runs`). `name` is the run id, `digest` the SHA-256 of `run.json`, `path` the absolute directory. One entry pass's directory (a `run.json` with `run_id`/`success` and no `recipe`) is refused with a message naming its run two levels up | evidence to revise the recipe from (below); several are allowed. Nothing is copied: `stored` is `run`, and the session records the run under `imported_runs` |
 | `text` | `.txt`, `.md`, `.markdown`, `.text` (UTF-8, at most 256 KiB) | appended to the task under `# Attached <name>` |
 | `image` | a PNG, JPEG or GIF | stored in the session as `img-NNNN` of source `attach:<name>`, not live; sent with the first request beside the task and listed in every status message, so the model can `show_image`, `ocr` or `test_node` it. It measures and confirms nothing. A copy also goes to `attachments/<name>` (the attachment's `file`), named in the task with its digest, so a supplied world map is registered with `put_attachment` as a `world_map`; it never becomes a template |
 | `executable` | a `.exe` | the game's executable: `ask_exe_dir` returns it (and stores it for `game.id`) without asking |
@@ -140,6 +141,38 @@ rule already allows that: it checks the frame-space values of new or changed
 nodes, so an untouched copied node passes `recipe_patch` and is confirmed by a
 live hit like any other. `game.id` and the rest of the manifest may change
 when the task says so.
+
+**Revising from a run.** With runs attached, `harness.Open` reads each one's
+`run.json` (`harness.RunSummary`, decoded locally rather than from
+`pkg/runrecipe`) into an `ImportedRun` in `session.json`'s `imported_runs`:
+`{id, dir, recipe, recipe_digest, recipe_match, game, started, ended, passed,
+error, start, entries: [{entry, pass, outcome, optional, evidence_id}],
+failed: [{entry, pass, optional, node, kind, reason, evidence_id, frames}]}`.
+A failed pass's `node`, `kind` and `reason` come from its report
+(`failed_node`, `failed_kind`, `failed_text`, else the error); its `frames`
+are the last six AliceLoop events of its `events.jsonl` (not `maa.*`) that
+judged a frame, as `{kind, node, error, frame}`. A start check that was not
+accepted is a failure with an empty `entry` whose evidence is the run's own
+directory. `recipe_match` compares the run's `recipe_digest` with the recipe
+the cook starts from (the base's digest when deriving, else the digest of
+the `recipe.json` it continues, both taken at `Open`): `same`, `other`, or
+empty when either is unknown. The first message lists each run: when and on
+which game it ran, whether it passed, the start check, every entry pass with
+its outcome and evidence id, and for each failure the node, kind and reason,
+the `read_evidence` ids and the frame paths; it says "the run was against
+this very recipe.json" or that it ran against another version, so node
+names must be checked. The system prompt gains `reviseGuide`: the runs are
+evidence of what the game did, their judged frames are live frames of the
+game's client to measure and test on, the model starts from the failed
+entry (its events filtered by the failed node, then its frames), fixes the
+data (an roi, a label, a signature, a missing screen, a recovery, a wait)
+and only what the failure needs, and asks the user with `ask_user` when the
+failure is the game's state rather than the data (a daily already claimed, a
+resource at zero). The status message has one line per run: how it ended,
+its ids, and that its outcome counts for nothing here. Importing confirms
+nothing and creates no entry pass, the principle of deriving: every entry,
+those that passed in the run included, must pass again in this cook's
+`run_entry`. `cook.json` records `imported_runs` too.
 
 ## 2. The loop
 
@@ -260,7 +293,7 @@ ids (`20261028T104500Z-3f9a1c2e`).
 | `feature_match` | `image`, `template`, `roi`, `count`, `detector` | `{hits: [{box, count}]}` |
 | `crop_template` | `image`, `rect`, `name` | `{path: "image/<name>.png", sha256, attachment}`: cuts a live frame, writes the file and adds the image attachment to the recipe (validated like a patch) |
 | `test_node` | `image`, `nodes[]` (1–16) | per node `{hit, boxes, text, screen}`: runs the recipe's own recognition nodes (any type, AliceScreen included) on a stored frame through the same Maa pipeline a run uses |
-| `read_evidence` | `run`, `part` (`summary`, `events`, `task`, `frame`), `node`, `offset`, `limit` (≤ 50) | the events or task detail of a run, filtered; `frame` registers a judged frame of that run as an image id |
+| `read_evidence` | `run`, `part` (`summary`, `events`, `task`, `frame`), `node`, `offset`, `limit` (≤ 50) | the events or task detail of a run, filtered; `frame` registers a judged frame of that run as a live image id. `run` is a `run_entry` run of this session, or an id of an attached run: `<run id>` is the run's own directory (its `run.json` and the start check's events and frames), `<run id>/<NN>-<entry>-<pass>` the pass under its `entries/`; anything else (`..`, an absolute path, another run, another shape) is refused |
 
 The recognition tools run inside one Maa probe task: a one-node task whose
 custom action runs `Context.RunRecognition` (recipe nodes) or
@@ -464,7 +497,8 @@ The cook is `verified` when all of these hold (the status message and
 `cook.json` (next to `recipe.json`) records the status, the cap or the gap,
 the session id, the recipe digest, each entry's passing run, each
 confirmation's evidence id, the assumptions with their evidence, the spend,
-the tool and input counts and the times.
+the tool and input counts and the times, and the base (`from`), the
+attachments and the attached runs (`imported_runs`) it started from.
 
 ## 6. The authoring guide (system prompt)
 
@@ -498,7 +532,8 @@ emulate a missing node with blind inputs.
 ~~~text
 ~/.aliceloop/cooks/<recipe name>/<session id>/
   session.json   rounds (model text, calls, results, image ids, spend), measurements,
-                 confirmations, entry passes, assumptions, counters, caps, status
+                 confirmations, entry passes, assumptions, counters, caps, status,
+                 the base (from), the attachments and the attached runs (imported_runs)
   tools.jsonl    one evidence.Event per tool call, in order
   images/        img-NNNN.png full frames and img-NNNN.model.png downscaled copies
   runs/          evidence of each run_entry (evidence.Run layout, design §8.7)
@@ -675,6 +710,33 @@ image is stored as a non-live `attach:` image and travels in the first
 request, the system prompt ends with the derivation guide, the status names
 the base, `ask_exe_dir` answers from the attached executable without a user,
 and `cook.json` records `from` and the five attachments.
+Revising from a run (`pkg/harness`, offline): `TestAttachTypesRuns` types a
+fabricated run directory as `run` (name the run id, digest of `run.json`),
+refuses one entry pass's directory naming the run and a cook session's own
+`run_entry` run, finds a bare id with `FindRun` and `Attacher.RunsRoot`
+(not without a runs root), and refuses an id under two recipes, glob
+characters and a path. `TestReviseFromARun` derives from
+`examples/zzz_daily` with a fabricated run of it failing at its second
+entry attached by id: `imported_runs` holds the failure with its node,
+kind, reason, evidence id and its two judged frames (a `maa.*` event with a
+frame left out) and `recipe_match` `same`; the system prompt ends with
+`reviseGuide` after `deriveGuide`; the first message names the failed
+entry, node, reason, ids and frame path; the status has the run's line;
+`read_evidence` reads the run's summary, the pass's events filtered by node
+and its task, and imports the pass's frame and the start check's frame as
+live images of source `run:<id>/…`; ten malformed or foreign ids and a
+frame path leaving the pass are refused; no confirmation, pass or run
+exists afterwards; after the cook ends `cook.json` and the reloaded
+`session.json` hold the run. `TestImportedRunOfAnotherVersion`: a run of
+another `recipe.json`, continued in place, is `other`. In
+`pkg/runrecipe`, `RecipeDigest` hashes `recipe.json` and a marshalled
+`Record` decodes through `harness.ReadRunSummary`. In `cmd/aliceloop`,
+`--attach` takes a run directory and a bare id under an isolated home, and
+the banner says where it failed; in `internal/cooktui`, a pasted run
+directory is `run evidence`, the header says `revises from run …` (with a
+base: `derived from …, revised from run …`) and the prompt asks what to fix,
+naming the entry, node and reason.
+
 `TestAttachedMapBecomesAWorldMap` attaches a PNG: it is a non-live image and
 a copy in `attachments/` with the same digest, `put_attachment` registers it
 as a `world_map` that `recipe.Load` decodes, a JSON file as a `world_map`

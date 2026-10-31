@@ -9,6 +9,7 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/clarify"
 	"github.com/portwatcher/aliceloop/pkg/config"
+	"github.com/portwatcher/aliceloop/pkg/harness"
 	"github.com/portwatcher/aliceloop/pkg/harness/maabackend"
 )
 
@@ -80,5 +81,37 @@ func TestGameFlagAnswersThePathQuestion(t *testing.T) {
 	req.Questions = append(req.Questions, clarify.Question{ID: "team", Question: "Which team?"})
 	if _, err := (presetPath{path: exe}).Ask(context.Background(), req); err == nil {
 		t.Fatal("a text question was answered without a user")
+	}
+}
+
+// --attach takes a run by its directory or by its id under
+// ~/.aliceloop/runs, and the banner names where the run failed.
+func TestCookAttachesARun(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("HOME", home)
+	id := "20261031T101500Z-3f9a1c2e"
+	dir := filepath.Join(home, ".aliceloop", "runs", "zzz_daily", id)
+	os.MkdirAll(dir, 0o755)
+	os.WriteFile(filepath.Join(dir, "run.json"), []byte(`{"recipe":"zzz_daily","entries":[{"index":0,"name":"Lottery","pass":1,"outcome":"failed","report":{"failed_node":"Lottery.Claim"}}],"passed":false}`), 0o600)
+	for _, p := range []string{dir, id} {
+		atts, err := attachAll([]string{p})
+		if err != nil || len(atts) != 1 || atts[0].Kind != harness.AttachRun || atts[0].Path != dir {
+			t.Fatalf("%s: %+v %v", p, atts, err)
+		}
+	}
+	if !installedOrRun(id) || installedOrRun("20261030T000000Z-00000000") {
+		t.Fatal("a pasted run id is not recognised")
+	}
+	atts, _ := attachAll([]string{id})
+	var out strings.Builder
+	cookBanner(&out, harness.Endpoint{Model: "gpt-6-astra"}, config.Config{}, harness.Options{Attachments: atts, Caps: harness.DefaultCaps()})
+	if !strings.Contains(out.String(), "Revising from run "+id+" (failed at Lottery/Lottery.Claim).") {
+		t.Fatalf("banner %s", out.String())
+	}
+	// A recipe directory with a run attached continues the recipe.
+	base, _ := filepath.Abs(filepath.Join("..", "..", "examples", "zzz_daily"))
+	if state, err := harness.CheckRecipeDir(base, hasRecipe(atts)); err != nil || state != harness.DirContinue {
+		t.Fatalf("continue with a run: %s %v", state, err)
 	}
 }
