@@ -1,7 +1,8 @@
 // Package deps is what AliceLoop needs installed beside its own binary:
-// the MaaFramework runtime, the OCR and classifier models and, for the
-// desktop window, the operating system's webview. Each Dependency has a fast Check (is it
-// there and usable, and which version) and an idempotent Install that
+// the MaaFramework runtime, the OCR and classifier models, Windows input
+// drivers and, for the desktop window, the operating system's webview.
+// Each Dependency has a fast Check (is it there and usable, and which
+// version) and an idempotent Install that
 // does nothing when the check passes. Manager runs the checks and one
 // installation at a time for the console; `aliceloop runtime install` and
 // `doctor` use the same dependencies.
@@ -30,6 +31,8 @@ type Status struct {
 	// Manual: the console's installation leaves it to the person (the
 	// webview, which the console itself is already shown in).
 	Manual bool `json:"manual,omitempty"`
+	// RestartRequired keeps the gate closed without installing again.
+	RestartRequired bool `json:"restart_required,omitempty"`
 }
 
 // Progress is a running installation's latest step.
@@ -83,6 +86,20 @@ func (e *MissingError) Error() string {
 	var parts []string
 	for _, d := range e.Deps {
 		parts = append(parts, d.Title+" ("+d.Detail+")")
+	}
+	onlyRestart := len(e.Deps) > 0
+	for _, d := range e.Deps {
+		onlyRestart = onlyRestart && d.RestartRequired
+	}
+	if onlyRestart {
+		return "dependencies require a Windows restart: " + strings.Join(parts, ", ") + "; restart Windows and reopen AliceLoop"
+	}
+	actionable := false
+	for _, d := range e.Deps {
+		actionable = actionable || (!d.Manual && !d.RestartRequired)
+	}
+	if !actionable {
+		return "dependencies unavailable: " + strings.Join(parts, ", ") + "; resolve the reported system or device problem"
 	}
 	return "dependencies missing: " + strings.Join(parts, ", ") + `; install them with "aliceloop runtime install" or the console's 安装依赖, then try again`
 }
@@ -207,7 +224,7 @@ func (m *Manager) install(ctx context.Context) {
 	sts := m.checkAll(ctx)
 	var todo []int
 	for i, s := range sts {
-		if !s.OK && !s.Manual {
+		if !s.OK && !s.Manual && !s.RestartRequired {
 			todo = append(todo, i)
 		}
 	}

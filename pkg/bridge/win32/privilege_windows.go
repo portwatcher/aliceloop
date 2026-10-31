@@ -113,11 +113,15 @@ func launchElevated(args []string) (windows.Handle, error) {
 	if err != nil {
 		return 0, err
 	}
+	return launchShell(executable, directory, args, "runas", 0)
+}
+
+func launchShell(executable, directory string, args []string, verbName string, show int32) (windows.Handle, error) {
 	quoted := make([]string, len(args))
 	for i, arg := range args {
 		quoted[i] = syscall.EscapeArg(arg)
 	}
-	verb, _ := windows.UTF16PtrFromString("runas")
+	verb, _ := windows.UTF16PtrFromString(verbName)
 	file, err := windows.UTF16PtrFromString(executable)
 	if err != nil {
 		return 0, err
@@ -138,17 +142,17 @@ func launchElevated(args []string) (windows.Handle, error) {
 		return 0, fmt.Errorf("initialize Windows elevation: HRESULT %#x", hr)
 	}
 	defer ole.NewProc("CoUninitialize").Call()
-	info := shellExecuteInfo{Mask: 0x40 | 0x100 | 0x400, Verb: verb, File: file, Parameters: parameters, Directory: cwd}
+	info := shellExecuteInfo{Mask: 0x40 | 0x100 | 0x400, Verb: verb, File: file, Parameters: parameters, Directory: cwd, Show: show}
 	info.Size = uint32(unsafe.Sizeof(info))
 	ok, _, err := windows.NewLazySystemDLL("shell32.dll").NewProc("ShellExecuteExW").Call(uintptr(unsafe.Pointer(&info)))
 	if ok == 0 {
 		if errors.Is(err, windows.ERROR_CANCELLED) {
-			return 0, fmt.Errorf("Windows administrator permission was declined; the run was not started")
+			return 0, fmt.Errorf("Windows administrator permission was declined")
 		}
 		return 0, fmt.Errorf("request Windows administrator permission: %w", err)
 	}
 	if info.Process == 0 {
-		return 0, fmt.Errorf("Windows did not return a controller process")
+		return 0, fmt.Errorf("Windows did not return a process handle")
 	}
 	return info.Process, nil
 }

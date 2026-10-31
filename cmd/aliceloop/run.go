@@ -17,7 +17,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/runrecipe"
 )
 
-const runUsage = "usage: aliceloop run GAME RECIPE [--provider NAME] [--entry NODE[:TIMEOUT]]... [--controller native|maa] [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]"
+const runUsage = "usage: aliceloop run GAME RECIPE [--provider NAME] [--entry NODE[:TIMEOUT]]... [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]"
 
 // runOptions are run's arguments: GAME is the game's executable or "-" for
 // the remembered one, RECIPE a directory, an installed name or a .zip.
@@ -25,13 +25,11 @@ type runOptions struct {
 	game, recipe  string
 	provider      string
 	entries       entryFlag
-	controller    string
 	serial        string
 	root, queue   string
 	stopOnBlocker bool
 	timeout       time.Duration
 	launchTimeout time.Duration
-	controllerSet bool
 }
 
 func parseRun(args []string) (runOptions, error) {
@@ -39,7 +37,6 @@ func parseRun(args []string) (runOptions, error) {
 	fs := flag.NewFlagSet("run", flag.ContinueOnError)
 	fs.StringVar(&o.provider, "provider", "", "the provider profile the model fallback uses for this run, instead of active (config.yaml's providers)")
 	fs.Var(&o.entries, "entry", "development: run these nodes instead of the manifest's entries, as NAME[:TIMEOUT]; repeated, in order")
-	fs.StringVar(&o.controller, "controller", runrecipe.DefaultController(), "native (AliceLoop's Win32 driver and elevated helper) or maa (Maa's own Win32 or ADB controller)")
 	fs.StringVar(&o.serial, "adb", "", "Android device serial or host:port, for a recipe whose game.platform is android")
 	fs.StringVar(&o.root, "evidence-root", "", "evidence root (default ~/.aliceloop/runs)")
 	fs.BoolVar(&o.stopOnBlocker, "stop-on-blocker", true, "stop at the first unresolved blocker; false pauses until the screen changes")
@@ -54,10 +51,6 @@ func parseRun(args []string) (runOptions, error) {
 		return o, errors.New(runUsage)
 	}
 	o.game, o.recipe = pos[0], pos[1]
-	fs.Visit(func(f *flag.Flag) { o.controllerSet = o.controllerSet || f.Name == "controller" })
-	if o.controller != "native" && o.controller != "maa" {
-		return o, fmt.Errorf("--controller must be native or maa")
-	}
 	if o.launchTimeout <= 0 {
 		return o, fmt.Errorf("--launch-timeout must be positive")
 	}
@@ -113,7 +106,7 @@ func runRecipe(ctx context.Context, args []string, c config.Config) error {
 
 // options are the parsed flags as runrecipe's options.
 func (o runOptions) options() runrecipe.Options {
-	return runrecipe.Options{Game: o.game, Recipe: o.recipe, Entries: o.entries, Controller: o.controller, ControllerSet: o.controllerSet,
+	return runrecipe.Options{Game: o.game, Recipe: o.recipe, Entries: o.entries,
 		Serial: o.serial, Root: o.root, Queue: o.queue != "", StopOnBlocker: o.stopOnBlocker, Timeout: o.timeout, LaunchTimeout: o.launchTimeout}
 }
 

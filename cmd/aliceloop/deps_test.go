@@ -61,3 +61,25 @@ func TestDoctorAndRuntimeInstallShareTheChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestRuntimeInstallAndDoctorReportPendingRestart(t *testing.T) {
+	calls := 0
+	d := deps.Func{
+		CheckFunc: func(context.Context) deps.Status {
+			return deps.Status{Name: "interception", Title: "Windows input driver", Required: true, RestartRequired: true, Detail: "restart Windows"}
+		},
+		InstallFunc: func(context.Context, func(deps.Progress)) error { calls++; return nil },
+	}
+	var out bytes.Buffer
+	if err := installRuntime(context.Background(), &out, t.TempDir(), true, true, []deps.Dependency{d}); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 0 || !strings.Contains(out.String(), "restart Windows") {
+		t.Fatalf("reinstalled pending driver: %d %q", calls, out.String())
+	}
+	out.Reset()
+	doctorDeps(context.Background(), &out, []deps.Dependency{d})
+	if !strings.Contains(out.String(), "\tRESTART\t") || strings.Contains(out.String(), "runtime install") {
+		t.Fatalf("doctor: %s", out.String())
+	}
+}

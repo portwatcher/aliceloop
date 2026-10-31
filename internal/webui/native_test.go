@@ -88,8 +88,8 @@ func TestNativeRunOnTheSimulator(t *testing.T) {
 		if err != nil {
 			return runrecipe.Record{}, err
 		}
-		p := &runrecipe.Prepared{Options: runrecipe.Options{Root: c.s.runsRoot(), StopOnBlocker: req.StopOnBlocker, Log: h.Log, Notify: h.Notify, Controller: "sim"},
-			Dir: req.Dir, Loaded: l, Runtime: rt, Target: runrecipe.Target{Settle: 5 * time.Second, Record: runrecipe.GameRecord{ID: l.Game.ID},
+		p := &runrecipe.Prepared{Options: runrecipe.Options{Root: c.s.runsRoot(), StopOnBlocker: req.StopOnBlocker, Log: h.Log, Notify: h.Notify},
+			Dir: req.Dir, Loaded: l, Runtime: rt, Target: runrecipe.Target{Controller: "sim", Settle: 5 * time.Second, Record: runrecipe.GameRecord{ID: l.Game.ID},
 				Factory: func(ctx context.Context) (maa.CustomController, *maa.Controller, error) {
 					return &maaext.DriverController{Driver: menu, Ctx: ctx}, nil, nil
 				}}}

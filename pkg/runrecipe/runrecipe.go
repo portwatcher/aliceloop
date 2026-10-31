@@ -32,11 +32,6 @@ type Options struct {
 	// Entries run instead of the manifest's entries (development, from
 	// any screen); each gets Timeout when it has no cap of its own.
 	Entries []maaext.Entry
-	// Controller is native (AliceLoop's Win32 driver and elevated helper)
-	// or maa (Maa's own Win32 or ADB controller); ControllerSet tells a
-	// chosen one from the default.
-	Controller    string
-	ControllerSet bool
 	// Serial is the Android device of an android recipe.
 	Serial string
 	// Root is the evidence root (default ~/.aliceloop/runs).
@@ -61,9 +56,6 @@ type Options struct {
 }
 
 func (o *Options) defaults() {
-	if o.Controller == "" {
-		o.Controller = DefaultController()
-	}
 	if o.Timeout <= 0 {
 		o.Timeout = 10 * time.Minute
 	}
@@ -200,7 +192,7 @@ func (p *Prepared) Run(ctx context.Context, opened func(*evidence.Run)) (Record,
 	if opened != nil {
 		opened(seq)
 	}
-	record := Record{Recipe: p.Loaded.Name, RecipeDir: p.Dir, RecipeDigest: RecipeDigest(p.Dir), Game: p.Target.Record, Controller: o.Controller, Started: time.Now().Format(time.RFC3339)}
+	record := Record{Recipe: p.Loaded.Name, RecipeDir: p.Dir, RecipeDigest: RecipeDigest(p.Dir), Game: p.Target.Record, Controller: p.Target.Controller, Started: time.Now().Format(time.RFC3339)}
 	// Every entry and probe has its own cap; this bounds the whole run,
 	// the connection and up to an hour of paused blockers included.
 	rctx, cancel := context.WithTimeout(ctx, p.Plan.MaxDuration()+p.Plan.StartSettle+time.Hour)

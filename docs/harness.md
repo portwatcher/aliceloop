@@ -326,7 +326,7 @@ assumption is `{field, assumption, reason, verify}`, kept open with its value;
 | `key` | `key` (`F`, `ESC`, `F2`, `SPACE`, …) | `{image, screen}` |
 | `scroll` | `x`, `y`, `notches` (−10…10) | `{image, screen}`; the point is placed only by a driver that can (the Win32 driver), otherwise the wheel turns where the cursor is |
 | `key_hold` | `key`, `ms` (50–5000) | `{image, screen}` |
-| `drag` | `x`, `y`, `x2`, `y2`, `ms` (50–5000) | `{image, screen}`: the left button (a touch) pressed at one point, moved to the other and released there: `Backend.Drag`, Maa's swipe, which reaches the Win32 driver's foreground drag (`SendInput`, also through the elevated helper) or the ADB controller's swipe |
+| `drag` | `x`, `y`, `x2`, `y2`, `ms` (50–5000) | `{image, screen}`: the left button (a touch) pressed at one point, moved to the other and released there: `Backend.Drag`, Maa's swipe, which reaches the Win32 driver's foreground drag (Interception device input, also through the elevated helper) or the ADB controller's swipe |
 
 The gates of these tools (the start screen, the avoid labels, the confirmed
 gates of a `run_entry` that sends input, the input cap) are

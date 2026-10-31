@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/portwatcher/aliceloop/pkg/agent"
-	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/harness"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
@@ -61,8 +60,7 @@ func TestRunResolvesTheRecipe(t *testing.T) {
 }
 
 // The target is refused before anything is started: no remembered game,
-// --adb for a Windows game, an Android recipe without --adb, Maa's
-// controller on an elevated game from an unelevated process.
+// --adb for a Windows game, an Android recipe without --adb.
 func TestRunRefusesATargetItCannotDrive(t *testing.T) {
 	isolatedHome(t)
 	l, err := recipe.Load(filepath.Join("..", "..", "examples", "zzz_daily"))
@@ -87,15 +85,6 @@ func TestRunRefusesATargetItCannotDrive(t *testing.T) {
 		if err := try(l, Options{Game: filepath.Join(t.TempDir(), "missing.exe")}); err == nil {
 			t.Fatal("a missing executable was accepted")
 		}
-		exe := filepath.Join(t.TempDir(), "ZenlessZoneZero.exe")
-		if err := os.WriteFile(exe, []byte("MZ"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		if !win32.ProcessElevated() {
-			if err := try(l, Options{Game: exe, Controller: "maa", ControllerSet: true}); err == nil || !strings.Contains(err.Error(), "elevated") {
-				t.Fatalf("maa on an elevated game: %v", err)
-			}
-		}
 		if got, _ := Games().Remembered("zenless_zone_zero"); got != "" {
 			t.Fatalf("a refused target remembered its path: %q", got)
 		}
@@ -104,9 +93,6 @@ func TestRunRefusesATargetItCannotDrive(t *testing.T) {
 	android.Game.Platform = recipe.PlatformAndroid
 	if err := try(&android, Options{Game: "-"}); err == nil || !strings.Contains(err.Error(), "--adb") {
 		t.Fatalf("android without --adb: %v", err)
-	}
-	if err := try(&android, Options{Game: "-", Serial: "emulator-5554", Controller: "native", ControllerSet: true}); err == nil {
-		t.Fatal("android with the native controller")
 	}
 	if err := try(&android, Options{Game: "-", Serial: "emulator-5554"}); err != nil {
 		t.Fatalf("android: %v", err)

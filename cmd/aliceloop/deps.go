@@ -13,9 +13,10 @@ import (
 )
 
 // consoleDeps is what the console checks and installs: the runtime and
-// the OCR models where c says, and the desktop window's webview.
+// the OCR models where c says, the Windows input driver and the webview.
 func consoleDeps(c config.Config) []deps.Dependency {
-	return append(deps.Standard(c), desktop.WebView(desktop.MyGo{}))
+	list := append(deps.Standard(c), deps.PlatformInput(c.RuntimeDir)...)
+	return append(list, desktop.WebView(desktop.MyGo{}))
 }
 
 // newConsole is the console with its dependency gate: what is missing
@@ -39,17 +40,30 @@ func installRuntime(ctx context.Context, out io.Writer, dir string, ocr, models 
 		if models {
 			list = append(list, &deps.Models{Dir: dir})
 		}
+		list = append(list, deps.PlatformInput(dir)...)
 	}
 	for _, d := range list {
-		if st := d.Check(ctx); st.OK {
+		st := d.Check(ctx)
+		if st.OK {
 			fmt.Fprintf(out, "%s %s already installed: %s\n", st.Title, st.Version, st.Path)
+			continue
+		}
+		if st.RestartRequired {
+			fmt.Fprintf(out, "%s installed; restart Windows and reopen AliceLoop\n", st.Title)
 			continue
 		}
 		p := progressPrinter{out: out}
 		if err := d.Install(ctx, p.print); err != nil {
 			return err
 		}
-		st := d.Check(ctx)
+		st = d.Check(ctx)
+		if st.RestartRequired {
+			fmt.Fprintf(out, "%s installed; restart Windows and reopen AliceLoop\n", st.Title)
+			continue
+		}
+		if !st.OK {
+			return fmt.Errorf("%s: %s", st.Title, st.Detail)
+		}
 		if st.Name == "maa" {
 			fmt.Fprintln(out, "MaaFramework installed:", st.Path)
 		} else {
@@ -92,6 +106,10 @@ func doctorDeps(ctx context.Context, w io.Writer, list []deps.Dependency) {
 				detail += ", loaded through maa-framework-go"
 			}
 			fmt.Fprintf(w, "%s\tOK\t%s\n", st.Title, detail)
+		case st.RestartRequired:
+			fmt.Fprintf(w, "%s\tRESTART\t%s\n", st.Title, st.Detail)
+		case st.Required && st.Manual:
+			fmt.Fprintf(w, "%s\tBLOCKED\t%s\n", st.Title, st.Detail)
 		case st.Required:
 			fmt.Fprintf(w, "%s\tMISSING\t%s; run aliceloop runtime install or start the console\n", st.Title, st.Detail)
 		case st.Manual:

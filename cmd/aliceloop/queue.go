@@ -311,7 +311,7 @@ func (c *controllerCache) StopTarget(ctx context.Context) error {
 	}
 	dc, ok := custom.(*maaext.DriverController)
 	if !ok {
-		return errors.New("stop_app needs the native driver (--controller native)")
+		return errors.New("stop_app needs the Windows driver")
 	}
 	if !dc.Connected() && !dc.Connect() {
 		return fmt.Errorf("connect: %w", dc.LastError())

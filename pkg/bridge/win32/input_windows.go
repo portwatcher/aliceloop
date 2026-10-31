@@ -4,7 +4,6 @@ package win32
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"runtime"
 	"time"
@@ -13,160 +12,78 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-const (
-	inputKeyboard   = 1
-	keyExtended     = 0x0001
-	keyUp           = 0x0002
-	keyScanCode     = 0x0008
-	mapVKToScanCode = 4 // MAPVK_VK_TO_VSC_EX preserves the extended-key prefix.
-)
-
-type mouseInput struct {
-	DX, DY                 int32
-	MouseData, Flags, Time uint32
-	ExtraInfo              uintptr
-}
-
-type keyboardInput struct {
-	VK, Scan    uint16
-	Flags, Time uint32
-	ExtraInfo   uintptr
-}
-
-// INPUT contains a union whose largest member is MOUSEINPUT, even for keyboard
-// events. Using KEYBDINPUT alone would pass the wrong cbSize to SendInput.
-type systemInput struct {
-	Type uint32
-	Data mouseInput
-}
-
-func keyboardEvent(key keyboardInput) systemInput {
-	in := systemInput{Type: inputKeyboard}
-	*(*keyboardInput)(unsafe.Pointer(&in.Data)) = key
-	return in
-}
-
-func sendSystemInput(in *systemInput) error {
-	n, _, err := user.NewProc("SendInput").Call(1, uintptr(unsafe.Pointer(in)), unsafe.Sizeof(*in))
-	if n != 1 {
-		return fmt.Errorf("SendInput did not accept input (check target focus and Windows permission): %w", err)
-	}
-	return nil
-}
-
-func isMouseButtonVK(vk int) bool {
-	return vk == 1 || vk == 2 || vk == 4
-}
-
-func mouseButtonFlag(vk int, up bool) uint32 {
-	switch vk {
-	case 1:
-		if up {
-			return 0x0004
-		}
-		return 0x0002
-	case 2:
-		if up {
-			return 0x0010
-		}
-		return 0x0008
-	case 4:
-		if up {
-			return 0x0040
-		}
-		return 0x0020
-	default:
-		return 0
-	}
-}
-
-func sendKeyboardInput(key keyboardInput) error {
-	if isMouseButtonVK(int(key.VK)) {
-		in := systemInput{Type: 0, Data: mouseInput{Flags: mouseButtonFlag(int(key.VK), key.Flags&keyUp != 0)}}
-		return sendSystemInput(&in)
-	}
-	in := keyboardEvent(key)
-	return sendSystemInput(&in)
-}
+const mapVKToScanCode = 4
 
 type point struct{ X, Y int32 }
 
-// moveCursorToClient places the system cursor at a client pixel of hwnd.
-func moveCursorToClient(hwnd uintptr, x, y int) error {
+func (d *Driver) sendKeyboardInput(k keyboardInput) error {
+	if d.input == nil {
+		return fmt.Errorf("Interception input is not connected")
+	}
+	return d.input.sendKey(k)
+}
+
+func (d *Driver) sendMouseInput(m mouseInput) error {
+	if d.input == nil {
+		return fmt.Errorf("Interception input is not connected")
+	}
+	return d.input.sendMouse(m)
+}
+
+func (d *Driver) focusInputWindow() error { return focusInputWindow(d.hwnd, d.sendKeyboardInput) }
+
+// Convert client pixels to Interception absolute coordinates on the virtual desktop.
+func (d *Driver) moveCursorAbsolute(x, y int) error {
 	pt := point{X: int32(x), Y: int32(y)}
-	if ok, _, err := user.NewProc("ClientToScreen").Call(hwnd, uintptr(unsafe.Pointer(&pt))); ok == 0 {
-		return fmt.Errorf("ClientToScreen: %w", err)
-	}
-	if ok, _, err := user.NewProc("SetCursorPos").Call(uintptr(pt.X), uintptr(pt.Y)); ok == 0 {
-		return fmt.Errorf("SetCursorPos: %w", err)
-	}
-	return nil
-}
-
-func sendForegroundClick(ctx context.Context, hwnd uintptr, x, y int) error {
-	return focusedInput(ctx, func() error { return focusInputWindow(hwnd) }, func() error {
-		if err := moveCursorToClient(hwnd, x, y); err != nil {
-			return err
-		}
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		down := systemInput{Type: 0, Data: mouseInput{Flags: 0x0002}}
-		if err := sendSystemInput(&down); err != nil {
-			return err
-		}
-		up := systemInput{Type: 0, Data: mouseInput{Flags: 0x0004}}
-		return sendSystemInput(&up)
-	})
-}
-
-// sendForegroundDrag drags with the left button through SendInput: the
-// cursor moves as absolute mouse input, which raises the raw-input motion
-// and WM_MOUSEMOVE a game reads during a drag.
-func sendForegroundDrag(ctx context.Context, hwnd uintptr, x1, y1, x2, y2, ms int) error {
-	d := mouseDrag{
-		focus: func() error { return focusInputWindow(hwnd) },
-		move:  func(x, y int) error { return moveCursorAbsolute(hwnd, x, y) },
-		button: func(down bool) error {
-			in := systemInput{Type: 0, Data: mouseInput{Flags: mouseButtonFlag(1, !down)}}
-			return sendSystemInput(&in)
-		},
-		wait: waitContext,
-	}
-	return d.drag(ctx, x1, y1, x2, y2, ms)
-}
-
-func waitContext(ctx context.Context, d time.Duration) error {
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-t.C:
-		return nil
-	}
-}
-
-// moveCursorAbsolute moves the cursor to a client pixel of hwnd with
-// SendInput (MOUSEEVENTF_MOVE | ABSOLUTE | VIRTUALDESK), whose coordinates
-// are normalized to 0–65535 across the virtual desktop.
-func moveCursorAbsolute(hwnd uintptr, x, y int) error {
-	pt := point{X: int32(x), Y: int32(y)}
-	if ok, _, err := user.NewProc("ClientToScreen").Call(hwnd, uintptr(unsafe.Pointer(&pt))); ok == 0 {
+	if ok, _, err := user.NewProc("ClientToScreen").Call(d.hwnd, uintptr(unsafe.Pointer(&pt))); ok == 0 {
 		return fmt.Errorf("ClientToScreen: %w", err)
 	}
 	metric := user.NewProc("GetSystemMetrics")
-	vx, _, _ := metric.Call(76) // SM_XVIRTUALSCREEN
+	vx, _, _ := metric.Call(76)
 	vy, _, _ := metric.Call(77)
-	vw, _, _ := metric.Call(78) // SM_CXVIRTUALSCREEN
+	vw, _, _ := metric.Call(78)
 	vh, _, _ := metric.Call(79)
 	if int32(vw) <= 0 || int32(vh) <= 0 {
 		return fmt.Errorf("GetSystemMetrics reports no virtual screen")
 	}
-	nx := (int64(pt.X-int32(vx))*65536 + 32768) / int64(int32(vw))
-	ny := (int64(pt.Y-int32(vy))*65536 + 32768) / int64(int32(vh))
-	in := systemInput{Type: 0, Data: mouseInput{DX: int32(nx), DY: int32(ny), Flags: 0x0001 | 0x8000 | 0x4000}}
-	return sendSystemInput(&in)
+	nx := (int64(pt.X)-int64(int32(vx)))*65536 + 32768
+	ny := (int64(pt.Y)-int64(int32(vy)))*65536 + 32768
+	nx /= int64(int32(vw))
+	ny /= int64(int32(vh))
+	if nx < 0 || nx > 65535 || ny < 0 || ny > 65535 {
+		return fmt.Errorf("target pixel is outside the virtual desktop")
+	}
+	return d.sendMouseInput(mouseInput{DX: int32(nx), DY: int32(ny), Flags: mouseAbsolute | mouseVirtualDesktop})
+}
+
+func (d *Driver) foregroundClick(ctx context.Context, x, y int) (err error) {
+	if err := focusedInput(ctx, d.focusInputWindow, func() error { return d.moveCursorAbsolute(x, y) }); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := d.sendKeyboardInput(keyboardInput{VK: 1}); err != nil {
+		return err
+	}
+	return d.sendKeyboardInput(keyboardInput{VK: 1, Flags: keyUp})
+}
+
+func (d *Driver) foregroundDrag(ctx context.Context, x1, y1, x2, y2, ms int) error {
+	drag := mouseDrag{
+		focus: d.focusInputWindow,
+		move: func(x, y int) error {
+			if !inputWindowForeground(d.hwnd) {
+				return fmt.Errorf("target window lost focus; released the held button")
+			}
+			return d.moveCursorAbsolute(x, y)
+		},
+		button: func(down bool) error { return d.sendMouseInput(mouseInput{State: mouseButtonFlag(1, !down)}) },
+		wait: func(ctx context.Context, duration time.Duration) error {
+			return waitKeyboardHold(ctx, duration, func() bool { return inputWindowForeground(d.hwnd) })
+		},
+	}
+	return drag.drag(ctx, x1, y1, x2, y2, ms)
 }
 
 func inputWindowForeground(hwnd uintptr) bool {
@@ -174,7 +91,7 @@ func inputWindowForeground(hwnd uintptr) bool {
 	return hwnd != 0 && foreground == hwnd
 }
 
-func focusInputWindow(hwnd uintptr) error {
+func focusInputWindow(hwnd uintptr, send func(keyboardInput) error) error {
 	if hwnd == 0 {
 		return fmt.Errorf("window is not connected")
 	}
@@ -203,7 +120,7 @@ func focusInputWindow(hwnd uintptr) error {
 			// synthetic ALT tap from this process makes it the last input
 			// sender, after which SetForegroundWindow is honoured; games
 			// ignore a lone ALT tap.
-			if err := tapForegroundUnlockKey(); err != nil {
+			if err := tapForegroundUnlockKey(send); err != nil {
 				return fmt.Errorf("focus the target window before keyboard or relative camera input: %w", err)
 			}
 			user.NewProc("SetForegroundWindow").Call(hwnd)
@@ -224,18 +141,18 @@ func awaitForeground(hwnd uintptr) {
 }
 
 // tapForegroundUnlockKey presses and releases ALT (VK_MENU, 0x12) through
-// SendInput so this process counts as the last input sender and may change
+// the input driver so this process counts as the last input sender and may change
 // the foreground window.
-func tapForegroundUnlockKey() error {
+func tapForegroundUnlockKey(send func(keyboardInput) error) error {
 	key, err := keyboardScanCode(0x12)
 	if err != nil {
 		return err
 	}
-	if err := sendKeyboardInput(key); err != nil {
+	if err := send(key); err != nil {
 		return err
 	}
 	key.Flags |= keyUp
-	return sendKeyboardInput(key)
+	return send(key)
 }
 
 func keyboardScanCode(vk int) (keyboardInput, error) {
@@ -253,64 +170,4 @@ func keyboardScanCode(vk int) (keyboardInput, error) {
 		key.Flags |= keyExtended
 	}
 	return key, nil
-}
-
-type keyboardController struct {
-	focus      func() error
-	foreground func() bool
-	scan       func(int) (keyboardInput, error)
-	send       func(keyboardInput) error
-}
-
-func (k keyboardController) hold(ctx context.Context, name string, ms int) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	if ms < 0 || ms > 360000 {
-		return fmt.Errorf("invalid keyboard hold duration: %d", ms)
-	}
-	vk, err := KeyCode(name)
-	if err != nil {
-		return err
-	}
-	key, err := k.scan(vk)
-	if err != nil {
-		return err
-	}
-	if err = k.focus(); err != nil {
-		return err
-	}
-	if err = ctx.Err(); err != nil {
-		return err
-	}
-	if err = k.send(key); err != nil {
-		return err
-	}
-	wait := waitKeyboardHold(ctx, time.Duration(ms)*time.Millisecond, k.foreground)
-	// Release the same scan code even after Stop or loss of focus. Refocusing or
-	// skipping key-up here could leave a system-wide key pressed.
-	key.Flags |= keyUp
-	return errors.Join(wait, k.send(key))
-}
-
-func waitKeyboardHold(ctx context.Context, duration time.Duration, foreground func() bool) error {
-	timer := time.NewTimer(duration)
-	defer timer.Stop()
-	ticker := time.NewTicker(20 * time.Millisecond)
-	defer ticker.Stop()
-	for {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		if !foreground() {
-			return fmt.Errorf("target window lost focus; released the held key")
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-timer.C:
-			return nil
-		case <-ticker.C:
-		}
-	}
 }

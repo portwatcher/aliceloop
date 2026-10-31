@@ -11,6 +11,7 @@ import (
 func unavailable() error {
 	return fmt.Errorf("win32 driver requires Windows; use adb or sim on this host")
 }
+func CheckInput() error                                 { return unavailable() }
 func FindWindow(string) (uintptr, error)                { return 0, unavailable() }
 func RunElevatedHelper(context.Context, []string) error { return unavailable() }
 func (d *Driver) Connect(context.Context) error         { return unavailable() }

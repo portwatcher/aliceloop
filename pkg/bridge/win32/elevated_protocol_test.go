@@ -7,12 +7,39 @@ import (
 	"errors"
 	"image"
 	"net"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 )
+
+type unavailableInputController struct{ *sim.Driver }
+
+func (*unavailableInputController) controllerReady() error {
+	return errors.New("Interception mouse is not available")
+}
+
+func TestElevatedStartupReportsDriverFailure(t *testing.T) {
+	parent, child := net.Pipe()
+	driver := &unavailableInputController{sim.New(nil, 4)}
+	done := make(chan error, 1)
+	go func() { done <- serveController(context.Background(), child, driver, func() error { return nil }) }()
+	remote := &elevatedController{connection: parent}
+	defer remote.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if err := remote.Connect(ctx); err == nil || !strings.Contains(err.Error(), "Interception mouse is not available") {
+		t.Fatalf("startup error lost across pipe: %v", err)
+	}
+	remote.Close()
+	select {
+	case <-done:
+	case <-ctx.Done():
+		t.Fatal("helper did not close after failed startup")
+	}
+}
 
 type heldController struct {
 	*sim.Driver

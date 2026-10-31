@@ -4,13 +4,10 @@ import (
 	"context"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"time"
-	"unsafe"
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 	maaadb "github.com/MaaXYZ/maa-framework-go/v4/controller/adb"
-	maawin32 "github.com/MaaXYZ/maa-framework-go/v4/controller/win32"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
@@ -22,15 +19,6 @@ import (
 // attachSettle is how long an attached game may take to reach a start
 // screen on its own (a loading screen) before that is a blocker.
 const attachSettle = 20 * time.Second
-
-// DefaultController is native (AliceLoop's Win32 driver) on Windows and
-// Maa's own controller elsewhere.
-func DefaultController() string {
-	if runtime.GOOS == "windows" {
-		return "native"
-	}
-	return "maa"
-}
 
 // Library is the installed recipes, ~/.aliceloop/recipes.
 func Library() recipe.Library {
@@ -64,9 +52,10 @@ type Factory func(context.Context) (maa.CustomController, *maa.Controller, error
 // Target is the connected game: the controller factory, how long the start
 // check may wait for a game still loading, and the record.
 type Target struct {
-	Factory Factory
-	Settle  time.Duration
-	Record  GameRecord
+	Factory    Factory
+	Controller string
+	Settle     time.Duration
+	Record     GameRecord
 }
 
 // PrepareTarget resolves GAME, finds or starts the game from the manifest
@@ -74,11 +63,12 @@ type Target struct {
 // cannot use is refused before GAME is remembered or anything started.
 func PrepareTarget(ctx context.Context, o Options, l *recipe.Loaded, c config.Config, rt maaext.Runtime) (Target, error) {
 	o.defaults()
-	t := Target{Settle: attachSettle, Record: GameRecord{ID: l.Game.ID}}
+	t := Target{Controller: "interception", Settle: attachSettle, Record: GameRecord{ID: l.Game.ID}}
 	if err := checkController(o, l); err != nil {
 		return t, err
 	}
 	if l.Game.Platform == recipe.PlatformAndroid {
+		t.Controller = "adb"
 		if o.Game != "-" {
 			o.Log("note: GAME is not used for an android recipe; the app must be open on the device")
 		}
@@ -101,28 +91,18 @@ func PrepareTarget(ctx context.Context, o Options, l *recipe.Loaded, c config.Co
 	if res.Launched {
 		t.Settle = max(time.Until(res.Deadline), attachSettle)
 	}
-	t.Factory = windowController(rt, w.Handle, l.Game.WindowTitle, o.Controller == "native")
+	t.Factory = windowController(rt, w.Handle, l.Game.WindowTitle)
 	return t, nil
 }
 
-// windowController is Maa's Win32 controller on the window, or with native
-// AliceLoop's Win32 driver (the elevated helper included) behind
-// DriverController.
-func windowController(rt maaext.Runtime, hwnd uintptr, title string, native bool) Factory {
+// windowController wraps the Interception-backed Win32 driver, including
+// the elevated helper, as a Maa custom controller.
+func windowController(rt maaext.Runtime, hwnd uintptr, title string) Factory {
 	return func(ctx context.Context) (maa.CustomController, *maa.Controller, error) {
-		// Controllers need the loaded library; loading registers nothing.
 		if err := rt.Load(); err != nil {
 			return nil, nil, err
 		}
-		if native {
-			// InputMethod 1 sends foreground clicks (the cursor moved, a
-			// real button event) through the elevated helper; the default
-			// posts window messages, which a game ignores (Genshin,
-			// 2026-10-28: C opened the menu, the tab clicks did nothing).
-			return &maaext.DriverController{Driver: &win32.Driver{Title: title, Window: hwnd, InputMethod: 1}, Ctx: ctx}, nil, nil
-		}
-		ctrl, err := maa.NewWin32Controller(*(*unsafe.Pointer)(unsafe.Pointer(&hwnd)), maawin32.ScreencapPrintWindow, maawin32.InputPostMessage, maawin32.InputPostMessage)
-		return nil, ctrl, err
+		return &maaext.DriverController{Driver: &win32.Driver{Title: title, Window: hwnd}, Ctx: ctx}, nil, nil
 	}
 }
 

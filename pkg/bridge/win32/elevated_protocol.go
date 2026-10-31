@@ -28,8 +28,6 @@ type controllerRequest struct {
 	// Notches turns the wheel; At places the cursor at X, Y first.
 	Notches int  `json:",omitempty"`
 	At      bool `json:",omitempty"`
-	// Foreground makes a swipe a SendInput drag (InputMethod 1).
-	Foreground bool `json:",omitempty"`
 }
 
 type controllerResponse struct {
@@ -209,6 +207,9 @@ func controllerOperation(ctx context.Context, driver bridge.TargetDriver, r cont
 	}
 	switch r.Operation {
 	case "ready":
+		if ready, ok := driver.(interface{ controllerReady() error }); ok {
+			err = ready.controllerReady()
+		}
 	case "capture":
 		_, response.PNG, err = driver.Screencap(ctx)
 	case "capture_raw":
@@ -223,21 +224,9 @@ func controllerOperation(ctx context.Context, driver bridge.TargetDriver, r cont
 			response.Width, response.Height, response.raw = img.Rect.Dx(), img.Rect.Dy(), img.Pix
 		}
 	case "tap":
-		if foreground, ok := driver.(interface {
-			controllerForegroundTap(context.Context, int, int) error
-		}); ok && r.Milliseconds == 1 {
-			err = foreground.controllerForegroundTap(ctx, r.X, r.Y)
-		} else {
-			err = driver.Tap(ctx, r.X, r.Y)
-		}
+		err = driver.Tap(ctx, r.X, r.Y)
 	case "swipe":
-		if foreground, ok := driver.(interface {
-			controllerForegroundSwipe(context.Context, int, int, int, int, int) error
-		}); ok && r.Foreground {
-			err = foreground.controllerForegroundSwipe(ctx, r.X, r.Y, r.X2, r.Y2, r.Milliseconds)
-		} else {
-			err = driver.Swipe(ctx, r.X, r.Y, r.X2, r.Y2, r.Milliseconds)
-		}
+		err = driver.Swipe(ctx, r.X, r.Y, r.X2, r.Y2, r.Milliseconds)
 	case "key":
 		err = driver.KeyHold(ctx, r.Key, r.Milliseconds)
 	case "key_down":
