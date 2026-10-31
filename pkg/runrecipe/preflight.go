@@ -14,16 +14,17 @@ import (
 )
 
 // Preflight checks what a run of the loaded recipe needs before it touches
-// the game: the MaaFramework runtime loads and the OCR models are present
-// (deps.Standard, or o.Deps), and the recipe's controller can be used here
-// (the platform, --adb, --controller, and ADB for an android recipe). A
+// the game: the MaaFramework runtime loads, the OCR models and the
+// classifier models its classify nodes name are present (deps.ForRecipe,
+// or o.Deps), and the recipe's controller can be used here (the platform,
+// --adb, --controller, and ADB for an android recipe). A
 // failure starts nothing, shows no permission prompt and remembers no game
 // path; a missing dependency says how to install it.
 func Preflight(ctx context.Context, o Options, l *recipe.Loaded, c config.Config) error {
 	o.defaults()
 	list := o.Deps
 	if list == nil {
-		list = deps.Standard(c)
+		list = deps.ForRecipe(c, l.Recipe.ClassifierModels())
 	}
 	if err := deps.Require(ctx, list); err != nil {
 		return err

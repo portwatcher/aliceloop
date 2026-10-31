@@ -53,9 +53,9 @@ type Options struct {
 	// Library and Games default to ~/.aliceloop/recipes and games.json.
 	Library recipe.Library
 	Games   launch.Games
-	// Deps are what Preflight requires (default deps.Standard of the
-	// configuration); Launcher finds and starts the game (default
-	// launch.Native).
+	// Deps are what Preflight requires (default deps.ForRecipe of the
+	// configuration and the recipe's classifier models); Launcher finds
+	// and starts the game (default launch.Native).
 	Deps     []deps.Dependency
 	Launcher launch.System
 }

@@ -130,3 +130,25 @@ func TestPreflightPassesWithItsPrerequisites(t *testing.T) {
 		t.Fatalf("windows recipe elsewhere: %v", err)
 	}
 }
+
+// A recipe whose classify nodes name a model requires it: a home without
+// it says which model is missing and how to install it.
+func TestPreflightRequiresTheRecipesClassifierModels(t *testing.T) {
+	home := isolatedHome(t)
+	dir := filepath.Join(t.TempDir(), "menu_chain")
+	r := recipe.MenuChain()
+	r.Nodes = append(r.Nodes, recipe.Node{Name: "Flash", Action: recipe.Action{Type: recipe.DoNothing},
+		Recognition: recipe.Recognition{Type: recipe.NeuralNetworkClassify, Classify: &recipe.ClassifyParams{Model: "zzz_flash", Expected: []string{"red"}}}})
+	if err := r.Write(dir); err != nil {
+		t.Fatal(err)
+	}
+	l, err := recipe.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = Preflight(context.Background(), Options{Game: "-"}, l, config.Config{RuntimeDir: filepath.Join(home, "runtime")})
+	var missing *deps.MissingError
+	if !errors.As(err, &missing) || len(missing.Deps) != 3 || !strings.Contains(err.Error(), "Classifier models (zzz_flash not installed)") {
+		t.Fatalf("want the runtime, OCR and the classifier model missing: %v", err)
+	}
+}

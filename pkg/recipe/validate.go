@@ -3,7 +3,10 @@ package recipe
 import (
 	"fmt"
 	"regexp"
+	"slices"
+	"sort"
 
+	"github.com/portwatcher/aliceloop/pkg/classifier"
 	"github.com/portwatcher/aliceloop/pkg/node"
 )
 
@@ -87,9 +90,9 @@ func only(want string, blocks map[string]bool) error {
 }
 
 func (b Recipe) validateRecognition(r Recognition, ref func(string, string) error) error {
-	blocks := map[string]bool{"ocr": r.OCR != nil, "image": r.Image != nil, "color": r.Color != nil, "all_of": len(r.AllOf) > 0, "any_of": len(r.AnyOf) > 0,
+	blocks := map[string]bool{"ocr": r.OCR != nil, "image": r.Image != nil, "color": r.Color != nil, "classify": r.Classify != nil, "all_of": len(r.AllOf) > 0, "any_of": len(r.AnyOf) > 0,
 		"screen": r.Screen != nil, "compare": r.Compare != nil, "decide": r.Decide != nil, "heading": r.Heading != nil, "bearing": r.Bearing != nil, "absent": r.Absent != nil}
-	want := map[string]string{DirectHit: "", OCR: "ocr", TemplateMatch: "image", FeatureMatch: "image", ColorMatch: "color", And: "all_of", Or: "any_of",
+	want := map[string]string{DirectHit: "", OCR: "ocr", TemplateMatch: "image", FeatureMatch: "image", ColorMatch: "color", NeuralNetworkClassify: "classify", And: "all_of", Or: "any_of",
 		node.Screen: "screen", node.Compare: "compare", node.Decide: "decide", node.Heading: "heading", node.Bearing: "bearing", node.Absent: "absent"}
 	block, ok := want[r.Type]
 	if !ok {
@@ -112,6 +115,9 @@ func (b Recipe) validateRecognition(r Recognition, ref func(string, string) erro
 		if len(r.Image.Templates) == 0 {
 			return fmt.Errorf("%s needs templates", r.Type)
 		}
+	case NeuralNetworkClassify:
+		_, err := r.Classify.indices()
+		return err
 	case And, Or:
 		for _, name := range append(append([]string(nil), r.AllOf...), r.AnyOf...) {
 			if err := ref(r.Type, name); err != nil {
@@ -156,6 +162,66 @@ func (b Recipe) validateRecognition(r Recognition, ref func(string, string) erro
 		}
 	}
 	return nil
+}
+
+// labels are the model's class names: the block's own, else the
+// installable model's (pkg/classifier).
+func (c ClassifyParams) labels() ([]string, error) {
+	if !classifier.ValidName(c.Model) {
+		return nil, fmt.Errorf("classify model %q must be a name of lowercase letters, digits, _ and - (the model file is NAME.onnx)", c.Model)
+	}
+	if len(c.Labels) > 0 {
+		return c.Labels, nil
+	}
+	m, ok := classifier.Lookup(c.Model)
+	if !ok {
+		return nil, fmt.Errorf("classify model %q is not one AliceLoop installs: give its labels", c.Model)
+	}
+	return m.Labels, nil
+}
+
+// indices are the expected labels' class indices, in the block's order.
+func (c ClassifyParams) indices() ([]int, error) {
+	labels, err := c.labels()
+	if err != nil {
+		return nil, err
+	}
+	if len(labels) > 1000 {
+		return nil, fmt.Errorf("classify labels: at most 1000")
+	}
+	for i, l := range labels {
+		if l == "" || slices.Index(labels, l) != i {
+			return nil, fmt.Errorf("classify labels must be distinct and not blank")
+		}
+	}
+	if len(c.Expected) == 0 {
+		return nil, fmt.Errorf("classify needs expected labels (%v)", labels)
+	}
+	out := make([]int, 0, len(c.Expected))
+	for _, e := range c.Expected {
+		i := slices.Index(labels, e)
+		if i < 0 {
+			return nil, fmt.Errorf("classify expected %q is not a label of %s (%v)", e, c.Model, labels)
+		}
+		if slices.Contains(out, i) {
+			return nil, fmt.Errorf("classify expected %q twice", e)
+		}
+		out = append(out, i)
+	}
+	return out, nil
+}
+
+// ClassifierModels are the classifier models the recipe's classify nodes
+// name, sorted: what a run needs installed beside the runtime.
+func (b Recipe) ClassifierModels() []string {
+	var out []string
+	for _, n := range b.Nodes {
+		if c := n.Recognition.Classify; c != nil && !slices.Contains(out, c.Model) {
+			out = append(out, c.Model)
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 func (b Recipe) validateAction(n *Node, ref func(string, string) error, attachments map[string]Attachment) error {

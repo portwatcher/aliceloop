@@ -92,25 +92,29 @@ const (
 	TemplateMatch = "TemplateMatch"
 	FeatureMatch  = "FeatureMatch"
 	ColorMatch    = "ColorMatch"
-	And           = "And"
-	Or            = "Or"
+	// NeuralNetworkClassify runs an image classifier model over the ROI
+	// (the whole frame without one); see ClassifyParams.
+	NeuralNetworkClassify = "NeuralNetworkClassify"
+	And                   = "And"
+	Or                    = "Or"
 )
 
 // Recognition holds exactly the parameter block its Type needs.
 type Recognition struct {
-	Type    string              `json:"type"`
-	ROI     *[4]int             `json:"roi,omitempty"`
-	OCR     *OCRParams          `json:"ocr,omitempty"`
-	Image   *ImageParams        `json:"image,omitempty"`
-	Color   *ColorParams        `json:"color,omitempty"`
-	AllOf   []string            `json:"all_of,omitempty"`
-	AnyOf   []string            `json:"any_of,omitempty"`
-	Screen  *node.ScreenParams  `json:"screen,omitempty"`
-	Compare *node.CompareParams `json:"compare,omitempty"`
-	Decide  *node.DecideParams  `json:"decide,omitempty"`
-	Heading *node.HeadingParams `json:"heading,omitempty"`
-	Bearing *node.BearingParams `json:"bearing,omitempty"`
-	Absent  *node.AbsentParams  `json:"absent,omitempty"`
+	Type     string              `json:"type"`
+	ROI      *[4]int             `json:"roi,omitempty"`
+	OCR      *OCRParams          `json:"ocr,omitempty"`
+	Image    *ImageParams        `json:"image,omitempty"`
+	Color    *ColorParams        `json:"color,omitempty"`
+	Classify *ClassifyParams     `json:"classify,omitempty"`
+	AllOf    []string            `json:"all_of,omitempty"`
+	AnyOf    []string            `json:"any_of,omitempty"`
+	Screen   *node.ScreenParams  `json:"screen,omitempty"`
+	Compare  *node.CompareParams `json:"compare,omitempty"`
+	Decide   *node.DecideParams  `json:"decide,omitempty"`
+	Heading  *node.HeadingParams `json:"heading,omitempty"`
+	Bearing  *node.BearingParams `json:"bearing,omitempty"`
+	Absent   *node.AbsentParams  `json:"absent,omitempty"`
 }
 
 // OCRParams mirror Maa's OCR fields. Expected entries are regular
@@ -145,6 +149,19 @@ type ColorParams struct {
 	Upper     [][]int `json:"upper"`
 	Count     int     `json:"count,omitempty"`
 	Connected bool    `json:"connected,omitempty"`
+}
+
+// ClassifyParams name a classifier model and the classes that hit. Model
+// is the model's name (pkg/classifier: `aliceloop runtime install` puts
+// NAME.onnx under the runtime resource's model/classify, where Maa looks);
+// Labels are its class names by output index, by default the table's;
+// Expected are the labels whose winning class hits. Maa's scores are
+// softmaxed again over an already-softmaxed output (a confident class reads
+// about 0.58 of three), so there is no threshold: the top class decides.
+type ClassifyParams struct {
+	Model    string   `json:"model"`
+	Labels   []string `json:"labels,omitempty"`
+	Expected []string `json:"expected"`
 }
 
 // Action types: Maa's own, then AliceLoop's custom actions.
