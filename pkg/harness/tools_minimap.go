@@ -48,7 +48,7 @@ func (b *Build) frameTools() {
 		jsonschema.Annotations{
 			"ProbeArgs.image":   {Pattern: imageID},
 			"ProbeArgs.minimap": {Description: "JSON text of the localizer's minimap block, as AliceNavigate takes it: {center, radius, arrow, frame, scale, block, min_inliers, detector}."},
-			"ProbeArgs.near":    {Description: "[px, py] a previous fix in map pixels, to search a block around it first; null searches the whole map."},
+			"ProbeArgs.near":    {Description: "[px, py] a previous fix in map pixels, to search the block around it first (needs a scale, which sizes the block); null searches the whole map."},
 		},
 		false, false, b.minimapProbe)
 }
@@ -124,8 +124,8 @@ func (b *Build) minimapProbe(ctx context.Context, c *Call, a ProbeArgs) (any, st
 	}
 	check := spec
 	if spec.Scale == 0 {
-		if spec.Block != 0 {
-			return nil, "", refuse("without a scale the probe searches the whole map: leave block 0")
+		if spec.Block != 0 || a.Near != nil {
+			return nil, "", refuse("without a scale the probe searches the whole map: leave block 0 and near null")
 		}
 		check.Scale = 1
 	}

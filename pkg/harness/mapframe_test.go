@@ -154,6 +154,16 @@ func TestMinimapProbeMeasuresTheMinimap(t *testing.T) {
 	if b.S.Measurements.Rects["480,50,120,120"] != c.Evidence() {
 		t.Fatalf("the square is not measured: %v", b.S.Measurements.Rects)
 	}
+	// Near a previous fix the block around it is searched first; the fake
+	// answers in map pixels only for the whole map, so the probe falls back.
+	near := [2]float64{400, 250}
+	scaled := `{"center":[540,110],"radius":60,"arrow":12,"frame":"frame","scale":1.5}`
+	if c = call(t, b, "minimap_probe", ProbeArgs{Image: live.Image, Minimap: scaled, Near: &near}); !strings.Contains(c.Result, `"hit":true`) || !strings.Contains(c.Result, `"searches":2`) {
+		t.Fatalf("near a previous fix: %s", c.Result)
+	}
+	if c = call(t, b, "minimap_probe", ProbeArgs{Image: live.Image, Minimap: spec, Near: &near}); !c.Refused {
+		t.Fatalf("near without a scale: %s", c.Result)
+	}
 	// With the measured scale, a box of another size and too few inliers
 	// both miss, and the candidates say why.
 	f.fake.features = truthMatcher(t, image.Rect(310, 160, 490, 340), 8, &calls)

@@ -67,7 +67,7 @@ func (b *Build) mapStitch(ctx context.Context, c *Call, a StitchArgs) (any, stri
 		return nil, "", err
 	}
 	if left := b.caps.MaxInputs - b.S.Counters.Inputs; len(a.Pans) > left {
-		return nil, "", refuse("%d pans need %d inputs; %d are left", len(a.Pans), len(a.Pans), left)
+		return nil, "", refuse("%d pans need as many inputs; %d are left", len(a.Pans), left)
 	}
 	first, err := b.backend.Capture(ctx)
 	if err != nil {
