@@ -13,6 +13,7 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/node"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
@@ -218,6 +219,19 @@ func (w *Workbench) Recognize(recognition map[string]any, img image.Image) (Prob
 		}
 		d, err := ctx.RunRecognition(probeNode, img, string(override))
 		out = probeResult(d)
+		return err
+	})
+	return out, err
+}
+
+// MatchFeatures runs the minimap leg's matcher once: FeatureMatch with
+// green_mask of template on scene, the template handed over through
+// OverrideImage.
+func (w *Workbench) MatchFeatures(template, scene image.Image, detector string, count int) ([]nav.FeatureHit, error) {
+	var out []nav.FeatureHit
+	err := w.probe(func(ctx *maa.Context) error {
+		var err error
+		out, err = featureMatcher{ctx: ctx, detector: detector, count: count}.MatchFeatures(template, scene)
 		return err
 	})
 	return out, err

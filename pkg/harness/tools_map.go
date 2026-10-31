@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -55,6 +56,7 @@ func (b *Build) mapTools() {
 			"StitchArgs.min_score": {Minimum: jsonschema.Float(0.5), Maximum: jsonschema.Float(0.99), Description: "Least normalized correlation of a measured pan, such as 0.9."},
 		},
 		true, true, b.mapStitch)
+	b.frameTools()
 }
 
 func (b *Build) mapStitch(ctx context.Context, c *Call, a StitchArgs) (any, string, error) {
@@ -184,6 +186,11 @@ func (b *Build) writeAttachment(rel string, data []byte, id, kind, source string
 	if err := checkAttachmentFile(kind, rel, data); err != nil {
 		return "", refuse("%v", err)
 	}
+	path := filepath.Join(b.S.RecipeDir, filepath.FromSlash(rel))
+	owned := slices.ContainsFunc(b.recipe.Attachments, func(at recipe.Attachment) bool { return at.ID == id && at.Path == rel })
+	if _, err := os.Stat(path); err == nil && !owned {
+		return "", refuse("%s already holds another file (an attached one?): pick another id", rel)
+	}
 	sum := recipe.Hash(data)
 	next, err := clone(b.recipe)
 	if err != nil {
@@ -202,7 +209,6 @@ func (b *Build) writeAttachment(rel string, data []byte, id, kind, source string
 	if err := next.Validate(); err != nil {
 		return "", refuse("the recipe does not validate with the attachment: %v", err)
 	}
-	path := filepath.Join(b.S.RecipeDir, filepath.FromSlash(rel))
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return "", err
 	}

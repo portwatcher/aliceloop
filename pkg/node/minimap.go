@@ -119,6 +119,15 @@ func (s MinimapSpec) detector() string {
 	return FeatureDetectors[0]
 }
 
+// NewMinimap is the localizer a leg runs for s on world, matching through
+// matcher(detector, min_inliers) with the defaults applied; the cook's
+// minimap probe builds the same one. A zero scale accepts a box of any
+// size and searches the whole map, which is how a probe measures it.
+func (s MinimapSpec) NewMinimap(world image.Image, matcher func(detector string, minInliers int) nav.FeatureMatcher) *nav.Minimap {
+	return &nav.Minimap{Center: image.Pt(s.Center[0], s.Center[1]), Radius: s.Radius, Arrow: s.Arrow, Map: world,
+		Scale: s.Scale, Block: s.block(), MinInliers: s.minInliers(), Matcher: matcher(s.detector(), s.minInliers())}
+}
+
 // MapIO is what a map-registered localizer needs besides LegIO: the
 // recipe's map frames and decoded world maps, and a feature matcher. The
 // Maa adapter implements it with FeatureMatch; RunLeg refuses a minimap leg
@@ -186,8 +195,7 @@ func minimapLocalization(s MinimapSpec, route Route, io LegIO) (legLocalization,
 	if world == nil || world.Bounds().Empty() {
 		return legLocalization{}, fmt.Errorf("world map %s is empty", frame.Image)
 	}
-	l := &minimapLocalizer{frame: frame, minimap: &nav.Minimap{Center: image.Pt(s.Center[0], s.Center[1]), Radius: s.Radius, Arrow: s.Arrow,
-		Map: world, Scale: s.Scale, Block: s.block(), MinInliers: s.minInliers(), Matcher: maps.FeatureMatcher(s.detector(), s.minInliers())}}
+	l := &minimapLocalizer{frame: frame, minimap: s.NewMinimap(world, maps.FeatureMatcher)}
 	out := legLocalization{localizer: l, units: frame.Units, planar: true, chirality: 1}
 	// A north-up map is seen from above, where turning right (the mouse to
 	// the right) is clockwise: that raises the angle of a y-down frame and

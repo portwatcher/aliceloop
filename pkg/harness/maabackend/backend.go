@@ -19,6 +19,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/harness"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
+	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/node"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
@@ -229,6 +230,15 @@ func (b *Backend) Recognize(ctx context.Context, img image.Image, r recipe.Recog
 		out.Hits = []harness.Hit{{Box: box(res.Box)}}
 	}
 	return out, nil
+}
+
+func (b *Backend) MatchFeatures(ctx context.Context, template, scene image.Image, detector string, count int) ([]nav.FeatureHit, error) {
+	return native(ctx, b, "feature match", b.callTimeout(), func() ([]nav.FeatureHit, error) {
+		if err := b.live(); err != nil {
+			return nil, err
+		}
+		return b.w.MatchFeatures(template, scene, detector, count)
+	})
 }
 
 func (b *Backend) TestNodes(ctx context.Context, img image.Image, names []string) ([]harness.NodeResult, error) {

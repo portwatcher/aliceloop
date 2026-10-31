@@ -228,6 +228,11 @@ criteria are the same as for a new recipe: nothing of the base's
 verification carries over, so the model re-confirms the untouched nodes
 with `test_node` and `run_entry` instead of re-measuring them.
 
+For a game whose HUD prints no coordinates, the cook can stitch the game's
+own full-screen map into the recipe's world map, fit the map frame from
+landmarks and probe the minimap localizer before writing a navigation leg
+([harness.md](docs/harness.md#maps)).
+
 Attachments are typed by what they are: a recipe is the base to derive from
 (one at most); a `.md` or `.txt` file is appended to the task; an image is a
 reference picture the model sees in its first request (never a live frame, so

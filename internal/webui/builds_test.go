@@ -15,6 +15,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/clarify"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/harness"
+	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
@@ -34,6 +35,9 @@ func (noBackend) Drag(context.Context, int, int, int, int, int) error   { return
 func (noBackend) Reload(context.Context, string) error                  { return nil }
 func (noBackend) Classify(context.Context, image.Image) (string, error) { return "unknown", nil }
 func (noBackend) Close() error                                          { return nil }
+func (noBackend) MatchFeatures(context.Context, image.Image, image.Image, string, int) ([]nav.FeatureHit, error) {
+	return nil, harness.ErrNotConnected
+}
 func (noBackend) Recognize(context.Context, image.Image, recipe.Recognition) (harness.Recognized, error) {
 	return harness.Recognized{}, nil
 }

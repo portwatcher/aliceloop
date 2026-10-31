@@ -303,7 +303,8 @@ A value is measured when:
 
 - `roi` / `rect` / the minimap's square: it equals the `roi` of an `ocr`,
   `template_match`, `color_match` or `feature_match` call on a live frame
-  that hit, or a box such a call returned;
+  that hit, or a box such a call returned; the minimap's square also when a
+  `minimap_probe` of that block hit on a live frame;
 - colour bounds: a `color_match` call with the same method, lower and upper
   hit on a live frame;
 - a template: `crop_template` wrote that file from a live frame (its digest
@@ -367,6 +368,8 @@ stitched from its own full-screen map:
 | Tool | Arguments | Result |
 | --- | --- | --- |
 | `map_stitch` | `id`, `roi` (the map area, no HUD), `from`, `pans[]` (1–64 drag vectors), `ms`, `settle_ms`, `min_score` (0.5–0.99) | `{attachment, path, sha256, width, height, coverage, image, frames: [{image, drag, shift, score, origin}]}`: `attachments/<id>.png` registered as a `world_map` whose `source` names the frames, and the canvas as a stored image (not live) |
+| `map_frame_fit` | `id`, `image` (a `world_map` id), `units`, `points[]` (2–64 `{x, y, px, py, note}`), `tolerance` (0.001–0.2) | `{attachment, path, origin_x, origin_y, scale, y_axis, scale_x, scale_y, residuals: [{note, px}], rms_px, max_px}`: `attachments/<id>.json` registered as a `map_frame` |
+| `minimap_probe` | `image`, `minimap` (the localizer's block as JSON text), `near` (`[px, py]` or null) | `{hit, map_px, position, units, inliers, box, scale, square, searches, measured}`, or on a miss `candidates: [{box, count, scale}]` of the last (whole-map) search |
 
 The model opens the map at one zoom, north up. The tool captures a frame,
 and for each pan drags from `from` by the vector (one input each, guarded
@@ -386,6 +389,30 @@ a canvas over `recipe.MaxWorldMapSide` a side is refused. Every frame is a
 live image of the session, so the evidence stays inspectable. Shifts are
 whole pixels chained frame to frame: a pan at one zoom moves by whole
 pixels, but a capture Maa rescales to `client_size` can blur them.
+
+`map_frame_fit` relates the route's coordinates to the map's pixels:
+`pixel = origin + coordinate × scale`, y negated for `y_axis: up`
+(`node.MapFrame`). Each landmark pairs a world coordinate (a route waypoint,
+the task) with the map pixel where it lies (a `feature_match` or
+`template_match` hit of a crop on the map image, which measures nothing
+on the frame but is the map's own pixel; a position the user typed). The x
+and y scales are fitted apart first: x must grow eastward, the sign of y's
+picks `y_axis`, and their magnitudes must agree within `tolerance`, since a
+frame has one scale; then origin and the common scale are fitted by least
+squares and each point's residual is reported. Points must differ in x and
+in y and lie on the map. Neither tool overwrites a file under
+`attachments/` that another attachment (or an attached file) holds.
+
+`minimap_probe` runs the leg's own localizer once (`MinimapSpec.NewMinimap`,
+`nav.Minimap.Locate`) on a stored frame, with the block's `map_frame` and
+`world_map` from `recipe.Load`, through `Backend.MatchFeatures`: Maa's
+`FeatureMatch` with `green_mask`, the template handed over by
+`OverrideImage`, as in a run. `scale: 0` accepts a box of any size and
+searches the whole map; the box's mean side over the minimap's diameter is
+the `scale` to declare, and `inliers` against `min_inliers` says how much
+margin a fix has. A miss returns the last search's candidates with their
+counts and implied scales. A hit on a live frame measures the minimap's
+square for the measurement rule; on a reference image it measures nothing.
 
 ### End
 
@@ -658,7 +685,18 @@ as a `world_map`. `TestMapStitchRefusesAnUnmeasurablePan`: a jump without
 overlap is refused after two drags with nothing written, and a pan leaving
 `roi` or more pans than inputs left before any input.
 `TestDragIsGuardedLikeAClick`: an end on an avoid label and an end off the
-frame refused, a plain drag counted as one input. In `pkg/bridge/win32`, the
+frame refused, a plain drag counted as one input. `TestFitMapFrame`: two
+exact landmarks give the frame back, four noisy ones of a y-up frame fit
+within 0.4% of its scale, and one point, equal y, a mirrored x and scales
+apart are refused; `TestMapFrameFitWritesAMapFrame` writes a frame
+`recipe.Load` accepts and refuses an id that is no `world_map`, a pixel off
+the map, an id of another kind and an attached file's name.
+`TestMinimapProbeMeasuresTheMinimap` probes with a fake matcher that checks
+the template is masked: a hit at scale 0 reports the fix, 42 inliers and
+scale 1.5 and measures the square; too few inliers miss with the
+candidates; a frame that is no `map_frame`, a square off the frame, a block
+without a scale and an unknown field are refused. A probe on a reference
+image hits and measures nothing. In `pkg/bridge/win32`, the
 foreground drag's order (focus, place, press, 20 moves, release), the
 release after a failed move or a cancellation, and the elevated helper's
 foreground swipe.
@@ -692,7 +730,10 @@ console.
 With the Maa runtime (skipped without it), in `pkg/harness/maabackend`: the
 dry-run script against `pkg/bridge/sim`'s menu world drawn with a system CJK
 font, every observation through Maa's OCR and probe tasks, the entry through
-Maa's Tasker, ending `verified` (about 40 s). In `cmd/aliceloop`,
+Maa's Tasker, ending `verified` (about 40 s). In `pkg/maaext`, `TestMinimapProbeMeasuresScaleThroughTheWorkbench` runs the
+probe's localizer through `Workbench.MatchFeatures` on the simulator's
+minimap at 1/1.5 of a 900×600 map: scale 0, whole map, the fix within 1 px,
+46 inliers, scale 1.500, 0.55 s. In `cmd/aliceloop`,
 `TestDryRunThroughTheInteractiveFlow` runs the same dry run through the
 interactive flow on piped keys (Enter on the prefilled task, Enter on the
 budget) until it ends `verified` with `cook.json` written. The dry run ran
@@ -704,14 +745,16 @@ comes to the page and is answered over HTTP, the text joins the task, the
 base and the image stay out, and the cook ends `verified`.
 
 Not verified: any paid model run, so no derived or attached cook has been
-judged on a real model's behaviour; a real game window; the image token bound
+judged on a real model's behaviour; a real game window; `drag`,
+`map_stitch` and `minimap_probe` on a real game (the foreground drag has
+never panned a game's map); the image token bound
 against `gpt-6-astra`'s actual usage; Android; the interactive flow on a real
 terminal beyond what [verification.md](verification.md) lists.
 
 ## 11. Cost
 
-Every request carries the guide (8 KB) and the 23 tool schemas (14 KB),
-about 6k tokens, plus the task book, the status message (the recipe summary
+Every request carries the guide (10 KB) and the 27 tool schemas (19 KB),
+about 7k tokens, plus the task book, the status message (the recipe summary
 grows with the recipe, capped at 120 node lines), up to 16 rounds of results
 and the images of the two newest image-bearing rounds (a 1280×720 copy is
 roughly 1–1.5k tokens). A request in the middle of a real cook is therefore

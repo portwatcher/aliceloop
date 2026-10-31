@@ -58,6 +58,9 @@ type Minimap struct {
 	Matcher    FeatureMatcher
 	// Previous is the last fix, updated by Locate; nil means lost.
 	Previous *Point
+	// Match is the feature match behind the last fix: the minimap's box
+	// on the map and its keypoints; nil after a miss.
+	Match *FeatureHit
 }
 
 func (*Minimap) Name() string { return LocalizerMinimap }
@@ -66,6 +69,7 @@ func (m *Minimap) Locate(f Frame) (Fix, bool, error) {
 	if f.Image == nil || m.Map == nil || m.Matcher == nil {
 		return Fix{}, false, fmt.Errorf("minimap localizer needs a frame, a map and a matcher")
 	}
+	m.Match = nil
 	tmpl := MinimapTemplate(f.Image, m.Center, m.Radius, m.Arrow)
 	bounds := m.Map.Bounds()
 	if m.Previous != nil && m.Block > 0 {
@@ -74,7 +78,7 @@ func (m *Minimap) Locate(f Frame) (Fix, bool, error) {
 		// retry covers a player who moved farther than half a block.
 		for try := 0; try < 2; try++ {
 			window := image.Rect(at.X-m.Block/2, at.Y-m.Block/2, at.X+m.Block/2, at.Y+m.Block/2).Intersect(bounds)
-			p, clipped, ok, err := m.search(tmpl, window)
+			hit, clipped, ok, err := m.search(tmpl, window)
 			if err != nil {
 				return Fix{}, false, err
 			}
@@ -82,34 +86,42 @@ func (m *Minimap) Locate(f Frame) (Fix, bool, error) {
 				break
 			}
 			if !clipped {
-				return m.fix(p), true, nil
+				return m.fix(hit), true, nil
 			}
+			p := m.fixPoint(hit)
 			at = image.Pt(int(math.Round(p.X)), int(math.Round(p.Y)))
 		}
 	}
-	p, clipped, ok, err := m.search(tmpl, bounds)
+	hit, clipped, ok, err := m.search(tmpl, bounds)
 	if err != nil || !ok || clipped {
 		return Fix{}, false, err
 	}
-	return m.fix(p), true, nil
+	return m.fix(hit), true, nil
 }
 
-func (m *Minimap) fix(p Point) Fix {
-	m.Previous = &p
+// fixPoint is the centre of the matched box: the player's map position.
+func (*Minimap) fixPoint(hit FeatureHit) Point {
+	return Point{X: float64(hit.Box.Min.X+hit.Box.Max.X) / 2, Y: float64(hit.Box.Min.Y+hit.Box.Max.Y) / 2}
+}
+
+func (m *Minimap) fix(hit FeatureHit) Fix {
+	p := m.fixPoint(hit)
+	m.Previous, m.Match = &p, &hit
 	return Fix{Position: p, Absolute: true}
 }
 
-// search matches the template in one map window and returns the player's
-// map position, and whether the box touched a window edge inside the map.
-func (m *Minimap) search(tmpl image.Image, window image.Rectangle) (Point, bool, bool, error) {
+// search matches the template in one map window and returns the accepted
+// hit in map pixels, and whether its box touched a window edge inside the
+// map.
+func (m *Minimap) search(tmpl image.Image, window image.Rectangle) (FeatureHit, bool, bool, error) {
 	if window.Empty() {
-		return Point{}, false, false, nil
+		return FeatureHit{}, false, false, nil
 	}
 	scene := image.NewRGBA(image.Rect(0, 0, window.Dx(), window.Dy()))
 	draw.Draw(scene, scene.Bounds(), m.Map, window.Min, draw.Src)
 	hits, err := m.Matcher.MatchFeatures(tmpl, scene)
 	if err != nil {
-		return Point{}, false, false, err
+		return FeatureHit{}, false, false, err
 	}
 	side := float64(tmpl.Bounds().Dx())
 	for _, h := range hits {
@@ -123,9 +135,9 @@ func (m *Minimap) search(tmpl image.Image, window image.Rectangle) (Point, bool,
 		if !clipped && m.Scale > 0 && !sizeFits(box, side*m.Scale) {
 			continue
 		}
-		return Point{X: float64(box.Min.X+box.Max.X) / 2, Y: float64(box.Min.Y+box.Max.Y) / 2}, clipped, true, nil
+		return FeatureHit{Box: box, Count: h.Count}, clipped, true, nil
 	}
-	return Point{}, false, false, nil
+	return FeatureHit{}, false, false, nil
 }
 
 // sizeFits accepts a square box within 20% of the expected side; RANSAC

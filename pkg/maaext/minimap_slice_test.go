@@ -177,3 +177,51 @@ func TestMinimapLegRunsOnMaaFeatureMatch(t *testing.T) {
 		t.Fatalf("leg: %v %+v (controller %v)\n%s", err, task, ctrl.LastError(), eventsTail(t, run.Dir))
 	}
 }
+
+// The cook's minimap probe runs the leg's localizer once through the
+// workbench: with scale 0 the masked minimap, averaged down to 1/1.5 of the
+// map, is found anywhere on the world map by Maa's FeatureMatch, and the
+// matched box measures the scale the recipe then declares.
+func TestMinimapProbeMeasuresScaleThroughTheWorkbench(t *testing.T) {
+	// Maa keeps its log open for the process, so it goes to the idle log
+	// directory rather than a test's temporary one.
+	rt := testRuntime(t, IdleLogDir())
+	frame := node.MapFrame{ID: "sim_map", Image: "sim_world", Units: "sim", OriginX: 220, OriginY: 300, Scale: 4, YAxis: "up"}
+	spec := node.MinimapSpec{Center: [2]int{540, 110}, Radius: 60, Arrow: 12, Frame: frame.ID, Scale: 1.5}
+	world := textureMap(900, 600, 3)
+	d := sim.New(nil, 4)
+	d.Position, d.Heading = nav.Point{X: 31, Y: -12}, 75
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	if err := d.Connect(ctx); err != nil {
+		t.Fatal(err)
+	}
+	game := &minimapWorld{hudWorld: &hudWorld{Driver: d, down: map[string]time.Time{}}, world: world, frame: frame, spec: spec}
+	img, _, err := game.Screencap(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := OpenWorkbench(WorkbenchOptions{Runtime: rt, Custom: &DriverController{Driver: game, Ctx: ctx}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	probe := spec
+	probe.Scale = 0
+	m := probe.NewMinimap(world, func(detector string, count int) nav.FeatureMatcher {
+		return nav.FeatureMatcherFunc(func(template, scene image.Image) ([]nav.FeatureHit, error) {
+			return w.MatchFeatures(template, scene, detector, count)
+		})
+	})
+	start := time.Now()
+	fix, ok, err := m.Locate(nav.Frame{Image: img})
+	if err != nil || !ok {
+		t.Fatalf("no fix: %v", err)
+	}
+	px, py := frame.Pixel(d.Position.X, d.Position.Y)
+	scale := float64(m.Match.Box.Dx()+m.Match.Box.Dy()) / 2 / float64(2*spec.Radius)
+	t.Logf("fix %v (truth %.1f, %.1f), box %v, %d inliers, scale %.3f in %s", fix.Position, px, py, m.Match.Box, m.Match.Count, scale, time.Since(start).Round(time.Millisecond))
+	if math.Hypot(fix.Position.X-px, fix.Position.Y-py) > 3 || math.Abs(scale-1.5) > .1 || m.Match.Count < 20 {
+		t.Fatalf("fix %v box %v count %d scale %.3f; truth (%.1f, %.1f) at 1.5", fix.Position, m.Match.Box, m.Match.Count, scale, px, py)
+	}
+}

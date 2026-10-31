@@ -6,6 +6,7 @@ import (
 	"image"
 
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
 
@@ -31,6 +32,10 @@ type Backend interface {
 	Reload(ctx context.Context, dir string) error
 	// Recognize runs one ad-hoc recognition on img.
 	Recognize(ctx context.Context, img image.Image, r recipe.Recognition) (Recognized, error)
+	// MatchFeatures runs FeatureMatch of template on scene with the
+	// detector, asking for count keypoints and ignoring pure green
+	// template pixels, best hit first: the matcher a minimap leg uses.
+	MatchFeatures(ctx context.Context, template, scene image.Image, detector string, count int) ([]nav.FeatureHit, error)
 	// TestNodes runs recognition nodes of the loaded recipe on img.
 	TestNodes(ctx context.Context, img image.Image, nodes []string) ([]NodeResult, error)
 	// Classify names img's screen in the loaded recipe's catalog: a screen,

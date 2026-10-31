@@ -11,6 +11,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/node"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
@@ -34,6 +35,8 @@ type fakeBackend struct {
 	// connectErr fails every Connect when set; connects counts them.
 	connectErr error
 	connects   int
+	// features answers MatchFeatures when set.
+	features func(template, scene image.Image, detector string, count int) ([]nav.FeatureHit, error)
 }
 
 func newFake() *fakeBackend {
@@ -81,6 +84,13 @@ func (f *fakeBackend) Drag(_ context.Context, x1, y1, x2, y2, _ int) error {
 	return nil
 }
 func (f *fakeBackend) Close() error { return nil }
+
+func (f *fakeBackend) MatchFeatures(_ context.Context, template, scene image.Image, detector string, count int) ([]nav.FeatureHit, error) {
+	if f.features == nil {
+		return nil, errors.New("the fake backend has no feature matcher")
+	}
+	return f.features(template, scene, detector, count)
+}
 
 func (f *fakeBackend) Reload(_ context.Context, dir string) error {
 	l, err := recipe.Load(dir)
