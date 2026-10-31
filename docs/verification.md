@@ -524,3 +524,59 @@ the field is set from the same file the run loads), the Run page's link
 after a real failed run (its state comes from a live run), and a run
 folder dropped into a plain browser, which is still uploaded and typed file
 by file rather than as a run.
+
+## 2026-11-01: one contract page, kept in sync with the code (offline)
+
+[contract.md](contract.md) states the recipe, run, cook, decision and
+evidence contracts as numbered clauses, each with the code that enforces it
+and the test that proves it, written from the code. `pkg/harness/contract_test.go`
+compares the page with the code, offline, with no Maa runtime:
+
+- `TestContractTools`: the tool table (C3) against the tools
+  `registerTools` registers, and each tool's group against the function that
+  registers it;
+- `TestContractNodeTypes`: the recognition and action tables (R5) against
+  `recipe.RecognitionTypes` and `recipe.ActionTypes` (the validator's own
+  maps, now exported as lists), and each type's Maa or AliceLoop column
+  against `node.Recognitions` and `node.Actions`;
+- `TestContractAttachmentKinds`: the cook's attachment kinds (C6) against
+  `harness.AttachKinds` and the recipe's (R7) against
+  `recipe.AttachmentKinds`, both now the lists the code accepts;
+- `TestContractStatuses` (C9), `TestContractProviders` (D2, `decider.Names`)
+  and `TestContractRecords`: the field tables of `recipe.json`, `game`,
+  `run.json`, its `model` block and `cook.json` against the JSON names of
+  their Go types;
+- `TestContractGuidePassages`: the measurement rule (C5) and the done
+  criteria (C10), quoted between markers, word for word against
+  `harness.Guide`'s sections;
+- `TestContractCitesExistingTests` and `TestContractLinks`: every test the
+  page cites exists, and every `contract.md#…` link in the README and the
+  docs names a clause.
+
+Each was checked by breaking the page (a renamed tool, a type moved from
+AliceLoop to Maa, a removed action, one word of the measurement rule, a
+renamed `run.json` key, provider, attachment kind and status, a link to a
+missing clause): every one failed, naming the page's table and the code it
+differs from. The links of README.md, contract.md, harness.md, design.md and
+this file resolve (files and anchors, checked by a script).
+
+Prose only, kept true by review: every statement of behaviour (the gates,
+the start check, the resolver chain, the fallback's stages, what a run never
+does), the meaning, argument and gate columns, the parameter blocks of R5,
+the caps' defaults and ranges (C7), the nested field lists inside cells, and
+the "Enforced by" names. Marked not proved, with no test: `recipe.Load`'s
+unknown-field refusal, a run never writing its recipe, `run_entry`'s
+refusal while an input node's gate is unconfirmed and its `observe_only`
+refusal, the cook ending at the input cap and at `--timeout`, a pass going
+stale and an `observe_only` pass of an input entry; the elevated helper on a
+real game is live only.
+
+Validation on Windows 11 amd64, Go 1.27.3, the Maa runtime v5.14.3
+installed: `CGO_ENABLED=0 go vet ./...` and the CGO-free build passed;
+`CGO_ENABLED=0 go test -count=1 ./...` passed in all 33 packages. A first
+full run failed once in `internal/webui`, where `TestNativeDryRunAsksThePage`
+(the console's dry run through Maa) ended `stopped` because the scripted
+model ran out of steps after 23 requests (the script has 21) under the
+suite's load; it passed alone, with its package and in the second full run.
+On its path this change only turned the validator's type maps and the two
+attachment-kind switches into lists with the same members.
