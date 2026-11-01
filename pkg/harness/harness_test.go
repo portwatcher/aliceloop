@@ -309,11 +309,12 @@ func TestReplyWithoutToolCallStops(t *testing.T) {
 
 func TestJSONPatch(t *testing.T) {
 	r := recipe.MenuChain()
+	firstNext := r.Nodes[0].Next[0].Node
 	out, err := jsonPatch(&r, `[{"op":"replace","path":"/game/start_screen","value":"character"},{"op":"add","path":"/avoid/-","value":"购买"},{"op":"remove","path":"/nodes/0/next/0"},{"op":"test","path":"/name","value":"menu_chain"}]`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out.Game.StartScreen != "character" || out.Avoid[len(out.Avoid)-1] != "购买" || out.Nodes[0].Next[0].Node == "Done" {
+	if out.Game.StartScreen != "character" || out.Avoid[len(out.Avoid)-1] != "购买" || out.Nodes[0].Next[0].Node == firstNext {
 		t.Fatalf("patched %+v", out.Game)
 	}
 	if _, err := jsonPatch(&r, `[{"op":"test","path":"/name","value":"other"}]`); err == nil {

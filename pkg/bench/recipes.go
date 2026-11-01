@@ -47,6 +47,9 @@ func writePatrol(dir string) error {
 	}
 	coords := node.Reading{Name: "pos", Node: "Read.Coords", Kind: node.KindText}
 	timeout := 240000
+	// The HUD rounds each coordinate to tenths of a world unit. Arrive
+	// 0.2 units inside the world's 4-unit pickup sphere before pressing F,
+	// so rounding cannot make the recipe act just outside that sphere.
 	r := recipe.Recipe{Version: recipe.Version, Name: "patrol", Entry: "Patrol",
 		Game:        recipe.Game{ID: "simulator", Title: "simulator 3D world", WindowTitle: "sim", Language: "zh-CN", Platform: recipe.PlatformWindows},
 		Attachments: []recipe.Attachment{{ID: "patrol", Kind: recipe.KindRoute, Path: "routes/patrol.json", SHA256: recipe.Hash(data), Source: "simulator waypoints"}},
@@ -55,7 +58,7 @@ func writePatrol(dir string) error {
 				Localizer:     node.LocalizerSpec{Kind: node.LocalizerHUDCoords, Coords: &coords},
 				Target:        node.TargetSpec{Kind: node.TargetRouteWaypoint, Route: "patrol"},
 				Controls:      nav.Controls{YawPxPerDegree: 4},
-				ArrivalRadius: 40, StuckThreshold: 6, StuckObservations: 2, MaxSteps: 200, TimeoutMS: timeout, ProgressTimeoutMS: 60000}}},
+				ArrivalRadius: 38, StuckThreshold: 6, StuckObservations: 2, MaxSteps: 200, TimeoutMS: timeout, ProgressTimeoutMS: 60000}}},
 			{Name: "Interact.F", Recognition: recipe.Recognition{Type: recipe.DirectHit}, Action: recipe.Action{Type: recipe.ClickKey, Keys: []int{70}}},
 			// Recognition-only OCR over the HUD line, as in the engine's
 			// own navigation test: detection split the line in two.

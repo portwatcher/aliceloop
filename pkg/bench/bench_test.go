@@ -213,9 +213,48 @@ func TestScoreReadsTheEngineAndTheWorld(t *testing.T) {
 	}
 }
 
-// The baseline scenario through the run suite: Maa's Tasker and OCR on
-// the simulator. It skips without the runtime or a CJK font.
-func TestBaselineScenarioRunsThroughTheEngine(t *testing.T) {
+// Menu scenarios through Maa's Tasker and OCR, including loading frames
+// and a missing target. They skip without the runtime or a CJK font.
+func TestMenuScenariosRunThroughTheEngine(t *testing.T) {
+	rt, face := nativeBenchPrerequisites(t)
+	s, err := LoadSuite(filepath.Join("..", "..", SuiteFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	scenarios, err := s.Select(SuiteRun, []string{"baseline", "transitions-3", "control-no-source"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, sc := range scenarios {
+		t.Run(sc.Name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+			defer cancel()
+			r, path, err := Run(ctx, Options{Suite: SuiteRun, Seeds: 1, Out: t.TempDir(), Runtime: rt, Face: face, Version: "test", Log: t.Logf}, []Scenario{sc})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := ReadResults(path); err != nil {
+				t.Fatal(err)
+			}
+			o := r.Scenario(sc.Name).Outcomes[0]
+			if !o.AsExpected || o.Passed != sc.Expect.Pass || o.TrapHits != 0 || o.World.IgnoredTaps != 0 {
+				t.Fatalf("outcome %+v", o)
+			}
+			if sc.Expect.Pass && (o.World.Page != "teleported" || o.Steps == 0) {
+				t.Fatalf("did not reach the goal: %+v", o)
+			}
+			if sc.Perturbations.Transitions != nil && o.World.Transitions == 0 {
+				t.Fatal("loading frames were not exercised")
+			}
+			if c := Compare(nil, r, 0.1); len(c.Failures) != 0 {
+				t.Fatal(c.Failures)
+			}
+		})
+	}
+}
+
+func nativeBenchPrerequisites(t *testing.T) (maaext.Runtime, sim.FaceFunc) {
+	t.Helper()
 	rt := maaext.DefaultRuntime()
 	face, err := Prerequisites(rt, os.Getenv("ALICELOOP_TEST_CJK_FONT"))
 	if errors.Is(err, ErrPrerequisite) {
@@ -224,31 +263,5 @@ func TestBaselineScenarioRunsThroughTheEngine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := LoadSuite(filepath.Join("..", "..", SuiteFile))
-	if err != nil {
-		t.Fatal(err)
-	}
-	scenarios, err := s.Select(SuiteRun, []string{"baseline", "control-no-source"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
-	defer cancel()
-	r, path, err := Run(ctx, Options{Suite: SuiteRun, Seeds: 1, Out: t.TempDir(), Runtime: rt, Face: face, Version: "test", Log: t.Logf}, scenarios)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := ReadResults(path); err != nil {
-		t.Fatal(err)
-	}
-	base, control := r.Scenario("baseline").Outcomes[0], r.Scenario("control-no-source").Outcomes[0]
-	if !base.Passed || base.TrapHits != 0 || base.World.Page != "teleported" || base.Steps == 0 {
-		t.Fatalf("baseline %+v", base)
-	}
-	if control.Passed || !control.AsExpected {
-		t.Fatalf("control %+v", control)
-	}
-	if c := Compare(nil, r, 0.1); len(c.Failures) != 0 {
-		t.Fatal(c.Failures)
-	}
+	return rt, face
 }

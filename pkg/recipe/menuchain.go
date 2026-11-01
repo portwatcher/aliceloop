@@ -24,7 +24,7 @@ func MenuChain() Recipe {
 	ocr := func(expected ...string) Recognition {
 		return Recognition{Type: OCR, OCR: &OCRParams{Expected: expected}}
 	}
-	chain := []Ref{{Node: "Done"}, {Node: "Teleport"}, {Node: "Tap.Source"}, {Node: "Tap.Recommend"}, {Node: "Tap.Artifacts"}, {Node: "Decide.Main"}}
+	chain := []Ref{{Node: "Wait.Loading"}, {Node: "Done"}, {Node: "Teleport"}, {Node: "Tap.Source"}, {Node: "Tap.Recommend"}, {Node: "Tap.Artifacts"}, {Node: "Decide.Main"}}
 	blocked := []Ref{{Node: "Blocked"}}
 	// max_hit bounds a label that keeps matching without progress, such as
 	// a page header equal to the button that opened it: after three hits the
@@ -65,6 +65,11 @@ func MenuChain() Recipe {
 					{Node: "Tap.Bag", Description: "Open 背包 (bag)"},
 				}}}, Action: Action{Type: DoNothing}}),
 			fast(Node{Name: "Blocked", Recognition: Recognition{Type: DirectHit}, Action: Action{Type: node.Resolve, Resolve: &node.ResolveParams{Kind: "unknown_screen", Reason: "no menu step matched"}}, Next: chain}),
+			// A loading frame is a known transient state. Recognize its small
+			// label before scanning the menu and capture again without input.
+			// Slow OCR must not spend the entire next-list timeout on one frame.
+			fast(Node{Name: "Wait.Loading", Recognition: Recognition{Type: OCR, ROI: &[4]int{260, 280, 140, 70}, OCR: &OCRParams{Expected: []string{"^加载中$"}, OnlyRec: true}},
+				Action: Action{Type: DoNothing}, Next: chain, OnError: blocked, MaxHit: ms(30)}),
 			signature("Read.Page", Recognition{Type: OCR, OCR: &OCRParams{}}),
 			signature("Find.Teleport", ocr("^传送$")),
 			signature("Sig.Main", ocr("^派蒙菜单$")),

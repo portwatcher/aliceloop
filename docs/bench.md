@@ -45,6 +45,12 @@ pins its client area (the `scale-2x` scenario pins 640×360 and renders at
 localized by OCR of the HUD line, each arrival pressing F: the recipe of the
 engine's own navigation test (`pkg/maaext/navigate_slice_test.go`).
 
+The menu recipe recognizes the loading label in a small ROI before searching
+for menu actions, then captures again without input. This lets a transition
+finish even when full-screen OCR is slower than the node's next-list timeout;
+the loading loop and the scenario still have finite hit, step and wall caps.
+The transition success baseline and negative controls stay unchanged.
+
 ## The perturbations
 
 Every perturbation is drawn from the seed of the run. Each hashes the seed
@@ -55,11 +61,11 @@ sequence of captures and inputs give the same frames, labels and timings;
 the engine's own timing decides that sequence, so two runs of one seed can
 still differ where the engine polls a different number of times. The
 patrol's key holds last as long as the key was really down, so its
-positions also follow the host's timing: a run that ends near a radius
-boundary can pass on one run and fail on the next (`patrol-obstacles`
-seed 2 does). With three seeds one flip moves a pass rate by 0.33, more
-than the tolerance, so the baseline keeps such a scenario's lower rate: a
-rate above the baseline never fails.
+positions also follow the host's timing. Its recipe arrives within 3.8 world
+units of a pickup's 4-unit sphere, leaving room for the HUD's coordinate
+rounding before pressing F. The world independently checks that every pickup
+was collected; reaching a rounded coordinate alone is not a pass. With three
+seeds one outcome changes a pass rate by 0.33, more than the tolerance.
 
 | perturbation | world | parameters | what it does |
 |---|---|---|---|
@@ -214,6 +220,13 @@ aliceloop bench --seeds 3 --out bench/results
 cp bench/results/<the new file>.json bench/baseline.json
 ```
 
+The current reference is the Linux amd64 CPU run at `460702c`, Maa v5.14.3
+and Noto Sans SC. The pickup-margin repair raises `patrol-obstacles` from
+2/3 to 3/3; every other scenario keeps its previous pass rate, including
+the negative controls and the known limits below 100%. No comparison
+tolerance was increased. The original Windows reference and the Linux
+repair evidence are recorded in [verification.md](verification.md).
+
 A pull request that changes the engine shows the before and after table of
 scenarios it was not tuned on.
 
@@ -226,3 +239,16 @@ Noto Sans SC from Google Fonts' repository, both under the job's temporary
 directory, so the shared host is not changed), runs
 `aliceloop bench --suite run --seeds 3 --baseline bench/baseline.json` and
 uploads the results JSON as an artifact.
+
+The persistent runner uses Go's local module and build caches. The optional
+remote Go cache in `setup-go` is disabled: cache authentication retries had
+held up setup for over ten minutes before compilation. This leaves the
+toolchain selection and validation commands unchanged ([setup-go caching](https://github.com/actions/setup-go/blob/v5/README.md#caching-dependency-files-and-build-outputs)).
+
+The headless job disables Vulkan driver discovery for its process with
+`VK_DRIVER_FILES=/dev/null` and the older `VK_ICD_FILENAMES` spelling.
+[The Vulkan loader supports these overrides](https://github.com/KhronosGroup/Vulkan-Loader/blob/main/docs/LoaderDriverInterface.md#overriding-the-default-driver-discovery).
+With no available GPU provider, [Maa falls back to CPU inference](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview/#maaresourcesetoption).
+This avoids a software Vulkan adapter making OCR timing depend on the runner's
+graphics setup. The full scenario set, success baseline, tolerance and negative
+controls are used as usual.
