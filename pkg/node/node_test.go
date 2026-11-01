@@ -196,20 +196,75 @@ func (d *countingDecider) RankChoices(_ context.Context, state, _ string, choice
 func TestDecideCallsTheDeciderOnlyForTwoOrMoreEligible(t *testing.T) {
 	p := DecideParams{Candidates: []Candidate{{Node: "A", Description: "a"}, {Node: "B", Description: "b"}, {Node: "C", Description: "c"}}}
 	d := &countingDecider{}
-	got, err := p.Choose(context.Background(), frame{"B": {Hit: true}}, d, nil)
+	got, err := p.Choose(context.Background(), frame{"B": {Hit: true}}, d, nil, nil)
 	if err != nil || got.Chosen != "B" || got.Ranked || d.calls != 0 {
 		t.Fatalf("single: %+v %v calls=%d", got, err, d.calls)
 	}
-	got, err = p.Choose(context.Background(), frame{}, d, nil)
+	got, err = p.Choose(context.Background(), frame{}, d, nil, nil)
 	if err != nil || got.Chosen != "" || d.calls != 0 {
 		t.Fatalf("none: %+v %v", got, err)
 	}
-	got, err = p.Choose(context.Background(), frame{"A": {Hit: true}, "C": {Hit: true}}, d, nil)
+	got, err = p.Choose(context.Background(), frame{"A": {Hit: true}, "C": {Hit: true}}, d, nil, nil)
 	if err != nil || got.Chosen != "C" || !got.Ranked || d.calls != 1 {
 		t.Fatalf("ranked: %+v %v calls=%d", got, err, d.calls)
 	}
-	if _, err := p.Choose(context.Background(), frame{"A": {Hit: true}, "C": {Hit: true}}, nil, nil); err == nil {
+	if _, err := p.Choose(context.Background(), frame{"A": {Hit: true}, "C": {Hit: true}}, nil, nil, nil); err == nil {
 		t.Fatal("two eligible candidates without a decider were resolved silently")
+	}
+}
+
+// visualDecider takes frames and records them.
+type visualDecider struct {
+	countingDecider
+	frames [][]byte
+}
+
+func (d *visualDecider) RankVisualChoices(ctx context.Context, state, rules string, choices []nav.Choice, frame []byte) ([]decider.ScoredChoice, error) {
+	d.frames = append(d.frames, frame)
+	return d.RankChoices(ctx, state, rules, choices)
+}
+
+// A decider that takes frames gets the decision's frame with the question,
+// and the frame is only encoded when a question goes out.
+func TestDecideSendsTheFrameWithItsQuestion(t *testing.T) {
+	p := DecideParams{Candidates: []Candidate{{Node: "A", Description: "a"}, {Node: "B", Description: "b"}}}
+	encoded := 0
+	shot := func() []byte {
+		encoded++
+		return []byte("png")
+	}
+	d := &visualDecider{}
+	if _, err := p.Choose(context.Background(), frame{"A": {Hit: true}}, d, nil, shot); err != nil || encoded != 0 || len(d.frames) != 0 {
+		t.Fatalf("one eligible: err %v, encoded %d, frames %d", err, encoded, len(d.frames))
+	}
+	two := frame{"A": {Hit: true}, "B": {Hit: true}}
+	got, err := p.Choose(context.Background(), two, d, nil, shot)
+	if err != nil || got.Chosen != "B" || encoded != 1 || len(d.frames) != 1 || string(d.frames[0]) != "png" {
+		t.Fatalf("two eligible: %+v %v, encoded %d, frames %q", got, err, encoded, d.frames)
+	}
+	// A decider without eyes gets the same question, and nothing is encoded.
+	encoded = 0
+	if _, err := p.Choose(context.Background(), two, &countingDecider{}, nil, shot); err != nil || encoded != 0 {
+		t.Fatalf("a text decider: %v, encoded %d", err, encoded)
+	}
+}
+
+// A label on the frame does not make a candidate the way to go: an
+// alternative is chosen against another candidate, never by elimination.
+func TestDecideNeverTakesALoneAlternative(t *testing.T) {
+	p := DecideParams{Candidates: []Candidate{{Node: "Wanted", Description: "the way"}, {Node: "Bag", Description: "a side door", Alternative: true}}}
+	d := &countingDecider{}
+	got, err := p.Choose(context.Background(), frame{"Bag": {Hit: true}}, d, nil, nil)
+	if err != nil || got.Chosen != "" || got.Declined == "" || d.calls != 0 || len(got.Eligible) != 1 {
+		t.Fatalf("alone: %+v %v calls=%d", got, err, d.calls)
+	}
+	got, err = p.Choose(context.Background(), frame{"Wanted": {Hit: true}}, d, nil, nil)
+	if err != nil || got.Chosen != "Wanted" || got.Declined != "" || d.calls != 0 {
+		t.Fatalf("the unmarked candidate alone: %+v %v", got, err)
+	}
+	got, err = p.Choose(context.Background(), frame{"Wanted": {Hit: true}, "Bag": {Hit: true}}, d, nil, nil)
+	if err != nil || got.Chosen != "Bag" || !got.Ranked || d.calls != 1 {
+		t.Fatalf("against another: the decider may still pick it: %+v %v", got, err)
 	}
 }
 

@@ -31,7 +31,8 @@ type NewAssumption struct {
 	Verify     string  `json:"verify"`
 }
 
-// VerifyArg closes an assumption with live evidence.
+// VerifyArg closes an assumption with live evidence: a run id of this cook or
+// a live image id.
 type VerifyArg struct {
 	ID       string `json:"id"`
 	Evidence string `json:"evidence"`
@@ -149,8 +150,9 @@ func (b *Build) recipePatch(_ context.Context, c *Call, a PatchArgs) (any, strin
 	return map[string]any{"applied": changes, "assumptions_added": added, "verified": len(a.VerifyAssumptions), "done": b.done().Open}, summary, nil
 }
 
-// verifyAssumption checks that evidence exists and is live: a run, a live
-// image or a measurement call on one.
+// verifyAssumption checks that evidence exists and is live: a run of this
+// cook or a live image. A call is not evidence by itself: recipe_get succeeds
+// too. A measurement cites the live image it was made on.
 func (b *Build) verifyAssumption(v VerifyArg) error {
 	found := false
 	for _, a := range b.S.Assumptions {
@@ -165,14 +167,7 @@ func (b *Build) verifyAssumption(v VerifyArg) error {
 	if info, ok := b.images.info(v.Evidence); ok && info.Live {
 		return nil
 	}
-	for _, r := range b.S.Rounds {
-		for _, c := range r.Calls {
-			if c.Evidence() == v.Evidence && c.Executed && !c.Refused && !c.Failed {
-				return nil
-			}
-		}
-	}
-	return fmt.Errorf("evidence %q is not a run, a live image or a successful call of this session", v.Evidence)
+	return fmt.Errorf("evidence %q is not a run of this cook or a live image", v.Evidence)
 }
 
 func (b *Build) recipeCheck(_ context.Context, _ *Call, _ Empty) (any, string, error) {

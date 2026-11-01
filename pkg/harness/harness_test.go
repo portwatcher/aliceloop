@@ -231,6 +231,48 @@ func TestClickRefusesAnAvoidedLabel(t *testing.T) {
 	}
 }
 
+// verify_assumptions cites live evidence: a run of this cook or a live image.
+// A successful call proves nothing by itself, and an upload is not live.
+func TestVerifyAssumptionsNeedLiveEvidence(t *testing.T) {
+	_, b := inputReady(t)
+	c := call(t, b, "recipe_patch", PatchArgs{Ops: []PatchOp{}, VerifyAssumptions: []VerifyArg{},
+		Assumptions: []NewAssumption{{Assumption: "the menu opens with ESC", Reason: "from a guide", Verify: "press ESC"}}})
+	if c.Refused || len(b.S.Assumptions) != 1 {
+		t.Fatalf("assumption: %s", c.Result)
+	}
+	id := b.S.Assumptions[0].ID
+	verify := func(evidence string) Call {
+		return call(t, b, "recipe_patch", PatchArgs{Ops: []PatchOp{}, Assumptions: []NewAssumption{}, VerifyAssumptions: []VerifyArg{{ID: id, Evidence: evidence}}})
+	}
+	got := call(t, b, "recipe_get", RecipeGetArgs{Part: "summary"})
+	if got.Refused || got.Failed {
+		t.Fatalf("recipe_get: %s", got.Result)
+	}
+	if err := b.Upload(image.NewRGBA(image.Rect(0, 0, 32, 18)), "shot.png"); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.storeUploads(); err != nil {
+		t.Fatal(err)
+	}
+	upload := b.S.Images[len(b.S.Images)-1]
+	if upload.Live {
+		t.Fatalf("upload %+v", upload)
+	}
+	for _, evidence := range []string{got.Evidence(), upload.ID, "no-such-run"} {
+		if c := verify(evidence); !c.Refused || !b.S.Assumptions[0].Open() {
+			t.Fatalf("%s closed the assumption: %s", evidence, c.Result)
+		}
+	}
+	if c := verify("img-0002"); c.Refused || b.S.Assumptions[0].Open() {
+		t.Fatalf("a live image: %s", c.Result)
+	}
+	b.S.Assumptions[0].Evidence = ""
+	b.S.Runs = append(b.S.Runs, "run-1")
+	if c := verify("run-1"); c.Refused || b.S.Assumptions[0].Open() {
+		t.Fatalf("a run of this cook: %s", c.Result)
+	}
+}
+
 func TestPatchRefusesInvalidAndUnmeasuredData(t *testing.T) {
 	_, b := started(t)
 	bad := patch(putNode(recipe.Node{Name: "Tap.X", Recognition: recipe.Recognition{Type: recipe.OCR, OCR: &recipe.OCRParams{Expected: []string{"^X$"}}},

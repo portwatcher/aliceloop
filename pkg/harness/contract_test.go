@@ -245,6 +245,19 @@ func guideSection(t *testing.T, heading string) string {
 	return strings.Join(body, "\n")
 }
 
+// The Guide is the only description of recipe.json a cook's model reads, so a
+// field it does not name is a field no cook writes. version the harness writes.
+func TestGuideNamesEveryRecipeField(t *testing.T) {
+	section := guideSection(t, "The recipe (recipe.json)")
+	for _, typ := range []any{recipe.Recipe{}, recipe.Game{}, recipe.Entry{}, recipe.Repeat{}, recipe.Recovery{}} {
+		for _, key := range jsonKeys(reflect.TypeOf(typ)) {
+			if key != "version" && !regexp.MustCompile(`\b`+key+`\b`).MatchString(section) {
+				t.Errorf("harness.Guide's recipe section does not name %s of %T", key, typ)
+			}
+		}
+	}
+}
+
 func TestContractGuidePassages(t *testing.T) {
 	doc := readDoc(t, contractPage)
 	for marker, heading := range map[string]string{"measurement": "The measurement rule", "done": "Done criteria"} {

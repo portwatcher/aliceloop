@@ -29,7 +29,7 @@ import (
 // it would without a model.
 type Model struct {
 	Decider decider.Decider
-	// Kinds are the blocker kinds it handles (default: unknown_screen). A
+	// Kinds are the blocker kinds it handles (default: DefaultKinds). A
 	// resource-delta blocker is a fact a model cannot change.
 	Kinds []string
 	// Rounds is the most choose-run-observe rounds per blocker (default 2).
@@ -68,7 +68,7 @@ type modelState struct {
 func (m Model) Resolve(ctx context.Context, b Blocker) (Outcome, string, error) {
 	kinds := m.Kinds
 	if len(kinds) == 0 {
-		kinds = []string{"unknown_screen"}
+		kinds = DefaultKinds
 	}
 	switch {
 	case m.Decider == nil:
@@ -155,7 +155,7 @@ func reason(s string) string {
 // rank asks the decider, with the frame when it takes one.
 func (m Model) rank(ctx context.Context, state string, choices []nav.Choice, frame image.Image) ([]decider.ScoredChoice, error) {
 	if v, ok := m.Decider.(decider.VisualDecider); ok && frame != nil {
-		return v.RankVisualChoices(ctx, state, m.Rules, choices, encodeFrame(frame, m.MaxWidth))
+		return v.RankVisualChoices(ctx, state, m.Rules, choices, EncodeFrame(frame, m.MaxWidth))
 	}
 	return m.Decider.RankChoices(ctx, state, m.Rules, choices)
 }
@@ -170,14 +170,14 @@ func changed(screen string, obs Observation, frame image.Image, threshold float6
 	return base != nil && cur != nil && base.Distance(cur) > threshold
 }
 
-// encodeFrame is the frame as a PNG no wider than maxWidth (default 1024),
+// EncodeFrame is the frame as a PNG no wider than maxWidth (default 1024),
 // scaled with the aspect ratio kept.
-func encodeFrame(img image.Image, maxWidth int) []byte {
+func EncodeFrame(img image.Image, maxWidth int) []byte {
 	b, _, _ := encodeFrameScaled(img, maxWidth)
 	return b
 }
 
-// encodeFrameScaled is encodeFrame with the encoded size, which a
+// encodeFrameScaled is EncodeFrame with the encoded size, which a
 // computer-use resolver needs to scale the model's coordinates back.
 func encodeFrameScaled(img image.Image, maxWidth int) ([]byte, int, int) {
 	if img == nil {

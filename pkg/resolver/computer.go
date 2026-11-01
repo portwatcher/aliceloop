@@ -34,7 +34,7 @@ type Inputs interface {
 // scaled from the frame it saw to the screen.
 type Computer struct {
 	Operator operator.Operator
-	// Kinds are the blocker kinds it handles (default: unknown_screen).
+	// Kinds are the blocker kinds it handles (default: DefaultKinds).
 	Kinds []string
 	// MaxSteps bounds the steps per blocker (default 8).
 	MaxSteps int
@@ -63,7 +63,7 @@ type computerState struct {
 func (m Computer) Resolve(ctx context.Context, b Blocker) (Outcome, string, error) {
 	kinds := m.Kinds
 	if len(kinds) == 0 {
-		kinds = []string{"unknown_screen"}
+		kinds = DefaultKinds
 	}
 	switch {
 	case m.Operator == nil:

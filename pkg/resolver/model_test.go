@@ -10,6 +10,7 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/nav"
+	"github.com/portwatcher/aliceloop/pkg/operator"
 )
 
 // pick is a decider that always chooses one id, recording what it saw.
@@ -125,6 +126,25 @@ func TestModelDeclinesWhatItCannotFix(t *testing.T) {
 	}
 }
 
+// A game not on its start screen is a screen in the way like any other: both
+// model-backed resolvers take the blocker the start check raises.
+func TestModelAndComputerTakeAStartScreenBlocker(t *testing.T) {
+	d := &pick{id: "Close", p: 0.9}
+	a := &stage{fixes: "Close", screen: "domain_entrance"}
+	b := blockerFor(a)
+	b.Kind = KindStartScreen
+	if outcome, detail, err := (Model{Decider: d, Settle: 1}).Resolve(context.Background(), b); err != nil || outcome != Resolved || d.calls != 1 {
+		t.Fatalf("model: %v %q %v calls %d", outcome, detail, err, d.calls)
+	}
+	desk := &desk{stage: stage{screen: "domain_entrance"}, fixesOn: "key ESC"}
+	op := &script{actions: []operator.Action{{Kind: operator.Key, Key: "ESC"}, {Kind: operator.Done}}}
+	on := blockerOn(desk)
+	on.Kind = KindStartScreen
+	if outcome, detail, err := (Computer{Operator: op, Settle: 1}).Resolve(context.Background(), on); err != nil || outcome != Resolved {
+		t.Fatalf("computer: %v %q %v", outcome, detail, err)
+	}
+}
+
 func TestModelDeclinesOtherKindsNestedBlockersAndRecipesWithoutRecoveries(t *testing.T) {
 	d := &pick{id: "Close", p: 0.9}
 	m := Model{Decider: d, Settle: 1}
@@ -149,7 +169,7 @@ func TestModelDeclinesOtherKindsNestedBlockersAndRecipesWithoutRecoveries(t *tes
 }
 
 func TestEncodeFrameBoundsTheWidth(t *testing.T) {
-	png := encodeFrame(solid(color.Gray{10}), 320)
+	png := EncodeFrame(solid(color.Gray{10}), 320)
 	if len(png) < 24 || string(png[:8]) != "\x89PNG\r\n\x1a\n" {
 		t.Fatalf("not a PNG: %d bytes", len(png))
 	}
@@ -158,7 +178,7 @@ func TestEncodeFrameBoundsTheWidth(t *testing.T) {
 	if w != 320 || h != 180 {
 		t.Fatalf("scaled to %dx%d", w, h)
 	}
-	if encodeFrame(nil, 0) != nil {
+	if EncodeFrame(nil, 0) != nil {
 		t.Fatal("nil frame")
 	}
 }

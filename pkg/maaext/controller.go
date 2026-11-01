@@ -24,6 +24,9 @@ import (
 // Maa calls these methods from its worker threads without a context; Ctx
 // bounds every driver call and Stop cancels it. The last driver error is kept
 // for evidence because the callback protocol carries only a boolean.
+//
+// A capture is never older than the input before it, as far as pixels can
+// tell (docs/contract.md N9): see Screencap.
 type DriverController struct {
 	Driver bridge.TargetDriver
 	// Android selects Android key codes for ClickKey/KeyDown/KeyUp; otherwise
@@ -39,7 +42,17 @@ type DriverController struct {
 	mu        sync.Mutex
 	connected bool
 	lastErr   error
+	// last is the newest capture; sent says an input went out after it.
+	last image.Image
+	sent bool
 }
+
+// A capture after an input that is pixel-identical to the last capture
+// before it is taken again, staleCaptures times at most, staleWait apart.
+const (
+	staleCaptures = 5
+	staleWait     = 50 * time.Millisecond
+)
 
 var _ maa.CustomController = (*DriverController)(nil)
 
@@ -58,10 +71,7 @@ func (c *DriverController) call(f func(context.Context) error) bool {
 // the controller's own context when parent is nil.
 func (c *DriverController) callFrom(parent context.Context, f func(context.Context) error) bool {
 	if parent == nil {
-		parent = c.Ctx
-	}
-	if parent == nil {
-		parent = context.Background()
+		parent = c.parent()
 	}
 	limit := c.CallTimeout
 	if limit <= 0 {
@@ -136,11 +146,54 @@ func (c *DriverController) StopTarget(ctx context.Context) error {
 	return s.StopApp(ctx)
 }
 
-// Screencap waits FailureBackoff after a failure before reporting it: Maa
-// retries a failed screencap at once until the node times out, which
-// against a driver that opened a connection per call exhausted the local
-// ports within seconds (2026-10-27).
+// Screencap serves the next frame. After an input, a frame identical to the
+// last one before the input may be older than the input: a game that has not
+// redrawn yet, a capture path that delivers its last frame. A next list
+// judging it would re-enter the node that just acted (the bench's latency-2:
+// 传送 tapped, the old page matched Teleport again, and the fresh frame of its
+// AliceRequire no longer showed 传送), so it is captured again, within a bound;
+// an input that changed nothing gets the same frame after the bound. A frame
+// that differs passes at once. AliceRequire's hold, move and macro hooks do
+// not count: an observed macro's watch reacts on every frame.
+//
+// It waits FailureBackoff after a failure before reporting it: Maa retries a
+// failed screencap at once until the node times out, which against a driver
+// that opened a connection per call exhausted the local ports within seconds
+// (2026-10-27).
 func (c *DriverController) Screencap() (image.Image, bool) {
+	c.mu.Lock()
+	last, sent := c.last, c.sent
+	c.sent = false
+	c.mu.Unlock()
+	stale := sent && last != nil
+	var before uint64
+	if stale {
+		// Before the capture: a driver may reuse its buffer.
+		before = frameKey(last)
+	}
+	img, ok := c.capture()
+	for i := 0; ok && stale && i < staleCaptures && frameKey(img) == before; i++ {
+		if bridge.Wait(c.parent(), staleWait) != nil {
+			break
+		}
+		img, ok = c.capture()
+	}
+	if !ok {
+		backoff := c.FailureBackoff
+		if backoff == 0 {
+			backoff = 200 * time.Millisecond
+		}
+		_ = bridge.Wait(c.parent(), backoff)
+		return nil, false
+	}
+	c.mu.Lock()
+	c.last = img
+	c.mu.Unlock()
+	return img, true
+}
+
+// capture is one driver capture.
+func (c *DriverController) capture() (image.Image, bool) {
 	var img image.Image
 	ok := c.call(func(ctx context.Context) error {
 		var err error
@@ -156,27 +209,35 @@ func (c *DriverController) Screencap() (image.Image, bool) {
 		img, _, err = c.Driver.Screencap(ctx)
 		return err
 	})
-	if !ok || img == nil {
-		backoff := c.FailureBackoff
-		if backoff == 0 {
-			backoff = 200 * time.Millisecond
-		}
-		parent := c.Ctx
-		if parent == nil {
-			parent = context.Background()
-		}
-		_ = bridge.Wait(parent, backoff)
-		return nil, false
+	return img, ok && img != nil
+}
+
+// parent is the context of the controller's waits.
+func (c *DriverController) parent() context.Context {
+	if c.Ctx != nil {
+		return c.Ctx
 	}
-	return img, true
+	return context.Background()
+}
+
+// input is call for an input that may change the screen: the next capture
+// must not be older than it (Screencap).
+func (c *DriverController) input(f func(context.Context) error) bool {
+	ok := c.call(f)
+	if ok {
+		c.mu.Lock()
+		c.sent = true
+		c.mu.Unlock()
+	}
+	return ok
 }
 
 func (c *DriverController) Click(x, y int32) bool {
-	return c.call(func(ctx context.Context) error { return c.Driver.Tap(ctx, int(x), int(y)) })
+	return c.input(func(ctx context.Context) error { return c.Driver.Tap(ctx, int(x), int(y)) })
 }
 
 func (c *DriverController) Swipe(x1, y1, x2, y2, duration int32) bool {
-	return c.call(func(ctx context.Context) error {
+	return c.input(func(ctx context.Context) error {
 		return c.Driver.Swipe(ctx, int(x1), int(y1), int(x2), int(y2), int(duration))
 	})
 }
@@ -197,7 +258,7 @@ func (c *DriverController) ClickKey(code int32) bool {
 	if err != nil {
 		return c.fail(err)
 	}
-	return c.call(func(ctx context.Context) error { return c.Driver.KeyTap(ctx, key) })
+	return c.input(func(ctx context.Context) error { return c.Driver.KeyTap(ctx, key) })
 }
 
 // HoldKey presses one key for ms milliseconds through the driver's own
@@ -226,7 +287,7 @@ func (c *DriverController) toggle(code int32, down bool) bool {
 	if !ok {
 		return c.fail(fmt.Errorf("%s cannot hold keys", c.Driver.Name()))
 	}
-	return c.call(func(ctx context.Context) error {
+	return c.input(func(ctx context.Context) error {
 		if down {
 			return t.KeyDown(ctx, key)
 		}
@@ -239,7 +300,7 @@ func (c *DriverController) InputText(text string) bool {
 	if !ok {
 		return c.fail(fmt.Errorf("%s does not support text input", c.Driver.Name()))
 	}
-	return c.call(func(ctx context.Context) error { return t.InputText(ctx, text) })
+	return c.input(func(ctx context.Context) error { return t.InputText(ctx, text) })
 }
 
 // Scroll follows Maa's convention (positive dy scrolls up, 120 per notch);
@@ -249,11 +310,11 @@ func (c *DriverController) Scroll(dx, dy int32) bool {
 	if !ok || dx != 0 || dy == 0 || dy%120 != 0 {
 		return c.fail(fmt.Errorf("%s supports vertical wheel notches of 120 only", c.Driver.Name()))
 	}
-	return c.call(func(ctx context.Context) error { return w.Wheel(ctx, nil, int(-dy/120)) })
+	return c.input(func(ctx context.Context) error { return w.Wheel(ctx, nil, int(-dy/120)) })
 }
 
 func (c *DriverController) RelativeMove(dx, dy int32) bool {
-	return c.call(func(ctx context.Context) error { return c.Driver.MouseMoveRel(ctx, int(dx), int(dy)) })
+	return c.input(func(ctx context.Context) error { return c.Driver.MouseMoveRel(ctx, int(dx), int(dy)) })
 }
 
 func (c *DriverController) Shell(string, int64) (string, bool) {

@@ -232,8 +232,14 @@ func ModelFallback(ctx context.Context, c config.Config) *Fallback {
 		f.escalator = &decider.Escalating{First: first, Then: llm}
 		inner = f.escalator
 	}
-	f.Decider = &decider.Capped{Decider: inner, Cap: f.cap}
-	f.model = &resolver.Model{Decider: f.Decider}
+	capped := &decider.Capped{Decider: inner, Cap: f.cap}
+	// decision_images decides whether AliceDecide's question carries the
+	// frame, for every provider. A blocker's recoveries keep theirs (D4).
+	f.Decider = capped
+	if !c.DecisionImages {
+		f.Decider = decider.WithoutFrames(capped)
+	}
+	f.model = &resolver.Model{Decider: capped}
 	f.Resolvers = []resolver.Resolver{f.model}
 	if f.ComputerUse == "llm" {
 		op := operator.LLM{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, API: c.LLMAPI, Effort: c.ReasoningEffort, Client: opts.Client(), Turner: opts.Turner}

@@ -1,10 +1,16 @@
 package nav
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 )
+
+// ErrNoFix is a frame that gave no position because of what it shows: the HUD
+// faded or OCR misread it. It says nothing about the frames after it, unlike
+// other localizer errors.
+var ErrNoFix = errors.New("no position on this frame")
 
 // ParseCoordinates accepts labeled or parenthesized OCR tuples, never a lone HUD number.
 func ParseCoordinates(text string) (Point, error) {
@@ -43,7 +49,7 @@ func (h HUDCoords) Locate(f Frame) (Fix, bool, error) {
 	}
 	p, err := ParseCoordinates(text)
 	if err != nil {
-		return Fix{}, false, fmt.Errorf("ROI %s: %w", h.ROI, err)
+		return Fix{}, false, fmt.Errorf("%w: ROI %s: %v", ErrNoFix, h.ROI, err)
 	}
 	return Fix{Position: p, Absolute: true}, true, nil
 }

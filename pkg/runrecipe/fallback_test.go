@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/portwatcher/aliceloop/pkg/config"
+	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 )
@@ -48,6 +49,28 @@ func TestFallbackIsOffWithoutAKeyACapOrAPrice(t *testing.T) {
 	var none *Fallback
 	if none.Record(context.Background()) != nil || !strings.Contains(none.String(), "off") {
 		t.Fatal("nil fallback")
+	}
+}
+
+// decision_images decides whether AliceDecide's question carries the frame; a
+// blocker's recoveries keep theirs either way.
+func TestDecideFramesFollowDecisionImages(t *testing.T) {
+	c := baseConfig(t)
+	takesFrames := func(d decider.Decider) bool {
+		_, ok := d.(decider.VisualDecider)
+		return ok
+	}
+	f := ModelFallback(context.Background(), c)
+	if f.Off != "" || !c.DecisionImages || !takesFrames(f.Decider) || !takesFrames(f.model.Decider) {
+		t.Fatalf("images on: %+v", f)
+	}
+	c.DecisionImages = false
+	f = ModelFallback(context.Background(), c)
+	if f.Off != "" || takesFrames(f.Decider) || !takesFrames(f.model.Decider) {
+		t.Fatalf("images off: %+v", f)
+	}
+	if f.Decider.Name() != "llm/capped" {
+		t.Fatalf("name %s", f.Decider.Name())
 	}
 }
 

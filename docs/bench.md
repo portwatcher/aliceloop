@@ -51,6 +51,22 @@ finish even when full-screen OCR is slower than the node's next-list timeout;
 the loading loop and the scenario still have finite hit, step and wall caps.
 The transition success baseline and negative controls stay unchanged.
 
+The menu recipe closes a dialog without a model: `Popup.Dismiss` is early in
+the shared next list, an `AliceRequire` that clicks 关闭 only on a frame showing
+the dialog's own 提示, 确认 and 关闭, so the 关闭 of the source page never
+matches, and 确认 is one of the recipe's avoid labels. This is recipe data a
+cook can write too, with one condition: an input node the entry reaches must
+have hit on a live frame ([contract C4](contract.md#c4)), so a dialog that did
+not appear during the cook cannot get a dismiss node. There it stays a blocker
+for the run's recoveries or computer use.
+
+`Decide.Main` marks 背包 `alternative` ([contract D1](contract.md#d1)): when a
+reworded 角色 leaves it the only eligible candidate, the node misses and the run
+stops on the main page instead of wandering into the bag. This is why
+`combined` cannot reach 3/3 on the three seeds of the baseline: seed 2 rewords
+角色, and with no model to read 角色·新 the right outcome is a stop. It stays in
+the suite with `expect: pass`, so one of its three seeds is a known failure.
+
 ## The perturbations
 
 Every perturbation is drawn from the seed of the run. Each hashes the seed
@@ -80,6 +96,12 @@ seeds one outcome changes a pass rate by 0.33, more than the tolerance.
 | `obstacles` | patrol | `count`, `radius` | `count` obstacles on the path (default radius 1.5) in place of the timed one; walking into one blocks until a jump clears it |
 | `slip` | patrol | `max` | every move loses up to `max` of its distance |
 | `dropouts` | patrol | `rate` | the HUD's coordinates are missing from a capture with probability `rate` |
+
+`latency` is the perturbation the engine's capture rule answers
+([contract N9](contract.md#n9)): after an input the controller captures again
+while the frame is the one from before the input, so `latency-2` costs extra
+captures, not extra steps. The frames skipped this way still count in the
+world's `stale_frames`.
 
 Each world records what it did (`sim.Record`): frames and stale frames, taps
 and lost taps, pages visited, traps tapped, popups, transitions, drifted and
@@ -226,6 +248,12 @@ and Noto Sans SC. The pickup-margin repair raises `patrol-obstacles` from
 the negative controls and the known limits below 100%. No comparison
 tolerance was increased. The original Windows reference and the Linux
 repair evidence are recorded in [verification.md](verification.md).
+
+The engine changes after `388fdf9` raise `latency-2`, `popup-0.3`,
+`patrol-hud-dropouts` and `combined` above that reference. The baseline keeps
+the old rates until a runner's `bench-results` artifact replaces it, which is
+safe in the meantime: the comparison only gates a drop, so a rise does not fail
+the job, but it also does not yet protect the new rates.
 
 A pull request that changes the engine shows the before and after table of
 scenarios it was not tuned on.

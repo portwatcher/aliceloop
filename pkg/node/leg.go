@@ -37,7 +37,9 @@ type LegStep struct {
 	Stuck    bool    `json:"stuck"`
 	Noisy    bool    `json:"noisy,omitempty"`
 	// Lost marks a frame the localizer found no fix on; no input follows it.
+	// Miss is what it read instead, when it can say.
 	Lost    bool   `json:"lost,omitempty"`
+	Miss    string `json:"miss,omitempty"`
 	Command string `json:"command,omitempty"`
 	Reflex  string `json:"reflex,omitempty"`
 }
@@ -53,13 +55,14 @@ var (
 	ErrLegSteps    = errors.New("navigation leg exceeded max_steps")
 	ErrLegTimeout  = errors.New("navigation leg exceeded timeout_ms")
 	ErrLegProgress = errors.New("navigation leg made no progress within progress_timeout_ms")
+	ErrLegLost     = errors.New("navigation leg found no fix on max_lost observations in a row")
 )
 
 // RunLeg drives one leg to the last waypoint. It reuses pkg/nav: the
 // hud_coords and minimap localizers, the tracker's differential heading,
 // chirality and stuck detection, and ground steering's synthesized macros.
 // A frame without a fix sends no input: the leg observes again, within its
-// caps.
+// caps, and a run of max_lost such frames ends it.
 func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep func(LegStep)) (LegResult, error) {
 	var out LegResult
 	if err := p.Validate(); err != nil {
@@ -85,7 +88,7 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 	var view nav.View
 	last := ""
 	best, bestAt := -1.0, time.Time{}
-	index := 0
+	index, lost := 0, 0
 	for step := 1; step <= p.MaxSteps; step++ {
 		if err := legErr(ctx); err != nil {
 			return out, err
@@ -114,10 +117,14 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 			goal.Z = 0
 		}
 		fix, ok, err := loc.localizer.Locate(frame)
+		if errors.Is(err, nav.ErrNoFix) {
+			record.Miss, ok, err = err.Error(), false, nil
+		}
 		if err != nil {
 			return out, legErrOr(ctx, err)
 		}
 		if ok {
+			lost = 0
 			tracker.Observe(fix, nav.Observation{LastAction: last, Now: at, Target: &goal, PrevError: view.AngleError, PrevDistance: view.Distance, ArrivalRadius: p.ArrivalRadius})
 		}
 		view = legView(tracker, goal, target.ID, p.ArrivalRadius, view.AngleError, loc)
@@ -154,6 +161,9 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 			out.Steps = append(out.Steps, record)
 			if onStep != nil {
 				onStep(record)
+			}
+			if lost++; lost >= p.lostLimit() {
+				return out, fmt.Errorf("%w (%d) toward %s: %s", ErrLegLost, lost, target.ID, firstNonBlank(record.Miss, "the localizer found nothing"))
 			}
 			continue
 		}
@@ -212,6 +222,13 @@ func legView(t *nav.Tracker, goal nav.Point, id string, radius, prevError float6
 	v.Status = nav.Status{Localizer: loc.localizer.Name(), Target: TargetRouteWaypoint, Steering: nav.SteeringGround, TargetID: id, Units: loc.units,
 		Arrived: v.DistanceKnown && !v.Noisy && v.Distance <= radius, BearingKnown: t.HeadingKnown, YawPxPerDegree: t.Yaw.PerDegree}
 	return v
+}
+
+func firstNonBlank(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
 }
 
 func legErr(ctx context.Context) error {
