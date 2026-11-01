@@ -120,6 +120,18 @@ func (c *DriverController) Connected() bool {
 	return c.connected
 }
 
+// Close ends the driver's connection. It is the only release of a key or
+// button still down, which on Windows would otherwise outlive the process
+// (2026-11-02: a probe that only destroyed Maa's controller left J and the
+// left button down system-wide), and it ends an elevated helper. The owner
+// of the connection calls it once Maa's controller is gone.
+func (c *DriverController) Close() error {
+	c.mu.Lock()
+	c.connected = false
+	c.mu.Unlock()
+	return c.Driver.Close()
+}
+
 func (c *DriverController) RequestUUID() (string, bool) {
 	return "aliceloop:" + c.Driver.Name(), true
 }

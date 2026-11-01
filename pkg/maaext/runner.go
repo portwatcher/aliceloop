@@ -25,7 +25,10 @@ type Runner struct {
 	// whole run or sequence, which bounds the driver's calls for as long as
 	// the session lives.
 	NewController func(ctx context.Context) (custom maa.CustomController, ctrl *maa.Controller, err error)
-	Decider       decider.Decider
+	// KeepDriver says NewController hands out a driver controller that
+	// outlives the session and its caller closes (SessionOptions.KeepDriver).
+	KeepDriver bool
+	Decider    decider.Decider
 	Resolvers     resolver.Chain
 	Notify        resolver.Notifier
 	SaveDraw      bool
@@ -122,7 +125,7 @@ func (r *Runner) open(ctx context.Context, b *recipe.Loaded, run *evidence.Run) 
 		components.Move = dc.Move
 		components.Macro = dc.Macro
 	}
-	return Open(SessionOptions{Runtime: rt, Resources: []string{b.Dir}, Custom: custom, Controller: ctrl, Components: components, Recorder: run, ClientSize: b.ClientSize})
+	return Open(SessionOptions{Runtime: rt, Resources: []string{b.Dir}, Custom: custom, Controller: ctrl, KeepDriver: r.KeepDriver, Components: components, Recorder: run, ClientSize: b.ClientSize})
 }
 
 // runEntry posts entry and reads its outcome from the evidence. Errors of

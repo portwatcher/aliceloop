@@ -322,7 +322,7 @@ func (c *controllerCache) StopTarget(ctx context.Context) error {
 // Close ends the driver's connection, the elevated helper included.
 func (c *controllerCache) Close() {
 	if dc, ok := c.custom.(*maaext.DriverController); ok {
-		if err := dc.Driver.Close(); err != nil {
+		if err := dc.Close(); err != nil {
 			fmt.Fprintln(os.Stderr, "driver close:", err)
 		}
 	}

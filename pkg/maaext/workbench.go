@@ -104,7 +104,7 @@ func (w *Workbench) Load(dir string, catalog node.Catalog, nav NavigationData, c
 	if err := w.ctrl.SetScreenshot(shot); err != nil {
 		return err
 	}
-	s := &Session{ctrl: w.ctrl}
+	s := &Session{ctrl: w.ctrl, driver: w.driver}
 	defer func() {
 		if err != nil {
 			s.ctrl = nil
@@ -363,7 +363,7 @@ func (w *Workbench) RunEntry(ctx context.Context, entry string, stopOnBlocker bo
 	return task, errors.Join(err, rerr)
 }
 
-// Close releases the tasker, the resource and the controller.
+// Close releases the tasker, the resource, the controller and its driver.
 func (w *Workbench) Close() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -372,7 +372,7 @@ func (w *Workbench) Close() error {
 		errs = append(errs, w.s.Close())
 		w.s = nil
 	} else if w.ctrl != nil {
-		errs = append(errs, destroyWhenIdle("controller", w.ctrl.Destroy, closeGrace))
+		errs = append(errs, closeController(w.ctrl.Destroy, w.driver))
 	}
 	w.ctrl = nil
 	return errors.Join(errs...)

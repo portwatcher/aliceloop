@@ -2,6 +2,7 @@ package maaext
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"testing"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/node"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
@@ -60,6 +62,51 @@ func menuPlanRunner(t *testing.T, seq *evidence.Run) (*Runner, *sim.Menu, *recip
 			return &DriverController{Driver: menu, Ctx: ctx}, nil, nil
 		}}
 	return r, menu, loaded
+}
+
+// A run's session owns the driver it opened, so whatever is still down is
+// released when it ends; the queue shares one driver between sessions and
+// closes it itself. A workbench owns its driver too, across recipe reloads.
+func TestSessionOwnersCloseTheDriver(t *testing.T) {
+	plan := Plan{StartScreens: []string{"main"}, Steps: []Step{{Entry: Entry{Name: "Start", Timeout: time.Minute}}}}
+	for _, keep := range []bool{false, true} {
+		seq, err := evidence.Open(t.TempDir(), "menu_chain", evidence.NewRunID(time.Now()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer seq.Close()
+		r, menu, loaded := menuPlanRunner(t, seq)
+		driver := &closeCountingDriver{TargetDriver: menu}
+		r.KeepDriver = keep
+		r.NewController = func(ctx context.Context) (maa.CustomController, *maa.Controller, error) {
+			return &DriverController{Driver: driver, Ctx: ctx}, nil, nil
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		if _, err := r.RunPlan(ctx, loaded, plan, seq, entryRuns(seq)); err != nil {
+			t.Fatalf("keep %v: %v", keep, err)
+		}
+		want := 1
+		if keep {
+			want = 0
+		}
+		if driver.closes != want {
+			t.Fatalf("keep %v: driver closed %d times, want %d", keep, driver.closes, want)
+		}
+	}
+
+	rt := testRuntime(t, IdleLogDir())
+	driver := &closeCountingDriver{TargetDriver: sim.GenshinMenu()}
+	w, err := OpenWorkbench(WorkbenchOptions{Runtime: rt, Custom: &DriverController{Driver: driver, Ctx: context.Background()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Load("", node.Catalog{}, nil, nil); err != nil || driver.closes != 0 {
+		t.Fatalf("a reload closed the driver: err %v, closes %d", err, driver.closes)
+	}
+	if err := errors.Join(w.Close(), w.Close()); err != nil || driver.closes != 1 {
+		t.Fatalf("workbench close: err %v, closes %d", err, driver.closes)
+	}
 }
 
 func entryRuns(seq *evidence.Run) func(int, string, int) (*evidence.Run, error) {

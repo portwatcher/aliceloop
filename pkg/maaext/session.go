@@ -23,6 +23,10 @@ type SessionOptions struct {
 	Resources  []string
 	Controller *maa.Controller
 	Custom     maa.CustomController
+	// KeepDriver leaves the driver behind Custom connected when the session
+	// closes, for a caller that shares it between sessions and closes it
+	// itself. By default the session owns it.
+	KeepDriver bool
 	Components *Components
 	Recorder   evidence.Recorder
 	// ClientSize is the recipe's client area (Recipe.ClientSize): Maa
@@ -36,6 +40,7 @@ type SessionOptions struct {
 type Session struct {
 	res        *maa.Resource
 	ctrl       *maa.Controller
+	driver     *DriverController // closed with ctrl; nil when not this session's
 	tasker     *maa.Tasker
 	components *Components
 	logDir     string
@@ -88,6 +93,9 @@ func Open(opts SessionOptions) (_ *Session, err error) {
 	if opts.Custom != nil {
 		if s.ctrl, err = maa.NewCustomController(opts.Custom); err != nil {
 			return nil, err
+		}
+		if dc, ok := opts.Custom.(*DriverController); ok && !opts.KeepDriver {
+			s.driver = dc
 		}
 	}
 	screenshot := maa.WithScreenshotUseRawSize(true)
@@ -283,7 +291,8 @@ func (s *Session) runTask(ctx context.Context, entry string, override any) (Task
 }
 
 // Close releases the tasker, controller and resource, each once Maa's
-// in-flight work on it has ended (destroyWhenIdle).
+// in-flight work on it has ended (destroyWhenIdle), and the driver the
+// session owns.
 func (s *Session) Close() error {
 	var errs []error
 	if s.tasker != nil {
@@ -295,7 +304,7 @@ func (s *Session) Close() error {
 		errs = append(errs, destroyWhenIdle("tasker", s.tasker.Destroy, closeGrace))
 	}
 	if s.ctrl != nil {
-		errs = append(errs, destroyWhenIdle("controller", s.ctrl.Destroy, closeGrace))
+		errs = append(errs, closeController(s.ctrl.Destroy, s.driver))
 	}
 	if s.res != nil {
 		errs = append(errs, destroyWhenIdle("resource", s.res.Destroy, closeGrace))

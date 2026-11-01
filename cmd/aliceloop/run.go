@@ -143,8 +143,12 @@ func checkEntries(l *recipe.Loaded, entries []maaext.Entry, def time.Duration) (
 	return runrecipe.CheckEntries(l, entries, def)
 }
 
+// newRunner is the queue's runner: the driver stays with its controllerCache
+// between sessions.
 func newRunner(rt maaext.Runtime, factory runrecipe.Factory, stopOnBlocker bool, fb *runrecipe.Fallback) *maaext.Runner {
-	return runrecipe.NewRunner(rt, factory, stopOnBlocker, nil, nil, fb)
+	r := runrecipe.NewRunner(rt, factory, stopOnBlocker, nil, nil, fb)
+	r.KeepDriver = true
+	return r
 }
 
 // evidenceRuns opens one evidence run per entry under root (--queue).

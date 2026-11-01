@@ -45,6 +45,36 @@ func TestDriverControllerMapsKeysAndWheel(t *testing.T) {
 	}
 }
 
+// closeCountingDriver counts how often the driver's connection ends.
+type closeCountingDriver struct {
+	bridge.TargetDriver
+	closes int
+}
+
+func (d *closeCountingDriver) Close() error {
+	d.closes++
+	return d.TargetDriver.Close()
+}
+
+// The driver closes only after Maa's controller is gone: a call in flight
+// on a controller that stays in use still needs it.
+func TestCloseControllerClosesTheDriverLast(t *testing.T) {
+	d := &closeCountingDriver{TargetDriver: sim.New([]nav.Waypoint{{ID: "a", X: 1}}, 4)}
+	c := &DriverController{Driver: d, Ctx: context.Background()}
+	if !c.Connect() {
+		t.Fatalf("connect: %v", c.LastError())
+	}
+	if err := closeController(func() error { return errors.New("stuck") }, c); err == nil || d.closes != 0 || !c.Connected() {
+		t.Fatalf("a controller that failed to destroy closed its driver: err %v, closes %d, connected %v", err, d.closes, c.Connected())
+	}
+	if err := closeController(func() error { return nil }, nil); err != nil {
+		t.Fatalf("no driver to close: %v", err)
+	}
+	if err := closeController(func() error { return nil }, c); err != nil || d.closes != 1 || c.Connected() {
+		t.Fatalf("after Destroy: err %v, closes %d, connected %v", err, d.closes, c.Connected())
+	}
+}
+
 // lifetimeDriver keeps its connect context as the connection's lifetime,
 // as a remote driver would.
 type lifetimeDriver struct {

@@ -33,3 +33,16 @@ func destroyWhenIdle(what string, destroy func() error, grace time.Duration) err
 		time.Sleep(step)
 	}
 }
+
+// closeController destroys Maa's controller, then closes the driver behind
+// it (none when nil), which Maa's Destroy does not do. A controller that
+// stays in use keeps its driver open: a call in flight still uses it.
+func closeController(destroy func() error, driver *DriverController) error {
+	if err := destroyWhenIdle("controller", destroy, closeGrace); err != nil {
+		return err
+	}
+	if driver == nil {
+		return nil
+	}
+	return driver.Close()
+}
