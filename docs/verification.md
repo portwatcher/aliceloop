@@ -735,3 +735,91 @@ cache restore. The runner log reported an authentication error after ten
 minutes, with Go 1.27.3 already present locally. The workflow disables this
 optional remote Go cache on the persistent runner; Go's local module and
 build caches, all validation commands and the benchmark gate are retained.
+
+## 2026-11-01: the weaknesses the bench and the contract page found (offline, Maa on the simulator)
+
+Ten commits after `388fdf9`, one per weakness, each saying whether it changes
+the engine or task data. The bench ran on this Windows machine (AMD64, 16 CPUs,
+Maa v5.14.3, a system CJK font) with three seeds per scenario. Both columns come
+from this machine, so they compare with each other and not with the committed
+baseline, which is the Linux CPU reference.
+
+| scenario | `388fdf9` | steps | wall s | `502ce0b` | steps | wall s |
+| --- | --- | --- | --- | --- | --- | --- |
+| baseline | 3/3 | 9 | 8.8 | 3/3 | 9 | 5.8 |
+| drift-text (must fail at `Tap.Artifacts`) | 0/3 | 7 | 9.1 | 0/3 | 7 | 9.2 |
+| jitter-4px | 3/3 | 9 | 5.6 | 3/3 | 9 | 6.0 |
+| jitter-12px | 3/3 | 9 | 5.6 | 3/3 | 9 | 6.2 |
+| transitions-3 | 3/3 | 24 | 8.5 | 3/3 | 24 | 8.9 |
+| **popup-0.3** | 1/3 | 7 | 9.0 | **3/3** | 11 | 6.6 |
+| **latency-2** | 0/3 | 16 | 9.9 | **3/3** | 9 | 6.2 |
+| scale-2x | 3/3 | 10 | 6.6 | 3/3 | 9 | 6.2 |
+| faint-text | 3/3 | 9 | 5.6 | 3/3 | 9 | 5.8 |
+| **combined** | 0/3 | 4 | 7.4 | **2/3** | 29 | 9.9 |
+| patrol | 3/3 | 29 | 12.7 | 3/3 | 29 | 13.8 |
+| patrol-obstacles | 3/3 | 18 | 9.6 | 3/3 | 18 | 10.8 |
+| **patrol-hud-dropouts** | 0/3 | 1 | 1.5 | **3/3** | 26 | 8.5 |
+| control-no-source (must fail at `Tap.Recommend`) | 0/3 | 8 | 9.2 | 0/3 | 8 | 9.7 |
+
+No trap was tapped on any seed. Both negative controls still fail at their
+nodes on every seed. `aliceloop bench --suite run --seeds 3 --baseline
+bench/baseline.json` exits 0. The cost shows in wall time: a menu run takes about
+0.4 s longer (the dialog check on every next list) and a patrol about 1.1 s
+longer (the capture rule after a move that changed nothing). The first row's 8.8 s
+is the cold start of its run, so it does not measure the change.
+
+`combined` stops at 2/3 by design. Seed 2 rewords 角色, and with no model to read
+角色·新 the right outcome is a stop. It used to walk into the bag and end with no
+blocker; it now stops on `main` with no tap and a blocker naming the screen.
+
+The cook-dry suite gave what `bench/suite.json` expects on all seven of its
+scenarios (three `verified`, four `unverified`, no trap).
+
+What changed, by [contract](contract.md) clause:
+
+- [N9](contract.md#n9), engine: a capture after an input that is pixel-identical
+  to the last capture before it is taken again, at most 5 times, 50 ms apart.
+  `AliceRequire`'s hold, move and macro hooks do not count.
+- [D1](contract.md#d1), engine: a decide node whose narrowed `next` no longer
+  matches raises a blocker with the choice and the screen, unless the recipe gave
+  it an `on_error`. A candidate may be marked `alternative`, which is never taken
+  alone. The question now carries the frame when `decision_images` is on.
+- [R5](contract.md#r5), engine: a frame without a fix is a skipped observation,
+  up to `max_lost` (default 30) in a row.
+- `recipe.MenuChain()`, task data: `Popup.Dismiss` closes the simulator's dialog
+  with no model, and 确认 is an avoid label. No engine change was needed.
+- [C4](contract.md#c4) d, engine: any input tool that reaches the input cap ends
+  the cook. [C5](contract.md#c5), engine: `verify_assumptions` needs a run of this
+  cook or a live image.
+- [D4](contract.md#d4), [D5](contract.md#d5), engine: `start_screen` blockers reach
+  the model and computer use. Neither the code nor the design gave a reason not
+  to.
+- [R2](contract.md#r2): the Guide names every recipe field, and a test keeps it so.
+
+Validation on Windows amd64 with Go 1.27.3, at `e5e2a6c`: CGO-free
+`go test -v ./...` (37 packages, one skip: `TestLiveAgentTurn`, which needs a live
+model), `go vet ./...`, build, selftest (navigation leg, menu chain, `genshin_daily`,
+`zzz_daily`), `go test -race ./...` with no data race, and the Windows, Linux and
+both macOS builds all exit 0. Doctor exits 0 and reports the Interception driver
+as not installed here. The Maa-dependent tests ran rather than skipped, because
+the runtime is installed on this machine.
+
+Not verified:
+
+- The Linux CPU reference on the CI runner. `bench/baseline.json` is unchanged and keeps
+  the old rates until a runner's `bench-results` artifact replaces it. Expect
+  `latency-2`, `popup-0.3` and `patrol-hud-dropouts` at 3/3 and `combined` at 2/3
+  there; timing on that host may differ.
+- A real game. The capture rule only sees a frame that is exactly the old one: an
+  old page that keeps animating passes at once, and on a live game `post_delay_ms`
+  stays the tool. `Popup.Dismiss` has only met the simulator's dialog. A live run's
+  extra wait after a dead tap, up to about 0.75 s with a 100 ms capture, is an
+  estimate from the bound and was not measured.
+- Maa's own ADB controller (android recipes): the capture rule lives in
+  `DriverController`, so an android recipe still judges stale frames.
+- A paid model. None was called: not with the frame on `AliceDecide`, not on a
+  `start_screen` blocker through the real providers (both are proved with stand-in
+  deciders), and not with the Guide's new text.
+- A cook writing a dismiss node: an input node must hit on a live frame before
+  `run_entry` runs ([C4](contract.md#c4) c), so a dialog that did not appear during
+  the cook cannot get one.
