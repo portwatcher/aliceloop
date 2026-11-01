@@ -314,7 +314,8 @@ pipeline generation pass and the measurement rule
 is the validator's error or the list of unmeasured values, each as the field
 an assumption would name (`Read.Gems/recognition.roi = 30,10,120,30`). An
 assumption is `{field, assumption, reason, verify}`, kept open with its value;
-`verify_assumptions[]` items are `{id, evidence}`.
+`verify_assumptions[]` items are `{id, evidence}`, the evidence a run of this
+cook or a live image.
 
 ### Live
 
