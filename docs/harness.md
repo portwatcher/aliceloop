@@ -414,9 +414,9 @@ settlement included; `--max-inputs` counts `click`, `key`, `scroll`,
 `key_hold`, `drag` and each `map_stitch` pan. The model sees the remaining
 caps every round. A cap is checked before each request and after each call;
 a round's remaining calls are not executed once a cap is reached (they are
-recorded as `not executed`). The input cap ends the cook only after a
-`click`, `key`, `scroll` or `key_hold` reached it (`isInput`); a `drag` or a
-pan that reaches it leaves the cook running with every further input refused.
+recorded as `not executed`). The input cap ends the cook once any input tool
+reached it, a stitch's pans included; a stitch with more pans than inputs left
+is refused up front and ends nothing.
 
 ## 5. Done criteria
 

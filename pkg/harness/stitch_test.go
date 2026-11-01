@@ -205,6 +205,60 @@ func TestMapStitchRefusesAnUnmeasurablePan(t *testing.T) {
 	}
 }
 
+// menuThenMap shows the menu until the start screen was seen, then the map.
+type menuThenMap struct {
+	*mapFake
+	seen func() bool
+}
+
+func (m *menuThenMap) Capture(ctx context.Context) (image.Image, error) {
+	if m.seen() {
+		return m.mapFake.Capture(ctx)
+	}
+	return m.fakeBackend.Capture(ctx)
+}
+
+func (m *menuThenMap) Recognize(ctx context.Context, img image.Image, r recipe.Recognition) (Recognized, error) {
+	if m.seen() {
+		return m.mapFake.Recognize(ctx, img, r)
+	}
+	return m.fakeBackend.Recognize(ctx, img, r)
+}
+
+func (m *menuThenMap) Classify(ctx context.Context, img image.Image) (string, error) {
+	if m.seen() {
+		return m.mapFake.Classify(ctx, img)
+	}
+	return m.fakeBackend.Classify(ctx, img)
+}
+
+// Every tool that counts against --max-inputs ends the cook when it reaches
+// the cap, instead of leaving it running with every input refused.
+func TestInputCapEndsTheCookWhateverToolReachedIt(t *testing.T) {
+	cases := map[string]ScriptCall{
+		"click":      {"click", ClickArgs{X: 66, Y: 96}},
+		"drag":       {"drag", DragArgs{X: 300, Y: 200, X2: 340, Y2: 260, MS: 300}},
+		"map_stitch": {"map_stitch", stitchArgs("aion_world", [2]int{-100, 0})},
+	}
+	for name, input := range cases {
+		t.Run(name, func(t *testing.T) {
+			steps := append(MenuChainScript()[:6:6], ScriptStep{Calls: []ScriptCall{input}}, ScriptStep{Calls: []ScriptCall{{"screenshot", Empty{}}}})
+			f := newFixture(t, steps)
+			caps := DefaultCaps()
+			caps.MaxInputs = 1
+			b := f.open(caps, 50, "", "responses")
+			b.backend = &menuThenMap{mapFake: &mapFake{fakeBackend: f.fake, world: texture(1400, 800, 5), view: image.Pt(100, 100)}, seen: func() bool { return b.S.StartScreenSeen != "" }}
+			status, err := b.Run(context.Background())
+			if err != nil || status != StatusCapped || b.S.Cap != CapInputs || b.S.Counters.Inputs != 1 {
+				t.Fatalf("status %s/%s (%v), inputs %d: %s\n%s", status, b.S.Cap, err, b.S.Counters.Inputs, b.S.Reason, f.log.String())
+			}
+			if len(b.S.Rounds) != 7 {
+				t.Fatalf("%d rounds: the cook went on after the cap", len(b.S.Rounds))
+			}
+		})
+	}
+}
+
 func TestDragIsGuardedLikeAClick(t *testing.T) {
 	f, b := inputReady(t)
 	inputs := b.S.Counters.Inputs

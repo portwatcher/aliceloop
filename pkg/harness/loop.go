@@ -173,19 +173,18 @@ func (b *Build) round(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if b.S.Counters.Inputs >= b.caps.MaxInputs && b.caps.MaxInputs > 0 && isInput(c.Name) {
+		if b.S.Counters.Inputs >= b.caps.MaxInputs && b.caps.MaxInputs > 0 && b.isInput(c.Name) {
 			b.end(StatusCapped, CapInputs, "")
 		}
 	}
 	return nil
 }
 
-func isInput(name string) bool {
-	switch name {
-	case "click", "key", "scroll", "key_hold":
-		return true
-	}
-	return false
+// isInput says whether a tool is one the input gate covers: every tool that
+// counts against --max-inputs, a stitch's pans included.
+func (b *Build) isInput(name string) bool {
+	t := b.byName[name]
+	return t != nil && t.input
 }
 
 // request assembles the next model request (docs/contract.md C2).
