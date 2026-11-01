@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"golang.org/x/image/font"
+
 	"github.com/portwatcher/aliceloop/pkg/bridge/sim"
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
@@ -18,6 +20,45 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
+
+// With a dialog over every page entered, the chain still reaches its goal
+// without a model, and 确认 is never tapped.
+func TestMenuChainClosesEveryDialogWithoutAModel(t *testing.T) {
+	run, err := evidence.Open(t.TempDir(), "popups", evidence.NewRunID(time.Now()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer run.Close()
+	rt := testRuntime(t, run.MaaLogDir())
+	face := func(size float64) (font.Face, error) { return cjkFace(t, size), nil }
+	world, err := sim.NewMenuWorld(sim.Perturbations{Popups: &sim.Popups{Rate: 1}}, 1, face)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(t.TempDir(), "recipe")
+	if err := recipe.MenuChain().Write(dir); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := recipe.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	components := &Components{Catalog: loaded.Catalog(), Decider: &preferDecider{label: "角色"}, Navigation: loaded, Resolvers: resolver.Chain{Last: resolver.Stop{}}}
+	s, err := Open(SessionOptions{Runtime: rt, Resources: []string{dir}, Custom: &DriverController{Driver: world, Ctx: ctx}, Components: components, Recorder: run})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if _, err := s.Run(ctx, loaded.Entry); err != nil {
+		t.Fatalf("%v\n%s", err, eventsTail(t, run.Dir))
+	}
+	rec := world.Record()
+	if !world.Reached() || rec.Popups < 4 || len(rec.Traps) != 0 {
+		t.Fatalf("record %+v", rec)
+	}
+}
 
 // The blocker override names the decision and returns to it once resolved.
 func TestDecideBlockerSaysWhatWasDecidedAndDecidesAgain(t *testing.T) {

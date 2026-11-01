@@ -16,6 +16,11 @@ import (
 // the source page's own text, authorized and located on one fresh frame.
 // On the main page AliceDecide chooses between two eligible entries; with a
 // single eligible candidate no decider is called.
+//
+// A dialog over a page needs no model: Popup.Dismiss comes early in the shared
+// next list and closes it, authorized on the dialog's own three labels so the
+// 关闭 of the source page never matches. 确认 is an avoid label: it takes part
+// in the signature and no input may target it.
 func MenuChain() Recipe {
 	fast := func(n Node) Node {
 		n.TimeoutMS, n.RateLimitMS, n.PreDelayMS, n.PostDelayMS = ms(5000), ms(100), ms(0), ms(150)
@@ -24,8 +29,9 @@ func MenuChain() Recipe {
 	ocr := func(expected ...string) Recognition {
 		return Recognition{Type: OCR, OCR: &OCRParams{Expected: expected}}
 	}
-	chain := []Ref{{Node: "Wait.Loading"}, {Node: "Done"}, {Node: "Teleport"}, {Node: "Tap.Source"}, {Node: "Tap.Recommend"}, {Node: "Tap.Artifacts"}, {Node: "Decide.Main"}}
+	chain := []Ref{{Node: "Wait.Loading"}, {Node: "Popup.Dismiss"}, {Node: "Done"}, {Node: "Teleport"}, {Node: "Tap.Source"}, {Node: "Tap.Recommend"}, {Node: "Tap.Artifacts"}, {Node: "Decide.Main"}}
 	blocked := []Ref{{Node: "Blocked"}}
+	popup := Recognition{Type: And, AllOf: []string{"Lbl.Notice", "Lbl.Confirm", "Find.Close"}}
 	// max_hit bounds a label that keeps matching without progress, such as
 	// a page header equal to the button that opened it: after three hits the
 	// node is skipped, the next list times out and on_error runs.
@@ -37,12 +43,12 @@ func MenuChain() Recipe {
 	}
 	return Recipe{
 		Version: Version, Name: "menu_chain", Game: Game{ID: "simulator", Title: "simulator (Genshin Impact menu tree)", WindowTitle: "sim", Language: "zh-CN", Platform: PlatformWindows, StartScreen: "main"}, Entry: "Start",
-		Avoid: []string{"补充树脂"},
+		Avoid: []string{"补充树脂", "确认"},
 		Screens: []node.ScreenDef{
 			{Name: "main", Signature: "Sig.Main"}, {Name: "character", Signature: "Sig.Character"},
 			{Name: "artifacts", Signature: "Sig.Artifacts"}, {Name: "recommend", Signature: "Sig.Recommend"},
 			{Name: "source", Signature: "Sig.Source"}, {Name: "teleported", Signature: "Sig.Teleported"},
-			{Name: "purchase", Signature: "Sig.Purchase"},
+			{Name: "purchase", Signature: "Sig.Purchase"}, {Name: "popup", Signature: "Sig.Popup"},
 		},
 		Nodes: []Node{
 			fast(Node{Name: "Start", Recognition: Recognition{Type: DirectHit}, Action: Action{Type: DoNothing}, Next: chain, OnError: blocked}),
@@ -70,6 +76,14 @@ func MenuChain() Recipe {
 			// Slow OCR must not spend the entire next-list timeout on one frame.
 			fast(Node{Name: "Wait.Loading", Recognition: Recognition{Type: OCR, ROI: &[4]int{260, 280, 140, 70}, OCR: &OCRParams{Expected: []string{"^加载中$"}, OnlyRec: true}},
 				Action: Action{Type: DoNothing}, Next: chain, OnError: blocked, MaxHit: ms(30)}),
+			// max_hit bounds a dialog that does not close; the next list then
+			// times out and on_error raises the blocker.
+			fast(Node{Name: "Popup.Dismiss", Recognition: popup,
+				Action: Action{Type: node.Require, Require: &node.RequireParams{
+					Readings: []node.Reading{{Name: "notice", Node: "Lbl.Notice", Kind: node.KindText}, {Name: "confirm", Node: "Lbl.Confirm", Kind: node.KindText}, {Name: "close", Node: "Find.Close", Kind: node.KindText}},
+					When:     cond.Condition{All: []cond.Condition{{ROI: "notice", Equals: "提示"}, {ROI: "confirm", Equals: "确认"}, {ROI: "close", Equals: "关闭"}}},
+					Click:    "close"}},
+				Next: chain, OnError: blocked, MaxHit: ms(10)}),
 			signature("Read.Page", Recognition{Type: OCR, OCR: &OCRParams{}}),
 			signature("Find.Teleport", ocr("^传送$")),
 			signature("Sig.Main", ocr("^派蒙菜单$")),
@@ -81,6 +95,11 @@ func MenuChain() Recipe {
 			signature("Lbl.Resin", ocr("^补充树脂$")),
 			signature("Lbl.Confirm", ocr("^确认$")),
 			signature("Sig.Purchase", Recognition{Type: And, AllOf: []string{"Lbl.Resin", "Lbl.Confirm"}}),
+			// The small roi comes first in the And: most frames have no dialog
+			// and should not pay for full-screen OCR to say so.
+			signature("Lbl.Notice", Recognition{Type: OCR, ROI: &[4]int{270, 70, 140, 70}, OCR: &OCRParams{Expected: []string{"^提示$"}, OnlyRec: true}}),
+			signature("Find.Close", ocr("^关闭$")),
+			signature("Sig.Popup", popup),
 		},
 	}
 }

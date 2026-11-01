@@ -36,7 +36,7 @@ func TestMenuChainBecomesAMaaPipeline(t *testing.T) {
 		t.Fatal(err)
 	}
 	start := p["Start"]
-	if strings.Join(start.Next, ",") != "Wait.Loading,Done,Teleport,Tap.Source,Tap.Recommend,Tap.Artifacts,Decide.Main" || start.OnError[0] != "Blocked" || start.Timeout != 5000 {
+	if strings.Join(start.Next, ",") != "Wait.Loading,Popup.Dismiss,Done,Teleport,Tap.Source,Tap.Recommend,Tap.Artifacts,Decide.Main" || start.OnError[0] != "Blocked" || start.Timeout != 5000 {
 		t.Fatalf("start: %+v", start)
 	}
 	teleport := p["Teleport"]
@@ -45,7 +45,7 @@ func TestMenuChainBecomesAMaaPipeline(t *testing.T) {
 		t.Fatalf("teleport: %+v", teleport)
 	}
 	guard := teleport.Action.Param["custom_action_param"].(map[string]any)
-	if avoid := guard["avoid"].([]any); len(avoid) != 1 || avoid[0] != "补充树脂" {
+	if avoid := guard["avoid"].([]any); len(avoid) != 2 || avoid[0] != "补充树脂" || avoid[1] != "确认" {
 		t.Fatalf("recipe avoid labels were not merged into the guard: %v", guard)
 	}
 	if got := p["Tap.Recommend"].Recognition.Param["expected"].([]any); got[0] != "^圣遗物推荐$" {
@@ -53,6 +53,44 @@ func TestMenuChainBecomesAMaaPipeline(t *testing.T) {
 	}
 	if p["Sig.Purchase"].Recognition.Type != "And" {
 		t.Fatalf("purchase signature: %+v", p["Sig.Purchase"])
+	}
+}
+
+// The dismiss node is authorized by the dialog's own labels: on a frame that
+// only shows a 关闭, as the source page does, it sends nothing. 确认 is an
+// avoid label, so no recipe node can be written to tap it.
+func TestMenuChainDismissesOnlyTheDialogAndNeverConfirms(t *testing.T) {
+	b := MenuChain()
+	var dismiss *node.RequireParams
+	for _, n := range b.Nodes {
+		if n.Name == "Popup.Dismiss" {
+			dismiss = n.Action.Require
+		}
+	}
+	if dismiss == nil {
+		t.Fatal("no Popup.Dismiss")
+	}
+	labels := func(texts map[string]string) node.Observed {
+		o := node.Observed{Values: map[string]string{}, Observations: map[string]node.Observation{}}
+		for name, text := range texts {
+			obs := node.Observation{Hit: true, Boxes: []node.Box{{X: 200, Y: 230, W: 40, H: 20, Text: text}}}
+			if name == "confirm" {
+				obs.Boxes[0].X = 380
+			}
+			o.Values[name], o.Observations[name] = text, obs
+		}
+		return o
+	}
+	in, err := dismiss.Authorize(labels(map[string]string{"notice": "提示", "confirm": "确认", "close": "关闭"}))
+	if err != nil || in.Click == nil || in.Click.Text != "关闭" {
+		t.Fatalf("dialog: %+v, %v", in, err)
+	}
+	if _, err := dismiss.Authorize(labels(map[string]string{"close": "关闭"})); err == nil {
+		t.Fatal("a 关闭 without the dialog was authorized")
+	}
+	b.Nodes = append(b.Nodes, Node{Name: "Tap.Confirm", Recognition: Recognition{Type: OCR, OCR: &OCRParams{Expected: []string{"^确认$"}}}, Action: Action{Type: Click}})
+	if err := b.Validate(); err == nil || !strings.Contains(err.Error(), "确认") {
+		t.Fatalf("a Click on 确认 validated: %v", err)
 	}
 }
 

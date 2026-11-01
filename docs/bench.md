@@ -51,6 +51,15 @@ finish even when full-screen OCR is slower than the node's next-list timeout;
 the loading loop and the scenario still have finite hit, step and wall caps.
 The transition success baseline and negative controls stay unchanged.
 
+The menu recipe closes a dialog without a model: `Popup.Dismiss` is early in
+the shared next list, an `AliceRequire` that clicks 关闭 only on a frame showing
+the dialog's own 提示, 确认 and 关闭, so the 关闭 of the source page never
+matches, and 确认 is one of the recipe's avoid labels. This is recipe data a
+cook can write too, with one condition: an input node the entry reaches must
+have hit on a live frame ([contract C4](contract.md#c4)), so a dialog that did
+not appear during the cook cannot get a dismiss node. There it stays a blocker
+for the run's recoveries or computer use.
+
 ## The perturbations
 
 Every perturbation is drawn from the seed of the run. Each hashes the seed
