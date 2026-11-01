@@ -220,6 +220,13 @@ aliceloop bench --seeds 3 --out bench/results
 cp bench/results/<the new file>.json bench/baseline.json
 ```
 
+The current reference is the Linux amd64 CPU run at `460702c`, Maa v5.14.3
+and Noto Sans SC. The pickup-margin repair raises `patrol-obstacles` from
+2/3 to 3/3; every other scenario keeps its previous pass rate, including
+the negative controls and the known limits below 100%. No comparison
+tolerance was increased. The original Windows reference and the Linux
+repair evidence are recorded in [verification.md](verification.md).
+
 A pull request that changes the engine shows the before and after table of
 scenarios it was not tuned on.
 

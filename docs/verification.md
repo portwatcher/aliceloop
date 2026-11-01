@@ -677,7 +677,55 @@ warning to stderr. Without the runtime and a font it exited 2 naming both.
 x/image parses none of the fonts in `wqy-zenhei.ttc`; the check used
 `simhei.ttf` copied from Windows.
 
-Not verified: the CI `bench` job on the CI runner (its Actions cache, the Noto Sans
-SC download and whether x/image and Maa's OCR read that font, a host
+Not verified at that point: the CI `bench` job on the CI runner (its Actions cache,
+the Noto Sans SC download and whether x/image and Maa's OCR read that font, a host
 without a GPU), the full suite on Linux, and the paid `cook` suite (built,
 never run: no model was called).
+
+## 2026-11-01: Linux benchmark loading and pickup boundaries
+
+The first Linux Actions run exposed a `transitions-3` regression: all three
+seeds stopped at `Tap.Character`, after four actions and five frames. The
+same failure reproduced with the unchanged recipe in a one-CPU Linux amd64
+container. Full-frame OCR exhausted the next-list timeout before three
+loading frames could be consumed. The repaired menu recipe recognizes
+`加载中` in a small ROI first and captures again without input, within its
+existing timeout and entry caps and a finite loading-node hit cap. The
+one-CPU reproduction then reached the goal; on the CI runner all three seeds also
+passed with the software Vulkan backend that reproduced CI's slow OCR.
+
+The headless Linux runner selected software Vulkan for Maa's automatic inference
+device. Disabling Vulkan driver discovery for the benchmark process uses
+Maa's CPU fallback: the same native baseline probe took 9.3 seconds instead
+of 56.5. This changes the job's environment, not the engine's device policy.
+
+The first full CPU suite also exposed the patrol's pickup boundary: the
+engine reported three arrivals, but the world recorded only two pickups.
+The HUD rounds coordinates to tenths, so its distance can be inside the
+4-unit pickup sphere while the physical position is outside. The recipe
+now arrives within 3.8 units before pressing F; the engine and the world's
+independent goal check are unchanged. `TestPatrolRecipeLeavesPickupMargin`
+starts at such a boundary and runs the real recipe through Maa and the
+simulator: the old recipe failed the world's goal check, while the repaired
+recipe passed three repeats. Ten patrol and ten obstacle runs collected
+all three pickups, with no traps. `TestMenuScenariosRunThroughTheEngine`
+also covers loading frames, the baseline and the missing-source control.
+
+The complete Linux CPU run at `460702c` used all 14 scenarios with three
+seeds each, Maa v5.14.3 and Noto Sans SC on the CI runner. It exited 0 against the
+original Windows baseline in 4:29: every pass rate matched the old
+reference except `patrol-obstacles`, which improved from 2/3 to 3/3. Both
+negative controls failed at their expected nodes on every seed; there were
+no traps or setup errors. Loading took a median 24 actions and 7.0 seconds;
+patrol and obstacles reached every physical pickup on all three seeds.
+The committed baseline is this result, strengthening the obstacle gate
+without lowering any pass rate or changing the tolerance. The known
+popup, latency, combined and HUD-dropout limits above remain visible.
+
+Local validation on macOS arm64: CGO-free `go test ./...`, `go vet ./...`,
+build, selftest and doctor, `go test -race ./...`, and the Windows amd64,
+Linux amd64 and both macOS architecture builds passed. Doctor correctly
+reported the missing local Maa runtime, models and API key; the native
+checks above used an isolated Maa v5.14.3 installation and Noto Sans SC on
+Linux amd64. This does not verify Windows hardware input, UAC, driver
+installation or reboot detection. No paid model was called.
