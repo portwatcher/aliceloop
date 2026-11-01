@@ -36,7 +36,7 @@ func TestMenuChainBecomesAMaaPipeline(t *testing.T) {
 		t.Fatal(err)
 	}
 	start := p["Start"]
-	if strings.Join(start.Next, ",") != "Done,Teleport,Tap.Source,Tap.Recommend,Tap.Artifacts,Decide.Main" || start.OnError[0] != "Blocked" || start.Timeout != 5000 {
+	if strings.Join(start.Next, ",") != "Wait.Loading,Done,Teleport,Tap.Source,Tap.Recommend,Tap.Artifacts,Decide.Main" || start.OnError[0] != "Blocked" || start.Timeout != 5000 {
 		t.Fatalf("start: %+v", start)
 	}
 	teleport := p["Teleport"]

@@ -45,6 +45,12 @@ pins its client area (the `scale-2x` scenario pins 640×360 and renders at
 localized by OCR of the HUD line, each arrival pressing F: the recipe of the
 engine's own navigation test (`pkg/maaext/navigate_slice_test.go`).
 
+The menu recipe recognizes the loading label in a small ROI before searching
+for menu actions, then captures again without input. This lets a transition
+finish even when full-screen OCR is slower than the node's next-list timeout;
+the loading loop and the scenario still have finite hit, step and wall caps.
+The success baseline and negative controls stay unchanged.
+
 ## The perturbations
 
 Every perturbation is drawn from the seed of the run. Each hashes the seed
