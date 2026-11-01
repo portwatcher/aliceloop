@@ -67,7 +67,7 @@ Configuration); evidence goes under
 | `ToMondstadt` | M → the map's 探索派遣奖励 entry → the 冒险家协会 detail → 传送至蒙德城 (clicked once more when unanswered); without that entry (no expedition finished) the map's region button → 蒙德 → the gate's pin (800,448) → 传送锚点 in the chooser it shares with the 冒险家协会 icon → 传送 | the city waypoint |
 | `BenchWalk` | Dead reckoning along BetterGI's community route `传送至指定合成台/assets/蒙德合成台.json` (an external reference, never vendored): 15.7 m at 123° then 3.8 m at 83°; per leg the camera is turned by relative mouse moves until the minimap arrow (`AliceHeading`) sits within 10° of the bearing, a short W after each move puts the arrow on the camera, then 1.5 s strides for the leg's length (a leg finishes its strides before the next; an unreadable heading turns the camera a little; Mondstadt reads the arrow with the wider bounds `Read.HeadingCity`); once Timaeus's name tag is in view an observed macro aims at it and strides until the prompt | the F 合成 prompt at Timaeus's bench |
 | `CraftOpen` | Click the 合成 row (a lower row moves up), F on it, SPACE through the bench's own line (合成台 "地水火风，领我敕命…") | the 合成 panel with 浓缩树脂 selected |
-| `CraftMake` | Snapshot condensed, resin and the count; + until the count stops rising (the slider caps at what the resin allows, 60 per craft); 合成 | the 获得 receipt |
+| `CraftMake` | Snapshot condensed, resin and the count; − above the room under five condensed, + below it until the count stops rising (the slider caps at what the resin allows, 60 per craft); 合成 only with held + count at most five; with five held, nothing | the 获得 receipt |
 | `CraftClose` | 确认 on the receipt, ESC on the panel | the world |
 | `Domain` | C → 桑多涅 (her avatar if another character is shown) → 圣遗物 → 替换 → 圣遗物推荐 → the first recommended set → its 来源 → 传送 | landing at the domain |
 | `DomainDoor` | 600 ms W steps until the door's F prompt, F; the entrance's condensed count read by two recognition-only crops (0 with less than 40 original resin: stop at the entrance; 0 with 40 or more: enter for a 40-resin claim); the IV row by its 推荐队伍等级 90 text when the entrance remembers another level (the owner forbids any lower level), 单人挑战, 开始挑战, 地脉异常 closed, W steps to the pillar, F on 启动, then the fight | the won state (812秒后自动退出), or the countdown gone |
@@ -211,10 +211,11 @@ original-resin consumption: after two condensed claims on 2026-10-27 the
 commission page still read 原粹树脂消耗 0/120. Crafting therefore comes first,
 and `Commission` taps the gift only when that page reads a = b below 4/4.
 
-The recipe uses no price. `CraftMake` reads the panel and lets the slider cap
-the count at what the resin allows; `Craft` reads the condensed count on the
-map. The requested inventory target is five; this is the user's stopping
-point, not a claim about the game's capacity limit. One condensed resin cost
+The recipe uses no price. `CraftMake` reads the panel, lets the slider cap the
+count at what the resin allows and holds held + count at five; `Craft` reads
+the condensed count on the map. The requested inventory target is five; this
+is the user's stopping point. The game's own limit is unconfirmed, though the
+panel opens on the same count and 合成 past it did nothing (2026-11-01). One condensed resin cost
 one crystal, 60 original resin and 100 mora on 2026-10-26; these are observed
 values, not constants. Neither a computed allowance nor the weekly 已完成
 label proves that a reward has been claimed; only the page's 4/4 does.
@@ -471,3 +472,28 @@ Not yet exercised by a passing run: the craft receipt step, the condensed
 icon gate on a result page, the minimap walk with the new template. Known
 gap: `Claim` and `ClaimResin` still fail (optional) when the loop runs
 outside the domain, because an inverse node cannot sit inside an Or.
+
+## Live night of 2026-11-01: game client 7.1
+
+Run through the elevated runner at 03:35-04:25 JST (one UAC, no model, the
+runner also starting the game): seven IV challenges won, three condensed and
+four resin claims, resin 194 → 38, commission 0 → 4 with the reward claimed.
+It took two runs and a direct `--entry` finish, so it is not an unbroken day.
+
+Data fixes in the generators: the artifact filter button reads 套装筛选生效中
+while a set filter is active, so `Lbl.SetFilter` matches the prefix; the tree
+dialog's bar slides with the resin ratio's width (the condensed digit at x
+1050-1059 at 194/200, 1057-1066 at 115/200), so both condensed crops are wider;
+`CraftMake` holds held + count at five. With 3 held and 192 resin the panel
+opened on 2, + raised it to 3, and 合成 left the panel and the counts unchanged
+for 35 s. The first frame after the click comes 4 s later, so no toast was seen
+and the game's limit is inferred. The panel's opening count fits
+min(5 − held, resin / 60) in all four attempts on record.
+
+Checked offline only, through Maa on saved frames with a driver that records
+taps: the old recipe reproduces + to 3 and 合成; the new one crafts 2 at 3 held
+whether the panel opens on 2 or 3, still crafts 3 at 0 held, and ends with no
+input on a frame edited to show 5 held. Not yet exercised live: the craft cap,
+the wider crops. Still open: `Claim` at 0 condensed waited 30 s instead of
+skipping (the skip was checked before the dialog opened), and `FindReward`
+wandered to the domain's edge once and timed out.

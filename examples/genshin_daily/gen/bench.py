@@ -143,10 +143,19 @@ def walk():
     blocked("BW.Blocked", "unknown_screen", "bench: no 合成 prompt at the end of BetterGI's route from the city waypoint", [])
 
 
+def by_room(bound):
+    """A guard on the count against the room under five condensed, one branch
+    per held count below five (a guard cannot add two readings); bound(room)
+    is the count's predicate."""
+    return {"any": [{"all": [{"roi": "condensed", "min": held, "max": held}, {"roi": "count", **bound(5 - held)}]}
+                    for held in range(5)]}
+
+
 def craft():
     """CraftOpen: F on the 合成 prompt, end on the panel. CraftMake: on the
-    panel with 浓缩树脂 selected, snapshot the counts, + until the count no
-    longer rises (the slider caps at what the resin allows), 合成, then the
+    panel with 浓缩树脂 selected, snapshot the counts, − or + until the count
+    fills the room under five condensed or stops rising (the slider caps at
+    what the resin allows), 合成, then the
     获得 receipt is closed by the shared Close entry and ESC leaves the
     panel. CraftCheck: the map's counts against the snapshot (condensed up
     by the count; the resin spent is recorded)."""
@@ -159,6 +168,7 @@ def craft():
     ocr("Read.ResinPer", r"^\d+$", [975, 758, 90, 30], replace=[[r"^\d+\s*/\s*(\d+)$", "$1"]])
     ocr("Lbl.CraftGo", "^合成$", [1390, 828, 140, 40])
     point("Pt.CraftPlus", 1343, 559)
+    point("Pt.CraftMinus", 896, 559)
     err = refs("CF.Blocked")
     # The two-row crop reads 合成 on a fresh frame where the single-row
     # crop stayed empty four times (21:31). Click the 合成 row first (a
@@ -206,23 +216,38 @@ def craft():
             "action": {"type": "DoNothing"}})
         combo(f"CF.Short{i}", "And", ["Sig.CraftPanel", f"Mat{i}.Short"])
     done("CF.Short", {"type": "Or", "any_of": ["CF.Short1", "CF.Short2"]})
-    entry("CraftMake", refs("CF.Short", "CF.Snap", "CF.NoItem"), err)
+    # Already five (the map's crops disagreed, or are cut at 200/200): nothing
+    # to craft, and CraftClose leaves the panel.
+    add({"name": "Cf.Five", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("condensed", "Read.CraftCondensed"), "op": "gte", "value": "5"}}, "action": {"type": "DoNothing"}})
+    done("CF.Full", {"type": "And", "all_of": ["Sig.CraftPanel", "Cf.Five"]})
+    entry("CraftMake", refs("CF.Short", "CF.Full", "CF.Snap", "CF.NoItem"), err)
     readings = [number("condensed", "Read.CraftCondensed"), number("resin", "Read.CraftResin"), number("count", "Read.CraftCount")]
     add({"name": "CF.Snap", "recognition": {"type": "And", "all_of": ["Sig.CraftPanel", "Read.CraftCount"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "craft_before", "readings": readings}},
-         "next": refs("CF.Plus"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
-    # + while the count rises (five at most, the condensed cap); then a
-    # fresh snapshot of the final count before 合成.
+         "next": refs("CF.Minus"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
+    # Held plus crafted stops at five, the owner's target. The panel opens on
+    # that count itself (3 at 0 held and 192 resin, 2 at 0 held and 168, 2 at
+    # 3 held and 192), but + rises past it to what the resin allows, and with
+    # 3 held and 3 chosen 合成 did nothing: no receipt, the counts unchanged
+    # for 35 s (2026-11-01 03:37). − above the room, + below it; then a fresh
+    # snapshot of the final count before 合成.
+    count_reads = [text("item", "Lbl.CraftItem"), number("condensed", "Read.CraftCondensed"), number("count", "Read.CraftCount")]
+    gated("CF.Minus", {"type": "And", "all_of": ["Sig.CraftPanel", "Read.CraftCount"]},
+          {"readings": [*count_reads, text("minus", "Pt.CraftMinus")],
+           "when": {"all": [{"roi": "item", "contains": "浓缩树脂"}, by_room(lambda room: {"min": room + 1})]}, "click": "minus"},
+          refs("CF.Minus", "CF.Final"), refs("CF.Plus"), post=800, max_hit=5)
     gated("CF.Plus", {"type": "And", "all_of": ["Sig.CraftPanel", "Read.CraftCount"]},
-          {"readings": [text("item", "Lbl.CraftItem"), number("count", "Read.CraftCount"), text("plus", "Pt.CraftPlus")],
-           "when": {"all": [{"roi": "item", "contains": "浓缩树脂"}, {"roi": "count", "max": 4}]}, "click": "plus"},
+          {"readings": [*count_reads, text("plus", "Pt.CraftPlus")],
+           "when": {"all": [{"roi": "item", "contains": "浓缩树脂"}, by_room(lambda room: {"max": room - 1})]}, "click": "plus"},
           refs("CF.Plus", "CF.Final"), refs("CF.Final"), post=800, max_hit=5)
     add({"name": "CF.Final", "recognition": {"type": "And", "all_of": ["Sig.CraftPanel", "Read.CraftCount"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "craft_before", "readings": readings}},
          "next": refs("CF.Go"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
     gated("CF.Go", {"type": "And", "all_of": ["Sig.CraftPanel", "Lbl.CraftGo"]},
-          {"readings": [text("item", "Lbl.CraftItem"), text("go", "Lbl.CraftGo"), number("count", "Read.CraftCount"), number("resin", "Read.CraftResin")],
-           "when": {"all": [{"roi": "item", "contains": "浓缩树脂"}, {"roi": "go", "equals": "合成"}, {"roi": "count", "min": 1}, {"roi": "resin", "min": 40}]},
+          {"readings": [*count_reads, text("go", "Lbl.CraftGo"), number("resin", "Read.CraftResin")],
+           "when": {"all": [{"roi": "item", "contains": "浓缩树脂"}, {"roi": "go", "equals": "合成"}, {"roi": "count", "min": 1}, {"roi": "resin", "min": 40},
+                            by_room(lambda room: {"max": room})]},
            "click": "go"},
           refs("CF.Got", "CF.Done", "CF.G.Wait"), err, post=4000, max_hit=1)
     # After 合成: the 获得 receipt over the panel (CF.Got: the panel title

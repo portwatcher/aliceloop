@@ -3,8 +3,11 @@ package recipe
 import (
 	"bytes"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/portwatcher/aliceloop/pkg/cond"
 )
 
 func TestManifestBlocksAreValidated(t *testing.T) {
@@ -117,6 +120,42 @@ func TestExamplesCarryTheManifest(t *testing.T) {
 			if strings.Contains(e.Name, "Katheryne") {
 				t.Fatalf("%s lists an unbuilt entry %s", name, e.Name)
 			}
+		}
+	}
+}
+
+// TestGenshinCraftStopsAtFive keeps held plus crafted at the owner's target of
+// five: 合成 past it did nothing live (2026-11-01), with no receipt.
+func TestGenshinCraftStopsAtFive(t *testing.T) {
+	l, err := Load(filepath.Join("..", "..", "examples", "genshin_daily"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	when := map[string]cond.Condition{}
+	for _, n := range l.Nodes {
+		if n.Name == "CF.Minus" || n.Name == "CF.Plus" || n.Name == "CF.Go" {
+			when[n.Name] = n.Action.Require.When
+		}
+	}
+	for held := 0; held <= 5; held++ {
+		for count := 1; count <= 5; count++ {
+			readings := map[string]string{"item": "浓缩树脂", "go": "合成", "resin": "192", "condensed": strconv.Itoa(held), "count": strconv.Itoa(count)}
+			room := 5 - held
+			for name, want := range map[string]bool{
+				"CF.Minus": held < 5 && count > room,
+				"CF.Plus":  held < 5 && count < room,
+				"CF.Go":    held < 5 && count <= room,
+			} {
+				if got := when[name].Match(readings, ""); got != want {
+					t.Errorf("%s with %d held, count %d: %v, want %v", name, held, count, got, want)
+				}
+			}
+		}
+	}
+	// A count that cannot be read authorizes nothing.
+	for name, c := range when {
+		if c.Match(map[string]string{"item": "浓缩树脂", "go": "合成", "resin": "192", "count": "1"}, "") {
+			t.Errorf("%s matched without the condensed reading", name)
 		}
 	}
 }
