@@ -94,6 +94,54 @@ func (d *rawDriver) Screencap(context.Context) (image.Image, []byte, error) {
 	return nil, nil, errors.New("the PNG capture must not be used")
 }
 
+// A frame served again after an input is older than the input: the capture
+// is taken again until the frame changes, within a bound. Nothing else waits.
+func TestCaptureAfterAnInputIsNotOlderThanTheInput(t *testing.T) {
+	world, err := sim.NewMenuWorld(sim.Perturbations{Latency: &sim.Latency{Frames: 2}}, 1, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &DriverController{Driver: world, Ctx: context.Background()}
+	if !c.Connect() {
+		t.Fatal(c.LastError())
+	}
+	captures := func() int { return world.Record().Frames }
+	first, ok := c.Screencap()
+	if !ok || captures() != 1 {
+		t.Fatalf("first capture: ok=%v frames=%d", ok, captures())
+	}
+	// 角色 opens the character page; the world serves the old frame twice more.
+	if !c.Click(62, 92) || world.Record().Page != "character" {
+		t.Fatalf("tap: %v on %s", c.LastError(), world.Record().Page)
+	}
+	page, ok := c.Screencap()
+	if !ok || frameKey(page) == frameKey(first) {
+		t.Fatalf("the capture after the tap is the frame before it: ok=%v frames=%d", ok, captures())
+	}
+	if got := world.Record().StaleFrames; got != 2 || captures() != 4 {
+		t.Fatalf("stale %d, frames %d: want the two stale frames skipped", got, captures())
+	}
+	// Without an input a frame is served as it comes, stale or not.
+	if _, ok := c.Screencap(); !ok || captures() != 5 {
+		t.Fatalf("capture without an input took %d frames", captures()-4)
+	}
+	// An input that changes nothing gets the same frame after the bound.
+	if !c.Click(1, 1) || world.Record().Page != "character" {
+		t.Fatalf("dead tap: %v on %s", c.LastError(), world.Record().Page)
+	}
+	if again, ok := c.Screencap(); !ok || frameKey(again) != frameKey(page) || captures() != 5+1+staleCaptures {
+		t.Fatalf("after a dead tap: ok=%v, frames %d, want %d", ok, captures(), 5+1+staleCaptures)
+	}
+	// The hooks of an observed macro do not count: its watch judges every frame.
+	frames := captures()
+	if err := c.Move(1, 1); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := c.Screencap(); !ok || captures() != frames+1 {
+		t.Fatalf("capture after a hook took %d frames", captures()-frames)
+	}
+}
+
 func TestDriverControllerCapturesRawWhenTheDriverCan(t *testing.T) {
 	d := &rawDriver{TargetDriver: sim.New(nil, 4)}
 	c := &DriverController{Driver: d, Ctx: context.Background()}

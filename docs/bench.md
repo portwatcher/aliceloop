@@ -81,6 +81,12 @@ seeds one outcome changes a pass rate by 0.33, more than the tolerance.
 | `slip` | patrol | `max` | every move loses up to `max` of its distance |
 | `dropouts` | patrol | `rate` | the HUD's coordinates are missing from a capture with probability `rate` |
 
+`latency` is the perturbation the engine's capture rule answers
+([contract N9](contract.md#n9)): after an input the controller captures again
+while the frame is the one from before the input, so `latency-2` costs extra
+captures, not extra steps. The frames skipped this way still count in the
+world's `stale_frames`.
+
 Each world records what it did (`sim.Record`): frames and stale frames, taps
 and lost taps, pages visited, traps tapped, popups, transitions, drifted and
 removed labels, waypoints collected, jumps, collisions, dropouts and where
