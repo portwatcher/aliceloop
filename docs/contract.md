@@ -166,7 +166,7 @@ The lists between `<!-- sync:… -->` markers and the two passages between `<!--
 *Enforced by* `resolver.Model` (choices are recoveries plus `none`), `node.DecideParams.Choose`, `resolver.Computer`, `recipe.Load` (read-only). *Proved by* `TestModelRunsTheChosenRecoveryAndResolvesOnAScreenChange`, `TestDecideCallsTheDeciderOnlyForTwoOrMoreEligible`, `TestRunOnAnEmptyHomeTouchesNothing`; "never writes the recipe": not proved.
 
 <a id="n9"></a>**N9. A capture is not older than the input before it.** On AliceLoop's own controller (`DriverController`: every Windows run, the simulator, a cook's window), a capture after an input that comes back pixel-identical to the last capture before that input is taken again, at most 5 more times, 50 ms apart; then it is served as it is, because the input changed nothing. So a next list, an `AliceRequire`, an `AliceDecide` or a probe does not judge the frame the input was aimed at as if it came after it. A frame that differs passes at once, so `post_delay_ms` remains the tool for an old page that keeps animating. The driver hooks of `AliceRequire`'s `hold_ms`, `move` and `macro` do not count as inputs here, because a watch reacts on every frame. Maa's own ADB controller (an android recipe) has no such rule.\
-*Enforced by* `DriverController.Screencap`, `input` (`controller.go`). *Proved by* `TestCaptureAfterAnInputIsNotOlderThanTheInput`; on the bench's `latency-2` (a run), live: not yet shown.
+*Enforced by* `DriverController.Screencap`, `input` (`controller.go`). *Proved by* `TestCaptureAfterAnInputIsNotOlderThanTheInput`, and through the engine by the bench's `latency-2`; against a real game: not shown.
 
 ## C. Cook
 

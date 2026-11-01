@@ -96,8 +96,7 @@ func MenuChain() Recipe {
 			signature("Lbl.Resin", ocr("^补充树脂$")),
 			signature("Lbl.Confirm", ocr("^确认$")),
 			signature("Sig.Purchase", Recognition{Type: And, AllOf: []string{"Lbl.Resin", "Lbl.Confirm"}}),
-			// The small roi comes first in the And: most frames have no dialog
-			// and should not pay for full-screen OCR to say so.
+			// First in the And, with a small roi: most frames have no dialog.
 			signature("Lbl.Notice", Recognition{Type: OCR, ROI: &[4]int{270, 70, 140, 70}, OCR: &OCRParams{Expected: []string{"^提示$"}, OnlyRec: true}}),
 			signature("Find.Close", ocr("^关闭$")),
 			signature("Sig.Popup", popup),

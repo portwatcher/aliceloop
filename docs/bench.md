@@ -249,6 +249,12 @@ the negative controls and the known limits below 100%. No comparison
 tolerance was increased. The original Windows reference and the Linux
 repair evidence are recorded in [verification.md](verification.md).
 
+The engine changes after `388fdf9` raise `latency-2`, `popup-0.3`,
+`patrol-hud-dropouts` and `combined` above that reference. The baseline keeps
+the old rates until a runner's `bench-results` artifact replaces it, which is
+safe in the meantime: the comparison only gates a drop, so a rise does not fail
+the job, but it also does not yet protect the new rates.
+
 A pull request that changes the engine shows the before and after table of
 scenarios it was not tuned on.
 
