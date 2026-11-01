@@ -162,10 +162,23 @@ type NavigateParams struct {
 	Reflexes []string `json:"reflexes,omitempty"`
 	// MaxSteps (1–5000) and TimeoutMS (1–3600000) are mandatory caps;
 	// ProgressTimeoutMS (optional) fails a leg whose best distance has not
-	// improved by StuckThreshold for that long.
+	// improved by StuckThreshold for that long. MaxLost (1–5000, default
+	// DefaultMaxLost) fails a leg after that many observations in a row
+	// without a fix; a shorter run is skipped: a faded HUD, one misread line.
 	MaxSteps          int `json:"max_steps"`
 	TimeoutMS         int `json:"timeout_ms"`
 	ProgressTimeoutMS int `json:"progress_timeout_ms,omitempty"`
+	MaxLost           int `json:"max_lost,omitempty"`
+}
+
+// DefaultMaxLost is how many observations in a row may have no fix.
+const DefaultMaxLost = 30
+
+func (p NavigateParams) lostLimit() int {
+	if p.MaxLost > 0 {
+		return p.MaxLost
+	}
+	return DefaultMaxLost
 }
 
 // LocalizerSpec selects where-am-I. Coords is the hud_coords reading;
@@ -223,6 +236,13 @@ func (p NavigateParams) Validate() error {
 	}
 	if p.MaxSteps < 1 || p.MaxSteps > 5000 || p.TimeoutMS < 1 || p.TimeoutMS > 3600000 || p.ProgressTimeoutMS < 0 || p.ProgressTimeoutMS > 3600000 {
 		return fmt.Errorf("%s needs max_steps 1–5000, timeout_ms 1–3600000 and progress_timeout_ms 0–3600000", Navigate)
+	}
+	if p.MaxLost < 0 || p.MaxLost > 5000 {
+		return fmt.Errorf("%s max_lost must be 0 (default %d) to 5000", Navigate, DefaultMaxLost)
+	}
+	// A leg that gave up before its anchor's turn would never re-anchor.
+	if m := p.Localizer.Minimap; m != nil && m.Anchor != nil && m.Anchor.afterLost() >= p.lostLimit() {
+		return fmt.Errorf("%s minimap anchor after_lost %d must be below max_lost %d", Navigate, m.Anchor.afterLost(), p.lostLimit())
 	}
 	for _, r := range p.Reflexes {
 		if strings.TrimSpace(r) == "" {

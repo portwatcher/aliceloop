@@ -124,6 +124,84 @@ func TestLegRunsReflexesAndEnforcesCaps(t *testing.T) {
 	}
 }
 
+// blankLeg replaces the coordinates of the frames blank names, as a faded HUD
+// or a misread line does.
+type blankLeg struct {
+	*simLeg
+	frames int
+	blank  func(n int) (string, bool)
+}
+
+func (b *blankLeg) Observe(ctx context.Context, readings []Reading) (nav.Frame, time.Time, error) {
+	f, at, err := b.simLeg.Observe(ctx, readings)
+	b.frames++
+	if text, ok := b.blank(b.frames); ok {
+		for name := range f.Readings {
+			f.Readings[name] = text
+		}
+	}
+	return f, at, err
+}
+
+// A frame without a position is a skipped observation with no input; only a
+// run of them ends the leg.
+func TestLegSkipsFramesWithoutAFixUpToABound(t *testing.T) {
+	route, p := patrol()
+	io := &blankLeg{simLeg: newSimLeg(), blank: func(n int) (string, bool) {
+		switch n % 5 {
+		case 0:
+			return "", true
+		case 1:
+			return "78%", true
+		}
+		return "", false
+	}}
+	got, err := RunLeg(context.Background(), p, route, io, nil)
+	if err != nil {
+		t.Fatalf("leg: %v (steps %d)", err, len(got.Steps))
+	}
+	collected, _, _ := io.d.Report()
+	lost := 0
+	for _, s := range got.Steps {
+		if s.Lost {
+			lost++
+			if s.Command != "" || s.Miss == "" {
+				t.Fatalf("lost step %+v", s)
+			}
+		}
+	}
+	if collected != 3 || lost == 0 {
+		t.Fatalf("collected %d, %d lost steps", collected, lost)
+	}
+
+	route, p = patrol()
+	p.MaxLost = 4
+	never := &blankLeg{simLeg: newSimLeg(), blank: func(int) (string, bool) { return "", true }}
+	got, err = RunLeg(context.Background(), p, route, never, nil)
+	if !errors.Is(err, ErrLegLost) || len(got.Steps) != 4 {
+		t.Fatalf("a run of misses: %v after %d steps", err, len(got.Steps))
+	}
+	for _, s := range got.Steps {
+		if s.Command != "" {
+			t.Fatalf("a lost frame steered: %+v", s)
+		}
+	}
+
+	// A fix between the misses resets the count.
+	route, p = patrol()
+	p.MaxLost = 3
+	broken := &blankLeg{simLeg: newSimLeg(), blank: func(n int) (string, bool) { return "", n%3 != 0 }}
+	if _, err := RunLeg(context.Background(), p, route, broken, nil); err != nil {
+		t.Fatalf("misses between fixes: %v", err)
+	}
+
+	route, p = patrol()
+	p.MaxLost = 5001
+	if err := p.Validate(); err == nil {
+		t.Fatal("max_lost above its range validated")
+	}
+}
+
 // noJump swallows the jump that would free the simulator's obstacle.
 type noJump struct{ *sim.Driver }
 

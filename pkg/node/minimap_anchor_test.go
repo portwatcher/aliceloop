@@ -106,6 +106,11 @@ func TestMinimapAnchorValidates(t *testing.T) {
 	if err := p.Validate(); err != nil {
 		t.Fatal(err)
 	}
+	p.MaxLost = p.Localizer.Minimap.Anchor.afterLost()
+	if err := p.Validate(); err == nil {
+		t.Fatal("a leg that gives up before its anchor's turn validated")
+	}
+	p.MaxLost = 0
 	for name, a := range map[string]MinimapAnchor{
 		"no template": {Offset: [2]int{1, 1}},
 		"a path":      {Template: "image/x.png"},
