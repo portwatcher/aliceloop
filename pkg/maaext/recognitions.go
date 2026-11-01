@@ -2,9 +2,11 @@ package maaext
 
 import (
 	"encoding/json"
+	"fmt"
 	"hash/fnv"
 	"image"
 	"image/draw"
+	"strings"
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 
@@ -154,14 +156,16 @@ func (c *Components) decide(ctx *maa.Context, arg *maa.CustomRecognitionArg) (*m
 		return missResult(decideDetail{Error: err.Error()})
 	}
 	state := map[string]any{"node": arg.CurrentTaskName}
+	screen := ""
 	if len(c.Catalog.Screens) > 0 {
 		if got, err := c.classify(ctx, arg.Img); err == nil {
-			state["screen"] = got.Screen
+			screen = got.Screen
+			state["screen"] = screen
 		}
 	}
 	d, err := p.Choose(c.context(), frameObserver{ctx, arg.Img}, c.Decider, state)
 	if err == nil && d.Chosen != "" {
-		err = ctx.OverrideNext(arg.CurrentTaskName, []maa.NextItem{{Name: d.Chosen}})
+		err = narrow(ctx, arg.CurrentTaskName, d, screen)
 	}
 	detail := decideDetail{Decision: d}
 	if err != nil {
@@ -173,6 +177,38 @@ func (c *Components) decide(ctx *maa.Context, arg *maa.CustomRecognitionArg) (*m
 		return missResult(detail)
 	}
 	return hitResult(fullBox(arg.Img), detail)
+}
+
+// narrow points a decide node's next list at the choice. That list is judged
+// on later frames, where the choice may no longer match; a node without an
+// on_error of its own would then end the task with nothing in the evidence,
+// so it gets a blocker for this task instead (decideBlocker).
+func narrow(ctx *maa.Context, name string, d node.Decision, screen string) error {
+	if err := ctx.OverrideNext(name, []maa.NextItem{{Name: d.Chosen}}); err != nil {
+		return err
+	}
+	n, err := ctx.GetNode(name)
+	if err != nil {
+		return err
+	}
+	if len(n.OnError) > 0 && n.OnError[0].Name != decideBlockerTask(name) {
+		return nil
+	}
+	return ctx.OverridePipeline(decideBlocker(name, d, screen))
+}
+
+func decideBlockerTask(decide string) string { return blockerTask + "." + decide }
+
+// decideBlocker is the pipeline override behind narrow: the decide node's
+// on_error is an unknown_screen blocker that says what was decided on which
+// screen. When a resolver clears it the node decides again on the new screen.
+func decideBlocker(decide string, d node.Decision, screen string) map[string]any {
+	task := decideBlockerTask(decide)
+	reason := fmt.Sprintf("%s chose %s (eligible: %s) on screen %q and it no longer matches", decide, d.Chosen, strings.Join(d.Eligible, ", "), screen)
+	over := oneNode(task, node.Resolve, node.ResolveParams{Kind: "unknown_screen", Reason: reason})
+	over[task].(map[string]any)["next"] = []string{decide}
+	over[decide] = map[string]any{"on_error": []string{task}}
+	return over
 }
 
 type absentDetail struct {
