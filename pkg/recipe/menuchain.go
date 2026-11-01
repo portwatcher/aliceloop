@@ -15,7 +15,8 @@ import (
 // Click may match. The irreversible teleport is an AliceRequire guarded on
 // the source page's own text, authorized and located on one fresh frame.
 // On the main page AliceDecide chooses between two eligible entries; with a
-// single eligible candidate no decider is called.
+// single eligible candidate no decider is called, and the bag, which leads
+// nowhere useful, is never taken alone.
 //
 // A dialog over a page needs no model: Popup.Dismiss comes early in the shared
 // next list and closes it, authorized on the dialog's own three labels so the
@@ -68,7 +69,7 @@ func MenuChain() Recipe {
 				Rules: "Open the character screen; the bag does not lead to artifact sources.",
 				Candidates: []node.Candidate{
 					{Node: "Tap.Character", Description: "Open 角色 (characters)"},
-					{Node: "Tap.Bag", Description: "Open 背包 (bag)"},
+					{Node: "Tap.Bag", Description: "Open 背包 (bag)", Alternative: true},
 				}}}, Action: Action{Type: DoNothing}}),
 			fast(Node{Name: "Blocked", Recognition: Recognition{Type: DirectHit}, Action: Action{Type: node.Resolve, Resolve: &node.ResolveParams{Kind: "unknown_screen", Reason: "no menu step matched"}}, Next: chain}),
 			// A loading frame is a known transient state. Recognize its small

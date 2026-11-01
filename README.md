@@ -167,7 +167,7 @@ AliceLoop registers these custom nodes once the Maa runtime has loaded:
 | `AliceCompare` | recognition | Exact decimal comparison of current numbers; unknown never matches |
 | `AliceHeading` | recognition | The facing a HUD marker (a minimap arrow) shows, in degrees clockwise from up, as a number reading |
 | `AliceBearing` | recognition | Bearing, distance or signed turn between two boxes on the frame (a map's player marker and an icon), as a number reading |
-| `AliceDecide` | recognition | Choose among eligible next candidates; two or more eligible go to the run's capped model fallback, and without one the node misses |
+| `AliceDecide` | recognition | Choose among eligible next candidates; two or more eligible go to the run's capped model fallback, and without one the node misses; a lone candidate is taken unless it is marked `alternative` |
 | `AliceRequire` | action | Authorize and locate one click, key, finite key hold (`hold_ms`), relative mouse `move` or timed key `macro` on a fresh frame; a macro may be observed while it runs (`watch` nodes stop it or tap a reflex key, `repeat` runs, a switch verified `until` a node hits, an `aim` at a node's box); refuse avoided labels and ambiguous targets |
 | `AliceSnapshot` / `AliceVerifyDelta` | action | Record exact decimals before spending and verify the exact change afterwards |
 | `AliceNavigate` | action | One closed-loop navigation leg along a coordinate route, localized by HUD coordinates or by a north-up minimap registered on a world map |

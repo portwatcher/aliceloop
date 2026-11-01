@@ -60,6 +60,13 @@ have hit on a live frame ([contract C4](contract.md#c4)), so a dialog that did
 not appear during the cook cannot get a dismiss node. There it stays a blocker
 for the run's recoveries or computer use.
 
+`Decide.Main` marks 背包 `alternative` ([contract D1](contract.md#d1)): when a
+reworded 角色 leaves it the only eligible candidate, the node misses and the run
+stops on the main page instead of wandering into the bag. This is why
+`combined` cannot reach 3/3 on the three seeds of the baseline: seed 2 rewords
+角色, and with no model to read 角色·新 the right outcome is a stop. It stays in
+the suite with `expect: pass`, so one of its three seeds is a known failure.
+
 ## The perturbations
 
 Every perturbation is drawn from the seed of the run. Each hashes the seed

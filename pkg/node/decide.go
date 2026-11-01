@@ -17,6 +17,11 @@ import (
 // to the choice. A pipeline whose candidates are mutually exclusive never
 // calls a model, so daily runs stay at $0 once the data exists.
 //
+// Eligibility only says a candidate's label is on the frame, not that it is
+// the way to go. A candidate marked Alternative is never chosen by elimination:
+// alone it makes the node miss, as when an update rewords the wanted label and
+// only the wrong door still reads as it did.
+//
 //	{"rules": "Prefer the domain with the higher drop rate.",
 //	 "candidates": [{"node": "Domain.A", "description": "Enter domain A"},
 //	                {"node": "Domain.B", "description": "Enter domain B"}]}
@@ -29,6 +34,8 @@ type DecideParams struct {
 type Candidate struct {
 	Node        string `json:"node"`
 	Description string `json:"description"`
+	// Alternative is chosen only against another eligible candidate.
+	Alternative bool `json:"alternative,omitempty"`
 }
 
 func (p DecideParams) Validate() error {
@@ -51,6 +58,8 @@ type Decision struct {
 	Chosen   string                 `json:"chosen,omitempty"`
 	Ranked   bool                   `json:"ranked"`
 	Scores   []decider.ScoredChoice `json:"scores,omitempty"`
+	// Declined says why the only eligible candidate was not taken.
+	Declined string `json:"declined,omitempty"`
 }
 
 // Choose evaluates eligibility on one frame and picks a candidate. The
@@ -62,6 +71,7 @@ func (p DecideParams) Choose(ctx context.Context, o Observer, d decider.Decider,
 	}
 	var eligible []nav.Choice
 	var out Decision
+	alternative := false
 	for _, c := range p.Candidates {
 		obs, err := o.Observe(c.Node)
 		if err != nil {
@@ -70,12 +80,17 @@ func (p DecideParams) Choose(ctx context.Context, o Observer, d decider.Decider,
 		if obs.Hit {
 			eligible = append(eligible, nav.Choice{ID: c.Node, Description: c.Description})
 			out.Eligible = append(out.Eligible, c.Node)
+			alternative = c.Alternative
 		}
 	}
 	switch len(eligible) {
 	case 0:
 		return out, nil
 	case 1:
+		if alternative {
+			out.Declined = eligible[0].ID + " is an alternative and nothing else is eligible"
+			return out, nil
+		}
 		out.Chosen = eligible[0].ID
 		return out, nil
 	}

@@ -213,6 +213,25 @@ func TestDecideCallsTheDeciderOnlyForTwoOrMoreEligible(t *testing.T) {
 	}
 }
 
+// A label on the frame does not make a candidate the way to go: an
+// alternative is chosen against another candidate, never by elimination.
+func TestDecideNeverTakesALoneAlternative(t *testing.T) {
+	p := DecideParams{Candidates: []Candidate{{Node: "Wanted", Description: "the way"}, {Node: "Bag", Description: "a side door", Alternative: true}}}
+	d := &countingDecider{}
+	got, err := p.Choose(context.Background(), frame{"Bag": {Hit: true}}, d, nil)
+	if err != nil || got.Chosen != "" || got.Declined == "" || d.calls != 0 || len(got.Eligible) != 1 {
+		t.Fatalf("alone: %+v %v calls=%d", got, err, d.calls)
+	}
+	got, err = p.Choose(context.Background(), frame{"Wanted": {Hit: true}}, d, nil)
+	if err != nil || got.Chosen != "Wanted" || got.Declined != "" || d.calls != 0 {
+		t.Fatalf("the unmarked candidate alone: %+v %v", got, err)
+	}
+	got, err = p.Choose(context.Background(), frame{"Wanted": {Hit: true}, "Bag": {Hit: true}}, d, nil)
+	if err != nil || got.Chosen != "Bag" || !got.Ranked || d.calls != 1 {
+		t.Fatalf("against another: the decider may still pick it: %+v %v", got, err)
+	}
+}
+
 func TestReadingOrderJoinsRowsTopToBottom(t *testing.T) {
 	o := Observation{Hit: true, Boxes: []Box{{X: 300, Y: 122, H: 20, Text: "罪祸的终末"}, {X: 480, Y: 300, H: 20, Text: "传送"}, {X: 200, Y: 120, H: 20, Text: "秘境"}}}
 	if got := o.Value(KindText); got != "秘境 罪祸的终末 传送" {
