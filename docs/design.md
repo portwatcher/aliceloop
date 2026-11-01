@@ -428,11 +428,13 @@ SendInput/PostMessage alternatives are removed. Input devices are discovered
 by hardware ID without interception filters or synthetic probe events; the
 first keyboard and mouse remain bound until close. Pending presses, including
 uncertain writes, are released on the same handles; failed releases remain
-retryable. Protocol and release lifecycle tests run without Windows; Windows
-builds are cross-compiled. Real Interception installation, focus acquisition,
-input delivery and game compatibility are **unverified**. The live results
-below describe earlier input implementations, not Interception. Setup and a
-manual acceptance sequence are in [windows-input.md](windows-input.md).
+retryable, and whoever owns a connection closes it when it ends. Protocol and
+release lifecycle tests run without Windows; Windows builds are cross-compiled.
+Installation, focus acquisition and input delivery were checked live on
+2026-11-02, with Aion 2 as the only game ([verification.md](verification.md)).
+The live results below describe earlier input implementations, not Interception.
+Setup, Windows' driver policies and the remaining checks are in
+[windows-input.md](windows-input.md).
 
 The existing startup dependency manager also manages the Windows driver:
 `deps.Interception` downloads the official pinned archive with the shared

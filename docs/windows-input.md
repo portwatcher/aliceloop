@@ -35,13 +35,44 @@ Recipes and configuration cannot override the download source or digests.
 The release cache retains the upstream archive and its included license
 materials; AliceLoop does not bundle driver or installer binaries. Their
 upstream license remains separate. The upstream README lists Windows XP
-through Windows 10 as tested; actual installation, reboot detection and game
-input on Windows hardware remain **unverified** here.
+through Windows 10 as tested; what has been checked on Windows 11 is under
+[Checked on real Windows](#checked-on-real-windows).
 
 For manual recovery, download the official release, extract it, and run
 `install-interception.exe /install` from an Administrator terminal in its
 `command line installer` directory, then restart Windows. A manually installed
 driver is detected without being installed again.
+
+## Windows driver policies
+
+The v1.0.1 drivers were built in 2012: SHA-1 signed under Microsoft's retired
+cross-signing root, without the NX-compatible flag, with a writable and
+executable `INIT` section. Two Windows features could refuse them: memory
+integrity, and the [Windows Driver Policy](https://support.microsoft.com/en-us/windows/hardware/drivers/the-windows-driver-policy),
+which stops trusting cross-signed drivers once a device has had 250 hours and
+3 restarts without a violation.
+
+On 2026-11-02 both drivers loaded on Windows 11 build 26300 with Secure Boot
+and memory integrity on and the policy still counting (118.8 hours, 3 boots),
+without a code integrity event. Their SHA-1 hashes are listed in the policy's
+audit and enforce files, which reads as its allow list of cross-signed drivers.
+A device already in enforcement has not been tried, and the installer does not
+check the policy first.
+
+The drivers are upper filters of the keyboard and mouse classes, so one that
+Windows refuses is expected (not observed) to stop every keyboard and mouse
+after the restart. While input works, `install-interception.exe /uninstall`
+from an Administrator terminal and a restart remove them. Without input, start
+Windows Recovery and from its command prompt restore the filters (these
+commands have not been exercised; the Windows drive letter may differ there,
+and a machine with other filters lists those too):
+
+```text
+reg load HKLM\S C:\Windows\System32\config\SYSTEM
+reg add "HKLM\S\ControlSet001\Control\Class\{4D36E96B-E325-11CE-BFC1-08002BE10318}" /v UpperFilters /t REG_MULTI_SZ /d kbdclass /f
+reg add "HKLM\S\ControlSet001\Control\Class\{4D36E96F-E325-11CE-BFC1-08002BE10318}" /v UpperFilters /t REG_MULTI_SZ /d mouclass /f
+reg unload HKLM\S
+```
 
 ## Delivery and failure behavior
 
@@ -61,36 +92,52 @@ The elevated helper opens its own devices and sends startup errors back through
 the existing authenticated pipe.
 
 Input requires the target window in the foreground. Finite holds and drags
-release on cancellation or loss of focus. Explicit `key_down` stays down until
-`key_up`, session cancellation or close. Closing also retries pending releases
-from failed operations on the original device handles. A release failure is
-reported, with its pending state retained for another close attempt. If a
-device is unplugged during a press, software cannot guarantee delivery of the
-release; reconnect it and inspect the target before continuing.
+release on cancellation or loss of focus, and a hold sends one key-down with no
+auto-repeat. Explicit `key_down` stays down until `key_up` or until the driver
+closes, past the process's exit if nothing closes it: destroying Maa's
+controller does not. A run's session, a cook's workbench and `run --queue` each
+close their driver when they end; a controller still in use after its grace
+period keeps the driver open and reports the error. Closing also retries pending
+releases from failed operations on the original device handles. A release
+failure is reported, with its pending state retained for another close attempt.
+If a device is unplugged during a press, software cannot guarantee delivery of
+the release; reconnect it and inspect the target before continuing.
 
 Capture remains PrintWindow/BitBlt. Installing an input driver does not repair
 an empty capture or guarantee that a particular application accepts input.
 If Windows refuses foreground activation, focus the target and retry.
 
-## Manual acceptance on Windows
+## Checked on real Windows
 
-These checks still need a real Windows host:
+On 2026-11-02, Windows 11 build 26300 with one 1920×1080 monitor (details in
+[verification.md](verification.md)):
+
+- `aliceloop runtime install` downloaded and verified the release and installed
+  after UAC approval; after a restart `doctor` reports the driver OK and every
+  keyboard and mouse device still works.
+- In a disposable window, messages and raw input matched what was sent: letters,
+  digits, ENTER, SPACE, F5, cursor keys with the E0 prefix, a finite hold,
+  left/right/middle buttons, absolute clicks to the exact pixel, a drag, relative
+  movement and wheel direction (positive notches scroll down).
+- Cancelling a hold or drag, and losing focus during either, released at once.
+  Closing with an explicit key and the left button down released both.
+- Through the elevated helper, Aion 2 (Steam JP client, NCGuard) accepted a key
+  tap, a key hold, a drag, relative movement and the wheel, where SendInput had
+  been ignored. Staying in the game says nothing about what its anti-cheat logs.
+
+## Still to check
 
 - Launch the console without the driver. Verify download, checksum validation,
-  UAC approval/decline, successful installation and the pending restart gate.
-  Relaunch before reboot: no repeated download or UAC. Restart Windows and
-  verify the gate clears only when both devices are usable. Verify `doctor`
-  reports RESTART before reboot, and an unusable device after reboot is not
-  treated as another installation or restart request.
-- In a disposable target, verify letters, cursor keys, a finite key hold,
-  left/right/middle buttons, absolute clicks, a drag, relative movement and
-  wheel direction. Check coordinates on a second monitor with negative origin.
-- Stop during a hold and drag, switch focus during each, and close while an
-  explicit key or mouse button is down. Confirm every input is released.
-- Repeat through the elevated helper, including Stop during permission and
-  closing the owning process during a held input.
-- Verify input and capture against the intended game. Previous SendInput game
-  results are not evidence for this path.
+  UAC approval/decline and the pending restart gate. Relaunch before reboot: no
+  repeated download or UAC. Verify `doctor` reports RESTART before reboot, and an
+  unusable device after reboot is not treated as another installation or restart
+  request.
+- Check coordinates on a second monitor with negative origin.
+- Through the elevated helper: Stop during permission, and closing the owning
+  process during a held input.
+- A device already in enforcement of the Windows Driver Policy.
+- Genshin Impact and Zenless Zone Zero. Their live results predate this path, and
+  previous SendInput game results are not evidence for it.
 
 The packet layouts and control codes follow upstream's
 [driver interface implementation](https://github.com/oblitum/Interception/blob/master/library/interception.c).

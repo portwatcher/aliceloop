@@ -826,3 +826,109 @@ Not verified:
 - A cook writing a dismiss node: an input node must hit on a live frame before
   `run_entry` runs ([C4](contract.md#c4) c), so a dialog that did not appear during
   the cook cannot get one.
+
+## 2026-11-02: the Interception path on real Windows, Aion 2, and who closes the driver
+
+Live, on Windows 11 Core 26H2 build 26300 with Secure Boot and memory integrity on
+and one 1920×1080 monitor. No model was called. The driver and setup notes are in
+[windows-input.md](windows-input.md).
+
+The driver, before and after installing:
+
+- The official archive matched its pinned SHA-256. The installer carries the drivers
+  as PE resources (`DRIVER/KBDNT61A64`, `DRIVER/MOUNT61A64` and others), linked in
+  February 2012, SHA-1 signed, cross-signed to Microsoft Code Verification Root, with
+  no NX-compatible flag and a writable and executable `INIT` section. All 176 running
+  drivers on this host have the flag, so that one was the open question.
+- Before installing, both NT 6.1 x64 images were started as standalone demand-start
+  kernel services with no filter registration: both `RUNNING`, no code integrity
+  event, the Windows Driver Policy's counters unchanged at 118.8 hours and 3 boots.
+  They cannot be stopped (error 1052) and stayed loaded until the restart.
+- `aliceloop runtime install` and a restart: `doctor` reports the driver OK, the
+  class filters read `keyboard,kbdclass` and `mouse,mouclass`, and all 9 keyboard and
+  mouse devices report OK.
+
+In a disposable window that logged messages and raw input:
+
+| Sent | Delivered |
+| --- | --- |
+| A, Z, 1, SPACE, ENTER, F5 | right scan codes, key-down, character and key-up |
+| LEFT, UP | E0 prefix (`ext=1`) |
+| hold X 500 ms | one key-down, key-up 501 ms later, no auto-repeat |
+| click (100,100), (800,600) | the exact client pixels |
+| RMB, MMB | right and middle down and up |
+| drag (100,100) to (500,400) in 400 ms | down, 20 evenly spaced moves, up at the end point |
+| relative (+50,+20), (−30,−10) | exact, from (450,325) to (500,345) to (470,335) |
+| wheel +1, −2 | delta −120, then +240 (positive notches scroll down) |
+| cancel a hold at 500 ms, a drag at 150 ms | released at the cancel, with the context's error |
+| focus lost during a hold, a drag | released within 20 ms, "target window lost focus" |
+
+In Aion 2 (Steam JP client, NCGuard), through the elevated helper after one UAC
+approval (connected in 2.5 s). SendInput had been ignored on 2026-10-31:
+
+| Input | Result |
+| --- | --- |
+| `M` | toggles the map both ways: 90.7% of pixels change, and open, closed, open differs by 0.06% |
+| drag on the map | pans the right way, not 1:1: (−300,−200) moved (−240,−161), −300 moved −271, +300 moved +240 |
+| wheel on the map | −1 zooms, +1 returns with 0.00% of the map's pixels changed |
+| `V` | takes off (`<飛行>` at the bottom right) and, pressed in flight, lands (`<地上>`) |
+| relative mouse | turns the camera (92.9% of pixels change) |
+| hold `W` | moves, and climbs when looking up |
+
+So a stitch has to measure every drag. The probe's copy of the shift measure called
+each of these ambiguous at a minimum score of 0.40, on a 1500×900 region that holds
+static overlay; the real `map_stitch` was not run.
+
+The flight HUD, read from the frames:
+
+| After `V` | Upper reading | Lower reading | Arc height |
+| --- | --- | --- | --- |
+| 1 s | 2.5M | 2.5M | 124 px (clipped at y=540) |
+| 27 s | 2.5M | 2.5M | 110 px |
+| 37 s | 3.7M | 3.7M | 87 px |
+| 41 s | 5.0M | 4.7M | 75 px |
+| about 72 s | 7.8M | 2.4M | dark, red tip |
+| 78 s | 9.2M | 3.9M | empty |
+| second take-off, from the terrace | 2.5M | 2.5M | 70 px, partly refilled after 80 s |
+
+- The cyan arc (x 810–845, y 540–665) is flight power: no number, it shrinks from the
+  top. Flight ended between 80 and 82 s after take-off.
+- The lower reading (ROI 845,645,62,30) fell by 5.4 m over a higher terrace while the
+  upper one (ROI 745,565,62,75) kept rising, and taking off from that terrace read
+  2.5M on both. So the lower is the height above the surface below and the upper the
+  height relative to the take-off level. Neither is an absolute Z. This is inferred
+  from one flight.
+- OCR with those tight regions read 22 of 24 readings correctly; the two others were
+  empty or not a number. A wide region read 2.5M as 25M once and missed readings over
+  bright backgrounds. The upper reading sat at y≈623 in one frame instead of y≈581.
+
+The live checks found one engine gap: destroying Maa's controller does not close the
+driver, so a probe that left J and the left button down and exited that way left them
+down system-wide until the key-ups were sent by hand. Only `run --queue` closed its
+driver. Now a session owns the driver it opens (`DriverController.Close`,
+`closeController`), a workbench owns its own across reloads, and the queue, which
+shares one driver between sessions, keeps it with `Runner.KeepDriver`. Repeating the
+check with only `Workbench.Close`, raw input logged both releases 3 ms after the close.
+This also ends the helper of each run in a long-lived console, which used to stay until
+the console exited. `TestSessionOwnersCloseTheDriver` and
+`TestCloseControllerClosesTheDriverLast` cover the ownership on the simulator.
+
+Validation on Windows amd64 with Go 1.27.3, on `732db79` with these changes: CGO-free
+`go test -v ./...` (35 packages, one skip: `TestLiveAgentTurn`, which needs a live
+model), `go vet ./...`, build, selftest (navigation leg, menu chain, `genshin_daily`,
+`zzz_daily`), doctor (the input driver OK), `go test -race ./...` with no data race,
+the Windows, Linux and both macOS builds, and `aliceloop bench --suite run --seeds 3`
+at the baseline's pass rates on every scenario (`combined` 2/3 as before).
+
+Not verified:
+
+- `run` and `cook` end to end on this path: the ownership runs through their `Runner`
+  and `Backend` on the simulator, and live only through a workbench.
+- Genshin Impact and Zenless Zone Zero on Interception. Their live results predate it.
+- The console's gate states, a second monitor, Stop during the permission prompt and
+  closing the owning process during a held input through the helper.
+- A device already in enforcement of the Windows Driver Policy. The drivers' SHA-1
+  hashes appear in its audit and enforce files, and the clean load suggests those are
+  exceptions, not blocks; the file format's meaning here was not documented.
+- NCGuard: about 5 minutes of input without the game closing says nothing about what
+  it logged, or about the account.
