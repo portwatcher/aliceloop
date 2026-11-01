@@ -11,6 +11,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/agent"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
 // Step is one entry of a run's sequence. SkipWhen and Until are recognition
@@ -87,7 +88,7 @@ const (
 	probeTimeout      = time.Minute
 	startPoll         = 2 * time.Second
 	maxStartBlockers  = 10
-	startBlockerKind  = "start_screen"
+	startBlockerKind  = resolver.KindStartScreen
 	defaultStepTimout = 10 * time.Minute
 )
 

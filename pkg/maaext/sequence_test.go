@@ -115,6 +115,50 @@ func TestRunPlanSkipsRepeatsAndContinues(t *testing.T) {
 	}
 }
 
+// A game on another screen is a blocker a recovery can clear: the model runs
+// the recipe's own node, the check repeats and the entries go on.
+func TestStartScreenBlockerReachesTheModelsRecovery(t *testing.T) {
+	seq, err := evidence.Open(t.TempDir(), "menu_chain", evidence.NewRunID(time.Now()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer seq.Close()
+	rt := testRuntime(t, seq.MaaLogDir())
+	menu := sim.GenshinMenu()
+	menu.Face = cjkFace(t, 20)
+	menu.Page = "character"
+	b := recipe.MenuChain()
+	b.Nodes = append(b.Nodes, recipe.Node{Name: "Back", Recognition: recipe.Recognition{Type: recipe.OCR, OCR: &recipe.OCRParams{Expected: []string{"^返回$"}}}, Action: recipe.Action{Type: recipe.Click}})
+	b.Recoveries = []recipe.Recovery{{Node: "Back", Description: "go back to the main menu"}}
+	dir := filepath.Join(t.TempDir(), "recipe")
+	if err := b.Write(dir); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := recipe.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model := resolver.Model{Decider: &preferDecider{label: "main menu"}, Settle: 100 * time.Millisecond}
+	r := &Runner{Runtime: rt, Decider: &preferDecider{label: "角色"}, Resolvers: resolver.Chain{Resolvers: []resolver.Resolver{model}, Last: resolver.Stop{}},
+		NewController: func(ctx context.Context) (maa.CustomController, *maa.Controller, error) {
+			return &DriverController{Driver: menu, Ctx: ctx}, nil, nil
+		}}
+	plan := Plan{StartScreens: []string{"main"}, Steps: []Step{{Entry: Entry{Name: "Start", Timeout: time.Minute}}}}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	report, err := r.RunPlan(ctx, loaded, plan, seq, entryRuns(seq))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !report.Passed || !report.Start.Accepted || report.Start.Blockers != 1 || report.Start.Screen != "main" {
+		t.Fatalf("report %+v start %+v", report, report.Start)
+	}
+	visits, _ := menu.Visits()
+	if visits[len(visits)-1] != "teleported" {
+		t.Fatalf("visits %v", visits)
+	}
+}
+
 // TestRunPlanStopsOnAnotherStartScreen: the stop resolver ends the run
 // before any entry when the game is not on a start screen.
 func TestRunPlanStopsOnAnotherStartScreen(t *testing.T) {

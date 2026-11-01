@@ -207,7 +207,7 @@ func decideBlockerTask(decide string) string { return blockerTask + "." + decide
 func decideBlocker(decide string, d node.Decision, screen string) map[string]any {
 	task := decideBlockerTask(decide)
 	reason := fmt.Sprintf("%s chose %s (eligible: %s) on screen %q and it no longer matches", decide, d.Chosen, strings.Join(d.Eligible, ", "), screen)
-	over := oneNode(task, node.Resolve, node.ResolveParams{Kind: "unknown_screen", Reason: reason})
+	over := oneNode(task, node.Resolve, node.ResolveParams{Kind: resolver.KindUnknownScreen, Reason: reason})
 	over[task].(map[string]any)["next"] = []string{decide}
 	over[decide] = map[string]any{"on_error": []string{task}}
 	return over

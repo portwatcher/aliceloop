@@ -39,6 +39,19 @@ func (o Outcome) String() string {
 	return "not_mine"
 }
 
+// The blocker kinds the engine raises itself.
+const (
+	// KindUnknownScreen is a next list that found nothing to do on a screen.
+	KindUnknownScreen = "unknown_screen"
+	// KindStartScreen is a game that is not on a screen the recipe starts from.
+	KindStartScreen = "start_screen"
+)
+
+// DefaultKinds are the kinds the model-backed resolvers handle unless told
+// otherwise: both are a screen that is in the way, which a recovery or the
+// operator can change. A resource-delta blocker is a fact a model cannot.
+var DefaultKinds = []string{KindUnknownScreen, KindStartScreen}
+
 // Blocker describes what stopped the pipeline.
 type Blocker struct {
 	// Kind is a short class such as "captcha", "login", "unknown_screen".

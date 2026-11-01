@@ -10,6 +10,7 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/nav"
+	"github.com/portwatcher/aliceloop/pkg/operator"
 )
 
 // pick is a decider that always chooses one id, recording what it saw.
@@ -122,6 +123,25 @@ func TestModelDeclinesWhatItCannotFix(t *testing.T) {
 	outcome, detail, err = (Model{Decider: d, Settle: 1}).Resolve(context.Background(), blockerFor(&stage{}))
 	if err != nil || outcome != NotMine || !strings.Contains(detail, "cap reached") {
 		t.Fatalf("decider error: %v %q %v", outcome, detail, err)
+	}
+}
+
+// A game not on its start screen is a screen in the way like any other: both
+// model-backed resolvers take the blocker the start check raises.
+func TestModelAndComputerTakeAStartScreenBlocker(t *testing.T) {
+	d := &pick{id: "Close", p: 0.9}
+	a := &stage{fixes: "Close", screen: "domain_entrance"}
+	b := blockerFor(a)
+	b.Kind = KindStartScreen
+	if outcome, detail, err := (Model{Decider: d, Settle: 1}).Resolve(context.Background(), b); err != nil || outcome != Resolved || d.calls != 1 {
+		t.Fatalf("model: %v %q %v calls %d", outcome, detail, err, d.calls)
+	}
+	desk := &desk{stage: stage{screen: "domain_entrance"}, fixesOn: "key ESC"}
+	op := &script{actions: []operator.Action{{Kind: operator.Key, Key: "ESC"}, {Kind: operator.Done}}}
+	on := blockerOn(desk)
+	on.Kind = KindStartScreen
+	if outcome, detail, err := (Computer{Operator: op, Settle: 1}).Resolve(context.Background(), on); err != nil || outcome != Resolved {
+		t.Fatalf("computer: %v %q %v", outcome, detail, err)
 	}
 }
 

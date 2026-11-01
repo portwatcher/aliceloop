@@ -29,7 +29,7 @@ import (
 // it would without a model.
 type Model struct {
 	Decider decider.Decider
-	// Kinds are the blocker kinds it handles (default: unknown_screen). A
+	// Kinds are the blocker kinds it handles (default: DefaultKinds). A
 	// resource-delta blocker is a fact a model cannot change.
 	Kinds []string
 	// Rounds is the most choose-run-observe rounds per blocker (default 2).
@@ -68,7 +68,7 @@ type modelState struct {
 func (m Model) Resolve(ctx context.Context, b Blocker) (Outcome, string, error) {
 	kinds := m.Kinds
 	if len(kinds) == 0 {
-		kinds = []string{"unknown_screen"}
+		kinds = DefaultKinds
 	}
 	switch {
 	case m.Decider == nil:
