@@ -65,7 +65,9 @@ type Decision struct {
 // Choose evaluates eligibility on one frame and picks a candidate. The
 // decider sees only eligible candidates and is not called for fewer than
 // two; a nil decider means two or more eligible candidates are an error.
-func (p DecideParams) Choose(ctx context.Context, o Observer, d decider.Decider, state map[string]any) (Decision, error) {
+// frame gives that frame as a PNG for a decider that takes one, and is only
+// asked when a question goes out.
+func (p DecideParams) Choose(ctx context.Context, o Observer, d decider.Decider, state map[string]any, frame func() []byte) (Decision, error) {
 	if err := p.Validate(); err != nil {
 		return Decision{}, err
 	}
@@ -105,7 +107,12 @@ func (p DecideParams) Choose(ctx context.Context, o Observer, d decider.Decider,
 	if err != nil {
 		return out, err
 	}
-	scores, err := d.RankChoices(ctx, string(raw), p.Rules, eligible)
+	var scores []decider.ScoredChoice
+	if v, ok := d.(decider.VisualDecider); ok && frame != nil {
+		scores, err = v.RankVisualChoices(ctx, string(raw), p.Rules, eligible, frame())
+	} else {
+		scores, err = d.RankChoices(ctx, string(raw), p.Rules, eligible)
+	}
 	if err != nil {
 		return out, fmt.Errorf("%s: %w", Decide, err)
 	}

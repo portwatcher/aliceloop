@@ -2,8 +2,10 @@ package maaext
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -57,6 +59,56 @@ func TestMenuChainClosesEveryDialogWithoutAModel(t *testing.T) {
 	rec := world.Record()
 	if !world.Reached() || rec.Popups < 4 || len(rec.Traps) != 0 {
 		t.Fatalf("record %+v", rec)
+	}
+}
+
+// frameDecider ranks like preferDecider and keeps the frames it was sent.
+type frameDecider struct {
+	preferDecider
+	frames [][]byte
+}
+
+func (d *frameDecider) RankVisualChoices(ctx context.Context, state, rules string, choices []nav.Choice, frame []byte) ([]decider.ScoredChoice, error) {
+	d.frames = append(d.frames, frame)
+	return d.RankChoices(ctx, state, rules, choices)
+}
+
+// Through Maa, the frame a decision was made on reaches the decider as a PNG.
+func TestDecideSendsItsFrameThroughMaa(t *testing.T) {
+	run, err := evidence.Open(t.TempDir(), "decide", evidence.NewRunID(time.Now()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer run.Close()
+	rt := testRuntime(t, run.MaaLogDir())
+	menu := sim.GenshinMenu()
+	menu.Face = cjkFace(t, 20)
+	dir := filepath.Join(t.TempDir(), "recipe")
+	if err := recipe.MenuChain().Write(dir); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := recipe.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	choose := &frameDecider{preferDecider: preferDecider{label: "角色"}}
+	components := &Components{Catalog: loaded.Catalog(), Decider: choose, Navigation: loaded, Resolvers: resolver.Chain{Last: resolver.Stop{}}}
+	s, err := Open(SessionOptions{Runtime: rt, Resources: []string{dir}, Custom: &DriverController{Driver: menu, Ctx: ctx}, Components: components, Recorder: run})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if _, err := s.Run(ctx, loaded.Entry); err != nil {
+		t.Fatalf("%v\n%s", err, eventsTail(t, run.Dir))
+	}
+	if len(choose.frames) != 1 || choose.calls != 1 {
+		t.Fatalf("%d frames, %d calls", len(choose.frames), choose.calls)
+	}
+	img, err := png.Decode(bytes.NewReader(choose.frames[0]))
+	if err != nil || img.Bounds().Dx() != 640 || img.Bounds().Dy() != 360 {
+		t.Fatalf("frame: %v, %v", img, err)
 	}
 }
 

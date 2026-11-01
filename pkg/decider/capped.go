@@ -22,6 +22,10 @@ func (c *Capped) RankChoices(ctx context.Context, state, rules string, choices [
 	return c.Decider.RankChoices(c.Guarded(ctx), state, rules, choices)
 }
 
+// WithoutFrames is d for questions that must not carry a frame: it does not
+// implement VisualDecider, whatever d does.
+func WithoutFrames(d Decider) Decider { return struct{ Decider }{d} }
+
 // RankVisualChoices passes the frame on when the inner decider takes one.
 func (c *Capped) RankVisualChoices(ctx context.Context, state, rules string, choices []nav.Choice, frame []byte) ([]ScoredChoice, error) {
 	if err := c.Allow(ctx); err != nil {

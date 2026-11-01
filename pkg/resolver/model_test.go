@@ -149,7 +149,7 @@ func TestModelDeclinesOtherKindsNestedBlockersAndRecipesWithoutRecoveries(t *tes
 }
 
 func TestEncodeFrameBoundsTheWidth(t *testing.T) {
-	png := encodeFrame(solid(color.Gray{10}), 320)
+	png := EncodeFrame(solid(color.Gray{10}), 320)
 	if len(png) < 24 || string(png[:8]) != "\x89PNG\r\n\x1a\n" {
 		t.Fatalf("not a PNG: %d bytes", len(png))
 	}
@@ -158,7 +158,7 @@ func TestEncodeFrameBoundsTheWidth(t *testing.T) {
 	if w != 320 || h != 180 {
 		t.Fatalf("scaled to %dx%d", w, h)
 	}
-	if encodeFrame(nil, 0) != nil {
+	if EncodeFrame(nil, 0) != nil {
 		t.Fatal("nil frame")
 	}
 }

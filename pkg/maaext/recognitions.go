@@ -11,6 +11,7 @@ import (
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 
 	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
 
 // missResult reports a miss while keeping the evidence in Maa's own
@@ -163,7 +164,8 @@ func (c *Components) decide(ctx *maa.Context, arg *maa.CustomRecognitionArg) (*m
 			state["screen"] = screen
 		}
 	}
-	d, err := p.Choose(c.context(), frameObserver{ctx, arg.Img}, c.Decider, state)
+	frame := func() []byte { return resolver.EncodeFrame(arg.Img, 0) }
+	d, err := p.Choose(c.context(), frameObserver{ctx, arg.Img}, c.Decider, state, frame)
 	if err == nil && d.Chosen != "" {
 		err = narrow(ctx, arg.CurrentTaskName, d, screen)
 	}

@@ -818,11 +818,12 @@ behind one cap: a run charges at most `run_budget_usd` and makes at most
    (TypeSafe, at `jev_endpoint`), `clef` (Cloudflare Clef on Workers AI,
    same wire format) or `openai_decisions` (gpt-6-luna at `base_url`) —
    returns a calibrated probability per candidate in a few hundred
-   milliseconds, with a blocker's screen when `decision_images` is on, and
-   is offered one extra option, "escalate this to a smarter model". `llm`
-   (the profile in use, through one strict function call with a blocker's
-   frame as an image, the default) answers directly. An `AliceDecide`
-   question carries no frame: the candidates' descriptions decide.
+   milliseconds, with the screen when `decision_images` is on, and is
+   offered one extra option, "escalate this to a smarter model". `llm` (the
+   profile in use, through one strict function call with the screen as an
+   image, the default) answers directly. `decision_images: false` takes the
+   screen off an `AliceDecide` question for every provider; `llm` still sees
+   a blocker's.
 2. `escalation: llm` (the default) hands the question to the model above
    when the Jev-like provider chose to escalate, answered below 0.5 or
    failed: it is the only stage that reads the screen's text and reasons.
