@@ -729,3 +729,9 @@ reported the missing local Maa runtime, models and API key; the native
 checks above used an isolated Maa v5.14.3 installation and Noto Sans SC on
 Linux amd64. This does not verify Windows hardware input, UAC, driver
 installation or reboot detection. No paid model was called.
+
+The first Actions run of these repairs then stalled in `setup-go`'s remote
+cache restore. The runner log reported an authentication error after ten
+minutes, with Go 1.27.3 already present locally. The workflow disables this
+optional remote Go cache on the persistent runner; Go's local module and
+build caches, all validation commands and the benchmark gate are retained.

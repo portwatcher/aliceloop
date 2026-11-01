@@ -5,6 +5,8 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+# The persistent runner retains Go's module and build caches locally. Avoid
+# the optional remote Go cache, whose authentication retries can stall setup.
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -14,7 +16,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27.x'
-          cache: true
+          cache: false
       - run: CGO_ENABLED=0 go test -v ./...
       - run: CGO_ENABLED=0 go vet ./...
       - run: CGO_ENABLED=0 go build -o aliceloop ./cmd/aliceloop
@@ -40,7 +42,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27.x'
-          cache: true
+          cache: false
       - run: CGO_ENABLED=0 go build -o aliceloop ./cmd/aliceloop
       - shell: bash
         run: |
@@ -89,7 +91,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27.x'
-          cache: true
+          cache: false
       - shell: bash
         run: |
           export CGO_ENABLED=0

@@ -240,6 +240,11 @@ directory, so the shared host is not changed), runs
 `aliceloop bench --suite run --seeds 3 --baseline bench/baseline.json` and
 uploads the results JSON as an artifact.
 
+The persistent runner uses Go's local module and build caches. The optional
+remote Go cache in `setup-go` is disabled: cache authentication retries had
+held up setup for over ten minutes before compilation. This leaves the
+toolchain selection and validation commands unchanged ([setup-go caching](https://github.com/actions/setup-go/blob/v5/README.md#caching-dependency-files-and-build-outputs)).
+
 The headless job disables Vulkan driver discovery for its process with
 `VK_DRIVER_FILES=/dev/null` and the older `VK_ICD_FILENAMES` spelling.
 [The Vulkan loader supports these overrides](https://github.com/KhronosGroup/Vulkan-Loader/blob/main/docs/LoaderDriverInterface.md#overriding-the-default-driver-discovery).
