@@ -806,10 +806,13 @@ the runtime is installed on this machine.
 
 Not verified:
 
-- The Linux CPU reference on the CI runner. `bench/baseline.json` is unchanged and keeps
-  the old rates until a runner's `bench-results` artifact replaces it. Expect
-  `latency-2`, `popup-0.3` and `patrol-hud-dropouts` at 3/3 and `combined` at 2/3
-  there; timing on that host may differ.
+- The Linux CPU reference on the CI runner was then verified: Verify run 41310778029
+  for `f220c77` (these fixes merged with `main`) ran the bench job in 6
+  minutes and its `bench-results` artifact became `bench/baseline.json`:
+  `latency-2`, `popup-0.3` and `patrol-hud-dropouts` 3/3, `combined` 2/3,
+  the other eight 3/3, both controls failing at their nodes, menu scenarios
+  at about 6 s and the patrol ones at 10–13 s on that host, the same rates as
+  on Windows.
 - A real game. The capture rule only sees a frame that is exactly the old one: an
   old page that keeps animating passes at once, and on a live game `post_delay_ms`
   stays the tool. `Popup.Dismiss` has only met the simulator's dialog. A live run's

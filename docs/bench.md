@@ -242,18 +242,17 @@ aliceloop bench --seeds 3 --out bench/results
 cp bench/results/<the new file>.json bench/baseline.json
 ```
 
-The current reference is the Linux amd64 CPU run at `460702c`, Maa v5.14.3
-and Noto Sans SC. The pickup-margin repair raises `patrol-obstacles` from
-2/3 to 3/3; every other scenario keeps its previous pass rate, including
-the negative controls and the known limits below 100%. No comparison
-tolerance was increased. The original Windows reference and the Linux
-repair evidence are recorded in [verification.md](verification.md).
-
-The engine changes after `388fdf9` raise `latency-2`, `popup-0.3`,
-`patrol-hud-dropouts` and `combined` above that reference. The baseline keeps
-the old rates until a runner's `bench-results` artifact replaces it, which is
-safe in the meantime: the comparison only gates a drop, so a rise does not fail
-the job, but it also does not yet protect the new rates.
+The current reference is the Linux amd64 CPU run at `f220c77` on the CI
+runner (Verify run 41310778029, Maa v5.14.3, Noto Sans SC): the engine
+fixes of 2026-11-01 raised `latency-2`, `popup-0.3` and
+`patrol-hud-dropouts` to 3/3 and `combined` to 2/3 (its seed 2 rewords 角色
+and must stop without a model), every other scenario kept its rate, and the
+negative controls still fail at their nodes. A menu scenario takes about
+6 s on the runner, as on the Windows development machine, since Maa's CPU
+inference replaced the software Vulkan adapter there. No comparison
+tolerance was increased. The earlier references, the Windows one at
+`b16622c` and the Linux one at `460702c`, are recorded in
+[verification.md](verification.md).
 
 A pull request that changes the engine shows the before and after table of
 scenarios it was not tuned on.
