@@ -232,3 +232,11 @@ Noto Sans SC from Google Fonts' repository, both under the job's temporary
 directory, so the shared host is not changed), runs
 `aliceloop bench --suite run --seeds 3 --baseline bench/baseline.json` and
 uploads the results JSON as an artifact.
+
+The headless job disables Vulkan driver discovery for its process with
+`VK_DRIVER_FILES=/dev/null` and the older `VK_ICD_FILENAMES` spelling.
+[The Vulkan loader supports these overrides](https://github.com/KhronosGroup/Vulkan-Loader/blob/main/docs/LoaderDriverInterface.md#overriding-the-default-driver-discovery).
+With no available GPU provider, [Maa falls back to CPU inference](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview/#maaresourcesetoption).
+This avoids a software Vulkan adapter making OCR timing depend on the runner's
+graphics setup. The full scenario set, success baseline, tolerance and negative
+controls are used as usual.

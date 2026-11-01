@@ -30,6 +30,11 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      # Headless validation uses Maa's CPU fallback, not a software Vulkan
+      # adapter. Set both names for current and older Vulkan loaders.
+      VK_DRIVER_FILES: /dev/null
+      VK_ICD_FILENAMES: /dev/null
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
