@@ -39,7 +39,8 @@ The lists between `<!-- sync:… -->` markers and the two passages between `<!--
 
 <!-- /sync -->
 
-*Enforced by* `Recipe.Validate` (`recipe.go`). *Proved by* `TestContractRecords` (the table), `TestValidationRefusesUnsafeOrDanglingData`, `TestRecoveriesAndAbsentValidate`.
+`harness.Guide` names each of these and those of `game`, `entries`, `repeat` and `recoveries`, `version` aside, which the harness writes. `recoveries` is written with `json_patch`: `set` does not take it.\
+*Enforced by* `Recipe.Validate` (`recipe.go`), `harness.Guide`. *Proved by* `TestContractRecords` (the table), `TestValidationRefusesUnsafeOrDanglingData`, `TestRecoveriesAndAbsentValidate`, `TestGuideNamesEveryRecipeField`.
 
 <a id="r3"></a>**R3. `game`** names the game and how a run reaches it.
 
