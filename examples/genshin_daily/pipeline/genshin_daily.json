@@ -2978,6 +2978,22 @@
     },
     "timeout": 10000
   },
+  "CF.Full": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.CraftPanel",
+          "Cf.Five"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "CF.G.Wait": {
     "action": {
       "param": {},
@@ -3019,14 +3035,19 @@
               "kind": "text"
             },
             {
-              "name": "go",
-              "node": "Lbl.CraftGo",
-              "kind": "text"
+              "name": "condensed",
+              "node": "Read.CraftCondensed",
+              "kind": "number"
             },
             {
               "name": "count",
               "node": "Read.CraftCount",
               "kind": "number"
+            },
+            {
+              "name": "go",
+              "node": "Lbl.CraftGo",
+              "kind": "text"
             },
             {
               "name": "resin",
@@ -3051,6 +3072,75 @@
               {
                 "roi": "resin",
                 "min": 40
+              },
+              {
+                "any": [
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 0,
+                        "max": 0
+                      },
+                      {
+                        "roi": "count",
+                        "max": 5
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 1,
+                        "max": 1
+                      },
+                      {
+                        "roi": "count",
+                        "max": 4
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 2,
+                        "max": 2
+                      },
+                      {
+                        "roi": "count",
+                        "max": 3
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 3,
+                        "max": 3
+                      },
+                      {
+                        "roi": "count",
+                        "max": 2
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 4,
+                        "max": 4
+                      },
+                      {
+                        "roi": "count",
+                        "max": 1
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           },
@@ -3162,6 +3252,148 @@
       "param": {
         "all_of": [
           "Lbl.BenchIntro"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "CF.Minus": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "item",
+              "node": "Lbl.CraftItem",
+              "kind": "text"
+            },
+            {
+              "name": "condensed",
+              "node": "Read.CraftCondensed",
+              "kind": "number"
+            },
+            {
+              "name": "count",
+              "node": "Read.CraftCount",
+              "kind": "number"
+            },
+            {
+              "name": "minus",
+              "node": "Pt.CraftMinus",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "item",
+                "contains": "浓缩树脂"
+              },
+              {
+                "any": [
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 0,
+                        "max": 0
+                      },
+                      {
+                        "roi": "count",
+                        "min": 6
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 1,
+                        "max": 1
+                      },
+                      {
+                        "roi": "count",
+                        "min": 5
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 2,
+                        "max": 2
+                      },
+                      {
+                        "roi": "count",
+                        "min": 4
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 3,
+                        "max": 3
+                      },
+                      {
+                        "roi": "count",
+                        "min": 3
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 4,
+                        "max": 4
+                      },
+                      {
+                        "roi": "count",
+                        "min": 2
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "click": "minus",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 5,
+    "next": [
+      "CF.Minus",
+      "CF.Final"
+    ],
+    "on_error": [
+      "CF.Plus"
+    ],
+    "post_delay": 800,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.CraftPanel",
+          "Read.CraftCount"
         ]
       },
       "type": "And"
@@ -3345,6 +3577,11 @@
               "kind": "text"
             },
             {
+              "name": "condensed",
+              "node": "Read.CraftCondensed",
+              "kind": "number"
+            },
+            {
               "name": "count",
               "node": "Read.CraftCount",
               "kind": "number"
@@ -3362,8 +3599,73 @@
                 "contains": "浓缩树脂"
               },
               {
-                "roi": "count",
-                "max": 4
+                "any": [
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 0,
+                        "max": 0
+                      },
+                      {
+                        "roi": "count",
+                        "max": 4
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 1,
+                        "max": 1
+                      },
+                      {
+                        "roi": "count",
+                        "max": 3
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 2,
+                        "max": 2
+                      },
+                      {
+                        "roi": "count",
+                        "max": 2
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 3,
+                        "max": 3
+                      },
+                      {
+                        "roi": "count",
+                        "max": 1
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "roi": "condensed",
+                        "min": 4,
+                        "max": 4
+                      },
+                      {
+                        "roi": "count",
+                        "max": 0
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           },
@@ -3556,7 +3858,7 @@
     },
     "max_hit": 1,
     "next": [
-      "CF.Plus"
+      "CF.Minus"
     ],
     "on_error": [
       "CF.Blocked"
@@ -5466,6 +5768,27 @@
       "type": "And"
     }
   },
+  "Cf.Five": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.CraftCondensed",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "5"
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Cl.Agree": {
     "action": {
       "param": {},
@@ -6004,6 +6327,7 @@
     },
     "next": [
       "CF.Short",
+      "CF.Full",
       "CF.Snap",
       "CF.NoItem"
     ],
@@ -15912,6 +16236,23 @@
     "post_delay": 0,
     "recognition": {
       "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "Pt.CraftMinus": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          890,
+          553,
+          12,
+          12
+        ]
+      },
       "type": "DirectHit"
     }
   },
