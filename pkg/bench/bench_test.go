@@ -216,14 +216,7 @@ func TestScoreReadsTheEngineAndTheWorld(t *testing.T) {
 // Menu scenarios through Maa's Tasker and OCR, including loading frames
 // and a missing target. They skip without the runtime or a CJK font.
 func TestMenuScenariosRunThroughTheEngine(t *testing.T) {
-	rt := maaext.DefaultRuntime()
-	face, err := Prerequisites(rt, os.Getenv("ALICELOOP_TEST_CJK_FONT"))
-	if errors.Is(err, ErrPrerequisite) {
-		t.Skip(err)
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
+	rt, face := nativeBenchPrerequisites(t)
 	s, err := LoadSuite(filepath.Join("..", "..", SuiteFile))
 	if err != nil {
 		t.Fatal(err)
@@ -258,4 +251,17 @@ func TestMenuScenariosRunThroughTheEngine(t *testing.T) {
 			}
 		})
 	}
+}
+
+func nativeBenchPrerequisites(t *testing.T) (maaext.Runtime, sim.FaceFunc) {
+	t.Helper()
+	rt := maaext.DefaultRuntime()
+	face, err := Prerequisites(rt, os.Getenv("ALICELOOP_TEST_CJK_FONT"))
+	if errors.Is(err, ErrPrerequisite) {
+		t.Skip(err)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rt, face
 }

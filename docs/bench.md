@@ -49,7 +49,7 @@ The menu recipe recognizes the loading label in a small ROI before searching
 for menu actions, then captures again without input. This lets a transition
 finish even when full-screen OCR is slower than the node's next-list timeout;
 the loading loop and the scenario still have finite hit, step and wall caps.
-The success baseline and negative controls stay unchanged.
+The transition success baseline and negative controls stay unchanged.
 
 ## The perturbations
 
@@ -61,11 +61,11 @@ sequence of captures and inputs give the same frames, labels and timings;
 the engine's own timing decides that sequence, so two runs of one seed can
 still differ where the engine polls a different number of times. The
 patrol's key holds last as long as the key was really down, so its
-positions also follow the host's timing: a run that ends near a radius
-boundary can pass on one run and fail on the next (`patrol-obstacles`
-seed 2 does). With three seeds one flip moves a pass rate by 0.33, more
-than the tolerance, so the baseline keeps such a scenario's lower rate: a
-rate above the baseline never fails.
+positions also follow the host's timing. Its recipe arrives within 3.8 world
+units of a pickup's 4-unit sphere, leaving room for the HUD's coordinate
+rounding before pressing F. The world independently checks that every pickup
+was collected; reaching a rounded coordinate alone is not a pass. With three
+seeds one outcome changes a pass rate by 0.33, more than the tolerance.
 
 | perturbation | world | parameters | what it does |
 |---|---|---|---|
