@@ -25,6 +25,7 @@ type controllerRequest struct {
 	X, Y, X2, Y2 int
 	Milliseconds int
 	Key          string
+	Text         string `json:",omitempty"`
 	// Notches turns the wheel; At places the cursor at X, Y first.
 	Notches int  `json:",omitempty"`
 	At      bool `json:",omitempty"`
@@ -155,6 +156,13 @@ func (d *elevatedController) Swipe(ctx context.Context, x, y, x2, y2, ms int) er
 func (d *elevatedController) KeyTap(ctx context.Context, key string) error {
 	return d.KeyHold(ctx, key, 40)
 }
+func (d *elevatedController) InputText(ctx context.Context, text string) error {
+	if err := validateText(text); err != nil {
+		return err
+	}
+	_, err := d.call(ctx, controllerRequest{Operation: "text", Text: text})
+	return err
+}
 func (d *elevatedController) KeyHold(ctx context.Context, key string, ms int) error {
 	_, err := d.call(ctx, controllerRequest{Operation: "key", Key: key, Milliseconds: ms})
 	return err
@@ -206,6 +214,15 @@ func controllerOperation(ctx context.Context, driver bridge.TargetDriver, r cont
 		return controllerResponse{Error: "invalid controller input"}
 	}
 	switch r.Operation {
+	case "text":
+		if err = validateText(r.Text); err != nil {
+			break
+		}
+		if input, ok := driver.(bridge.TextInput); ok {
+			err = input.InputText(ctx, r.Text)
+		} else {
+			err = fmt.Errorf("controller does not support text input")
+		}
 	case "ready":
 		if ready, ok := driver.(interface{ controllerReady() error }); ok {
 			err = ready.controllerReady()

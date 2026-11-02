@@ -157,11 +157,14 @@ func (d *Driver) controllerEmergencyRelease() controllerEmergencyRelease {
 	// Captured before workers start: never read Driver fields concurrently
 	// with a blocked capture or a pending close.
 	input := d.input
-	return func(ctx context.Context, keys []string, pointer *controllerRequest) error {
+	return func(ctx context.Context, keys []string, pointer *controllerRequest, text bool) error {
 		if input == nil {
 			return fmt.Errorf("Interception input is not connected")
 		}
 		var failures []error
+		if text {
+			failures = append(failures, input.releaseKeys())
+		}
 		for _, key := range keys {
 			if err := ctx.Err(); err != nil {
 				return errors.Join(append(failures, err)...)

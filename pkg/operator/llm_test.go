@@ -28,7 +28,7 @@ func TestLLMOperatorAsksForOneStepWithTheFrame(t *testing.T) {
 		t.Fatalf("action %+v err %v", a, err)
 	}
 	body, _ := json.Marshal(got)
-	for _, want := range []string{`"name":"act"`, "data:image/png;base64,", "1024x576", "the rules", "1. key ESC: close the popup → screen unchanged", `"enum":["click","double_click"`} {
+	for _, want := range []string{`"name":"act"`, "data:image/png;base64,", `"detail":"high"`, "1024x576", "the rules", "1. key ESC: close the popup → screen unchanged", `"enum":["click","double_click"`} {
 		if !strings.Contains(string(body), want) {
 			t.Fatalf("request lacks %q: %s", want, body)
 		}
@@ -56,6 +56,27 @@ func TestLLMOperatorRejectsInvalidStepsAndMissingCalls(t *testing.T) {
 }
 
 func TestActionValidation(t *testing.T) {
+	for _, tc := range []struct {
+		raw   string
+		valid bool
+	}{
+		{`{"action":"drag","x":2,"y":3,"x2":99,"y2":99,"duration_ms":700}`, true},
+		{`{"action":"drag","x":2,"y":3,"x2":100,"y2":99,"duration_ms":700}`, false},
+		{`{"action":"drag","x":2,"y":3,"x2":99,"y2":99,"duration_ms":0}`, false},
+		{`{"action":"drag","x":2,"y":3,"x2":99,"y2":99,"duration_ms":5001}`, false},
+		{`{"action":"zoom","x":50,"y":40,"width":50,"height":60}`, true},
+		{`{"action":"zoom","x":50,"y":40,"width":51,"height":60}`, false},
+		{`{"action":"zoom","x":0,"y":0,"width":0,"height":60}`, false},
+	} {
+		var a Action
+		if err := json.Unmarshal([]byte(tc.raw), &a); err != nil {
+			t.Fatal(err)
+		}
+		if err := a.Validate(100, 100); (err == nil) != tc.valid {
+			t.Fatalf("%s: %v", tc.raw, err)
+		}
+	}
+
 	for _, a := range []Action{{Kind: Key, Key: "ESC"}, {Kind: Type, Text: "player one"}, {Kind: Scroll, X: 1, Y: 1, Notches: -3}, {Kind: Done}, {Kind: GiveUp}, {Kind: Wait}, {Kind: RightClick, X: 99, Y: 99}} {
 		if err := a.Validate(100, 100); err != nil {
 			t.Fatalf("%+v: %v", a, err)

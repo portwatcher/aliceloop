@@ -35,9 +35,11 @@ func (s *script) Step(_ context.Context, t operator.Turn) (operator.Action, erro
 // arrived.
 type desk struct {
 	stage
-	inputs  []string
-	fixesOn string
-	inErr   error
+	inputs     []string
+	fixesOn    string
+	inErr      error
+	observeErr error
+	empty      bool
 }
 
 func (d *desk) note(s string) error {
@@ -59,6 +61,9 @@ func (d *desk) Scroll(_ context.Context, x, y, n int) error {
 // Observe returns frames of the screen's size, so the model keeps seeing
 // a scaled frame and its coordinates keep being scaled back.
 func (d *desk) Observe(context.Context) (Observation, error) {
+	if d.observeErr != nil || d.empty {
+		return Observation{}, d.observeErr
+	}
 	if d.changed {
 		return Observation{Screen: "world", Frame: wide(color.Gray{200})}, nil
 	}
@@ -89,10 +94,10 @@ func blockerOn(d *desk) Blocker {
 
 func TestComputerDrivesTheScreenAndResolvesOnDoneWithAChange(t *testing.T) {
 	d := &desk{stage: stage{screen: "domain_entrance"}, fixesOn: "left click 4,6"}
-	op := &script{actions: []operator.Action{{Kind: operator.Key, Key: "ESC"}, {Kind: operator.Click, X: 2, Y: 3, Reason: "the close button"}, {Kind: operator.Done}}}
-	m := Computer{Operator: op, Settle: 1, Rules: "rules"}
+	op := &script{actions: []operator.Action{{Kind: operator.Key, Key: "ESC"}, {Kind: operator.Click, X: 2, Y: 3, Reason: "the close button"}, {Kind: operator.Done}, {Kind: operator.Done}}}
+	m := Computer{Operator: op, Settle: 1, Rules: "rules", MaxWidth: 1024}
 	outcome, detail, err := m.Resolve(context.Background(), blockerOn(d))
-	if err != nil || outcome != Resolved || len(op.turns) != 3 {
+	if err != nil || outcome != Resolved || len(op.turns) != 4 {
 		t.Fatalf("outcome %v detail %q err %v turns %d", outcome, detail, err, len(op.turns))
 	}
 	if strings.Join(d.inputs, "|") != "key ESC|left click 4,6" {
@@ -119,8 +124,10 @@ func TestComputerDeclinesWhatItCannotFix(t *testing.T) {
 		want string
 	}{
 		"give up":             {&script{actions: []operator.Action{{Kind: operator.GiveUp, Reason: "a login prompt"}}}, &desk{stage: stage{screen: "domain_entrance"}}, "give_up: a login prompt"},
-		"done without change": {&script{actions: []operator.Action{{Kind: operator.Done}}}, &desk{stage: stage{screen: "domain_entrance"}}, "done but the screen is as the blocker's"},
+		"done without change": {&script{actions: []operator.Action{{Kind: operator.Done}}}, &desk{stage: stage{screen: "domain_entrance"}}, "verify completion on the fresh full screen"},
 		"operator error":      {&script{err: errors.New("capped")}, &desk{stage: stage{screen: "domain_entrance"}}, "step 1: capped"},
+		"observation error":   {&script{}, &desk{observeErr: errors.New("capture failed")}, "initial observation unavailable"},
+		"empty observation":   {&script{}, &desk{empty: true}, "initial observation unavailable"},
 		"steps exhausted":     {&script{actions: []operator.Action{{Kind: operator.Wait}, {Kind: operator.Wait}, {Kind: operator.Wait}}}, &desk{stage: stage{screen: "domain_entrance"}}, "2 steps without done"},
 		"input error":         {&script{actions: []operator.Action{{Kind: operator.Type, Text: "abc"}, {Kind: operator.GiveUp}}}, &desk{stage: stage{screen: "domain_entrance"}, inErr: errors.New("no text input")}, "type \"abc\" → no text input; screen unchanged"},
 	}

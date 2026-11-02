@@ -151,6 +151,30 @@ func (i *interceptionInput) Close() error {
 		return nil
 	}
 	var failures []error
+	failures = append(failures, i.releaseKeysLocked())
+	for down := range i.buttons {
+		if err := i.mouse.write(mousePacket(mouseInput{State: down << 1})); err != nil {
+			failures = append(failures, err)
+		} else {
+			delete(i.buttons, down)
+		}
+	}
+	if err := errors.Join(failures...); err != nil {
+		return err
+	}
+	i.closed = true
+	return errors.Join(i.keyboard.Close(), i.mouse.Close())
+}
+
+// releaseKeys keeps the connection usable after a canceled text operation.
+func (i *interceptionInput) releaseKeys() error {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	return i.releaseKeysLocked()
+}
+
+func (i *interceptionInput) releaseKeysLocked() error {
+	var failures []error
 	for id, k := range i.keys {
 		k.Flags |= keyUp
 		if err := i.keyboard.write(keyboardPacket(k)); err != nil {
@@ -159,16 +183,5 @@ func (i *interceptionInput) Close() error {
 			delete(i.keys, id)
 		}
 	}
-	for down := range i.buttons {
-		if err := i.mouse.write(mousePacket(mouseInput{State: down << 1})); err != nil {
-			failures = append(failures, err)
-		} else {
-			delete(i.buttons, down)
-		}
-	}
-	if len(failures) != 0 {
-		return errors.Join(failures...)
-	}
-	i.closed = true
-	return errors.Join(i.keyboard.Close(), i.mouse.Close())
+	return errors.Join(failures...)
 }

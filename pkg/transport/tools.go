@@ -29,6 +29,7 @@ type ToolCall struct {
 type TurnImage struct {
 	Label   string
 	DataURL string
+	Detail  string // Optional vision detail (e.g. "high" for small CAPTCHA text).
 }
 
 // TurnMessage is one message of a tool-use conversation, independent of
@@ -76,7 +77,11 @@ func ResponsesTurn(ctx context.Context, client *http.Client, base, key string, r
 		case "user":
 			parts := []any{map[string]string{"type": "input_text", "text": m.Text}}
 			for _, img := range m.Images {
-				parts = append(parts, map[string]string{"type": "input_text", "text": img.Label}, map[string]string{"type": "input_image", "image_url": img.DataURL})
+				part := map[string]string{"type": "input_image", "image_url": img.DataURL}
+				if img.Detail != "" {
+					part["detail"] = img.Detail
+				}
+				parts = append(parts, map[string]string{"type": "input_text", "text": img.Label}, part)
 			}
 			input = append(input, map[string]any{"role": "user", "content": parts})
 		case "assistant":
@@ -152,7 +157,11 @@ func ChatTurn(ctx context.Context, client *http.Client, base, key string, req Tu
 		case "user":
 			parts := []any{map[string]string{"type": "text", "text": m.Text}}
 			for _, img := range m.Images {
-				parts = append(parts, map[string]string{"type": "text", "text": img.Label}, map[string]any{"type": "image_url", "image_url": map[string]string{"url": img.DataURL}})
+				part := map[string]string{"url": img.DataURL}
+				if img.Detail != "" {
+					part["detail"] = img.Detail
+				}
+				parts = append(parts, map[string]string{"type": "text", "text": img.Label}, map[string]any{"type": "image_url", "image_url": part})
 			}
 			messages = append(messages, map[string]any{"role": "user", "content": parts})
 		case "assistant":

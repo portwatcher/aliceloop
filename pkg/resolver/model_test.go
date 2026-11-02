@@ -137,7 +137,7 @@ func TestModelAndComputerTakeAStartScreenBlocker(t *testing.T) {
 		t.Fatalf("model: %v %q %v calls %d", outcome, detail, err, d.calls)
 	}
 	desk := &desk{stage: stage{screen: "domain_entrance"}, fixesOn: "key ESC"}
-	op := &script{actions: []operator.Action{{Kind: operator.Key, Key: "ESC"}, {Kind: operator.Done}}}
+	op := &script{actions: []operator.Action{{Kind: operator.Key, Key: "ESC"}, {Kind: operator.Done}, {Kind: operator.Done}}}
 	on := blockerOn(desk)
 	on.Kind = KindStartScreen
 	if outcome, detail, err := (Computer{Operator: op, Settle: 1}).Resolve(context.Background(), on); err != nil || outcome != Resolved {

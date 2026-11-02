@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 
@@ -67,6 +68,15 @@ func (a sessionActor) Key(_ context.Context, name string) error {
 // Type enters text through the controller's text input.
 func (a sessionActor) Type(_ context.Context, text string) error {
 	return a.direct(a.ctx.RunActionDirect(maa.ActionTypeInputText, &maa.InputTextParam{InputText: text}, maa.Rect{}, nil))
+}
+
+// Drag holds the left button (or first touch contact) through Maa's Swipe.
+func (a sessionActor) Drag(_ context.Context, x, y, x2, y2, ms int) error {
+	start, end := maa.Rect{x, y, 1, 1}, maa.Rect{x2, y2, 1, 1}
+	return a.direct(a.ctx.RunActionDirect(maa.ActionTypeSwipe, &maa.SwipeParam{
+		Begin: maa.NewTargetRect(start), End: []maa.Target{maa.NewTargetRect(end)},
+		Duration: []time.Duration{time.Duration(ms) * time.Millisecond},
+	}, start, nil))
 }
 
 // Scroll sends wheel notches at a point: positive scrolls down in

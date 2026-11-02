@@ -17,13 +17,17 @@ import (
 type controllerHeldInputs struct {
 	keys    map[string]bool
 	pointer *controllerRequest
+	text    bool
 }
 
 var errControllerReleaseUnsettled = errors.New("controller input release did not settle")
 
-type controllerEmergencyRelease func(context.Context, []string, *controllerRequest) error
+type controllerEmergencyRelease func(context.Context, []string, *controllerRequest, bool) error
 
 func (h *controllerHeldInputs) begin(r controllerRequest) {
+	if r.Operation == "text" && validateText(r.Text) == nil {
+		h.text = true
+	}
 	if r.Operation == "key" || r.Operation == "key_down" {
 		h.keys[strings.ToUpper(r.Key)] = true
 	}
@@ -35,6 +39,9 @@ func (h *controllerHeldInputs) begin(r controllerRequest) {
 func (h *controllerHeldInputs) finish(r controllerRequest, success bool) {
 	if !success {
 		return
+	}
+	if r.Operation == "text" {
+		h.text = false
 	}
 	if r.Operation == "key" || r.Operation == "key_up" {
 		delete(h.keys, strings.ToUpper(r.Key))
@@ -59,7 +66,7 @@ func (h *controllerHeldInputs) releaseUsing(driver bridge.TargetDriver, timeout 
 		copy := *h.pointer
 		pointer = &copy
 	}
-	if len(keys) == 0 && pointer == nil {
+	if len(keys) == 0 && pointer == nil && !h.text {
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
@@ -67,10 +74,17 @@ func (h *controllerHeldInputs) releaseUsing(driver bridge.TargetDriver, timeout 
 	done := make(chan error, 1)
 	go func() {
 		if emergency != nil {
-			done <- emergency(ctx, keys, pointer)
+			done <- emergency(ctx, keys, pointer, h.text)
 			return
 		}
 		var failures []error
+		if h.text {
+			if releaser, ok := driver.(interface{ releaseControllerText(context.Context) error }); ok {
+				failures = append(failures, releaser.releaseControllerText(ctx))
+			} else {
+				failures = append(failures, fmt.Errorf("controller cannot confirm text key release"))
+			}
+		}
 		for _, key := range keys {
 			if err := ctx.Err(); err != nil {
 				failures = append(failures, err)
@@ -98,6 +112,7 @@ func (h *controllerHeldInputs) releaseUsing(driver bridge.TargetDriver, timeout 
 		if err == nil {
 			clear(h.keys)
 			h.pointer = nil
+			h.text = false
 		}
 		return err
 	case <-ctx.Done():

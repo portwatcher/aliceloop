@@ -830,20 +830,40 @@ behind one cap: a run charges at most `run_budget_usd` and makes at most
    On a blocker the chosen answer is one of the recipe's `recoveries` (its
    own nodes, such as "close whatever is open" or "press ESC once") or
    none.
-3. `computer_use: on` (the default): when the recoveries did not change the
-   screen, the model above operates it as a desktop agent does — click,
-   double or right click, a key, free typed text (at most 200 bytes), the
-   wheel — one step per call, at most 8 steps, reading the screen itself
-   (Maa's OCR is not consulted; the recipe's `avoid` labels are rules it is
-   told). It resolves the blocker only when the screen then differs; `done`
-   on an unchanged screen, `give_up` and the step cap hand the blocker to
-   the pause or stop it would have reached anyway.
+3. `computer_use: on` (the default): when the recoveries did not clear the
+   blocker, the configured LLM operates the screen — click, double or right
+   click, drag, a key, typed text (at most 200 bytes), or the wheel. It also
+   handles explicit `captcha` blockers. It reads the captured screen at its
+   full resolution with high image detail, and can request a native-resolution
+   `zoom` crop for small or distorted characters. Maa's OCR is not consulted;
+   the recipe's `avoid` labels are rules the model is told.
+   A slider or puzzle uses a bounded drag through Maa's Swipe; ordered
+   characters or pictures use successive clicks; letter/digit images use
+   exact, case-sensitive text input, preserving leading zeros, then submission.
+   After a failure or refresh, the model reads the new challenge, clears the
+   previous answer and retries. Each blocker allows at most 32 model steps,
+   including zoom, waits and completion checks, within the shared run caps
+   (the default `run_model_calls` is still 20 across all stages).
+   A first `done` requests a fresh full-screen observation; a second `done`
+   confirms it. A changed challenge alone never resolves computer use, and a
+   small cleared overlay can resolve even if the catalog still names the same
+   background. `give_up`, unavailable observations and exhausted caps hand the
+   blocker to the existing pause or stop resolver.
+
+On Windows, the Interception driver and its elevated helper now implement
+text input for Latin letters, digits and spaces using the target keyboard
+layout and Caps Lock state. Unsupported characters are rejected before any
+text is sent; this is not general Unicode text input. A live game or IME may
+still reject or transform keystrokes, so the model must inspect the result.
+The native Maa action path is tested with a synthetic controller; **actual
+GeeTest challenges and Win32 CAPTCHA text fields have not been verified in a
+game** ([verification](docs/verification.md)).
 
 `run_budget_usd: 0` turns the fallback off; without a key, a ledger ceiling
 or a price for the model the LLM stages are off as well (a Jev-like
 provider alone still answers, bounded by the call cap), and `doctor` says
 why. The run's `run.json` records the calls made, refused, escalated and
-charged. None of this has run against a game yet (verification.md).
+charged. The model fallback has not been verified against a real game CAPTCHA.
 
 Any OpenAI-compatible endpoint works (Responses, or Chat Completions with
 strict function tools), but the spend guard must be able to price the model

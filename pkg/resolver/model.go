@@ -97,7 +97,7 @@ func (m Model) Resolve(ctx context.Context, b Blocker) (Outcome, string, error) 
 	for _, r := range b.Recoveries {
 		choices = append(choices, nav.Choice{ID: r.Node, Description: r.Description})
 	}
-	choices = append(choices, nav.Choice{ID: none, Description: "None of the listed recoveries fits this screen; leave it to the user."})
+	choices = append(choices, nav.Choice{ID: none, Description: "None of the listed recoveries fits this screen; let the next resolver inspect it (computer use when enabled)."})
 	frame, screen := b.Frame, b.Screen
 	var tried []string
 	var log []string

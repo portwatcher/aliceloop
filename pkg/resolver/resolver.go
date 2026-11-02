@@ -5,8 +5,8 @@
 // resolver decides what happens when nobody else could. The default last
 // resolver pauses, notifies the user and resumes when the screen changes.
 //
-// AliceLoop ships no captcha solver. Resolvers for specific blockers are
-// supplied by the owner and registered ahead of the last one.
+// The configured computer-use operator can attempt visible CAPTCHAs; owners
+// may also register specialized resolvers ahead of the last one.
 package resolver
 
 import (
@@ -45,6 +45,8 @@ const (
 	KindUnknownScreen = "unknown_screen"
 	// KindStartScreen is a game that is not on a screen the recipe starts from.
 	KindStartScreen = "start_screen"
+	// KindCaptcha is an explicitly recognized verification challenge.
+	KindCaptcha = "captcha"
 )
 
 // DefaultKinds are the kinds the model-backed resolvers handle unless told

@@ -1,6 +1,6 @@
 // Package operator is computer use for a stuck run: a model that sees
 // the screen itself and drives it with the inputs a desktop agent has —
-// click, double and right click, a key, typed text, the wheel — one step
+// click, double and right click, drag, a key, typed text, the wheel — one step
 // at a time, each step one model call. It is the last model-backed stage
 // of a blocker (design §8.6): the recipe's own recoveries come first; the
 // operator is for the popup, prompt or text field the recipe never
@@ -24,15 +24,17 @@ const (
 	Key         = "key"
 	Type        = "type"
 	Scroll      = "scroll"
+	Drag        = "drag"
+	Zoom        = "zoom"
 	Wait        = "wait"
-	// Done says the blocker is handled; the resolver checks the screen.
+	// Done requests completion, confirmed on another fresh model turn.
 	Done = "done"
 	// GiveUp says the operator cannot handle this screen.
 	GiveUp = "give_up"
 )
 
 // Kinds lists every action kind, in the order the model is shown them.
-var Kinds = []string{Click, DoubleClick, RightClick, Key, Type, Scroll, Wait, Done, GiveUp}
+var Kinds = []string{Click, DoubleClick, RightClick, Drag, Key, Type, Scroll, Zoom, Wait, Done, GiveUp}
 
 // Keys the operator may press, by the driver's key names.
 var Keys = func() []string {
@@ -55,30 +57,48 @@ const (
 	MaxText = 200
 	// MaxScroll is the most wheel notches one scroll step may send.
 	MaxScroll = 10
+	// MaxDragMS bounds a finite drag, including a slider or puzzle piece.
+	MaxDragMS = 5000
 )
 
 // Action is one step the model chose. Coordinates are pixels of the frame
 // the model saw (the resolver scales them to the screen). Text is typed
 // as given; Notches scroll down when positive.
 type Action struct {
-	Kind    string `json:"action"`
-	X       int    `json:"x"`
-	Y       int    `json:"y"`
-	Key     string `json:"key,omitempty"`
-	Text    string `json:"text,omitempty"`
-	Notches int    `json:"notches,omitempty"`
-	Reason  string `json:"reason,omitempty"`
+	Kind       string `json:"action"`
+	X          int    `json:"x"`
+	Y          int    `json:"y"`
+	X2         int    `json:"x2,omitempty"`
+	Y2         int    `json:"y2,omitempty"`
+	DurationMS int    `json:"duration_ms,omitempty"`
+	Width      int    `json:"width,omitempty"`
+	Height     int    `json:"height,omitempty"`
+	Key        string `json:"key,omitempty"`
+	Text       string `json:"text,omitempty"`
+	Notches    int    `json:"notches,omitempty"`
+	Reason     string `json:"reason,omitempty"`
 }
 
 // Validate checks the action against the frame's size.
 func (a Action) Validate(width, height int) error {
 	switch a.Kind {
-	case Click, DoubleClick, RightClick, Scroll:
+	case Click, DoubleClick, RightClick, Scroll, Drag, Zoom:
 		if a.X < 0 || a.Y < 0 || a.X >= width || a.Y >= height {
 			return fmt.Errorf("%s at (%d,%d) is outside the %dx%d frame", a.Kind, a.X, a.Y, width, height)
 		}
 		if a.Kind == Scroll && (a.Notches == 0 || a.Notches < -MaxScroll || a.Notches > MaxScroll) {
 			return fmt.Errorf("scroll needs notches in ±1..%d", MaxScroll)
+		}
+		if a.Kind == Drag {
+			if a.X2 < 0 || a.Y2 < 0 || a.X2 >= width || a.Y2 >= height {
+				return fmt.Errorf("drag end (%d,%d) is outside the %dx%d frame", a.X2, a.Y2, width, height)
+			}
+			if a.DurationMS < 100 || a.DurationMS > MaxDragMS {
+				return fmt.Errorf("drag needs duration_ms in 100..%d", MaxDragMS)
+			}
+		}
+		if a.Kind == Zoom && (a.Width <= 0 || a.Height <= 0 || a.Width > width-a.X || a.Height > height-a.Y) {
+			return fmt.Errorf("zoom rectangle must fit inside the %dx%d frame", width, height)
 		}
 	case Key:
 		if !contains(Keys, a.Key) {
@@ -112,6 +132,10 @@ func (a Action) String() string {
 		s = fmt.Sprintf("type %q", a.Text)
 	case Scroll:
 		s = fmt.Sprintf("scroll %d at (%d,%d)", a.Notches, a.X, a.Y)
+	case Drag:
+		s = fmt.Sprintf("drag (%d,%d) to (%d,%d) in %d ms", a.X, a.Y, a.X2, a.Y2, a.DurationMS)
+	case Zoom:
+		s = fmt.Sprintf("zoom (%d,%d) %dx%d", a.X, a.Y, a.Width, a.Height)
 	default:
 		s = a.Kind
 	}

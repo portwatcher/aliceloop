@@ -103,6 +103,17 @@ failure is reported, with its pending state retained for another close attempt.
 If a device is unplugged during a press, software cannot guarantee delivery of
 the release; reconnect it and inspect the target before continuing.
 
+`InputText` supports CAPTCHA text consisting of Latin letters, digits and
+spaces (1–200 bytes). It translates the whole string with the target thread's
+keyboard layout before sending any key, accounts for Caps Lock, and sends
+finite Shift/character strokes through Interception. An active modifier, an
+unsupported character or a layout requiring Ctrl/Alt is rejected before text
+input. Cancellation and focus loss release the exact scan codes already sent;
+the helper retries uncertain releases before acknowledging cancellation.
+This is not general Unicode input. The clipboard and keyboard layout are not
+changed; an IME can still transform the result. Real game text fields and IME
+behavior remain unverified.
+
 Capture remains PrintWindow/BitBlt. Installing an input driver does not repair
 an empty capture or guarantee that a particular application accepts input.
 If Windows refuses foreground activation, focus the target and retry.
@@ -132,6 +143,7 @@ On 2026-11-02, Windows 11 build 26300 with one 1920×1080 monitor (details in
   repeated download or UAC. Verify `doctor` reports RESTART before reboot, and an
   unusable device after reboot is not treated as another installation or restart
   request.
+- Check mixed-case CAPTCHA text, leading zeros, Caps Lock and IME behavior in a real game field.
 - Check coordinates on a second monitor with negative origin.
 - Through the elevated helper: Stop during permission, and closing the owning
   process during a held input.

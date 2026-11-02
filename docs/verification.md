@@ -932,3 +932,62 @@ Not verified:
   exceptions, not blocks; the file format's meaning here was not documented.
 - NCGuard: about 5 minutes of input without the game closing says nothing about what
   it logged, or about the account.
+
+## 2026-11-02: CAPTCHA computer-use capabilities
+
+Computer use now accepts explicit `captcha` blockers as well as unknown/start
+screens. It adds a finite drag routed through Maa's Swipe and a `zoom` crop,
+keeps the captured resolution by default, and requests high image detail.
+The prompt covers sliders/puzzles, ordered characters/pictures and exact
+letter/digit transcription from one or more images, including case and leading
+zeros. Failed challenges can be reread and retried within 32 blocker steps and
+the existing shared run cap (still 20 calls by default). Completion needs a
+second `done` on a fresh full-screen model turn; a refreshed image alone is no
+longer computer-use success, and the same catalog background no longer
+prevents it.
+
+The Windows driver previously did not implement `bridge.TextInput` at all.
+It now types Latin letters, digits and spaces through Interception, including
+through the elevated pipe. Text is mapped using the target thread's layout
+and the sampled Caps Lock state; unsupported characters/layouts and active
+modifiers are rejected before typing. Cancellation and focus loss release
+character and Shift scan codes; uncertain releases are retried before the
+helper acknowledges cancellation. General Unicode text input is not supplied.
+The layout translation follows Microsoft's [VkKeyScanExW documentation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-vkkeyscanexw)
+and [MapVirtualKeyExW documentation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-mapvirtualkeyexw).
+
+Checked on macOS arm64:
+
+- Before the fix, the new resolver regressions failed because `captcha` was
+  declined, a changed challenge was immediately resolved, and zoom/drag could
+  not deliver input. They pass after the change. The retry case crosses eight
+  steps, preserves exact answers, retains the same background classification
+  and requires fresh completion confirmation.
+- `TestComputerZoomMapsDragBackToTheScreen` checks a native crop from a scaled
+  overview and the translated drag endpoints and duration. Action validation
+  rejects out-of-frame endpoints/crops and invalid durations. Missing/empty
+  captures decline without acting on an old frame.
+- `TestTextStrokeReleasesModifiersOnFailure` exercises scan-code release on
+  cancellation, lost focus and a failed write. The elevated pipe test delivers
+  `0aB39Z` unchanged, rejects control characters, waits for text release before
+  cancellation acknowledgement and keeps the connection usable afterward.
+- **Native Maa v5.14.3:** installed in an isolated cache without OCR/classifier
+  models; `TestComputerCaptchaActionsThroughMaa` passed. A local HTTP model
+  fixture sends zoom, drag, click, text, ENTER and two completion calls through
+  the real Tasker, `AliceResolve`, direct actions and a synthetic controller.
+  Maa delivered the expected crop-adjusted drag coordinates and 650 ms duration,
+  click coordinates, exact text and ENTER code. This extends verification beyond
+  protocol validation but does not test an actual model's visual reasoning.
+- CGO-free full tests, vet, build, selftest and the full race suite passed. The four CI build targets
+  (windows/amd64 with the GUI subsystem, darwin/arm64, darwin/amd64 and
+  linux/amd64) and the Windows driver test binary cross-compiled. Doctor ran;
+  the normal default runtime/OCR resources and provider key are absent, so its
+  model fallback is off. The isolated native runtime above was explicitly
+  selected for the integration test.
+
+Still unverified: a real model/paid endpoint solving a CAPTCHA; actual GeeTest
+sliders, puzzles and ordered-character challenges in a game; Win32 text-field
+acceptance, Caps Lock and IME behavior on a live Windows target; success rates,
+latency and cost. No real game, account or paid model endpoint was used here.
+The model's second completion decision is a visual judgment, not a provider-side
+CAPTCHA success receipt. Pause retains its existing screen-change rule.

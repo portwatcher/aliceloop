@@ -265,7 +265,7 @@ func (f *Fallback) ForRecipe(l *recipe.Loaded) {
 		fmt.Fprintf(&b, "Never click or confirm anything labelled: %s.\n", strings.Join(l.Avoid, ", "))
 	}
 	if f.model != nil {
-		f.model.Rules = b.String() + "It is stuck at the node in the state, on the screen shown. Each choice is a recovery the recipe can run; pick the one whose description matches what the screen shows, or none when the screen is a game state none of them addresses."
+		f.model.Rules = b.String() + "It is stuck at the node in the state, on the screen shown. Each choice is a recovery the recipe can run; pick the one whose description matches what the screen shows, or none when the screen is a game state none of them addresses. A CAPTCHA requiring visual reasoning and input belongs to computer use: choose none unless a listed recovery actually solves it; refreshing the challenge is not solving it."
 	}
 	if f.computer != nil {
 		f.computer.Rules = b.String() + "It is stuck at the node in the state, on the screen shown; the recoveries listed as tried did not change it. Clear what is in the way so the routine can continue from a screen it knows, then call done."
