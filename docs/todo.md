@@ -7,12 +7,12 @@ GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或�
 ## 1. 最近两次提交
 
 两次提交都只修改文档，为新产品方向“语音陪玩、主动学习与授权代打”确立需求基线，
-并规划 Harness² 后台学习的接入实验。两者都已在 `origin/main` 上，均为需求而非已上线功能。
+并规划 Harness² 后台学习的接入实验。两者已变基到上游 `a37403f` 之上，现在位于 `dev`（`271f2ac`、`d6567ec`），均为需求而非已上线功能。
 
 | 时间 | 提交 | 内容 | 改动文件 |
 | --- | --- | --- | --- |
-| 2026-11-02 15:34 | `20c0356` docs: plan Harness2 background learning integration | 新增 [§10.1](companion-requirements.md#harness2-integration)：直接使用固定版本（`6868817`）的 google-research/harness2，作为可选的后台学习组件，以独立 Python 进程运行，通过适配器调用 AliceLoop 试验；授权、停止、预算与验证仍由 AliceLoop 掌控（H2-01～H2-09，验收 AC-15～AC-18） | `docs/companion-requirements.md` (+94)、`README.md` (+3) |
-| 2026-11-02 15:06 | `b0a2aa1` docs: define companion learning and delegated play requirements | 新建 [需求文档](companion-requirements.md)：陪玩观察、教学练习、委托代打三种状态及其权限；语音、同步观察、主动提问、共同记忆、教学视频、技能验证与委托、界面和架构衔接；分期 P0～P4，验收 AC-01～AC-14 | `docs/companion-requirements.md` (+303)、`README.md` (+6)、`docs/design.md` (+7) |
+| 2026-11-02 15:34 | `d6567ec`（原 `20c0356`）docs: plan Harness2 background learning integration | 新增 [§10.1](companion-requirements.md#harness2-integration)：直接使用固定版本（`6868817`）的 google-research/harness2，作为可选的后台学习组件，以独立 Python 进程运行，通过适配器调用 AliceLoop 试验；授权、停止、预算与验证仍由 AliceLoop 掌控（H2-01～H2-09，验收 AC-15～AC-18） | `docs/companion-requirements.md` (+94)、`README.md` (+3) |
+| 2026-11-02 15:06 | `271f2ac`（原 `b0a2aa1`）docs: define companion learning and delegated play requirements | 新建 [需求文档](companion-requirements.md)：陪玩观察、教学练习、委托代打三种状态及其权限；语音、同步观察、主动提问、共同记忆、教学视频、技能验证与委托、界面和架构衔接；分期 P0～P4，验收 AC-01～AC-14 | `docs/companion-requirements.md` (+303)、`README.md` (+6)、`docs/design.md` (+7) |
 
 ## 2. 当前待办事项
 
@@ -20,9 +20,9 @@ GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或�
 
 - [ ] `codex/decision-model-research`：Jev-like 决策模型选型调查（新文档
   `docs/decision-model-research.md`，并修改 `README.md`、`docs/openai.md`）尚未提交，
-  需要提交并集成
-- [ ] `codex/companion-requirements`：工作区干净，提交已在 `origin/main`，
-  按 [AGENTS.md](../AGENTS.md) 的清理规则删除 worktree 和分支
+  基于旧的 `20c0356`，需要变基到 `dev` 后提交并集成
+- [ ] `codex/companion-requirements`：工作区干净，其提交已变基为 `dev` 上的
+  `271f2ac`、`d6567ec`（哈希不同、内容相同），确认后删除 worktree 和分支
 
 ### 陪玩与学习（开发前待确定，见 [需求 §12](companion-requirements.md#12-开发前待确定事项)）
 
