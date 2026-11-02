@@ -18,11 +18,9 @@ GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或�
 
 ### 进行中的 worktree
 
-- [ ] `codex/decision-model-research`：Jev-like 决策模型选型调查（新文档
-  `docs/decision-model-research.md`，并修改 `README.md`、`docs/openai.md`）尚未提交，
-  基于旧的 `20c0356`，需要变基到 `dev` 后提交并集成
-- [ ] `codex/companion-requirements`：工作区干净，其提交已变基为 `dev` 上的
-  `271f2ac`、`d6567ec`（哈希不同、内容相同），确认后删除 worktree 和分支
+无。2026-11-02 已处理：`codex/decision-model-research` 的 Jev-like 决策模型调研
+（[decision-model-research.md](decision-model-research.md)）已提交到 `dev`；
+`codex/companion-requirements` 的提交已以新哈希在 `dev` 上，worktree 和分支均已删除。
 
 ### 陪玩与学习（开发前待确定，见 [需求 §12](companion-requirements.md#12-开发前待确定事项)）
 
