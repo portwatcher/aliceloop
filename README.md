@@ -37,6 +37,9 @@ What that line rests on today:
 describe Alice learning from shared play, player input, questions and tutorial
 videos, then using verified skills for explicitly authorized tasks. These are
 requirements, not shipped features; the workflows below describe the current app.
+They also include a [Harness² integration experiment](docs/companion-requirements.md#harness2-integration)
+for an optional background learning component, with AliceLoop retaining execution
+control and independent validation.
 
 **Download:** [the latest release](https://github.com/portwatcher/aliceloop/releases/latest)
 holds the Windows desktop binary `aliceloop-<version>-windows-amd64.exe` and
