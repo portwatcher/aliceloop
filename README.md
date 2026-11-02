@@ -1,14 +1,31 @@
 # AliceLoop
 
-An agent layer on [MaaFramework](https://github.com/MaaXYZ/MaaFramework) for
-screen-driven game tasks on Windows and Android. A task is a **recipe**: a
-per-game Maa pipeline that Maa's Tasker runs, plus the custom nodes AliceLoop
-registers for screen classification, exact resource accounting, guarded input,
-closed-loop navigation and blocker resolution. Running a recipe makes no model
-calls on its happy path; when a run is stuck, a configured model may only pick
-one of the recipe's own recovery nodes, under a per-run cap. Per-game knowledge
-lives in the recipe's data; the engine does not change per game, and no input
-is ever recorded and replayed.
+**General low-latency GUI agent, compiled by an LLM.**
+
+An LLM works the live screen and writes what it learns into a **recipe**: a
+[MaaFramework](https://github.com/MaaXYZ/MaaFramework) pipeline plus the custom
+nodes AliceLoop registers for screen classification, exact resource accounting,
+guarded input, closed-loop navigation and blocker resolution. Maa's Tasker then
+runs the recipe with no model in the loop, so a step waits for a frame and not
+for a model, and the happy path costs $0. When a run is stuck, a configured
+model may choose among the recipe's own recovery nodes and, if those do not
+clear the blocker, operate the screen one step per call, all under a per-run
+cap. A target needs only a window on Windows or an Android screen, with no SDK
+and no access to its engine. Per-target knowledge lives in the recipe's data;
+the engine does not change per target, and no input is ever recorded and
+replayed.
+
+What that line rests on today:
+
+- **General:** the design is. The targets proved live are games on Windows, the
+  Zenless Zone Zero and Genshin Impact dailies. Aion 2 has only been probed, and
+  no non-game application has been tried.
+- **Low-latency:** a run has no model round trip on its happy path. Pieces are
+  measured ([design](docs/design.md#1-objective)), but there is no end-to-end
+  comparison with an agent that calls a model every step.
+- **Compiled by an LLM:** `aliceloop cook` is built and has ended `verified` only
+  in $0 dry runs on the simulator; it has made no paid run. The recipes that
+  pass live were written the same way by hand, in live sessions.
 
 [Design](docs/design.md) describes the architecture and the
 [direction decided on 2026-10-28](docs/design.md#9-direction-2026-10-28):

@@ -2,8 +2,10 @@
 
 ## Scope and context
 
-- AliceLoop is a Go actor framework with an embedded web console. Read
-  `docs/design.md` for the architecture and `README.md` for supported workflows.
+- AliceLoop is a general low-latency GUI agent in Go with an embedded web
+  console: an LLM compiles recipes (`aliceloop cook`) that MaaFramework runs with
+  no model on the happy path. Read `docs/design.md` for the architecture and
+  `README.md` for supported workflows.
 - Keep the core build CGO-free. Native MaaFramework support is loaded at runtime;
   ordinary builds and tests must work without Maa libraries, devices, or API keys.
 - Reuse existing packages, web components, theme tokens, and official brand

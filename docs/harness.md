@@ -5,7 +5,8 @@ recipes were written by hand: look at the live game, measure, write a few
 nodes, run one entry, read the evidence, repair, repeat, until every entry
 passes live. A model drives that loop through tools; the harness owns the
 caps, the measurements, the recipe file and the verdict. It is decision D3 of
-[design.md](design.md#9-direction-2026-10-28). What a cook guarantees (its
+[design.md](design.md#9-direction-2026-10-28), and the "compiled by an LLM" of
+the project's slogan, which no paid run has tested yet. What a cook guarantees (its
 tools and gates, the measurement rule, the attachment kinds, the caps, the
 statuses, the done criteria) is the C part of [contract.md](contract.md); this
 page holds the mechanics behind it and what was verified where.

@@ -1,6 +1,6 @@
 # AliceLoop (`portwatcher/aliceloop`) — Architecture & Implementation Design
 
-> **Slogan:** General low latency complex task actor framework based on llm  
+> **Slogan:** General low-latency GUI agent, compiled by an LLM  
 > **Domain:** `aliceloop.com`  
 > **Repository:** `github.com/portwatcher/aliceloop`
 
@@ -8,7 +8,7 @@
 
 ## 1. Objective
 
-AliceLoop is an agent layer on top of [MaaFramework](https://github.com/MaaXYZ/MaaFramework) (owner decision, 2026-10-26). Maa's Tasker runs each game's pipeline — recognize, act, follow `next`, run `[JumpBack]` handlers and `on_error` — and AliceLoop supplies what Maa lacks:
+AliceLoop is a GUI agent built as a layer on top of [MaaFramework](https://github.com/MaaXYZ/MaaFramework) (owner decision, 2026-10-26). Maa's Tasker runs each game's pipeline — recognize, act, follow `next`, run `[JumpBack]` handlers and `on_error` — and AliceLoop supplies what Maa lacks:
 
 - **Custom nodes** for the three things that distinguish AliceLoop from a hand-written Maa project: closed-loop open-world navigation, irreversible-spending safety, and bounded model integration; plus screen classification and blocker resolution (§8.4, §8.6).
 - **Custom controllers** for targets Maa does not drive itself: the deterministic simulator, AliceLoop's own Win32 driver with the permission-scoped elevated Windows helper (§8.2).
@@ -23,6 +23,12 @@ Rules that follow from the decisions:
 3. **`needs_user` is not part of a run.** Runtime blockers go through an ordered resolver chain (§8.6).
 4. **A run's model use is bounded, never free-form (revised 2026-10-30, twice).** A daily run still costs $0 on its happy path: a ranked decision calls the decider only when two or more candidates are eligible, and the model-backed resolvers only on a blocker. The first two stages choose among the recipe's own nodes or decline; the third, computer use, lets the configured LLM drive the screen with the inputs a desktop agent has (click, drag, key, typed text, wheel, a native-resolution crop), one step per call, only after the recipe's recoveries did not clear the blocker, and requires completion to be confirmed by the model on a fresh full-screen observation. All three share one per-run cap (`run_budget_usd`, `run_model_calls`) on top of the ledger's ceiling; a run without a key or with a cap of 0 makes no model calls. Building and repairing a recipe remain the open-ended model uses, always under a spend cap.
 5. **No asynchronous decider.** Custom actions are short or are closed loops of their own; the loop between them is Maa's.
+
+**Positioning (owner decision, 2026-11-02).** The slogan replaces "General low latency complex task actor framework based on llm", kept in [discussion.md](discussion.md) as history. "Actor framework" reads as Erlang or Akka, and "based on llm" reads as a model call on every step, which the run path exists to avoid. Each remaining word is a claim with a stated basis:
+
+- **General:** the engine does not change per target (rule 2), and a target needs only pixels and an input path, with no SDK or engine access. Proved live on games on Windows only (§8.9). Reaching a target can still take data or a model: Aion 2 ignored injected input until Interception ([windows-input.md](windows-input.md)), and the ZZZ flash needed a trained classifier ([zzz_daily.md](zzz_daily.md)).
+- **Low-latency:** a run has no model round trip on its happy path (rule 4). Measured pieces: one minimap observation about 50 ms on the simulator and one fix 76 ms on saved Genshin frames (§5); the ZZZ fight loop about 133 ms a frame while it ran OCR on every frame ([zzz_daily.md](zzz_daily.md)). There is no end-to-end comparison with an agent that calls a model per step, and a stuck run's model calls are not low-latency.
+- **Compiled by an LLM:** the word means `aliceloop cook` (§9 D3), not `planner.Compile` ([compile.md](compile.md)). It describes the design, not yet a result: the cook has reached `verified` only in $0 dry runs on the simulator and has made no paid run ([harness.md](harness.md)). The recipes that pass live were written by hand through the same loop.
 
 **Status (2026-10-28).** The ZZZ daily completed live on 2026-10-27 (through a console connection removed the next day) and every stage of the Genshin daily passed live on 2026-10-28 through `run --native` sequences, though never as one unbroken daily (§8.9). `run GAME RECIPE` with game launch, manifest conditions and recipe packaging exists since phase 2a (2026-10-28) and has not run against a game. The build harness exists since phase 2b (2026-10-28) and has made no paid run; `build --dry-run` verified the loop at $0 against the simulator. The console (phase 3, 2026-10-29) runs, manages and builds recipes from the browser through the same code; it has been driven against the simulator only.
 

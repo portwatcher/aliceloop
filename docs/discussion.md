@@ -6,7 +6,8 @@
 > recipe engine, which was deleted on 2026-10-28 (last in git at fca43f2); a recipe
 > is now a MaaFramework pipeline directory. [README.md](../README.md) describes what
 > exists now; the model configuration, deciders and spend guard the code keeps are
-> in [openai.md](openai.md).
+> in [openai.md](openai.md). The slogan and the actor architecture discussed below
+> are also history: [design.md](design.md#1-objective) holds the current positioning.
 
 > **Model:** Gemini 4 Argon · **Created:** 2026-10-20 13:08 · **Published:** 2026-10-24 12:14
 
