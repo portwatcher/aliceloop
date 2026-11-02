@@ -186,6 +186,11 @@ schema check, so the planner is told to keep citations inside `assumptions`.
 
 ## Deciders
 
+For the dated Jev-like model shortlist, vision leaderboard comparisons, paid API
+prices and latency evidence, and RTX 5070 Ti deployment limits, see
+[Decision-model research (2026-11-02)](decision-model-research.md). It records
+research and candidates, not completed provider integrations or game benchmarks.
+
 `decider.Decider` ranks candidate IDs (`RankChoices(ctx, state, rules,
 choices)`); `decider.Normalize` rejects unknown, duplicate, negative or
 nonfinite scores, adds missing candidates at zero and normalizes the

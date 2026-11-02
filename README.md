@@ -916,7 +916,10 @@ gateway). Nothing is priced by the ledger; the plan's quota is the cost, and
 the tool-call, call and time caps still bound every use. See
 [coding agents](docs/coding-agents.md).
 [OpenAI setup](docs/openai.md) describes the endpoints, the spend guard and the
-deciders; [compile output](docs/compile.md) and [planner questions](docs/clarifier.md)
+deciders. The [decision-model research snapshot](docs/decision-model-research.md)
+compares Jev-like APIs, vision benchmarks, prices and RTX 5070 Ti deployment
+candidates, with the unverified integration and hardware limits stated separately.
+[Compile output](docs/compile.md) and [planner questions](docs/clarifier.md)
 describe the structured compile infrastructure and the question types. No API credentials or paid calls are required for
 tests or selftest.
 
