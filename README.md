@@ -32,6 +32,12 @@ What that line rests on today:
 `aliceloop run GAME RECIPE` with a GUI launcher, and an agent harness
 (`aliceloop cook`) that constructs recipes until they are verified live.
 
+**Planned product direction (2026-11-02):** the
+[voice companion, active learning and delegated play requirements](docs/companion-requirements.md)
+describe Alice learning from shared play, player input, questions and tutorial
+videos, then using verified skills for explicitly authorized tasks. These are
+requirements, not shipped features; the workflows below describe the current app.
+
 **Download:** [the latest release](https://github.com/portwatcher/aliceloop/releases/latest)
 holds the Windows desktop binary `aliceloop-<version>-windows-amd64.exe` and
 its `SHA256SUMS`. Nothing else is needed: on first start it installs the

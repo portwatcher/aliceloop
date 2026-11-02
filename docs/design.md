@@ -4,6 +4,13 @@
 > **Domain:** `aliceloop.com`  
 > **Repository:** `github.com/portwatcher/aliceloop`
 
+> **Product requirements (2026-11-02, not implemented):**
+> [Voice companion, active learning and delegated play](companion-requirements.md)
+> defines the next direction. It adds observational input evidence (not replay),
+> proactive teaching questions and authorized handoff. Its architecture section
+> identifies changes needed to the current input-recording, run and dependency
+> boundaries below; it does not claim the runtime contracts have already changed.
+
 ---
 
 ## 1. Objective
