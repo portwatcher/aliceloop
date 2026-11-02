@@ -52,7 +52,7 @@ entries = [
     {"name": "Lottery", "description": "Claim the free snack box", "timeout": "3m"},
     {"name": "Coffee", "description": "Order the barista's coffee, verified +80 battery", "timeout": "3m"},
     {"name": "Rewards", "description": "Claim the activity reward tiers", "timeout": "3m"},
-    {"name": "Combat", "description": "Run the bounty simulation until the battery is below 20, each spend verified", "timeout": "20m"},
+    {"name": "Combat", "description": "Run the bounty simulation until the battery is below 20, each spend verified", "timeout": "50m"},  # 91 s a fight at the slowest (2026-11-02), for combat.MAX_FIGHTS
 ]
 
 recipe = {"version": "aliceloop.recipe/1", "name": "zzz_daily", "game": game,

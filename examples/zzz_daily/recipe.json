@@ -22469,7 +22469,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 3000,
-      "max_hit": 10
+      "max_hit": 30
     },
     {
       "name": "Cb.Low",
@@ -23027,7 +23027,7 @@
       "timeout_ms": 30000,
       "rate_limit_ms": 1500,
       "post_delay_ms": 0,
-      "max_hit": 20
+      "max_hit": 60
     },
     {
       "name": "CB.G.Blocked",
@@ -26121,7 +26121,7 @@
     {
       "name": "Combat",
       "description": "Run the bounty simulation until the battery is below 20, each spend verified",
-      "timeout": "20m"
+      "timeout": "50m"
     }
   ],
   "recoveries": [

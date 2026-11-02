@@ -7,6 +7,11 @@ costs 20 battery."""
 from handbook import chain, popups
 from zzz import KEY_E, LMB, R_MENU, RMB, SPACE, add, blocked, classify, color, combo, done, entry, gated, number, ocr, point, presence, refs, scr, screen, text, wait
 
+# A full battery plus the coffee is 320, sixteen fights of 20 (2026-11-02: 240,
+# coffee to 320, and 完成's old limit of 10 stopped the eleventh). Every step
+# taken once per fight shares this limit, with room above sixteen.
+MAX_FIGHTS = 30
+
 
 def build():
     add({"name": "Is.SimSetup", "recognition": scr("sim_setup"), "action": {"type": "DoNothing"}})
@@ -85,7 +90,7 @@ def build():
                         number("battery", "Read.CbBattery"), number("cost", "Read.CbCost")],
            "when": {"all": [{"roi": "next", "equals": "下一步"}, {"roi": "bounty", "equals": "赏金专项"},
                             {"roi": "selected", "not_empty": True}, affordable]}, "click": "next"},
-          g_list, g_err, post=2000, max_hit=30)
+          g_list, g_err, post=2000, max_hit=MAX_FIGHTS)
     # Partial stage, ported from the former YAML open_partial_stage_editor,
     # remove_*_card and save_partial_stage (1080p taps calibrated 2026-10-25;
     # live again 2026-10-29 02:51 with 20 battery against the 100 template):
@@ -151,7 +156,7 @@ def build():
     gated("CB.Deploy", {"type": "And", "all_of": ["Is.Squad", "Sq.Agree"]},
           {"readings": [text("deploy", "Read.Deploy"), number("battery", "Read.SqBattery"), number("cost", "Read.SqCost")],
            "when": {"all": [{"roi": "deploy", "equals": "出战"}, affordable]}, "click": "deploy"},
-          refs("CB.Fight", "CB.F.Wait"), g_err, post=3000, max_hit=30)
+          refs("CB.Fight", "CB.F.Wait"), g_err, post=3000, max_hit=MAX_FIGHTS)
     add({"name": "Is.Squad", "recognition": scr("sim_squad"), "action": {"type": "DoNothing"}})
     results(ratio, g_list, g_err)
     # Finish on the card setup: both crops agree and read below 20 (former YAML
@@ -161,7 +166,7 @@ def build():
     done("CB.FinishSetup", {"type": "And", "all_of": ["Is.SimSetup", "Cb.Agree", "Cb.Low"]})
     fight()
     popups("CB.G", g_list, g_err)
-    wait("CB.G.Wait", g_list, g_err, 20)
+    wait("CB.G.Wait", g_list, g_err, 2 * MAX_FIGHTS)  # one wait per fight, on the load after 完成 (2026-11-02)
     blocked("CB.G.Blocked", "unknown_screen", "combat: no calibrated step matched (new screen observed; see the last frame)", g_list)
 
 
@@ -256,4 +261,4 @@ def results(ratio, g_list, g_err):
     gated("CB.Complete", scr("sim_result"),
           {"readings": [text("done", "Read.ResultDone"), number("battery", "Read.RsBattery")],
            "when": {"all": [{"roi": "done", "equals": "完成"}, {"roi": "battery", "min": 20}]}, "click": "done"},
-          g_list, g_err, post=3000, max_hit=10)
+          g_list, g_err, post=3000, max_hit=MAX_FIGHTS)

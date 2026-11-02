@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/cond"
 )
@@ -156,6 +157,45 @@ func TestGenshinCraftStopsAtFive(t *testing.T) {
 	for name, c := range when {
 		if c.Match(map[string]string{"item": "浓缩树脂", "go": "合成", "resin": "192", "count": "1"}, "") {
 			t.Errorf("%s matched without the condensed reading", name)
+		}
+	}
+}
+
+// TestZZZCombatCarriesAFullBattery keeps the combat loop's limits above a full
+// battery plus the coffee: 320, sixteen fights of 20. 完成's limit of 10 stopped
+// the eleventh fight live (2026-11-02), where each node's hits per fight and the
+// 91 s of the slowest fight were measured.
+func TestZZZCombatCarriesAFullBattery(t *testing.T) {
+	const fights = 16
+	l, err := Load(filepath.Join("..", "..", "examples", "zzz_daily"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	perFight := map[string]int{"CB.Next": 1, "CB.Deploy": 1, "CB.Complete": 1, "CB.G.Wait": 1, "CB.F.Wait": 5, "CB.Fight": 2}
+	seen := 0
+	for _, n := range l.Nodes {
+		hits, ok := perFight[n.Name]
+		if !ok {
+			continue
+		}
+		seen++
+		if n.MaxHit != nil && *n.MaxHit < hits*fights {
+			t.Errorf("%s: max_hit %d, %d fights take %d", n.Name, *n.MaxHit, fights, hits*fights)
+		}
+	}
+	if seen != len(perFight) {
+		t.Errorf("found %d of the %d combat nodes", seen, len(perFight))
+	}
+	for _, e := range l.Entries {
+		if e.Name != "Combat" {
+			continue
+		}
+		d, err := e.Duration()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if need := fights * 91 * time.Second; d < need {
+			t.Errorf("Combat timeout %s, %d fights take %s", d, fights, need)
 		}
 	}
 }

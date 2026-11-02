@@ -36,7 +36,7 @@ The `game` block of `recipe.json`:
 | `elevated` | `true` (the game runs as administrator) |
 
 `entries` lists the daily in order: `Video` 5m, `Lottery` 3m, `Coffee` 3m,
-`Rewards` 3m, `Combat` 20m, a plain sequence (each stage skips itself on an
+`Rewards` 3m, `Combat` 50m, a plain sequence (each stage skips itself on an
 observed `1/1`, so no `skip_when` or `repeat` is needed). `aliceloop recipe
 check` validates both blocks. The run is the game and the recipe:
 
@@ -199,6 +199,27 @@ live yet. Engine change the schema could not express: a `verify_delta` check tak
 most a timer-regenerating resource may exceed the expected change; the
 coffee check allows 2, the combat check 1. The drift path itself has not
 yet been exercised by a passing run.
+
+## Live run on 2026-11-02
+
+Release v0.3.0 through the Interception driver, one UAC, no model, `run`
+starting the game itself. `Video`, `Lottery`, `Coffee` and `Rewards` passed.
+The battery was at its cap: 240, the coffee made it 320, sixteen fights of 20.
+`Combat` stopped at `CB.R.Stuck` on the eleventh result, since `CB.Complete`
+had a limit of 10 hits; earlier days never needed more. `--entry Combat`
+finished from the result page, 101 → 2, every spend verified, including one of
+−19 through the combat check's drift of 1.
+
+Data fix, in the generators: the steps taken once per fight share a limit of 30
+fights (`CB.Next`, `CB.Deploy`, `CB.Complete`), `CB.G.Wait` allows two waits per
+fight (it took one, and its old 20 was the next limit), and the entry's timeout
+is 50m (fights took up to 91 s, so sixteen would have run past 20m).
+
+Checked offline only, through Maa on that night's frames with a driver that
+serves each fight's setup, squad, fight and result in order: the old recipe stops
+at the eleventh with `CB.Complete` at 10, as it did live, and the new one runs all
+sixteen to `CB.Finish`. The replay shortens the fights, so it does not exercise
+the new timeout. A full 320 in one live run is still to come.
 
 ## History
 

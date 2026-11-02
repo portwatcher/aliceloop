@@ -1699,7 +1699,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 10,
+    "max_hit": 30,
     "next": [
       "CB.CloseRename",
       "CB.FinishSetup",
@@ -3191,7 +3191,7 @@
       "param": {},
       "type": "DoNothing"
     },
-    "max_hit": 20,
+    "max_hit": 60,
     "next": [
       "CB.CloseRename",
       "CB.FinishSetup",
