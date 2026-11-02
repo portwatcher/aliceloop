@@ -1,0 +1,122 @@
+# AliceLoop 当前待办事项
+
+日期：2026-11-02。本文汇总当前未完成的工作，来源为仓库文档与 worktree 状态；
+GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或删除，并更新日期。
+现有行为以 [README](../README.md)、[实现契约](contract.md) 和 [架构设计](design.md) 为准。
+
+## 1. 最近两次提交
+
+两次提交都只修改文档，为新产品方向“语音陪玩、主动学习与授权代打”确立需求基线，
+并规划 Harness² 后台学习的接入实验。两者都已在 `origin/main` 上，均为需求而非已上线功能。
+
+| 时间 | 提交 | 内容 | 改动文件 |
+| --- | --- | --- | --- |
+| 2026-11-02 15:34 | `20c0356` docs: plan Harness2 background learning integration | 新增 [§10.1](companion-requirements.md#harness2-integration)：直接使用固定版本（`6868817`）的 google-research/harness2，作为可选的后台学习组件，以独立 Python 进程运行，通过适配器调用 AliceLoop 试验；授权、停止、预算与验证仍由 AliceLoop 掌控（H2-01～H2-09，验收 AC-15～AC-18） | `docs/companion-requirements.md` (+94)、`README.md` (+3) |
+| 2026-11-02 15:06 | `b0a2aa1` docs: define companion learning and delegated play requirements | 新建 [需求文档](companion-requirements.md)：陪玩观察、教学练习、委托代打三种状态及其权限；语音、同步观察、主动提问、共同记忆、教学视频、技能验证与委托、界面和架构衔接；分期 P0～P4，验收 AC-01～AC-14 | `docs/companion-requirements.md` (+303)、`README.md` (+6)、`docs/design.md` (+7) |
+
+## 2. 当前待办事项
+
+### 进行中的 worktree
+
+- [ ] `codex/decision-model-research`：Jev-like 决策模型选型调查（新文档
+  `docs/decision-model-research.md`，并修改 `README.md`、`docs/openai.md`）尚未提交，
+  需要提交并集成
+- [ ] `codex/companion-requirements`：工作区干净，提交已在 `origin/main`，
+  按 [AGENTS.md](../AGENTS.md) 的清理规则删除 worktree 和分支
+
+### 陪玩与学习（开发前待确定，见 [需求 §12](companion-requirements.md#12-开发前待确定事项)）
+
+- [ ] 确定首个目标游戏、系统、输入设备以及用于验证的小任务
+- [ ] 选定语音与视觉服务、采样策略、音视频传输方式和每小时预算
+- [ ] P0 可行性验证：真实游戏中画面、操作、语音的时间线对齐，语音打断，观察与控制隔离
+- [ ] 在原型中测量时间线对齐、停止延迟和游戏性能开销，然后确定门槛
+- [ ] 确定原始素材保留期限、云端处理范围、存储方案和记忆删除规则
+- [ ] 确定各类技能的验证次数、适用范围与重新验证条件
+- [ ] 确定视频链接首批支持的平台和输入设备的支持顺序
+- [ ] Harness² 首个接入实验（H2-08）：确定部署方式、适配协议、模拟器任务、对照预算与采用门槛
+
+### 配方已知问题（先修数据，同类问题复现再改引擎，见 [genshin_daily.md](genshin_daily.md)）
+
+- [ ] 原神 `Claim`：浓缩树脂为 0 时等待 30 秒而没有跳过（跳过判断发生在对话框打开之前）
+- [ ] 原神 `FindReward`：有一次走到秘境边缘后超时
+- [ ] 原神 `Claim` / `ClaimResin`：在秘境外运行循环时仍会失败（可选节点），
+  因为反向节点不能放进 Or
+- [ ] 原神完整日常：目前需要两次运行加一次 `--entry` 补完，还没有一次完整跑通
+
+## 3. 新增待办：OCR 模型升级到 PP-OCRv6
+
+把默认 OCR 模型从 PaddleOCR v4 换成 PP-OCRv6，首选 small 档。前提是先用 bench
+和实机截图测过准确率和延迟。v6 已在
+[MaaCommonAssets/OCR](https://github.com/MaaXYZ/MaaCommonAssets/tree/main/OCR)
+中提供 Maa 可直接加载的 `det.onnx` / `rec.onnx` / `keys.txt`，不需要改 Maa 的识别路径。
+
+现状：`pkg/maaext/install_ocr.go` 中 `OCRVersion = "PaddleOCR v4 zh_cn"`，
+默认下载 `OCR/ppocr_v4/zh_cn`。原神配方 610 个节点中有 113 个 OCR 识别，
+绝区零 451 个中有 104 个，全部带 ROI，用于界面签名、按钮标签、`avoid` 检查、
+数值读取（树脂、电池、血量）和坐标导航。
+
+| 候选 | det + rec 体积 | 屏幕文字识别率 | 语言 | 定位 |
+| --- | --- | --- | --- | --- |
+| `ppocr_v6/small` | 9.9 MB + 21.1 MB | 79.7% | 简繁中文、英文、日文及 46 种拉丁语系语言 | 首选：体积与精度折中 |
+| `ppocr_v6/tiny` | 1.8 MB + 4.5 MB | 71.2% | 同上但不含日文 | 速度优先的对照 |
+| `ppocr_v6/medium` | 62.1 MB + 76.5 MB | 82.5% | 同 small | 精度上限的对照，CPU 上较慢 |
+| `ppocr_v5/zh_cn` | 4.7 MB + 16.5 MB | — | 简繁中文、拼音、英文、日文 | 中间代对照 |
+
+识别率来自 PaddlePaddle 自己的内部多场景基准（“屏幕”一列），不是独立评测。
+v6 的语言覆盖不含韩文。
+
+步骤：
+
+1. 确认当前安装的 MaaFramework 版本能加载 v6 模型（paddle2onnx 的 `inference.json` 导出格式）。
+2. 用 `aliceloop bench --baseline bench/baseline.json` 和原神、绝区零的证据截图，
+   对比 v4、v5、v6 tiny、v6 small 的准确率和每次识别耗时。
+3. 在 `ocr.json` 里记录模型版本，版本变化时重新安装。现在只记录文件大小，
+   旧的 v4 安装不会自动升级。
+4. 修改 `OCRVersion` 和默认下载地址；如果需要按游戏选择模型，保留一个可配置的档位选项。
+5. 用新模型回放现有配方的 OCR 节点（`expected` 正则、数字读取、坐标解析），重新生成 bench 基线。
+6. 更新 `README.md`（MaaFramework, OCR and classifier models）和 `docs/design.md`
+   中关于 PaddleOCR v4 的描述。
+
+验收标准：
+
+- [ ] bench 通过率不低于 v4 基线，反向对照场景仍然失败
+- [ ] 单次 ROI 识别耗时不明显高于 v4，原神日常每帧耗时不超过当前的约 86 ms
+- [ ] 已有 v4 安装的机器在下次启动时自动升级，`doctor` 显示新版本
+- [ ] 原神和绝区零的 OCR 节点在证据截图上全部通过
+
+来源：[MaaCommonAssets/OCR](https://github.com/MaaXYZ/MaaCommonAssets/tree/main/OCR)
+（`ppocr_v6/README.md`、各档文件大小）、[PP-OCRv6 论文](https://arxiv.org/html/2606.13108)。
+
+## 4. 尚未验证的检查项
+
+下列各项都需要真实的 Windows 设备、游戏客户端或付费接口，CI 无法覆盖。
+文档中都标注为未验证。
+
+### Windows Interception 输入（[windows-input.md](windows-input.md)）
+
+- [ ] 在未安装驱动的情况下启动控制台：验证下载、校验、UAC 同意与拒绝、待重启门禁；
+  重启前再次启动不应重复下载或弹出 UAC；`doctor` 在重启前显示 RESTART
+- [ ] `InputText` 在真实游戏输入框中输入验证码文本：大小写混合、前导零、Caps Lock 和 IME 行为
+- [ ] 原点为负坐标的副显示器上的坐标映射
+- [ ] 经提权 helper：在权限弹窗期间 Stop，按键按住时关闭所属进程
+- [ ] 已启用 Windows Driver Policy 强制的设备
+- [ ] 原神在 Interception 路径上重新实机（之前的 SendInput 结果不能作为证据）；
+  绝区零已于 2026-11-02 通过 v0.3.0 的 Interception 驱动实机跑完各阶段，`windows-input.md` 的清单尚未更新
+
+### 配方实机（[genshin_daily.md](genshin_daily.md)、[zzz_daily.md](zzz_daily.md)）
+
+- [ ] 原神：合成上限 `CraftMake`、加宽的浓缩树脂裁剪区、合成回执、结果页浓缩图标门、
+  新模板的小地图行走
+- [ ] 绝区零：`Rcv.Esc` 恢复；满电 320 在一次运行中打完（16 场），以及 `Combat` 新的 50 分钟超时
+  （`drift` 路径已在 2026-11-02 实机验证：一次 −19 的扣减经战斗检查的 drift 1 通过）
+
+### 引擎与平台（[design.md §8.9](design.md#89-verification-status)）
+
+- [ ] `run GAME RECIPE` 端到端：启动游戏、提权启动、真实客户端上的起始画面检查、
+  原神清单的 `Cr.NoCraft` / `Rs.Spent` 条件、整个日常一次运行
+- [ ] 模型兜底：`AliceDecide` 排序、模型驱动的 resolver、升级到 LLM、computer use，
+  对真实游戏和付费接口（Jev、Clef 没有测试账号）
+- [ ] `AliceAbsent` 和重扫在实时画面上的行为；`--queue`；`--native` 经提权 helper
+- [ ] Maa 自带的 Win32 与 ADB 控制器对真实窗口或设备
+- [ ] macOS 与 Linux 上的运行时加载（目前只验证了构建）
+- [ ] 负载下的 OCR 延迟，以及 Maa `rate_limit` 下的反射延迟（与 PP-OCRv6 升级的测量一起做）
