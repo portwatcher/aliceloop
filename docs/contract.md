@@ -116,6 +116,14 @@ The lists between `<!-- sync:… -->` markers and the two passages between `<!--
 <a id="r6"></a>**R6. Refusals that matter.** Unknown fields (R1) and invalid or duplicate names (R2, R4). An `AliceRequire` guard needs positive current evidence on every satisfying path: an empty or negative-only condition is refused. The recipe's `avoid` labels join every `AliceRequire`'s own; a Maa `Click` or `LongPress` on an OCR node whose `expected` pattern matches an avoided label is refused, and so is one on unconstrained OCR while `avoid` is declared. Whether a frame-space value was measured is **not** the validator's concern: a hand-written recipe is trusted as data, and the measurement rule binds the cook (C5).\
 *Enforced by* `Recipe.checkAvoid`, `validateAction` (`validate.go`), `node.RequireParams.Validate`, `cond` input guards. *Proved by* `TestValidationRefusesUnsafeOrDanglingData` (avoided label, any text, negative guard), `TestMenuChainBecomesAMaaPipeline` (avoid merged), `TestRequireRejectsNegativeOnlyGuards`, `TestInputGuardNeedsPositiveCurrentEvidence`, `TestRequireRefusesFalseUnknownAmbiguousAndAvoided`.
 
+An `AliceRequire` macro step may be `{"chord":[18,49],"hold_ms":80}`:
+2–4 distinct nonnegative 32-bit controller codes held together, with
+modifiers first. Chords cannot also specify a key, wait, until or aim.
+`hold_ms` is 0–1000, with an effective minimum/default of 40 ms, and counts
+once toward the macro duration. Custom drivers reject unsupported chords
+or unknown codes before input; attempted presses are released in reverse order
+on failure or cancellation. Existing fresh-frame authorization applies.
+
 <a id="r7"></a>**R7. Attachments** are files inside the directory, each `{id, kind, path, sha256, source}` with a unique id, a clean relative slash path and the file's SHA-256. `Load` refuses a changed file, decodes routes and map frames strictly, needs a route's `frame` to be a `map_frame` and a minimap leg's route to be drawn in its localizer's frame, and a `world_map` of at most 16384 px a side. There is no kind for recorded input.
 
 <!-- sync:recipe-attachments -->

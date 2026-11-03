@@ -5,8 +5,8 @@ import (
 	"strings"
 )
 
-// MacroStep is one step of an AliceRequire macro: a key tapped, a key held
-// for hold_ms, or a wait with every key released. Keys are controller key
+// MacroStep is one step of an AliceRequire macro: a key tapped or held,
+// a simultaneous chord, or a wait with every key released. Keys are controller key
 // codes as in Input.Key.
 //
 //	[{"key": 52}, {"wait_ms": 300}, {"key": 69}, {"wait_ms": 700}, {"key": 69}]
@@ -27,9 +27,11 @@ import (
 //
 // Both need a session driver that captures while keys are sent.
 type MacroStep struct {
-	Key    *int `json:"key,omitempty"`
-	HoldMS int  `json:"hold_ms,omitempty"`
-	WaitMS int  `json:"wait_ms,omitempty"`
+	Key *int `json:"key,omitempty"`
+	// Chord holds 2–4 distinct keys together; modifiers go first.
+	Chord  []int `json:"chord,omitempty"`
+	HoldMS int   `json:"hold_ms,omitempty"`
+	WaitMS int   `json:"wait_ms,omitempty"`
 
 	Until   string `json:"until,omitempty"`
 	UntilMS int    `json:"until_ms,omitempty"`
@@ -96,6 +98,7 @@ const (
 	MaxMacroRepeat = 60
 	// MacroTapMS is the finite press a tapped key takes in the budget.
 	MacroTapMS = 40
+	MaxChordMS = 1000
 	// The observed steps' defaults (BetterGI retries a switch every 250 ms
 	// and gives up after 30 tries; a charged attack waits for no aim).
 	DefaultUntilMS      = 2000
@@ -170,6 +173,21 @@ func ValidateMacro(steps []MacroStep) (int, error) {
 
 func (s MacroStep) validate() (int, error) {
 	switch {
+	case len(s.Chord) > 0:
+		if s.Key != nil || s.WaitMS != 0 || s.Until != "" || s.UntilMS != 0 || s.RetryMS != 0 || s.Aim != "" || s.AimMS != 0 || s.Gain != 0 || s.AimTolerance != 0 || s.AimSweep != 0 {
+			return 0, fmt.Errorf("chord is a step of its own, with optional hold_ms")
+		}
+		if len(s.Chord) < 2 || len(s.Chord) > 4 || s.HoldMS < 0 || s.HoldMS > MaxChordMS {
+			return 0, fmt.Errorf("chord needs 2–4 distinct key codes and hold_ms 0–%d", MaxChordMS)
+		}
+		seen := map[int]bool{}
+		for _, key := range s.Chord {
+			if key < 0 || key > 1<<31-1 || seen[key] {
+				return 0, fmt.Errorf("chord key codes must be nonnegative and distinct")
+			}
+			seen[key] = true
+		}
+		return max(s.HoldMS, MacroTapMS), nil
 	case s.Aim != "":
 		if s.Key != nil || s.HoldMS != 0 || s.WaitMS != 0 || s.Until != "" {
 			return 0, fmt.Errorf("aim is a step of its own")
@@ -209,7 +227,7 @@ func (s MacroStep) validate() (int, error) {
 		}
 		return s.WaitMS, nil
 	default:
-		return 0, fmt.Errorf("needs a key (with an optional hold_ms or until), a wait_ms or an aim")
+		return 0, fmt.Errorf("needs a key, chord, wait_ms or aim")
 	}
 }
 

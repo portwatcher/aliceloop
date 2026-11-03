@@ -332,6 +332,15 @@ The minimap block: `center`, `radius` and `arrow` (the radius around the centre 
 
 A menu path needs no node: it is the order of one shared `next` list (later path steps first), with anchored OCR labels (`^圣遗物$` loses to `^圣遗物推荐$` because the latter comes first). `max_hit` bounds a label that keeps matching without progress, such as a page header equal to the button that opened it, after which the next list times out and `on_error` runs — Maa's equivalent of `no_change_repeats` for menus.
 
+`AliceRequire` macros also accept a simultaneous key step:
+`{"chord":[18,49],"hold_ms":80}` sends ALT+1 on Windows. It holds 2–4
+distinct controller codes together, modifiers first, for 40–1000 ms (40 ms
+by default). Custom drivers require `KeyToggle`; unsupported or unknown
+keys reject the whole macro before any input. Modifiers are released in
+reverse order even after a partial press failure or cancellation. The
+final key uses the driver's finite hold, including Win32's focus-loss
+check. Maa-owned controllers use matching down/up posts.
+
 ### 8.5 What Maa already covers
 
 Nothing in this list is rebuilt by the pipeline path:

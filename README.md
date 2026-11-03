@@ -674,6 +674,13 @@ without an automatic elevation retry. Approval does not guarantee a game accepts
 simulated input. Started from an Administrator terminal, `run` starts an
 elevated game and drives it without any prompt.
 
+Guarded `AliceRequire` macros can send simultaneous shortcuts: for example,
+`{"macro":[{"chord":[18,49],"hold_ms":80}]}` holds ALT and 1 together on
+Windows. A chord has 2–4 distinct controller key codes, modifiers first, and
+lasts 40–1000 ms (40 ms by default). The driver releases the keys on failure
+or cancellation. The exploration `key` tool still accepts one key; test a
+shortcut through a guarded recipe entry.
+
 ### Android (USB or LAN)
 
 Install Google's [Android platform-tools](https://developer.android.com/tools/releases/platform-tools),
