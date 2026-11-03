@@ -1,8 +1,12 @@
 package decider
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"image"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -126,5 +130,57 @@ func TestProvidersBuildFromOptionsWithDefaults(t *testing.T) {
 	p, _ := Lookup(ProviderJev)
 	if !p.Images || p.Priced || !p.Probabilities || !p.Endpoint {
 		t.Fatalf("jev capabilities %+v", p)
+	}
+}
+
+func TestSystemOneOpenRouterDialectPutsAJPEGFrameInTheStateArray(t *testing.T) {
+	var got map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("TypeSafe-Danger-Zone-Images") != "" || r.Header.Get("Authorization") != "Bearer or-key" {
+			t.Errorf("headers %v", r.Header)
+		}
+		json.NewDecoder(r.Body).Decode(&got)
+		w.Write([]byte(`{"model":"typesafe/jev-1.14","answers":{"action":{"type":"choice","choice":"turn_right","probabilities":{"move_forward_probe":0.1,"turn_right":0.9},"confidence":0.9}},"usage":{"input_tokens":40,"output_tokens":0,"cost":0.0000017},"id":"gen-dec-x","provider":"TypeSafe"}`))
+	}))
+	defer server.Close()
+	// A noisy 1600x900 frame: its PNG is well over OpenRouter's image limit.
+	img := image.NewRGBA(image.Rect(0, 0, 1600, 900))
+	for i := range img.Pix {
+		img.Pix[i] = byte(i * 7919 % 251)
+	}
+	var frame bytes.Buffer
+	png.Encode(&frame, img)
+	d := SystemOneDecider{Endpoint: server.URL, APIKey: "or-key", Model: "typesafe/jev-1.14", Dialect: DialectOpenRouter, IncludeFrame: true}
+	scores, err := d.RankVisualChoices(context.Background(), `{"kind":"decide","node":"Nav"}`, "rules", candidates, frame.Bytes())
+	if err != nil || scores[0].ChoiceID != "turn_right" {
+		t.Fatalf("scores %v err %v", scores, err)
+	}
+	if got["model"] != "typesafe/jev-1.14" || got["images"] != nil || got["assets"] != nil {
+		t.Fatalf("request %v", got)
+	}
+	parts := got["state"].([]any)
+	if len(parts) != 2 || !strings.Contains(parts[0].(string), `"node":"Nav"`) {
+		t.Fatalf("state %v", parts)
+	}
+	url := parts[1].(map[string]any)["image_url"].(map[string]any)["url"].(string)
+	raw, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(url, "data:image/jpeg;base64,"))
+	if err != nil || !strings.HasPrefix(url, "data:image/jpeg;base64,") || len(raw) > MaxOpenRouterImage || len(raw) < 1000 {
+		t.Fatalf("image part: %d bytes, %v", len(raw), err)
+	}
+}
+
+func TestDialectFollowsTheEndpointsHost(t *testing.T) {
+	for endpoint, want := range map[string]string{
+		"https://openrouter.ai/api/alpha/decisions": DialectOpenRouter,
+		"https://api.typesafe.ai/v1/systemone":      DialectJev,
+		"https://jev.example/v1/systemone":          DialectJev,
+	} {
+		if got := DialectFor(endpoint); got != want {
+			t.Errorf("%s: %s", endpoint, got)
+		}
+	}
+	d, err := Build(ProviderJev, Options{Endpoint: "https://openrouter.ai/api/alpha/decisions", DecisionModel: "typesafe/jev-1.14"})
+	if err != nil || d.(SystemOneDecider).Dialect != DialectOpenRouter || d.Name() != ProviderJev {
+		t.Fatalf("%+v %v", d, err)
 	}
 }

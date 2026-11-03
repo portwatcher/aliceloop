@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/nav"
@@ -24,7 +25,22 @@ const (
 	// four images as an array of data URIs (no remote URLs), and over
 	// REST the answer sits under "result".
 	DialectClef = "clef"
+	// DialectOpenRouter is OpenRouter's alpha Decisions endpoint
+	// (POST /api/alpha/decisions, typesafe/jev-1.14 among others): the
+	// state is an array of parts, the frame one image_url part holding a
+	// data URL of at most about 300 KB (a larger one fails with 413), and
+	// a top-level images field is refused.
+	DialectOpenRouter = "openrouter"
 )
+
+// DialectFor is the dialect a jev_endpoint speaks: OpenRouter's host
+// speaks its own, every other endpoint TypeSafe's.
+func DialectFor(endpoint string) string {
+	if u, err := url.Parse(endpoint); err == nil && (u.Hostname() == "openrouter.ai" || strings.HasSuffix(u.Hostname(), ".openrouter.ai")) {
+		return DialectOpenRouter
+	}
+	return DialectJev
+}
 
 // SystemOneDecider asks a decision model in the Jev wire format
 // (TypeSafe Jev, Cloudflare Clef, or any service speaking it): one
@@ -95,11 +111,19 @@ func (d SystemOneDecider) RankVisualChoices(ctx context.Context, state, rules st
 		switch d.Dialect {
 		case DialectClef:
 			body["images"] = []string{data}
+		case DialectOpenRouter:
 		default:
 			headers["TypeSafe-Danger-Zone-Images"] = "true"
 			raw["screen"] = "the asset named screen is the current screen"
 			body["assets"] = map[string]any{"screen": map[string]string{"type": "image", "format": "png", "data": base64.StdEncoding.EncodeToString(frame)}}
 		}
+	}
+	if d.Dialect == DialectOpenRouter {
+		parts, err := openRouterState(raw, frame, d.IncludeFrame)
+		if err != nil {
+			return nil, err
+		}
+		body["state"] = parts
 	}
 	var envelope struct {
 		Result  json.RawMessage         `json:"result"`

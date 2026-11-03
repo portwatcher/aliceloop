@@ -797,7 +797,7 @@ budget_usd: 18
 spend_ledger: ~/.aliceloop/spend.json
 run_budget_usd: 0.5       # a run's model fallback: at most this per run, 0 turns it off
 run_model_calls: 20       # and at most this many calls
-jev_endpoint: ""          # jev: https://api.typesafe.ai/v1/systemone; clef: the account's ai/run URL for @cf/cloudflare/clef
+jev_endpoint: ""          # jev: https://api.typesafe.ai/v1/systemone or https://openrouter.ai/api/alpha/decisions; clef: the account's ai/run URL for @cf/cloudflare/clef
 jev_api_key: ""
 adb_path: adb
 maa_resource_path: ""
@@ -861,7 +861,8 @@ behind one cap: a run charges at most `run_budget_usd` and makes at most
 `run_model_calls` calls, on top of `budget_usd`.
 
 1. `decision_provider` answers first. A Jev-like decision model — `jev`
-   (TypeSafe, at `jev_endpoint`), `clef` (Cloudflare Clef on Workers AI,
+   (TypeSafe, at `jev_endpoint`, or OpenRouter's Decisions endpoint with
+   `decision_model: typesafe/jev-1.14`), `clef` (Cloudflare Clef on Workers AI,
    same wire format) or `openai_decisions` (gpt-6-luna at `base_url`) —
    returns a calibrated probability per candidate in a few hundred
    milliseconds, with the screen when `decision_images` is on, and is
