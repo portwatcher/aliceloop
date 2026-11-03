@@ -59,6 +59,537 @@
       "type": "OCR"
     }
   },
+  "Dg.Down": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "text"
+            },
+            {
+              "name": "dungeon",
+              "node": "Dg.Mode",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "hud",
+                "not_empty": true
+              },
+              {
+                "roi": "dungeon",
+                "not_empty": true
+              }
+            ]
+          },
+          "move": {
+            "dx": 0,
+            "dy": 250
+          },
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "Dg.Then"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 200,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode",
+          "Mode.Swim"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Dg.Forward": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "text"
+            },
+            {
+              "name": "dungeon",
+              "node": "Dg.Mode",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "hud",
+                "not_empty": true
+              },
+              {
+                "roi": "dungeon",
+                "not_empty": true
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 1500,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 200,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Dg.Jump": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "text"
+            },
+            {
+              "name": "dungeon",
+              "node": "Dg.Mode",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "hud",
+                "not_empty": true
+              },
+              {
+                "roi": "dungeon",
+                "not_empty": true
+              }
+            ]
+          },
+          "macro": [
+            {
+              "chord": [
+                87,
+                32
+              ],
+              "hold_ms": 400
+            },
+            {
+              "key": 87,
+              "hold_ms": 1200
+            }
+          ],
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 200,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode",
+          "Mode.Ground"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Dg.Left": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "text"
+            },
+            {
+              "name": "dungeon",
+              "node": "Dg.Mode",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "hud",
+                "not_empty": true
+              },
+              {
+                "roi": "dungeon",
+                "not_empty": true
+              }
+            ]
+          },
+          "move": {
+            "dx": -300,
+            "dy": 0
+          },
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "Dg.Then"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 200,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Dg.Mode": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "Track.Icon",
+          "Track.NoLevel"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Dg.Right": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "text"
+            },
+            {
+              "name": "dungeon",
+              "node": "Dg.Mode",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "hud",
+                "not_empty": true
+              },
+              {
+                "roi": "dungeon",
+                "not_empty": true
+              }
+            ]
+          },
+          "move": {
+            "dx": 300,
+            "dy": 0
+          },
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "Dg.Then"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 200,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Dg.Then": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "text"
+            },
+            {
+              "name": "dungeon",
+              "node": "Dg.Mode",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "hud",
+                "not_empty": true
+              },
+              {
+                "roi": "dungeon",
+                "not_empty": true
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 1200,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Dg.Up": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "text"
+            },
+            {
+              "name": "dungeon",
+              "node": "Dg.Mode",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "hud",
+                "not_empty": true
+              },
+              {
+                "roi": "dungeon",
+                "not_empty": true
+              }
+            ]
+          },
+          "move": {
+            "dx": 0,
+            "dy": -250
+          },
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "Dg.Then"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 200,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode",
+          "Mode.Swim"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Dlg.Icon": {
     "action": {
       "param": {},
@@ -288,6 +819,8 @@
       "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
       "MQ.End",
@@ -395,6 +928,8 @@
       "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
       "MQ.End",
@@ -436,6 +971,8 @@
       "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
       "MQ.End",
@@ -512,6 +1049,8 @@
       "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
       "MQ.End",
@@ -613,6 +1152,8 @@
       "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
       "MQ.End",
@@ -630,6 +1171,141 @@
           "Hud",
           "Hp.Hurt",
           "Tgt.Lost"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.DgNav": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 400,
+    "next": [
+      "Dg.Forward",
+      "Dg.Left",
+      "Dg.Right",
+      "Dg.Jump",
+      "Dg.Down",
+      "Dg.Up"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceDecide",
+        "custom_recognition_param": {
+          "candidates": [
+            {
+              "node": "Dg.Forward",
+              "description": "walk or swim forward for 1.5 s"
+            },
+            {
+              "node": "Dg.Left",
+              "description": "turn left, then go forward"
+            },
+            {
+              "node": "Dg.Right",
+              "description": "turn right, then go forward"
+            },
+            {
+              "node": "Dg.Jump",
+              "description": "jump forward and keep going: off a ledge or a cliff edge, over a gap or an obstacle"
+            },
+            {
+              "node": "Dg.Down",
+              "description": "tilt the camera down and swim forward: dive deeper"
+            },
+            {
+              "node": "Dg.Up",
+              "description": "tilt the camera up and swim forward: rise toward the surface"
+            }
+          ],
+          "rules": "A third-person 3D action game, inside a story dungeon with no auto-move. Steer the character to the quest objective named in the tracker at the top right. A tall orange light pillar on the screen marks the objective, and the minimap at the top right shows the character's arrow at its centre and the objective's diamond icon. Go forward when the pillar or the way to it is ahead and the path is open. Turn toward the pillar or the minimap's diamond when it is to one side, and turn away from a wall or rock right in front. Jump forward at a ledge or cliff edge when the objective lies below or beyond it: a fall into water is safe. In water (the key hints at the bottom right read \u003cSwim\u003e) follow the tracker's objective: to dive or go deeper, tilt the camera down and swim forward; tilt it up to surface. The purple arc beside a swimming character is its breath: when it runs low, head up. Read the tracker's newest objective line. Do not turn back and forth."
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgTarget": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "objective",
+              "node": "Track.Combat",
+              "kind": "text"
+            },
+            {
+              "name": "dungeon",
+              "node": "Dg.Mode",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "objective",
+                "not_empty": true
+              },
+              {
+                "roi": "dungeon",
+                "not_empty": true
+              }
+            ]
+          },
+          "key": 9,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode",
+          "Track.Combat",
+          "Tgt.None"
         ]
       },
       "type": "And"
@@ -691,6 +1367,8 @@
       "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
       "MQ.End",
@@ -791,6 +1469,8 @@
       "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
       "MQ.End",
@@ -868,6 +1548,8 @@
       "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
       "MQ.End",
@@ -907,6 +1589,8 @@
       "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
       "MQ.End",
@@ -944,6 +1628,8 @@
       "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
       "MQ.End",
@@ -1015,6 +1701,8 @@
       "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
       "MQ.End",
@@ -1047,6 +1735,24 @@
       },
       "type": "Custom"
     },
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
     "post_delay": 0,
     "recognition": {
       "param": {},
@@ -1109,6 +1815,8 @@
       "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
       "MQ.End",
@@ -1150,6 +1858,8 @@
       "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
       "MQ.End",
@@ -1185,6 +1895,8 @@
       "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
       "MQ.End",
@@ -1199,6 +1911,46 @@
       "type": "DirectHit"
     },
     "timeout": 30000
+  },
+  "Mode.Ground": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "Ground"
+        ],
+        "roi": [
+          2290,
+          1365,
+          250,
+          45
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Mode.Swim": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "Swim"
+        ],
+        "roi": [
+          2290,
+          1365,
+          250,
+          45
+        ]
+      },
+      "type": "OCR"
+    }
   },
   "Prompt": {
     "action": {
@@ -1705,6 +2457,39 @@
       "type": "OCR"
     }
   },
+  "Track.Icon": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 12,
+        "lower": [
+          [
+            190,
+            165,
+            70
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          2200,
+          385,
+          40,
+          120
+        ],
+        "upper": [
+          [
+            235,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
   "Track.Main": {
     "action": {
       "param": {},
@@ -1743,6 +2528,21 @@
         ]
       },
       "type": "OCR"
+    }
+  },
+  "Track.NoLevel": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Track.Main"
+        }
+      },
+      "type": "Custom"
     }
   }
 }

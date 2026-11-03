@@ -3,7 +3,7 @@ conventions every stage uses. ROIs are raw client pixels of the 2560x1440
 client (Steam JP client, English UI), measured on live frames on 2026-11-03."""
 
 W, H = 2560, 1440
-TAB, ALT, ESC, KEY_F, KEY_W, KEY_1 = 9, 18, 27, 70, 87, 49
+TAB, ALT, ESC, KEY_F, KEY_W, KEY_1, SPACE = 9, 18, 27, 70, 87, 49, 32
 LMB, RMB = 1, 2
 
 nodes, screens = [], []
@@ -11,6 +11,12 @@ nodes, screens = [], []
 # The main-quest tracker right of the screen: the "[Lv. N] Title... Dm" line
 # with the objectives under it (2026-11-03: four lines at most, y 391-489).
 R_TRACK = [2190, 380, 370, 160]
+# The gold diamond left of the quest title (x 2210-2234; y 395 in the world,
+# 431 in a dungeon, whose tracker sits lower).
+R_TRACK_ICON = [2200, 385, 40, 120]
+# The key hints' title at the bottom right: "Hide <Ground> Co..." or
+# "Hide <Swim> Contr..." (x 2311-2494, y 1378-1398).
+R_MODE = [2290, 1365, 250, 45]
 # The tracker's distance at the end of the title line ("6m", "129m", "0m").
 R_TRACK_DIST = [2460, 385, 100, 45]
 # HP/MP numbers on the bottom bar ("657/657", "1,500/1,500"): the world HUD.
@@ -119,9 +125,14 @@ def idle(name, recognition, nxt, err, post, max_hit, timeout=None):
     add(n)
 
 
-def blocked(name, kind, reason):
-    add({"name": name, "recognition": {"type": "DirectHit"},
-         "action": {"type": "AliceResolve", "resolve": {"kind": kind, "reason": reason}}, "post_delay_ms": 0})
+def blocked(name, kind, reason, nxt=None):
+    """A blocker for the resolver chain; once a resolver clears it the run
+    goes on at nxt (none ends the task)."""
+    n = {"name": name, "recognition": {"type": "DirectHit"},
+         "action": {"type": "AliceResolve", "resolve": {"kind": kind, "reason": reason}}, "post_delay_ms": 0}
+    if nxt:
+        n["next"] = nxt
+    add(n)
 
 
 def entry(name, nxt, err, timeout=30000):

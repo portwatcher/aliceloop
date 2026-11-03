@@ -24,8 +24,8 @@ import json
 import os
 import sys
 
-from aion2 import (ALT, ESC, KEY_1, KEY_F, KEY_W, LMB, RMB, R_AUTOMOVE, R_CAST, R_DEATH, R_REVIVE, R_DLG_ICON, R_FIELD_PARTS, R_HP, R_HUD, R_PROMPT,
-                   R_TARGET, R_TARGET_DIST, R_TRACK, R_TRACK_DIST, TAB, absent, add, blocked, combo, color, done, entry,
+from aion2 import (ALT, ESC, KEY_1, KEY_F, KEY_W, LMB, RMB, SPACE, R_AUTOMOVE, R_CAST, R_DEATH, R_REVIVE, R_DLG_ICON, R_FIELD_PARTS, R_HP, R_HUD, R_PROMPT,
+                   R_MODE, R_TARGET, R_TARGET_DIST, R_TRACK, R_TRACK_DIST, R_TRACK_ICON, TAB, absent, add, blocked, combo, color, done, entry,
                    gated, idle, nodes, number, ocr, presence, refs, screen, screens, template, text)
 
 # Alt+1 presses one run may make: a quest step takes one to three (walk,
@@ -36,6 +36,21 @@ GO_MAX = 60
 TARGET_MAX = 400
 # Resurrections one run may make before a death stops it.
 REVIVE_MAX = 3
+# Dungeon moves one run may make, each one decision of the run's model
+# (run_model_calls bounds them too): about 1.5 s of walking each.
+DG_MAX = 400
+# Mouse units of one turn and one tilt (600 turned the camera about a
+# quarter of a circle on 2026-11-03; not measured exactly).
+DG_TURN, DG_PITCH = 300, 250
+DG_RULES = ("A third-person 3D action game, inside a story dungeon with no auto-move. Steer the character to the quest "
+            "objective named in the tracker at the top right. A tall orange light pillar on the screen marks the objective, "
+            "and the minimap at the top right shows the character's arrow at its centre and the objective's diamond icon. "
+            "Go forward when the pillar or the way to it is ahead and the path is open. Turn toward the pillar or the "
+            "minimap's diamond when it is to one side, and turn away from a wall or rock right in front. Jump forward at a "
+            "ledge or cliff edge when the objective lies below or beyond it: a fall into water is safe. In water (the key "
+            "hints at the bottom right read <Swim>) follow the tracker's objective: to dive or go deeper, tilt the camera "
+            "down and swim forward; tilt it up to surface. The purple arc beside a swimming character is its breath: when "
+            "it runs low, head up. Read the tracker's newest objective line. Do not turn back and forth.")
 
 # Screens. The world shows the HP/MP numbers; a cinematic dialogue hides
 # them and shows its F continue icon.
@@ -50,6 +65,16 @@ add({"name": "Is.Unknown", "recognition": {"type": "AliceScreen", "screen": {"ex
 ocr("Track.Main", r"\[L[vy]\.? ?\d+\]", R_TRACK)
 ocr("Track.Near", r"(^|[^0-9])[0-5Oo]m$", R_TRACK_DIST)
 ocr("Track.Combat", r"(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge)", R_TRACK)
+# The gold diamond left of the quest title, in the world (y 395) and in a
+# dungeon (y 431), where the title has no "[Lv. N]" and no distance.
+color("Track.Icon", R_TRACK_ICON, [190, 165, 70], [235, 215, 120], 12)
+absent("Track.NoLevel", "Track.Main")
+combo("Dg.Mode", "And", ["Hud", "Track.Icon", "Track.NoLevel"])
+# How the character moves, from the key hints' title at the bottom right:
+# "Hide <Ground> Co..." on foot, "Hide <Swim> Contr..." in water (Clione
+# Lake Cave, 2026-11-03), where Space no longer jumps.
+ocr("Mode.Ground", r"Ground", R_MODE)
+ocr("Mode.Swim", r"Swim", R_MODE)
 
 # Interaction: "F Talk" and "F Interact" read as one word or two.
 ocr("Prompt", r"^F ?[A-Z][a-z]+$", R_PROMPT)
@@ -114,7 +139,7 @@ combo("Tgt.Marker", "Or", [f"Tgt.Marker{i}" for i in range(1, len(R_FIELD_PARTS)
 absent("Tgt.Gone", "Tgt.Enemy")
 
 LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Dialogue", "MQ.Cast", "MQ.Interact", "MQ.Attack", "MQ.Defend", "MQ.Approach", "MQ.Cycle", "MQ.Target",
-        "MQ.Moving", "MQ.Go", "MQ.End", "MQ.Wait"]
+        "MQ.DgTarget", "MQ.DgNav", "MQ.Moving", "MQ.Go", "MQ.End", "MQ.Wait"]
 L = refs(*LOOP)
 STUCK = refs("MQ.Stuck")
 # A step whose guard missed on its rescans, or a pass where nothing matched
@@ -188,6 +213,39 @@ gated("MQ.Target", {"type": "And", "all_of": ["Hud", "Track.Main", "Track.Combat
        "when": {"all": [{"roi": "objective", "not_empty": True}, {"roi": "dist", "not_empty": True}]}, "key": TAB},
       L, RETRY, post=500, max_hit=TARGET_MAX)
 
+# Dungeons. Alt+1 answers "Cannot auto-move to quest targets while in a
+# dungeon." (Clione Lake Cave, 2026-11-03), and every dungeon's map is its
+# own, so the run's decision model steers one short move at a time from the
+# screen: the objective's orange light pillar and the minimap. A fight there
+# starts as in the world, with Tab at a combat objective.
+gated("MQ.DgTarget", {"type": "And", "all_of": ["Dg.Mode", "Track.Combat", "Tgt.None"]},
+      {"readings": [text("objective", "Track.Combat"), presence("dungeon", "Dg.Mode")],
+       "when": {"all": [{"roi": "objective", "not_empty": True}, {"roi": "dungeon", "not_empty": True}]}, "key": TAB},
+      L, RETRY, post=500, max_hit=TARGET_MAX)
+DG_READY = {"readings": [text("hud", "Hud"), presence("dungeon", "Dg.Mode")],
+            "when": {"all": [{"roi": "hud", "not_empty": True}, {"roi": "dungeon", "not_empty": True}]}}
+# Each move with the movement mode it is offered in (None: either).
+DG_MOVES = [
+    ("Dg.Forward", None, {"key": KEY_W, "hold_ms": 1500}, "walk or swim forward for 1.5 s"),
+    ("Dg.Left", None, {"move": {"dx": -DG_TURN, "dy": 0}}, "turn left, then go forward"),
+    ("Dg.Right", None, {"move": {"dx": DG_TURN, "dy": 0}}, "turn right, then go forward"),
+    ("Dg.Jump", "Mode.Ground", {"macro": [{"chord": [KEY_W, SPACE], "hold_ms": 400}, {"key": KEY_W, "hold_ms": 1200}]},
+     "jump forward and keep going: off a ledge or a cliff edge, over a gap or an obstacle"),
+    ("Dg.Down", "Mode.Swim", {"move": {"dx": 0, "dy": DG_PITCH}}, "tilt the camera down and swim forward: dive deeper"),
+    ("Dg.Up", "Mode.Swim", {"move": {"dx": 0, "dy": -DG_PITCH}}, "tilt the camera up and swim forward: rise toward the surface"),
+]
+# A turn or a tilt goes on into 1.2 s forward at once: offered alone, the
+# model chose "tilt down" eight times in a row while the character hung in
+# the water and its breath ran out (Clione Lake Cave, 2026-11-03).
+for name, mode, inp, _ in DG_MOVES:
+    then = L if name in ("Dg.Forward", "Dg.Jump") else refs("Dg.Then")
+    gated(name, {"type": "And", "all_of": ["Dg.Mode"] + ([mode] if mode else [])}, dict(DG_READY, **inp), then, RETRY, post=200, max_hit=DG_MAX)
+gated("Dg.Then", {"type": "And", "all_of": ["Dg.Mode"]}, dict(DG_READY, key=KEY_W, hold_ms=1200), L, RETRY, post=300, max_hit=DG_MAX)
+add({"name": "MQ.DgNav", "recognition": {"type": "AliceDecide", "decide": {
+    "rules": DG_RULES, "candidates": [{"node": n, "description": d} for n, _, _, d in DG_MOVES]}},
+    "action": {"type": "DoNothing"}, "next": refs(*[n for n, _, _, _ in DG_MOVES]), "on_error": RETRY,
+    "rate_limit_ms": 300, "post_delay_ms": 0, "max_hit": DG_MAX})
+
 # Auto-move walks on its own.
 idle("MQ.Moving", {"type": "And", "all_of": ["Hud", "AutoMove"]}, L, RETRY, post=1000, max_hit=5000)
 
@@ -202,7 +260,9 @@ done("MQ.End", {"type": "And", "all_of": ["Hud", "Track.Main"]})
 
 # Loading screens and cut-ins without the HUD: wait without input.
 idle("MQ.Wait", {"type": "And", "all_of": ["Is.Unknown"]}, L, RETRY, post=1000, max_hit=900)
-blocked("MQ.Stuck", "unknown_screen", "main quest: no calibrated state matched (see the last frame)")
+# A cleared blocker goes back round the loop: ending there passed the
+# entry with nothing done (2026-11-03, run 6).
+blocked("MQ.Stuck", "unknown_screen", "main quest: no calibrated state matched (see the last frame)", L)
 
 add({"name": "Rcv.Esc", "recognition": {"type": "DirectHit"}, "action": {"type": "ClickKey", "keys": [ESC]}, "post_delay_ms": 1500})
 recoveries = [
