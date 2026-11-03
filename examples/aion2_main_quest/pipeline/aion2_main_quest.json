@@ -1,0 +1,1599 @@
+{
+  "AutoMove": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(?i)auto ?move"
+        ],
+        "roi": [
+          1050,
+          1040,
+          460,
+          90
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Cast": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "[a-z]ing\\.*$"
+        ],
+        "roi": [
+          1050,
+          1080,
+          460,
+          70
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Dead": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "You have died"
+        ],
+        "roi": [
+          1100,
+          500,
+          360,
+          70
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Dlg.Icon": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "method": 5,
+        "roi": [
+          1200,
+          1340,
+          140,
+          80
+        ],
+        "template": [
+          "dialogue_f.png"
+        ],
+        "threshold": [
+          0.85
+        ]
+      },
+      "type": "TemplateMatch"
+    }
+  },
+  "Dlg.Over": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Hud"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Hp.Cur": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)/(\\d+)$",
+            "$1"
+          ]
+        ],
+        "roi": [
+          1100,
+          1265,
+          180,
+          40
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Hp.Hurt": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "hp",
+            "node": "Hp.Cur",
+            "kind": "number"
+          },
+          "op": "lt",
+          "right": {
+            "name": "max",
+            "node": "Hp.Max",
+            "kind": "number"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Hp.Max": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "replace": [
+          [
+            "^(\\d+)/(\\d+)$",
+            "$2"
+          ]
+        ],
+        "roi": [
+          1100,
+          1265,
+          180,
+          40
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Hud": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "[0-9]+/[0-9]+"
+        ],
+        "roi": [
+          900,
+          1255,
+          760,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Is.Unknown": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Approach": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "target",
+              "node": "Tgt.Name",
+              "kind": "text"
+            },
+            {
+              "name": "dist",
+              "node": "Tgt.Chase",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "target",
+                "not_empty": true
+              },
+              {
+                "roi": "dist",
+                "not_empty": true
+              }
+            ]
+          },
+          "macro": [
+            {
+              "aim": "Tgt.Marker",
+              "aim_ms": 1200
+            },
+            {
+              "key": 87,
+              "hold_ms": 700
+            }
+          ],
+          "watch": [
+            {
+              "node": "Tgt.Near",
+              "every_ms": 200
+            },
+            {
+              "node": "Tgt.Gone"
+            },
+            {
+              "node": "Dlg.Icon"
+            }
+          ],
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1000,
+    "next": [
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 200,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "Track.Combat",
+          "Tgt.Enemy",
+          "Tgt.Quest",
+          "Tgt.Name",
+          "Tgt.Chase"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.Attack": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "target",
+              "node": "Tgt.Name",
+              "kind": "text"
+            },
+            {
+              "name": "dist",
+              "node": "Tgt.Near",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "target",
+                "not_empty": true
+              },
+              {
+                "roi": "dist",
+                "not_empty": true
+              }
+            ]
+          },
+          "macro": [
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 250
+            },
+            {
+              "key": 2
+            },
+            {
+              "wait_ms": 250
+            }
+          ],
+          "watch": [
+            {
+              "node": "Tgt.Gone"
+            },
+            {
+              "node": "Tgt.Far",
+              "every_ms": 300
+            },
+            {
+              "node": "Dlg.Icon"
+            }
+          ],
+          "repeat": 12,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3000,
+    "next": [
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 200,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "Tgt.Enemy",
+          "Tgt.Name",
+          "Tgt.Near",
+          "Tgt.Fight"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.Cast": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 2000,
+    "next": [
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 800,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "Cast"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.Cycle": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "objective",
+              "node": "Track.Combat",
+              "kind": "text"
+            },
+            {
+              "name": "target",
+              "node": "Tgt.Name",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "objective",
+                "not_empty": true
+              },
+              {
+                "roi": "target",
+                "not_empty": true
+              }
+            ]
+          },
+          "key": 9,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "Track.Combat",
+          "Tgt.Enemy",
+          "Tgt.Drop"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.Dead": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "death",
+          "reason": "main quest: the character died; resurrection is the owner's choice"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dead"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.Defend": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Hp.Cur",
+              "kind": "number"
+            },
+            {
+              "name": "max",
+              "node": "Hp.Max",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "hp",
+                "min": 1
+              },
+              {
+                "roi": "max",
+                "min": 1
+              }
+            ]
+          },
+          "key": 9,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1500,
+    "next": [
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 600,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "Hp.Hurt",
+          "Tgt.Lost"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.Dialogue": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "icon",
+              "node": "Dlg.Icon",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "icon",
+            "not_empty": true
+          },
+          "macro": [
+            {
+              "key": 70
+            },
+            {
+              "wait_ms": 180
+            }
+          ],
+          "watch": [
+            {
+              "node": "Dlg.Over"
+            }
+          ],
+          "repeat": 50,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2000,
+    "next": [
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dlg.Icon"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.End": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "Track.Main"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.Go": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "quest",
+              "node": "Track.Main",
+              "kind": "text"
+            },
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "quest",
+                "not_empty": true
+              },
+              {
+                "roi": "hud",
+                "not_empty": true
+              }
+            ]
+          },
+          "macro": [
+            {
+              "chord": [
+                18,
+                49
+              ],
+              "hold_ms": 80
+            }
+          ],
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 60,
+    "next": [
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "Track.Main"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.Interact": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "prompt",
+              "node": "Prompt",
+              "kind": "text"
+            },
+            {
+              "name": "dist",
+              "node": "Track.Near",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "prompt",
+                "not_empty": true
+              },
+              {
+                "roi": "dist",
+                "not_empty": true
+              }
+            ]
+          },
+          "key": 70,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 300,
+    "next": [
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "Track.Near",
+          "Prompt"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.Moving": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 5000,
+    "next": [
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1000,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "AutoMove"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.Retry": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 300,
+    "next": [
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Stuck"
+    ],
+    "post_delay": 500,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "MQ.Stuck": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "main quest: no calibrated state matched (see the last frame)"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "MQ.Target": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "objective",
+              "node": "Track.Combat",
+              "kind": "text"
+            },
+            {
+              "name": "dist",
+              "node": "Track.Near",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "objective",
+                "not_empty": true
+              },
+              {
+                "roi": "dist",
+                "not_empty": true
+              }
+            ]
+          },
+          "key": 9,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "Track.Main",
+          "Track.Combat",
+          "Track.Near",
+          "Tgt.None"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 900,
+    "next": [
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1000,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Is.Unknown"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MainQuest": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Stuck"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "Prompt": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^F ?[A-Z][a-z]+$"
+        ],
+        "roi": [
+          760,
+          520,
+          1040,
+          560
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Rcv.Esc": {
+    "action": {
+      "param": {
+        "key": [
+          27
+        ]
+      },
+      "type": "ClickKey"
+    },
+    "post_delay": 1500,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "Tgt.Chase": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(^|[^0-9])([5-9]|1[0-9]|2[0-5])m"
+        ],
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Tgt.Drop": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Tgt.NotQuest",
+          "Tgt.TooFar"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Tgt.Enemy": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 500,
+        "lower": [
+          [
+            200,
+            150,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ],
+        "upper": [
+          [
+            255,
+            230,
+            110
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Tgt.Far": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(^|[^0-9])([5-9]|[1-9][0-9]+)m"
+        ],
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Tgt.Fight": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Tgt.Quest",
+          "Hp.Hurt"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Tgt.Gone": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Tgt.Enemy"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Tgt.Lost": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Tgt.None",
+          "Tgt.Far"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Tgt.Marker": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Tgt.Marker1",
+          "Tgt.Marker2",
+          "Tgt.Marker3",
+          "Tgt.Marker4"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Tgt.Marker1": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "connected": true,
+        "count": 30,
+        "lower": [
+          [
+            210,
+            35,
+            60
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          200,
+          420,
+          1005,
+          830
+        ],
+        "upper": [
+          [
+            255,
+            72,
+            165
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Tgt.Marker2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "connected": true,
+        "count": 30,
+        "lower": [
+          [
+            210,
+            35,
+            60
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1355,
+          420,
+          1005,
+          830
+        ],
+        "upper": [
+          [
+            255,
+            72,
+            165
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Tgt.Marker3": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "connected": true,
+        "count": 30,
+        "lower": [
+          [
+            210,
+            35,
+            60
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1205,
+          420,
+          150,
+          275
+        ],
+        "upper": [
+          [
+            255,
+            72,
+            165
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Tgt.Marker4": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "connected": true,
+        "count": 30,
+        "lower": [
+          [
+            210,
+            35,
+            60
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1205,
+          730,
+          150,
+          520
+        ],
+        "upper": [
+          [
+            255,
+            72,
+            165
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Tgt.Name": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "[A-Za-z]{3,}"
+        ],
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Tgt.Near": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(^|[^0-9])[0-4Oo]m"
+        ],
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Tgt.None": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Tgt.Name"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Tgt.NotQuest": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Tgt.Quest"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Tgt.Quest": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "method": 5,
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ],
+        "template": [
+          "target_quest.png"
+        ],
+        "threshold": [
+          0.8
+        ]
+      },
+      "type": "TemplateMatch"
+    }
+  },
+  "Tgt.TooFar": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(^|[^0-9])(2[6-9]|[3-9][0-9]|[1-9][0-9]{2,})m"
+        ],
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Track.Combat": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge)"
+        ],
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Track.Main": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "\\[L[vy]\\.? ?\\d+\\]"
+        ],
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Track.Near": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(^|[^0-9])[0-5Oo]m$"
+        ],
+        "roi": [
+          2460,
+          385,
+          100,
+          45
+        ]
+      },
+      "type": "OCR"
+    }
+  }
+}

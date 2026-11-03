@@ -1,0 +1,1885 @@
+{
+  "version": "aliceloop.recipe/1",
+  "name": "aion2_main_quest",
+  "game": {
+    "id": "aion2",
+    "title": "Aion 2 (Steam JP client, English UI, 2560x1440 client area)",
+    "window_title": "AION2",
+    "process_name": "AION2.exe",
+    "language": "en",
+    "platform": "windows",
+    "start_screen": "world",
+    "other_start_screens": [
+      "dialogue"
+    ],
+    "elevated": true
+  },
+  "client_size": [
+    2560,
+    1440
+  ],
+  "entry": "MainQuest",
+  "nodes": [
+    {
+      "name": "Hud",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          900,
+          1255,
+          760,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "[0-9]+/[0-9]+"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Dlg.Icon",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          1200,
+          1340,
+          140,
+          80
+        ],
+        "image": {
+          "templates": [
+            "dialogue_f.png"
+          ],
+          "threshold": [
+            0.85
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Is.Unknown",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Track.Main",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "ocr": {
+          "expected": [
+            "\\[L[vy]\\.? ?\\d+\\]"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Track.Near",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2460,
+          385,
+          100,
+          45
+        ],
+        "ocr": {
+          "expected": [
+            "(^|[^0-9])[0-5Oo]m$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Track.Combat",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "ocr": {
+          "expected": [
+            "(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge)"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Prompt",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          760,
+          520,
+          1040,
+          560
+        ],
+        "ocr": {
+          "expected": [
+            "^F ?[A-Z][a-z]+$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cast",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1050,
+          1080,
+          460,
+          70
+        ],
+        "ocr": {
+          "expected": [
+            "[a-z]ing\\.*$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "AutoMove",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1050,
+          1040,
+          460,
+          90
+        ],
+        "ocr": {
+          "expected": [
+            "(?i)auto ?move"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Dead",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          500,
+          360,
+          70
+        ],
+        "ocr": {
+          "expected": [
+            "You have died"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hp.Cur",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          1265,
+          180,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/(\\d+)$",
+              "$1"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hp.Max",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          1265,
+          180,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "^(\\d+)/(\\d+)$",
+              "$2"
+            ]
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hp.Hurt",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "hp",
+            "node": "Hp.Cur",
+            "kind": "number"
+          },
+          "op": "lt",
+          "right": {
+            "name": "max",
+            "node": "Hp.Max",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Name",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "[A-Za-z]{3,}"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.None",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Tgt.Name"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Enemy",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              150,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              230,
+              110
+            ]
+          ],
+          "count": 500
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Near",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ],
+        "ocr": {
+          "expected": [
+            "(^|[^0-9])[0-4Oo]m"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Far",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ],
+        "ocr": {
+          "expected": [
+            "(^|[^0-9])([5-9]|[1-9][0-9]+)m"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Chase",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ],
+        "ocr": {
+          "expected": [
+            "(^|[^0-9])([5-9]|1[0-9]|2[0-5])m"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.TooFar",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ],
+        "ocr": {
+          "expected": [
+            "(^|[^0-9])(2[6-9]|[3-9][0-9]|[1-9][0-9]{2,})m"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Quest",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ],
+        "image": {
+          "templates": [
+            "target_quest.png"
+          ],
+          "threshold": [
+            0.8
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.NotQuest",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Tgt.Quest"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Fight",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Tgt.Quest",
+          "Hp.Hurt"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Drop",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Tgt.NotQuest",
+          "Tgt.TooFar"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Lost",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Tgt.None",
+          "Tgt.Far"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Marker1",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          200,
+          420,
+          1005,
+          830
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              210,
+              35,
+              60
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              72,
+              165
+            ]
+          ],
+          "count": 30,
+          "connected": true
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Marker2",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1355,
+          420,
+          1005,
+          830
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              210,
+              35,
+              60
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              72,
+              165
+            ]
+          ],
+          "count": 30,
+          "connected": true
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Marker3",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1205,
+          420,
+          150,
+          275
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              210,
+              35,
+              60
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              72,
+              165
+            ]
+          ],
+          "count": 30,
+          "connected": true
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Marker4",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1205,
+          730,
+          150,
+          520
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              210,
+              35,
+              60
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              72,
+              165
+            ]
+          ],
+          "count": 30,
+          "connected": true
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Marker",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Tgt.Marker1",
+          "Tgt.Marker2",
+          "Tgt.Marker3",
+          "Tgt.Marker4"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Gone",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Tgt.Enemy"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "MainQuest",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Stuck"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "MQ.Retry",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Stuck"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 500,
+      "max_hit": 300
+    },
+    {
+      "name": "MQ.Dead",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Dead"
+        ]
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "death",
+          "reason": "main quest: the character died; resurrection is the owner's choice"
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Dlg.Over",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Hud"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "MQ.Dialogue",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Dlg.Icon"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "icon",
+              "node": "Dlg.Icon",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "icon",
+            "not_empty": true
+          },
+          "macro": [
+            {
+              "key": 70
+            },
+            {
+              "wait_ms": 180
+            }
+          ],
+          "watch": [
+            {
+              "node": "Dlg.Over"
+            }
+          ],
+          "repeat": 50
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 300,
+      "max_hit": 2000
+    },
+    {
+      "name": "MQ.Cast",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hud",
+          "Cast"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 800,
+      "max_hit": 2000
+    },
+    {
+      "name": "MQ.Interact",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hud",
+          "Track.Near",
+          "Prompt"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "prompt",
+              "node": "Prompt",
+              "kind": "text"
+            },
+            {
+              "name": "dist",
+              "node": "Track.Near",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "prompt",
+                "not_empty": true
+              },
+              {
+                "roi": "dist",
+                "not_empty": true
+              }
+            ]
+          },
+          "key": 70
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 1500,
+      "max_hit": 300
+    },
+    {
+      "name": "MQ.Attack",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hud",
+          "Tgt.Enemy",
+          "Tgt.Name",
+          "Tgt.Near",
+          "Tgt.Fight"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "target",
+              "node": "Tgt.Name",
+              "kind": "text"
+            },
+            {
+              "name": "dist",
+              "node": "Tgt.Near",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "target",
+                "not_empty": true
+              },
+              {
+                "roi": "dist",
+                "not_empty": true
+              }
+            ]
+          },
+          "macro": [
+            {
+              "key": 1
+            },
+            {
+              "wait_ms": 250
+            },
+            {
+              "key": 2
+            },
+            {
+              "wait_ms": 250
+            }
+          ],
+          "watch": [
+            {
+              "node": "Tgt.Gone"
+            },
+            {
+              "node": "Tgt.Far",
+              "every_ms": 300
+            },
+            {
+              "node": "Dlg.Icon"
+            }
+          ],
+          "repeat": 12
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 200,
+      "max_hit": 3000
+    },
+    {
+      "name": "MQ.Defend",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hud",
+          "Hp.Hurt",
+          "Tgt.Lost"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Hp.Cur",
+              "kind": "number"
+            },
+            {
+              "name": "max",
+              "node": "Hp.Max",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "hp",
+                "min": 1
+              },
+              {
+                "roi": "max",
+                "min": 1
+              }
+            ]
+          },
+          "key": 9
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 600,
+      "max_hit": 1500
+    },
+    {
+      "name": "MQ.Approach",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hud",
+          "Track.Combat",
+          "Tgt.Enemy",
+          "Tgt.Quest",
+          "Tgt.Name",
+          "Tgt.Chase"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "target",
+              "node": "Tgt.Name",
+              "kind": "text"
+            },
+            {
+              "name": "dist",
+              "node": "Tgt.Chase",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "target",
+                "not_empty": true
+              },
+              {
+                "roi": "dist",
+                "not_empty": true
+              }
+            ]
+          },
+          "macro": [
+            {
+              "aim": "Tgt.Marker",
+              "aim_ms": 1200
+            },
+            {
+              "key": 87,
+              "hold_ms": 700
+            }
+          ],
+          "watch": [
+            {
+              "node": "Tgt.Near",
+              "every_ms": 200
+            },
+            {
+              "node": "Tgt.Gone"
+            },
+            {
+              "node": "Dlg.Icon"
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 200,
+      "max_hit": 1000
+    },
+    {
+      "name": "MQ.Cycle",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hud",
+          "Track.Combat",
+          "Tgt.Enemy",
+          "Tgt.Drop"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "objective",
+              "node": "Track.Combat",
+              "kind": "text"
+            },
+            {
+              "name": "target",
+              "node": "Tgt.Name",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "objective",
+                "not_empty": true
+              },
+              {
+                "roi": "target",
+                "not_empty": true
+              }
+            ]
+          },
+          "key": 9
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 500,
+      "max_hit": 400
+    },
+    {
+      "name": "MQ.Target",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hud",
+          "Track.Main",
+          "Track.Combat",
+          "Track.Near",
+          "Tgt.None"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "objective",
+              "node": "Track.Combat",
+              "kind": "text"
+            },
+            {
+              "name": "dist",
+              "node": "Track.Near",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "objective",
+                "not_empty": true
+              },
+              {
+                "roi": "dist",
+                "not_empty": true
+              }
+            ]
+          },
+          "key": 9
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 500,
+      "max_hit": 400
+    },
+    {
+      "name": "MQ.Moving",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hud",
+          "AutoMove"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 1000,
+      "max_hit": 5000
+    },
+    {
+      "name": "MQ.Go",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hud",
+          "Track.Main"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "quest",
+              "node": "Track.Main",
+              "kind": "text"
+            },
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "quest",
+                "not_empty": true
+              },
+              {
+                "roi": "hud",
+                "not_empty": true
+              }
+            ]
+          },
+          "macro": [
+            {
+              "chord": [
+                18,
+                49
+              ],
+              "hold_ms": 80
+            }
+          ]
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 1500,
+      "max_hit": 60
+    },
+    {
+      "name": "MQ.End",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hud",
+          "Track.Main"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "MQ.Wait",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Is.Unknown"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 1000,
+      "max_hit": 900
+    },
+    {
+      "name": "MQ.Stuck",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "main quest: no calibrated state matched (see the last frame)"
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Rcv.Esc",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          27
+        ]
+      },
+      "post_delay_ms": 1500
+    }
+  ],
+  "screens": [
+    {
+      "name": "world",
+      "signature": "Hud"
+    },
+    {
+      "name": "dialogue",
+      "signature": "Dlg.Icon"
+    }
+  ],
+  "avoid": [
+    "Purchase",
+    "Recharge",
+    "Shop",
+    "Auction",
+    "Delete Character",
+    "Buy",
+    "Sell"
+  ],
+  "attachments": [
+    {
+      "id": "image.dialogue_f",
+      "kind": "image",
+      "path": "image/dialogue_f.png",
+      "sha256": "5164c8c3f163c182c80f0aee8ab335e9e302be78f5cc92b035080902fabc5360",
+      "source": "crop [1238 1367 60 34] of the live 2560x1440 Nania dialogue frame (cook 20261103T062424Z-a99fea49 img-0015)"
+    },
+    {
+      "id": "image.target_quest",
+      "kind": "image",
+      "path": "image/target_quest.png",
+      "sha256": "d0ef9fa60e91462f9eebc5fb550007f2faeb5f6fdfc541ba07c9e35a5ef9cf85",
+      "source": "crop [1116 46 24 22] of a live 2560x1440 frame with a Daminu Forest Kerubar selected (2026-11-03 16:12)"
+    }
+  ],
+  "entries": [
+    {
+      "name": "MainQuest",
+      "description": "Advance the main quest: up to 60 auto-moves with their dialogues, interactions and fights",
+      "timeout": "60m"
+    }
+  ],
+  "recoveries": [
+    {
+      "node": "Rcv.Esc",
+      "description": "Press ESC once: closes a popup, a menu, a shop or a reward window over the world"
+    }
+  ]
+}

@@ -18,8 +18,9 @@ replayed.
 What that line rests on today:
 
 - **General:** the design is. The targets proved live are games on Windows, the
-  Zenless Zone Zero and Genshin Impact dailies. Aion 2 has only been probed, and
-  no non-game application has been tried.
+  Zenless Zone Zero and Genshin Impact dailies. The Aion 2 main-quest loop has
+  completed one quest live and stopped in the next, and no non-game
+  application has been tried.
 - **Low-latency:** a run has no model round trip on its happy path. Pieces are
   measured ([design](docs/design.md#1-objective)), but there is no end-to-end
   comparison with an agent that calls a model every step.
@@ -610,6 +611,13 @@ stages passed live on 2026-11-15 as `--entry` stages after that day's daily
 [verification.md](docs/verification.md)). The task book it implements,
 [examples/genshin_daily.txt](examples/genshin_daily.txt), is the input of the
 cook harness.
+
+[examples/aion2_main_quest](examples/aion2_main_quest) advances the Aion 2 main
+quest (Steam JP client, English UI, 2560x1440) as one dispatch loop: Alt+1
+auto-move, rapid F through dialogues, F at objects, and Tab, aim and LMB/RMB
+at combat objectives. On 2026-11-03 three short runs completed "Lost Supplies"
+(Lv. 3) and most of "Withered Tree" (Lv. 4); the third ended in a death that
+the recipe now recognizes and stops on. See [aion2_main_quest.md](docs/aion2_main_quest.md).
 
 Genshin routes and combat strategies from BetterGI's community repository can be
 imported as attachments; the command reads only local files and never copies map

@@ -1,0 +1,220 @@
+"""Writes examples/aion2_main_quest/recipe.json; then run
+`aliceloop recipe generate examples/aion2_main_quest` for the pipeline.
+
+    python examples/aion2_main_quest/gen/generate.py examples/aion2_main_quest/recipe.json
+
+The main quest as one dispatch loop (docs/aion2_main_quest.md). Every pass
+judges a fresh frame and takes the first state that holds:
+
+    dialogue   tap F fast until the world HUD is back
+    cast bar   wait ("Searching...")
+    F prompt   press F, only near the tracked objective
+    target     LMB/RMB in range, aim and walk closer out of range
+    combat     Tab to select an enemy at a "Defeat ..." objective
+    auto move  wait while "Auto Move(Nm)" walks
+    tracker    Alt+1 (a true chord): auto-move to the first main objective,
+               which also opens an NPC's dialogue on arrival
+    unknown    wait (loading, cut-ins)
+
+Alt+1 is the run's unit of progress: after GO_MAX of them the loop ends
+on the world screen.
+"""
+import hashlib
+import json
+import os
+import sys
+
+from aion2 import (ALT, ESC, KEY_1, KEY_F, KEY_W, LMB, RMB, R_AUTOMOVE, R_CAST, R_DEATH, R_DLG_ICON, R_FIELD_PARTS, R_HP, R_HUD, R_PROMPT,
+                   R_TARGET, R_TARGET_DIST, R_TRACK, R_TRACK_DIST, TAB, absent, add, blocked, combo, color, done, entry,
+                   gated, idle, nodes, number, ocr, presence, refs, screen, screens, template, text)
+
+# Alt+1 presses one run may make: a quest step takes one to three (walk,
+# then arrive or talk), so about twenty to sixty steps.
+GO_MAX = 60
+# Tab presses at a combat objective: enemies respawn or walk in, and one
+# that is out of Tab's reach is never selected.
+TARGET_MAX = 400
+
+# Screens. The world shows the HP/MP numbers; a cinematic dialogue hides
+# them and shows its F continue icon.
+ocr("Hud", "[0-9]+/[0-9]+", R_HUD)
+template("Dlg.Icon", "dialogue_f.png", R_DLG_ICON)
+screen("world", "Hud")
+screen("dialogue", "Dlg.Icon")
+add({"name": "Is.Unknown", "recognition": {"type": "AliceScreen", "screen": {"expect": ["unknown"]}}, "action": {"type": "DoNothing"}})
+
+# The tracker. OCR reads "[Lv. 2]" and "[Lv.2]"; the distance is its own
+# box at the end of the title line, "0m" also read "Om".
+ocr("Track.Main", r"\[L[vy]\.? ?\d+\]", R_TRACK)
+ocr("Track.Near", r"(^|[^0-9])[0-5Oo]m$", R_TRACK_DIST)
+ocr("Track.Combat", r"(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge)", R_TRACK)
+
+# Interaction: "F Talk" and "F Interact" read as one word or two.
+ocr("Prompt", r"^F ?[A-Z][a-z]+$", R_PROMPT)
+ocr("Cast", r"[a-z]ing\.*$", R_CAST)
+ocr("AutoMove", r"(?i)auto ?move", R_AUTOMOVE)
+
+# Death ends the run: resurrecting spends a Spiritstone or waits out a
+# timer (14 min on 2026-11-03), the owner's call either way.
+ocr("Dead", r"You have died", R_DEATH)
+
+# HP: a fight is ours to answer while it is below its maximum (the owner's
+# teaching: an enemy hitting the character comes first). It also stays
+# below while it regenerates after a fight, about ten seconds.
+HP = r"^(\d+)/(\d+)$"
+ocr("Hp.Cur", r"^\d+$", R_HP, replace=[[HP, "$1"]])
+ocr("Hp.Max", r"^\d+$", R_HP, replace=[[HP, "$2"]])
+add({"name": "Hp.Hurt", "recognition": {"type": "AliceCompare", "compare": {
+    "left": number("hp", "Hp.Cur"), "op": "lt", "right": number("max", "Hp.Max")}}, "action": {"type": "DoNothing"}})
+
+# Targeting. Tab selects the nearest enemy and the top bar shows its name
+# and distance; the selected enemy's overhead health bar is the one pink
+# bar in the field (the top bar itself is outside R_FIELD_PARTS).
+ocr("Tgt.Name", r"[A-Za-z]{3,}", R_TARGET)
+absent("Tgt.None", "Tgt.Name")
+# An enemy's name is yellow, an object's (the supply chest) teal: 860 and
+# 854 yellow pixels on two enemies, 277 on the chest's bar.
+color("Tgt.Enemy", R_TARGET, [200, 150, 0], [255, 230, 110], 500)
+# Not anchored at the end: the crop also reads "7ms" (the icon after it).
+ocr("Tgt.Near", r"(^|[^0-9])[0-4Oo]m", R_TARGET_DIST)
+ocr("Tgt.Far", r"(^|[^0-9])([5-9]|[1-9][0-9]+)m", R_TARGET_DIST)
+# Chased up to 25 m: a Balaur Watchstone at 35 m was never reached while a
+# Draconute beside the character killed it (2026-11-03).
+ocr("Tgt.Chase", r"(^|[^0-9])([5-9]|1[0-9]|2[0-5])m", R_TARGET_DIST)
+ocr("Tgt.TooFar", r"(^|[^0-9])(2[6-9]|[3-9][0-9]|[1-9][0-9]{2,})m", R_TARGET_DIST)
+# A quest enemy carries the yellow diamond, over its head and left of its
+# level in the top bar (the owner's teaching): 0.92-1.00 on four quest
+# targets, 0.40 with no target.
+template("Tgt.Quest", "target_quest.png", R_TARGET, threshold=0.8)
+absent("Tgt.NotQuest", "Tgt.Quest")
+combo("Tgt.Fight", "Or", ["Tgt.Quest", "Hp.Hurt"])
+combo("Tgt.Drop", "Or", ["Tgt.NotQuest", "Tgt.TooFar"])
+combo("Tgt.Lost", "Or", ["Tgt.None", "Tgt.Far"])
+# The bar runs from #F0405A (full) to #F72D94 at its low end; the pink sky
+# over the forward base (#C44B56, #CD6268, #D26F76) stays below its red.
+# A nearer bar reads darker (#DC2F47 to #E9324C beside the player).
+for i, r in enumerate(R_FIELD_PARTS, 1):
+    color(f"Tgt.Marker{i}", r, [210, 35, 60], [255, 72, 165], 30, connected=True)
+combo("Tgt.Marker", "Or", [f"Tgt.Marker{i}" for i in range(1, len(R_FIELD_PARTS) + 1)])
+# Gone when the yellow name is: the name's OCR blinks under attack effects
+# and cut fights short (2026-11-03, two rounds out of twelve).
+absent("Tgt.Gone", "Tgt.Enemy")
+
+LOOP = ["MQ.Dead", "MQ.Dialogue", "MQ.Cast", "MQ.Interact", "MQ.Attack", "MQ.Defend", "MQ.Approach", "MQ.Cycle", "MQ.Target",
+        "MQ.Moving", "MQ.Go", "MQ.End", "MQ.Wait"]
+L = refs(*LOOP)
+STUCK = refs("MQ.Stuck")
+# A step whose guard missed on its rescans, or a pass where nothing matched
+# for the node timeout, goes round the loop once more before it is a blocker.
+RETRY = refs("MQ.Retry")
+
+entry("MainQuest", L, STUCK)
+idle("MQ.Retry", {"type": "DirectHit"}, L, STUCK, post=500, max_hit=300)
+
+add({"name": "MQ.Dead", "recognition": {"type": "And", "all_of": ["Dead"]},
+     "action": {"type": "AliceResolve", "resolve": {"kind": "death", "reason": "main quest: the character died; resurrection is the owner's choice"}},
+     "post_delay_ms": 0})
+
+# Dialogue: rapid F taps fast-forward the text and advance the lines (the
+# owner's teaching, 2026-11-03). They go on through the frames between lines,
+# where the icon blinks out, and stop as soon as the world HUD is back.
+combo("Dlg.Over", "Or", ["Hud"])
+gated("MQ.Dialogue", {"type": "And", "all_of": ["Dlg.Icon"]},
+      {"readings": [presence("icon", "Dlg.Icon")], "when": {"roi": "icon", "not_empty": True},
+       "macro": [{"key": KEY_F}, {"wait_ms": 180}], "repeat": 50, "watch": [{"node": "Dlg.Over"}]},
+      L, RETRY, post=300, max_hit=2000)
+
+# A cast bar ("Searching..." on the supply chest): wait for it.
+idle("MQ.Cast", {"type": "And", "all_of": ["Hud", "Cast"]}, L, RETRY, post=800, max_hit=2000)
+
+# An F prompt at the tracked objective (a chest, an object; an NPC opens its
+# dialogue on Alt+1's arrival). Never on the way: a prompt far from the
+# objective is a bystander, a merchant or a portal.
+gated("MQ.Interact", {"type": "And", "all_of": ["Hud", "Track.Near", "Prompt"]},
+      {"readings": [text("prompt", "Prompt"), text("dist", "Track.Near")],
+       "when": {"all": [{"roi": "prompt", "not_empty": True}, {"roi": "dist", "not_empty": True}]}, "key": KEY_F},
+      L, RETRY, post=1500, max_hit=300)
+
+# Combat. In range, LMB and RMB alternate (the owner's teaching; 0/3 -> 3/3
+# on 2026-11-03 at 4 m) until the target is gone, out of range, or a
+# dialogue opens: on a quest enemy, or on any enemy while the character is
+# hurt.
+gated("MQ.Attack", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tgt.Near", "Tgt.Fight"]},
+      {"readings": [text("target", "Tgt.Name"), text("dist", "Tgt.Near")],
+       "when": {"all": [{"roi": "target", "not_empty": True}, {"roi": "dist", "not_empty": True}]},
+       "macro": [{"key": LMB}, {"wait_ms": 250}, {"key": RMB}, {"wait_ms": 250}], "repeat": 12,
+       "watch": [{"node": "Tgt.Gone"}, {"node": "Tgt.Far", "every_ms": 300}, {"node": "Dlg.Icon"}]},
+      L, RETRY, post=200, max_hit=3000)
+# Hurt with no enemy in range: Tab selects the nearest one, which is the
+# one hitting the character.
+gated("MQ.Defend", {"type": "And", "all_of": ["Hud", "Hp.Hurt", "Tgt.Lost"]},
+      {"readings": [number("hp", "Hp.Cur"), number("max", "Hp.Max")],
+       "when": {"all": [{"roi": "hp", "min": 1}, {"roi": "max", "min": 1}]}, "key": TAB},
+      L, RETRY, post=600, max_hit=1500)
+# Out of range: attacks swing at the air (7 m, 2026-11-03). Turn the camera
+# to the selected quest enemy's health bar and walk forward.
+gated("MQ.Approach", {"type": "And", "all_of": ["Hud", "Track.Combat", "Tgt.Enemy", "Tgt.Quest", "Tgt.Name", "Tgt.Chase"]},
+      {"readings": [text("target", "Tgt.Name"), text("dist", "Tgt.Chase")],
+       "when": {"all": [{"roi": "target", "not_empty": True}, {"roi": "dist", "not_empty": True}]},
+       "macro": [{"aim": "Tgt.Marker", "aim_ms": 1200}, {"key": KEY_W, "hold_ms": 700}],
+       "watch": [{"node": "Tgt.Near", "every_ms": 200}, {"node": "Tgt.Gone"}, {"node": "Dlg.Icon"}]},
+      L, RETRY, post=200, max_hit=1000)
+# A selected enemy that is no quest enemy, or beyond the chase: Tab on.
+gated("MQ.Cycle", {"type": "And", "all_of": ["Hud", "Track.Combat", "Tgt.Enemy", "Tgt.Drop"]},
+      {"readings": [text("objective", "Track.Combat"), text("target", "Tgt.Name")],
+       "when": {"all": [{"roi": "objective", "not_empty": True}, {"roi": "target", "not_empty": True}]}, "key": TAB},
+      L, RETRY, post=500, max_hit=TARGET_MAX)
+gated("MQ.Target", {"type": "And", "all_of": ["Hud", "Track.Main", "Track.Combat", "Track.Near", "Tgt.None"]},
+      {"readings": [text("objective", "Track.Combat"), text("dist", "Track.Near")],
+       "when": {"all": [{"roi": "objective", "not_empty": True}, {"roi": "dist", "not_empty": True}]}, "key": TAB},
+      L, RETRY, post=500, max_hit=TARGET_MAX)
+
+# Auto-move walks on its own.
+idle("MQ.Moving", {"type": "And", "all_of": ["Hud", "AutoMove"]}, L, RETRY, post=1000, max_hit=5000)
+
+# Alt+1, held together and released together (a chord, not ALT then 1).
+gated("MQ.Go", {"type": "And", "all_of": ["Hud", "Track.Main"]},
+      {"readings": [text("quest", "Track.Main"), text("hud", "Hud")],
+       "when": {"all": [{"roi": "quest", "not_empty": True}, {"roi": "hud", "not_empty": True}]},
+       "macro": [{"chord": [ALT, KEY_1], "hold_ms": 80}]},
+      L, RETRY, post=1500, max_hit=GO_MAX)
+# MQ.Go's budget spent: end on the world with the quest tracked.
+done("MQ.End", {"type": "And", "all_of": ["Hud", "Track.Main"]})
+
+# Loading screens and cut-ins without the HUD: wait without input.
+idle("MQ.Wait", {"type": "And", "all_of": ["Is.Unknown"]}, L, RETRY, post=1000, max_hit=900)
+blocked("MQ.Stuck", "unknown_screen", "main quest: no calibrated state matched (see the last frame)")
+
+add({"name": "Rcv.Esc", "recognition": {"type": "DirectHit"}, "action": {"type": "ClickKey", "keys": [ESC]}, "post_delay_ms": 1500})
+recoveries = [
+    {"node": "Rcv.Esc", "description": "Press ESC once: closes a popup, a menu, a shop or a reward window over the world"},
+]
+
+game = {"id": "aion2", "title": "Aion 2 (Steam JP client, English UI, 2560x1440 client area)",
+        "window_title": "AION2", "process_name": "AION2.exe", "language": "en", "platform": "windows",
+        "start_screen": "world", "other_start_screens": ["dialogue"], "elevated": True}
+entries = [
+    {"name": "MainQuest", "description": f"Advance the main quest: up to {GO_MAX} auto-moves with their dialogues, interactions and fights", "timeout": "60m"},
+]
+avoid = ["Purchase", "Recharge", "Shop", "Auction", "Delete Character", "Buy", "Sell"]
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SOURCES = {"dialogue_f.png": "crop [1238 1367 60 34] of the live 2560x1440 Nania dialogue frame (cook 20261103T062424Z-a99fea49 img-0015)",
+           "target_quest.png": "crop [1116 46 24 22] of a live 2560x1440 frame with a Daminu Forest Kerubar selected (2026-11-03 16:12)"}
+
+
+def attachments():
+    """Every template under image/, pinned by SHA-256."""
+    out = []
+    for name in sorted(os.listdir(os.path.join(ROOT, "image"))):
+        with open(os.path.join(ROOT, "image", name), "rb") as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+        out.append({"id": "image." + name.rsplit(".", 1)[0], "kind": "image", "path": "image/" + name, "sha256": digest, "source": SOURCES[name]})
+    return out
+
+
+recipe = {"version": "aliceloop.recipe/1", "name": "aion2_main_quest", "game": game,
+          "client_size": [2560, 1440], "entry": "MainQuest", "nodes": nodes, "screens": screens,
+          "avoid": avoid, "attachments": attachments(), "entries": entries, "recoveries": recoveries}
+with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
+    json.dump(recipe, f, ensure_ascii=False, indent=2)
