@@ -47,7 +47,7 @@
     "recognition": {
       "param": {
         "expected": [
-          "You have died"
+          "You ?have ?died"
         ],
         "roi": [
           1100,
@@ -252,7 +252,7 @@
           ],
           "watch": [
             {
-              "node": "Tgt.Near",
+              "node": "Tgt.NearText",
               "every_ms": 200
             },
             {
@@ -269,7 +269,8 @@
             "Auction",
             "Delete Character",
             "Buy",
-            "Sell"
+            "Sell",
+            "Spiritstone"
           ]
         }
       },
@@ -277,6 +278,7 @@
     },
     "max_hit": 1000,
     "next": [
+      "MQ.Revive",
       "MQ.Dead",
       "MQ.Dialogue",
       "MQ.Cast",
@@ -325,7 +327,7 @@
             {
               "name": "dist",
               "node": "Tgt.Near",
-              "kind": "text"
+              "kind": "presence"
             }
           ],
           "when": {
@@ -374,7 +376,8 @@
             "Auction",
             "Delete Character",
             "Buy",
-            "Sell"
+            "Sell",
+            "Spiritstone"
           ]
         }
       },
@@ -382,6 +385,7 @@
     },
     "max_hit": 3000,
     "next": [
+      "MQ.Revive",
       "MQ.Dead",
       "MQ.Dialogue",
       "MQ.Cast",
@@ -422,6 +426,7 @@
     },
     "max_hit": 2000,
     "next": [
+      "MQ.Revive",
       "MQ.Dead",
       "MQ.Dialogue",
       "MQ.Cast",
@@ -488,7 +493,8 @@
             "Auction",
             "Delete Character",
             "Buy",
-            "Sell"
+            "Sell",
+            "Spiritstone"
           ]
         }
       },
@@ -496,6 +502,7 @@
     },
     "max_hit": 400,
     "next": [
+      "MQ.Revive",
       "MQ.Dead",
       "MQ.Dialogue",
       "MQ.Cast",
@@ -522,6 +529,7 @@
           "Hud",
           "Track.Combat",
           "Tgt.Enemy",
+          "Tgt.Name",
           "Tgt.Drop"
         ]
       },
@@ -534,7 +542,7 @@
         "custom_action": "AliceResolve",
         "custom_action_param": {
           "kind": "death",
-          "reason": "main quest: the character died; resurrection is the owner's choice"
+          "reason": "main quest: died again after 3 resurrections this run"
         }
       },
       "type": "Custom"
@@ -586,7 +594,8 @@
             "Auction",
             "Delete Character",
             "Buy",
-            "Sell"
+            "Sell",
+            "Spiritstone"
           ]
         }
       },
@@ -594,6 +603,7 @@
     },
     "max_hit": 1500,
     "next": [
+      "MQ.Revive",
       "MQ.Dead",
       "MQ.Dialogue",
       "MQ.Cast",
@@ -662,7 +672,8 @@
             "Auction",
             "Delete Character",
             "Buy",
-            "Sell"
+            "Sell",
+            "Spiritstone"
           ]
         }
       },
@@ -670,6 +681,7 @@
     },
     "max_hit": 2000,
     "next": [
+      "MQ.Revive",
       "MQ.Dead",
       "MQ.Dialogue",
       "MQ.Cast",
@@ -760,7 +772,8 @@
             "Auction",
             "Delete Character",
             "Buy",
-            "Sell"
+            "Sell",
+            "Spiritstone"
           ]
         }
       },
@@ -768,6 +781,7 @@
     },
     "max_hit": 60,
     "next": [
+      "MQ.Revive",
       "MQ.Dead",
       "MQ.Dialogue",
       "MQ.Cast",
@@ -835,7 +849,8 @@
             "Auction",
             "Delete Character",
             "Buy",
-            "Sell"
+            "Sell",
+            "Spiritstone"
           ]
         }
       },
@@ -843,6 +858,7 @@
     },
     "max_hit": 300,
     "next": [
+      "MQ.Revive",
       "MQ.Dead",
       "MQ.Dialogue",
       "MQ.Cast",
@@ -881,6 +897,7 @@
     },
     "max_hit": 5000,
     "next": [
+      "MQ.Revive",
       "MQ.Dead",
       "MQ.Dialogue",
       "MQ.Cast",
@@ -917,6 +934,7 @@
     },
     "max_hit": 300,
     "next": [
+      "MQ.Revive",
       "MQ.Dead",
       "MQ.Dialogue",
       "MQ.Cast",
@@ -939,6 +957,83 @@
     "recognition": {
       "param": {},
       "type": "DirectHit"
+    }
+  },
+  "MQ.Revive": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "dead",
+              "node": "Dead",
+              "kind": "text"
+            },
+            {
+              "name": "revive",
+              "node": "Revive",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "dead",
+                "not_empty": true
+              },
+              {
+                "roi": "revive",
+                "contains": "Resurrection"
+              }
+            ]
+          },
+          "click": "revive",
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 5000,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dead",
+          "Revive"
+        ]
+      },
+      "type": "And"
     }
   },
   "MQ.Stuck": {
@@ -995,7 +1090,8 @@
             "Auction",
             "Delete Character",
             "Buy",
-            "Sell"
+            "Sell",
+            "Spiritstone"
           ]
         }
       },
@@ -1003,6 +1099,7 @@
     },
     "max_hit": 400,
     "next": [
+      "MQ.Revive",
       "MQ.Dead",
       "MQ.Dialogue",
       "MQ.Cast",
@@ -1043,6 +1140,7 @@
     },
     "max_hit": 900,
     "next": [
+      "MQ.Revive",
       "MQ.Dead",
       "MQ.Dialogue",
       "MQ.Cast",
@@ -1077,6 +1175,7 @@
       "type": "DoNothing"
     },
     "next": [
+      "MQ.Revive",
       "MQ.Dead",
       "MQ.Dialogue",
       "MQ.Cast",
@@ -1134,6 +1233,26 @@
     "recognition": {
       "param": {},
       "type": "DirectHit"
+    }
+  },
+  "Revive": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^Default ?Resurrection$"
+        ],
+        "roi": [
+          990,
+          700,
+          300,
+          45
+        ]
+      },
+      "type": "OCR"
     }
   },
   "Tgt.Chase": {
@@ -1449,6 +1568,21 @@
     },
     "recognition": {
       "param": {
+        "any_of": [
+          "Tgt.NearText",
+          "Tgt.NotFar"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Tgt.NearText": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
         "expected": [
           "(^|[^0-9])[0-4Oo]m"
         ],
@@ -1472,6 +1606,21 @@
         "custom_recognition": "AliceAbsent",
         "custom_recognition_param": {
           "node": "Tgt.Name"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Tgt.NotFar": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Tgt.Far"
         }
       },
       "type": "Custom"
@@ -1510,7 +1659,7 @@
           "target_quest.png"
         ],
         "threshold": [
-          0.8
+          0.7
         ]
       },
       "type": "TemplateMatch"

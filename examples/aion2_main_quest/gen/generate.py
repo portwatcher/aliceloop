@@ -24,7 +24,7 @@ import json
 import os
 import sys
 
-from aion2 import (ALT, ESC, KEY_1, KEY_F, KEY_W, LMB, RMB, R_AUTOMOVE, R_CAST, R_DEATH, R_DLG_ICON, R_FIELD_PARTS, R_HP, R_HUD, R_PROMPT,
+from aion2 import (ALT, ESC, KEY_1, KEY_F, KEY_W, LMB, RMB, R_AUTOMOVE, R_CAST, R_DEATH, R_REVIVE, R_DLG_ICON, R_FIELD_PARTS, R_HP, R_HUD, R_PROMPT,
                    R_TARGET, R_TARGET_DIST, R_TRACK, R_TRACK_DIST, TAB, absent, add, blocked, combo, color, done, entry,
                    gated, idle, nodes, number, ocr, presence, refs, screen, screens, template, text)
 
@@ -34,6 +34,8 @@ GO_MAX = 60
 # Tab presses at a combat objective: enemies respawn or walk in, and one
 # that is out of Tab's reach is never selected.
 TARGET_MAX = 400
+# Resurrections one run may make before a death stops it.
+REVIVE_MAX = 3
 
 # Screens. The world shows the HP/MP numbers; a cinematic dialogue hides
 # them and shows its F continue icon.
@@ -54,9 +56,14 @@ ocr("Prompt", r"^F ?[A-Z][a-z]+$", R_PROMPT)
 ocr("Cast", r"[a-z]ing\.*$", R_CAST)
 ocr("AutoMove", r"(?i)auto ?move", R_AUTOMOVE)
 
-# Death ends the run: resurrecting spends a Spiritstone or waits out a
-# timer (14 min on 2026-11-03), the owner's call either way.
-ocr("Dead", r"You have died", R_DEATH)
+# Death: "Default Resurrection" (at the nearest Kibelisk) is free and takes
+# effect at once although its timer still ran (8 min 29 s left on
+# 2026-11-03: a loading screen, then full HP 300 m from the objective).
+# "Manual Resurrection" spends a Resurrection Spiritstone and is avoided.
+# Live OCR read "Youhavedied." without spaces (the batch cache), stored
+# frames read them: every space is optional.
+ocr("Dead", r"You ?have ?died", R_DEATH)
+ocr("Revive", r"^Default ?Resurrection$", R_REVIVE)
 
 # HP: a fight is ours to answer while it is below its maximum (the owner's
 # teaching: an enemy hitting the character comes first). It also stays
@@ -76,16 +83,22 @@ absent("Tgt.None", "Tgt.Name")
 # 854 yellow pixels on two enemies, 277 on the chest's bar.
 color("Tgt.Enemy", R_TARGET, [200, 150, 0], [255, 230, 110], 500)
 # Not anchored at the end: the crop also reads "7ms" (the icon after it).
-ocr("Tgt.Near", r"(^|[^0-9])[0-4Oo]m", R_TARGET_DIST)
+ocr("Tgt.NearText", r"(^|[^0-9])[0-4Oo]m", R_TARGET_DIST)
 ocr("Tgt.Far", r"(^|[^0-9])([5-9]|[1-9][0-9]+)m", R_TARGET_DIST)
 # Chased up to 25 m: a Balaur Watchstone at 35 m was never reached while a
 # Draconute beside the character killed it (2026-11-03).
 ocr("Tgt.Chase", r"(^|[^0-9])([5-9]|1[0-9]|2[0-5])m", R_TARGET_DIST)
 ocr("Tgt.TooFar", r"(^|[^0-9])(2[6-9]|[3-9][0-9]|[1-9][0-9]{2,})m", R_TARGET_DIST)
+# In range when it reads 0-4 m, or when no distance of 5 m or more reads:
+# the single digits are the ones OCR loses ("1m" read "me" on 2026-11-03
+# while a Draconute beside the character killed it). An attack out of
+# range swings at the air until Tgt.Far reads and stops it.
+absent("Tgt.NotFar", "Tgt.Far")
+combo("Tgt.Near", "Or", ["Tgt.NearText", "Tgt.NotFar"])
 # A quest enemy carries the yellow diamond, over its head and left of its
-# level in the top bar (the owner's teaching): 0.92-1.00 on four quest
-# targets, 0.40 with no target.
-template("Tgt.Quest", "target_quest.png", R_TARGET, threshold=0.8)
+# level in the top bar (the owner's teaching): 0.79-1.00 on five quest
+# targets, 0.50 on the supply chest, 0.40 with no target.
+template("Tgt.Quest", "target_quest.png", R_TARGET, threshold=0.7)
 absent("Tgt.NotQuest", "Tgt.Quest")
 combo("Tgt.Fight", "Or", ["Tgt.Quest", "Hp.Hurt"])
 combo("Tgt.Drop", "Or", ["Tgt.NotQuest", "Tgt.TooFar"])
@@ -100,7 +113,7 @@ combo("Tgt.Marker", "Or", [f"Tgt.Marker{i}" for i in range(1, len(R_FIELD_PARTS)
 # and cut fights short (2026-11-03, two rounds out of twelve).
 absent("Tgt.Gone", "Tgt.Enemy")
 
-LOOP = ["MQ.Dead", "MQ.Dialogue", "MQ.Cast", "MQ.Interact", "MQ.Attack", "MQ.Defend", "MQ.Approach", "MQ.Cycle", "MQ.Target",
+LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Dialogue", "MQ.Cast", "MQ.Interact", "MQ.Attack", "MQ.Defend", "MQ.Approach", "MQ.Cycle", "MQ.Target",
         "MQ.Moving", "MQ.Go", "MQ.End", "MQ.Wait"]
 L = refs(*LOOP)
 STUCK = refs("MQ.Stuck")
@@ -111,8 +124,14 @@ RETRY = refs("MQ.Retry")
 entry("MainQuest", L, STUCK)
 idle("MQ.Retry", {"type": "DirectHit"}, L, STUCK, post=500, max_hit=300)
 
+# Resurrect at the Kibelisk up to REVIVE_MAX times a run (the owner's
+# request); a death beyond that is a place the loop cannot pass, and stops.
+gated("MQ.Revive", {"type": "And", "all_of": ["Dead", "Revive"]},
+      {"readings": [text("dead", "Dead"), text("revive", "Revive")],
+       "when": {"all": [{"roi": "dead", "not_empty": True}, {"roi": "revive", "contains": "Resurrection"}]}, "click": "revive"},
+      L, RETRY, post=5000, max_hit=REVIVE_MAX)
 add({"name": "MQ.Dead", "recognition": {"type": "And", "all_of": ["Dead"]},
-     "action": {"type": "AliceResolve", "resolve": {"kind": "death", "reason": "main quest: the character died; resurrection is the owner's choice"}},
+     "action": {"type": "AliceResolve", "resolve": {"kind": "death", "reason": f"main quest: died again after {REVIVE_MAX} resurrections this run"}},
      "post_delay_ms": 0})
 
 # Dialogue: rapid F taps fast-forward the text and advance the lines (the
@@ -140,7 +159,7 @@ gated("MQ.Interact", {"type": "And", "all_of": ["Hud", "Track.Near", "Prompt"]},
 # dialogue opens: on a quest enemy, or on any enemy while the character is
 # hurt.
 gated("MQ.Attack", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tgt.Near", "Tgt.Fight"]},
-      {"readings": [text("target", "Tgt.Name"), text("dist", "Tgt.Near")],
+      {"readings": [text("target", "Tgt.Name"), presence("dist", "Tgt.Near")],
        "when": {"all": [{"roi": "target", "not_empty": True}, {"roi": "dist", "not_empty": True}]},
        "macro": [{"key": LMB}, {"wait_ms": 250}, {"key": RMB}, {"wait_ms": 250}], "repeat": 12,
        "watch": [{"node": "Tgt.Gone"}, {"node": "Tgt.Far", "every_ms": 300}, {"node": "Dlg.Icon"}]},
@@ -157,10 +176,10 @@ gated("MQ.Approach", {"type": "And", "all_of": ["Hud", "Track.Combat", "Tgt.Enem
       {"readings": [text("target", "Tgt.Name"), text("dist", "Tgt.Chase")],
        "when": {"all": [{"roi": "target", "not_empty": True}, {"roi": "dist", "not_empty": True}]},
        "macro": [{"aim": "Tgt.Marker", "aim_ms": 1200}, {"key": KEY_W, "hold_ms": 700}],
-       "watch": [{"node": "Tgt.Near", "every_ms": 200}, {"node": "Tgt.Gone"}, {"node": "Dlg.Icon"}]},
+       "watch": [{"node": "Tgt.NearText", "every_ms": 200}, {"node": "Tgt.Gone"}, {"node": "Dlg.Icon"}]},
       L, RETRY, post=200, max_hit=1000)
 # A selected enemy that is no quest enemy, or beyond the chase: Tab on.
-gated("MQ.Cycle", {"type": "And", "all_of": ["Hud", "Track.Combat", "Tgt.Enemy", "Tgt.Drop"]},
+gated("MQ.Cycle", {"type": "And", "all_of": ["Hud", "Track.Combat", "Tgt.Enemy", "Tgt.Name", "Tgt.Drop"]},
       {"readings": [text("objective", "Track.Combat"), text("target", "Tgt.Name")],
        "when": {"all": [{"roi": "objective", "not_empty": True}, {"roi": "target", "not_empty": True}]}, "key": TAB},
       L, RETRY, post=500, max_hit=TARGET_MAX)
@@ -196,7 +215,7 @@ game = {"id": "aion2", "title": "Aion 2 (Steam JP client, English UI, 2560x1440 
 entries = [
     {"name": "MainQuest", "description": f"Advance the main quest: up to {GO_MAX} auto-moves with their dialogues, interactions and fights", "timeout": "60m"},
 ]
-avoid = ["Purchase", "Recharge", "Shop", "Auction", "Delete Character", "Buy", "Sell"]
+avoid = ["Purchase", "Recharge", "Shop", "Auction", "Delete Character", "Buy", "Sell", "Spiritstone"]
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = {"dialogue_f.png": "crop [1238 1367 60 34] of the live 2560x1440 Nania dialogue frame (cook 20261103T062424Z-a99fea49 img-0015)",

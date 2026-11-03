@@ -25,7 +25,8 @@ frame and takes the first state that holds, in this order:
 
 | Node | State | Input |
 | --- | --- | --- |
-| `MQ.Dead` | "You have died." | none: a `death` blocker stops the run |
+| `MQ.Revive` | "You have died." with "Default Resurrection" | click it: free, at the nearest Kibelisk, at once although its timer still runs; at most 3 a run |
+| `MQ.Dead` | a fourth death | none: a `death` blocker stops the run |
 | `MQ.Dialogue` | the cinematic dialogue's F icon | F every 180 ms until the HP numbers are back |
 | `MQ.Cast` | a cast bar ("Searching...") | none |
 | `MQ.Interact` | an F prompt within 5 m of the objective | F |
@@ -80,7 +81,21 @@ After run 3 the recipe gained `MQ.Dead`, `MQ.Defend`, the quest-diamond
 filter, the 25 m chase limit and `MQ.Cycle`; those are confirmed on the
 stored frames of these runs only, not live.
 
+Run 4 (16:48) lost the character again: the distance "1m" read "me", the
+quest diamond scored 0.788 against a 0.8 threshold, so `MQ.Attack` never
+held, and live OCR read "Youhavedied." without its spaces, so the death
+went unrecognized. Every space in a pattern is now optional, the threshold
+is 0.7 and a target is in range unless a distance of 5 m or more reads.
+Run 5 (16:58, 5 min) resurrected by itself, killed Draconute 4/4 and the
+watchstones, completed "Withered Tree Daminu" (Lv. 5) and stopped in the
+"Clione Lake Cave" dungeon, whose tracker has no "[Lv. N]" and where Alt+1
+answers "Cannot auto-move to quest targets while in a dungeon."
+
 ## Known gaps
+
+- Dungeons: no auto-move, and the tracker shows neither the level nor a
+  distance. The quest's orange light pillar and the minimap's objective icon
+  are on screen; no node walks to them yet.
 
 - No potion: HP is only answered by fighting back.
 - Dialogue choices, reward windows, shops and bosses have not been seen.

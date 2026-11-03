@@ -19,6 +19,8 @@ R_HUD = [900, 1255, 760, 60]
 R_HP = [1100, 1265, 180, 40]
 # "You have died." over the resurrection choices.
 R_DEATH = [1100, 500, 360, 70]
+# The free choice under it: "Default Resurrection" (at x 1011-1181, y 718-736).
+R_REVIVE = [990, 700, 300, 45]
 # The F-and-arrow continue icon under a cinematic dialogue's text.
 R_DLG_ICON = [1200, 1340, 140, 80]
 # The speaker line and text of a cinematic dialogue.

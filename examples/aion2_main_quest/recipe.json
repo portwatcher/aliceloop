@@ -210,7 +210,27 @@
         ],
         "ocr": {
           "expected": [
-            "You have died"
+            "You ?have ?died"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Revive",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          990,
+          700,
+          300,
+          45
+        ],
+        "ocr": {
+          "expected": [
+            "^Default ?Resurrection$"
           ]
         }
       },
@@ -358,7 +378,7 @@
       }
     },
     {
-      "name": "Tgt.Near",
+      "name": "Tgt.NearText",
       "recognition": {
         "type": "OCR",
         "roi": [
@@ -438,6 +458,31 @@
       }
     },
     {
+      "name": "Tgt.NotFar",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Tgt.Far"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Near",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Tgt.NearText",
+          "Tgt.NotFar"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Tgt.Quest",
       "recognition": {
         "type": "TemplateMatch",
@@ -452,7 +497,7 @@
             "target_quest.png"
           ],
           "threshold": [
-            0.8
+            0.7
           ],
           "method": 5
         }
@@ -685,6 +730,9 @@
       },
       "next": [
         {
+          "node": "MQ.Revive"
+        },
+        {
           "node": "MQ.Dead"
         },
         {
@@ -742,6 +790,9 @@
       },
       "next": [
         {
+          "node": "MQ.Revive"
+        },
+        {
           "node": "MQ.Dead"
         },
         {
@@ -791,6 +842,99 @@
       "max_hit": 300
     },
     {
+      "name": "MQ.Revive",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Dead",
+          "Revive"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "dead",
+              "node": "Dead",
+              "kind": "text"
+            },
+            {
+              "name": "revive",
+              "node": "Revive",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "dead",
+                "not_empty": true
+              },
+              {
+                "roi": "revive",
+                "contains": "Resurrection"
+              }
+            ]
+          },
+          "click": "revive"
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 5000,
+      "max_hit": 3
+    },
+    {
       "name": "MQ.Dead",
       "recognition": {
         "type": "And",
@@ -802,7 +946,7 @@
         "type": "AliceResolve",
         "resolve": {
           "kind": "death",
-          "reason": "main quest: the character died; resurrection is the owner's choice"
+          "reason": "main quest: died again after 3 resurrections this run"
         }
       },
       "post_delay_ms": 0
@@ -858,6 +1002,9 @@
         }
       },
       "next": [
+        {
+          "node": "MQ.Revive"
+        },
         {
           "node": "MQ.Dead"
         },
@@ -921,6 +1068,9 @@
         "type": "DoNothing"
       },
       "next": [
+        {
+          "node": "MQ.Revive"
+        },
         {
           "node": "MQ.Dead"
         },
@@ -1012,6 +1162,9 @@
       },
       "next": [
         {
+          "node": "MQ.Revive"
+        },
+        {
           "node": "MQ.Dead"
         },
         {
@@ -1085,7 +1238,7 @@
             {
               "name": "dist",
               "node": "Tgt.Near",
-              "kind": "text"
+              "kind": "presence"
             }
           ],
           "when": {
@@ -1130,6 +1283,9 @@
         }
       },
       "next": [
+        {
+          "node": "MQ.Revive"
+        },
         {
           "node": "MQ.Dead"
         },
@@ -1221,6 +1377,9 @@
         }
       },
       "next": [
+        {
+          "node": "MQ.Revive"
+        },
         {
           "node": "MQ.Dead"
         },
@@ -1323,7 +1482,7 @@
           ],
           "watch": [
             {
-              "node": "Tgt.Near",
+              "node": "Tgt.NearText",
               "every_ms": 200
             },
             {
@@ -1336,6 +1495,9 @@
         }
       },
       "next": [
+        {
+          "node": "MQ.Revive"
+        },
         {
           "node": "MQ.Dead"
         },
@@ -1394,6 +1556,7 @@
           "Hud",
           "Track.Combat",
           "Tgt.Enemy",
+          "Tgt.Name",
           "Tgt.Drop"
         ]
       },
@@ -1428,6 +1591,9 @@
         }
       },
       "next": [
+        {
+          "node": "MQ.Revive"
+        },
         {
           "node": "MQ.Dead"
         },
@@ -1522,6 +1688,9 @@
       },
       "next": [
         {
+          "node": "MQ.Revive"
+        },
+        {
           "node": "MQ.Dead"
         },
         {
@@ -1584,6 +1753,9 @@
         "type": "DoNothing"
       },
       "next": [
+        {
+          "node": "MQ.Revive"
+        },
         {
           "node": "MQ.Dead"
         },
@@ -1682,6 +1854,9 @@
       },
       "next": [
         {
+          "node": "MQ.Revive"
+        },
+        {
           "node": "MQ.Dead"
         },
         {
@@ -1757,6 +1932,9 @@
         "type": "DoNothing"
       },
       "next": [
+        {
+          "node": "MQ.Revive"
+        },
         {
           "node": "MQ.Dead"
         },
@@ -1851,7 +2029,8 @@
     "Auction",
     "Delete Character",
     "Buy",
-    "Sell"
+    "Sell",
+    "Spiritstone"
   ],
   "attachments": [
     {
