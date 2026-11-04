@@ -35,8 +35,8 @@ GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或�
 
 ### Aion 2 主线（见 [aion2_plan.md](aion2_plan.md)）
 
-- [ ] 副本：按教学视频生成关键帧路线（[video-route.md](video-route.md)），先做离线验证 E1–E4，
-  再用 Clione Lake Cave 从水下隧道开始试跑
+- [ ] 副本：按教学视频生成关键帧路线（[video-route.md](video-route.md)），先用最强的方法做上限验证
+  （离线测，再从 Clione Lake Cave 的水下隧道实机试跑），能跑通再降成本
 - [ ] 确认副本里的坐标界面和小地图是否随视角旋转
 - [ ] 朝任务目标走（恢复阶梯第 3 级）、喝药、Boss 录像观察
 
