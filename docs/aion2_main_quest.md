@@ -91,9 +91,10 @@ watchstones, completed "Withered Tree Daminu" (Lv. 5) and stopped in the
 "Clione Lake Cave" dungeon, whose tracker has no "[Lv. N]" and where Alt+1
 answers "Cannot auto-move to quest targets while in a dungeon."
 
-The plan for dungeons (flows learned from walkthrough videos, steps split at
-on-screen checkpoints, Jev only for progress and forks) is
-[aion2_plan.md](aion2_plan.md).
+The plan for dungeons (a keyframe route generated from a walkthrough video,
+followed without a model by fused localization and visual servoing, Jev only
+on the recovery ladder) is [aion2_plan.md](aion2_plan.md); the generic
+mechanism is [video-route.md](video-route.md).
 
 ## Known gaps
 
