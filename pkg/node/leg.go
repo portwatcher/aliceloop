@@ -113,6 +113,14 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 	tracker.Chirality = loc.chirality
 	// Pitch inverts on many games' option; the gain finds out by itself.
 	tracker.PitchGain = nav.Gain{PerDegree: controls.PitchPxPerDegree, AutoFlip: true}
+	if p.Localizer.Kind == LocalizerMap3D {
+		// A map pose is noisy where the map is weak (underwater): learn the
+		// gains only from clear turns, a bounded step at a time, and flip
+		// the pitch's sign only on two contrary turns in a row.
+		for _, g := range []*nav.Gain{&tracker.Yaw, &tracker.PitchGain} {
+			g.FlipAfter, g.MinDeg, g.MaxStep = 2, 3, 2
+		}
+	}
 	var view nav.View
 	last := ""
 	best, bestAt := -1.0, time.Time{}

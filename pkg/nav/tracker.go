@@ -188,7 +188,16 @@ type Gain struct {
 	PerDegree float64
 	Sign      float64
 	AutoFlip  bool
+	// Noisy measurements (a 3D map pose underwater) need guards; zero
+	// values keep the plain behaviour. FlipAfter is how many contrary
+	// rotations in a row flip the sign (default 1), MinDeg the smallest
+	// rotation that teaches anything (default 2), and MaxStep bounds one
+	// update to a factor of the current gain (0: unbounded).
+	FlipAfter int
+	MinDeg    float64
+	MaxStep   float64
 	pending   float64
+	contrary  int
 }
 
 // Input converts a desired rotation into input units.
@@ -208,7 +217,7 @@ func (g *Gain) Commanded(input float64) { g.pending = input }
 func (g *Gain) Achieved(deg float64) bool {
 	in := g.pending
 	g.pending = 0
-	if in == 0 || math.Abs(deg) < 2 {
+	if in == 0 || math.Abs(deg) < max(2, g.MinDeg) {
 		return false
 	}
 	sign := g.Sign
@@ -217,11 +226,17 @@ func (g *Gain) Achieved(deg float64) bool {
 	}
 	if (in*sign > 0) != (deg > 0) {
 		if g.AutoFlip && math.Abs(deg) > 5 {
-			g.Sign = -sign
+			if g.contrary++; g.contrary >= max(1, g.FlipAfter) {
+				g.Sign, g.contrary = -sign, 0
+			}
 		}
 		return false
 	}
+	g.contrary = 0
 	measured := math.Abs(in) / math.Abs(deg)
+	if g.MaxStep > 1 {
+		measured = math.Min(g.PerDegree*g.MaxStep, math.Max(g.PerDegree/g.MaxStep, measured))
+	}
 	g.PerDegree = math.Min(500, math.Max(.05, .5*g.PerDegree+.5*measured))
 	return true
 }

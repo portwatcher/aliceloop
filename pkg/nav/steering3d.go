@@ -15,8 +15,12 @@ type Camera3D struct{ Controls Controls }
 
 func (Camera3D) Name() string { return SteeringCamera3D }
 
-// maxAimDeg bounds one aim, so the next fix checks it before the rest.
-const maxAimDeg = 60
+// maxAimDeg bounds one aim, so the next fix checks it before the rest;
+// aimDamping is the share of the error one aim corrects.
+const (
+	maxAimDeg  = 60
+	aimDamping = 0.6
+)
 
 func (c3 Camera3D) Next(s Situation) (Command, bool) {
 	c, v := c3.Controls, s.View
@@ -35,6 +39,9 @@ func (c3 Camera3D) Next(s Situation) (Command, bool) {
 		pitch = v.Pitch
 	}
 	aim := func(yawDeg, pitchDeg float64) (Step, float64, float64) {
+		// correct part of the error per frame: the next fix checks the rest,
+		// and a noisy pose does not throw the view from side to side
+		yawDeg, pitchDeg = aimDamping*yawDeg, aimDamping*pitchDeg
 		dx := clampMagnitude(s.Yaw.Input(yawDeg), 0, math.Abs(s.Yaw.Input(maxAimDeg)))
 		up := clampMagnitude(s.Pitch.Input(pitchDeg), 0, math.Abs(s.Pitch.Input(maxAimDeg)))
 		dy := -up

@@ -17,7 +17,7 @@ func TestCamera3DAimsThenSwims(t *testing.T) {
 		t.Fatalf("aim %+v", cmd)
 	}
 	look := cmd.Choice.Steps[0]
-	if look.DX != 240 || look.DY != 60 || cmd.YawPx != 240 || cmd.PitchInput != -60 {
+	if look.DX != 240 || look.DY != 36 || cmd.YawPx != 240 || cmd.PitchInput != -36 { // 60% of 120° yaw (bounded to 60°) and of -20° pitch
 		t.Fatalf("aim step %+v, yaw %v pitch %v", look, cmd.YawPx, cmd.PitchInput)
 	}
 
@@ -27,7 +27,7 @@ func TestCamera3DAimsThenSwims(t *testing.T) {
 	if cmd.Choice.ID != "swim_forward" || len(cmd.Choice.Steps) != 2 || cmd.Choice.Steps[1].Key != "W" || cmd.WalkMS <= 0 || !Translates(cmd.Choice.ID) {
 		t.Fatalf("swim %+v", cmd)
 	}
-	if cmd.Choice.Steps[0].DY != -9 {
+	if cmd.Choice.Steps[0].DY != -5 {
 		t.Fatalf("look up %+v", cmd.Choice.Steps[0])
 	}
 
@@ -35,7 +35,7 @@ func TestCamera3DAimsThenSwims(t *testing.T) {
 	inv, _ := NewSteering(SteeringCamera3D, Controls{TurnToleranceDeg: 10, InvertPitch: true})
 	sit.View.AngleError, sit.View.Pitch = 0, 30
 	cmd, _ = inv.Next(sit)
-	if cmd.Choice.ID != "aim_target" || cmd.Choice.Steps[0].DY != 90 {
+	if cmd.Choice.ID != "aim_target" || cmd.Choice.Steps[0].DY != 54 {
 		t.Fatalf("inverted %+v", cmd)
 	}
 

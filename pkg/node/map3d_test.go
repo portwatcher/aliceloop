@@ -5,6 +5,7 @@ import (
 	"errors"
 	"image"
 	"math"
+	"math/rand"
 	"strings"
 	"testing"
 	"time"
@@ -28,9 +29,10 @@ type swimWorld struct {
 	uncertain      int  // the next fixes are uncertain
 	held           bool // forward is down across observations
 	releases       int
-	uncertainAt    int     // the fix number from which uncertain starts counting
-	arm            float64 // the camera hangs this far behind pos (the character)
-	blindYaw       float64 // views turned more than this from yaw 0 do not localize (0: all do)
+	uncertainAt    int        // the fix number from which uncertain starts counting
+	arm            float64    // the camera hangs this far behind pos (the character)
+	blindYaw       float64    // views turned more than this from yaw 0 do not localize (0: all do)
+	noise          *rand.Rand // pose noise as underwater: ±4° and ±0.3 units
 	route          []map3d.RoutePose
 }
 
@@ -55,6 +57,13 @@ func (w *swimWorld) Locate(_ context.Context, img image.Image) (map3d.Fix, error
 	if w.uncertain > 0 && w.fixes >= w.uncertainAt {
 		w.uncertain--
 		return map3d.Fix{State: map3d.StateUncertain, Mode: "track", Inliers: 60, Position: w.pos[:], Forward: f[:]}, nil
+	}
+	if w.noise != nil {
+		y, p := (w.yaw+8*(w.noise.Float64()-.5))*math.Pi/180, (w.pitch+8*(w.noise.Float64()-.5))*math.Pi/180
+		f = [3]float64{math.Sin(y) * math.Cos(p), math.Sin(p), -math.Cos(y) * math.Cos(p)}
+		for i := range cam {
+			cam[i] += .6 * (w.noise.Float64() - .5)
+		}
 	}
 	return map3d.Fix{State: map3d.StateLocated, Mode: "track", Inliers: 900, Position: append([]float64(nil), cam[:]...), Forward: f[:]}, nil
 }
@@ -537,5 +546,22 @@ func TestMap3DLegCoastsThroughABriefLoss(t *testing.T) {
 	}
 	if coasted != 3 {
 		t.Fatalf("coasted through %d of the 3 lost frames", coasted)
+	}
+}
+
+func TestMap3DLegSwimsThroughANoisyPose(t *testing.T) {
+	for seed := int64(1); seed <= 5; seed++ {
+		w := &swimWorld{route: spiral(), yaw: 50, pitch: -10, yawPx: 6, pitchPx: 5, speed: 0.004, noise: rand.New(rand.NewSource(seed))}
+		w.pos = w.route[0].Position
+		p := swimParams()
+		p.Controls.ContinuousForward, p.Controls.LookaheadUnits = true, 8
+		route, _ := MapRoute("clione-v2", w.route, p.Target, false)
+		var steps []LegStep
+		if _, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) }); err != nil {
+			t.Fatalf("seed %d: %v after %d steps at pitch %.0f", seed, err, len(steps), w.pitch)
+		}
+		if w.pitch > 30 || w.pitch < -70 {
+			t.Fatalf("seed %d: the camera ended at pitch %.0f", seed, w.pitch)
+		}
 	}
 }
