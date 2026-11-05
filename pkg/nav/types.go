@@ -90,6 +90,14 @@ type Controls struct {
 	// camera's arm swings across the view with every turn; arrival is still
 	// judged on the next waypoint.
 	LookaheadUnits float64 `json:"lookahead_units,omitempty"`
+	// Descend and Ascend are the keys held together to swim down or up
+	// (["CTRL", "F"]): with both set, camera3d keeps the camera near
+	// LevelPitchDeg, where the view resembles the map's, and changes depth
+	// with them while the waypoint is more than VerticalToleranceUnits
+	// (default 1) below or above, instead of pitching the camera at it.
+	Descend                []string `json:"descend,omitempty"`
+	Ascend                 []string `json:"ascend,omitempty"`
+	VerticalToleranceUnits float64  `json:"vertical_tolerance_units,omitempty"`
 }
 
 func (c Controls) Effective() Controls {
@@ -131,6 +139,9 @@ func (c Controls) Effective() Controls {
 	}
 	if c.LevelToleranceDeg == 0 {
 		c.LevelToleranceDeg = 20
+	}
+	if c.VerticalToleranceUnits == 0 {
+		c.VerticalToleranceUnits = 1
 	}
 	return c
 }

@@ -29,10 +29,12 @@ type swimWorld struct {
 	uncertain      int  // the next fixes are uncertain
 	held           bool // forward is down across observations
 	releases       int
-	uncertainAt    int        // the fix number from which uncertain starts counting
-	arm            float64    // the camera hangs this far behind pos (the character)
-	blindYaw       float64    // views turned more than this from yaw 0 do not localize (0: all do)
-	noise          *rand.Rand // pose noise as underwater: ±4° and ±0.3 units
+	uncertainAt    int             // the fix number from which uncertain starts counting
+	arm            float64         // the camera hangs this far behind pos (the character)
+	blindYaw       float64         // views turned more than this from yaw 0 do not localize (0: all do)
+	noise          *rand.Rand      // pose noise as underwater: ±4° and ±0.3 units
+	keys           map[string]bool // keys down besides forward (CTRL, F, R)
+	minPitch       float64         // the lowest camera pitch seen
 	route          []map3d.RoutePose
 }
 
@@ -46,6 +48,12 @@ func (w *swimWorld) Locate(_ context.Context, img image.Image) (map3d.Fix, error
 	if w.held { // 200 ms between frames with forward down
 		w.move(200)
 	}
+	if w.keys["CTRL"] && w.keys["F"] {
+		w.pos[1] -= w.speed * 200
+	} else if w.keys["CTRL"] && w.keys["R"] {
+		w.pos[1] += w.speed * 200
+	}
+	w.minPitch = math.Min(w.minPitch, w.pitch)
 	f := w.forward()
 	cam := w.pos
 	for i := range cam {
@@ -94,11 +102,16 @@ func (w *swimWorld) Execute(_ context.Context, c nav.Choice) error {
 			}
 		case "key_down":
 			w.held = w.held || s.Key == "W"
+			if w.keys == nil {
+				w.keys = map[string]bool{}
+			}
+			w.keys[s.Key] = true
 		case "key_up":
 			if s.Key == "W" && w.held {
 				w.held = false
 				w.releases++
 			}
+			delete(w.keys, s.Key)
 		}
 	}
 	return nil
@@ -563,5 +576,21 @@ func TestMap3DLegSwimsThroughANoisyPose(t *testing.T) {
 		if w.pitch > 30 || w.pitch < -70 {
 			t.Fatalf("seed %d: the camera ended at pitch %.0f", seed, w.pitch)
 		}
+	}
+}
+
+func TestMap3DLegDivesWithKeysKeepingTheCameraLevel(t *testing.T) {
+	w := &swimWorld{route: spiral(), yaw: 50, pitch: -5, yawPx: 6, pitchPx: 5, speed: 0.004}
+	w.pos = w.route[0].Position
+	p := swimParams()
+	p.Controls.ContinuousForward, p.Controls.LookaheadUnits = true, 8
+	p.Controls.Descend, p.Controls.Ascend = []string{"CTRL", "F"}, []string{"CTRL", "R"}
+	route, _ := MapRoute("clione-v2", w.route, p.Target, false)
+	var steps []LegStep
+	if _, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) }); err != nil {
+		t.Fatalf("%v after %d steps at %v pitch %.0f", err, len(steps), w.pos, w.pitch)
+	}
+	if w.minPitch < -30 || len(w.keys) != 0 || w.held {
+		t.Fatalf("lowest pitch %.0f, keys left down %v %v", w.minPitch, w.keys, w.held)
 	}
 }

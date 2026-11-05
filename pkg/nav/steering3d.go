@@ -22,6 +22,38 @@ const (
 	aimDamping = 0.6
 )
 
+// depthKeys holds the descend or the ascend keys while the waypoint is more
+// than the tolerance below or above, releasing the others; within it both.
+func depthKeys(c Controls, elevation float64) []Step {
+	tol := c.VerticalToleranceUnits
+	switch {
+	case elevation < -tol:
+		return append(releaseAll(c.Ascend), pressAll(c.Descend)...)
+	case elevation > tol:
+		return append(releaseAll(c.Descend), pressAll(c.Ascend)...)
+	}
+	return releaseAll(c.Descend, c.Ascend)
+}
+
+func pressAll(keys []string) []Step {
+	out := make([]Step, 0, len(keys))
+	for _, k := range keys {
+		out = append(out, press(k))
+	}
+	return out
+}
+
+// releaseAll releases keys, the last pressed first (F before CTRL).
+func releaseAll(groups ...[]string) []Step {
+	var out []Step
+	for _, g := range groups {
+		for i := len(g) - 1; i >= 0; i-- {
+			out = append(out, release(g[i]))
+		}
+	}
+	return out
+}
+
 func (c3 Camera3D) Next(s Situation) (Command, bool) {
 	c, v := c3.Controls, s.View
 	if s.Arrived || v.Status.Arrived {
@@ -37,6 +69,17 @@ func (c3 Camera3D) Next(s Situation) (Command, bool) {
 	pitch := 0.0
 	if v.PitchKnown {
 		pitch = v.Pitch
+	}
+	keys := len(c.Descend) > 0 && len(c.Ascend) > 0
+	var depth []Step
+	if keys {
+		// depth by keys, the camera kept level: aim the pitch at the level
+		// view, not at the waypoint
+		pitch = 0
+		if v.PitchKnown {
+			pitch = c.LevelPitchDeg - v.CameraPitch
+		}
+		depth = depthKeys(c, v.Elevation)
 	}
 	aim := func(yawDeg, pitchDeg float64) (Step, float64, float64) {
 		// correct part of the error per frame: the next fix checks the rest,
@@ -60,6 +103,9 @@ func (c3 Camera3D) Next(s Situation) (Command, bool) {
 		if c.ContinuousForward {
 			steps = []Step{release(c.Forward), step}
 		}
+		if keys {
+			steps = append(releaseAll(c.Descend, c.Ascend), steps...)
+		}
 		cmd := command(s, "aim_target", fmt.Sprintf("Aim the camera at the next waypoint (%.0f° yaw, %.0f° pitch)", yaw, pitch), steps...)
 		if cmd.Synthesized {
 			cmd.YawPx, cmd.PitchInput = dx, up
@@ -75,6 +121,7 @@ func (c3 Camera3D) Next(s Situation) (Command, bool) {
 		steps = append(steps, step)
 	}
 	if c.ContinuousForward {
+		steps = append(steps, depth...)
 		cmd := command(s, "swim_forward_hold", "Keep moving toward the waypoint the camera faces", append(steps, press(c.Forward))...)
 		if cmd.Synthesized {
 			cmd.YawPx, cmd.PitchInput = dx, up
