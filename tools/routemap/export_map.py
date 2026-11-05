@@ -10,6 +10,7 @@ serves to its Map page.
 
 The map has no metric scale: the route is scaled to about 100 units, centred
 on the route, and turned so +Y is the mean camera "up" on the level segments.
+map.json keeps that transform as "frame", for build_locdb.py.
 
 Requirements: Python 3.10+, numpy, pycolmap (non-commercial models are not
 involved; both are BSD-licensed). Example:
@@ -172,6 +173,10 @@ def main(argv=None):
         route=[[round(float(t), 2), *[round(float(x), 2) for x in c], *[round(float(x), 3) for x in v], seg_of(t)]
                for t, c, v in zip(T, Cw, Vw)],
         overlays=overlays,
+        # model -> map: map = scale * rotation @ (model - centre); build_locdb.py moves the
+        # localization data into this frame so live fixes land on the Map page as drawn
+        frame=dict(centre=[float(x) for x in centre], rotation=[[float(x) for x in r] for r in rot],
+                   scale=float(scale)),
     )
     if out['stats']['frames'] is None:
         del out['stats']['frames']
