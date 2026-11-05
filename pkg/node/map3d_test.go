@@ -307,3 +307,22 @@ func TestMap3DLegStopsWhenSweptOffTheRoute(t *testing.T) {
 		t.Fatalf("err %v after %d inputs", err, w.inputs)
 	}
 }
+
+func TestMap3DLegLevelsACameraTurnedToTheGround(t *testing.T) {
+	var flat []map3d.RoutePose
+	for i := 0; i <= 20; i++ {
+		flat = append(flat, map3d.RoutePose{T: 1950 + float64(i)*0.5, Position: [3]float64{0, 1, -float64(i)}})
+	}
+	w := &swimWorld{route: flat, yaw: 0, pitch: -62, yawPx: 6, pitchPx: 7, speed: 0.005, ground: true}
+	w.pos = flat[0].Position
+	p := swimParams()
+	p.Steering, p.Target.From = nav.SteeringGround, 1950
+	route, _ := MapRoute("clione-v2", flat, p.Target)
+	var steps []LegStep
+	if _, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) }); err != nil {
+		t.Fatalf("%v after %d steps", err, len(steps))
+	}
+	if steps[0].Command != "level_camera" || math.Abs(w.pitch-(-10)) > 20 {
+		t.Fatalf("first %q, ended at pitch %.0f", steps[0].Command, w.pitch)
+	}
+}

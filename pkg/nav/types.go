@@ -74,6 +74,12 @@ type Controls struct {
 	// TurnToleranceDeg is the bearing error within which the actor advances
 	// instead of turning (default 20).
 	TurnToleranceDeg float64 `json:"turn_tolerance_deg,omitempty"`
+	// LevelPitchDeg is the camera pitch ground steering keeps when the
+	// localizer measures it (a 3D map pose): a level view localizes best.
+	// Default -10 (a little below the horizon); a camera more than
+	// LevelToleranceDeg (default 20) off it is levelled before walking.
+	LevelPitchDeg     float64 `json:"level_pitch_deg,omitempty"`
+	LevelToleranceDeg float64 `json:"level_tolerance_deg,omitempty"`
 }
 
 func (c Controls) Effective() Controls {
@@ -109,6 +115,12 @@ func (c Controls) Effective() Controls {
 	}
 	if c.TurnToleranceDeg == 0 {
 		c.TurnToleranceDeg = 20
+	}
+	if c.LevelPitchDeg == 0 {
+		c.LevelPitchDeg = -10
+	}
+	if c.LevelToleranceDeg == 0 {
+		c.LevelToleranceDeg = 20
 	}
 	return c
 }

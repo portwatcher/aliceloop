@@ -114,9 +114,11 @@ type View struct {
 	// camera's pitch when PitchKnown (a 3D map pose).
 	Pitch      float64
 	PitchKnown bool
-	Clamped    bool
-	Stuck      bool
-	Noisy      bool
+	// CameraPitch is the camera's own pitch when PitchKnown.
+	CameraPitch float64
+	Clamped     bool
+	Stuck       bool
+	Noisy       bool
 }
 
 func Distance(a, b Point) float64 {

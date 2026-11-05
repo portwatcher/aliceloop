@@ -261,7 +261,7 @@ func legView(t *nav.Tracker, goal nav.Point, id string, radius, prevError float6
 	if t.PitchKnown && t.PositionKnown {
 		// the goal's elevation angle from here, less where the camera looks
 		up := math.Atan2(goal.Z-t.Position.Z, math.Hypot(goal.X-t.Position.X, goal.Y-t.Position.Y)) * 180 / math.Pi
-		v.Pitch, v.PitchKnown = up-t.Pitch, true
+		v.Pitch, v.PitchKnown, v.CameraPitch = up-t.Pitch, true, t.Pitch
 	}
 	target, steering := firstNonBlank(loc.target, TargetRouteWaypoint), firstNonBlank(loc.steering, nav.SteeringGround)
 	v.Status = nav.Status{Localizer: loc.localizer.Name(), Target: target, Steering: steering, TargetID: id, Units: loc.units,

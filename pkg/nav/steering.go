@@ -115,6 +115,19 @@ func (g Ground) Next(s Situation) (Command, bool) {
 	if v.Stuck {
 		return commandAs(s, "unstuck_", "unstuck_jump", "Jump and strafe around the obstacle", Step{Action: "key_tap", Key: c.Jump, Repeat: 2, IntervalMS: 150}, hold(c.StrafeRight, 400), hold(c.Forward, 400)), true
 	}
+	if v.PitchKnown && math.Abs(v.CameraPitch-c.LevelPitchDeg) > c.LevelToleranceDeg {
+		// a camera turned to the ground or the sky sees too little to localize
+		up := clampMagnitude(s.Pitch.Input(c.LevelPitchDeg-v.CameraPitch), 0, math.Abs(s.Pitch.Input(60)))
+		dy := -up
+		if c.InvertPitch {
+			dy = up
+		}
+		cmd := command(s, "level_camera", fmt.Sprintf("Level the camera from %.0f° to %.0f° pitch", v.CameraPitch, c.LevelPitchDeg), look(0, dy))
+		if cmd.Synthesized {
+			cmd.PitchInput = up
+		}
+		return cmd, true
+	}
 	if !v.PositionKnown || !v.HeadingKnown {
 		cmd := command(s, "move_forward_probe", "Walk forward briefly to measure the camera heading", hold(c.Forward, c.ProbeMS))
 		cmd.WalkMS = c.ProbeMS
