@@ -57,10 +57,10 @@ type Fix struct {
 	State string `json:"state"`
 	// Mode is how the candidates were chosen: "track" (keyframes near the
 	// last pose) or "retrieve" (AnyLoc over the whole map).
-	Mode            string `json:"mode"`
-	Inliers         int    `json:"inliers"`
-	Correspondences int    `json:"correspondences"`
-	Keypoints       int    `json:"keypoints"`
+	Mode            string  `json:"mode"`
+	Inliers         int     `json:"inliers"`
+	Correspondences int     `json:"correspondences"`
+	Keypoints       int     `json:"keypoints"`
 	Frame           int     `json:"frame"`
 	Focal           float64 `json:"focal"`
 	// Position is the camera centre; Forward and Up its axes. Yaw is
