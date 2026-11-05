@@ -186,6 +186,10 @@ func (l *maaLeg) Execute(ctx context.Context, c nav.Choice) error {
 					err = l.key(ctrl, s.Key, ctrl.PostClickKey)
 				}
 			}
+		case "key_down":
+			err = l.key(ctrl, s.Key, ctrl.PostKeyDown)
+		case "key_up":
+			err = l.key(ctrl, s.Key, ctrl.PostKeyUp)
 		case "mouse_move_rel":
 			err = wait(ctrl.PostRelativeMove(int32(s.DX), int32(s.DY)))
 		case "wait":

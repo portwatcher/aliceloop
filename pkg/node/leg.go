@@ -101,6 +101,27 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 	last := ""
 	best, bestAt := -1.0, time.Time{}
 	index, lost := 0, 0
+	// held is the lease of keys a command pressed and left down
+	// (ContinuousForward): a frame without a fix, a reflex and the end of
+	// the leg release them, so nothing moves on stale information.
+	held := map[string]bool{}
+	releaseHeld := func(ctx context.Context) error {
+		if len(held) == 0 {
+			return nil
+		}
+		c := nav.Choice{ID: "release_lease", Description: "Release the keys held across observations"}
+		for k := range held {
+			c.Steps = append(c.Steps, nav.Step{Action: "key_up", Key: k})
+		}
+		clear(held)
+		return io.Execute(ctx, c)
+	}
+	defer func() {
+		// the leg's context may be over; the release must still go out
+		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		_ = releaseHeld(rctx)
+	}()
 	for step := 1; step <= p.MaxSteps; step++ {
 		if err := legErr(ctx); err != nil {
 			return out, err
@@ -113,6 +134,9 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 		if handled, err := io.Reflex(ctx, frame, p.Reflexes); err != nil {
 			return out, legErrOr(ctx, fmt.Errorf("reflex: %w", err))
 		} else if handled != "" {
+			if err := releaseHeld(ctx); err != nil {
+				return out, legErrOr(ctx, fmt.Errorf("release: %w", err))
+			}
 			record.Reflex = handled
 			out.Steps = append(out.Steps, record)
 			if onStep != nil {
@@ -189,8 +213,12 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 		}
 		if !ok {
 			// Without a fix the view is the last one; steering on it would
-			// walk blind. The displacement the next fix measures is still
-			// the last command's.
+			// walk blind, and a held key would keep walking: the lease ends.
+			// The displacement the next fix measures is still the last
+			// command's.
+			if err := releaseHeld(ctx); err != nil {
+				return out, legErrOr(ctx, fmt.Errorf("release: %w", err))
+			}
 			out.Steps = append(out.Steps, record)
 			if onStep != nil {
 				onStep(record)
@@ -211,6 +239,14 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 		}
 		if err := io.Execute(ctx, cmd.Choice); err != nil {
 			return out, legErrOr(ctx, fmt.Errorf("execute %s: %w", cmd.Choice.ID, err))
+		}
+		for _, s := range cmd.Choice.Steps {
+			switch s.Action {
+			case "key_down":
+				held[s.Key] = true
+			case "key_up":
+				delete(held, s.Key)
+			}
 		}
 		last = cmd.Choice.ID
 		if strings.HasPrefix(cmd.Choice.ID, "unstuck_") {

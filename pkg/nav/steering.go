@@ -65,6 +65,11 @@ func hold(key string, ms int) Step {
 	return Step{Action: "key_hold", Key: key, DurationMS: ms}
 }
 
+// press and release are the two halves of a hold that spans observations
+// (ContinuousForward); the leg releases what is still down when it ends.
+func press(key string) Step   { return Step{Action: "key_down", Key: key} }
+func release(key string) Step { return Step{Action: "key_up", Key: key} }
+
 func look(dx, dy float64) Step {
 	return Step{Action: "mouse_move_rel", DX: int(math.Round(dx)), DY: int(math.Round(dy)), DurationMS: 180}
 }
@@ -144,6 +149,9 @@ func (g Ground) Next(s Situation) (Command, bool) {
 			}
 		}
 	}
+	if c.ContinuousForward {
+		return g.continuous(s), true
+	}
 	if math.Abs(v.AngleError) > c.TurnToleranceDeg {
 		dx := clampMagnitude(s.Yaw.Input(v.AngleError), 8, math.Abs(s.Yaw.Input(150)))
 		id, side := "turn_right", "right"
@@ -162,6 +170,35 @@ func (g Ground) Next(s Situation) (Command, bool) {
 		cmd.WalkMS = walk
 	}
 	return cmd, true
+}
+
+// continuous walks with the forward key held across observations: a large
+// error stops to face the target, a small one is corrected on the move.
+func (g Ground) continuous(s Situation) Command {
+	c, v := g.Controls, s.View
+	if math.Abs(v.AngleError) > c.TurnToleranceDeg {
+		dx := clampMagnitude(s.Yaw.Input(v.AngleError), 8, math.Abs(s.Yaw.Input(150)))
+		id, side := "face_right", "right"
+		if v.AngleError < 0 {
+			id, side = "face_left", "left"
+		}
+		cmd := command(s, id, fmt.Sprintf("Stop and turn the camera %.0f° %s toward the target", math.Abs(v.AngleError), side), release(c.Forward), look(dx, 0))
+		if cmd.Synthesized {
+			cmd.YawPx = dx
+		}
+		return cmd
+	}
+	steps := []Step{}
+	var dx float64
+	if math.Abs(v.AngleError) > 2 {
+		dx = s.Yaw.Input(v.AngleError)
+		steps = append(steps, look(dx, 0))
+	}
+	cmd := command(s, "move_forward_hold", "Keep walking toward the target", append(steps, press(c.Forward))...)
+	if cmd.Synthesized {
+		cmd.YawPx = dx
+	}
+	return cmd
 }
 
 // Search is the short look-around on arrival when the expected prompt has

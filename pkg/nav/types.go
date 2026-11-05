@@ -80,6 +80,11 @@ type Controls struct {
 	// LevelToleranceDeg (default 20) off it is levelled before walking.
 	LevelPitchDeg     float64 `json:"level_pitch_deg,omitempty"`
 	LevelToleranceDeg float64 `json:"level_tolerance_deg,omitempty"`
+	// ContinuousForward keeps the forward key down across observations,
+	// correcting the heading while moving, instead of one timed hold per
+	// step (stop-and-go). The leg holds it on a lease: a turn, a frame
+	// without a fix, a reflex and the end of the leg release it.
+	ContinuousForward bool `json:"continuous_forward,omitempty"`
 }
 
 func (c Controls) Effective() Controls {

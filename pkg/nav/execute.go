@@ -26,6 +26,15 @@ func Execute(ctx context.Context, d bridge.TargetDriver, c Choice) error {
 					err = d.KeyTap(ctx, s.Key)
 				}
 			}
+		case "key_down", "key_up":
+			t, ok := d.(bridge.KeyToggle)
+			if !ok {
+				err = fmt.Errorf("steering step %s needs a driver that presses and releases keys separately", s.Action)
+			} else if s.Action == "key_down" {
+				err = t.KeyDown(ctx, s.Key)
+			} else {
+				err = t.KeyUp(ctx, s.Key)
+			}
 		case "mouse_move_rel":
 			err = d.MouseMoveRel(ctx, s.DX, s.DY)
 		case "wait":

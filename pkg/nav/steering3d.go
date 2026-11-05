@@ -45,7 +45,11 @@ func (c3 Camera3D) Next(s Situation) (Command, bool) {
 	}
 	if math.Hypot(yaw, pitch) > c.TurnToleranceDeg {
 		step, dx, up := aim(yaw, pitch)
-		cmd := command(s, "aim_target", fmt.Sprintf("Aim the camera at the next waypoint (%.0f° yaw, %.0f° pitch)", yaw, pitch), step)
+		steps := []Step{step}
+		if c.ContinuousForward {
+			steps = []Step{release(c.Forward), step}
+		}
+		cmd := command(s, "aim_target", fmt.Sprintf("Aim the camera at the next waypoint (%.0f° yaw, %.0f° pitch)", yaw, pitch), steps...)
 		if cmd.Synthesized {
 			cmd.YawPx, cmd.PitchInput = dx, up
 		}
@@ -58,6 +62,13 @@ func (c3 Camera3D) Next(s Situation) (Command, bool) {
 		var step Step
 		step, dx, up = aim(yaw, pitch)
 		steps = append(steps, step)
+	}
+	if c.ContinuousForward {
+		cmd := command(s, "swim_forward_hold", "Keep moving toward the waypoint the camera faces", append(steps, press(c.Forward))...)
+		if cmd.Synthesized {
+			cmd.YawPx, cmd.PitchInput = dx, up
+		}
+		return cmd, true
 	}
 	steps = append(steps, hold(c.Forward, walk))
 	cmd := command(s, "swim_forward", "Move toward the waypoint the camera faces", steps...)

@@ -69,3 +69,21 @@ func TestTrackerCalibratesThePitchGain(t *testing.T) {
 		t.Fatalf("sign %v", tr.PitchGain.Sign)
 	}
 }
+
+func TestContinuousForwardHoldsAndReleases(t *testing.T) {
+	sit := Situation{View: View{PositionKnown: true, HeadingKnown: true, DistanceKnown: true, Distance: 8}, ArrivalRadius: 1, Yaw: Gain{PerDegree: 4}, Pitch: Gain{PerDegree: 4}}
+	for _, name := range []string{SteeringGround, SteeringCamera3D} {
+		s, _ := NewSteering(name, Controls{TurnToleranceDeg: 15, ContinuousForward: true})
+		sit.View.AngleError = 6
+		cmd, ok := s.Next(sit)
+		steps := cmd.Choice.Steps
+		if !ok || !Translates(cmd.Choice.ID) || steps[len(steps)-1] != (Step{Action: "key_down", Key: "W"}) || steps[0].Action != "mouse_move_rel" {
+			t.Fatalf("%s small error: %+v", name, cmd.Choice)
+		}
+		sit.View.AngleError = 70
+		cmd, _ = s.Next(sit)
+		if steps = cmd.Choice.Steps; steps[0] != (Step{Action: "key_up", Key: "W"}) || Translates(cmd.Choice.ID) {
+			t.Fatalf("%s large error: %+v", name, cmd.Choice)
+		}
+	}
+}

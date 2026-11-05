@@ -25,7 +25,10 @@ type swimWorld struct {
 	ground         bool       // walking: forward stays level whatever the pitch
 	speed          float64    // map units per millisecond of forward
 	fixes, inputs  int
-	uncertain      int // the next fixes are uncertain
+	uncertain      int  // the next fixes are uncertain
+	held           bool // forward is down across observations
+	releases       int
+	uncertainAt    int // the fix number from which uncertain starts counting
 	route          []map3d.RoutePose
 }
 
@@ -36,8 +39,11 @@ func (w *swimWorld) forward() [3]float64 {
 
 func (w *swimWorld) Locate(_ context.Context, img image.Image) (map3d.Fix, error) {
 	w.fixes++
+	if w.held { // 200 ms between frames with forward down
+		w.move(200)
+	}
 	f := w.forward()
-	if w.uncertain > 0 {
+	if w.uncertain > 0 && w.fixes >= w.uncertainAt {
 		w.uncertain--
 		return map3d.Fix{State: map3d.StateUncertain, Mode: "track", Inliers: 60, Position: w.pos[:], Forward: f[:]}, nil
 	}
@@ -66,18 +72,29 @@ func (w *swimWorld) Execute(_ context.Context, c nav.Choice) error {
 			w.pitch = math.Max(-80, math.Min(80, w.pitch-dy/w.pitchPx))
 		case "key_hold":
 			if s.Key == "W" {
-				f := w.forward()
-				if w.ground {
-					y := w.yaw * math.Pi / 180
-					f = [3]float64{math.Sin(y), 0, -math.Cos(y)}
-				}
-				for i := range w.pos {
-					w.pos[i] += f[i] * w.speed * float64(s.DurationMS)
-				}
+				w.move(float64(s.DurationMS))
+			}
+		case "key_down":
+			w.held = w.held || s.Key == "W"
+		case "key_up":
+			if s.Key == "W" && w.held {
+				w.held = false
+				w.releases++
 			}
 		}
 	}
 	return nil
+}
+
+func (w *swimWorld) move(ms float64) {
+	f := w.forward()
+	if w.ground {
+		y := w.yaw * math.Pi / 180
+		f = [3]float64{math.Sin(y), 0, -math.Cos(y)}
+	}
+	for i := range w.pos {
+		w.pos[i] += f[i] * w.speed * ms
+	}
 }
 
 // spiral is a route that dives while it turns, as a passage underwater.
@@ -324,5 +341,54 @@ func TestMap3DLegLevelsACameraTurnedToTheGround(t *testing.T) {
 	}
 	if steps[0].Command != "level_camera" || math.Abs(w.pitch-(-10)) > 20 {
 		t.Fatalf("first %q, ended at pitch %.0f", steps[0].Command, w.pitch)
+	}
+}
+
+func TestMap3DLegHoldsForwardAcrossObservations(t *testing.T) {
+	for _, steering := range []string{nav.SteeringCamera3D, nav.SteeringGround} {
+		w := &swimWorld{route: spiral(), yaw: 60, pitch: -10, yawPx: 6, pitchPx: 5, speed: 0.004, ground: steering == nav.SteeringGround}
+		if w.ground { // a level path for walking
+			for i := range w.route {
+				w.route[i].Position[1] = 1
+			}
+		}
+		w.pos = w.route[0].Position
+		p := swimParams()
+		p.Steering, p.Controls.ContinuousForward = steering, true
+		route, _ := MapRoute("clione-v2", w.route, p.Target)
+		var steps []LegStep
+		if _, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) }); err != nil {
+			t.Fatalf("%s: %v after %d steps", steering, err, len(steps))
+		}
+		moving := 0
+		for _, s := range steps {
+			if strings.HasSuffix(s.Command, "_forward_hold") {
+				moving++
+			}
+		}
+		// forward stays down across most observations; the leg's end lets go
+		if w.held || moving < len(steps)/2 || w.releases > len(route.Waypoints)+2 {
+			t.Fatalf("%s: held at the end %v, %d of %d steps moving, %d releases", steering, w.held, moving, len(steps), w.releases)
+		}
+	}
+}
+
+func TestMap3DLegReleasesForwardOnAnUncertainFix(t *testing.T) {
+	w := &swimWorld{route: spiral(), yaw: 60, pitch: -10, yawPx: 6, pitchPx: 5, speed: 0.004, uncertain: 2, uncertainAt: 8}
+	w.pos = w.route[0].Position
+	p := swimParams()
+	p.Controls.ContinuousForward = true
+	route, _ := MapRoute("clione-v2", w.route, p.Target)
+	var steps []LegStep
+	if _, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) }); err != nil {
+		t.Fatal(err)
+	}
+	for i, s := range steps {
+		if s.Lost && i > 0 && steps[i-1].Command == "swim_forward_hold" && w.releases == 0 {
+			t.Fatal("forward stayed down through a frame without a fix")
+		}
+	}
+	if w.releases == 0 || w.held {
+		t.Fatalf("%d releases, held %v", w.releases, w.held)
 	}
 }
