@@ -55,8 +55,8 @@ type Service struct {
 }
 
 // Start writes the embedded script, starts it with the configured
-// interpreter and waits for its ready line. The process ends with ctx or
-// Close.
+// interpreter and waits for its ready line. The process ends with Close
+// only, not with ctx, which bounds the wait.
 func Start(ctx context.Context, o Options) (*Service, error) {
 	if strings.TrimSpace(o.Python) == "" {
 		return nil, ErrNoPython
@@ -76,7 +76,10 @@ func Start(ctx context.Context, o Options) (*Service, error) {
 		command = exec.CommandContext
 	}
 	args := append([]string{"-I", script, "--map", o.MapDir, "--port", "0"}, o.Args...)
-	cmd := command(ctx, o.Python, args...)
+	// ctx bounds the wait for the ready line only: the process lives until
+	// Close, so a caller whose context ends (one navigation leg of a run)
+	// does not take the service from the next.
+	cmd := command(context.WithoutCancel(ctx), o.Python, args...)
 	cmd.Stderr = o.Log
 	if cmd.Stderr == nil {
 		cmd.Stderr = io.Discard

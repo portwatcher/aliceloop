@@ -218,3 +218,25 @@ func TestWriteScriptIsIdempotent(t *testing.T) {
 		t.Fatal("an unchanged script was rewritten")
 	}
 }
+
+// A run's legs share one service: the context of the leg that started it
+// ends before the next leg asks for it.
+func TestStartedServiceOutlivesItsCallersContext(t *testing.T) {
+	var seen []string
+	ctx, cancel := context.WithCancel(context.Background())
+	s, err := Start(ctx, Options{Python: "py", MapDir: mapDir(t), Dir: t.TempDir(), ReadyTimeout: 20 * time.Second,
+		command: helper("serve", &seen)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	cancel()
+	time.Sleep(300 * time.Millisecond)
+	if _, err := s.Client.Health(context.Background()); err != nil {
+		t.Fatalf("the service ended with its caller's context: %v", err)
+	}
+	s.Close()
+	if _, err := s.Client.Health(context.Background()); err == nil {
+		t.Fatal("the service still answers after Close")
+	}
+}
