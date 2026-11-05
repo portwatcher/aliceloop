@@ -97,6 +97,7 @@ var envVars = map[string]string{
 	"maa_resource_path":        "ALICELOOP_MAA_RESOURCE_PATH",
 	"adb_path":                 "ALICELOOP_ADB_PATH",
 	"runtime_dir":              "ALICELOOP_RUNTIME_DIR",
+	"model_python":             "ALICELOOP_MODEL_PYTHON",
 }
 
 // EnvVar is the environment variable that overrides key, or "".

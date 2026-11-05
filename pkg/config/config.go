@@ -66,6 +66,10 @@ type Config struct {
 	// it starts and twice a day: "on" (the default) or "off". Installing
 	// one is always the person's click (pkg/update).
 	UpdateCheck string `yaml:"update_check"`
+	// ModelPython is the Python interpreter of the local model service
+	// (pkg/map3d): a virtual environment with PyTorch, LightGlue and
+	// pycolmap the person installed. Empty: the service is not available.
+	ModelPython string `yaml:"model_python"`
 }
 
 // LLM providers (llm_provider): the manual endpoint, or a coding agent's
@@ -224,7 +228,7 @@ func ParseWith(file []byte, env func(string) (string, bool), o Options) (Config,
 	if err := c.selectProfile(file, src, env, o); err != nil {
 		return c, src, err
 	}
-	for key, p := range map[string]*string{"llm_provider": &c.LLMProvider, "agent_path": &c.AgentPath, "agent_model": &c.AgentModel, "api_key": &c.APIKey, "api_key_file": &c.APIKeyFile, "base_url": &c.BaseURL, "model": &c.Model, "llm_api": &c.LLMAPI, "reasoning_effort": &c.ReasoningEffort, "decision_provider": &c.DecisionProvider, "decision_model": &c.DecisionModel, "escalation": &c.Escalation, "computer_use": &c.ComputerUse, "update_check": &c.UpdateCheck, "jev_endpoint": &c.JevEndpoint, "jev_api_key": &c.JevAPIKey, "maa_lib_path": &c.MAALibPath, "maa_resource_path": &c.MAAResourcePath, "adb_path": &c.ADBPath, "runtime_dir": &c.RuntimeDir, "spend_ledger": &c.SpendLedger} {
+	for key, p := range map[string]*string{"llm_provider": &c.LLMProvider, "agent_path": &c.AgentPath, "agent_model": &c.AgentModel, "api_key": &c.APIKey, "api_key_file": &c.APIKeyFile, "base_url": &c.BaseURL, "model": &c.Model, "llm_api": &c.LLMAPI, "reasoning_effort": &c.ReasoningEffort, "decision_provider": &c.DecisionProvider, "decision_model": &c.DecisionModel, "escalation": &c.Escalation, "computer_use": &c.ComputerUse, "update_check": &c.UpdateCheck, "jev_endpoint": &c.JevEndpoint, "jev_api_key": &c.JevAPIKey, "maa_lib_path": &c.MAALibPath, "maa_resource_path": &c.MAAResourcePath, "adb_path": &c.ADBPath, "runtime_dir": &c.RuntimeDir, "spend_ledger": &c.SpendLedger, "model_python": &c.ModelPython} {
 		if v, ok := env(EnvVar(key)); ok {
 			*p, src[key] = v, SourceEnv
 		}
