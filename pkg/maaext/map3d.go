@@ -77,5 +77,5 @@ func (c *Components) legRoute(p node.NavigateParams, io *maaLeg) (node.Route, er
 	if err != nil {
 		return node.Route{}, err
 	}
-	return node.MapRoute(p.Localizer.Map3D.Map, poses, p.Target)
+	return node.MapRoute(p.Localizer.Map3D.Map, poses, p.Target, p.Localizer.Map3D.CameraArm > 0)
 }

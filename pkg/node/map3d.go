@@ -35,6 +35,14 @@ type Map3DSpec struct {
 	HFOVDeg      float64 `json:"hfov_deg,omitempty"`
 	Width        int     `json:"width,omitempty"`
 	MaxKeypoints int     `json:"max_keypoints,omitempty"`
+	// CameraArm is the game camera's distance to the character, in map
+	// units. When set, the leg follows the character, not the camera: a
+	// third-person camera swings around the character as it turns, so near
+	// a waypoint steering by the camera's position turns the wrong way. The
+	// live character is the camera centre plus CameraArm along the view, and
+	// the waypoints are the video character's positions (the map's
+	// loc/characters.json). 0 follows the camera.
+	CameraArm float64 `json:"camera_arm,omitempty"`
 }
 
 func (s Map3DSpec) Validate() error {
@@ -46,8 +54,8 @@ func (s Map3DSpec) Validate() error {
 			return fmt.Errorf("%s map3d HUD box %v is not inside the frame as fractions", Navigate, b)
 		}
 	}
-	if s.HFOVDeg != 0 && (s.HFOVDeg < 20 || s.HFOVDeg > 150) || s.Width < 0 || s.Width > 4096 || s.MaxKeypoints < 0 || s.MaxKeypoints > 8192 {
-		return fmt.Errorf("%s map3d needs hfov_deg 20–150, width 0–4096 and max_keypoints 0–8192", Navigate)
+	if s.HFOVDeg != 0 && (s.HFOVDeg < 20 || s.HFOVDeg > 150) || s.Width < 0 || s.Width > 4096 || s.MaxKeypoints < 0 || s.MaxKeypoints > 8192 || s.CameraArm < 0 || s.CameraArm > 50 {
+		return fmt.Errorf("%s map3d needs hfov_deg 20–150, width 0–4096, max_keypoints 0–8192 and camera_arm 0–50", Navigate)
 	}
 	return nil
 }
@@ -89,16 +97,25 @@ func MapHeading(f []float64) (heading, pitch float64) {
 // MapRoute samples the map's reference route between the target's From and
 // To (source video seconds; To 0 is the end) every Spacing map units, the
 // last pose always included, as a route in the leg's coordinates.
-func MapRoute(name string, poses []map3d.RoutePose, t TargetSpec) (Route, error) {
+//
+// With character, the waypoints are the video character's positions and
+// keyframes without one are left out.
+func MapRoute(name string, poses []map3d.RoutePose, t TargetSpec, character bool) (Route, error) {
 	spacing := t.Spacing
 	if spacing == 0 {
 		spacing = DefaultMapSpacing
 	}
 	var sel []map3d.RoutePose
 	for _, p := range poses {
-		if p.T >= t.From && (t.To == 0 || p.T <= t.To) {
+		if p.T >= t.From && (t.To == 0 || p.T <= t.To) && (!character || p.HasCharacter) {
+			if character {
+				p.Position = p.Character
+			}
 			sel = append(sel, p)
 		}
+	}
+	if len(sel) == 0 && character {
+		return Route{}, fmt.Errorf("map %s has no character positions between %.1f and %.1f s: run tools/routemap/character_route.py, or set camera_arm 0", name, t.From, t.To)
 	}
 	if len(sel) == 0 {
 		return Route{}, fmt.Errorf("map %s has no route between %.1f and %.1f s", name, t.From, t.To)
@@ -162,6 +179,8 @@ type map3dLocalizer struct {
 	ctx     context.Context
 	locator Map3DLocator
 	name    string
+	// arm moves the fix from the camera to the character along the view.
+	arm float64
 }
 
 func (l *map3dLocalizer) Name() string { return LocalizerMap3D }
@@ -178,7 +197,11 @@ func (l *map3dLocalizer) Locate(f nav.Frame) (nav.Fix, bool, error) {
 		return nav.Fix{}, false, fmt.Errorf("%w: map %s %s (%s, %d inliers)", nav.ErrNoFix, l.name, fix.State, fix.Mode, fix.Inliers)
 	}
 	heading, pitch := MapHeading(fix.Forward)
-	return nav.Fix{Position: MapPoint([3]float64{fix.Position[0], fix.Position[1], fix.Position[2]}), Heading: heading, HeadingKnown: true,
+	var at [3]float64
+	for i := range at {
+		at[i] = fix.Position[i] + l.arm*fix.Forward[i]
+	}
+	return nav.Fix{Position: MapPoint(at), Heading: heading, HeadingKnown: true,
 		Pitch: pitch, PitchKnown: true, Absolute: true}, true, nil
 }
 
@@ -191,7 +214,7 @@ func map3dLocalization(ctx context.Context, s Map3DSpec, io LegIO) (legLocalizat
 	if err != nil {
 		return legLocalization{}, err
 	}
-	return legLocalization{localizer: &map3dLocalizer{ctx: ctx, locator: loc, name: s.Map}, units: "map", chirality: -1}, nil
+	return legLocalization{localizer: &map3dLocalizer{ctx: ctx, locator: loc, name: s.Map, arm: s.CameraArm}, units: "map", chirality: -1}, nil
 }
 
 func wpPoint(w RouteWaypoint) nav.Point { return nav.Point{X: w.X, Y: w.Y, Z: w.Z} }

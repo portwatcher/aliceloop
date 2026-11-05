@@ -93,6 +93,21 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 		return out, err
 	}
 	loc.target, loc.steering = p.Target.Kind, steering.Name()
+	if p.Localizer.Kind == LocalizerMap3D && steering.Name() != nav.SteeringCamera3D {
+		// On land the actor cannot change its height, and the map's heights
+		// (the video's camera or character) are not the live one's: compare
+		// positions in the plane only.
+		loc.planar = true
+		planar := make([]RouteWaypoint, len(waypoints))
+		for i, w := range waypoints {
+			w.Z = 0
+			planar[i] = w
+		}
+		waypoints = planar
+	}
+	// undo is the camera turn of the last command; a map3d leg that then
+	// finds no fix turns it back once, to the view that last localized.
+	var undo nav.Step
 	tracker := nav.NewTracker(nav.TrackerConfig{StuckThreshold: p.StuckThreshold, StuckTicks: p.StuckObservations, MaxSpeed: p.MaxSpeed}, controls.YawPxPerDegree)
 	tracker.Chirality = loc.chirality
 	// Pitch inverts on many games' option; the gain finds out by itself.
@@ -155,6 +170,9 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 		fix, ok, err := loc.localizer.Locate(frame)
 		if errors.Is(err, nav.ErrNoFix) {
 			record.Miss, ok, err = err.Error(), false, nil
+		}
+		if ok && loc.planar {
+			fix.Position.Z = 0
 		}
 		if err != nil {
 			return out, legErrOr(ctx, err)
@@ -219,6 +237,17 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 			if err := releaseHeld(ctx); err != nil {
 				return out, legErrOr(ctx, fmt.Errorf("release: %w", err))
 			}
+			if p.Localizer.Kind == LocalizerMap3D && lost == 2 && (undo.DX != 0 || undo.DY != 0) {
+				// The turn looked where the map cannot place the view:
+				// turn back once to where the last fix was. It moves the
+				// camera only, never the actor.
+				back := nav.Choice{ID: "undo_turn", Description: "Turn the camera back to the view that last localized", Steps: []nav.Step{undo}}
+				if err := io.Execute(ctx, back); err != nil {
+					return out, legErrOr(ctx, fmt.Errorf("execute undo_turn: %w", err))
+				}
+				record.Command, undo = back.ID, nav.Step{}
+				last = ""
+			}
 			out.Steps = append(out.Steps, record)
 			if onStep != nil {
 				onStep(record)
@@ -240,12 +269,15 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 		if err := io.Execute(ctx, cmd.Choice); err != nil {
 			return out, legErrOr(ctx, fmt.Errorf("execute %s: %w", cmd.Choice.ID, err))
 		}
+		undo = nav.Step{Action: "mouse_move_rel", DurationMS: 180}
 		for _, s := range cmd.Choice.Steps {
 			switch s.Action {
 			case "key_down":
 				held[s.Key] = true
 			case "key_up":
 				delete(held, s.Key)
+			case "mouse_move_rel":
+				undo.DX, undo.DY = undo.DX-s.DX, undo.DY-s.DY
 			}
 		}
 		last = cmd.Choice.ID

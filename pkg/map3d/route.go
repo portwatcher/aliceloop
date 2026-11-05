@@ -3,6 +3,7 @@ package map3d
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -40,6 +41,10 @@ type RoutePose struct {
 	Position [3]float64
 	Forward  [3]float64
 	Segment  int
+	// Character is where the video's character stood at this keyframe
+	// (loc/characters.json, tools/routemap/character_route.py), when known.
+	Character    [3]float64
+	HasCharacter bool
 }
 
 // LoadRoute reads map.json's route, ordered by time.
@@ -65,5 +70,35 @@ func LoadRoute(dir string) ([]RoutePose, error) {
 		return nil, fmt.Errorf("%s/map.json has no route", dir)
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].T < out[j].T })
-	return out, nil
+	return out, addCharacters(dir, out)
+}
+
+// addCharacters fills in the video character's positions when the map has
+// them, matched to the route by time.
+func addCharacters(dir string, poses []RoutePose) error {
+	raw, err := os.ReadFile(filepath.Join(dir, "loc", "characters.json"))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var c struct {
+		Character [][]float64 `json:"character"`
+	}
+	if err := json.Unmarshal(raw, &c); err != nil {
+		return fmt.Errorf("%s/loc/characters.json: %w", dir, err)
+	}
+	at := map[int64][3]float64{}
+	for _, r := range c.Character {
+		if len(r) == 4 {
+			at[int64(math.Round(r[0]*100))] = [3]float64{r[1], r[2], r[3]}
+		}
+	}
+	for i := range poses {
+		if p, ok := at[int64(math.Round(poses[i].T*100))]; ok {
+			poses[i].Character, poses[i].HasCharacter = p, true
+		}
+	}
+	return nil
 }

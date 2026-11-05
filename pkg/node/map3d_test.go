@@ -28,7 +28,9 @@ type swimWorld struct {
 	uncertain      int  // the next fixes are uncertain
 	held           bool // forward is down across observations
 	releases       int
-	uncertainAt    int // the fix number from which uncertain starts counting
+	uncertainAt    int     // the fix number from which uncertain starts counting
+	arm            float64 // the camera hangs this far behind pos (the character)
+	blindYaw       float64 // views turned more than this from yaw 0 do not localize (0: all do)
 	route          []map3d.RoutePose
 }
 
@@ -43,11 +45,18 @@ func (w *swimWorld) Locate(_ context.Context, img image.Image) (map3d.Fix, error
 		w.move(200)
 	}
 	f := w.forward()
+	cam := w.pos
+	for i := range cam {
+		cam[i] -= w.arm * f[i]
+	}
+	if w.blindYaw > 0 && math.Abs(w.yaw) > w.blindYaw {
+		return map3d.Fix{State: map3d.StateLost, Mode: "retrieve", Inliers: 12}, nil
+	}
 	if w.uncertain > 0 && w.fixes >= w.uncertainAt {
 		w.uncertain--
 		return map3d.Fix{State: map3d.StateUncertain, Mode: "track", Inliers: 60, Position: w.pos[:], Forward: f[:]}, nil
 	}
-	return map3d.Fix{State: map3d.StateLocated, Mode: "track", Inliers: 900, Position: append([]float64(nil), w.pos[:]...), Forward: f[:]}, nil
+	return map3d.Fix{State: map3d.StateLocated, Mode: "track", Inliers: 900, Position: append([]float64(nil), cam[:]...), Forward: f[:]}, nil
 }
 
 func (w *swimWorld) Map3D(context.Context, Map3DSpec) (Map3DLocator, error) { return w, nil }
@@ -122,7 +131,7 @@ func TestMap3DLegSwimsADivingRouteWithUncalibratedGains(t *testing.T) {
 		w := &swimWorld{route: spiral(), yaw: 70, pitch: 10, yawPx: 7, pitchPx: 5, invert: invert, speed: 0.004}
 		w.pos = w.route[0].Position
 		p := swimParams()
-		route, err := MapRoute("clione-v2", w.route, p.Target)
+		route, err := MapRoute("clione-v2", w.route, p.Target, false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -156,7 +165,7 @@ func TestMap3DLegSendsNoInputOnAnUncertainFix(t *testing.T) {
 	w.pos = w.route[0].Position
 	p := swimParams()
 	p.MaxLost = 3
-	route, err := MapRoute("clione-v2", w.route, p.Target)
+	route, err := MapRoute("clione-v2", w.route, p.Target, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +190,7 @@ func TestMap3DLegWalksTheGroundWithItsHeading(t *testing.T) {
 	w.pos = flat[0].Position
 	p := swimParams()
 	p.Steering, p.Target.From = nav.SteeringGround, 1950
-	route, err := MapRoute("clione-v2", flat, p.Target)
+	route, err := MapRoute("clione-v2", flat, p.Target, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -240,10 +249,10 @@ func TestMapFrameConversions(t *testing.T) {
 	if pt := MapPoint([3]float64{1, 2, 3}); pt != (nav.Point{X: 1, Y: -3, Z: 2}) {
 		t.Fatalf("point %+v", pt)
 	}
-	if _, err := MapRoute("m", spiral(), TargetSpec{From: 3000}); err == nil {
+	if _, err := MapRoute("m", spiral(), TargetSpec{From: 3000}, false); err == nil {
 		t.Fatal("a window past the route was accepted")
 	}
-	r, err := MapRoute("m", spiral(), TargetSpec{From: 1930, To: 1940, Spacing: 50})
+	r, err := MapRoute("m", spiral(), TargetSpec{From: 1930, To: 1940, Spacing: 50}, false)
 	if err != nil || len(r.Waypoints) != 1 || r.Waypoints[0].ID != "t1940.0" {
 		t.Fatalf("one long step %+v %v", r, err)
 	}
@@ -253,7 +262,7 @@ func TestMap3DLegResumesFromWhereTheActorIs(t *testing.T) {
 	w := &swimWorld{route: spiral(), yaw: 120, pitch: -20, yawPx: 5, pitchPx: 5, speed: 0.004}
 	w.pos = w.route[45].Position // halfway down the passage
 	p := swimParams()
-	route, err := MapRoute("clione-v2", w.route, p.Target)
+	route, err := MapRoute("clione-v2", w.route, p.Target, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -280,7 +289,7 @@ func TestMap3DLegRefusesToStartOffTheRoute(t *testing.T) {
 	w.pos = w.route[20].Position
 	w.pos[0] += 30 // across the lake from the passage
 	p := swimParams()
-	route, _ := MapRoute("clione-v2", w.route, p.Target)
+	route, _ := MapRoute("clione-v2", w.route, p.Target, false)
 	var steps []LegStep
 	_, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) })
 	if !errors.Is(err, ErrLegOffRoute) || w.inputs != 0 || len(steps) != 1 || steps[0].Offset < 25 {
@@ -318,7 +327,7 @@ func TestMap3DLegStopsWhenSweptOffTheRoute(t *testing.T) {
 	w := &pushedWorld{swimWorld: &swimWorld{route: spiral(), yaw: 70, pitch: 10, yawPx: 7, pitchPx: 5, speed: 0.004}, after: 6}
 	w.pos = w.route[0].Position
 	p := swimParams()
-	route, _ := MapRoute("clione-v2", w.route, p.Target)
+	route, _ := MapRoute("clione-v2", w.route, p.Target, false)
 	_, err := RunLeg(context.Background(), p, route, w, nil)
 	if !errors.Is(err, ErrLegOffRoute) || w.inputs != w.after {
 		t.Fatalf("err %v after %d inputs", err, w.inputs)
@@ -334,7 +343,7 @@ func TestMap3DLegLevelsACameraTurnedToTheGround(t *testing.T) {
 	w.pos = flat[0].Position
 	p := swimParams()
 	p.Steering, p.Target.From = nav.SteeringGround, 1950
-	route, _ := MapRoute("clione-v2", flat, p.Target)
+	route, _ := MapRoute("clione-v2", flat, p.Target, false)
 	var steps []LegStep
 	if _, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) }); err != nil {
 		t.Fatalf("%v after %d steps", err, len(steps))
@@ -355,7 +364,7 @@ func TestMap3DLegHoldsForwardAcrossObservations(t *testing.T) {
 		w.pos = w.route[0].Position
 		p := swimParams()
 		p.Steering, p.Controls.ContinuousForward = steering, true
-		route, _ := MapRoute("clione-v2", w.route, p.Target)
+		route, _ := MapRoute("clione-v2", w.route, p.Target, false)
 		var steps []LegStep
 		if _, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) }); err != nil {
 			t.Fatalf("%s: %v after %d steps", steering, err, len(steps))
@@ -378,7 +387,7 @@ func TestMap3DLegReleasesForwardOnAnUncertainFix(t *testing.T) {
 	w.pos = w.route[0].Position
 	p := swimParams()
 	p.Controls.ContinuousForward = true
-	route, _ := MapRoute("clione-v2", w.route, p.Target)
+	route, _ := MapRoute("clione-v2", w.route, p.Target, false)
 	var steps []LegStep
 	if _, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) }); err != nil {
 		t.Fatal(err)
@@ -390,5 +399,76 @@ func TestMap3DLegReleasesForwardOnAnUncertainFix(t *testing.T) {
 	}
 	if w.releases == 0 || w.held {
 		t.Fatalf("%d releases, held %v", w.releases, w.held)
+	}
+}
+
+// zigzag is a walk with sharp turns; its keyframes carry the video
+// character's position, and the video camera hangs 3 units behind it.
+func zigzag() []map3d.RoutePose {
+	var out []map3d.RoutePose
+	pts := [][2]float64{{0, 0}, {0, -6}, {5, -9}, {0, -13}, {-5, -16}, {0, -21}}
+	t := 1950.0
+	for i := 0; i+1 < len(pts); i++ {
+		a, b := pts[i], pts[i+1]
+		dx, dz := b[0]-a[0], b[1]-a[1]
+		l := math.Hypot(dx, dz)
+		for k := 0; k < int(l*4); k++ {
+			u := float64(k) / (l * 4)
+			c := [3]float64{a[0] + u*dx, 1, a[1] + u*dz}
+			out = append(out, map3d.RoutePose{T: t, Character: c, HasCharacter: true,
+				Position: [3]float64{c[0] - 3*dx/l, 2, c[2] - 3*dz/l}})
+			t += 0.1
+		}
+	}
+	return out
+}
+
+func TestMap3DLegFollowsTheCharacterNotTheSwingingCamera(t *testing.T) {
+	w := &swimWorld{route: zigzag(), yaw: 0, pitch: -10, yawPx: 5, pitchPx: 5, speed: 0.004, ground: true, arm: 4.5}
+	w.pos = w.route[0].Character
+	p := swimParams()
+	p.Steering, p.Target.From, p.Target.Spacing = nav.SteeringGround, 1950, 3
+	p.Localizer.Map3D.CameraArm = 4.5
+	p.Controls.ContinuousForward = true
+	route, err := MapRoute("clione-v2", w.route, p.Target, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var steps []LegStep
+	if _, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) }); err != nil {
+		t.Fatalf("%v after %d steps", err, len(steps))
+	}
+	end := w.route[len(w.route)-1].Character
+	if d := math.Hypot(w.pos[0]-end[0], w.pos[2]-end[2]); d > p.ArrivalRadius || len(steps) > 150 {
+		t.Fatalf("ended %.1f from the end after %d steps", d, len(steps))
+	}
+	if _, err := MapRoute("clione-v2", spiral(), TargetSpec{From: 1926}, true); err == nil {
+		t.Fatal("a map without characters gave a character route")
+	}
+}
+
+func TestMap3DLegTurnsBackWhenATurnLosesTheView(t *testing.T) {
+	// The waypoint lies 90° to the right, but views turned past 40° do not
+	// localize: the turn loses the fix and the leg turns back to it.
+	var east []map3d.RoutePose
+	for i := 0; i <= 20; i++ {
+		east = append(east, map3d.RoutePose{T: 1950 + float64(i)*0.5, Position: [3]float64{float64(i), 1, 0}})
+	}
+	w := &swimWorld{route: east, yaw: 0, pitch: -10, yawPx: 4, pitchPx: 4, speed: 0.004, ground: true, blindYaw: 40}
+	w.pos = east[0].Position
+	p := swimParams()
+	p.Steering, p.Target.From, p.MaxLost, p.MaxSteps = nav.SteeringGround, 1950, 4, 30
+	route, _ := MapRoute("clione-v2", east, p.Target, false)
+	var steps []LegStep
+	_, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) })
+	undone := false
+	for _, s := range steps {
+		undone = undone || s.Command == "undo_turn"
+	}
+	if !undone || err == nil {
+		t.Fatalf("undo %v, err %v, steps %d", undone, err, len(steps))
+	}
+	if math.Abs(w.yaw) > 40 {
+		t.Fatalf("left at yaw %.0f, outside the view that localizes", w.yaw)
 	}
 }
