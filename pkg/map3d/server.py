@@ -59,8 +59,9 @@ def parse_args(argv):
 DEFAULTS = dict(
     hud=[],                 # [[x, y, w, h], ...] as fractions of the frame
     hfov_deg=None,          # the live camera's horizontal FOV; None: the map camera's
-    width=1920,             # frames are resized to this width before features
-    max_keypoints=4096,
+    width=1280,             # frames are resized to this width before features; replaying the
+    max_keypoints=2048,     # player's recording, 1280/2048 located as many frames as 1920/4096
+                            # in about 100 ms instead of 150-190 ms, with 2 GB less GPU memory
     track_keyframes=5,      # candidates near the last pose while tracking
     retrieve_keyframes=10,  # AnyLoc candidates when lost
     located_inliers=100,    # stage 1: confident poses had at least 100 inliers
@@ -82,10 +83,10 @@ class Map:
         off = z['offsets']
         self.xyz = [z['xyz'][off[i]:off[i + 1]].astype(np.float64) for i in range(len(self.names))]
         kp = torch.from_numpy(z['kp']).float().to(dev)
-        desc = torch.from_numpy(z['desc'].astype(np.float32)).to(dev)
+        desc = torch.from_numpy(z['desc']).to(dev)  # fp16 at rest; match() widens one keyframe at a time
         self.kp = [kp[off[i]:off[i + 1]][None] for i in range(len(self.names))]
         self.desc = [desc[off[i]:off[i + 1]][None] for i in range(len(self.names))]
-        self.anyloc = torch.from_numpy(z['anyloc'].astype(np.float32)).to(dev)
+        self.anyloc = torch.from_numpy(z['anyloc']).to(dev)  # fp16, 49152 dims a keyframe
         self.camera = info['camera']
         order = np.argsort(self.t)
         self.route_C, self.route_t = self.C[order], self.t[order]
@@ -162,14 +163,14 @@ class Localizer:
             tok = self.anyloc.dino_extractor(x.half() if self.half else x)[0].float()
             g = self.anyloc.vlad.generate(tok[tok_keep]).float().reshape(-1)
             g = g / g.norm()
-            return torch.topk(self.map.anyloc @ g, k).indices.tolist()
+            return torch.topk(self.map.anyloc @ g.to(self.map.anyloc.dtype), k).indices.tolist()
 
     def match(self, qkp, qdesc, size, cand):
         p2, p3 = [], []
         with torch.inference_mode(), torch.autocast('cuda', dtype=torch.float16, enabled=self.dev.startswith('cuda')):
             for j in cand:
                 out = self.matcher({'image0': {'keypoints': qkp, 'descriptors': qdesc, 'image_size': size},
-                                    'image1': {'keypoints': self.map.kp[j], 'descriptors': self.map.desc[j],
+                                    'image1': {'keypoints': self.map.kp[j], 'descriptors': self.map.desc[j].float(),
                                                'image_size': size}})
                 m = out['matches'][0].cpu().numpy()
                 if len(m):
@@ -278,6 +279,14 @@ class Localizer:
             torch.cuda.synchronize()
 
 
+def gpu_memory():
+    if not torch.cuda.is_available():
+        return None
+    mb = lambda b: round(b / 2**20)
+    return dict(allocated=mb(torch.cuda.memory_allocated()), reserved=mb(torch.cuda.memory_reserved()),
+                peak=mb(torch.cuda.max_memory_allocated()))
+
+
 def decode(handler, body):
     ctype = handler.headers.get('Content-Type', '')
     if ctype in ('image/png', 'image/jpeg'):
@@ -317,7 +326,7 @@ def handler_for(loc, info):
 
         def do_GET(self):
             if urlparse(self.path).path == '/health':
-                return self.reply(200, dict(info, config=loc.cfg))
+                return self.reply(200, dict(info, config=loc.cfg, gpu_memory_mb=gpu_memory()))
             self.reply(404, dict(error='not found'))
 
         def do_POST(self):

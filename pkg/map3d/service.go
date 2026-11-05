@@ -85,7 +85,8 @@ func Start(ctx context.Context, o Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	hideWindow(cmd)
+	prepare(cmd)
+	cmd.Cancel = func() error { return killTree(cmd) }
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("map3d: start %s: %w", o.Python, err)
 	}
@@ -131,9 +132,7 @@ func Start(ctx context.Context, o Options) (*Service, error) {
 // Close stops the process and waits for it.
 func (s *Service) Close() error {
 	s.once.Do(func() {
-		if s.cmd.Process != nil {
-			_ = s.cmd.Process.Kill()
-		}
+		_ = killTree(s.cmd)
 		select {
 		case <-s.done:
 		case <-time.After(10 * time.Second):

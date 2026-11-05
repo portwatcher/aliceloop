@@ -21,7 +21,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 )
 
-const locateUsage = "usage: aliceloop locate MAP (--window TITLE | --frames DIR) [--hud FILE] [--hfov DEG] [--seconds N] [--interval-ms N] [--server URL] [--out FILE]"
+const locateUsage = "usage: aliceloop locate MAP (--window TITLE | --frames DIR) [--hud FILE] [--hfov DEG] [--width PX] [--max-keypoints N] [--seconds N] [--interval-ms N] [--server URL] [--out FILE]"
 
 // locateRow is one line of a locate log: the frame's time and source and
 // the service's fix. The console's Map page reads these from the map's
@@ -49,6 +49,8 @@ func locate(ctx context.Context, args []string, c config.Config, stdout io.Write
 	framesFPS := fs.Float64("frames-fps", 10, "the frames' rate, for their times")
 	hud := fs.String("hud", "", `JSON file of HUD boxes: {"width":W,"height":H,"boxes":[[x,y,w,h],...]} in pixels, or {"hud":[[x,y,w,h],...]} as fractions`)
 	hfov := fs.Float64("hfov", 0, "the live camera's horizontal field of view in degrees (0: the map camera's)")
+	width := fs.Int("width", 0, "frame width the service extracts features at (0: its default, 1280)")
+	maxKP := fs.Int("max-keypoints", 0, "keypoints per frame (0: the service's default, 2048)")
 	seconds := fs.Float64("seconds", 0, "stop after this long (0: until the frames end or Ctrl+C)")
 	interval := fs.Int("interval-ms", 0, "least time between two captures")
 	server := fs.String("server", "", "a running model service's URL instead of starting one")
@@ -64,7 +66,7 @@ func locate(ctx context.Context, args []string, c config.Config, stdout io.Write
 	if _, err := os.Stat(filepath.Join(dir, "map.json")); err != nil {
 		return fmt.Errorf("locate: %s is not a route map: %w", dir, err)
 	}
-	cfg := map3d.Config{HFOVDeg: *hfov}
+	cfg := map3d.Config{HFOVDeg: *hfov, Width: *width, MaxKeypoints: *maxKP}
 	if *hud != "" {
 		if cfg.HUD, err = readHUD(*hud); err != nil {
 			return err
