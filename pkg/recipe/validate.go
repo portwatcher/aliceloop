@@ -319,6 +319,11 @@ func (b Recipe) validateNavigate(p node.NavigateParams, ref func(string, string)
 			return err
 		}
 	}
+	// A map_route follows the map3d localizer's map, which stays on the
+	// machine (~/.aliceloop/maps): there is no attachment to check.
+	if p.Target.Kind == node.TargetMapRoute {
+		return nil
+	}
 	a, ok := attachments[p.Target.Route]
 	if !ok || a.Kind != KindRoute {
 		return fmt.Errorf("navigate route %q is not a route attachment", p.Target.Route)

@@ -21,6 +21,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/launch"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
+	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
@@ -90,7 +91,10 @@ type Prepared struct {
 	Runtime maaext.Runtime
 	// Fallback is the run's bounded model use, or why it has none.
 	Fallback *Fallback
-	cleanup  func()
+	// ModelPython runs the local model service of map3d legs (config
+	// model_python); empty refuses them.
+	ModelPython string
+	cleanup     func()
 }
 
 // Close removes a recipe unpacked from a .zip for this run.
@@ -108,7 +112,7 @@ func Prepare(ctx context.Context, o Options, c config.Config) (*Prepared, error)
 	if err != nil {
 		return nil, err
 	}
-	p := &Prepared{Options: o, Dir: dir, cleanup: cleanup,
+	p := &Prepared{Options: o, Dir: dir, cleanup: cleanup, ModelPython: c.ModelPython,
 		Runtime: maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}}
 	if err := p.load(); err != nil {
 		p.Close()
@@ -197,7 +201,11 @@ func (p *Prepared) Run(ctx context.Context, opened func(*evidence.Run)) (Record,
 	// the connection and up to an hour of paused blockers included.
 	rctx, cancel := context.WithTimeout(ctx, p.Plan.MaxDuration()+p.Plan.StartSettle+time.Hour)
 	defer cancel()
-	report, err := NewRunner(p.Runtime, p.Target.Factory, o.StopOnBlocker, o.Log, o.Notify, p.Fallback).RunPlan(rctx, p.Loaded, p.Plan, seq, EntryRuns(seq))
+	runner := NewRunner(p.Runtime, p.Target.Factory, o.StopOnBlocker, o.Log, o.Notify, p.Fallback)
+	// map3d legs start a model service per map on first use; the run ends them.
+	runner.Map3D = map3d.NewPool(p.ModelPython)
+	defer runner.Map3D.Close()
+	report, err := runner.RunPlan(rctx, p.Loaded, p.Plan, seq, EntryRuns(seq))
 	record.PlanReport, record.Ended = report, time.Now().Format(time.RFC3339)
 	record.Model = p.Fallback.Record(ctx)
 	return record, errors.Join(err, seq.WriteJSON("run.json", record), seq.Close())

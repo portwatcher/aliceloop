@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -72,10 +73,6 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 	if err != nil {
 		return out, err
 	}
-	loc, err := p.localization(route, io)
-	if err != nil {
-		return out, err
-	}
 	controls := p.Controls.Effective()
 	steering, err := nav.NewSteering(p.Steering, controls)
 	if err != nil {
@@ -83,8 +80,15 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 	}
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(p.TimeoutMS)*time.Millisecond)
 	defer cancel()
+	loc, err := p.localization(ctx, route, io)
+	if err != nil {
+		return out, err
+	}
+	loc.target, loc.steering = p.Target.Kind, steering.Name()
 	tracker := nav.NewTracker(nav.TrackerConfig{StuckThreshold: p.StuckThreshold, StuckTicks: p.StuckObservations, MaxSpeed: p.MaxSpeed}, controls.YawPxPerDegree)
 	tracker.Chirality = loc.chirality
+	// Pitch inverts on many games' option; the gain finds out by itself.
+	tracker.PitchGain = nav.Gain{PerDegree: controls.PitchPxPerDegree, AutoFlip: true}
 	var view nav.View
 	last := ""
 	best, bestAt := -1.0, time.Time{}
@@ -167,7 +171,7 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 			}
 			continue
 		}
-		cmd, ok := steering.Next(nav.Situation{View: view, ArrivalRadius: p.ArrivalRadius, Speed: tracker.Speed, Yaw: tracker.Yaw})
+		cmd, ok := steering.Next(nav.Situation{View: view, ArrivalRadius: p.ArrivalRadius, Speed: tracker.Speed, Yaw: tracker.Yaw, Pitch: tracker.PitchGain})
 		if !ok {
 			return out, fmt.Errorf("steering has no command toward %s", target.ID)
 		}
@@ -185,6 +189,7 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 		}
 		if cmd.Synthesized {
 			tracker.Commanded(cmd.YawPx, cmd.WalkMS)
+			tracker.CommandedPitch(cmd.PitchInput)
 		}
 	}
 	return out, fmt.Errorf("%w (%d) before %s", ErrLegSteps, p.MaxSteps, waypoints[index].ID)
@@ -200,11 +205,16 @@ type legLocalization struct {
 	// planar fixes have no altitude, so the waypoints' z is ignored.
 	planar    bool
 	chirality float64
+	// target and steering are the kinds the status reports.
+	target, steering string
 }
 
-func (p NavigateParams) localization(route Route, io LegIO) (legLocalization, error) {
-	if p.Localizer.Kind == LocalizerMinimap {
+func (p NavigateParams) localization(ctx context.Context, route Route, io LegIO) (legLocalization, error) {
+	switch p.Localizer.Kind {
+	case LocalizerMinimap:
 		return minimapLocalization(*p.Localizer.Minimap, route, io)
+	case LocalizerMap3D:
+		return map3dLocalization(ctx, *p.Localizer.Map3D, io)
 	}
 	coords := *p.Localizer.Coords
 	return legLocalization{localizer: nav.HUDCoords{ROI: coords.Name}, readings: []Reading{coords}, units: "world", chirality: 1}, nil
@@ -219,8 +229,17 @@ func legView(t *nav.Tracker, goal nav.Point, id string, radius, prevError float6
 	if t.HeadingKnown {
 		v.AngleError = nav.BearingError(t.Position, t.Heading, t.Chirality, goal)
 	}
-	v.Status = nav.Status{Localizer: loc.localizer.Name(), Target: TargetRouteWaypoint, Steering: nav.SteeringGround, TargetID: id, Units: loc.units,
+	if t.PitchKnown && t.PositionKnown {
+		// the goal's elevation angle from here, less where the camera looks
+		up := math.Atan2(goal.Z-t.Position.Z, math.Hypot(goal.X-t.Position.X, goal.Y-t.Position.Y)) * 180 / math.Pi
+		v.Pitch, v.PitchKnown = up-t.Pitch, true
+	}
+	target, steering := firstNonBlank(loc.target, TargetRouteWaypoint), firstNonBlank(loc.steering, nav.SteeringGround)
+	v.Status = nav.Status{Localizer: loc.localizer.Name(), Target: target, Steering: steering, TargetID: id, Units: loc.units,
 		Arrived: v.DistanceKnown && !v.Noisy && v.Distance <= radius, BearingKnown: t.HeadingKnown, YawPxPerDegree: t.Yaw.PerDegree}
+	if v.PitchKnown {
+		v.Status.PitchErrorDeg = v.Pitch
+	}
 	return v
 }
 

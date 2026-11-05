@@ -15,6 +15,7 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/node"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
@@ -57,6 +58,8 @@ type Components struct {
 	Macro func(ctx context.Context, steps []node.MacroStep) error
 	// Navigation supplies AliceNavigate's per-game data; nil refuses legs.
 	Navigation NavigationData
+	// Map3D serves map3d legs (3D route maps); nil refuses them.
+	Map3D *map3d.Pool
 	// Recorder receives the events and frames; setRecorder swaps it between
 	// the runs of a sequence.
 	Recorder evidence.Recorder

@@ -46,7 +46,15 @@ type Tracker struct {
 	// from the heading change each turn produced.
 	Yaw Gain
 	// Speed is units per millisecond of forward hold, learned from walks.
-	Speed       float64
+	Speed float64
+	// Pitch is the camera's pitch from the last fix that measured it;
+	// PitchGain converts degrees of pitch to mouse pixels and recalibrates
+	// from the pitch change each command produced.
+	Pitch       float64
+	PitchKnown  bool
+	PitchGain   Gain
+	pitchBefore float64
+	pitchSent   bool
 	stuck       int
 	lastTime    time.Time
 	rejected    *Point
@@ -125,6 +133,13 @@ func (t *Tracker) Observe(f Fix, o Observation) {
 	} else if f.HeadingKnown {
 		t.Heading, t.HeadingKnown = f.Heading, true
 	}
+	if f.PitchKnown {
+		if t.pitchSent && t.PitchKnown {
+			t.PitchGain.Achieved(f.Pitch - t.pitchBefore)
+		}
+		t.Pitch, t.PitchKnown = f.Pitch, true
+	}
+	t.pitchSent, t.PitchGain.pending = false, 0
 	t.turnKnown, t.walkMS = false, 0
 	t.Yaw.pending = 0
 	t.Position = p
@@ -140,6 +155,15 @@ func (t *Tracker) Commanded(yawPx float64, walkMS int) {
 	if yawPx != 0 && t.HeadingKnown {
 		t.turnHeading, t.turnKnown = t.Heading, true
 		t.Yaw.Commanded(yawPx)
+	}
+}
+
+// CommandedPitch records the pitch input (positive up) a synthesized
+// command sends, to calibrate PitchGain from the next measured pitch.
+func (t *Tracker) CommandedPitch(input float64) {
+	if input != 0 && t.PitchKnown {
+		t.pitchBefore, t.pitchSent = t.Pitch, true
+		t.PitchGain.Commanded(input)
 	}
 }
 

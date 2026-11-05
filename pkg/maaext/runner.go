@@ -11,6 +11,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/agent"
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
 )
@@ -32,6 +33,8 @@ type Runner struct {
 	Resolvers     resolver.Chain
 	Notify        resolver.Notifier
 	SaveDraw      bool
+	// Map3D serves AliceNavigate's map3d legs; the caller closes it.
+	Map3D *map3d.Pool
 }
 
 var _ agent.Runner = (*Runner)(nil)
@@ -117,7 +120,7 @@ func (r *Runner) open(ctx context.Context, b *recipe.Loaded, run *evidence.Run) 
 	rt := r.Runtime
 	rt.LogDir, rt.SaveDraw = run.MaaLogDir(), r.SaveDraw
 	components := &Components{Catalog: b.Catalog(), Decider: r.Decider, Resolvers: r.Resolvers, Notify: r.Notify, Navigation: b, Recoveries: recoveries(b.Recoveries),
-		Android: b.Game.Platform == recipe.PlatformAndroid}
+		Android: b.Game.Platform == recipe.PlatformAndroid, Map3D: r.Map3D}
 	if dc, ok := custom.(*DriverController); ok {
 		// The driver's own input keeps Maa's controller queue out of every
 		// step; a Maa controller sends through its own key and move posts.

@@ -126,7 +126,7 @@ func TestMinimapAnchorValidates(t *testing.T) {
 	}
 	// An io that cannot match templates cannot run an anchored leg.
 	route, p, io := anchoredPatrol(nil)
-	if _, err := p.localization(route, mapsOnly{io}); err == nil || !strings.Contains(err.Error(), "anchor") {
+	if _, err := p.localization(context.Background(), route, mapsOnly{io}); err == nil || !strings.Contains(err.Error(), "anchor") {
 		t.Fatalf("an io without template matching: %v", err)
 	}
 }

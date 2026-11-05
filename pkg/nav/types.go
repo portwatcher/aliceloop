@@ -7,6 +7,9 @@ const (
 	TargetHUDMarker    = "hud_marker"
 	SteeringGround     = "ground"
 	SteeringFree6DOF   = "free_6dof"
+	// SteeringCamera3D moves where the camera looks (swimming, flying) and
+	// needs a localizer that measures the camera's pitch.
+	SteeringCamera3D = "camera3d"
 )
 
 // Point is a position in a localizer's units.

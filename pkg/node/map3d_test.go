@@ -1,0 +1,233 @@
+package node
+
+import (
+	"context"
+	"errors"
+	"image"
+	"math"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/map3d"
+	"github.com/portwatcher/aliceloop/pkg/nav"
+)
+
+// swimWorld is a camera in a 3D route map that moves where it looks: the
+// mouse turns its yaw and pitch at gains the leg does not know, the forward
+// key moves it along its view. It is the leg's controller and the model
+// service at once.
+type swimWorld struct {
+	pos            [3]float64 // map frame: +Y up, -Z along the route, +X right
+	yaw, pitch     float64    // degrees: right of -Z, above the horizon
+	yawPx, pitchPx float64    // true mouse pixels per degree
+	invert         bool       // the game inverts the mouse's pitch
+	ground         bool       // walking: forward stays level whatever the pitch
+	speed          float64    // map units per millisecond of forward
+	fixes, inputs  int
+	uncertain      int // the next fixes are uncertain
+	route          []map3d.RoutePose
+}
+
+func (w *swimWorld) forward() [3]float64 {
+	y, p := w.yaw*math.Pi/180, w.pitch*math.Pi/180
+	return [3]float64{math.Sin(y) * math.Cos(p), math.Sin(p), -math.Cos(y) * math.Cos(p)}
+}
+
+func (w *swimWorld) Locate(_ context.Context, img image.Image) (map3d.Fix, error) {
+	w.fixes++
+	f := w.forward()
+	if w.uncertain > 0 {
+		w.uncertain--
+		return map3d.Fix{State: map3d.StateUncertain, Mode: "track", Inliers: 60, Position: w.pos[:], Forward: f[:]}, nil
+	}
+	return map3d.Fix{State: map3d.StateLocated, Mode: "track", Inliers: 900, Position: append([]float64(nil), w.pos[:]...), Forward: f[:]}, nil
+}
+
+func (w *swimWorld) Map3D(context.Context, Map3DSpec) (Map3DLocator, error) { return w, nil }
+func (w *swimWorld) MapRoute(string) ([]map3d.RoutePose, error)             { return w.route, nil }
+
+func (w *swimWorld) Observe(context.Context, []Reading) (nav.Frame, time.Time, error) {
+	return nav.Frame{Image: image.NewRGBA(image.Rect(0, 0, 4, 4))}, time.Now(), nil
+}
+func (w *swimWorld) Reflex(context.Context, nav.Frame, []string) (string, error) { return "", nil }
+func (w *swimWorld) Arrive(context.Context, RouteWaypoint) error                 { return nil }
+
+func (w *swimWorld) Execute(_ context.Context, c nav.Choice) error {
+	w.inputs++
+	for _, s := range c.Steps {
+		switch s.Action {
+		case "mouse_move_rel":
+			w.yaw += float64(s.DX) / w.yawPx
+			dy := float64(s.DY)
+			if w.invert {
+				dy = -dy
+			}
+			w.pitch = math.Max(-80, math.Min(80, w.pitch-dy/w.pitchPx))
+		case "key_hold":
+			if s.Key == "W" {
+				f := w.forward()
+				if w.ground {
+					y := w.yaw * math.Pi / 180
+					f = [3]float64{math.Sin(y), 0, -math.Cos(y)}
+				}
+				for i := range w.pos {
+					w.pos[i] += f[i] * w.speed * float64(s.DurationMS)
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// spiral is a route that dives while it turns, as a passage underwater.
+func spiral() []map3d.RoutePose {
+	var out []map3d.RoutePose
+	for i := 0; i <= 80; i++ {
+		a := float64(i) / 80 * math.Pi
+		out = append(out, map3d.RoutePose{T: 1926 + float64(i)*0.25, Position: [3]float64{12 * math.Sin(a), -0.15 * float64(i), -12*(1-math.Cos(a)) - 0.2*float64(i)}})
+	}
+	return out
+}
+
+func swimParams() NavigateParams {
+	return NavigateParams{
+		Localizer:     LocalizerSpec{Kind: LocalizerMap3D, Map3D: &Map3DSpec{Map: "clione-v2", HFOVDeg: 74.8}},
+		Target:        TargetSpec{Kind: TargetMapRoute, From: 1926, Spacing: 4},
+		Steering:      nav.SteeringCamera3D,
+		Controls:      nav.Controls{TurnToleranceDeg: 12, WalkMS: 800, ProbeMS: 300},
+		ArrivalRadius: 1.5, StuckThreshold: 0.05, StuckObservations: 4, MaxSteps: 400, TimeoutMS: 60000,
+	}
+}
+
+func TestMap3DLegSwimsADivingRouteWithUncalibratedGains(t *testing.T) {
+	for _, invert := range []bool{false, true} {
+		w := &swimWorld{route: spiral(), yaw: 70, pitch: 10, yawPx: 7, pitchPx: 5, invert: invert, speed: 0.004}
+		w.pos = w.route[0].Position
+		p := swimParams()
+		route, err := MapRoute("clione-v2", w.route, p.Target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(route.Waypoints) < 5 || route.Waypoints[0].ID == route.Waypoints[1].ID {
+			t.Fatalf("route %+v", route.Waypoints)
+		}
+		var steps []LegStep
+		res, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) })
+		if err != nil {
+			t.Fatalf("invert=%v: %v after %d steps; at %v yaw %.0f pitch %.0f", invert, err, len(steps), w.pos, w.yaw, w.pitch)
+		}
+		if len(res.Reached) != len(route.Waypoints) {
+			t.Fatalf("reached %d of %d", len(res.Reached), len(route.Waypoints))
+		}
+		end := w.route[len(w.route)-1].Position
+		if d := nav.Distance(MapPoint(w.pos), MapPoint(end)); d > p.ArrivalRadius {
+			t.Fatalf("ended %.2f from the route's end", d)
+		}
+		dived := false
+		for _, s := range steps {
+			dived = dived || s.Command == "swim_forward"
+		}
+		if !dived || len(steps) > 300 {
+			t.Fatalf("invert=%v: %d steps, swam %v", invert, len(steps), dived)
+		}
+	}
+}
+
+func TestMap3DLegSendsNoInputOnAnUncertainFix(t *testing.T) {
+	w := &swimWorld{route: spiral(), yawPx: 4, pitchPx: 4, speed: 0.004, uncertain: 3}
+	w.pos = w.route[0].Position
+	p := swimParams()
+	p.MaxLost = 3
+	route, err := MapRoute("clione-v2", w.route, p.Target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var steps []LegStep
+	_, err = RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) })
+	if !errors.Is(err, ErrLegLost) || w.inputs != 0 || len(steps) != 3 {
+		t.Fatalf("err %v, %d inputs, %d steps", err, w.inputs, len(steps))
+	}
+	if !steps[0].Lost || !strings.Contains(steps[0].Miss, "uncertain") {
+		t.Fatalf("step %+v", steps[0])
+	}
+}
+
+func TestMap3DLegWalksTheGroundWithItsHeading(t *testing.T) {
+	// On land the camera's heading comes with every fix; ground steering
+	// needs no probe walk, and the map's pitch does not matter.
+	var flat []map3d.RoutePose
+	for i := 0; i <= 40; i++ {
+		flat = append(flat, map3d.RoutePose{T: 1950 + float64(i)*0.5, Position: [3]float64{0.5 * float64(i), 1, -float64(i)}})
+	}
+	w := &swimWorld{route: flat, yaw: -40, pitch: -15, yawPx: 6, pitchPx: 4, speed: 0.005, ground: true}
+	w.pos = flat[0].Position
+	p := swimParams()
+	p.Steering, p.Target.From = nav.SteeringGround, 1950
+	route, err := MapRoute("clione-v2", flat, p.Target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var steps []LegStep
+	if _, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) }); err != nil {
+		t.Fatalf("%v after %d steps", err, len(steps))
+	}
+	if steps[0].Command == "move_forward_probe" && steps[0].Known && steps[0].Error > 20 {
+		t.Fatalf("probed although the heading was known: %+v", steps[0])
+	}
+}
+
+func TestMap3DParamsValidate(t *testing.T) {
+	ok := swimParams()
+	if err := ok.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	bad := map[string]func(*NavigateParams){
+		"no block":     func(p *NavigateParams) { p.Localizer.Map3D = nil },
+		"bad map name": func(p *NavigateParams) { p.Localizer.Map3D = &Map3DSpec{Map: "../x"} },
+		"hud off frame": func(p *NavigateParams) {
+			p.Localizer.Map3D = &Map3DSpec{Map: "m", HUD: [][4]float64{{0.9, 0, 0.2, 0.1}}}
+		},
+		"fov":            func(p *NavigateParams) { p.Localizer.Map3D = &Map3DSpec{Map: "m", HFOVDeg: 200} },
+		"route attached": func(p *NavigateParams) { p.Target.Route = "r" },
+		"to before from": func(p *NavigateParams) { p.Target.To = 1900 },
+		"camera3d on hud": func(p *NavigateParams) {
+			p.Localizer = LocalizerSpec{Kind: LocalizerHUDCoords, Coords: &Reading{Name: "pos", Node: "N", Kind: KindText}}
+		},
+		"map_route on hud": func(p *NavigateParams) {
+			p.Steering = ""
+			p.Localizer = LocalizerSpec{Kind: LocalizerHUDCoords, Coords: &Reading{Name: "pos", Node: "N", Kind: KindText}}
+		},
+	}
+	for name, mutate := range bad {
+		p := swimParams()
+		mutate(&p)
+		if err := p.Validate(); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestMapFrameConversions(t *testing.T) {
+	// Facing along the route (-Z) is leg heading 90°; a right turn (+X)
+	// lowers it to 0°, so map3d's chirality is -1.
+	if h, p := MapHeading([]float64{0, 0, -1}); math.Abs(h-90) > 1e-9 || p != 0 {
+		t.Fatalf("forward %v %v", h, p)
+	}
+	if h, _ := MapHeading([]float64{1, 0, 0}); math.Abs(h) > 1e-9 {
+		t.Fatalf("right %v", h)
+	}
+	if _, p := MapHeading([]float64{0, 0.5, -math.Sqrt(0.75)}); math.Abs(p-30) > 1e-9 {
+		t.Fatalf("pitch %v", p)
+	}
+	if pt := MapPoint([3]float64{1, 2, 3}); pt != (nav.Point{X: 1, Y: -3, Z: 2}) {
+		t.Fatalf("point %+v", pt)
+	}
+	if _, err := MapRoute("m", spiral(), TargetSpec{From: 3000}); err == nil {
+		t.Fatal("a window past the route was accepted")
+	}
+	r, err := MapRoute("m", spiral(), TargetSpec{From: 1930, To: 1940, Spacing: 50})
+	if err != nil || len(r.Waypoints) != 1 || r.Waypoints[0].ID != "t1940.0" {
+		t.Fatalf("one long step %+v %v", r, err)
+	}
+}

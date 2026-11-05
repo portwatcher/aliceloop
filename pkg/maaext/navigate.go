@@ -12,6 +12,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/adb"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
+	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/node"
 )
@@ -44,14 +45,16 @@ func (c *Components) navigate(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 		err = errors.New("no navigation data is configured for this session")
 	}
 	var route node.Route
+	io := &maaLeg{ctx: ctx, data: c.Navigation, map3d: c.Map3D}
 	if err == nil {
-		route, err = c.Navigation.Route(p.Target.Route)
+		io.android = c.Navigation.Android()
+		route, err = c.legRoute(p, io)
 	}
 	if err != nil {
 		c.record(node.Navigate, arg.CurrentTaskName, false, nil, err, nil)
 		return false
 	}
-	io := &maaLeg{ctx: ctx, data: c.Navigation, android: c.Navigation.Android()}
+	defer io.close()
 	result, err := node.RunLeg(c.context(), p, route, io, func(s node.LegStep) {
 		c.record(node.Navigate+".step", arg.CurrentTaskName, true, s, nil, nil)
 	})
@@ -67,6 +70,15 @@ type maaLeg struct {
 	data      NavigationData
 	android   bool
 	lastFrame image.Image
+	// map3d serves map3d legs; closers end what the leg opened.
+	map3d   *map3d.Pool
+	closers []func() error
+}
+
+func (l *maaLeg) close() {
+	for _, c := range l.closers {
+		_ = c()
+	}
 }
 
 func (l *maaLeg) MapFrame(id string) (node.MapFrame, error) { return l.data.MapFrame(id) }

@@ -303,7 +303,7 @@ func TestMinimapLegReachesTheRouteInFrameUnits(t *testing.T) {
 
 func TestMinimapLegReportsTheFramesUnits(t *testing.T) {
 	route, p, io := minimapPatrol("up", true)
-	loc, err := p.localization(route, io)
+	loc, err := p.localization(context.Background(), route, io)
 	if err != nil {
 		t.Fatal(err)
 	}

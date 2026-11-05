@@ -50,6 +50,8 @@ func NewSteering(name string, c Controls) (Steering, error) {
 		return Ground{Controls: c}, nil
 	case SteeringFree6DOF:
 		return Free6DOF{Controls: c}, nil
+	case SteeringCamera3D:
+		return Camera3D{Controls: c}, nil
 	}
 	return nil, fmt.Errorf("unknown steering model %q", name)
 }

@@ -23,16 +23,10 @@ import (
 
 const locateUsage = "usage: aliceloop locate MAP (--window TITLE | --frames DIR) [--hud FILE] [--hfov DEG] [--width PX] [--max-keypoints N] [--seconds N] [--interval-ms N] [--server URL] [--out FILE]"
 
-// locateRow is one line of a locate log: the frame's time and source and
-// the service's fix. The console's Map page reads these from the map's
-// live/ directory.
-type locateRow struct {
-	At      time.Time `json:"at"`
-	T       float64   `json:"t"`
-	Source  string    `json:"source,omitempty"`
-	RoundMS float64   `json:"round_ms"`
-	map3d.Fix
-}
+// locateRow is one line of a locate log, the format navigation legs
+// write too; the console's Map page reads these from the map's live/
+// directory.
+type locateRow = map3d.LiveRow
 
 // locateSource yields frames: a game window, or a directory of images.
 type locateSource interface {

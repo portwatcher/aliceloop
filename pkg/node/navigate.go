@@ -147,10 +147,11 @@ func (r Route) Validate() error {
 type NavigateParams struct {
 	Localizer LocalizerSpec `json:"localizer"`
 	Target    TargetSpec    `json:"target"`
-	Steering  string        `json:"steering,omitempty"` // ground (default) | free_6dof (reserved)
+	Steering  string        `json:"steering,omitempty"` // ground (default) | camera3d (map3d only) | free_6dof (reserved)
 	Controls  nav.Controls  `json:"controls,omitempty"`
 	// ArrivalRadius, StuckThreshold and MaxSpeed are in the localizer's
-	// units: the HUD's for hud_coords, the map frame's for minimap.
+	// units: the HUD's for hud_coords, the map frame's for minimap, the 3D
+	// route map's for map3d (a map spans about 100).
 	ArrivalRadius     float64 `json:"arrival_radius"`
 	StuckThreshold    float64 `json:"stuck_threshold,omitempty"`
 	StuckObservations int     `json:"stuck_observations,omitempty"`
@@ -187,14 +188,20 @@ type LocalizerSpec struct {
 	Kind    string       `json:"kind"`
 	Coords  *Reading     `json:"coords,omitempty"`
 	Minimap *MinimapSpec `json:"minimap,omitempty"`
+	Map3D   *Map3DSpec   `json:"map3d,omitempty"`
 }
 
 // TargetSpec selects where-is-the-goal. Route names a route attachment;
-// Waypoints optionally restricts and orders it by id.
+// Waypoints optionally restricts and orders it by id. map_route follows the
+// map3d localizer's reference route from From to To (source video seconds,
+// To 0 the end), sampled every Spacing map units (default 4).
 type TargetSpec struct {
 	Kind      string   `json:"kind"`
 	Route     string   `json:"route,omitempty"`
 	Waypoints []string `json:"waypoints,omitempty"`
+	From      float64  `json:"from,omitempty"`
+	To        float64  `json:"to,omitempty"`
+	Spacing   float64  `json:"spacing,omitempty"`
 }
 
 func (p NavigateParams) Validate() error {
@@ -213,6 +220,13 @@ func (p NavigateParams) Validate() error {
 		if err := p.Localizer.Minimap.Validate(); err != nil {
 			return fmt.Errorf("%s: %w", Navigate, err)
 		}
+	case LocalizerMap3D:
+		if p.Localizer.Map3D == nil || p.Localizer.Coords != nil || p.Localizer.Minimap != nil {
+			return fmt.Errorf("%s map3d needs a map3d block and no coords reading or minimap block", Navigate)
+		}
+		if err := p.Localizer.Map3D.Validate(); err != nil {
+			return err
+		}
 	case LocalizerMapMarker:
 		return fmt.Errorf("%s localizer %s: %w", Navigate, p.Localizer.Kind, ErrNotImplemented)
 	default:
@@ -223,12 +237,26 @@ func (p NavigateParams) Validate() error {
 		if !validName(p.Target.Route) {
 			return fmt.Errorf("%s route_waypoint needs a route attachment id", Navigate)
 		}
+	case TargetMapRoute:
+		t := p.Target
+		if p.Localizer.Kind != LocalizerMap3D || t.Route != "" || len(t.Waypoints) > 0 {
+			return fmt.Errorf("%s map_route follows the map3d localizer's map and takes no route attachment or waypoint ids", Navigate)
+		}
+		if t.From < 0 || t.To < 0 || t.To != 0 && t.To <= t.From || t.Spacing < 0 || t.Spacing > 50 || math.IsNaN(t.From+t.To+t.Spacing) {
+			return fmt.Errorf("%s map_route needs 0 <= from < to (to 0: the end) and spacing 0–50", Navigate)
+		}
 	case TargetMapPOI, TargetHUDMarker:
 		return fmt.Errorf("%s target %s: %w", Navigate, p.Target.Kind, ErrNotImplemented)
 	default:
 		return fmt.Errorf("%s has unknown target %q", Navigate, p.Target.Kind)
 	}
-	if p.Steering != "" && p.Steering != nav.SteeringGround {
+	switch p.Steering {
+	case "", nav.SteeringGround:
+	case nav.SteeringCamera3D:
+		if p.Localizer.Kind != LocalizerMap3D {
+			return fmt.Errorf("%s camera3d steering needs the map3d localizer, which measures the camera's pitch", Navigate)
+		}
+	default:
 		return fmt.Errorf("%s steering %s: %w", Navigate, p.Steering, ErrNotImplemented)
 	}
 	if !(p.ArrivalRadius > 0) || p.StuckThreshold < 0 || p.StuckObservations < 0 || p.StuckObservations > 100 || p.MaxSpeed < 0 {
@@ -257,7 +285,7 @@ func (p NavigateParams) Waypoints(r Route) ([]RouteWaypoint, error) {
 	if err := r.Validate(); err != nil {
 		return nil, err
 	}
-	if r.ID != p.Target.Route {
+	if p.Target.Kind != TargetMapRoute && r.ID != p.Target.Route {
 		return nil, fmt.Errorf("%s expects route %s, got %s", Navigate, p.Target.Route, r.ID)
 	}
 	if len(p.Target.Waypoints) == 0 {
