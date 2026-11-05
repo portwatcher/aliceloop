@@ -43,7 +43,11 @@ func (c3 Camera3D) Next(s Situation) (Command, bool) {
 		}
 		return look(dx, dy), dx, up
 	}
-	if math.Hypot(yaw, pitch) > c.TurnToleranceDeg {
+	// Far off, stop and aim; moderately off while holding forward, keep
+	// moving and correct on the way (stopping on every swing of the view
+	// left the actor treading water at the surface).
+	off := math.Hypot(yaw, pitch)
+	if off > c.TurnToleranceDeg && !(c.ContinuousForward && off <= 2*c.TurnToleranceDeg) {
 		step, dx, up := aim(yaw, pitch)
 		steps := []Step{step}
 		if c.ContinuousForward {

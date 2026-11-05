@@ -108,6 +108,7 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 	// undo is the camera turn of the last command; a map3d leg that then
 	// finds no fix turns it back once, to the view that last localized.
 	var undo nav.Step
+	var lastFix time.Time
 	tracker := nav.NewTracker(nav.TrackerConfig{StuckThreshold: p.StuckThreshold, StuckTicks: p.StuckObservations, MaxSpeed: p.MaxSpeed}, controls.YawPxPerDegree)
 	tracker.Chirality = loc.chirality
 	// Pitch inverts on many games' option; the gain finds out by itself.
@@ -174,6 +175,9 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 		if ok && loc.planar {
 			fix.Position.Z = 0
 		}
+		if ok {
+			lastFix = at
+		}
 		if err != nil {
 			return out, legErrOr(ctx, err)
 		}
@@ -203,6 +207,9 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 			}
 		}
 		view = legView(tracker, goal, target.ID, p.ArrivalRadius, view.AngleError, loc)
+		if l := controls.LookaheadUnits; l > 0 && tracker.PositionKnown && !view.Status.Arrived {
+			aimAhead(&view, tracker, waypoints[index:], l, loc.planar)
+		}
 		record.Distance, record.Known, record.Heading, record.Error, record.Stuck, record.Noisy, record.Lost = view.Distance, view.DistanceKnown, view.Heading, view.AngleError, view.Stuck, view.Noisy, !ok
 		if ok && view.DistanceKnown && !view.Noisy {
 			if best < 0 || best-view.Distance >= max(p.StuckThreshold, 0.01) {
@@ -234,10 +241,13 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 			// walk blind, and a held key would keep walking: the lease ends.
 			// The displacement the next fix measures is still the last
 			// command's.
-			if err := releaseHeld(ctx); err != nil {
+			coasting := p.CoastMS > 0 && len(held) > 0 && !lastFix.IsZero() && at.Sub(lastFix) <= time.Duration(p.CoastMS)*time.Millisecond
+			if coasting {
+				record.Command = "coast"
+			} else if err := releaseHeld(ctx); err != nil {
 				return out, legErrOr(ctx, fmt.Errorf("release: %w", err))
 			}
-			if p.Localizer.Kind == LocalizerMap3D && lost == 2 && (undo.DX != 0 || undo.DY != 0) {
+			if !coasting && p.Localizer.Kind == LocalizerMap3D && lost == 2 && (undo.DX != 0 || undo.DY != 0) {
 				// The turn looked where the map cannot place the view:
 				// turn back once to where the last fix was. It moves the
 				// camera only, never the actor.

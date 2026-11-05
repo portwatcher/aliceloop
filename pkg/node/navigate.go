@@ -170,6 +170,11 @@ type NavigateParams struct {
 	TimeoutMS         int `json:"timeout_ms"`
 	ProgressTimeoutMS int `json:"progress_timeout_ms,omitempty"`
 	MaxLost           int `json:"max_lost,omitempty"`
+	// CoastMS keeps keys held across frames without a fix for up to this
+	// long after the last fix (0: release at once): a map3d leg passes a
+	// stretch the map localizes poorly, such as the water's surface, on its
+	// last heading. Then the lease ends as usual.
+	CoastMS int `json:"coast_ms,omitempty"`
 }
 
 // DefaultMaxLost is how many observations in a row may have no fix.
@@ -277,6 +282,9 @@ func (p NavigateParams) Validate() error {
 	}
 	if p.MaxSteps < 1 || p.MaxSteps > 5000 || p.TimeoutMS < 1 || p.TimeoutMS > 3600000 || p.ProgressTimeoutMS < 0 || p.ProgressTimeoutMS > 3600000 {
 		return fmt.Errorf("%s needs max_steps 1–5000, timeout_ms 1–3600000 and progress_timeout_ms 0–3600000", Navigate)
+	}
+	if p.CoastMS < 0 || p.CoastMS > 10000 {
+		return fmt.Errorf("%s coast_ms must be 0–10000", Navigate)
 	}
 	if p.MaxLost < 0 || p.MaxLost > 5000 {
 		return fmt.Errorf("%s max_lost must be 0 (default %d) to 5000", Navigate, DefaultMaxLost)

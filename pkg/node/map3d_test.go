@@ -472,3 +472,70 @@ func TestMap3DLegTurnsBackWhenATurnLosesTheView(t *testing.T) {
 		t.Fatalf("left at yaw %.0f, outside the view that localizes", w.yaw)
 	}
 }
+
+// characterSpiral is spiral() as the video character's path, the video
+// camera 7 units behind it along the route, as underwater.
+func characterSpiral() []map3d.RoutePose {
+	r := spiral()
+	for i := range r {
+		r[i].Character, r[i].HasCharacter = r[i].Position, true
+		j := min(i+1, len(r)-1)
+		if j == i {
+			j = i - 1
+		}
+		var d [3]float64
+		l := 0.0
+		for k := range d {
+			d[k] = r[j].Position[k] - r[i].Position[k]
+			if j < i {
+				d[k] = -d[k]
+			}
+			l += d[k] * d[k]
+		}
+		for k := range d {
+			r[i].Position[k] -= 7 * d[k] / math.Sqrt(l)
+		}
+	}
+	return r
+}
+
+func TestMap3DLegSwimsTheCharacterWithALongArm(t *testing.T) {
+	w := &swimWorld{route: characterSpiral(), yaw: 50, pitch: 0, yawPx: 6, pitchPx: 5, speed: 0.004, arm: 7}
+	w.pos = w.route[0].Character
+	p := swimParams()
+	p.Localizer.Map3D.CameraArm = 7
+	p.Controls.ContinuousForward, p.Controls.LookaheadUnits = true, 8
+	p.Target.Spacing = 3
+	route, err := MapRoute("clione-v2", w.route, p.Target, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var steps []LegStep
+	if _, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) }); err != nil {
+		t.Fatalf("%v after %d steps at %v", err, len(steps), w.pos)
+	}
+	if len(steps) > 250 {
+		t.Fatalf("%d steps", len(steps))
+	}
+}
+
+func TestMap3DLegCoastsThroughABriefLoss(t *testing.T) {
+	w := &swimWorld{route: spiral(), yaw: 60, pitch: -10, yawPx: 6, pitchPx: 5, speed: 0.004, uncertain: 3, uncertainAt: 10}
+	w.pos = w.route[0].Position
+	p := swimParams()
+	p.Controls.ContinuousForward, p.CoastMS = true, 2000
+	route, _ := MapRoute("clione-v2", w.route, p.Target, false)
+	var steps []LegStep
+	if _, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) }); err != nil {
+		t.Fatal(err)
+	}
+	coasted := 0
+	for _, s := range steps {
+		if s.Lost && s.Command == "coast" {
+			coasted++
+		}
+	}
+	if coasted != 3 {
+		t.Fatalf("coasted through %d of the 3 lost frames", coasted)
+	}
+}

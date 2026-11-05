@@ -217,4 +217,28 @@ func map3dLocalization(ctx context.Context, s Map3DSpec, io LegIO) (legLocalizat
 	return legLocalization{localizer: &map3dLocalizer{ctx: ctx, locator: loc, name: s.Map, arm: s.CameraArm}, units: "map", chirality: -1}, nil
 }
 
+// aimAhead points the view's yaw and pitch errors at the first waypoint at
+// least l from the actor (the last one when none is), keeping its distance
+// and arrival on the next waypoint.
+func aimAhead(v *nav.View, t *nav.Tracker, ahead []RouteWaypoint, l float64, planar bool) {
+	goal := wpPoint(ahead[len(ahead)-1])
+	for _, w := range ahead {
+		if p := wpPoint(w); nav.Distance(t.Position, p) >= l {
+			goal = p
+			break
+		}
+	}
+	if planar {
+		goal.Z = 0
+	}
+	if t.HeadingKnown {
+		v.AngleError = nav.BearingError(t.Position, t.Heading, t.Chirality, goal)
+	}
+	if t.PitchKnown {
+		up := math.Atan2(goal.Z-t.Position.Z, math.Hypot(goal.X-t.Position.X, goal.Y-t.Position.Y)) * 180 / math.Pi
+		v.Pitch = up - t.Pitch
+		v.Status.PitchErrorDeg = v.Pitch
+	}
+}
+
 func wpPoint(w RouteWaypoint) nav.Point { return nav.Point{X: w.X, Y: w.Y, Z: w.Z} }

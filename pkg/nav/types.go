@@ -85,6 +85,11 @@ type Controls struct {
 	// step (stop-and-go). The leg holds it on a lease: a turn, a frame
 	// without a fix, a reflex and the end of the leg release it.
 	ContinuousForward bool `json:"continuous_forward,omitempty"`
+	// LookaheadUnits aims at the first waypoint at least this far ahead
+	// instead of the next one (0: the next one). A waypoint closer than the
+	// camera's arm swings across the view with every turn; arrival is still
+	// judged on the next waypoint.
+	LookaheadUnits float64 `json:"lookahead_units,omitempty"`
 }
 
 func (c Controls) Effective() Controls {
