@@ -145,6 +145,7 @@ func (s *Server) Handler() http.Handler {
 	s.depsRoutes(mux)
 	s.updateRoutes(mux)
 	s.mapRoutes(mux)
+	s.mapLiveRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host
 		if h, _, e := net.SplitHostPort(host); e == nil {

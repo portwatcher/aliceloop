@@ -58,6 +58,7 @@ Commands (aliceloop alone runs desktop):
   cook --dry-run [RECIPE_DIR]   (no task on a terminal: the interactive flow)
   import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]
   serve [--port 7788] [--no-browser]
+  locate MAP (--window TITLE | --frames DIR) [--hud FILE] [--hfov DEG] [--seconds N] [--server URL]   (3D route map; captures only)
   selftest [DIR...]
   bench [--suite run|cook-dry|cook] [--scenario NAME]... [--seeds N] [--out bench/results] [--baseline FILE] [--tolerance 0.1] [--provider NAME --budget-usd X]`)
 }
@@ -110,6 +111,8 @@ func execute(ctx context.Context, args []string) error {
 		return runSandbox(ctx, args[1:], c)
 	case "run":
 		return runRecipe(ctx, args[1:], c)
+	case "locate":
+		return locate(ctx, args[1:], c, os.Stdout)
 	case "bench":
 		return benchCommand(ctx, args[1:], c, os.Stdout)
 	case "cook":

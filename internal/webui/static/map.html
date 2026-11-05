@@ -75,6 +75,16 @@
           </div>
         </section>
 
+        <section aria-labelledby="live-title">
+          <h3 id="live-title" class="map-label">实时定位</h3>
+          <div class="row">
+            <button type="button" id="live-on" aria-pressed="false">显示</button>
+            <button type="button" id="live-follow" aria-pressed="false">镜头跟随</button>
+            <button type="button" id="live-clear">清空轨迹</button>
+          </div>
+          <p id="live-out" class="map-live-out muted small" aria-live="polite"></p>
+        </section>
+
         <ul id="map-notes" class="map-notes muted small"></ul>
         <p id="status" class="status-line" role="status" aria-live="polite"></p>
       </aside>

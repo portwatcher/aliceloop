@@ -14,6 +14,8 @@
   --map-ov-4: #1971c2;
   --map-marker: var(--accent);
   --map-ground: var(--sunken);
+  --map-live: #0ca678;
+  --map-live-uncertain: #e67700;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -28,7 +30,12 @@
     --map-ov-3: #ff5a5f;
     --map-ov-4: #74c0fc;
     --map-ground: #070d12;
+    --map-live: #38d9a9;
+    --map-live-uncertain: #ffc078;
   }
+}
+.map-live-out:empty {
+  display: none;
 }
 body.map-page {
   height: 100vh;

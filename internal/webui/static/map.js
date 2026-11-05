@@ -1,9 +1,11 @@
 // Map page: draws a route map (GET /api/maps/{name}) with three.js — the
 // sparse point cloud, the reference camera route by segment, overlays such
-// as another video's registered frames, and a replay along the route.
+// as another video's registered frames, a replay along the route, and live
+// fixes from `aliceloop locate` (map_live.js).
 import * as THREE from "/vendor/three/three.module.js";
 import { OrbitControls } from "/vendor/three/OrbitControls.js";
 import { $, api, el, clear, setStatus } from "/common.js";
+import { createLive } from "/map_live.js";
 
 const status = $("#status");
 const css = getComputedStyle(document.documentElement);
@@ -43,7 +45,7 @@ new ResizeObserver(resize).observe(stage);
 const view = {
   map: null, points: null, route: null, heads: null, overlays: null, marker: null, arrow: null,
   pos: null, rgb: null, seg: null, col: null, ymin: 0, ymax: 1,
-  mode: "rgb", bright: 2.2, segOn: [], idx: 0, playing: false, follow: false, acc: 0,
+  mode: "rgb", bright: 2.2, segOn: [], idx: 0, playing: false, follow: false, acc: 0, name: "", liveFollow: false,
   center: new THREE.Vector3(), size: 100,
 };
 
@@ -73,6 +75,18 @@ function lines(verts, colors, opacity) {
   g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity }));
 }
+
+// live fixes; following puts the view behind the newest located pose.
+const live = createLive({
+  THREE, token, discs, scene: () => scene, mapName: () => view.name,
+  out: (text) => { $("#live-out").textContent = text; },
+  onFix: (f) => {
+    if (!view.liveFollow) return;
+    const [x, y, z] = f.p, [dx, dy, dz] = f.f;
+    controls.target.set(x, y, z);
+    camera.position.set(x - dx * 9, y - dy * 9 + 3.5, z - dz * 9);
+  },
+});
 
 function recolor() {
   const { n } = view.map;
@@ -170,6 +184,7 @@ function build(map) {
   view.arrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 3, accent.getHex(), 0.8, 0.5);
   view.marker.add(view.arrow);
   scene.add(view.marker);
+  live.attach();
 
   const box = new THREE.Box3().setFromBufferAttribute(new THREE.Float32BufferAttribute(map.route.flatMap((r) => [r[1], r[2], r[3]]), 3));
   box.getCenter(view.center);
@@ -237,6 +252,8 @@ function press(id, on) {
 function setView(kind) {
   view.follow = false;
   press("vw-follow", false);
+  view.liveFollow = false;
+  press("live-follow", false);
   const c = view.center, d = view.size * 1.1;
   controls.target.copy(c);
   if (kind === "top") camera.position.set(c.x, c.y + d, c.z + 0.01);
@@ -297,6 +314,8 @@ function bindControls() {
   $("#vw-follow").addEventListener("click", () => {
     view.follow = !view.follow;
     press("vw-follow", view.follow);
+    view.liveFollow = false;
+    press("live-follow", false);
     if (view.map) place(view.idx);
   });
   $("#time").addEventListener("input", (e) => view.map && place(+e.target.value));
@@ -306,6 +325,21 @@ function bindControls() {
     setPlaying(!view.playing);
   });
   $("#map-select").addEventListener("change", (e) => open(e.target.value));
+  $("#live-on").addEventListener("click", () => {
+    const on = !live.on;
+    press("live-on", on);
+    live.setOn(on);
+  });
+  $("#live-follow").addEventListener("click", () => {
+    view.liveFollow = !view.liveFollow;
+    press("live-follow", view.liveFollow);
+    if (view.liveFollow) {
+      view.follow = false;
+      press("vw-follow", false);
+      setPlaying(false);
+    }
+  });
+  $("#live-clear").addEventListener("click", () => live.clear());
 }
 
 // ---------- loading ----------
@@ -321,6 +355,8 @@ async function open(name) {
       map.cloud = await res.arrayBuffer();
       if (map.cloud.byteLength < map.n * 10) throw new Error("点云文件不完整");
     }
+    if (view.name !== name) live.reset();
+    view.name = name;
     renderPanel(map);
     build(map);
     $("#empty").hidden = true;
