@@ -175,10 +175,11 @@ main.map-layout {
   display: block;
   touch-action: none;
 }
-/* display: grid would override the hidden attribute and leave this layer over
- * the canvas, swallowing every drag, pan and zoom. */
-.map-empty[hidden] {
-  display: none;
+/* The page's flex and grid rules would otherwise override the hidden
+ * attribute: the empty-state layer would cover the canvas and swallow every
+ * drag, pan and zoom, and an empty overlay section would still show. */
+.map-page [hidden] {
+  display: none !important;
 }
 .map-empty {
   position: absolute;

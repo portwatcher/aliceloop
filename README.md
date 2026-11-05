@@ -553,8 +553,9 @@ checks, whether an installation runs, its progress and last error),
   cloud (its own colours brightened, by route segment, or by height), the
   reference camera route by segment with its headings, overlays such as the
   frames of another video registered into the map, and a replay along the
-  route that the view can follow. A map is
-  `~/.aliceloop/maps/<name>/map.json`, written from a COLMAP model by
+  route that the view can follow. A map is the directory
+  `~/.aliceloop/maps/<name>/`, holding `map.json` (route, segments, overlays,
+  notes) and `points.bin` (the cloud, 10 bytes a point), written from a COLMAP model by
   `tools/routemap/export_map.py` (Python with `numpy` and `pycolmap`; its
   docstring has an example). The model's own points are sparse; for
   platforms and passages drawn as fine grains, `tools/routemap/fuse_depth.py`
@@ -562,7 +563,8 @@ checks, whether an installation runs, its progress and last error),
   what several views agree on and dropping floaters that other views see
   through, and `export_map.py --points` draws that cloud instead. Cloud
   points have a fixed pixel size, so they stay fine up close. The page lists the maps (`GET /api/maps`) and
-  loads one (`GET /api/maps/{name}`). Maps have no metric scale, and they
+  loads one (`GET /api/maps/{name}`, then its cloud from
+  `GET /api/maps/{name}/points`). Maps have no metric scale, and they
   stay on the machine: video-derived data is never committed.
 - **设置 (Settings)** keeps several ways to reach a model as provider
   profiles in `~/.aliceloop/config.yaml` and marks one active. The list shows

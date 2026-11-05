@@ -102,10 +102,18 @@ function build(map) {
   view.segOn = map.segments.map(() => true);
   renderer.setClearColor(token("--map-ground"));
 
-  // point cloud: int16 positions scaled by q, rgb bytes, one segment index per point
-  const P = decode(map.pos, Int16Array);
-  view.rgb = decode(map.col, Uint8Array);
-  view.seg = decode(map.seg, Uint8Array);
+  // point cloud: int16 positions scaled by q, rgb bytes, one segment index per point,
+  // either in points.bin (map.cloud, an ArrayBuffer) or inline as base64 (older maps)
+  let P;
+  if (map.cloud) {
+    P = new Int16Array(map.cloud, 0, map.n * 3);
+    view.rgb = new Uint8Array(map.cloud, map.n * 6, map.n * 3);
+    view.seg = new Uint8Array(map.cloud, map.n * 9, map.n);
+  } else {
+    P = decode(map.pos, Int16Array);
+    view.rgb = decode(map.col, Uint8Array);
+    view.seg = decode(map.seg, Uint8Array);
+  }
   view.pos = new Float32Array(map.n * 3);
   view.col = new Float32Array(map.n * 3);
   view.ymin = Infinity;
@@ -306,6 +314,13 @@ async function open(name) {
   setStatus(status, `正在载入 ${name}…`);
   try {
     const map = await api("GET", `/api/maps/${encodeURIComponent(name)}`);
+    if (map.points) {
+      setStatus(status, `正在载入 ${name} 的点云（${(map.n / 1e4).toFixed(0)} 万点）…`);
+      const res = await fetch(`/api/maps/${encodeURIComponent(name)}/points`);
+      if (!res.ok) throw new Error(`点云 ${res.status} ${res.statusText}`);
+      map.cloud = await res.arrayBuffer();
+      if (map.cloud.byteLength < map.n * 10) throw new Error("点云文件不完整");
+    }
     renderPanel(map);
     build(map);
     $("#empty").hidden = true;

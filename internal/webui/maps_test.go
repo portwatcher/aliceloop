@@ -66,13 +66,30 @@ func TestMapsListsHeadersAndServesTheFile(t *testing.T) {
 	}
 }
 
+func TestMapsServesThePointsFile(t *testing.T) {
+	c := newConsole(t)
+	writeMap(t, c.home, "dense", `{"title":"dense","n":2,"points":"points.bin"}`)
+	raw := []byte{1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 10, 20, 30, 40, 50, 60, 0, 1}
+	if err := os.WriteFile(filepath.Join(c.home, "maps", "dense", "points.bin"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var body []byte
+	if code := c.do("GET", "/api/maps/dense/points", nil, &body); code != 200 || string(body) != string(raw) {
+		t.Fatalf("%d %v", code, body)
+	}
+	if code := c.do("GET", "/api/maps/clione/points", nil, &body); code != 404 {
+		t.Fatalf("missing points: %d", code)
+	}
+}
+
 func TestMapsRejectsBadNames(t *testing.T) {
 	c := newConsole(t)
 	writeMap(t, c.home, ".hidden", `{"title":"no"}`)
 	for path, want := range map[string]int{
-		"/api/maps/.hidden":      400,
-		"/api/maps/..%2Fsecrets": 400,
-		"/api/maps/missing":      404,
+		"/api/maps/.hidden":        400,
+		"/api/maps/..%2Fsecrets":   400,
+		"/api/maps/missing":        404,
+		"/api/maps/.hidden/points": 400,
 	} {
 		var body []byte
 		if code := c.do("GET", path, nil, &body); code != want {

@@ -3,8 +3,10 @@
 Reads a COLMAP reconstruction of a walkthrough video (docs/video-route.md),
 splits its camera route into named time segments, optionally adds overlays
 from a registration result (frames of another video localized in the map),
-and writes ~/.aliceloop/maps/<name>/map.json, which `aliceloop console`
-serves at /map.html.
+and writes ~/.aliceloop/maps/<name>/: map.json (route, segments, overlays,
+notes) and points.bin (the cloud: int16 x, y, z scaled by map.json's q, then
+uint8 r, g, b, then one uint8 segment index per point), which the console
+serves to its Map page.
 
 The map has no metric scale: the route is scaled to about 100 units, centred
 on the route, and turned so +Y is the mean camera "up" on the level segments.
@@ -24,7 +26,6 @@ For platforms and passages drawn as fine grains instead of sparse clumps, fuse
 the per-frame depth first (fuse_depth.py) and pass its output with --points.
 """
 import argparse
-import base64
 import json
 import pathlib
 import re
@@ -80,10 +81,6 @@ def segments(specs):
 def pose(image):
     t = image.cam_from_world() if callable(getattr(image, 'cam_from_world', None)) else image.cam_from_world
     return t.rotation.matrix(), np.asarray(t.translation)
-
-
-def b64(a):
-    return base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 
 
 def main(argv=None):
@@ -169,7 +166,7 @@ def main(argv=None):
                    dense=bool(a.points),
                    reproj=round(rec.compute_mean_reprojection_error(), 2)),
         segments=[dict(label=s[0], start=s[1], end=s[2]) for s in segs],
-        q=float(q), n=int(len(P)), pos=b64(np.round(P * q).astype(np.int16)), col=b64(rgb), seg=b64(pseg),
+        q=float(q), n=int(len(P)), points='points.bin', layout='i16 xyz, u8 rgb, u8 segment',
         route=[[round(float(t), 2), *[round(float(x), 2) for x in c], *[round(float(x), 3) for x in v], seg_of(t)]
                for t, c, v in zip(T, Cw, Vw)],
         overlays=overlays,
@@ -178,6 +175,9 @@ def main(argv=None):
         del out['stats']['frames']
     dest = a.root / a.name
     dest.mkdir(parents=True, exist_ok=True)
+    with open(dest / 'points.bin', 'wb') as fh:
+        for part in (np.round(P * q).astype('<i2'), rgb, pseg):
+            fh.write(np.ascontiguousarray(part).tobytes())
     (dest / 'map.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
     print(f"wrote {dest/'map.json'}: {len(P)} points, {len(T)} route frames, {len(overlays)} overlays")
 
