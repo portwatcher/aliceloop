@@ -1,6 +1,6 @@
 # AliceLoop 当前待办事项
 
-日期：2026-11-04。本文汇总当前未完成的工作，来源为仓库文档与 worktree 状态；
+日期：2026-11-05。本文汇总当前未完成的工作，来源为仓库文档与 worktree 状态；
 GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或删除，并更新日期。
 现有行为以 [README](../README.md)、[实现契约](contract.md) 和 [架构设计](design.md) 为准。
 
@@ -41,6 +41,8 @@ GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或�
 - [ ] 实机前置检查：镜头能否固定、游泳是否沿镜头方向、坐标界面、副本全图、小地图朝向、氧气条、换气点
 - [ ] 待决定：先做"只凭视频"还是"示范一次"的实验；是否修订规则 5 允许异步等待模型；用自己的输入日志训练模型
   是否符合"不录制输入"规则的本意
+- [ ] Clione 地图扩展到整条副本路线：目前只建到 Boss 湖边（[video-route.md §13.9](video-route.md#139-第-1-阶段实测视频-2-前段)），
+  Boss 战和之后的路段还没碰
 - [ ] 朝任务目标走（恢复阶梯第 3 级）、喝药、Boss 录像观察
 
 ### 配方已知问题（先修数据，同类问题复现再改引擎，见 [genshin_daily.md](genshin_daily.md)）
@@ -128,3 +130,5 @@ v6 的语言覆盖不含韩文。
 - [ ] Maa 自带的 Win32 与 ADB 控制器对真实窗口或设备
 - [ ] macOS 与 Linux 上的运行时加载（目前只验证了构建）
 - [ ] 负载下的 OCR 延迟，以及 Maa `rate_limit` 下的反射延迟（与 PP-OCRv6 升级的测量一起做）
+- [ ] macOS arm64 上（原生 MaaFramework v5.15.0）`pkg/maaext` 的 `TestMenuChainClosesEveryDialogWithoutAModel` 失败，
+  在 2026-11-05 的改动之前就失败；`TestNavigateLegRunsInsideOneMaaAction` 在整套测试满载时偶发失败，单独运行通过
