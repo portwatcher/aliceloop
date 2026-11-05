@@ -30,9 +30,9 @@ type Runner struct {
 	// outlives the session and its caller closes (SessionOptions.KeepDriver).
 	KeepDriver bool
 	Decider    decider.Decider
-	Resolvers     resolver.Chain
-	Notify        resolver.Notifier
-	SaveDraw      bool
+	Resolvers  resolver.Chain
+	Notify     resolver.Notifier
+	SaveDraw   bool
 	// Map3D serves AliceNavigate's map3d legs; the caller closes it.
 	Map3D *map3d.Pool
 }
