@@ -115,7 +115,7 @@ portwatcher/aliceloop/
 ├── internal/desktop/                # the console's native window (MyGo shell, browser fallback, serve), the webview dependency and WebView2 offer, the Windows console attach
 ├── internal/webui/                  # embedded console: server.go (rules, routes), recipes.go, runs.go, tail.go, builds.go and builds_api.go (a running cook), cook_request.go (the start request), cook_uploads.go (staged attachments), cook_sessions.go (继续, base preview, drafts), desktop.go (the window's drops and file dialog), settings.go (the LLM endpoint or coding agent), deps.go (the dependency gate), maps.go (route maps for the Map page), hub.go (SSE)
 │   └── static/                      # index.html (Run), library.html, cook.html, map.html (vendor/three: three.js), *.js modules (common.js: the dependency gate), style.css, gate.css
-├── tools/routemap/                  # export_map.py: a COLMAP route map to ~/.aliceloop/maps/<name>/map.json for the Map page
+├── tools/routemap/                  # export_map.py: a COLMAP route map to ~/.aliceloop/maps/<name>/map.json for the Map page; fuse_depth.py: per-frame depth fused into a dense cloud for it
 ├── examples/
 │   ├── zzz_daily/  genshin_daily/   # recipes: recipe.json, gen/ generators, pipeline/, image/
 │   └── genshin_daily.txt            # the Genshin task book

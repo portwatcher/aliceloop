@@ -556,7 +556,12 @@ checks, whether an installation runs, its progress and last error),
   route that the view can follow. A map is
   `~/.aliceloop/maps/<name>/map.json`, written from a COLMAP model by
   `tools/routemap/export_map.py` (Python with `numpy` and `pycolmap`; its
-  docstring has an example); the page lists the maps (`GET /api/maps`) and
+  docstring has an example). The model's own points are sparse; for
+  platforms and passages drawn as fine grains, `tools/routemap/fuse_depth.py`
+  first fuses each frame's VGGT-Ω depth along the model's poses, keeping
+  what several views agree on and dropping floaters that other views see
+  through, and `export_map.py --points` draws that cloud instead. Cloud
+  points have a fixed pixel size, so they stay fine up close. The page lists the maps (`GET /api/maps`) and
   loads one (`GET /api/maps/{name}`). Maps have no metric scale, and they
   stay on the machine: video-derived data is never committed.
 - **设置 (Settings)** keeps several ways to reach a model as provider

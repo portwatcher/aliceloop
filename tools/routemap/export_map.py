@@ -19,6 +19,9 @@ involved; both are BSD-licensed). Example:
     --register sfm/v1q/register.json --overlay =正确路线 \
     --overlay surface_idle=在水面游、不知道要潜 --overlay wrong_turn_2=第二次走错方向 \
     --note "入水和出水两处由 VGGT-Ω 窗口桥接"
+
+For platforms and passages drawn as fine grains instead of sparse clumps, fuse
+the per-frame depth first (fuse_depth.py) and pass its output with --points.
 """
 import argparse
 import base64
@@ -47,6 +50,8 @@ def parse_args(argv):
                    help='regex whose first group is the frame time in the image name')
     p.add_argument('--time-scale', type=float, default=0.1, help='seconds per unit of that number')
     p.add_argument('--frames', type=int, help='frames given to the reconstruction, for the registered count')
+    p.add_argument('--points', type=pathlib.Path,
+                   help='dense points from fuse_depth.py (xyz, rgb, t) to draw instead of the sparse ones')
     p.add_argument('--max-error', type=float, default=2.0, help='drop points with a larger reprojection error (px)')
     p.add_argument('--min-track', type=int, default=3, help='drop points seen by fewer images')
     p.add_argument('--register', type=pathlib.Path, help='registration result (results[].C, ok, inliers, wrong)')
@@ -120,18 +125,23 @@ def main(argv=None):
     Cw *= scale
     Vw = V @ rot.T
 
-    # points: drop high-error and short tracks, then far outliers from the route
-    t_of_image = {im.image_id: time_of(im.name) for im in rec.images.values()}
-    P, rgb, pseg = [], [], []
-    for p in rec.points3D.values():
-        if p.track.length() < a.min_track or p.error > a.max_error:
-            continue
-        P.append(p.xyz)
-        rgb.append(p.color)
-        pseg.append(seg_of(float(np.median([t_of_image[e.image_id] for e in p.track.elements]))))
-    P = (np.array(P) - centre) @ rot.T * scale
-    rgb = np.array(rgb, np.uint8)
-    pseg = np.array(pseg, np.uint8)
+    # points: dense ones from fuse_depth.py, or the sparse ones without high-error
+    # and short tracks; then far outliers from the route either way
+    if a.points:
+        d = np.load(a.points)
+        P, rgb = d['xyz'].astype(np.float64), d['rgb'].astype(np.uint8)
+        pseg = np.array([seg_of(float(t)) for t in d['t']], np.uint8)
+    else:
+        t_of_image = {im.image_id: time_of(im.name) for im in rec.images.values()}
+        P, rgb, pseg = [], [], []
+        for p in rec.points3D.values():
+            if p.track.length() < a.min_track or p.error > a.max_error:
+                continue
+            P.append(p.xyz)
+            rgb.append(p.color)
+            pseg.append(seg_of(float(np.median([t_of_image[e.image_id] for e in p.track.elements]))))
+        P, rgb, pseg = np.array(P), np.array(rgb, np.uint8), np.array(pseg, np.uint8)
+    P = (P - centre) @ rot.T * scale
     near = np.full(len(P), np.inf)
     for c in Cw[::5]:
         near = np.minimum(near, np.linalg.norm(P - c, axis=1))
@@ -156,6 +166,7 @@ def main(argv=None):
     out = dict(
         version=FORMAT_VERSION, title=a.title or a.name, source=a.source, notes=a.note,
         stats=dict(images=rec.num_reg_images(), frames=a.frames, points=rec.num_points3D(), shown=int(len(P)),
+                   dense=bool(a.points),
                    reproj=round(rec.compute_mean_reprojection_error(), 2)),
         segments=[dict(label=s[0], start=s[1], end=s[2]) for s in segs],
         q=float(q), n=int(len(P)), pos=b64(np.round(P * q).astype(np.int16)), col=b64(rgb), seg=b64(pseg),

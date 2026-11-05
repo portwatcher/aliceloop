@@ -59,11 +59,12 @@ const dot = (() => {
   return new THREE.CanvasTexture(c);
 })();
 
+// discs are drawn at a fixed pixel size, so markers never cover the map up close.
 function discs(verts, colors, size) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  return new THREE.Points(g, new THREE.PointsMaterial({ size, vertexColors: true, map: dot, alphaTest: 0.5 }));
+  return new THREE.Points(g, new THREE.PointsMaterial({ size, sizeAttenuation: false, vertexColors: true, map: dot, alphaTest: 0.5 }));
 }
 
 function lines(verts, colors, opacity) {
@@ -117,7 +118,8 @@ function build(map) {
   const pg = new THREE.BufferGeometry();
   pg.setAttribute("position", new THREE.BufferAttribute(view.pos, 3));
   pg.setAttribute("color", new THREE.BufferAttribute(view.col, 3));
-  view.points = new THREE.Points(pg, new THREE.PointsMaterial({ size: +$("#psize").value, vertexColors: true }));
+  // fixed pixel size: points stay fine grains however close the camera gets
+  view.points = new THREE.Points(pg, new THREE.PointsMaterial({ size: +$("#psize").value, sizeAttenuation: false, vertexColors: true }));
   scene.add(view.points);
 
   // route [t, x, y, z, vx, vy, vz, segment], broken where frames are missing
@@ -136,7 +138,7 @@ function build(map) {
     rc.push(k.r, k.g, k.b, k.r, k.g, k.b);
   });
   view.route = new THREE.Group();
-  view.route.add(lines(rv, rc, 1), discs(dv, dc, 0.75));
+  view.route.add(lines(rv, rc, 1), discs(dv, dc, 4));
   view.heads = lines(hv, hc, 0.8);
   view.heads.visible = $("#ly-heads").getAttribute("aria-pressed") === "true";
   scene.add(view.route, view.heads);
@@ -149,15 +151,15 @@ function build(map) {
       v.push(p[1], p[2], p[3]);
       c.push(k.r, k.g, k.b);
     });
-    view.overlays.add(discs(v, c, 0.55));
+    view.overlays.add(discs(v, c, 5));
   });
   scene.add(view.overlays);
 
   // replay marker
   view.marker = new THREE.Group();
   const accent = token("--map-marker");
-  view.marker.add(new THREE.Mesh(new THREE.SphereGeometry(0.9, 20, 14), new THREE.MeshBasicMaterial({ color: accent })));
-  view.arrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 5, accent.getHex(), 1.4, 0.9);
+  view.marker.add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 20, 14), new THREE.MeshBasicMaterial({ color: accent })));
+  view.arrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 3, accent.getHex(), 0.8, 0.5);
   view.marker.add(view.arrow);
   scene.add(view.marker);
 
@@ -177,9 +179,10 @@ function build(map) {
 function renderPanel(map) {
   $("#map-source").textContent = map.source || "";
   const s = map.stats || {};
+  const count = (n) => (n >= 1e4 ? `${(n / 1e4).toFixed(n >= 1e6 ? 0 : 1)} 万` : String(n));
   const tiles = [
     s.images !== undefined && [s.frames ? `${s.images} / ${s.frames}` : s.images, "注册帧"],
-    s.points !== undefined && [s.points >= 1e4 ? `${(s.points / 1e4).toFixed(1)} 万` : s.points, "三维点"],
+    s.dense ? [count(s.shown), "稠密点"] : s.points !== undefined && [count(s.points), "三维点"],
     s.reproj !== undefined && [`${s.reproj} px`, "重投影误差"],
   ].filter(Boolean);
   clear($("#map-stats")).append(...tiles.map(([v, l]) => el("div", {}, el("b", { text: String(v) }), el("span", { text: l }))));
@@ -279,7 +282,7 @@ function bindControls() {
     if (view.map && view.mode === "rgb") recolor();
   });
   $("#psize").addEventListener("input", (e) => {
-    $("#psize-out").textContent = (+e.target.value).toFixed(2);
+    $("#psize-out").textContent = `${(+e.target.value).toFixed(1)} px`;
     if (view.points) view.points.material.size = +e.target.value;
   });
   for (const v of ["all", "top", "side"]) $(`#vw-${v}`).addEventListener("click", () => view.map && setView(v));
