@@ -202,6 +202,19 @@ type TargetSpec struct {
 	From      float64  `json:"from,omitempty"`
 	To        float64  `json:"to,omitempty"`
 	Spacing   float64  `json:"spacing,omitempty"`
+	// MaxOffset is how far from the route's path a map_route leg may be,
+	// in map units (default DefaultMaxOffset); farther ends the leg.
+	MaxOffset float64 `json:"max_offset,omitempty"`
+}
+
+// DefaultMaxOffset is a map_route leg's default max_offset.
+const DefaultMaxOffset = 10.0
+
+func (t TargetSpec) maxOffset() float64 {
+	if t.MaxOffset > 0 {
+		return t.MaxOffset
+	}
+	return DefaultMaxOffset
 }
 
 func (p NavigateParams) Validate() error {
@@ -242,8 +255,8 @@ func (p NavigateParams) Validate() error {
 		if p.Localizer.Kind != LocalizerMap3D || t.Route != "" || len(t.Waypoints) > 0 {
 			return fmt.Errorf("%s map_route follows the map3d localizer's map and takes no route attachment or waypoint ids", Navigate)
 		}
-		if t.From < 0 || t.To < 0 || t.To != 0 && t.To <= t.From || t.Spacing < 0 || t.Spacing > 50 || math.IsNaN(t.From+t.To+t.Spacing) {
-			return fmt.Errorf("%s map_route needs 0 <= from < to (to 0: the end) and spacing 0–50", Navigate)
+		if t.From < 0 || t.To < 0 || t.To != 0 && t.To <= t.From || t.Spacing < 0 || t.Spacing > 50 || t.MaxOffset < 0 || t.MaxOffset > 100 || math.IsNaN(t.From+t.To+t.Spacing+t.MaxOffset) {
+			return fmt.Errorf("%s map_route needs 0 <= from < to (to 0: the end), spacing 0–50 and max_offset 0–100", Navigate)
 		}
 	case TargetMapPOI, TargetHUDMarker:
 		return fmt.Errorf("%s target %s: %w", Navigate, p.Target.Kind, ErrNotImplemented)

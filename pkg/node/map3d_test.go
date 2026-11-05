@@ -231,3 +231,79 @@ func TestMapFrameConversions(t *testing.T) {
 		t.Fatalf("one long step %+v %v", r, err)
 	}
 }
+
+func TestMap3DLegResumesFromWhereTheActorIs(t *testing.T) {
+	w := &swimWorld{route: spiral(), yaw: 120, pitch: -20, yawPx: 5, pitchPx: 5, speed: 0.004}
+	w.pos = w.route[45].Position // halfway down the passage
+	p := swimParams()
+	route, err := MapRoute("clione-v2", w.route, p.Target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var steps []LegStep
+	if _, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) }); err != nil {
+		t.Fatalf("%v after %d steps", err, len(steps))
+	}
+	ids := map[string]int{}
+	for i, wp := range route.Waypoints {
+		ids[wp.ID] = i
+	}
+	if steps[0].Skipped < 3 || ids[steps[0].Waypoint] < 3 {
+		t.Fatalf("started at %s, skipped %d", steps[0].Waypoint, steps[0].Skipped)
+	}
+	for i := 1; i < len(steps); i++ {
+		if ids[steps[i].Waypoint] < ids[steps[i-1].Waypoint] {
+			t.Fatalf("went back from %s to %s", steps[i-1].Waypoint, steps[i].Waypoint)
+		}
+	}
+}
+
+func TestMap3DLegRefusesToStartOffTheRoute(t *testing.T) {
+	w := &swimWorld{route: spiral(), yawPx: 4, pitchPx: 4, speed: 0.004}
+	w.pos = w.route[20].Position
+	w.pos[0] += 30 // across the lake from the passage
+	p := swimParams()
+	route, _ := MapRoute("clione-v2", w.route, p.Target)
+	var steps []LegStep
+	_, err := RunLeg(context.Background(), p, route, w, func(s LegStep) { steps = append(steps, s) })
+	if !errors.Is(err, ErrLegOffRoute) || w.inputs != 0 || len(steps) != 1 || steps[0].Offset < 25 {
+		t.Fatalf("err %v, %d inputs, steps %+v", err, w.inputs, steps)
+	}
+	// A wider max_offset lets it come back to the route instead.
+	p.Target.MaxOffset = 40
+	w.pos = w.route[20].Position
+	w.pos[0] += 12
+	if _, err := RunLeg(context.Background(), p, route, w, nil); err != nil {
+		t.Fatalf("within max_offset: %v", err)
+	}
+}
+
+// pushedWorld is swept off the route after a few inputs, as by a current
+// or a knock-back.
+type pushedWorld struct {
+	*swimWorld
+	after int
+}
+
+func (w *pushedWorld) Execute(ctx context.Context, c nav.Choice) error {
+	err := w.swimWorld.Execute(ctx, c)
+	if w.inputs == w.after {
+		w.pos[1] -= 25
+	}
+	return err
+}
+
+func (w *pushedWorld) Map3D(context.Context, Map3DSpec) (Map3DLocator, error) {
+	return w.swimWorld, nil
+}
+
+func TestMap3DLegStopsWhenSweptOffTheRoute(t *testing.T) {
+	w := &pushedWorld{swimWorld: &swimWorld{route: spiral(), yaw: 70, pitch: 10, yawPx: 7, pitchPx: 5, speed: 0.004}, after: 6}
+	w.pos = w.route[0].Position
+	p := swimParams()
+	route, _ := MapRoute("clione-v2", w.route, p.Target)
+	_, err := RunLeg(context.Background(), p, route, w, nil)
+	if !errors.Is(err, ErrLegOffRoute) || w.inputs != w.after {
+		t.Fatalf("err %v after %d inputs", err, w.inputs)
+	}
+}

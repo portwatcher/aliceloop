@@ -124,6 +124,34 @@ func MapRoute(name string, poses []map3d.RoutePose, t TargetSpec) (Route, error)
 	return r, nil
 }
 
+// alongRoute projects p onto the polyline through the waypoints: s is the
+// position as a fractional waypoint index (2.5 is halfway from the third
+// waypoint to the fourth), off the distance from the path.
+func alongRoute(w []RouteWaypoint, p nav.Point) (s, off float64) {
+	off = nav.Distance(p, wpPoint(w[0]))
+	for i := 0; i+1 < len(w); i++ {
+		a, b := wpPoint(w[i]), wpPoint(w[i+1])
+		ab := nav.Point{X: b.X - a.X, Y: b.Y - a.Y, Z: b.Z - a.Z}
+		l := ab.X*ab.X + ab.Y*ab.Y + ab.Z*ab.Z
+		u := 0.0
+		if l > 0 {
+			u = math.Max(0, math.Min(1, ((p.X-a.X)*ab.X+(p.Y-a.Y)*ab.Y+(p.Z-a.Z)*ab.Z)/l))
+		}
+		q := nav.Point{X: a.X + u*ab.X, Y: a.Y + u*ab.Y, Z: a.Z + u*ab.Z}
+		if d := nav.Distance(p, q); d < off {
+			s, off = float64(i)+u, d
+		}
+	}
+	return s, off
+}
+
+// aheadOf is the waypoint to head for at route position s: the next one
+// once the actor is a quarter of the way past one, never one behind index.
+func aheadOf(s float64, index, n int) int {
+	next := int(math.Ceil(s - 0.25))
+	return max(index, min(next, n-1))
+}
+
 // DefaultMapSpacing is the distance between sampled waypoints in map units
 // (a map spans about 100).
 const DefaultMapSpacing = 4.0
@@ -165,3 +193,5 @@ func map3dLocalization(ctx context.Context, s Map3DSpec, io LegIO) (legLocalizat
 	}
 	return legLocalization{localizer: &map3dLocalizer{ctx: ctx, locator: loc, name: s.Map}, units: "map", chirality: -1}, nil
 }
+
+func wpPoint(w RouteWaypoint) nav.Point { return nav.Point{X: w.X, Y: w.Y, Z: w.Z} }

@@ -39,10 +39,14 @@ type LegStep struct {
 	Noisy    bool    `json:"noisy,omitempty"`
 	// Lost marks a frame the localizer found no fix on; no input follows it.
 	// Miss is what it read instead, when it can say.
-	Lost    bool   `json:"lost,omitempty"`
-	Miss    string `json:"miss,omitempty"`
-	Command string `json:"command,omitempty"`
-	Reflex  string `json:"reflex,omitempty"`
+	Lost bool   `json:"lost,omitempty"`
+	Miss string `json:"miss,omitempty"`
+	// Offset is a map_route leg's distance from the route's path; Skipped
+	// counts the waypoints it left behind, starting or resuming ahead.
+	Offset  float64 `json:"offset,omitempty"`
+	Skipped int     `json:"skipped,omitempty"`
+	Command string  `json:"command,omitempty"`
+	Reflex  string  `json:"reflex,omitempty"`
 }
 
 // LegResult summarizes a finished leg.
@@ -57,6 +61,10 @@ var (
 	ErrLegTimeout  = errors.New("navigation leg exceeded timeout_ms")
 	ErrLegProgress = errors.New("navigation leg made no progress within progress_timeout_ms")
 	ErrLegLost     = errors.New("navigation leg found no fix on max_lost observations in a row")
+	// ErrLegOffRoute ends a map_route leg whose actor is farther from the
+	// route's path than max_offset: at the start, before any input, or on
+	// the way. Walking straight to a far waypoint would leave the route.
+	ErrLegOffRoute = errors.New("navigation leg is off the route's path")
 )
 
 // RunLeg drives one leg to the last waypoint. It reuses pkg/nav: the
@@ -130,6 +138,27 @@ func RunLeg(ctx context.Context, p NavigateParams, route Route, io LegIO, onStep
 		if ok {
 			lost = 0
 			tracker.Observe(fix, nav.Observation{LastAction: last, Now: at, Target: &goal, PrevError: view.AngleError, PrevDistance: view.Distance, ArrivalRadius: p.ArrivalRadius})
+			// A map_route leg goes on from where the actor is along the
+			// route, never back, and refuses to leave the route's path.
+			if p.Target.Kind == TargetMapRoute && !tracker.Noisy {
+				s, off := alongRoute(waypoints, tracker.Position)
+				record.Offset = off
+				if limit := p.Target.maxOffset(); off > limit {
+					out.Steps = append(out.Steps, record)
+					if onStep != nil {
+						onStep(record)
+					}
+					return out, fmt.Errorf("%w: %.1f %s from it near %s (max_offset %.1f)", ErrLegOffRoute, off, loc.units, waypoints[index].ID, limit)
+				}
+				if next := aheadOf(s, index, len(waypoints)); next > index {
+					record.Skipped = next - index
+					index, best, bestAt = next, -1, time.Time{}
+					tracker.ClearStuck()
+					target = waypoints[index]
+					goal = nav.Point{X: target.X, Y: target.Y, Z: target.Z}
+					record.Waypoint = target.ID
+				}
+			}
 		}
 		view = legView(tracker, goal, target.ID, p.ArrivalRadius, view.AngleError, loc)
 		record.Distance, record.Known, record.Heading, record.Error, record.Stuck, record.Noisy, record.Lost = view.Distance, view.DistanceKnown, view.Heading, view.AngleError, view.Stuck, view.Noisy, !ok
