@@ -106,7 +106,8 @@ def main(argv=None):
     V = np.array([c[2] for c in cams])
     U = np.array([c[3] for c in cams])
 
-    # frame: +Y = mean camera up on the level segments, -Z = start-to-end direction
+    # frame: +Y = mean camera up on the level segments, -Z = start-to-end direction,
+    # +X = Y x Z so the frame stays right-handed (a proper rotation, no mirror image)
     labels = [s[0] for s in segs]
     level = {0, len(segs)-1} if a.level == 'first,last' else {labels.index(x) for x in a.level.split(',')}
     on_level = np.array([seg_of(t) in level for t in T])
@@ -115,7 +116,8 @@ def main(argv=None):
     fwd = C[-1] - C[0]
     fwd -= up * (fwd @ up)
     fwd /= np.linalg.norm(fwd)
-    rot = np.stack([np.cross(up, fwd), up, -fwd])
+    rot = np.stack([np.cross(fwd, up), up, -fwd])
+    assert np.linalg.det(rot) > 0, 'map frame must not mirror the scene'
     centre = C.mean(0)
     Cw = (C - centre) @ rot.T
     scale = 100 / np.linalg.norm(Cw.max(0) - Cw.min(0))
@@ -148,7 +150,7 @@ def main(argv=None):
 
     overlays = []
     if a.register:
-        reg = json.loads(a.register.read_text())
+        reg = json.loads(a.register.read_text(encoding='utf-8'))
         notes = dict(x.split('=', 1) for x in a.overlay_note)
         for spec in a.overlay:
             key, label = spec.split('=', 1)
@@ -178,7 +180,8 @@ def main(argv=None):
     with open(dest / 'points.bin', 'wb') as fh:
         for part in (np.round(P * q).astype('<i2'), rgb, pseg):
             fh.write(np.ascontiguousarray(part).tobytes())
-    (dest / 'map.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+    # UTF-8 on every platform: the console serves map.json as UTF-8 (Windows defaults to the ANSI code page)
+    (dest / 'map.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(f"wrote {dest/'map.json'}: {len(P)} points, {len(T)} route frames, {len(overlays)} overlays")
 
 
