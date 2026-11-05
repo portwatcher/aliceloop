@@ -1,4 +1,4 @@
-// Package webui serves the local console: the Run, Library, Cook and
+// Package webui serves the local console: the Run, Library, Cook, Map and
 // Settings pages and their JSON API, and the update banner. Every route sits behind the loopback
 // and same-origin rules, so a DNS-rebinding page or another site cannot
 // drive the game.
@@ -144,6 +144,7 @@ func (s *Server) Handler() http.Handler {
 	s.settingsRoutes(mux)
 	s.depsRoutes(mux)
 	s.updateRoutes(mux)
+	s.mapRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host
 		if h, _, e := net.SplitHostPort(host); e == nil {

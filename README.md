@@ -118,7 +118,7 @@ flow at $0 on the simulator.
 | `recipe install FILE.zip [--force]` | Check a packed recipe and install it as `~/.aliceloop/recipes/<name>/`; `--force` replaces an installed one of that name |
 | `recipe list` / `recipe remove NAME` | List the installed recipes (game, window, entries, install time) or remove one |
 | `desktop` | The console in a native window, also what `aliceloop` alone (or a double-click) runs; closing the window exits. Without a webview or a display it serves the console as `serve` does ([The console](#the-console)) |
-| `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library and Cook pages) in the system browser, for headless hosts; `--no-browser` opens none ([The console](#the-console)) |
+| `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library, Cook, Map and Settings pages) in the system browser, for headless hosts; `--no-browser` opens none ([The console](#the-console)) |
 | `version` | Version, platform, and supported drivers; a build from source reports `0.0.0-dev` |
 | `update [--check]` | Look for a newer release on GitHub and, without `--check`, download it, check its SHA-256 and put it in place of this executable ([Updates](#updates)); a build from source only reports |
 | `doctor` | ADB devices, the MaaFramework runtime loaded through the binding, OCR models, classifier models, and configuration status: the provider profile in use and one line per other profile; never prints keys |
@@ -547,6 +547,18 @@ checks, whether an installation runs, its progress and last error),
   the nodes' ROIs drawn over it, each entry's and node's verification, the
   assumptions, and downloads of `recipe.json` and the zip, or installing it
   into the library. A dry run's files last until the console exits.
+- **地图 (Map)** draws the route maps built offline from walkthrough videos
+  ([docs/video-route.md](docs/video-route.md)) with three.js, which ships in
+  the binary (`internal/webui/static/vendor/three`, MIT): the sparse point
+  cloud (its own colours brightened, by route segment, or by height), the
+  reference camera route by segment with its headings, overlays such as the
+  frames of another video registered into the map, and a replay along the
+  route that the view can follow. A map is
+  `~/.aliceloop/maps/<name>/map.json`, written from a COLMAP model by
+  `tools/routemap/export_map.py` (Python with `numpy` and `pycolmap`; its
+  docstring has an example); the page lists the maps (`GET /api/maps`) and
+  loads one (`GET /api/maps/{name}`). Maps have no metric scale, and they
+  stay on the machine: video-derived data is never committed.
 - **设置 (Settings)** keeps several ways to reach a model as provider
   profiles in `~/.aliceloop/config.yaml` and marks one active. The list shows
   each profile's name, its kind, the model a cook would call (at which

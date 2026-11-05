@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="AliceLoop 控制台：教学视频建出的副本三维地图" />
+    <title>地图 · AliceLoop</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/gate.css" />
+    <link rel="stylesheet" href="/map.css" />
+    <script type="module" src="/map.js"></script>
+    <script type="module" src="/update.js"></script>
+  </head>
+  <body class="map-page">
+    <a class="skip-link" href="#main">跳到正文</a>
+    <header>
+      <span class="brand">AliceLoop</span>
+      <nav aria-label="页面">
+        <ul>
+          <li><a href="/">运行</a></li>
+          <li><a href="/library.html">配方库</a></li>
+          <li><a href="/cook.html">烹制</a></li>
+          <li><a href="/map.html" aria-current="page">地图</a></li>
+          <li><a href="/settings.html">设置</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main id="main" class="map-layout">
+      <aside class="panel map-panel" aria-labelledby="map-title">
+        <div class="map-head">
+          <h2 id="map-title">路线地图</h2>
+          <label for="map-select" class="sr-only">选择地图</label>
+          <select id="map-select" disabled></select>
+        </div>
+        <p id="map-source" class="muted small"></p>
+        <div id="map-stats" class="map-stats"></div>
+
+        <section aria-labelledby="seg-title">
+          <h3 id="seg-title" class="map-label">参考路线 · 点按隐藏</h3>
+          <div id="seg-legend" class="map-legend"></div>
+        </section>
+        <section id="overlay-section" aria-labelledby="ov-title" hidden>
+          <h3 id="ov-title" class="map-label">叠加</h3>
+          <div id="ov-legend" class="map-legend"></div>
+        </section>
+
+        <section aria-labelledby="color-title">
+          <h3 id="color-title" class="map-label">点云着色</h3>
+          <div class="row" role="group" aria-labelledby="color-title">
+            <button type="button" id="cm-rgb" aria-pressed="true">原色</button>
+            <button type="button" id="cm-seg" aria-pressed="false">按段</button>
+            <button type="button" id="cm-h" aria-pressed="false">按高度</button>
+          </div>
+          <div class="map-slider">
+            <label for="bright">亮度</label><input id="bright" type="range" min="1" max="4" step="0.1" value="2.2" /><output id="bright-out" for="bright">2.2×</output>
+          </div>
+          <div class="map-slider">
+            <label for="psize">点大小</label><input id="psize" type="range" min="0.1" max="1.2" step="0.05" value="0.35" /><output id="psize-out" for="psize">0.35</output>
+          </div>
+        </section>
+
+        <section aria-labelledby="layer-title">
+          <h3 id="layer-title" class="map-label">图层与视角</h3>
+          <div class="row">
+            <button type="button" id="ly-points" aria-pressed="true">点云</button>
+            <button type="button" id="ly-route" aria-pressed="true">路线</button>
+            <button type="button" id="ly-heads" aria-pressed="false">相机朝向</button>
+            <button type="button" id="ly-overlays" aria-pressed="true">叠加</button>
+          </div>
+          <div class="row">
+            <button type="button" id="vw-all">全景</button>
+            <button type="button" id="vw-top">俯视</button>
+            <button type="button" id="vw-side">侧视</button>
+            <button type="button" id="vw-follow" aria-pressed="false">跟随回放</button>
+          </div>
+        </section>
+
+        <ul id="map-notes" class="map-notes muted small"></ul>
+        <p id="status" class="status-line" role="status" aria-live="polite"></p>
+      </aside>
+
+      <section class="map-stage" aria-label="三维视图">
+        <div id="stage" class="map-canvas"></div>
+        <p id="empty" class="map-empty muted" hidden></p>
+        <div class="map-replay" role="group" aria-label="路线回放">
+          <button type="button" id="play" aria-pressed="false" aria-label="播放">▶</button>
+          <label for="time" class="sr-only">回放时间</label>
+          <input id="time" type="range" min="0" max="0" step="1" value="0" />
+          <output id="time-out" for="time">--:--</output>
+          <span id="seg-out" class="muted small"></span>
+        </div>
+        <p class="map-hint muted small">拖动旋转 · 右键或双指平移 · 滚轮缩放</p>
+      </section>
+    </main>
+  </body>
+</html>

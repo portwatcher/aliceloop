@@ -1,0 +1,175 @@
+"""Export a COLMAP route map for the console's Map page.
+
+Reads a COLMAP reconstruction of a walkthrough video (docs/video-route.md),
+splits its camera route into named time segments, optionally adds overlays
+from a registration result (frames of another video localized in the map),
+and writes ~/.aliceloop/maps/<name>/map.json, which `aliceloop console`
+serves at /map.html.
+
+The map has no metric scale: the route is scaled to about 100 units, centred
+on the route, and turned so +Y is the mean camera "up" on the level segments.
+
+Requirements: Python 3.10+, numpy, pycolmap (non-commercial models are not
+involved; both are BSD-licensed). Example:
+
+  python tools/routemap/export_map.py --model sfm/v2merge/model --name clione-v2 \
+    --title "Clione 前段" --source "Hyperion 教学视频 31:23–32:50" \
+    --segment 岸边:1883:1924 --segment 入水:1924:1926 --segment 水下:1926:1944 \
+    --segment 出水:1944:1948 --segment 陆地洞穴:1948:1976 --frames 545 \
+    --register sfm/v1q/register.json --overlay =正确路线 \
+    --overlay surface_idle=在水面游、不知道要潜 --overlay wrong_turn_2=第二次走错方向 \
+    --note "入水和出水两处由 VGGT-Ω 窗口桥接"
+"""
+import argparse
+import base64
+import json
+import pathlib
+import re
+import sys
+
+import numpy as np
+import pycolmap
+
+FORMAT_VERSION = 1
+
+
+def parse_args(argv):
+    p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    p.add_argument('--model', required=True, type=pathlib.Path, help='COLMAP model directory (cameras/images/points3D)')
+    p.add_argument('--name', required=True, help='map name: the directory under the maps root')
+    p.add_argument('--title', help='title shown on the Map page (default: the name)')
+    p.add_argument('--source', default='', help='one line on where the map comes from')
+    p.add_argument('--segment', action='append', default=[], metavar='LABEL:START:END',
+                   help='route segment by source-video seconds, [START, END); repeat in order')
+    p.add_argument('--level', default='first,last',
+                   help='segments whose mean camera up defines +Y: comma-separated labels, or first,last')
+    p.add_argument('--time-pattern', default=r'_(\d+)\.\w+$',
+                   help='regex whose first group is the frame time in the image name')
+    p.add_argument('--time-scale', type=float, default=0.1, help='seconds per unit of that number')
+    p.add_argument('--frames', type=int, help='frames given to the reconstruction, for the registered count')
+    p.add_argument('--max-error', type=float, default=2.0, help='drop points with a larger reprojection error (px)')
+    p.add_argument('--min-track', type=int, default=3, help='drop points seen by fewer images')
+    p.add_argument('--register', type=pathlib.Path, help='registration result (results[].C, ok, inliers, wrong)')
+    p.add_argument('--overlay', action='append', default=[], metavar='KEY=LABEL',
+                   help="overlay of registered frames whose 'wrong' field is KEY (empty KEY: frames without one)")
+    p.add_argument('--overlay-note', action='append', default=[], metavar='KEY=NOTE')
+    p.add_argument('--min-inliers', type=int, default=100, help='registered frames below this are left out')
+    p.add_argument('--note', action='append', default=[], help='note shown under the map; repeat')
+    p.add_argument('--root', type=pathlib.Path, default=pathlib.Path.home()/'.aliceloop'/'maps')
+    a = p.parse_args(argv)
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,99}', a.name):
+        p.error('--name: letters, digits, dot, dash and underscore only')
+    if not a.segment:
+        p.error('give at least one --segment')
+    return a
+
+
+def segments(specs):
+    out = []
+    for s in specs:
+        label, start, end = s.rsplit(':', 2)
+        out.append((label, float(start), float(end)))
+    return out
+
+
+def pose(image):
+    t = image.cam_from_world() if callable(getattr(image, 'cam_from_world', None)) else image.cam_from_world
+    return t.rotation.matrix(), np.asarray(t.translation)
+
+
+def b64(a):
+    return base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
+
+
+def main(argv=None):
+    a = parse_args(argv)
+    segs = segments(a.segment)
+    seg_of = lambda t: next((i for i, (_, s, e) in enumerate(segs) if s <= t < e), len(segs)-1)
+    pat = re.compile(a.time_pattern)
+
+    def time_of(name):
+        m = pat.search(name)
+        if not m:
+            sys.exit(f'image {name!r} does not match --time-pattern')
+        return int(m.group(1)) * a.time_scale
+
+    rec = pycolmap.Reconstruction(a.model)
+    cams = []
+    for im in rec.images.values():
+        rm, t = pose(im)
+        cams.append((time_of(im.name), -rm.T @ t, rm.T @ [0, 0, 1], rm.T @ [0, -1, 0]))
+    cams.sort(key=lambda c: c[0])
+    T = np.array([c[0] for c in cams])
+    C = np.array([c[1] for c in cams])
+    V = np.array([c[2] for c in cams])
+    U = np.array([c[3] for c in cams])
+
+    # frame: +Y = mean camera up on the level segments, -Z = start-to-end direction
+    labels = [s[0] for s in segs]
+    level = {0, len(segs)-1} if a.level == 'first,last' else {labels.index(x) for x in a.level.split(',')}
+    on_level = np.array([seg_of(t) in level for t in T])
+    up = U[on_level].mean(0) if on_level.any() else U.mean(0)
+    up /= np.linalg.norm(up)
+    fwd = C[-1] - C[0]
+    fwd -= up * (fwd @ up)
+    fwd /= np.linalg.norm(fwd)
+    rot = np.stack([np.cross(up, fwd), up, -fwd])
+    centre = C.mean(0)
+    Cw = (C - centre) @ rot.T
+    scale = 100 / np.linalg.norm(Cw.max(0) - Cw.min(0))
+    Cw *= scale
+    Vw = V @ rot.T
+
+    # points: drop high-error and short tracks, then far outliers from the route
+    t_of_image = {im.image_id: time_of(im.name) for im in rec.images.values()}
+    P, rgb, pseg = [], [], []
+    for p in rec.points3D.values():
+        if p.track.length() < a.min_track or p.error > a.max_error:
+            continue
+        P.append(p.xyz)
+        rgb.append(p.color)
+        pseg.append(seg_of(float(np.median([t_of_image[e.image_id] for e in p.track.elements]))))
+    P = (np.array(P) - centre) @ rot.T * scale
+    rgb = np.array(rgb, np.uint8)
+    pseg = np.array(pseg, np.uint8)
+    near = np.full(len(P), np.inf)
+    for c in Cw[::5]:
+        near = np.minimum(near, np.linalg.norm(P - c, axis=1))
+    keep = near < min(np.percentile(near, 99), 6 * np.median(near))
+    P, rgb, pseg = P[keep], rgb[keep], pseg[keep]
+    q = 32767 / np.abs(P).max()
+
+    overlays = []
+    if a.register:
+        reg = json.loads(a.register.read_text())
+        notes = dict(x.split('=', 1) for x in a.overlay_note)
+        for spec in a.overlay:
+            key, label = spec.split('=', 1)
+            items = []
+            for r in reg['results']:
+                if (r.get('wrong') or '') != key or not r.get('ok') or r.get('inliers', 0) < a.min_inliers:
+                    continue
+                c = (np.array(r['C']) - centre) @ rot.T * scale
+                items.append([round(r['t'], 1), *[round(float(x), 2) for x in c], int(r['inliers'])])
+            overlays.append(dict(key=key, label=label, note=notes.get(key, ''), items=items))
+
+    out = dict(
+        version=FORMAT_VERSION, title=a.title or a.name, source=a.source, notes=a.note,
+        stats=dict(images=rec.num_reg_images(), frames=a.frames, points=rec.num_points3D(), shown=int(len(P)),
+                   reproj=round(rec.compute_mean_reprojection_error(), 2)),
+        segments=[dict(label=s[0], start=s[1], end=s[2]) for s in segs],
+        q=float(q), n=int(len(P)), pos=b64(np.round(P * q).astype(np.int16)), col=b64(rgb), seg=b64(pseg),
+        route=[[round(float(t), 2), *[round(float(x), 2) for x in c], *[round(float(x), 3) for x in v], seg_of(t)]
+               for t, c, v in zip(T, Cw, Vw)],
+        overlays=overlays,
+    )
+    if out['stats']['frames'] is None:
+        del out['stats']['frames']
+    dest = a.root / a.name
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / 'map.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+    print(f"wrote {dest/'map.json'}: {len(P)} points, {len(T)} route frames, {len(overlays)} overlays")
+
+
+if __name__ == '__main__':
+    main()
