@@ -175,6 +175,11 @@ main.map-layout {
   display: block;
   touch-action: none;
 }
+/* display: grid would override the hidden attribute and leave this layer over
+ * the canvas, swallowing every drag, pan and zoom. */
+.map-empty[hidden] {
+  display: none;
+}
 .map-empty {
   position: absolute;
   inset: 0;
@@ -209,6 +214,7 @@ main.map-layout {
   font-variant-numeric: tabular-nums;
 }
 .map-hint {
+  pointer-events: none;
   position: absolute;
   top: 8px;
   right: 12px;
