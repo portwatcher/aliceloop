@@ -66,6 +66,7 @@ portwatcher/aliceloop/
 │       ├── cook.go                  # cook [RECIPE_DIR]: the recipe cook harness with caps, attachments, the interactive flow; cook --dry-run
 │       ├── recipe.go                # recipe check / generate / pack / install / list / remove
 │       ├── run.go                   # run GAME RECIPE: flags and printing over pkg/runrecipe
+│       ├── locate.go                # locate MAP: live frames localized in a 3D route map, logged for the Map page
 │       ├── queue.go                 # run --queue: request files served through one connection
 │       └── selftest.go              # offline checks: simulator leg, menu chain, example recipes
 ├── pkg/
@@ -91,6 +92,7 @@ portwatcher/aliceloop/
 │   ├── launch/                      # find the game window or start the game; games.json
 │   ├── cond/                        # condition grammar, input guards, exact numeric snapshots (§4)
 │   ├── nav/                         # tracker, steering, HUD-coordinate, minimap and HUD-marker localizers (§5)
+│   ├── map3d/                       # live localization in a 3D route map: the local model service (embedded server.py, run by model_python) and its client (§5)
 │   ├── resolver/                    # blocker resolver chain; default pause-and-notify
 │   ├── agent/                       # outer loop: compile → run → classify → repair, with caps
 │   ├── evidence/                    # run identity and the per-run evidence directory
@@ -113,9 +115,9 @@ portwatcher/aliceloop/
 │       └── adb/  win32/  sim/       # AliceLoop's drivers and the simulator
 ├── internal/cooktui/                # cook's interactive terminal flow (Bubble Tea v2): prompt with pasted/dragged attachments, picks, live meter, inline questions
 ├── internal/desktop/                # the console's native window (MyGo shell, browser fallback, serve), the webview dependency and WebView2 offer, the Windows console attach
-├── internal/webui/                  # embedded console: server.go (rules, routes), recipes.go, runs.go, tail.go, builds.go and builds_api.go (a running cook), cook_request.go (the start request), cook_uploads.go (staged attachments), cook_sessions.go (继续, base preview, drafts), desktop.go (the window's drops and file dialog), settings.go (the LLM endpoint or coding agent), deps.go (the dependency gate), maps.go (route maps for the Map page), hub.go (SSE)
+├── internal/webui/                  # embedded console: server.go (rules, routes), recipes.go, runs.go, tail.go, builds.go and builds_api.go (a running cook), cook_request.go (the start request), cook_uploads.go (staged attachments), cook_sessions.go (继续, base preview, drafts), desktop.go (the window's drops and file dialog), settings.go (the LLM endpoint or coding agent), deps.go (the dependency gate), maps.go (route maps for the Map page), maps_live.go (live fixes for it), hub.go (SSE)
 │   └── static/                      # index.html (Run), library.html, cook.html, map.html (vendor/three: three.js), *.js modules (common.js: the dependency gate), style.css, gate.css
-├── tools/routemap/                  # export_map.py: a COLMAP route map to ~/.aliceloop/maps/<name>/map.json for the Map page; fuse_depth.py: per-frame depth fused into a dense cloud for it
+├── tools/routemap/                  # export_map.py: a COLMAP route map to ~/.aliceloop/maps/<name>/map.json for the Map page; fuse_depth.py: per-frame depth fused into a dense cloud for it; build_locdb.py: the map's loc/ for live localization
 ├── examples/
 │   ├── zzz_daily/  genshin_daily/   # recipes: recipe.json, gen/ generators, pipeline/, image/
 │   └── genshin_daily.txt            # the Genshin task book
@@ -146,7 +148,7 @@ portwatcher/aliceloop/
 | Steering model | Which input closes the error? | `ground` (forward key and relative mouse yaw, jump when blocked) | `free_6dof` |
 | Progress signal | Is the distance shrinking? | displacement between fixes; a progress deadline | — |
 
-> **Plan (2026-11-04, not implemented):** [video-route.md](video-route.md) proposes following a walkthrough video with a 3D map at the core: offline, a route skeleton with stateful events and a reconstructed map of camera poses and the character's reference centre trajectory, with sideways offsets allowed only where clearance is measured; at run time, localization in the map that may answer "unknown", in one coordinate frame and unit per segment, look-ahead subgoals along the reference trajectory, a controller that moves the character rather than the camera, leased key holds, expiring control decisions and a check that the agent can still return to air before each underwater action, legs that save their progress on an interrupt and resume, and a recovery ladder. Nothing in this section has changed yet.
+> **Plan (2026-11-04, not implemented):** [video-route.md](video-route.md) proposes following a walkthrough video with a 3D map at the core: offline, a route skeleton with stateful events and a reconstructed map of camera poses and the character's reference centre trajectory, with sideways offsets allowed only where clearance is measured; at run time, localization in the map that may answer "unknown", in one coordinate frame and unit per segment, look-ahead subgoals along the reference trajectory, a controller that moves the character rather than the camera, leased key holds, expiring control decisions and a check that the agent can still return to air before each underwater action, legs that save their progress on an interrupt and resume, and a recovery ladder. Nothing in this section has changed yet; the first piece exists beside it (2026-11-05): **live localization in a 3D map** (`pkg/map3d`). A route map's `loc/` (`tools/routemap/build_locdb.py`) holds per keyframe the pose, the ALIKED keypoints with a 3D point and the AnyLoc descriptor, in the Map page's frame. The local model service, `server.py` embedded in the binary and run as its own process on loopback by the configured `model_python` (so the GPU models stay out of the CGO-free build and no weights ship), takes one raw RGBA frame per request: keypoints outside the HUD boxes, LightGlue against the keyframes near the last pose (AnyLoc retrieval over the whole map when it has none), a pycolmap absolute pose, and the answer located, uncertain or lost; a located pose that jumps is uncertain until a second frame agrees. `aliceloop locate` feeds it a game window or a directory of frames and logs every fix, which the Map page draws live; it sends no input. On the RTX 5070 Ti one tracked 2560×1440 frame took 181 ms at the median in the service ([video-route.md §13.11](video-route.md#1311-运行时定位服务)). No `AliceNavigate` localizer, steering or target source uses it yet.
 
 **Differential coordinate probing** (`tracker.go`). A 3D game moves the character relative to the camera's current heading, so one frame's coordinates cannot say which way the camera faces. The tracker parses `(X, Y, Z)` or `(X, Y)` with `[-+]?\d+(?:\.\d+)?`, rejects single-frame OCR spikes faster than a plausible speed, and after a forward move of at least 0.15 units sets the heading $\theta = \text{atan2}(\Delta y, \Delta x)$. The signed error to the next waypoint is normalized to $[-180°, 180°]$; a chirality sign flips automatically when a turn increases the error (games differ on whether $+Y$ is north). Displacement below `stuck_threshold` for `stuck_observations` fixes after a move sets the stuck flag. Synthesized turns send $dx = \Delta\theta \cdot g$ mouse pixels, clamped to 150°, and the gain recalibrates as $g \leftarrow \tfrac12 g + \tfrac12\,\vert dx\vert/\vert\delta\vert$ from the measured heading change $\delta$; forward holds of known length teach the walking speed.
 
@@ -175,6 +177,7 @@ portwatcher/aliceloop/
 11. `aliceloop selftest [DIR...]` — the offline checks of §7; nonzero exit on failure.
 12. `aliceloop update [--check]` — the newest GitHub release, installed in place of the executable unless `--check` (§2.4).
 13. `aliceloop bench [--suite run|cook-dry|cook] [--scenario NAME]... [--seeds N] [--baseline FILE]` — the simulator's scenarios under seeded perturbations, run through the engine (or cooked by the scripted model, or by a real one on request), scored into results that compare across commits ([bench.md](bench.md)).
+14. `aliceloop locate MAP (--window TITLE | --frames DIR) [--hud FILE] [--hfov DEG] [--seconds N] [--server URL]` — live frames localized in a 3D route map through the local model service, each fix logged to the map's `live/` for the Map page (§5); capture only, no input.
 
 ---
 

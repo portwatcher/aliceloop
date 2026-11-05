@@ -119,6 +119,7 @@ flow at $0 on the simulator.
 | `recipe list` / `recipe remove NAME` | List the installed recipes (game, window, entries, install time) or remove one |
 | `desktop` | The console in a native window, also what `aliceloop` alone (or a double-click) runs; closing the window exits. Without a webview or a display it serves the console as `serve` does ([The console](#the-console)) |
 | `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library, Cook, Map and Settings pages) in the system browser, for headless hosts; `--no-browser` opens none ([The console](#the-console)) |
+| `locate MAP (--window TITLE \| --frames DIR) [--hud FILE] [--hfov DEG] [--seconds N] [--interval-ms N] [--server URL] [--out FILE]` | Localize a game window's frames (or a directory of frames, in name order) in a 3D route map through the local model service and log each fix to `~/.aliceloop/maps/<MAP>/live/`, which the Map page draws live; it captures and sends no input. Needs `model_python` and a map with `loc/` ([The console](#the-console), [docs/video-route.md](docs/video-route.md)) |
 | `version` | Version, platform, and supported drivers; a build from source reports `0.0.0-dev` |
 | `update [--check]` | Look for a newer release on GitHub and, without `--check`, download it, check its SHA-256 and put it in place of this executable ([Updates](#updates)); a build from source only reports |
 | `doctor` | ADB devices, the MaaFramework runtime loaded through the binding, OCR models, classifier models, and configuration status: the provider profile in use and one line per other profile; never prints keys |
@@ -566,6 +567,21 @@ checks, whether an installation runs, its progress and last error),
   loads one (`GET /api/maps/{name}`, then its cloud from
   `GET /api/maps/{name}/points`). Maps have no metric scale, and they
   stay on the machine: video-derived data is never committed.
+  **Live localization** (实时定位 on the page): `tools/routemap/build_locdb.py`
+  packs what localizing a live frame needs into the map's `loc/` (keyframe
+  poses, the ALIKED keypoints with a 3D point, AnyLoc descriptors, all in
+  the map's frame, which `export_map.py` records in `map.json`), and
+  `aliceloop locate MAP --window TITLE` starts the local model service
+  (`pkg/map3d`: an embedded `server.py` run by `model_python` on loopback,
+  with PyTorch, LightGlue and pycolmap; AnyLoc's DINOv2 comes through
+  `torch.hub`, about 4.5 GB on first use, never with AliceLoop) and logs one
+  fix per frame: located, uncertain or lost, the camera's position and
+  heading, the route time and the distance from the route. `--hud` names a
+  JSON file of the game's HUD boxes, whose keypoints are ignored, and
+  `--hfov` the live camera's horizontal field of view. The page polls
+  `GET /api/maps/{name}/live` and draws the located trail, the uncertain
+  fixes apart and the newest pose, which the view can follow from behind.
+  On an RTX 5070 Ti one tracked 2560×1440 frame took about 180–200 ms.
 - **设置 (Settings)** keeps several ways to reach a model as provider
   profiles in `~/.aliceloop/config.yaml` and marks one active. The list shows
   each profile's name, its kind, the model a cook would call (at which
@@ -811,6 +827,7 @@ decision_images: true     # send the frame to an image-capable provider
 escalation: llm           # a Jev-like provider hands what it cannot settle to the active profile; none turns it off
 computer_use: on          # the active profile's model may drive the screen on a blocker the recoveries did not clear; off turns it off
 update_check: on          # the console looks for a newer release as it starts and every 12 hours; off turns it off
+model_python: ""          # the local model service's Python (aliceloop locate): a venv with PyTorch, LightGlue, pycolmap
 decision_timeout_ms: 10000
 budget_usd: 18
 spend_ledger: ~/.aliceloop/spend.json
@@ -863,7 +880,7 @@ the 设置 page show each LLM setting's effective value with its source
 - `ALICELOOP_DECISION_PROVIDER`, `ALICELOOP_DECISION_MODEL`, `ALICELOOP_DECISION_TIMEOUT_MS`, `ALICELOOP_ESCALATION`, `ALICELOOP_COMPUTER_USE`
 - `ALICELOOP_BUDGET_USD`, `ALICELOOP_SPEND_LEDGER`, `ALICELOOP_RUN_BUDGET_USD`, `ALICELOOP_RUN_MODEL_CALLS`
 - `ALICELOOP_JEV_ENDPOINT`, `ALICELOOP_JEV_API_KEY`
-- `ALICELOOP_ADB_PATH`, `ALICELOOP_MAA_LIB_PATH`, `ALICELOOP_MAA_RESOURCE_PATH`, `ALICELOOP_RUNTIME_DIR`
+- `ALICELOOP_ADB_PATH`, `ALICELOOP_MAA_LIB_PATH`, `ALICELOOP_MAA_RESOURCE_PATH`, `ALICELOOP_RUNTIME_DIR`, `ALICELOOP_MODEL_PYTHON`
 
 A key file contains just the key and stays outside the repository. Between
 `ALICELOOP_API_KEY` (or a flat `api_key`) and the key file the one from the
