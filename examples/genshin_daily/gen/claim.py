@@ -150,7 +150,10 @@ def result():
     # The top bar slides right as the resin number narrows: with "14 / 200"
     # the condensed digit stood at x 1196-1209 (2026-10-30 03:52) and the
     # narrow crop cut it, so the second crop reaches the first one's edge.
-    ocr("Read.ResultCondensed2", r"^\d+$", [1165, 20, 60, 40])
+    # [1165,20,60,40] read 7.2's "3" as "5" on both result frames of
+    # 2026-11-07 03:34; this one reads 3 there and agrees with the first
+    # crop on every older result frame where both read.
+    ocr("Read.ResultCondensed2", r"^\d+$", [1170, 18, 60, 44])
     add({"name": "Rs.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.ResultCondensed"), "op": "eq", "right": number("condensed2", "Read.ResultCondensed2")}},
         "action": {"type": "DoNothing"}})

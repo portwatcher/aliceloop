@@ -5980,6 +5980,8 @@
     },
     "next": [
       "MX.Closed",
+      "MX.EscGuild",
+      "MX.EscRegion",
       "MX.Esc",
       "MX.Wait"
     ],
@@ -11687,25 +11689,8 @@
   },
   "HL.Done": {
     "action": {
-      "param": {
-        "custom_action": "AliceSnapshot",
-        "custom_action_param": {
-          "id": "healthy",
-          "readings": [
-            {
-              "name": "hp",
-              "node": "Read.HpCur",
-              "kind": "number"
-            },
-            {
-              "name": "max",
-              "node": "Read.HpMax",
-              "kind": "number"
-            }
-          ]
-        }
-      },
-      "type": "Custom"
+      "param": {},
+      "type": "DoNothing"
     },
     "post_delay": 0,
     "recognition": {
@@ -15322,6 +15307,26 @@
       "type": "OCR"
     }
   },
+  "Lbl.ToAnyCity": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^传送至.+$"
+        ],
+        "roi": [
+          1300,
+          812,
+          220,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Lbl.ToCity": {
     "action": {
       "param": {},
@@ -15616,9 +15621,12 @@
       },
       "type": "Custom"
     },
-    "max_hit": 2,
+    "max_hit": 3,
     "next": [
       "MX.Closed",
+      "MX.EscGuild",
+      "MX.EscRegion",
+      "MX.Esc",
       "MX.Wait"
     ],
     "on_error": [
@@ -15640,6 +15648,118 @@
     },
     "timeout": 30000
   },
+  "MX.EscGuild": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "guild",
+              "node": "Lbl.Guild",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "guild",
+            "equals": "冒险家协会"
+          },
+          "key": 27,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "MX.Closed",
+      "MX.EscGuild",
+      "MX.EscRegion",
+      "MX.Esc",
+      "MX.Wait"
+    ],
+    "on_error": [
+      "MP.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.AnyGuild"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "MX.EscRegion": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "panel",
+              "node": "Lbl.RegionPanel",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "panel",
+            "equals": "地图"
+          },
+          "key": 27,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "MX.Closed",
+      "MX.EscGuild",
+      "MX.EscRegion",
+      "MX.Esc",
+      "MX.Wait"
+    ],
+    "on_error": [
+      "MP.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.RegionPanel"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
   "MX.Wait": {
     "action": {
       "param": {},
@@ -15648,6 +15768,9 @@
     "max_hit": 20,
     "next": [
       "MX.Closed",
+      "MX.EscGuild",
+      "MX.EscRegion",
+      "MX.Esc",
       "MX.Wait"
     ],
     "on_error": [
@@ -18007,9 +18130,9 @@
         ],
         "roi": [
           700,
-          828,
+          826,
           250,
-          28
+          32
         ]
       },
       "type": "OCR"
@@ -18079,9 +18202,9 @@
         ],
         "roi": [
           700,
-          828,
+          826,
           250,
-          28
+          32
         ]
       },
       "type": "OCR"
@@ -18470,9 +18593,9 @@
         ],
         "roi": [
           1095,
-          590,
-          200,
-          44
+          360,
+          220,
+          300
         ]
       },
       "type": "OCR"
@@ -18536,9 +18659,9 @@
         ],
         "roi": [
           1090,
-          110,
+          150,
           240,
-          80
+          60
         ]
       },
       "type": "OCR"
@@ -18647,10 +18770,10 @@
           "^\\d+$"
         ],
         "roi": [
-          1165,
-          20,
+          1170,
+          18,
           60,
-          40
+          44
         ]
       },
       "type": "OCR"
@@ -19992,6 +20115,21 @@
       "type": "Custom"
     },
     "timeout": 15000
+  },
+  "Sig.AnyGuild": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.Guild",
+          "Lbl.ToAnyCity"
+        ]
+      },
+      "type": "And"
+    }
   },
   "Sig.Character": {
     "action": {
@@ -21509,7 +21647,6 @@
       "TM.Teleport",
       "TM.Choose",
       "TM.Mond",
-      "TM.Tap",
       "TM.Region",
       "TM.OpenMap",
       "TM.Wait"
@@ -21638,7 +21775,6 @@
       "TM.Teleport",
       "TM.Choose",
       "TM.Mond",
-      "TM.Tap",
       "TM.Region",
       "TM.OpenMap",
       "TM.Wait"
@@ -21713,7 +21849,6 @@
       "TM.Teleport",
       "TM.Choose",
       "TM.Mond",
-      "TM.Tap",
       "TM.Region",
       "TM.OpenMap",
       "TM.Wait"
@@ -21813,7 +21948,6 @@
       "TM.Teleport",
       "TM.Choose",
       "TM.Mond",
-      "TM.Tap",
       "TM.Region",
       "TM.OpenMap",
       "TM.Wait"
@@ -21846,7 +21980,6 @@
       "TM.Teleport",
       "TM.Choose",
       "TM.Mond",
-      "TM.Tap",
       "TM.Region",
       "TM.OpenMap",
       "TM.Wait"

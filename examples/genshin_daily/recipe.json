@@ -809,9 +809,9 @@
         "type": "OCR",
         "roi": [
           700,
-          828,
+          826,
           250,
-          28
+          32
         ],
         "ocr": {
           "expected": [
@@ -847,9 +847,9 @@
         "type": "OCR",
         "roi": [
           700,
-          828,
+          826,
           250,
-          28
+          32
         ],
         "ocr": {
           "expected": [
@@ -2275,6 +2275,39 @@
       }
     },
     {
+      "name": "Lbl.ToAnyCity",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1300,
+          812,
+          220,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "^传送至.+$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.AnyGuild",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.Guild",
+          "Lbl.ToAnyCity"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Sig.GuildMap",
       "recognition": {
         "type": "And",
@@ -2677,22 +2710,7 @@
         ]
       },
       "action": {
-        "type": "AliceSnapshot",
-        "snapshot": {
-          "id": "healthy",
-          "readings": [
-            {
-              "name": "hp",
-              "node": "Read.HpCur",
-              "kind": "number"
-            },
-            {
-              "name": "max",
-              "node": "Read.HpMax",
-              "kind": "number"
-            }
-          ]
-        }
+        "type": "DoNothing"
       },
       "post_delay_ms": 0
     },
@@ -8927,6 +8945,12 @@
           "node": "MX.Closed"
         },
         {
+          "node": "MX.EscGuild"
+        },
+        {
+          "node": "MX.EscRegion"
+        },
+        {
           "node": "MX.Esc"
         },
         {
@@ -8940,6 +8964,112 @@
       ],
       "timeout_ms": 30000,
       "post_delay_ms": 0
+    },
+    {
+      "name": "MX.EscRegion",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.RegionPanel"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "panel",
+              "node": "Lbl.RegionPanel",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "panel",
+            "equals": "地图"
+          },
+          "key": 27
+        }
+      },
+      "next": [
+        {
+          "node": "MX.Closed"
+        },
+        {
+          "node": "MX.EscGuild"
+        },
+        {
+          "node": "MX.EscRegion"
+        },
+        {
+          "node": "MX.Esc"
+        },
+        {
+          "node": "MX.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MP.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "MX.EscGuild",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.AnyGuild"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "guild",
+              "node": "Lbl.Guild",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "guild",
+            "equals": "冒险家协会"
+          },
+          "key": 27
+        }
+      },
+      "next": [
+        {
+          "node": "MX.Closed"
+        },
+        {
+          "node": "MX.EscGuild"
+        },
+        {
+          "node": "MX.EscRegion"
+        },
+        {
+          "node": "MX.Esc"
+        },
+        {
+          "node": "MX.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MP.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
     },
     {
       "name": "MX.Esc",
@@ -8973,6 +9103,15 @@
           "node": "MX.Closed"
         },
         {
+          "node": "MX.EscGuild"
+        },
+        {
+          "node": "MX.EscRegion"
+        },
+        {
+          "node": "MX.Esc"
+        },
+        {
           "node": "MX.Wait"
         }
       ],
@@ -8985,7 +9124,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
-      "max_hit": 2
+      "max_hit": 3
     },
     {
       "name": "MX.Closed",
@@ -9018,6 +9157,15 @@
       "next": [
         {
           "node": "MX.Closed"
+        },
+        {
+          "node": "MX.EscGuild"
+        },
+        {
+          "node": "MX.EscRegion"
+        },
+        {
+          "node": "MX.Esc"
         },
         {
           "node": "MX.Wait"
@@ -19598,10 +19746,10 @@
       "recognition": {
         "type": "OCR",
         "roi": [
-          1165,
-          20,
+          1170,
+          18,
           60,
-          40
+          44
         ],
         "ocr": {
           "expected": [
@@ -21597,9 +21745,6 @@
           "node": "TM.Mond"
         },
         {
-          "node": "TM.Tap"
-        },
-        {
           "node": "TM.Region"
         },
         {
@@ -21656,9 +21801,6 @@
         },
         {
           "node": "TM.Mond"
-        },
-        {
-          "node": "TM.Tap"
         },
         {
           "node": "TM.Region"
@@ -21734,9 +21876,6 @@
           "node": "TM.Mond"
         },
         {
-          "node": "TM.Tap"
-        },
-        {
           "node": "TM.Region"
         },
         {
@@ -21782,9 +21921,6 @@
         },
         {
           "node": "TM.Mond"
-        },
-        {
-          "node": "TM.Tap"
         },
         {
           "node": "TM.Region"
@@ -21885,9 +22021,6 @@
         },
         {
           "node": "TM.Mond"
-        },
-        {
-          "node": "TM.Tap"
         },
         {
           "node": "TM.Region"
@@ -22028,9 +22161,9 @@
         "type": "OCR",
         "roi": [
           1095,
-          590,
-          200,
-          44
+          360,
+          220,
+          300
         ],
         "ocr": {
           "expected": [
@@ -22332,9 +22465,9 @@
         "type": "OCR",
         "roi": [
           1090,
-          110,
+          150,
           240,
-          80
+          60
         ],
         "ocr": {
           "expected": [

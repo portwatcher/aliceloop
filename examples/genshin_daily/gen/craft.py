@@ -91,10 +91,22 @@ def build():
     add({"name": "MZ.Seen", "recognition": scr("map"), "action": {"type": "AliceSnapshot", "snapshot": {"id": "map_zoomed", "readings": readings}},
          "post_delay_ms": 0})
     wait("MZ.Wait", z_list, refs("MP.Blocked"), 20)
-    # CloseMap: ESC on an open map (a probe or a stopped run left it open).
-    entry("CloseMap", refs("MX.Closed", "MX.Esc", "MX.Wait"), refs("MP.Blocked"))
+    # CloseMap: ESC on an open map (a probe or a stopped run left it open),
+    # first on a 冒险家协会 detail or the 地图 region list that covers the
+    # map's resin bar (2026-11-07 03:05 and 03:12, left by a failed
+    # ToMondstadt).
+    mx = refs("MX.Closed", "MX.EscGuild", "MX.EscRegion", "MX.Esc", "MX.Wait")
+    entry("CloseMap", mx, refs("MP.Blocked"))
+    gated("MX.EscRegion", {"type": "And", "all_of": ["Lbl.RegionPanel"]},
+          {"readings": [text("panel", "Lbl.RegionPanel")], "when": {"roi": "panel", "equals": "地图"}, "key": ESC},
+          mx, refs("MP.Blocked"), post=1500, max_hit=2)
+    gated("MX.EscGuild", {"type": "And", "all_of": ["Sig.AnyGuild"]},
+          {"readings": [text("guild", "Lbl.Guild")], "when": {"roi": "guild", "equals": "冒险家协会"}, "key": ESC},
+          mx, refs("MP.Blocked"), post=1500, max_hit=2)
+    # A pin's chooser leaves the resin bar visible, so the first ESC can
+    # close only the chooser (03:21): ESC again while the map stays.
     gated("MX.Esc", scr("map"), {"readings": [text("resin", "Lbl.MapResin")], "when": {"roi": "resin", "contains": "/"}, "key": ESC},
-          refs("MX.Closed", "MX.Wait"), refs("MP.Blocked"), post=1500, max_hit=2)
+          mx, refs("MP.Blocked"), post=1500, max_hit=3)
     done("MX.Closed", scr("world"))
-    wait("MX.Wait", refs("MX.Closed", "MX.Wait"), refs("MP.Blocked"), 20)
+    wait("MX.Wait", mx, refs("MP.Blocked"), 20)
     blocked("CR.Blocked", "unknown_screen", "craft: the map with both condensed readings agreeing was not reached", [])

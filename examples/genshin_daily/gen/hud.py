@@ -11,7 +11,7 @@ BAR_Y = {1: 240, 2: 316, 3: 392, 4: 468}    # inactive slot HP bar rows (x 1410-
 NAMES = {1: "桑多", 2: "奥黛塔", 3: "迪奥娜", 4: "八重神子"}  # 桑多涅 reads 桑多湿 at times
 GREEN = ([80, 120, 0], [185, 240, 90])      # HP bar fill (150,215,34); the idle HUD fades it to (119,170,29) within a minute (2026-10-29 04:09)
 R_PROMPT = [960, 415, 330, 55]               # the F interaction prompt's label
-R_HP = [700, 828, 250, 28]                   # active HP "cur/max"
+R_HP = [700, 826, 250, 32]                   # active HP "cur/max"; [700,828,250,28] read a full bar's 19178 / 19178 as "575" (2026-11-07 03:24), this crop reads all 40 saved heal frames
 R_TIMER = [680, 18, 260, 62]                 # challenge countdown "04:58"
 R_MINIMAP = [108, 72, 64, 64]                # the minimap's player arrow, centre (140,104)
 

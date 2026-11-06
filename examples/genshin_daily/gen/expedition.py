@@ -32,8 +32,10 @@ def build():
     blocked("EX.Blocked", "unknown_screen", "expedition: the map's 探索派遣奖励 entry was not reached", [])
     # ToMondstadt: the plain teleport to the city through the same detail
     # (M → 探索派遣奖励 → 传送至蒙德城); Guild needs a claimable commission
-    # reward first and stops without one (2026-10-27 20:44).
-    tm = refs("GD.ToCity", "TM.Teleport", "TM.Choose", "TM.Mond", "TM.Tap", "TM.Region", "TM.OpenMap", "TM.Wait")  # TM.Pin only after TM.Mond
+    # reward first and stops without one (2026-10-27 20:44). Since 7.2 the
+    # entry opens the guild of the player's region (至冬堡, 传送至至冬堡 on
+    # 2026-11-07 03:04), so ToMondstadt takes the region route below only.
+    tm = refs("GD.ToCity", "TM.Teleport", "TM.Choose", "TM.Mond", "TM.Region", "TM.OpenMap", "TM.Wait")  # TM.Pin only after TM.Mond
     entry("ToMondstadt", tm, err)
     # Its own M step: EX.OpenMap's list ends on the detail (21:24).
     gated("TM.OpenMap", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_M},
@@ -60,8 +62,10 @@ def build():
     gated("TM.Pin", scr("map"), {"readings": [text("resin", "Lbl.MapResin"), text("pin", "Pt.MondGatePin")],
           "when": {"roi": "resin", "contains": "/"}, "click": "pin"}, refs("TM.Teleport", "TM.Choose", "TM.Wait"), err, post=2000, max_hit=1)
     # The gate's pin overlaps the 冒险家协会 icon, so a click opens a
-    # chooser (03:18 frame: 传送锚点 at (1150,611), 冒险家协会 below it).
-    ocr("Read.PinWaypoint", "^传送锚点$", [1095, 590, 200, 44])
+    # chooser (03:18 frame: 传送锚点 at (1150,611), 冒险家协会 below it). In
+    # 7.2 the chooser lists seven entries and 传送锚点 heads it at y≈389
+    # (2026-11-07 03:18), so the crop spans both positions.
+    ocr("Read.PinWaypoint", "^传送锚点$", [1095, 360, 220, 300])
     gated("TM.Choose", {"type": "And", "all_of": ["Sig.Map", "Read.PinWaypoint"]},
           {"readings": [text("resin", "Lbl.MapResin"), text("choice", "Read.PinWaypoint")],
            "when": {"all": [{"roi": "resin", "contains": "/"}, {"roi": "choice", "equals": "传送锚点"}]}, "click": "choice"},
@@ -79,9 +83,11 @@ def build():
     gated("RP.Open", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_M}, rp, err, post=2500, max_hit=1)
     gated("RP.Click", scr("map"), {"readings": [text("resin", "Lbl.MapResin"), text("region", "Pt.MapRegion")],
           "when": {"roi": "resin", "contains": "/"}, "click": "region"}, refs("RP.Mond", "RP.Seen"), err, post=2500, max_hit=1)
-    # The region list (地图 panel at the right): 蒙德 first.
+    # The region list (地图 panel at the right): 蒙德 first. Since 7.2 two
+    # lines (每日委托, 游逸旅闻) sit above the grid and push 蒙德 down to y≈181
+    # (2026-11-07 03:12 frame).
     ocr("Lbl.RegionPanel", "^地图$", [1080, 10, 120, 44])
-    ocr("Read.RegionMond", "^蒙德$", [1090, 110, 240, 80])
+    ocr("Read.RegionMond", "^蒙德$", [1090, 150, 240, 60])
     gated("RP.Mond", {"type": "And", "all_of": ["Lbl.RegionPanel", "Read.RegionMond"]},
           {"readings": [text("panel", "Lbl.RegionPanel"), text("mond", "Read.RegionMond")],
            "when": {"all": [{"roi": "panel", "equals": "地图"}, {"roi": "mond", "equals": "蒙德"}]}, "click": "mond"},

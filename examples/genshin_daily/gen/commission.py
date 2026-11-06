@@ -31,6 +31,9 @@ def screens():
     combo("Sig.Receipt", "And", ["Lbl.Obtained", "Lbl.ClickBlank"]); screen("receipt", "Sig.Receipt")
     ocr("Lbl.Guild", "^冒险家协会$", [1195, 5, 220, 46])
     ocr("Lbl.ToCity", "^传送至蒙德城$", [1300, 812, 220, 50])
+    # Any city's guild detail (传送至至冬堡 on 2026-11-07): CloseMap closes it.
+    ocr("Lbl.ToAnyCity", "^传送至.+$", [1300, 812, 220, 50])
+    combo("Sig.AnyGuild", "And", ["Lbl.Guild", "Lbl.ToAnyCity"])
     combo("Sig.GuildMap", "And", ["Lbl.Guild", "Lbl.ToCity"]); screen("guild_map", "Sig.GuildMap")
     # Any other handbook tab: the left column without the commission page.
     ocr("Lbl.BookCommissionTab", "^委托$", [200, 255, 110, 40])
