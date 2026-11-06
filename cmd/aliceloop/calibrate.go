@@ -133,11 +133,32 @@ func calibrate(ctx context.Context, args []string, c config.Config, stdout io.Wr
 	}
 	defer releaseAll()
 
+	// Input goes to the window in front: wait for the game there, before
+	// the first test and again whenever it leaves.
+	front := func() error {
+		if src.d.Foreground() {
+			return nil
+		}
+		fmt.Fprintln(stdout, "click the game window: calibration goes on once it is in front")
+		for wait := time.Now(); !src.d.Foreground(); {
+			if time.Since(wait) > 2*time.Minute {
+				return errors.New("calibrate: the game window never came to the front")
+			}
+			if err := sleepCtx(ctx, 200*time.Millisecond); err != nil {
+				return err
+			}
+		}
+		return sleepCtx(ctx, time.Second)
+	}
+
 	var results []calibrationResult
 	for _, t := range plan.Tests {
 		for run := 1; run <= max(1, t.Repeat); run++ {
 			if ctx.Err() != nil {
 				break
+			}
+			if err := front(); err != nil {
+				return err
 			}
 			r := calibrationResult{Name: t.Name, Run: run}
 			before, miss := measurePose(ctx, client, src)
