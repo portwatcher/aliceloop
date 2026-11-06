@@ -120,6 +120,8 @@ flow at $0 on the simulator.
 | `desktop` | The console in a native window, also what `aliceloop` alone (or a double-click) runs; closing the window exits. Without a webview or a display it serves the console as `serve` does ([The console](#the-console)) |
 | `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library, Cook, Map and Settings pages) in the system browser, for headless hosts; `--no-browser` opens none ([The console](#the-console)) |
 | `locate MAP (--window TITLE \| --frames DIR) [--hud FILE] [--hfov DEG] [--width PX] [--max-keypoints N] [--seconds N] [--interval-ms N] [--server URL] [--out FILE]` | Localize a game window's frames (or a directory of frames, in name order) in a 3D route map through the local model service and log each fix to `~/.aliceloop/maps/<MAP>/live/`, which the Map page draws live; it captures and sends no input. Needs `model_python` and a map with `loc/` ([The console](#the-console), [docs/video-route.md](docs/video-route.md)) |
+| `calibrate MAP --window TITLE --plan FILE [--hud FILE] [--hfov DEG] [--server URL] [--out FILE]` | Measure what each control input does in the game: for every test in the plan (relative mouse moves, key holds), localize in the 3D route map before and after it and log the displacement, the turn and the mouse pixels, turning each mouse test back afterwards; it waits for the game window to be in front. The mouse's pixels per degree of yaw and pitch feed `follow` ([docs/follow.md](docs/follow.md)) |
+| `follow MAP (--window TITLE \| --frames DIR) --from S [--to S] [--swim FROM:TO]... --yaw-px N --pitch-px N [--hold] [--sprint KEY] [--hud FILE] [--hfov DEG] [--seconds N] [--stop-key F8]` | Repeat a stretch of a route map's walkthrough in the game window: turn the camera smoothly to the view the video's author had at each point, a little ahead, with the forward key down (and the sprint key on straight stretches), localizing every frame; `--hold` only aligns the view. F8 stops it; the run's timeline and frames go to `~/.aliceloop/runs/follow/`. `--frames` replays recorded frames without input ([docs/follow.md](docs/follow.md)) |
 | `version` | Version, platform, and supported drivers; a build from source reports `0.0.0-dev` |
 | `update [--check]` | Look for a newer release on GitHub and, without `--check`, download it, check its SHA-256 and put it in place of this executable ([Updates](#updates)); a build from source only reports |
 | `doctor` | ADB devices, the MaaFramework runtime loaded through the binding, OCR models, classifier models, and configuration status: the provider profile in use and one line per other profile; never prints keys |
@@ -583,6 +585,9 @@ checks, whether an installation runs, its progress and last error),
   fixes apart and the newest pose, which the view can follow from behind.
   On an RTX 5070 Ti one tracked 2560×1440 frame took about 100 ms in the
   service at the default 1280-pixel width (`--width`, `--max-keypoints`).
+  `aliceloop follow` uses the same service to walk the route in the game
+  by the author's views ([docs/follow.md](docs/follow.md)); its fixes show
+  on the page too.
 - **设置 (Settings)** keeps several ways to reach a model as provider
   profiles in `~/.aliceloop/config.yaml` and marks one active. The list shows
   each profile's name, its kind, the model a cook would call (at which

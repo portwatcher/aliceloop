@@ -25,7 +25,7 @@ import (
 )
 
 const followUsage = "usage: aliceloop follow MAP (--window TITLE | --frames DIR) --from S [--to S] [--swim FROM:TO]... " +
-	"--yaw-px N --pitch-px N [--invert-pitch] [--hold] [--hud FILE] [--hfov DEG] [--seconds N] [--stop-key F8]"
+	"--yaw-px N --pitch-px N [--invert-pitch] [--hold] [--sprint KEY [--sprint-s S] [--sprint-rest-s S]] [--hud FILE] [--hfov DEG] [--seconds N] [--stop-key F8]"
 
 // spans is a repeatable FROM:TO flag of route stretches swum.
 type spans []follow.Span
@@ -81,7 +81,7 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 	invert := fs.Bool("invert-pitch", false, "the game inverts the mouse's pitch")
 	hold := fs.Bool("hold", false, "align the view in place, without moving")
 	adapt := fs.Bool("adapt", true, "refine the gains from the turns each fix measures")
-	lookahead := fs.Float64("lookahead", 0, "route seconds ahead to take the view from (default 0.5)")
+	lookahead := fs.Float64("lookahead", 0, "map units of path ahead to take the view from (default 1.5)")
 	pitchOffset := fs.Float64("pitch-offset", 0, "degrees added to the author's pitch")
 	hud := fs.String("hud", "", "JSON file of HUD boxes (as for locate)")
 	hfov := fs.Float64("hfov", 0, "the live camera's horizontal field of view")
