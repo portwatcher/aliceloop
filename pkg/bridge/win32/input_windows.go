@@ -30,7 +30,7 @@ func (d *Driver) sendMouseInput(m mouseInput) error {
 	return d.input.sendMouse(m)
 }
 
-func (d *Driver) focusInputWindow() error { return focusInputWindow(d.hwnd, d.sendKeyboardInput) }
+func (d *Driver) focusInputWindow() error { return focusInputWindow(d.hwnd) }
 
 // Convert client pixels to Interception absolute coordinates on the virtual desktop.
 func (d *Driver) moveCursorAbsolute(x, y int) error {
@@ -91,7 +91,7 @@ func inputWindowForeground(hwnd uintptr) bool {
 	return hwnd != 0 && foreground == hwnd
 }
 
-func focusInputWindow(hwnd uintptr, send func(keyboardInput) error) error {
+func focusInputWindow(hwnd uintptr) error {
 	if hwnd == 0 {
 		return fmt.Errorf("window is not connected")
 	}
@@ -119,8 +119,11 @@ func focusInputWindow(hwnd uintptr, send func(keyboardInput) error) error {
 			// the other one (2026-10-29 02:36, Genshin in front of ZZZ). A
 			// synthetic ALT tap from this process makes it the last input
 			// sender, after which SetForegroundWindow is honoured; games
-			// ignore a lone ALT tap.
-			if err := tapForegroundUnlockKey(send); err != nil {
+			// ignore a lone ALT tap. The tap goes through SendInput, not the
+			// input driver: an ALT written by Interception arrives as device
+			// input and did not lift the lock (2026-11-06 01:49, ZZZ behind
+			// this app's window a minute after the owner's UAC click).
+			if err := tapForegroundUnlockKey(); err != nil {
 				return fmt.Errorf("focus the target window before keyboard or relative camera input: %w", err)
 			}
 			user.NewProc("SetForegroundWindow").Call(hwnd)
@@ -140,19 +143,38 @@ func awaitForeground(hwnd uintptr) {
 	}
 }
 
-// tapForegroundUnlockKey presses and releases ALT (VK_MENU, 0x12) through
-// the input driver so this process counts as the last input sender and may change
-// the foreground window.
-func tapForegroundUnlockKey(send func(keyboardInput) error) error {
-	key, err := keyboardScanCode(0x12)
-	if err != nil {
-		return err
+// win32Input is the Win32 INPUT record of a keyboard event for SendInput. The
+// INPUT union is as large as MOUSEINPUT, 8 bytes more than KEYBDINPUT, and
+// SendInput rejects a record whose size differs.
+type win32Input struct {
+	Type uint32
+	Key  win32KeyboardInput
+	_    [8]byte
+}
+
+type win32KeyboardInput struct {
+	VK, Scan    uint16
+	Flags, Time uint32
+	ExtraInfo   uintptr
+}
+
+const (
+	inputKeyboard   = 1
+	keyEventKeyUp   = 0x0002
+	foregroundAltVK = 0x12
+)
+
+// tapForegroundUnlockKey presses and releases ALT (VK_MENU) through SendInput
+// so this process counts as the last input sender and may change the
+// foreground window. The tap reaches the window still in front, not the target.
+func tapForegroundUnlockKey() error {
+	for _, flags := range []uint32{0, keyEventKeyUp} {
+		in := win32Input{Type: inputKeyboard, Key: win32KeyboardInput{VK: foregroundAltVK, Flags: flags}}
+		if n, _, err := user.NewProc("SendInput").Call(1, uintptr(unsafe.Pointer(&in)), unsafe.Sizeof(in)); n != 1 {
+			return fmt.Errorf("SendInput refused the ALT tap: %w", err)
+		}
 	}
-	if err := send(key); err != nil {
-		return err
-	}
-	key.Flags |= keyUp
-	return send(key)
+	return nil
 }
 
 func keyboardScanCode(vk int) (keyboardInput, error) {
