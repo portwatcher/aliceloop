@@ -17,6 +17,7 @@
       "handbook_daily",
       "coffee_shop",
       "video_store",
+      "video_opened",
       "lottery",
       "sim_editor",
       "sim_setup",
@@ -436,7 +437,7 @@
         ],
         "ocr": {
           "expected": [
-            "开店大吉|丁尼遍地|丁尼广进"
+            "^.{2,6}[，,].{0,6}丁尼.{0,4}$|^.{0,4}丁尼.{0,6}[，,].{2,6}$"
           ]
         }
       },
@@ -26119,7 +26120,7 @@
     {
       "name": "Video",
       "description": "Open the video store with a promoter and a shelved catalog",
-      "timeout": "5m"
+      "timeout": "8m"
     },
     {
       "name": "Lottery",

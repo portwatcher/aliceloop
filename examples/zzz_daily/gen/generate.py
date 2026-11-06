@@ -37,8 +37,9 @@ catalog.observe()
 game = {"id": "zenless_zone_zero", "title": "Zenless Zone Zero (CN PC client, 1280x720 client area)",
         "window_title": "ZenlessZoneZero", "process_name": "ZenlessZoneZero.exe", "language": "zh-CN",
         "platform": "windows", "start_screen": "city",
-        "other_start_screens": ["title", "login_event", "monthly_card", "obtained", "handbook_daily", "coffee_shop", "video_store", "lottery", "sim_editor",
-                                "sim_setup", "sim_result"],
+        # video_opened: a run stopped on the store's opening slogan resumes at VD.Opened (2026-11-07).
+        "other_start_screens": ["title", "login_event", "monthly_card", "obtained", "handbook_daily", "coffee_shop", "video_store", "video_opened",
+                                "lottery", "sim_editor", "sim_setup", "sim_result"],
         "elevated": True}
 # Recoveries: what the run's model fallback may do on a blocker (design
 # §8.6). It picks one by description from the screen, or none; each is a
@@ -48,7 +49,9 @@ recoveries = [
     {"node": "Rcv.Esc", "description": "Press ESC once: closes a popup, a dialog or a menu page, or steps one page back"},
 ]
 entries = [
-    {"name": "Video", "description": "Open the video store with a promoter and a shelved catalog", "timeout": "5m"},
+    # Video is first, so its time includes the login (1.5 min on 2026-11-07,
+    # when the store was opened and the 5 min ran out before the confirm).
+    {"name": "Video", "description": "Open the video store with a promoter and a shelved catalog", "timeout": "8m"},
     {"name": "Lottery", "description": "Claim the free snack box", "timeout": "3m"},
     {"name": "Coffee", "description": "Order the barista's coffee, verified +80 battery", "timeout": "3m"},
     {"name": "Rewards", "description": "Claim the activity reward tiers", "timeout": "3m"},

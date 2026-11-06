@@ -28,7 +28,9 @@ def define():
     combo("Sig.VideoCatalog", "And", ["Read.Recommend", "Lbl.TapeFilter"]); screen("video_catalog", "Sig.VideoCatalog")
     ocr("Read.ReadyAsk", "是否准备营业", R_MENU)
     screen("video_confirm", "Read.ReadyAsk")
-    ocr("Read.VideoOpened", "开店大吉|丁尼遍地|丁尼广进", R_MENU)
+    # The opening slogan changes by day: 开店大吉，丁尼遍地！ (10-27), 丁尼广进，
+    # 生意兴隆！ (11-06), 诚信经营，丁尼为本！ (11-07); any two-phrase line with 丁尼.
+    ocr("Read.VideoOpened", "^.{2,6}[，,].{0,6}丁尼.{0,4}$|^.{0,4}丁尼.{0,6}[，,].{2,6}$", R_MENU)
     screen("video_opened", "Read.VideoOpened")
     ocr("Lbl.LotteryCards", "集卡兑换", R_MENU)
     ocr("Lbl.LotterySold", "SOLD OUT", R_MENU)
