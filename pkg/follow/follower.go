@@ -37,7 +37,10 @@ type Params struct {
 	// Response is the share of the view's error corrected per tick, at
 	// most MaxRateDeg a second.
 	Response, MaxRateDeg float64
-	PitchMin, PitchMax   float64
+	// DeadbandDeg is the view error left alone: a fix's noise (about a
+	// degree live) would otherwise shake the camera.
+	DeadbandDeg        float64
+	PitchMin, PitchMax float64
 	// MaxOffset ends the run when the actor is that far from the route.
 	MaxOffset float64
 	// CoastS keeps moving on predicted progress after the last fix; after
@@ -57,7 +60,7 @@ type Params struct {
 
 // Defaults are the parameters a zero field takes.
 var Defaults = Params{Lookahead: 1.5, CrossDegPerUnit: 10, CrossMaxDeg: 15, VertDegPerUnit: 8, VertMaxDeg: 15,
-	Response: 0.5, MaxRateDeg: 240, PitchMin: -70, PitchMax: 45, MaxOffset: 10, CoastS: 2.5, StopS: 8,
+	Response: 0.5, MaxRateDeg: 240, DeadbandDeg: 0.75, PitchMin: -70, PitchMax: 45, MaxOffset: 10, CoastS: 2.5, StopS: 8,
 	TurnInPlaceDeg: 50, Arrive: 1}
 
 func (p Params) withDefaults() Params {
@@ -74,6 +77,7 @@ func (p Params) withDefaults() Params {
 	set(&p.VertMaxDeg, d.VertMaxDeg)
 	set(&p.Response, d.Response)
 	set(&p.MaxRateDeg, d.MaxRateDeg)
+	set(&p.DeadbandDeg, d.DeadbandDeg)
 	set(&p.PitchMin, d.PitchMin)
 	set(&p.PitchMax, d.PitchMax)
 	set(&p.MaxOffset, d.MaxOffset)
@@ -304,7 +308,8 @@ func (f *Follower) Tick(now time.Time) Decision {
 	st.YawDes, st.PitchDes = yawDes, pitchDes
 	ey, ep := Wrap(yawDes-f.yaw), pitchDes-f.pitch
 	maxStep := p.MaxRateDeg * dt
-	stepYaw, stepPitch := clamp(ey*p.Response, maxStep), clamp(ep*p.Response, maxStep)
+	stepYaw := clamp(deadband(ey, p.DeadbandDeg)*p.Response, maxStep)
+	stepPitch := clamp(deadband(ep, p.DeadbandDeg)*p.Response, maxStep)
 	yawPx := f.g.YawPxPerDeg / f.yawScale
 	pitchPx := f.g.PitchPxPerDeg / f.pScale
 	dx := int(math.Round(stepYaw * yawPx))
@@ -326,3 +331,11 @@ func (f *Follower) Tick(now time.Time) Decision {
 }
 
 func clamp(v, m float64) float64 { return math.Max(-m, math.Min(m, v)) }
+
+// deadband shrinks an error toward zero by db.
+func deadband(e, db float64) float64 {
+	if math.Abs(e) <= db {
+		return 0
+	}
+	return e - math.Copysign(db, e)
+}
