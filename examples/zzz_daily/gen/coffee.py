@@ -3,7 +3,7 @@ is open, 前往, F on the barista (汀曼大师), order 汀曼特调, confirm �
 the handbook and verify battery +80 (AliceVerifyDelta)."""
 
 from handbook import COLS, chain, close_hint, skip_done, talk
-from zzz import (F2, F_KEY, R_MENU, add, blocked, combo, done, entry, gated, number, ocr, point, presence,
+from zzz import (F2, F_KEY, OPTION, R_MENU, add, blocked, combo, done, entry, gated, number, ocr, point, presence,
                  refs, scr, text, wait)
 
 
@@ -13,7 +13,7 @@ def build():
     ocr("Read.CoffeePrompt", "曼大师", [380, 60, 520, 220])  # the barista's focused label 汀曼大师; Maa OCR reads 汀 as 打 here
     ocr("Read.CoffeeAsk", "喝点什么", R_MENU)  # 想喝点什么 (2026-10-25) and 想要喝点什么 (2026-10-27)
     ocr("Read.Tinman", "汀曼特调", R_MENU)
-    ocr("Read.CoffeeLeave", "^不喝了$", R_MENU)
+    ocr("Read.CoffeeLeave", "^不喝了$", R_MENU, replace=OPTION)
     ocr("Read.Obtained", "^获得", R_MENU)
     point("Pt.DialogueAdvance", 960, 930)
     combo("Coffee.Open", "Or", [f"Col{c}.CoffeeOpen" for c in COLS])

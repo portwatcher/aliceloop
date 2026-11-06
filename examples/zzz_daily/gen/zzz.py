@@ -19,6 +19,10 @@ R_TITLE = [480, 560, 480, 70]
 R_HUD = roi(0, 0.88, 0.2, 0.12)
 R_MENU = roi(0.08, 0, 0.9, 1)
 R_FULL = [0, 0, W, H]
+# A dialogue option's round arrow icon often OCRs as a leading ">"
+# (">查看经营状况" in 926 of 1046 OCR results of one run on 2026-11-06, 30 of
+# 252 on 2026-11-02); strip it before matching.
+OPTION = [["^>", ""]]
 
 
 def add(node):

@@ -1,7 +1,7 @@
 """Shared readings, the handbook's daily card columns and the chain from the
 title screen or the city to the handbook's daily page."""
 
-from zzz import (F2, R_HUD, R_MENU, R_TITLE, add, blocked, combo, done, entry, gated, number, ocr,
+from zzz import (F2, OPTION, R_HUD, R_MENU, R_TITLE, add, blocked, combo, done, entry, gated, number, ocr,
                  point, presence, refs, scr, text, wait)
 
 # Visible daily card columns (x, width); column 1 is the weekly card. The
@@ -23,12 +23,14 @@ def readings():
     point("Pt.MonthlyCardClaim", 1377, 829)
     # Battery "240/240" right of its icon; the icon is outside the crop (the
     # 2026-10-25 run misread the icon as a digit). Replace keeps the balance.
+    # The crop starts in the gap after the icon (ends near x=864): from x=882
+    # it cut the first digit's left edge and read 320 as 820 (2026-11-06).
     point("Pt.Back", 114, 53)  # the round back arrow top left
     ocr("Read.SimHome", "^街区$", [120, 5, 200, 60])
     ocr("Read.VideoOpenNow", "正在营业|营业中|经营中", R_MENU)  # 正在营业 on 2026-10-27
-    ocr("Read.VideoView", "^查看经营状况$", R_MENU)
-    ocr("Read.VideoLater", "^暂时不用$", R_MENU)
-    ocr("Read.Battery", r"^\d+(/\d+)?$", [882, 32, 96, 34], replace=[["/.*$", ""]])
+    ocr("Read.VideoView", "^查看经营状况$", R_MENU, replace=OPTION)
+    ocr("Read.VideoLater", "^暂时不用$", R_MENU, replace=OPTION)
+    ocr("Read.Battery", r"^\d+(/\d+)?$", [868, 32, 110, 34], replace=[["/.*$", ""]])
     add({"name": "Is.Handbook", "recognition": scr("handbook_daily"), "action": {"type": "DoNothing"}})
     add({"name": "Is.Obtained", "recognition": scr("obtained"), "action": {"type": "DoNothing"}})
     add({"name": "Is.Lottery", "recognition": scr("lottery"), "action": {"type": "DoNothing"}})
