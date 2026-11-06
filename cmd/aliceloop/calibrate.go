@@ -72,7 +72,8 @@ type calibrationResult struct {
 
 // calibrate sends each test's inputs to the game window and measures with
 // the model service what they did. Every key a test presses is released
-// after it, and again when calibrate ends for any reason.
+// after it, and again when calibrate ends for any reason; every mouse turn is
+// turned back after it, so each test starts from the same view.
 func calibrate(ctx context.Context, args []string, c config.Config, stdout io.Writer) error {
 	fs := flag.NewFlagSet("calibrate", flag.ContinueOnError)
 	window := fs.String("window", "", "game window title")
@@ -177,6 +178,17 @@ func calibrate(ctx context.Context, args []string, c config.Config, stdout io.Wr
 			}
 			results = append(results, r)
 			fmt.Fprintln(stdout, calibrationLine(r))
+			// Turn the view back, measured or not: a turn that left the
+			// map's views behind would otherwise fail every later test.
+			if r.MouseDX != 0 || r.MouseDY != 0 {
+				back := nav.Step{Action: "mouse_move_rel", DX: -r.MouseDX, DY: -r.MouseDY}
+				if err := nav.Execute(ctx, src.d, nav.Choice{ID: t.Name + "_back", Steps: []nav.Step{back}}); err != nil {
+					return fmt.Errorf("calibrate %s: turning back: %w", t.Name, err)
+				}
+				if err := bridge.Wait(ctx, time.Duration(plan.SettleMS)*time.Millisecond); err != nil {
+					break
+				}
+			}
 		}
 	}
 	raw, _ := json.MarshalIndent(map[string]any{"plan": *planPath, "map": dir, "at": time.Now(), "results": results}, "", " ")
