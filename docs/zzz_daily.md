@@ -63,7 +63,7 @@ or let `run` start the game from the title.
 | --- | --- | --- |
 | `Observe` | Classifies every frame against the screen catalog; never sends input | — |
 | `Handbook` | Title or city (or an open store, shelf, dialogue, simulation result or card setup) to the handbook's daily page; closes the login event, claims the monthly card | handbook |
-| `Video` | 前往 on the video card, F on 阿玖, 查看经营状况, close 昨日账本, fill an EMPTY promoter (确定), open the tape catalog only while a theme tab is gray, 推荐上架, 开始营业 only with all three theme tabs blue, 确认 on 是否准备营业 and on 开店大吉 | 正在营业, or the card 1/1 |
+| `Video` | 前往 on the video card, F on 阿玖, 查看经营状况, close 昨日账本, fill an EMPTY promoter (确定), open the tape catalog only while a theme tab is gray, 推荐上架, 开始营业 only with all three theme tabs blue, 确认 on 是否准备营业 and on the opening slogan (it changes by day; any two-phrase line with 丁尼) | 正在营业, or the card 1/1 |
 | `Lottery` | 前往 on the 刮刮乐 card, F on the snack shop's owner, the free box while 每日可领取一次「零食盲盒」 is shown, tap the box (twice: the lid, then the content), 确认 on 获得, 确定 on the card | 今日已领取同类型奖励 on the shelf, or the card 1/1 |
 | `Coffee` | Snapshot the battery, 前往, F on 汀曼大师, 来杯「汀曼特调」！, 确认 on 获得, back to the handbook | `AliceVerifyDelta` +80, or the card 1/1 |
 | `Rewards` | Tap the activity tier that carries the red claim badge, 确认 on 获得 | all four 100–400 tiers show the claimed check |

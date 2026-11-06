@@ -1034,3 +1034,28 @@ Checked on Windows 11 amd64:
 
 Still unverified: a live ZZZ daily with these changes, and the unlock under
 a real foreground lock left by the owner's own input.
+
+## 2026-11-07: both dailies live on Genshin 7.2 and the fixed ZZZ recipe
+
+Both dailies ran on the branch's build through the elevated runner, model
+fallback off. Each failure was fixed in the recipe and the run repeated.
+
+- **Genshin (client updated to 7.2 the same night).** Six starts, the last
+  one passing (run `20261106T183004Z-aeb6c95a`): ToMondstadt by the region
+  route, BenchWalk, a craft of 3 with one condensed already held (resin
+  200 → 20, condensed 1 → 4: the first live run of that path), Heal skipped
+  on a healthy party, the domain fight won, one condensed claim, commission
+  0 → 4. The fixes are 7.2 layout changes (the region grid, the pin chooser,
+  the guild of the player's region), CloseMap closing what a failed stage
+  left open, and two HP/condensed crops. The result page's second condensed
+  crop was checked offline on saved result frames only: the day's resin was
+  spent before it could be rerun.
+- **ZZZ.** The first start ran out of Video's 5 min on a new opening slogan
+  (诚信经营，丁尼为本！) after the store had opened. With the slogan matched
+  generally and `video_opened` a start screen, run
+  `20261106T184513Z-4a70f674` passed every stage: VD.View clicked a
+  `>查看经营状况` read (the 11-06 fix), CF.Verify confirmed 240 → 320 (the
+  11-06 battery crop fix), and Combat went 320 → 2 with 16/16 deltas verified
+  in one run.
+- The SendInput foreground unlock never had to act: every input found its
+  game already in front, so it is still without a live proof.
