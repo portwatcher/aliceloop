@@ -620,7 +620,9 @@ can or cannot run; see [docs/bettergi_import.md](docs/bettergi_import.md).
 mouse buttons, relative camera movement, cursor clicks, drags and wheel input.
 AliceLoop writes device packets directly from Go; no Interception DLL or CGO
 is needed. Android continues to use Maa's ADB controller. The `--controller`
-switch and the SendInput/PostMessage input paths have been removed.
+switch and the SendInput/PostMessage input paths have been removed. SendInput
+remains for one lone ALT tap that lifts Windows' foreground lock before the
+target is activated; it reaches the window still in front, not the target.
 
 The console's existing startup installer manages the driver automatically:
 check, download the official release, verify the archive and installer against

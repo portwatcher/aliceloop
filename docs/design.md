@@ -426,7 +426,7 @@ Maa's log directory is process-global and its file stays open, so a session poin
 | An elevated game needs two Windows prompts when AliceLoop is not elevated: one to start the game (Windows demands it for an executable that requires administrator rights), one for the elevated helper | The owner approves both at the PC, each within about two minutes | Documented; from an Administrator terminal neither appears. A helper that starts the game itself (one prompt) would need a new helper request; not built |
 | Through the elevated helper a frame was a PNG inside a JSON packet, encoded and decoded on each side | On 2026-10-28 a frame cost 0.48 s (59 captures at 301 ms average, the two OCR watch nodes 68 ms each); the Genshin rotation ran once in 18 s against the 11.5 s the shield allows, and the switch checks timed out | `capture_raw`: the helper sends the pixels after the response packet and `DriverController` captures through `bridge.RawCapturer`; the saving through the helper is still *unmeasured*: the overnight runs of 2026-10-28 ran from an elevated process without the helper, where a screencap took 49–53 ms (median), an OCR screen signature 63–67 ms and a fight frame 86 ms. The OCR watch nodes (the revive dialog, the won banner) run only every 600 ms through a watch item's `every_ms`, since both states persist for seconds |
 
-| Windows refuses a foreground change to a process that did not send the last input (the foreground lock) | With Genshin in the foreground, the native driver could not activate the ZZZ window: plain `SetForegroundWindow` and the attached-input-queue attempt were both refused (2026-10-29 02:36, reproduced from an elevated PowerShell), so every click of a second game through one runner failed | `focusInputWindow` retries after an ALT tap through the input driver. This was verified with the old SendInput path only; Interception focus activation still needs Windows verification |
+| Windows refuses a foreground change to a process that did not send the last input (the foreground lock) | With Genshin in the foreground, the native driver could not activate the ZZZ window: plain `SetForegroundWindow` and the attached-input-queue attempt were both refused (2026-10-29 02:36, reproduced from an elevated PowerShell), so every click of a second game through one runner failed | `focusInputWindow` retries after an ALT tap through SendInput. An ALT written by Interception arrives as device input and did not lift the lock (2026-11-06 01:49: ZZZ stayed behind this app's window a minute after the owner's UAC click, while a SendInput ALT from the same elevated runner focused it); the tap reaches the window in front, never the target |
 | After a stop the tasker reports Running for a moment longer than the job | The next entry's `SetRecorder` was refused with "a task is running" right after a timed-out entry (2026-10-29 03:21) | `runTask` waits up to five seconds for Running to clear after the job ends |
 
 ### 8.9 Verification status
@@ -434,7 +434,8 @@ Maa's log directory is process-global and its file stays open, so a session poin
 Windows input changed to Interception on 2026-11-01. `run` and `cook` now use
 one driver for keyboard, mouse buttons, relative and absolute movement, drags
 and wheel input; Android keeps Maa's ADB controller. `--controller` and the
-SendInput/PostMessage alternatives are removed. Input devices are discovered
+SendInput/PostMessage alternatives are removed (SendInput remains only for the
+foreground-unlock ALT tap). Input devices are discovered
 by hardware ID without interception filters or synthetic probe events; the
 first keyboard and mouse remain bound until close. Pending presses, including
 uncertain writes, are released on the same handles; failed releases remain

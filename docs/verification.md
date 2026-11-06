@@ -991,3 +991,46 @@ acceptance, Caps Lock and IME behavior on a live Windows target; success rates,
 latency and cost. No real game, account or paid model endpoint was used here.
 The model's second completion decision is a visual judgment, not a provider-side
 CAPTCHA success receipt. Pause retains its existing screen-change rule.
+
+## 2026-11-07: the fixes from the 2026-11-06 live night
+
+On v0.4.0 the ZZZ daily of 2026-11-06 finished only in five starts (Combat
+itself ran 320 → 2 unbroken, 16/16 deltas verified). Three causes are fixed:
+
+- **Foreground unlock (engine).** The first start stopped at the title: the
+  click's focus attempt was refused about a minute after the owner's UAC
+  click, this app's window still in front. Since the switch to Interception
+  the unlock ALT tap went through the driver; a `keybd_event` ALT from the
+  same elevated runner focused the game each time that night.
+  `focusInputWindow` taps ALT through SendInput again, as on 2026-10-29.
+- **Dialogue options (recipe).** OCR read the video store's option as
+  `>查看经营状况` (926 of 1046 results in one run; 30 of 252 on 11-02), so the
+  anchored node never matched and the Video stage blocked twice after the
+  store had opened. `Read.VideoView`, `Read.VideoLater` and
+  `Read.CoffeeLeave` strip a leading `>` before matching.
+- **Battery crop (recipe).** `Read.Battery` began inside the first digit
+  (x=882) and read the handbook's `320/240` as 820, so `CF.Verify` refused a
+  correct +80 coffee. It begins at x=868, after the icon.
+
+Checked on Windows 11 amd64:
+
+- Real Maa v5.14.3 over saved frames (a throwaway tool, not committed): the
+  option nodes hit on the three blocked 11-06 frames where main's recipe
+  missed, and still hit on the 11-02 frame that VD.View clicked. Four battery
+  crops were compared on the 57 saved handbook frames; on the 25 with a
+  reading, the recipe's node now reads 320 on the three 11-06 frames that
+  read 820 and is unchanged on the other 22 (138 to 320). `不喝了` was read
+  108 times in the saved logs and never with `>`.
+- `TestWin32InputRecordSize`; the gated `TestFocusInputWindowLive`
+  (`ALICELOOP_LIVE_FOCUS_TITLE`) against a Notepad window: SendInput accepted
+  the record, but a lock that refuses a plain `SetForegroundWindow` could not
+  be recreated with synthetic input from a helper process (three attempts),
+  so the test skipped as inconclusive.
+- CGO-free tests, vet (windows, linux and darwin), build, selftest, doctor,
+  the four CI build targets and the win32 test binary passed. In
+  `go test -race ./...`, `internal/webui`'s `TestNativeDryRunAsksThePage`
+  failed once ("The script has no step for this round"); it passed alone and
+  with its package on rerun.
+
+Still unverified: a live ZZZ daily with these changes, and the unlock under
+a real foreground lock left by the owner's own input.
