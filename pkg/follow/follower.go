@@ -34,9 +34,13 @@ type Params struct {
 	// PitchOffsetDeg is added to the author's pitch: camera settings differ
 	// between players.
 	PitchOffsetDeg float64
-	// Response is the share of the view's error corrected per tick, at
-	// most MaxRateDeg a second.
-	Response, MaxRateDeg float64
+	// Response is the turn rate asked for per degree of the view's error,
+	// per second (4: a quarter-second time constant), at most MaxRateDeg a
+	// second. The rate speeds up by at most MaxAccelDeg a second squared
+	// and slows down at once, so the camera turns smoothly and never
+	// overshoots; CorrectionS smooths the turn back toward the route.
+	Response, MaxRateDeg, MaxAccelDeg float64
+	CorrectionS                       float64
 	// DeadbandDeg is the view error left alone: a fix's noise (about a
 	// degree live) would otherwise shake the camera.
 	DeadbandDeg        float64
@@ -56,11 +60,16 @@ type Params struct {
 	Hold bool
 	// AdaptGains refines the gains from the turn each fix measures.
 	AdaptGains bool
+	// SprintS is how long the actor can sprint on full stamina (0: never),
+	// SprintRestS how long stamina takes to refill. The follower sprints on
+	// straight stretches while the view is on target, and once out of
+	// stamina waits for it to refill.
+	SprintS, SprintRestS float64
 }
 
 // Defaults are the parameters a zero field takes.
 var Defaults = Params{Lookahead: 1.5, CrossDegPerUnit: 10, CrossMaxDeg: 15, VertDegPerUnit: 8, VertMaxDeg: 15,
-	Response: 0.5, MaxRateDeg: 240, DeadbandDeg: 0.75, PitchMin: -70, PitchMax: 45, MaxOffset: 10, CoastS: 2.5, StopS: 8,
+	Response: 4, MaxRateDeg: 240, MaxAccelDeg: 720, CorrectionS: 0.6, DeadbandDeg: 0.75, SprintRestS: 6, PitchMin: -70, PitchMax: 45, MaxOffset: 10, CoastS: 2.5, StopS: 8,
 	TurnInPlaceDeg: 50, Arrive: 1}
 
 func (p Params) withDefaults() Params {
@@ -77,6 +86,9 @@ func (p Params) withDefaults() Params {
 	set(&p.VertMaxDeg, d.VertMaxDeg)
 	set(&p.Response, d.Response)
 	set(&p.MaxRateDeg, d.MaxRateDeg)
+	set(&p.MaxAccelDeg, d.MaxAccelDeg)
+	set(&p.CorrectionS, d.CorrectionS)
+	set(&p.SprintRestS, d.SprintRestS)
 	set(&p.DeadbandDeg, d.DeadbandDeg)
 	set(&p.PitchMin, d.PitchMin)
 	set(&p.PitchMax, d.PitchMax)
@@ -110,6 +122,8 @@ type Status struct {
 	FixAgeS  float64 `json:"fix_age_s"`
 	Coasting bool    `json:"coasting,omitempty"`
 	Moving   bool    `json:"moving,omitempty"`
+	Sprint   bool    `json:"sprint,omitempty"`
+	Stamina  float64 `json:"stamina,omitempty"`
 	Done     bool    `json:"done,omitempty"`
 }
 
@@ -118,6 +132,7 @@ type Status struct {
 type Decision struct {
 	DX, DY  int
 	Forward bool
+	Sprint  bool // the sprint key down, with forward
 	Done    bool
 	Err     error
 	Status  Status
@@ -150,6 +165,12 @@ type Follower struct {
 	cmds             []command
 	yawScale, pScale float64 // achieved over commanded turn, learned
 	lastTick         time.Time
+	// the turn: rates now (degrees a second), the pixels' fractions not
+	// sent yet and the smoothed correction toward the route
+	wYaw, wPitch     float64
+	carryX, carryY   float64
+	corrYaw, corrPit float64
+	sprint           sprinter
 }
 
 type fixView struct {
@@ -170,7 +191,8 @@ func New(track *Track, g Gains, p Params) (*Follower, error) {
 	if from >= to {
 		return nil, fmt.Errorf("follow: from %.1f s is not before to %.1f s on the path", p.From, p.To)
 	}
-	return &Follower{track: track, p: p, g: g, from: from, to: to, yawScale: 1, pScale: 1}, nil
+	return &Follower{track: track, p: p, g: g, from: from, to: to, yawScale: 1, pScale: 1,
+		sprint: sprinter{stamina: p.SprintS}}, nil
 }
 
 // OnFix takes the localizer's answer for a frame captured at captured.
@@ -297,23 +319,29 @@ func (f *Follower) Tick(now time.Time) Decision {
 	}
 	ref, here := f.track.At(s+look), f.track.At(s)
 	st.Mode = here.Mode
-	yawDes, pitchDes := ref.Yaw, ref.Pitch+p.PitchOffsetDeg
+	// the turn back toward the route, smoothed: each fix moves it a little
+	var cy, cp float64
 	if coasting && !p.Hold {
-		yawDes -= clamp(p.CrossDegPerUnit*f.proj.Lateral, p.CrossMaxDeg)
+		cy = clamp(p.CrossDegPerUnit*f.proj.Lateral, p.CrossMaxDeg)
 		if here.Mode == Swim {
-			pitchDes -= clamp(p.VertDegPerUnit*f.proj.Vertical, p.VertMaxDeg)
+			cp = clamp(p.VertDegPerUnit*f.proj.Vertical, p.VertMaxDeg)
 		}
 	}
+	k := math.Min(1, dt/p.CorrectionS)
+	f.corrYaw += (cy - f.corrYaw) * k
+	f.corrPit += (cp - f.corrPit) * k
+	yawDes, pitchDes := ref.Yaw-f.corrYaw, ref.Pitch+p.PitchOffsetDeg-f.corrPit
 	pitchDes = math.Max(p.PitchMin, math.Min(p.PitchMax, pitchDes))
 	st.YawDes, st.PitchDes = yawDes, pitchDes
 	ey, ep := Wrap(yawDes-f.yaw), pitchDes-f.pitch
-	maxStep := p.MaxRateDeg * dt
-	stepYaw := clamp(deadband(ey, p.DeadbandDeg)*p.Response, maxStep)
-	stepPitch := clamp(deadband(ep, p.DeadbandDeg)*p.Response, maxStep)
+	f.wYaw = f.rate1(f.wYaw, ey, dt)
+	f.wPitch = f.rate1(f.wPitch, ep, dt)
 	yawPx := f.g.YawPxPerDeg / f.yawScale
 	pitchPx := f.g.PitchPxPerDeg / f.pScale
-	dx := int(math.Round(stepYaw * yawPx))
-	up := int(math.Round(stepPitch * pitchPx))
+	fx := f.wYaw*dt*yawPx + f.carryX
+	fy := f.wPitch*dt*pitchPx + f.carryY
+	dx, up := int(math.Round(fx)), int(math.Round(fy))
+	f.carryX, f.carryY = fx-float64(dx), fy-float64(up)
 	d := Decision{DX: dx, DY: -up}
 	if f.g.InvertPitch {
 		d.DY = up
@@ -325,9 +353,32 @@ func (f *Follower) Tick(now time.Time) Decision {
 		f.pitch += c.pitch
 	}
 	d.Forward = !p.Hold && coasting && math.Abs(ey) < p.TurnInPlaceDeg
-	st.Moving = d.Forward
+	d.Sprint = f.sprint.tick(now, dt, p, d.Forward && age < 1 && math.Abs(ey) < sprintErrDeg &&
+		math.Abs(ep) < sprintErrDeg && f.track.Straight(s, sprintAhead, sprintTurnDeg))
+	st.Moving, st.Sprint, st.Stamina = d.Forward, d.Sprint, f.sprint.stamina
 	d.Status = st
 	return d
+}
+
+// rate1 is the next turn rate for one axis: the error's share asked for,
+// reached with bounded acceleration, never more than closes the error
+// within the tick.
+func (f *Follower) rate1(w, e, dt float64) float64 {
+	p := f.p
+	want := clamp(deadband(e, p.DeadbandDeg)*p.Response, p.MaxRateDeg)
+	if dt > 0 {
+		want = clamp(want, math.Abs(e)/dt)
+	}
+	if want*w <= 0 || math.Abs(want) <= math.Abs(w) {
+		// slowing down or reversing: at once (a reverse starts from rest)
+		if want*w <= 0 {
+			w = 0
+		} else {
+			return want
+		}
+	}
+	step := p.MaxAccelDeg * dt
+	return w + clamp(want-w, step)
 }
 
 func clamp(v, m float64) float64 { return math.Max(-m, math.Min(m, v)) }

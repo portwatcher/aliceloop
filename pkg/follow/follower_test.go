@@ -63,6 +63,7 @@ type game struct {
 	swim           bool
 	arm, speed     float64
 	forward        bool
+	sprint         bool // half again as fast
 	pending        []pendingMove
 	rng            *rand.Rand
 	blind          [2]float64 // seconds of the run when nothing localizes
@@ -98,7 +99,7 @@ func (g *game) step(now time.Time, dt float64) {
 		f = [3]float64{math.Sin(y), 0, -math.Cos(y)}
 	}
 	for k := range g.pos {
-		g.pos[k] += f[k] * g.speed * dt
+		g.pos[k] += f[k] * g.speed * dt * map[bool]float64{false: 1, true: 1.5}[g.sprint]
 	}
 }
 
@@ -146,8 +147,8 @@ func run(t *testing.T, f *Follower, g *game, limit float64) (Decision, float64) 
 			if last.DX != 0 || last.DY != 0 {
 				g.pending = append(g.pending, pendingMove{at: now.Add(40 * time.Millisecond), dx: last.DX, dy: last.DY})
 			}
-			g.forward = last.Forward
-			nextTick = now.Add(66 * time.Millisecond)
+			g.forward, g.sprint = last.Forward, last.Sprint
+			nextTick = now.Add(10 * time.Millisecond)
 			if last.Done {
 				return last, maxOff
 			}
@@ -180,7 +181,12 @@ func TestFollowerRepeatsATurningDivingRoute(t *testing.T) {
 			}
 			g := newGame(swim, seed)
 			// calibrated gains 25% off the game's, and learned on the way
-			f, err := New(tr, Gains{YawPxPerDeg: 4, PitchPxPerDeg: 7.5}, Params{AdaptGains: true})
+			// even seeds sprint, on a stamina of 3 s
+			sprintS := 0.0
+			if seed%2 == 0 {
+				sprintS = 3
+			}
+			f, err := New(tr, Gains{YawPxPerDeg: 4, PitchPxPerDeg: 7.5}, Params{AdaptGains: true, SprintS: sprintS, SprintRestS: 3})
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -88,6 +88,9 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 	seconds := fs.Float64("seconds", 180, "stop after this long")
 	stopKey := fs.String("stop-key", "F8", "key that stops the run at once")
 	forwardKey := fs.String("forward", "W", "forward key")
+	sprintKey := fs.String("sprint", "", "sprint key held with forward on straight stretches (empty: never sprint)")
+	sprintS := fs.Float64("sprint-s", 4, "seconds of sprint a full stamina lasts")
+	sprintRest := fs.Float64("sprint-rest-s", 6, "seconds an empty stamina takes to refill")
 	server := fs.String("server", "", "a running model service's URL instead of starting one")
 	pos, err := parseInterspersed(fs, args)
 	if err != nil {
@@ -109,7 +112,8 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 		return err
 	}
 	f, err := follow.New(track, follow.Gains{YawPxPerDeg: *yawPx, PitchPxPerDeg: *pitchPx, InvertPitch: *invert},
-		follow.Params{From: *from, To: *to, Lookahead: *lookahead, PitchOffsetDeg: *pitchOffset, Hold: *hold, AdaptGains: *adapt})
+		follow.Params{From: *from, To: *to, Lookahead: *lookahead, PitchOffsetDeg: *pitchOffset, Hold: *hold, AdaptGains: *adapt,
+			SprintS: map[bool]float64{true: *sprintS}[*sprintKey != ""], SprintRestS: *sprintRest})
 	if err != nil {
 		return err
 	}
@@ -145,7 +149,7 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 	if *frames != "" {
 		return followReplay(ctx, f, client, *frames, *framesFPS, tl, stdout)
 	}
-	run := followRun{f: f, client: client, tl: tl, live: live, stopKey: *stopKey, forward: *forwardKey, out: out, stdout: stdout}
+	run := followRun{f: f, client: client, tl: tl, live: live, stopKey: *stopKey, forward: *forwardKey, sprint: *sprintKey, out: out, stdout: stdout}
 	return run.window(ctx, *window, time.Duration(*seconds*float64(time.Second)))
 }
 
@@ -156,6 +160,7 @@ type followRun struct {
 	live    *map3d.LiveLog
 	stopKey string
 	forward string
+	sprint  string
 	out     string
 	stdout  io.Writer
 
@@ -164,10 +169,11 @@ type followRun struct {
 }
 
 // window runs the follower against the game window: one loop captures and
-// localizes, the other ticks the follower every 66 ms and sends its mouse
-// moves and the forward key. Input waits until the game is in front, pauses
-// when it is not, and stops at once on the stop key; the forward key is
-// released whatever ends the run.
+// localizes, the other ticks the follower every 10 ms and sends its mouse
+// moves (small and often, so the camera turns smoothly) and the forward and
+// sprint keys. Input waits until the game is in front, pauses when it is
+// not, and stops at once on the stop key; the keys are released whatever
+// ends the run.
 func (r *followRun) window(ctx context.Context, title string, limit time.Duration) error {
 	src, err := newWindowSource(ctx, title, 0)
 	if err != nil {
@@ -190,22 +196,36 @@ func (r *followRun) window(ctx context.Context, title string, limit time.Duratio
 	errc := make(chan error, 1)
 	go r.perceive(ctx, src, start, errc)
 
-	held := false
-	release := func() {
-		if !held {
+	held := map[string]bool{}
+	up := func(key string) {
+		if !held[key] {
 			return
 		}
 		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 		defer cancel()
 		r.dmu.Lock()
-		_ = d.KeyUp(rctx, r.forward)
+		_ = d.KeyUp(rctx, key)
 		r.dmu.Unlock()
-		held = false
+		held[key] = false
+	}
+	down := func(key string) error {
+		if held[key] || key == "" {
+			return nil
+		}
+		r.dmu.Lock()
+		defer r.dmu.Unlock()
+		held[key] = true
+		return d.KeyDown(ctx, key)
+	}
+	release := func() {
+		up(r.sprint)
+		up(r.forward)
 	}
 	defer release()
-	tick := time.NewTicker(66 * time.Millisecond)
+	tick := time.NewTicker(10 * time.Millisecond)
 	defer tick.Stop()
-	lastPrint := time.Time{}
+	lastPrint, lastRow := time.Time{}, time.Time{}
+	sumX, sumY := 0, 0
 	for {
 		var now time.Time
 		select {
@@ -229,19 +249,29 @@ func (r *followRun) window(ctx context.Context, title string, limit time.Duratio
 		r.fmu.Lock()
 		dec := r.f.Tick(now)
 		r.fmu.Unlock()
-		r.dmu.Lock()
 		if dec.DX != 0 || dec.DY != 0 {
+			r.dmu.Lock()
 			err = d.MouseMoveRel(ctx, dec.DX, dec.DY)
+			r.dmu.Unlock()
 		}
-		if err == nil && dec.Forward && !held {
-			err, held = d.KeyDown(ctx, r.forward), true
+		if err == nil && dec.Forward {
+			err = down(r.forward)
 		}
-		r.dmu.Unlock()
+		if err == nil && dec.Forward && dec.Sprint {
+			err = down(r.sprint)
+		}
+		if !dec.Forward || !dec.Sprint {
+			up(r.sprint)
+		}
 		if !dec.Forward {
-			release()
+			up(r.forward)
 		}
 		st := dec.Status
-		r.tl.write(followRow{Kind: "tick", At: now, T: now.Sub(start).Seconds(), Status: &st, DX: dec.DX, DY: dec.DY, Forward: dec.Forward})
+		sumX, sumY = sumX+dec.DX, sumY+dec.DY
+		if now.Sub(lastRow) >= 50*time.Millisecond || dec.Done || err != nil {
+			r.tl.write(followRow{Kind: "tick", At: now, T: now.Sub(start).Seconds(), Status: &st, DX: sumX, DY: sumY, Forward: dec.Forward})
+			lastRow, sumX, sumY = now, 0, 0
+		}
 		if err != nil {
 			return fmt.Errorf("follow: input: %w", err)
 		}
@@ -249,7 +279,7 @@ func (r *followRun) window(ctx context.Context, title string, limit time.Duratio
 			lastPrint = now
 			fmt.Fprintf(r.stdout, "%6.1fs route %s %-6s yaw err %+6.1f° pitch err %+6.1f° off %4.1f fix %.1fs ago%s\n",
 				now.Sub(start).Seconds(), clock(st.S), st.Mode, follow.Wrap(st.YawDes-st.YawEst), st.PitchDes-st.PitchEst,
-				st.Offset, st.FixAgeS, map[bool]string{true: " moving", false: ""}[dec.Forward])
+				st.Offset, st.FixAgeS, map[bool]string{true: " moving", false: ""}[dec.Forward]+map[bool]string{true: " sprint", false: ""}[dec.Sprint])
 		}
 		if dec.Done {
 			release()
@@ -268,10 +298,17 @@ func (r *followRun) window(ctx context.Context, title string, limit time.Duratio
 func (r *followRun) perceive(ctx context.Context, src *windowSource, start time.Time, errc chan<- error) {
 	var lastLost, lastKeep time.Time
 	saving := make(chan struct{}, 1)
+	// A local capture runs beside the input; only the elevated helper's
+	// one pipe needs them taken in turn.
+	shared := src.d.Elevated()
 	for ctx.Err() == nil {
-		r.dmu.Lock()
+		if shared {
+			r.dmu.Lock()
+		}
 		img, err := src.d.CaptureRaw(ctx)
-		r.dmu.Unlock()
+		if shared {
+			r.dmu.Unlock()
+		}
 		captured := time.Now()
 		if err == nil {
 			var fix map3d.Fix
