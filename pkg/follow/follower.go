@@ -1,0 +1,328 @@
+package follow
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/map3d"
+)
+
+// Gains convert degrees of view into mouse pixels, as calibrated for the
+// game: a positive dx turns right, a positive dy looks down unless
+// InvertPitch.
+type Gains struct {
+	YawPxPerDeg   float64 `json:"yaw_px_per_deg"`
+	PitchPxPerDeg float64 `json:"pitch_px_per_deg"`
+	InvertPitch   bool    `json:"invert_pitch,omitempty"`
+}
+
+// Params tune the follower; zero fields take the defaults of Defaults.
+type Params struct {
+	// From and To bound the stretch of the route to repeat (source-video
+	// seconds; To 0 is the end).
+	From, To float64
+	// Lookahead is how far ahead along the path, in map units, the view is
+	// taken from (about half a second of walking).
+	Lookahead float64
+	// CrossDegPerUnit turns the view back toward the route per map unit
+	// off it sideways, up to CrossMaxDeg; VertDegPerUnit and VertMaxDeg do
+	// the same with the pitch for height while swimming.
+	CrossDegPerUnit, CrossMaxDeg float64
+	VertDegPerUnit, VertMaxDeg   float64
+	// PitchOffsetDeg is added to the author's pitch: camera settings differ
+	// between players.
+	PitchOffsetDeg float64
+	// Response is the share of the view's error corrected per tick, at
+	// most MaxRateDeg a second.
+	Response, MaxRateDeg float64
+	PitchMin, PitchMax   float64
+	// MaxOffset ends the run when the actor is that far from the route.
+	MaxOffset float64
+	// CoastS keeps moving on predicted progress after the last fix; after
+	// it the actor stops and looks along the route to be placed again, and
+	// after StopS without a fix the run ends.
+	CoastS, StopS float64
+	// TurnInPlaceDeg: a larger yaw error releases forward until it shrinks.
+	TurnInPlaceDeg float64
+	// Arrive is how close to To along the path counts as arrived.
+	Arrive float64
+	// Hold aligns the view at the current point of the route without
+	// moving: the first live test of the gains.
+	Hold bool
+	// AdaptGains refines the gains from the turn each fix measures.
+	AdaptGains bool
+}
+
+// Defaults are the parameters a zero field takes.
+var Defaults = Params{Lookahead: 1.5, CrossDegPerUnit: 10, CrossMaxDeg: 15, VertDegPerUnit: 8, VertMaxDeg: 15,
+	Response: 0.5, MaxRateDeg: 240, PitchMin: -70, PitchMax: 45, MaxOffset: 10, CoastS: 2.5, StopS: 8,
+	TurnInPlaceDeg: 50, Arrive: 1}
+
+func (p Params) withDefaults() Params {
+	d := Defaults
+	set := func(v *float64, def float64) {
+		if *v == 0 {
+			*v = def
+		}
+	}
+	set(&p.Lookahead, d.Lookahead)
+	set(&p.CrossDegPerUnit, d.CrossDegPerUnit)
+	set(&p.CrossMaxDeg, d.CrossMaxDeg)
+	set(&p.VertDegPerUnit, d.VertDegPerUnit)
+	set(&p.VertMaxDeg, d.VertMaxDeg)
+	set(&p.Response, d.Response)
+	set(&p.MaxRateDeg, d.MaxRateDeg)
+	set(&p.PitchMin, d.PitchMin)
+	set(&p.PitchMax, d.PitchMax)
+	set(&p.MaxOffset, d.MaxOffset)
+	set(&p.CoastS, d.CoastS)
+	set(&p.StopS, d.StopS)
+	set(&p.TurnInPlaceDeg, d.TurnInPlaceDeg)
+	set(&p.Arrive, d.Arrive)
+	return p
+}
+
+// Errors that end a run.
+var (
+	ErrOffRoute = errors.New("follow: the actor is off the route")
+	ErrLost     = errors.New("follow: no fix for too long")
+)
+
+// Status is the follower's state at a tick, for the log.
+type Status struct {
+	S        float64 `json:"s"` // the video time of the progress
+	L        float64 `json:"l"` // the progress along the path
+	Rate     float64 `json:"rate"`
+	Mode     Mode    `json:"mode,omitempty"`
+	YawEst   float64 `json:"yaw_est"`
+	PitchEst float64 `json:"pitch_est"`
+	YawDes   float64 `json:"yaw_des"`
+	PitchDes float64 `json:"pitch_des"`
+	Lateral  float64 `json:"lateral"`
+	Vertical float64 `json:"vertical"`
+	Offset   float64 `json:"offset"`
+	FixAgeS  float64 `json:"fix_age_s"`
+	Coasting bool    `json:"coasting,omitempty"`
+	Moving   bool    `json:"moving,omitempty"`
+	Done     bool    `json:"done,omitempty"`
+}
+
+// Decision is what to do at a tick: mouse pixels to send and whether the
+// forward key should be down. Done ends the run, successfully unless Err.
+type Decision struct {
+	DX, DY  int
+	Forward bool
+	Done    bool
+	Err     error
+	Status  Status
+}
+
+type command struct {
+	at         time.Time
+	yaw, pitch float64 // degrees the move was expected to turn
+}
+
+// Follower repeats a track; feed it fixes with OnFix and act on Tick.
+type Follower struct {
+	track *Track
+	p     Params
+	g     Gains
+
+	started  bool
+	from, to float64 // path lengths
+	// progress: path length s measured at sAt, advancing at rate units/s
+	s, rate float64
+	sAt     time.Time
+	lastS   float64
+	lastSAt time.Time
+	proj    Projection
+	misses  int
+	// orientation: the camera's yaw and pitch now
+	yaw, pitch       float64
+	lastFix          time.Time
+	prevFix          *fixView
+	cmds             []command
+	yawScale, pScale float64 // achieved over commanded turn, learned
+	lastTick         time.Time
+}
+
+type fixView struct {
+	at         time.Time
+	yaw, pitch float64
+}
+
+// New is a follower of track with the game's gains.
+func New(track *Track, g Gains, p Params) (*Follower, error) {
+	if g.YawPxPerDeg <= 0 || g.PitchPxPerDeg <= 0 {
+		return nil, errors.New("follow: calibrate the yaw and pitch gains first")
+	}
+	p = p.withDefaults()
+	from, to := track.LAt(p.From), track.Length()
+	if p.To > 0 {
+		to = track.LAt(p.To)
+	}
+	if from >= to {
+		return nil, fmt.Errorf("follow: from %.1f s is not before to %.1f s on the path", p.From, p.To)
+	}
+	return &Follower{track: track, p: p, g: g, from: from, to: to, yawScale: 1, pScale: 1}, nil
+}
+
+// OnFix takes the localizer's answer for a frame captured at captured.
+// Only a located fix moves the estimates. It returns ErrOffRoute when the
+// actor is off the route, at the first fix or on five fixes in a row.
+func (f *Follower) OnFix(fix map3d.Fix, captured time.Time) error {
+	if !fix.Located() || len(fix.Forward) != 3 {
+		return nil
+	}
+	pos := [3]float64{fix.Position[0], fix.Position[1], fix.Position[2]}
+	yaw, pitch := ViewAngles([3]float64{fix.Forward[0], fix.Forward[1], fix.Forward[2]})
+	from, to := f.from, f.to
+	if f.started {
+		pred := f.progressAt(captured)
+		from, to = math.Max(f.from, pred-3), math.Min(f.to, pred+6)
+	}
+	pr, ok := f.track.Project(pos, from, to)
+	if !ok || pr.Offset > f.p.MaxOffset {
+		if !f.started {
+			return fmt.Errorf("%w: %.1f map units from it", ErrOffRoute, pr.Offset)
+		}
+		if f.misses++; f.misses >= 5 {
+			return fmt.Errorf("%w: %.1f map units from it on %d fixes", ErrOffRoute, pr.Offset, f.misses)
+		}
+		return nil
+	}
+	f.misses = 0
+	if !f.started {
+		f.started = true
+		f.s, f.sAt, f.lastS, f.lastSAt = pr.L, captured, pr.L, captured
+	} else {
+		if dt := captured.Sub(f.lastSAt).Seconds(); dt > 0.2 && !f.p.Hold {
+			r := math.Max(0, math.Min(8, (pr.L-f.lastS)/dt))
+			f.rate = 0.7*f.rate + 0.3*r
+			f.lastS, f.lastSAt = pr.L, captured
+		}
+		f.s, f.sAt = pr.L, captured
+	}
+	f.proj = pr
+	f.learn(yaw, pitch, captured)
+	// the view now: the fix, plus what the mouse turned since its frame
+	f.yaw, f.pitch = yaw, pitch
+	kept := f.cmds[:0]
+	for _, c := range f.cmds {
+		if c.at.After(captured) {
+			f.yaw += c.yaw
+			f.pitch += c.pitch
+			kept = append(kept, c)
+		}
+	}
+	f.cmds = kept
+	f.lastFix = captured
+	return nil
+}
+
+// learn refines the gains from the turn measured between two fixes against
+// the turn the mouse moves between them were expected to make.
+func (f *Follower) learn(yaw, pitch float64, at time.Time) {
+	prev := f.prevFix
+	f.prevFix = &fixView{at: at, yaw: yaw, pitch: pitch}
+	if !f.p.AdaptGains || prev == nil {
+		return
+	}
+	var cy, cp float64
+	for _, c := range f.cmds {
+		if c.at.After(prev.at) && !c.at.After(at) {
+			cy, cp = cy+c.yaw, cp+c.pitch
+		}
+	}
+	adapt := func(scale *float64, commanded, achieved float64) {
+		if math.Abs(commanded) < 10 {
+			return
+		}
+		r := achieved / commanded
+		if r < 0.3 || r > 3 {
+			return
+		}
+		*scale = math.Max(0.4, math.Min(2.5, *scale*math.Sqrt(r)))
+	}
+	adapt(&f.yawScale, cy, Wrap(yaw-prev.yaw))
+	if math.Abs(pitch) < 55 && math.Abs(prev.pitch) < 55 {
+		adapt(&f.pScale, cp, pitch-prev.pitch)
+	}
+}
+
+func (f *Follower) progressAt(at time.Time) float64 {
+	if f.p.Hold {
+		return f.s
+	}
+	return math.Min(f.to, f.s+f.rate*at.Sub(f.sAt).Seconds())
+}
+
+// Tick decides the mouse move and the forward key at now. It assumes the
+// caller sends the move: the orientation estimate counts it.
+func (f *Follower) Tick(now time.Time) Decision {
+	if !f.started {
+		f.lastTick = now
+		return Decision{}
+	}
+	p := f.p
+	dt := math.Min(0.2, now.Sub(f.lastTick).Seconds())
+	f.lastTick = now
+	age := now.Sub(f.lastFix).Seconds()
+	st := Status{Rate: f.rate, YawEst: f.yaw, PitchEst: f.pitch, Lateral: f.proj.Lateral, Vertical: f.proj.Vertical,
+		Offset: f.proj.Offset, FixAgeS: age}
+	if age > p.StopS {
+		st.Done = true
+		return Decision{Done: true, Err: fmt.Errorf("%w: %.1f s", ErrLost, age), Status: st}
+	}
+	coasting := age <= p.CoastS
+	s := f.progressAt(now)
+	if !coasting {
+		// stop where the last fix put the actor and look along the route there
+		s = f.progressAt(f.lastFix.Add(time.Duration(p.CoastS * float64(time.Second))))
+	}
+	st.L, st.S, st.Coasting = s, f.track.At(s).T, age > 0.5 && coasting
+	if !p.Hold && s >= f.to-p.Arrive && age < 1 {
+		st.Done = true
+		return Decision{Done: true, Status: st}
+	}
+	look := p.Lookahead
+	if p.Hold {
+		look = 0
+	}
+	ref, here := f.track.At(s+look), f.track.At(s)
+	st.Mode = here.Mode
+	yawDes, pitchDes := ref.Yaw, ref.Pitch+p.PitchOffsetDeg
+	if coasting && !p.Hold {
+		yawDes -= clamp(p.CrossDegPerUnit*f.proj.Lateral, p.CrossMaxDeg)
+		if here.Mode == Swim {
+			pitchDes -= clamp(p.VertDegPerUnit*f.proj.Vertical, p.VertMaxDeg)
+		}
+	}
+	pitchDes = math.Max(p.PitchMin, math.Min(p.PitchMax, pitchDes))
+	st.YawDes, st.PitchDes = yawDes, pitchDes
+	ey, ep := Wrap(yawDes-f.yaw), pitchDes-f.pitch
+	maxStep := p.MaxRateDeg * dt
+	stepYaw, stepPitch := clamp(ey*p.Response, maxStep), clamp(ep*p.Response, maxStep)
+	yawPx := f.g.YawPxPerDeg / f.yawScale
+	pitchPx := f.g.PitchPxPerDeg / f.pScale
+	dx := int(math.Round(stepYaw * yawPx))
+	up := int(math.Round(stepPitch * pitchPx))
+	d := Decision{DX: dx, DY: -up}
+	if f.g.InvertPitch {
+		d.DY = up
+	}
+	if dx != 0 || up != 0 {
+		c := command{at: now, yaw: float64(dx) / yawPx, pitch: float64(up) / pitchPx}
+		f.cmds = append(f.cmds, c)
+		f.yaw += c.yaw
+		f.pitch += c.pitch
+	}
+	d.Forward = !p.Hold && coasting && math.Abs(ey) < p.TurnInPlaceDeg
+	st.Moving = d.Forward
+	d.Status = st
+	return d
+}
+
+func clamp(v, m float64) float64 { return math.Max(-m, math.Min(m, v)) }

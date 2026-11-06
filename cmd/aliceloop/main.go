@@ -60,6 +60,7 @@ Commands (aliceloop alone runs desktop):
   serve [--port 7788] [--no-browser]
   locate MAP (--window TITLE | --frames DIR) [--hud FILE] [--hfov DEG] [--seconds N] [--server URL]   (3D route map; captures only)
   calibrate MAP --window TITLE --plan FILE [--hud FILE] [--hfov DEG]   (measures what each control input does, in the 3D map)
+  follow MAP (--window TITLE | --frames DIR) --from S [--to S] [--swim FROM:TO]... --yaw-px N --pitch-px N [--hold]   (repeats the walkthrough's views; F8 stops)
   selftest [DIR...]
   bench [--suite run|cook-dry|cook] [--scenario NAME]... [--seeds N] [--out bench/results] [--baseline FILE] [--tolerance 0.1] [--provider NAME --budget-usd X]`)
 }
@@ -116,6 +117,8 @@ func execute(ctx context.Context, args []string) error {
 		return locate(ctx, args[1:], c, os.Stdout)
 	case "calibrate":
 		return calibrate(ctx, args[1:], c, os.Stdout)
+	case "follow":
+		return followCommand(ctx, args[1:], c, os.Stdout)
 	case "bench":
 		return benchCommand(ctx, args[1:], c, os.Stdout)
 	case "cook":
