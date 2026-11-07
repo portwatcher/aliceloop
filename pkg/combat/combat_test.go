@@ -276,3 +276,55 @@ func TestFighterFightsABossByTheRecipesNode(t *testing.T) {
 		t.Fatalf("boss in reach: %+v", d)
 	}
 }
+
+// The character's own bar is the enemy bar's colour at the screen's centre:
+// an ignore box keeps the camera from facing it.
+func TestMeasureIgnoresTheCharactersOwnBar(t *testing.T) {
+	s := testSpec()
+	img := image.NewRGBA(image.Rect(0, 0, 400, 300))
+	for x := 190; x < 210; x++ {
+		img.SetRGBA(x, 150, color.RGBA{240, 49, 76, 255})
+	}
+	if f := s.Measure(img); !f.Marker {
+		t.Fatal("no marker without an ignore box")
+	}
+	s.Ignore = []Box{{180, 140, 40, 20}}
+	if f := s.Measure(img); f.Marker {
+		t.Fatalf("faced its own bar: %+v", f)
+	}
+}
+
+// In reach and faced, the fighter circles the target: one side for
+// StrafeMS, then the other, and the other at once when a hit lands.
+func TestFighterCirclesTheTargetAndTurnsAsideWhenHit(t *testing.T) {
+	f, err := New(testSpec(), Params{YawPxPerDeg: 5, StrafeLeft: "A", StrafeRight: "D", StrafeMS: 2000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := &world{bearing: 0, selected: true, enemyHP: 1, hp: 1}
+	s := testSpec()
+	now := time.Unix(1000, 0)
+	at := func(ms int, hp float64) Decision {
+		w.hp = hp
+		t := now.Add(time.Duration(ms) * time.Millisecond)
+		f.OnFrame(s.Measure(w.frame(t)), Checks{}, t)
+		return f.Tick(t)
+	}
+	if d := at(0, 1); d.Strafe != "A" {
+		t.Fatalf("start: %+v", d)
+	}
+	if d := at(1000, 1); d.Strafe != "A" {
+		t.Fatalf("1 s: %+v", d)
+	}
+	if d := at(2100, 1); d.Strafe != "D" {
+		t.Fatalf("2.1 s: %+v", d)
+	}
+	if d := at(2600, 0.8); d.Strafe != "A" {
+		t.Fatalf("hit at 2.6 s: %+v", d)
+	}
+	w.far = true
+	f.OnFrame(s.Measure(w.frame(now.Add(3*time.Second))), Checks{Far: true}, now.Add(3*time.Second))
+	if d := f.Tick(now.Add(3 * time.Second)); d.Strafe != "" || !d.Forward {
+		t.Fatalf("far: %+v", d)
+	}
+}

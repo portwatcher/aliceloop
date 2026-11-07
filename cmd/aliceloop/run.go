@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/agent"
+	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/launch"
@@ -31,6 +32,7 @@ type runOptions struct {
 	stopOnBlocker bool
 	timeout       time.Duration
 	launchTimeout time.Duration
+	stopKey       string
 }
 
 func parseRun(args []string) (runOptions, error) {
@@ -43,6 +45,7 @@ func parseRun(args []string) (runOptions, error) {
 	fs.BoolVar(&o.stopOnBlocker, "stop-on-blocker", true, "stop at the first unresolved blocker; false pauses until the screen changes")
 	fs.DurationVar(&o.timeout, "timeout", 10*time.Minute, "wall-time cap of an --entry without one of its own")
 	fs.DurationVar(&o.launchTimeout, "launch-timeout", launch.DefaultTimeout, "how long a started game may take until its window is ready and on a start screen")
+	fs.StringVar(&o.stopKey, "stop-key", "PAUSE", "key that stops the run at once, held keys released (Windows; empty: none)")
 	fs.StringVar(&o.queue, "queue", "", "after the --entry sequence, keep the controller connected and run the request files posted to this directory")
 	pos, err := parseInterspersed(fs, args)
 	if err != nil {
@@ -85,6 +88,8 @@ func runRecipe(ctx context.Context, args []string, c config.Config) error {
 		return err
 	}
 	defer p.Close()
+	ctx, stop := watchStopKey(ctx, o.stopKey)
+	defer stop()
 	if o.provider != "" {
 		fmt.Printf("model fallback: profile %s, %s\n", c.Profile, runrecipe.FallbackStatus(c))
 	}
@@ -103,6 +108,33 @@ func runRecipe(ctx context.Context, args []string, c config.Config) error {
 	}
 	fmt.Println("run passed")
 	return nil
+}
+
+// watchStopKey cancels ctx when key is pressed on the keyboard: a run that
+// holds keys for whole legs and fights must stop at once when its owner
+// says so, every key released on the way out.
+func watchStopKey(ctx context.Context, key string) (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithCancel(ctx)
+	if key == "" {
+		return ctx, cancel
+	}
+	go func() {
+		t := time.NewTicker(100 * time.Millisecond)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				if win32.KeyPressed(key) {
+					fmt.Printf("stopped by %s\n", key)
+					cancel()
+					return
+				}
+			}
+		}
+	}()
+	return ctx, cancel
 }
 
 // options are the parsed flags as runrecipe's options.

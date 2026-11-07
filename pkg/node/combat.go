@@ -36,6 +36,10 @@ type CombatParams struct {
 	// WalkBlind walks in on a far target that shows no overhead bar.
 	Target    string `json:"target,omitempty"`
 	WalkBlind bool   `json:"walk_blind,omitempty"`
+	// StrafeMS circles the target in reach with Strafe's two keys (default
+	// A and D), changing side every strafe_ms and at once when hit; 0 stands.
+	StrafeMS int       `json:"strafe_ms,omitempty"`
+	Strafe   [2]string `json:"strafe,omitempty"`
 	// GapMS, EndAfterMS and MaxSelects override the fighter's defaults
 	// (pkg/combat.Defaults).
 	GapMS      int `json:"gap_ms,omitempty"`
@@ -51,6 +55,9 @@ func (p CombatParams) Validate() error {
 	}
 	if !(p.YawPxPerDegree > 0) || p.HFOVDeg != 0 && (p.HFOVDeg < 20 || p.HFOVDeg > 150) {
 		return fmt.Errorf("%s needs the measured yaw_px_per_degree and hfov_deg 20-150", Combat)
+	}
+	if p.StrafeMS < 0 || p.StrafeMS > 60000 {
+		return fmt.Errorf("%s strafe_ms must be 0-60000", Combat)
 	}
 	if p.TimeoutMS < 1 || p.TimeoutMS > 3600000 || p.GapMS < 0 || p.GapMS > 10000 || p.EndAfterMS < 0 || p.EndAfterMS > 600000 || p.MaxSelects < 0 || p.MaxSelects > 1000 {
 		return fmt.Errorf("%s needs timeout_ms 1-3600000, gap_ms 0-10000, end_after_ms 0-600000 and max_selects 0-1000", Combat)
@@ -77,5 +84,13 @@ func (p CombatParams) Nodes() []string {
 // Params is the fighter's tuning.
 func (p CombatParams) Params() combat.Params {
 	return combat.Params{HFOVDeg: p.HFOVDeg, YawPxPerDeg: p.YawPxPerDegree, Forward: p.Forward, Select: p.Select,
-		GapMS: p.GapMS, EndAfterMS: p.EndAfterMS, MaxSelects: p.MaxSelects, WalkBlind: p.WalkBlind}
+		GapMS: p.GapMS, EndAfterMS: p.EndAfterMS, MaxSelects: p.MaxSelects, WalkBlind: p.WalkBlind,
+		StrafeLeft: or(p.Strafe[0], "A"), StrafeRight: or(p.Strafe[1], "D"), StrafeMS: p.StrafeMS}
+}
+
+func or(s, def string) string {
+	if s == "" {
+		return def
+	}
+	return s
 }

@@ -198,6 +198,24 @@ func (r *runner) send(ctx context.Context, now time.Time, d Decision) error {
 			}
 		}
 	}
+	for _, k := range []string{r.f.p.StrafeLeft, r.f.p.StrafeRight} {
+		if k == "" {
+			continue
+		}
+		_, held := r.down[k]
+		switch {
+		case k == d.Strafe && !held:
+			if err := r.key(ctx, k, true); err != nil {
+				return err
+			}
+			r.down[k] = time.Time{}
+		case k != d.Strafe && held && r.down[k].IsZero():
+			delete(r.down, k)
+			if err := r.key(ctx, k, false); err != nil {
+				return err
+			}
+		}
+	}
 	if d.Press != "" {
 		if _, held := r.down[d.Press]; held {
 			return nil // still down from the last press

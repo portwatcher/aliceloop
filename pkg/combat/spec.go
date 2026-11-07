@@ -49,6 +49,9 @@ type Spec struct {
 	Marker      []Box `json:"marker"`
 	MarkerColor Color `json:"marker_color"`
 	MarkerMin   int   `json:"marker_min"`
+	// Ignore boxes are left out of the marker's search: the character's own
+	// bar, the same colour, over its head at the screen's centre.
+	Ignore []Box `json:"ignore,omitempty"`
 	// HP is a thin box across the character's health bar, as wide as the
 	// bar at full health; HPColor is its fill. The share of the box from the
 	// first to the last filled column is the health left.
@@ -119,8 +122,8 @@ func (s Spec) Validate() error {
 	if len(s.Marker) == 0 || s.NameMin <= 0 || s.MarkerMin <= 0 {
 		return errors.New("combat: marker boxes, name_min and marker_min are required")
 	}
-	for _, b := range s.Marker {
-		if err := in(b, "marker"); err != nil {
+	for _, b := range append(append([]Box(nil), s.Marker...), s.Ignore...) {
+		if err := in(b, "marker or ignore"); err != nil {
 			return err
 		}
 	}

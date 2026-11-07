@@ -36,6 +36,12 @@ type Params struct {
 	// WalkBlind walks in on a far target without its overhead bar on screen
 	// (a boss that has none), on the camera's present heading.
 	WalkBlind bool
+	// StrafeLeft and StrafeRight circle the target while it is in reach and
+	// faced, as a player keeps moving in a fight: one is held for StrafeMS
+	// (0: never strafe), then the other, and the side changes at once when
+	// a hit lands.
+	StrafeLeft, StrafeRight string
+	StrafeMS                int
 }
 
 // Defaults are the parameters a zero field takes.
@@ -94,6 +100,7 @@ type Status struct {
 	UnderAttack bool    `json:"under_attack,omitempty"`
 	Far         bool    `json:"far,omitempty"`
 	Closing     bool    `json:"closing,omitempty"`
+	Strafe      string  `json:"strafe,omitempty"`
 	Pressed     string  `json:"pressed,omitempty"`
 	Selects     int     `json:"selects"`
 	IdleS       float64 `json:"idle_s"`
@@ -104,6 +111,8 @@ type Status struct {
 type Decision struct {
 	DX      int
 	Forward bool
+	// Strafe is the side key to hold now ("" none).
+	Strafe string
 	// Press is a key to tap now, held HoldMS.
 	Press  string
 	HoldMS int
@@ -139,6 +148,8 @@ type Fighter struct {
 	lastPress, lastSelect time.Time
 	pressed               map[string]time.Time
 	selects               int
+	side                  int // 0 left, 1 right
+	sideAt                time.Time
 }
 
 // New is a fighter for the spec.
@@ -232,6 +243,19 @@ func (f *Fighter) Tick(now time.Time) Decision {
 	}
 	d.Forward = target && st.Far && facing
 	st.Closing = d.Forward
+	if p.StrafeMS > 0 && target && !st.Far && facing {
+		hitSince := !f.lastHurt.IsZero() && f.lastHurt.After(f.sideAt.Add(300*time.Millisecond))
+		if f.sideAt.IsZero() || now.Sub(f.sideAt) >= ms(p.StrafeMS) || hitSince {
+			if !f.sideAt.IsZero() {
+				f.side = 1 - f.side
+			}
+			f.sideAt = now
+		}
+		d.Strafe = []string{p.StrafeLeft, p.StrafeRight}[f.side]
+	} else {
+		f.sideAt = time.Time{}
+	}
+	st.Strafe = d.Strafe
 
 	// staying alive comes first: a potion or a heal needs no target
 	f.useSkill(now, false, &d, true)

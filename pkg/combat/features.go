@@ -35,10 +35,22 @@ func (s Spec) Measure(img image.Image) Features {
 	f.NamePixels = count(rgba, s.scale(s.Name, w, h), s.NameColor)
 	f.Target = f.NamePixels >= s.NameMin
 	var sx, sy float64
+	ignore := make([]image.Rectangle, len(s.Ignore))
+	for i, b := range s.Ignore {
+		ignore[i] = s.scale(b, w, h)
+	}
+	ignored := func(x, y int) bool {
+		for _, r := range ignore {
+			if image.Pt(x, y).In(r) {
+				return true
+			}
+		}
+		return false
+	}
 	for _, m := range s.Marker {
 		r := s.scale(m, w, h)
 		each(rgba, r, func(x, y int, cr, cg, cb uint8) {
-			if s.MarkerColor.has(cr, cg, cb) {
+			if s.MarkerColor.has(cr, cg, cb) && !ignored(x, y) {
 				f.MarkerPixels++
 				sx += float64(x)
 				sy += float64(y)
