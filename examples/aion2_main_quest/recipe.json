@@ -844,6 +844,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.Fight"
+        },
+        {
           "node": "MQ.Attack"
         },
         {
@@ -908,6 +911,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Fight"
         },
         {
           "node": "MQ.Attack"
@@ -1006,6 +1012,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Fight"
         },
         {
           "node": "MQ.Attack"
@@ -1135,6 +1144,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.Fight"
+        },
+        {
           "node": "MQ.Attack"
         },
         {
@@ -1205,6 +1217,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Fight"
         },
         {
           "node": "MQ.Attack"
@@ -1306,6 +1321,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.Fight"
+        },
+        {
           "node": "MQ.Attack"
         },
         {
@@ -1348,6 +1366,251 @@
       "pre_delay_ms": 0,
       "post_delay_ms": 1500,
       "max_hit": 300
+    },
+    {
+      "name": "Fight.Reach",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Tgt.NearText",
+          "Tgt.Chase",
+          "Tgt.NotFar"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "MQ.Fight",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hud",
+          "Tgt.Enemy",
+          "Tgt.Name",
+          "Tgt.Fight",
+          "Fight.Reach"
+        ]
+      },
+      "action": {
+        "type": "AliceCombat",
+        "combat": {
+          "spec": {
+            "client_size": [
+              2560,
+              1440
+            ],
+            "name": [
+              1000,
+              30,
+              600,
+              50
+            ],
+            "name_color": {
+              "lo": [
+                200,
+                150,
+                0
+              ],
+              "hi": [
+                255,
+                230,
+                110
+              ]
+            },
+            "name_min": 500,
+            "marker": [
+              [
+                200,
+                420,
+                1005,
+                830
+              ],
+              [
+                1355,
+                420,
+                1005,
+                830
+              ],
+              [
+                1205,
+                420,
+                150,
+                275
+              ],
+              [
+                1205,
+                730,
+                150,
+                520
+              ]
+            ],
+            "marker_color": {
+              "lo": [
+                210,
+                35,
+                60
+              ],
+              "hi": [
+                255,
+                72,
+                165
+              ]
+            },
+            "marker_min": 30,
+            "hp": [
+              939,
+              1284,
+              288,
+              3
+            ],
+            "hp_color": {
+              "lo": [
+                170,
+                0,
+                20
+              ],
+              "hi": [
+                255,
+                90,
+                160
+              ]
+            },
+            "skills": [
+              {
+                "name": "potion",
+                "key": "X",
+                "slot": [
+                  932,
+                  1312,
+                  36,
+                  36
+                ],
+                "ready_min": 60,
+                "interval_ms": 3000,
+                "hp_below": 0.4,
+                "no_target": true
+              },
+              {
+                "name": "skill_e",
+                "key": "E",
+                "slot": [
+                  1488,
+                  1378,
+                  42,
+                  40
+                ],
+                "ready_min": 60
+              },
+              {
+                "name": "skill_2",
+                "key": "R",
+                "slot": [
+                  1550,
+                  1378,
+                  42,
+                  40
+                ],
+                "ready_min": 60
+              },
+              {
+                "name": "skill_3",
+                "key": "T",
+                "slot": [
+                  1613,
+                  1378,
+                  42,
+                  40
+                ],
+                "ready_min": 60
+              },
+              {
+                "name": "left",
+                "key": "LMB",
+                "interval_ms": 500
+              },
+              {
+                "name": "right",
+                "key": "RMB",
+                "interval_ms": 500
+              }
+            ]
+          },
+          "hfov_deg": 74.8,
+          "yaw_px_per_degree": 7.2,
+          "far": "Tgt.Far",
+          "unwanted": "Tgt.Drop",
+          "exit": [
+            "Dlg.Icon",
+            "Dead"
+          ],
+          "end_after_ms": 3000,
+          "timeout_ms": 180000
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 300,
+      "max_hit": 500
     },
     {
       "name": "MQ.Attack",
@@ -1432,6 +1695,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Fight"
         },
         {
           "node": "MQ.Attack"
@@ -1532,6 +1798,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Fight"
         },
         {
           "node": "MQ.Attack"
@@ -1658,6 +1927,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.Fight"
+        },
+        {
           "node": "MQ.Attack"
         },
         {
@@ -1758,6 +2030,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Fight"
         },
         {
           "node": "MQ.Attack"
@@ -1862,6 +2137,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.Fight"
+        },
+        {
           "node": "MQ.Attack"
         },
         {
@@ -1962,6 +2240,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.Fight"
+        },
+        {
           "node": "MQ.Attack"
         },
         {
@@ -2059,6 +2340,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Fight"
         },
         {
           "node": "MQ.Attack"
@@ -2284,6 +2568,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.Fight"
+        },
+        {
           "node": "MQ.Attack"
         },
         {
@@ -2497,6 +2784,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.Fight"
+        },
+        {
           "node": "MQ.Attack"
         },
         {
@@ -2635,6 +2925,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.Fight"
+        },
+        {
           "node": "MQ.Attack"
         },
         {
@@ -2741,6 +3034,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.Fight"
+        },
+        {
           "node": "MQ.Attack"
         },
         {
@@ -2826,6 +3122,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.Fight"
+        },
+        {
           "node": "MQ.Attack"
         },
         {
@@ -2895,6 +3194,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.Fight"
         },
         {
           "node": "MQ.Attack"

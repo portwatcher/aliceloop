@@ -30,6 +30,9 @@ type RunOptions struct {
 	Tick time.Duration
 	// Serial makes capture and input take turns (one connection).
 	Serial bool
+	// Stop reports an operator's stop, checked every tick; the fight ends
+	// without an error.
+	Stop func() bool
 	// OnFrame and OnTick observe the fight, for its log.
 	OnFrame func(img image.Image, f Features, c Checks, at time.Time)
 	OnTick  func(now time.Time, d Decision)
@@ -145,6 +148,9 @@ func (r *runner) control(ctx context.Context, errc <-chan error) error {
 		}
 		if err := r.letGo(ctx, now); err != nil {
 			return err
+		}
+		if r.o.Stop != nil && r.o.Stop() {
+			return nil
 		}
 		if fg != nil && !fg.Foreground() {
 			r.releaseAll(ctx)

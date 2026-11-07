@@ -178,6 +178,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -268,6 +269,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -496,6 +498,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -623,6 +626,22 @@
       "param": {
         "any_of": [
           "Hud"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Fight.Reach": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Tgt.NearText",
+          "Tgt.Chase",
+          "Tgt.NotFar"
         ]
       },
       "type": "Or"
@@ -814,6 +833,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -923,6 +943,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -966,6 +987,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -1044,6 +1066,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -1147,6 +1170,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -1282,6 +1306,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -1362,6 +1387,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -1400,6 +1426,205 @@
         "all_of": [
           "Hud",
           "Track.Main"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.Fight": {
+    "action": {
+      "param": {
+        "custom_action": "AliceCombat",
+        "custom_action_param": {
+          "spec": {
+            "client_size": [
+              2560,
+              1440
+            ],
+            "name": [
+              1000,
+              30,
+              600,
+              50
+            ],
+            "name_color": {
+              "lo": [
+                200,
+                150,
+                0
+              ],
+              "hi": [
+                255,
+                230,
+                110
+              ]
+            },
+            "name_min": 500,
+            "marker": [
+              [
+                200,
+                420,
+                1005,
+                830
+              ],
+              [
+                1355,
+                420,
+                1005,
+                830
+              ],
+              [
+                1205,
+                420,
+                150,
+                275
+              ],
+              [
+                1205,
+                730,
+                150,
+                520
+              ]
+            ],
+            "marker_color": {
+              "lo": [
+                210,
+                35,
+                60
+              ],
+              "hi": [
+                255,
+                72,
+                165
+              ]
+            },
+            "marker_min": 30,
+            "hp": [
+              939,
+              1284,
+              288,
+              3
+            ],
+            "hp_color": {
+              "lo": [
+                170,
+                0,
+                20
+              ],
+              "hi": [
+                255,
+                90,
+                160
+              ]
+            },
+            "skills": [
+              {
+                "name": "potion",
+                "key": "X",
+                "slot": [
+                  932,
+                  1312,
+                  36,
+                  36
+                ],
+                "ready_min": 60,
+                "interval_ms": 3000,
+                "hp_below": 0.4,
+                "no_target": true
+              },
+              {
+                "name": "skill_e",
+                "key": "E",
+                "slot": [
+                  1488,
+                  1378,
+                  42,
+                  40
+                ],
+                "ready_min": 60
+              },
+              {
+                "name": "skill_2",
+                "key": "R",
+                "slot": [
+                  1550,
+                  1378,
+                  42,
+                  40
+                ],
+                "ready_min": 60
+              },
+              {
+                "name": "skill_3",
+                "key": "T",
+                "slot": [
+                  1613,
+                  1378,
+                  42,
+                  40
+                ],
+                "ready_min": 60
+              },
+              {
+                "name": "left",
+                "key": "LMB",
+                "interval_ms": 500
+              },
+              {
+                "name": "right",
+                "key": "RMB",
+                "interval_ms": 500
+              }
+            ]
+          },
+          "hfov_deg": 74.8,
+          "yaw_px_per_degree": 7.2,
+          "far": "Tgt.Far",
+          "unwanted": "Tgt.Drop",
+          "exit": [
+            "Dlg.Icon",
+            "Dead"
+          ],
+          "end_after_ms": 3000,
+          "timeout_ms": 180000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 500,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.Fight",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "Tgt.Enemy",
+          "Tgt.Name",
+          "Tgt.Fight",
+          "Fight.Reach"
         ]
       },
       "type": "And"
@@ -1464,6 +1689,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -1543,6 +1769,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -1584,6 +1811,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -1623,6 +1851,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -1696,6 +1925,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -1741,6 +1971,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -1810,6 +2041,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -1853,6 +2085,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",
@@ -1890,6 +2123,7 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.Fight",
       "MQ.Attack",
       "MQ.Defend",
       "MQ.Approach",

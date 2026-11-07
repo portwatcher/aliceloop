@@ -26,7 +26,7 @@ import sys
 
 from aion2 import (ALT, ESC, KEY_1, KEY_F, KEY_W, LMB, RMB, SPACE, R_AUTOMOVE, R_CAST, R_DEATH, R_REVIVE, R_DLG_ICON, R_FIELD_PARTS, R_HP, R_HUD, R_PROMPT,
                    R_MODE, R_TARGET, R_TARGET_DIST, R_TRACK, R_TRACK_DIST, R_TRACK_ICON, TAB, absent, add, blocked, combo, color, done, entry,
-                   gated, idle, nodes, number, ocr, presence, refs, screen, screens, template, text)
+                   fight, gated, idle, nodes, number, ocr, presence, refs, screen, screens, template, text)
 
 # Alt+1 presses one run may make: a quest step takes one to three (walk,
 # then arrive or talk), so about twenty to sixty steps.
@@ -138,7 +138,7 @@ combo("Tgt.Marker", "Or", [f"Tgt.Marker{i}" for i in range(1, len(R_FIELD_PARTS)
 # and cut fights short (2026-11-03, two rounds out of twelve).
 absent("Tgt.Gone", "Tgt.Enemy")
 
-LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Dialogue", "MQ.Cast", "MQ.Interact", "MQ.Attack", "MQ.Defend", "MQ.Approach", "MQ.Cycle", "MQ.Target",
+LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Dialogue", "MQ.Cast", "MQ.Interact", "MQ.Fight", "MQ.Attack", "MQ.Defend", "MQ.Approach", "MQ.Cycle", "MQ.Target",
         "MQ.DgTarget", "MQ.DgNav", "MQ.Moving", "MQ.Go", "MQ.End", "MQ.Wait"]
 L = refs(*LOOP)
 STUCK = refs("MQ.Stuck")
@@ -178,6 +178,37 @@ gated("MQ.Interact", {"type": "And", "all_of": ["Hud", "Track.Near", "Prompt"]},
       {"readings": [text("prompt", "Prompt"), text("dist", "Track.Near")],
        "when": {"all": [{"roi": "prompt", "not_empty": True}, {"roi": "dist", "not_empty": True}]}, "key": KEY_F},
       L, RETRY, post=1500, max_hit=300)
+
+# A fight (docs/combat.md): one AliceCombat action faces the selected enemy
+# with small mouse moves, walks in while Tgt.Far reads, uses the ready
+# skills in order with LMB and RMB between them, drinks below 40 % health,
+# selects (Tab) only while hit, and ends 3 s after nothing is selected or
+# hitting. It starts on a wanted enemy within the chase; the dispatch
+# steps below stay for what it hands back (a target it dropped, a
+# dialogue). The slots' ready brightness and the keys of the two skills
+# after E are first guesses, to be read with aliceloop combat on the live
+# game; the yaw gain is the one measured in Clione (aliceloop calibrate).
+COMBAT_SPEC = {
+    "client_size": [2560, 1440],
+    "name": R_TARGET, "name_color": {"lo": [200, 150, 0], "hi": [255, 230, 110]}, "name_min": 500,
+    "marker": R_FIELD_PARTS, "marker_color": {"lo": [210, 35, 60], "hi": [255, 72, 165]}, "marker_min": 30,
+    # 984-1226 red at 774/919 HP (2026-11-03): full is 288 px from 939
+    "hp": [939, 1284, 288, 3], "hp_color": {"lo": [170, 0, 20], "hi": [255, 90, 160]},
+    "skills": [
+        {"name": "potion", "key": "X", "slot": [932, 1312, 36, 36], "ready_min": 60, "hp_below": 0.4, "no_target": True,
+         "interval_ms": 3000},
+        {"name": "skill_e", "key": "E", "slot": [1488, 1378, 42, 40], "ready_min": 60},
+        {"name": "skill_2", "key": "R", "slot": [1550, 1378, 42, 40], "ready_min": 60},
+        {"name": "skill_3", "key": "T", "slot": [1613, 1378, 42, 40], "ready_min": 60},
+        {"name": "left", "key": "LMB", "interval_ms": 500},
+        {"name": "right", "key": "RMB", "interval_ms": 500},
+    ],
+}
+combo("Fight.Reach", "Or", ["Tgt.NearText", "Tgt.Chase", "Tgt.NotFar"])
+fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tgt.Fight", "Fight.Reach"]},
+      {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "far": "Tgt.Far", "unwanted": "Tgt.Drop",
+       "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 3000, "timeout_ms": 180000},
+      L, RETRY, max_hit=500)
 
 # Combat. In range, LMB and RMB alternate (the owner's teaching; 0/3 -> 3/3
 # on 2026-11-03 at 4 m) until the target is gone, out of range, or a

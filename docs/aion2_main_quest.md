@@ -30,6 +30,7 @@ frame and takes the first state that holds, in this order:
 | `MQ.Dialogue` | the cinematic dialogue's F icon | F every 180 ms until the HP numbers are back |
 | `MQ.Cast` | a cast bar ("Searching...") | none |
 | `MQ.Interact` | an F prompt within 5 m of the objective | F |
+| `MQ.Fight` | a wanted enemy selected (a quest enemy, or any while hurt) within the 25 m chase | the whole fight in one `AliceCombat` ([combat.md](combat.md)): faces it, walks in, the ready skills in order between LMB and RMB, a potion below 40 % health, Tab only while hit; ends 3 s after nothing is selected or hitting |
 | `MQ.Attack` | an enemy selected within 4 m, a quest enemy or the character hurt | LMB, RMB alternately, up to 12 rounds, stopped when the enemy's name is gone, it is out of range, or a dialogue opens |
 | `MQ.Defend` | HP below its maximum, no enemy selected in range | Tab (the nearest enemy) |
 | `MQ.Approach` | a quest enemy selected 5–25 m away at a combat objective | aim the camera at its overhead health bar, hold W 700 ms |

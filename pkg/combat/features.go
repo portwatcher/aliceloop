@@ -94,24 +94,23 @@ func count(img *image.RGBA, r image.Rectangle, c Color) int {
 	return n
 }
 
-// fill is the share of r's columns holding the colour in any row.
+// fill is the share of r's width from its first to its last column holding
+// the colour: a bar fills from one end, and the numbers printed over it
+// (774/919) cover some of its columns.
 func fill(img *image.RGBA, r image.Rectangle, c Color) float64 {
 	if r.Dx() <= 0 {
 		return 0
 	}
-	cols := make([]bool, r.Dx())
+	lo, hi := r.Max.X, r.Min.X-1
 	each(img, r, func(x, _ int, cr, cg, cb uint8) {
 		if c.has(cr, cg, cb) {
-			cols[x-r.Min.X] = true
+			lo, hi = min(lo, x), max(hi, x)
 		}
 	})
-	n := 0
-	for _, v := range cols {
-		if v {
-			n++
-		}
+	if hi < lo {
+		return 0
 	}
-	return float64(n) / float64(len(cols))
+	return float64(hi-lo+1) / float64(r.Dx())
 }
 
 // brightness is r's mean of max(R, G, B).

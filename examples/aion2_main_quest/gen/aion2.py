@@ -117,6 +117,15 @@ def gated(name, recognition, require, nxt, err, post=500, max_hit=None, pre=0, r
     add(n)
 
 
+def fight(name, recognition, combat, nxt, err, post=300, max_hit=None):
+    """A whole fight in one AliceCombat action (pkg/combat)."""
+    n = {"name": name, "recognition": recognition, "action": {"type": "AliceCombat", "combat": combat},
+         "next": nxt, "on_error": err, "rate_limit_ms": 300, "pre_delay_ms": 0, "post_delay_ms": post}
+    if max_hit is not None:
+        n["max_hit"] = max_hit
+    add(n)
+
+
 def idle(name, recognition, nxt, err, post, max_hit, timeout=None):
     n = {"name": name, "recognition": recognition, "action": {"type": "DoNothing"}, "next": nxt, "on_error": err,
          "rate_limit_ms": 300, "post_delay_ms": post, "max_hit": max_hit}

@@ -49,8 +49,9 @@ type Spec struct {
 	Marker      []Box `json:"marker"`
 	MarkerColor Color `json:"marker_color"`
 	MarkerMin   int   `json:"marker_min"`
-	// HP is a thin box across the character's health bar; HPColor is the
-	// bar's fill. The share of HP's columns with fill is the health left.
+	// HP is a thin box across the character's health bar, as wide as the
+	// bar at full health; HPColor is its fill. The share of the box from the
+	// first to the last filled column is the health left.
 	HP      Box   `json:"hp"`
 	HPColor Color `json:"hp_color"`
 	// Skills in order of priority: the first one that may be used is.
