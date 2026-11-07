@@ -60,7 +60,7 @@ func (c *Components) combat(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	start := time.Now()
 	var mu sync.Mutex // last and presses, between the two loops
 	var last combat.Status
-	var lastStep time.Time
+	var lastStep, lastFrame time.Time
 	presses := map[string]int{}
 	opts := combat.RunOptions{
 		Serial: live.Serial(),
@@ -104,7 +104,13 @@ func (c *Components) combat(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 			step := combatStep{Elapsed: at.Sub(start).Seconds(), Features: ft, Checks: ch, Status: last, Presses: presses}
 			presses = map[string]int{}
 			mu.Unlock()
-			c.record(node.Combat+".step", arg.CurrentTaskName, true, step, nil, nil)
+			// a frame a second with the steps: a boss's attacks are what
+			// the next fight should dodge
+			var frame image.Image
+			if at.Sub(lastFrame) >= time.Second {
+				frame, lastFrame = img, at
+			}
+			c.record(node.Combat+".step", arg.CurrentTaskName, true, step, nil, frame)
 		},
 	}
 	res, err := combat.Run(rctx, f, combatLive{live}, opts)
