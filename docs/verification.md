@@ -1059,3 +1059,20 @@ fallback off. Each failure was fixed in the recipe and the run repeated.
   in one run.
 - The SendInput foreground unlock never had to act: every input found its
   game already in front, so it is still without a live proof.
+
+## 2026-11-08: both dailies unbroken on the 11-07 recipes
+
+Both dailies ran on main 0308cf0 through the elevated runner, model fallback
+off, each as one run with no `--entry` resumption and no recipe change.
+
+- **Genshin 7.2** (run `20261107T214218Z-8e599e38`, 06:42-07:04): craft 2
+  (condensed 3 → 5, resin 200 → 80), four domain wins, three condensed
+  claims verified 5 → 4 → 3 → 2, commission 0 → 4 with 120/120 spent. The
+  fourth win's claim was refused by a full artifact bag: in 7.2 the toast
+  圣遗物背包空间不足 comes on the F at the tree, before any dialog, so the
+  optional `Claim` failed as "dialog not reached". That is the owner's
+  inventory, not a recipe fault.
+- **ZZZ** (run `20261107T220832Z-6b24c886`, 07:08-07:41): `run` started the
+  client and passed all five stages from the title in one run: Coffee
+  240 → 320 verified, Combat 320 → 2 with 16/16 deltas verified.
+- The SendInput foreground unlock again never had to act.
