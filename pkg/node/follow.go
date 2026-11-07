@@ -31,6 +31,11 @@ type FollowSpec struct {
 	// author's pitch (camera settings differ between players).
 	LookaheadUnits float64 `json:"lookahead_units,omitempty"`
 	PitchOffsetDeg float64 `json:"pitch_offset_deg,omitempty"`
+	// ApproachMaxUnits is how far off the route (map units, default 40)
+	// the leg may start, or be pushed by a fight, and still walk back to it
+	// before following; farther fails the leg. A route split at its fights
+	// starts each leg wherever the fight before it ended.
+	ApproachMaxUnits float64 `json:"approach_max_units,omitempty"`
 }
 
 func (p NavigateParams) validateFollow() error {
@@ -48,8 +53,9 @@ func (p NavigateParams) validateFollow() error {
 		return fmt.Errorf("%s sprint_s must be 0–60 and sprint_rest_s 0–120", Navigate)
 	}
 	if f := p.Follow; f != nil {
-		if f.LookaheadUnits < 0 || f.LookaheadUnits > 20 || math.Abs(f.PitchOffsetDeg) > 45 || math.IsNaN(f.LookaheadUnits+f.PitchOffsetDeg) {
-			return fmt.Errorf("%s follow needs lookahead_units 0–20 and pitch_offset_deg within ±45", Navigate)
+		if f.LookaheadUnits < 0 || f.LookaheadUnits > 20 || math.Abs(f.PitchOffsetDeg) > 45 || f.ApproachMaxUnits < 0 || f.ApproachMaxUnits > 200 ||
+			math.IsNaN(f.LookaheadUnits+f.PitchOffsetDeg+f.ApproachMaxUnits) {
+			return fmt.Errorf("%s follow needs lookahead_units 0–20, pitch_offset_deg within ±45 and approach_max_units 0–200", Navigate)
 		}
 		for _, s := range f.Swim {
 			if !(s[0] >= 0 && s[1] > s[0]) || math.IsInf(s[1], 0) {
@@ -83,7 +89,7 @@ func (p NavigateParams) NewFollower(route []map3d.RoutePose) (*follow.Follower, 
 		}
 	}
 	params := follow.Params{From: p.Target.From, To: p.Target.To, Lookahead: spec.LookaheadUnits,
-		PitchOffsetDeg: spec.PitchOffsetDeg, MaxOffset: p.Target.maxOffset(), Arrive: p.ArrivalRadius,
+		PitchOffsetDeg: spec.PitchOffsetDeg, MaxOffset: p.Target.maxOffset(), Arrive: p.ArrivalRadius, ApproachMax: spec.ApproachMaxUnits,
 		AdaptGains: true, SprintS: sprintS, SprintRestS: c.SprintRestS}
 	if p.CoastMS > 0 {
 		params.CoastS = float64(p.CoastMS) / 1000

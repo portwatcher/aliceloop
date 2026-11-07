@@ -60,6 +60,11 @@ type Params struct {
 	Hold bool
 	// AdaptGains refines the gains from the turn each fix measures.
 	AdaptGains bool
+	// ApproachMax is how far from the route, in map units, the actor may be
+	// for the follower to walk back to it (ApproachDone close) instead of
+	// failing with ErrOffRoute: at the start of a leg that begins where a
+	// fight or an interaction left the actor, or after being pushed off.
+	ApproachMax, ApproachDone float64
 	// SprintS is how long the actor can sprint on full stamina (0: never),
 	// SprintRestS how long stamina takes to refill. The follower sprints on
 	// straight stretches while the view is on target, and once out of
@@ -70,7 +75,7 @@ type Params struct {
 // Defaults are the parameters a zero field takes.
 var Defaults = Params{Lookahead: 1.5, CrossDegPerUnit: 10, CrossMaxDeg: 15, VertDegPerUnit: 8, VertMaxDeg: 15,
 	Response: 4, MaxRateDeg: 240, MaxAccelDeg: 720, CorrectionS: 0.6, DeadbandDeg: 0.75, SprintRestS: 6, PitchMin: -70, PitchMax: 45, MaxOffset: 10, CoastS: 2.5, StopS: 8,
-	TurnInPlaceDeg: 50, Arrive: 1}
+	TurnInPlaceDeg: 50, Arrive: 1, ApproachMax: 40, ApproachDone: 3}
 
 func (p Params) withDefaults() Params {
 	d := Defaults
@@ -97,6 +102,8 @@ func (p Params) withDefaults() Params {
 	set(&p.StopS, d.StopS)
 	set(&p.TurnInPlaceDeg, d.TurnInPlaceDeg)
 	set(&p.Arrive, d.Arrive)
+	set(&p.ApproachMax, d.ApproachMax)
+	set(&p.ApproachDone, d.ApproachDone)
 	return p
 }
 
@@ -122,6 +129,10 @@ type Status struct {
 	FixAgeS  float64 `json:"fix_age_s"`
 	Coasting bool    `json:"coasting,omitempty"`
 	Moving   bool    `json:"moving,omitempty"`
+	// Approach says the actor is walking back to the route; Reacquire that
+	// it waits for a fix after an interruption.
+	Approach  bool `json:"approach,omitempty"`
+	Reacquire bool `json:"reacquire,omitempty"`
 	Sprint   bool    `json:"sprint,omitempty"`
 	Stamina  float64 `json:"stamina,omitempty"`
 	Done     bool    `json:"done,omitempty"`
@@ -171,6 +182,11 @@ type Follower struct {
 	carryX, carryY   float64
 	corrYaw, corrPit float64
 	sprint           sprinter
+	// back to the route (approach.go)
+	approaching bool
+	target      Pose       // the route point walked to
+	pos         [3]float64 // the camera at the last fix
+	reacquire   bool       // no fix since an interruption
 }
 
 type fixView struct {
@@ -196,33 +212,29 @@ func New(track *Track, g Gains, p Params) (*Follower, error) {
 }
 
 // OnFix takes the localizer's answer for a frame captured at captured.
-// Only a located fix moves the estimates. It returns ErrOffRoute when the
-// actor is off the route, at the first fix or on five fixes in a row.
+// Only a located fix moves the estimates. An actor off the route by more
+// than MaxOffset (at the first fix, after an interruption, or on three fixes
+// in a row) walks back to it when within ApproachMax; farther, OnFix returns
+// ErrOffRoute.
 func (f *Follower) OnFix(fix map3d.Fix, captured time.Time) error {
 	if !fix.Located() || len(fix.Forward) != 3 {
 		return nil
 	}
 	pos := [3]float64{fix.Position[0], fix.Position[1], fix.Position[2]}
 	yaw, pitch := ViewAngles([3]float64{fix.Forward[0], fix.Forward[1], fix.Forward[2]})
-	from, to := f.from, f.to
-	if f.started {
-		pred := f.progressAt(captured)
-		from, to = math.Max(f.from, pred-3), math.Min(f.to, pred+6)
-	}
+	from, to := f.window(captured)
 	pr, ok := f.track.Project(pos, from, to)
-	if !ok || pr.Offset > f.p.MaxOffset {
-		if !f.started {
-			return fmt.Errorf("%w: %.1f map units from it", ErrOffRoute, pr.Offset)
-		}
-		if f.misses++; f.misses >= 5 {
-			return fmt.Errorf("%w: %.1f map units from it on %d fixes", ErrOffRoute, pr.Offset, f.misses)
-		}
-		return nil
+	if !ok {
+		return fmt.Errorf("%w: no route between %.1f and %.1f map units of path", ErrOffRoute, from, to)
+	}
+	if back, err := f.offRoute(pr, pos, captured); back || err != nil {
+		f.view(yaw, pitch, captured)
+		return err
 	}
 	f.misses = 0
-	if !f.started {
-		f.started = true
-		f.s, f.sAt, f.lastS, f.lastSAt = pr.L, captured, pr.L, captured
+	if !f.started || f.reacquire {
+		f.started, f.reacquire = true, false
+		f.s, f.sAt, f.lastS, f.lastSAt, f.rate = pr.L, captured, pr.L, captured, 0
 	} else {
 		if dt := captured.Sub(f.lastSAt).Seconds(); dt > 0.2 && !f.p.Hold {
 			r := math.Max(0, math.Min(8, (pr.L-f.lastS)/dt))
@@ -231,9 +243,15 @@ func (f *Follower) OnFix(fix map3d.Fix, captured time.Time) error {
 		}
 		f.s, f.sAt = pr.L, captured
 	}
-	f.proj = pr
+	f.proj, f.pos = pr, pos
+	f.view(yaw, pitch, captured)
+	return nil
+}
+
+// view sets the orientation from a fix: the fix's view plus what the mouse
+// turned since its frame.
+func (f *Follower) view(yaw, pitch float64, captured time.Time) {
 	f.learn(yaw, pitch, captured)
-	// the view now: the fix, plus what the mouse turned since its frame
 	f.yaw, f.pitch = yaw, pitch
 	kept := f.cmds[:0]
 	for _, c := range f.cmds {
@@ -245,7 +263,6 @@ func (f *Follower) OnFix(fix map3d.Fix, captured time.Time) error {
 	}
 	f.cmds = kept
 	f.lastFix = captured
-	return nil
 }
 
 // learn refines the gains from the turn measured between two fixes against
@@ -288,6 +305,9 @@ func (f *Follower) progressAt(at time.Time) float64 {
 // Tick decides the mouse move and the forward key at now. It assumes the
 // caller sends the move: the orientation estimate counts it.
 func (f *Follower) Tick(now time.Time) Decision {
+	if f.approaching || f.reacquire {
+		return f.tickBack(now)
+	}
 	if !f.started {
 		f.lastTick = now
 		return Decision{}
@@ -333,6 +353,18 @@ func (f *Follower) Tick(now time.Time) Decision {
 	yawDes, pitchDes := ref.Yaw-f.corrYaw, ref.Pitch+p.PitchOffsetDeg-f.corrPit
 	pitchDes = math.Max(p.PitchMin, math.Min(p.PitchMax, pitchDes))
 	st.YawDes, st.PitchDes = yawDes, pitchDes
+	d, ey, ep := f.turn(now, yawDes, pitchDes, dt)
+	d.Forward = !p.Hold && coasting && math.Abs(ey) < p.TurnInPlaceDeg
+	d.Sprint = f.sprint.tick(now, dt, p, d.Forward && age < 1 && math.Abs(ey) < sprintErrDeg &&
+		math.Abs(ep) < sprintErrDeg && f.track.Straight(s, sprintAhead, sprintTurnDeg))
+	st.Moving, st.Sprint, st.Stamina = d.Forward, d.Sprint, f.sprint.stamina
+	d.Status = st
+	return d
+}
+
+// turn moves the view toward yawDes and pitchDes for one tick: the mouse
+// move to send, counted in the orientation estimate, and the errors.
+func (f *Follower) turn(now time.Time, yawDes, pitchDes, dt float64) (Decision, float64, float64) {
 	ey, ep := Wrap(yawDes-f.yaw), pitchDes-f.pitch
 	f.wYaw = f.rate1(f.wYaw, ey, dt)
 	f.wPitch = f.rate1(f.wPitch, ep, dt)
@@ -352,12 +384,7 @@ func (f *Follower) Tick(now time.Time) Decision {
 		f.yaw += c.yaw
 		f.pitch += c.pitch
 	}
-	d.Forward = !p.Hold && coasting && math.Abs(ey) < p.TurnInPlaceDeg
-	d.Sprint = f.sprint.tick(now, dt, p, d.Forward && age < 1 && math.Abs(ey) < sprintErrDeg &&
-		math.Abs(ep) < sprintErrDeg && f.track.Straight(s, sprintAhead, sprintTurnDeg))
-	st.Moving, st.Sprint, st.Stamina = d.Forward, d.Sprint, f.sprint.stamina
-	d.Status = st
-	return d
+	return d, ey, ep
 }
 
 // rate1 is the next turn rate for one axis: the error's share asked for,

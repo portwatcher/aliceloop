@@ -218,10 +218,10 @@ func TestFollowerAlignsTheViewInPlace(t *testing.T) {
 	}
 }
 
-func TestFollowerRefusesToStartOffTheRouteAndStopsWhenBlind(t *testing.T) {
+func TestFollowerRefusesToStartFarOffTheRouteAndStopsWhenBlind(t *testing.T) {
 	tr, _ := NewTrack(teach(false), nil, 0.25)
 	f, _ := New(tr, Gains{YawPxPerDeg: 5, PitchPxPerDeg: 6}, Params{})
-	far := map3d.Fix{State: map3d.StateLocated, Position: []float64{40, 0, 0}, Forward: []float64{0, 0, -1}}
+	far := map3d.Fix{State: map3d.StateLocated, Position: []float64{-100, 0, 0}, Forward: []float64{0, 0, -1}}
 	if err := f.OnFix(far, time.Unix(0, 0)); !errors.Is(err, ErrOffRoute) {
 		t.Fatalf("off the route: %v", err)
 	}
@@ -282,5 +282,59 @@ func TestFollowerSkipsAnAuthorStandingStill(t *testing.T) {
 	d, maxOff := run(t, f, g, 90)
 	if !d.Done || d.Err != nil || maxOff > 4 {
 		t.Fatalf("done %v err %v off %.1f at %.1f", d.Done, d.Err, maxOff, d.Status.S)
+	}
+}
+
+// A leg that starts where a fight left the actor, 18 units beside the route
+// and facing away, walks back to it first and then follows it to the end.
+func TestFollowerWalksBackToTheRouteFirst(t *testing.T) {
+	for _, swim := range []bool{false, true} {
+		tr, _ := NewTrack(teach(swim), map[bool][]Span{true: {{From: 1900, To: 1931, Mode: Swim}}}[swim], 0.25)
+		g := newGame(swim, 3)
+		g.pos[0] -= 18
+		g.yaw = 160
+		f, _ := New(tr, Gains{YawPxPerDeg: 5, PitchPxPerDeg: 6}, Params{})
+		probe, _ := New(tr, Gains{YawPxPerDeg: 5, PitchPxPerDeg: 6}, Params{})
+		if err := probe.OnFix(g.fix(0), time.Unix(1000, 0)); err != nil || !probe.Tick(time.Unix(1000, 0)).Status.Approach {
+			t.Fatalf("swim=%v: 18 units off at the start does not walk back: %v", swim, err)
+		}
+		d, _ := run(t, f, g, 120)
+		end := path(1, swim)
+		gap := math.Sqrt(sq(g.pos[0]-end[0]) + sq(g.pos[1]-end[1]) + sq(g.pos[2]-end[2]))
+		if !d.Done || d.Err != nil || gap > 4 {
+			t.Fatalf("swim=%v: done %v err %v, ended %.1f from the end", swim, d.Done, d.Err, gap)
+		}
+	}
+}
+
+// An interruption freezes the progress: after it the follower waits for a
+// fix, finds the actor near where it stopped and goes on.
+func TestFollowerPicksUpAfterAnInterruption(t *testing.T) {
+	tr, _ := NewTrack(teach(false), nil, 0.25)
+	f, _ := New(tr, Gains{YawPxPerDeg: 5, PitchPxPerDeg: 6}, Params{})
+	at := time.Unix(0, 0)
+	on := func(pos [3]float64, s float64) error {
+		return f.OnFix(map3d.Fix{State: map3d.StateLocated, Position: pos[:], Forward: []float64{0, 0, -1}}, at.Add(time.Duration(s*float64(time.Second))))
+	}
+	cam := func(u float64) [3]float64 { p := path(u, false); return [3]float64{p[0], p[1], p[2] + 3} }
+	for i := 0; i <= 10; i++ { // walking: 0.1 of the route over 5 s
+		if err := on(cam(0.01*float64(i)), 0.5*float64(i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.Interrupted(at.Add(5 * time.Second))
+	f.Resumed(at.Add(65 * time.Second)) // a minute's fight
+	if d := f.Tick(at.Add(65100 * time.Millisecond)); d.Forward || d.DX != 0 || !d.Status.Reacquire {
+		t.Fatalf("moved before a fix after the fight: %+v", d.Status)
+	}
+	if d := f.Tick(at.Add(70 * time.Second)); d.Done {
+		t.Fatalf("gave up 5 s after the fight: %v", d.Err)
+	}
+	if err := on(cam(0.12), 70.2); err != nil {
+		t.Fatalf("the actor where it fought: %v", err)
+	}
+	d := f.Tick(at.Add(70300 * time.Millisecond))
+	if d.Status.Reacquire || d.Status.Approach || math.Abs(d.Status.L-tr.LAt(1900+30*0.12)) > 2 {
+		t.Fatalf("after the first fix: %+v", d.Status)
 	}
 }

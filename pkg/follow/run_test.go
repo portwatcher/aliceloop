@@ -123,7 +123,7 @@ func TestRunArrivesAndLetsGoOfTheKeys(t *testing.T) {
 	}
 }
 
-func TestRunPausesWithTheKeysUpToHandleAnInterrupt(t *testing.T) {
+func TestRunHandlesAFightAndGoesOnFromWhereItLeftTheActor(t *testing.T) {
 	lg := newLiveGame(12)
 	f := newRunFollower(t, Params{})
 	start := time.Now()
@@ -138,7 +138,12 @@ func TestRunPausesWithTheKeysUpToHandleAnInterrupt(t *testing.T) {
 		},
 		Handle: func(context.Context, string) error {
 			heldDuring = lg.anyHeld()
-			time.Sleep(200 * time.Millisecond)
+			// a fight: two seconds, the actor pushed 12 units aside and turned
+			lg.mu.Lock()
+			lg.g.pos[0] += 12
+			lg.g.yaw += 120
+			lg.mu.Unlock()
+			time.Sleep(2 * time.Second)
 			return nil
 		}})
 	if err != nil || !res.Arrived || len(res.Interrupts) != 1 || res.Interrupts[0] != "Popup.Close" {

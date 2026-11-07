@@ -116,7 +116,7 @@ type runner struct {
 	fixes, located int
 	interrupts     []string
 	// the progress watch, control loop only
-	bestL             float64
+	bestL, bestOff    float64
 	bestAt, startedAt time.Time
 }
 
@@ -196,6 +196,16 @@ func (r *runner) interrupt(ctx context.Context, name string) error {
 	r.mu.Lock()
 	r.interrupts = append(r.interrupts, name)
 	r.mu.Unlock()
+	// the follower stops predicting progress while the handler drives the
+	// actor, and picks the route up again after it (approach.go)
+	r.fmu.Lock()
+	r.f.Interrupted(time.Now())
+	r.fmu.Unlock()
+	defer func() {
+		r.fmu.Lock()
+		r.f.Resumed(time.Now())
+		r.fmu.Unlock()
+	}()
 	if r.o.Handle == nil {
 		return nil
 	}
@@ -210,6 +220,7 @@ func (r *runner) control(ctx context.Context, errc <-chan error) (Result, error)
 	defer tick.Stop()
 	fg, _ := r.io.(Foregrounder)
 	var res Result
+	away := false // the game left the front: the follower is interrupted
 	for {
 		var now time.Time
 		select {
@@ -237,10 +248,22 @@ func (r *runner) control(ctx context.Context, errc <-chan error) (Result, error)
 		}
 		if fg != nil && !fg.Foreground() {
 			r.release(ctx)
+			if !away {
+				away = true
+				r.fmu.Lock()
+				r.f.Interrupted(now)
+				r.fmu.Unlock()
+			}
 			if r.o.OnPause != nil {
 				r.o.OnPause(now, "the game is not in front")
 			}
 			continue
+		}
+		if away {
+			away = false
+			r.fmu.Lock()
+			r.f.Resumed(now)
+			r.fmu.Unlock()
 		}
 		r.fmu.Lock()
 		d := r.f.Tick(now)
@@ -271,8 +294,16 @@ func (r *runner) progress(now time.Time, st Status) error {
 	if r.startedAt.IsZero() {
 		r.startedAt, r.bestL, r.bestAt = now, st.L, now
 	}
-	if st.L >= r.bestL+1 {
-		r.bestL, r.bestAt = st.L, now
+	switch {
+	case st.Reacquire:
+		r.bestAt = now // waiting for a fix after an interruption is not a stall
+	case st.Approach:
+		// walking back: getting closer to the route is progress
+		if r.bestOff == 0 || st.Offset <= r.bestOff-1 {
+			r.bestOff, r.bestAt = st.Offset, now
+		}
+	case st.L >= r.bestL+1:
+		r.bestL, r.bestAt, r.bestOff = st.L, now, 0
 	}
 	if now.Sub(r.bestAt) > r.o.ProgressTimeout {
 		return fmt.Errorf("%w for %s at %.1f map units of path", ErrStuck, r.o.ProgressTimeout, st.L)
