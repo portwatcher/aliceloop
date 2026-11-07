@@ -1,0 +1,76 @@
+package node
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/portwatcher/aliceloop/pkg/combat"
+)
+
+// CombatParams is AliceCombat: one fight inside a single custom action,
+// fought the way a player fights (pkg/combat). The pipeline waits while it
+// runs; the action reads the screen itself and ends when no enemy is left,
+// a node in Exit hits, or TimeoutMS passes.
+//
+//	{"spec": {...}, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2,
+//	 "far": "Tgt.Far", "unwanted": "Tgt.Drop", "exit": ["Dlg.Icon"], "timeout_ms": 120000}
+type CombatParams struct {
+	// Spec is where the game shows the fight and the skills to use.
+	Spec combat.Spec `json:"spec"`
+	// HFOVDeg is the camera's horizontal field of view; YawPxPerDegree the
+	// mouse's gain (aliceloop calibrate).
+	HFOVDeg        float64 `json:"hfov_deg,omitempty"`
+	YawPxPerDegree float64 `json:"yaw_px_per_degree"`
+	// Forward walks to a target out of reach (default W); Select picks the
+	// nearest enemy (default TAB).
+	Forward string `json:"forward,omitempty"`
+	Select  string `json:"select,omitempty"`
+	// Far, Unwanted and Exit are recipe nodes read on a frame a few times a
+	// second: the target is out of reach; it is not one to fight; the fight
+	// is over (a dialogue opened).
+	Far      string   `json:"far,omitempty"`
+	Unwanted string   `json:"unwanted,omitempty"`
+	Exit     []string `json:"exit,omitempty"`
+	// GapMS, EndAfterMS and MaxSelects override the fighter's defaults
+	// (pkg/combat.Defaults).
+	GapMS      int `json:"gap_ms,omitempty"`
+	EndAfterMS int `json:"end_after_ms,omitempty"`
+	MaxSelects int `json:"max_selects,omitempty"`
+	// TimeoutMS caps the fight (1-3600000).
+	TimeoutMS int `json:"timeout_ms"`
+}
+
+func (p CombatParams) Validate() error {
+	if err := p.Spec.Validate(); err != nil {
+		return fmt.Errorf("%s: %w", Combat, err)
+	}
+	if !(p.YawPxPerDegree > 0) || p.HFOVDeg != 0 && (p.HFOVDeg < 20 || p.HFOVDeg > 150) {
+		return fmt.Errorf("%s needs the measured yaw_px_per_degree and hfov_deg 20-150", Combat)
+	}
+	if p.TimeoutMS < 1 || p.TimeoutMS > 3600000 || p.GapMS < 0 || p.GapMS > 10000 || p.EndAfterMS < 0 || p.EndAfterMS > 600000 || p.MaxSelects < 0 || p.MaxSelects > 1000 {
+		return fmt.Errorf("%s needs timeout_ms 1-3600000, gap_ms 0-10000, end_after_ms 0-600000 and max_selects 0-1000", Combat)
+	}
+	for _, n := range append([]string{p.Far, p.Unwanted}, p.Exit...) {
+		if n != "" && strings.TrimSpace(n) != n {
+			return fmt.Errorf("%s node name %q has spaces around it", Combat, n)
+		}
+	}
+	return nil
+}
+
+// Nodes are the recipe nodes the fight reads.
+func (p CombatParams) Nodes() []string {
+	var out []string
+	for _, n := range append([]string{p.Far, p.Unwanted}, p.Exit...) {
+		if n != "" {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// Params is the fighter's tuning.
+func (p CombatParams) Params() combat.Params {
+	return combat.Params{HFOVDeg: p.HFOVDeg, YawPxPerDeg: p.YawPxPerDegree, Forward: p.Forward, Select: p.Select,
+		GapMS: p.GapMS, EndAfterMS: p.EndAfterMS, MaxSelects: p.MaxSelects}
+}

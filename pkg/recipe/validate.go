@@ -98,7 +98,7 @@ var (
 	recognitionBlocks = map[string]string{DirectHit: "", OCR: "ocr", TemplateMatch: "image", FeatureMatch: "image", ColorMatch: "color", NeuralNetworkClassify: "classify", And: "all_of", Or: "any_of",
 		node.Screen: "screen", node.Compare: "compare", node.Decide: "decide", node.Heading: "heading", node.Bearing: "bearing", node.Absent: "absent"}
 	actionBlocks = map[string]string{DoNothing: "", Click: "", LongPress: "", Swipe: "", Scroll: "", ClickKey: "", LongPressKey: "", KeyDown: "", KeyUp: "", InputText: "", StopTask: "",
-		node.Require: "require", node.Snapshot: "snapshot", node.VerifyDelta: "verify_delta", node.Navigate: "navigate", node.Resolve: "resolve"}
+		node.Require: "require", node.Snapshot: "snapshot", node.VerifyDelta: "verify_delta", node.Navigate: "navigate", node.Combat: "combat", node.Resolve: "resolve"}
 )
 
 // RecognitionTypes lists the recognition types a recipe may use, sorted.
@@ -242,7 +242,7 @@ func (b Recipe) ClassifierModels() []string {
 
 func (b Recipe) validateAction(n *Node, ref func(string, string) error, attachments map[string]Attachment) error {
 	a := n.Action
-	blocks := map[string]bool{"require": a.Require != nil, "snapshot": a.Snapshot != nil, "verify_delta": a.VerifyDelta != nil, "navigate": a.Navigate != nil, "resolve": a.Resolve != nil}
+	blocks := map[string]bool{"require": a.Require != nil, "snapshot": a.Snapshot != nil, "verify_delta": a.VerifyDelta != nil, "navigate": a.Navigate != nil, "combat": a.Combat != nil, "resolve": a.Resolve != nil}
 	block, ok := actionBlocks[a.Type]
 	if !ok {
 		return fmt.Errorf("unknown action type %q", a.Type)
@@ -299,6 +299,16 @@ func (b Recipe) validateAction(n *Node, ref func(string, string) error, attachme
 		return readingRefs(a.VerifyDelta.Readings, ref)
 	case node.Navigate:
 		return b.validateNavigate(*a.Navigate, ref, attachments)
+	case node.Combat:
+		if err := a.Combat.Validate(); err != nil {
+			return err
+		}
+		for _, n := range a.Combat.Nodes() {
+			if err := ref("combat", n); err != nil {
+				return err
+			}
+		}
+		return nil
 	case node.Resolve:
 		return a.Resolve.Validate()
 	}

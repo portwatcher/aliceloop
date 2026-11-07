@@ -1,0 +1,125 @@
+package maaext
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"image"
+	"sync"
+	"time"
+
+	maa "github.com/MaaXYZ/maa-framework-go/v4"
+
+	"github.com/portwatcher/aliceloop/pkg/combat"
+	"github.com/portwatcher/aliceloop/pkg/node"
+)
+
+// combatStep is a fight's state about twice a second, kept as evidence.
+type combatStep struct {
+	Elapsed  float64         `json:"elapsed_s"`
+	Features combat.Features `json:"features"`
+	Checks   combat.Checks   `json:"checks"`
+	Status   combat.Status   `json:"status"`
+	Presses  map[string]int  `json:"presses,omitempty"`
+}
+
+type combatDetail struct {
+	Result combat.Result `json:"result"`
+}
+
+// combat is AliceCombat: the fight runs pkg/combat's loop on the session's
+// driver (LiveInput) while the pipeline waits, reading the recipe's Far,
+// Unwanted and Exit nodes on a frame a few times a second.
+func (c *Components) combat(ctx *maa.Context, arg *maa.CustomActionArg) bool {
+	var p node.CombatParams
+	err := decode(arg.CustomActionParam, &p)
+	if err == nil {
+		err = p.Validate()
+	}
+	io := &maaLeg{ctx: ctx, android: c.Android}
+	var f *combat.Fighter
+	if err == nil {
+		f, err = combat.New(p.Spec, p.Params())
+	}
+	if err != nil {
+		c.record(node.Combat, arg.CurrentTaskName, false, nil, err, nil)
+		return false
+	}
+	rctx, cancel := context.WithTimeout(c.context(), time.Duration(p.TimeoutMS)*time.Millisecond)
+	defer cancel()
+	var live LiveInput = maaLive{io}
+	if c.Live != nil {
+		live = c.Live
+	}
+	if !live.Foreground() {
+		if err := live.Move(rctx, 0, 0); err != nil {
+			c.record(node.Combat, arg.CurrentTaskName, false, nil, err, nil)
+			return false
+		}
+	}
+	start := time.Now()
+	var mu sync.Mutex // last and presses, between the two loops
+	var last combat.Status
+	var lastStep time.Time
+	presses := map[string]int{}
+	opts := combat.RunOptions{
+		Serial: live.Serial(),
+		Check: func(_ context.Context, img image.Image) (combat.Checks, error) {
+			var ch combat.Checks
+			var err error
+			if ch.Far, err = io.hits(img, p.Far); err != nil {
+				return ch, err
+			}
+			if ch.Unwanted, err = io.hits(img, p.Unwanted); err != nil {
+				return ch, err
+			}
+			for _, n := range p.Exit {
+				if ch.Exit, err = io.hits(img, n); err != nil || ch.Exit {
+					return ch, err
+				}
+			}
+			return ch, nil
+		},
+		OnTick: func(_ time.Time, d combat.Decision) {
+			mu.Lock()
+			defer mu.Unlock()
+			last = d.Status
+			if d.Press != "" {
+				presses[d.Press]++
+			}
+		},
+		OnFrame: func(img image.Image, ft combat.Features, ch combat.Checks, at time.Time) {
+			io.lastFrame = img
+			if at.Sub(lastStep) < 500*time.Millisecond {
+				return
+			}
+			lastStep = at
+			mu.Lock()
+			step := combatStep{Elapsed: at.Sub(start).Seconds(), Features: ft, Checks: ch, Status: last, Presses: presses}
+			presses = map[string]int{}
+			mu.Unlock()
+			c.record(node.Combat+".step", arg.CurrentTaskName, true, step, nil, nil)
+		},
+	}
+	res, err := combat.Run(rctx, f, combatLive{live}, opts)
+	if errors.Is(err, context.DeadlineExceeded) {
+		err = fmt.Errorf("%s: no end to the fight within %d ms", node.Combat, p.TimeoutMS)
+	}
+	c.record(node.Combat, arg.CurrentTaskName, err == nil, combatDetail{Result: res}, err, io.lastFrame)
+	return err == nil
+}
+
+// hits says whether the recipe node's recognition hits on img ("" never).
+func (l *maaLeg) hits(img image.Image, name string) (bool, error) {
+	if name == "" {
+		return false, nil
+	}
+	d, err := l.ctx.RunRecognition(name, img)
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", name, err)
+	}
+	return d != nil && d.Hit, nil
+}
+
+// combatLive is the session's driver as pkg/combat's IO (Foreground included).
+type combatLive struct{ LiveInput }

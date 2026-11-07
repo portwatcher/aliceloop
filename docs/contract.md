@@ -107,6 +107,7 @@ The lists between `<!-- sync:… -->` markers and the two passages between `<!--
 | `AliceSnapshot` | AliceLoop | `snapshot` | records 1–16 number readings as exact decimals under an `id` |
 | `AliceVerifyDelta` | AliceLoop | `verify_delta` | checks the exact change against a snapshot (a constant, or `amount × factor × sign`, with an optional `drift` for a regenerating resource); fails closed and consumes the snapshot |
 | `AliceNavigate` | AliceLoop | `navigate` | one closed-loop leg along a `route` attachment, localized by HUD coordinates or a minimap on a `world_map`, under step and time caps; a frame without a fix sends no input and is skipped, up to `max_lost` (default 30) in a row; the reserved kinds (`map_marker`, `map_poi`, `hud_marker`, `free_6dof`) fail validation |
+| `AliceCombat` | AliceLoop | `combat` | one fight under a `timeout_ms` cap, read from the screen several times a second: faces the selected enemy's overhead bar with small mouse moves, walks in while the recipe's `far` node hits, uses the first ready skill of the `spec` in order (a slot's icon brightness, the skill's own interval, a gap between presses), drinks below a health share, selects an enemy only while hit, and ends once nothing is selected or hits for `end_after_ms` or an `exit` node hits; keys are released however it ends |
 | `AliceResolve` | AliceLoop | `resolve` | hands a blocker `{kind, reason}` to the resolver chain (N6) |
 
 <!-- /sync -->

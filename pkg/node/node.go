@@ -31,13 +31,14 @@ const (
 	Snapshot    = "AliceSnapshot"    // action: capture exact decimals before spending
 	VerifyDelta = "AliceVerifyDelta" // action: verify the exact change afterwards
 	Navigate    = "AliceNavigate"    // action: closed-loop navigation leg
+	Combat      = "AliceCombat"      // action: one fight, fought from the screen
 	Resolve     = "AliceResolve"     // action: run the blocker resolver chain
 )
 
 // Recognitions and Actions list the component names by kind.
 var (
 	Recognitions = []string{Screen, Compare, Decide, Heading, Bearing, Absent}
-	Actions      = []string{Require, Snapshot, VerifyDelta, Navigate, Resolve}
+	Actions      = []string{Require, Snapshot, VerifyDelta, Navigate, Combat, Resolve}
 )
 
 // Reading kinds.

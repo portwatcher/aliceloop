@@ -139,9 +139,9 @@ func (b Recipe) action(a Action) map[string]any {
 		p := *a.Require
 		p.Avoid = append(append([]string(nil), p.Avoid...), b.Avoid...)
 		typ, param["custom_action"], param["custom_action_param"] = "Custom", a.Type, p
-	case node.Snapshot, node.VerifyDelta, node.Navigate, node.Resolve:
+	case node.Snapshot, node.VerifyDelta, node.Navigate, node.Combat, node.Resolve:
 		typ, param["custom_action"] = "Custom", a.Type
-		param["custom_action_param"] = firstNonNil(a.Snapshot, a.VerifyDelta, a.Navigate, a.Resolve)
+		param["custom_action_param"] = firstNonNil(a.Snapshot, a.VerifyDelta, a.Navigate, a.Combat, a.Resolve)
 	}
 	return map[string]any{"type": typ, "param": param}
 }
@@ -194,6 +194,8 @@ func isNil(v any) bool {
 	case *node.VerifyDeltaParams:
 		return p == nil
 	case *node.NavigateParams:
+		return p == nil
+	case *node.CombatParams:
 		return p == nil
 	case *node.ResolveParams:
 		return p == nil

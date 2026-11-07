@@ -193,6 +193,7 @@ type Action struct {
 	Snapshot    *node.SnapshotParams    `json:"snapshot,omitempty"`
 	VerifyDelta *node.VerifyDeltaParams `json:"verify_delta,omitempty"`
 	Navigate    *node.NavigateParams    `json:"navigate,omitempty"`
+	Combat      *node.CombatParams      `json:"combat,omitempty"`
 	Resolve     *node.ResolveParams     `json:"resolve,omitempty"`
 }
 
