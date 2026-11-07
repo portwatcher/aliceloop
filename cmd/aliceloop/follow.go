@@ -163,17 +163,33 @@ type followRun struct {
 	sprint  string
 	out     string
 	stdout  io.Writer
-
-	fmu sync.Mutex // the follower
-	dmu sync.Mutex // the driver
 }
 
-// window runs the follower against the game window: one loop captures and
-// localizes, the other ticks the follower every 10 ms and sends its mouse
-// moves (small and often, so the camera turns smoothly) and the forward and
-// sprint keys. Input waits until the game is in front, pauses when it is
-// not, and stops at once on the stop key; the keys are released whatever
-// ends the run.
+// winFollowIO is a run's game: the window's own driver and the model
+// service.
+type winFollowIO struct {
+	d      *win32.Driver
+	client *map3d.Client
+}
+
+func (w winFollowIO) Capture(ctx context.Context) (image.Image, error) { return w.d.CaptureRaw(ctx) }
+func (w winFollowIO) Locate(ctx context.Context, img image.Image) (map3d.Fix, error) {
+	return w.client.Locate(ctx, img)
+}
+func (w winFollowIO) Move(ctx context.Context, dx, dy int) error { return w.d.MouseMoveRel(ctx, dx, dy) }
+func (w winFollowIO) Key(ctx context.Context, key string, down bool) error {
+	if down {
+		return w.d.KeyDown(ctx, key)
+	}
+	return w.d.KeyUp(ctx, key)
+}
+func (w winFollowIO) Foreground() bool { return w.d.Foreground() }
+
+// window runs the follower against the game window (follow.Run). It starts
+// once the game is in front and stops at once on the stop key. It logs the
+// fixes and the ticks (one row per 50 ms) to the timeline, saves the frames
+// the map could not place (one a second) and one every two seconds, and
+// prints a line a second.
 func (r *followRun) window(ctx context.Context, title string, limit time.Duration) error {
 	src, err := newWindowSource(ctx, title, 0)
 	if err != nil {
@@ -193,159 +209,65 @@ func (r *followRun) window(ctx context.Context, title string, limit time.Duratio
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	start := time.Now()
-	errc := make(chan error, 1)
-	go r.perceive(ctx, src, start, errc)
-
-	held := map[string]bool{}
-	up := func(key string) {
-		if !held[key] {
-			return
-		}
-		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
-		defer cancel()
-		r.dmu.Lock()
-		_ = d.KeyUp(rctx, key)
-		r.dmu.Unlock()
-		held[key] = false
-	}
-	down := func(key string) error {
-		if held[key] || key == "" {
-			return nil
-		}
-		r.dmu.Lock()
-		defer r.dmu.Unlock()
-		held[key] = true
-		return d.KeyDown(ctx, key)
-	}
-	release := func() {
-		up(r.sprint)
-		up(r.forward)
-	}
-	defer release()
-	tick := time.NewTicker(10 * time.Millisecond)
-	defer tick.Stop()
-	lastPrint, lastRow := time.Time{}, time.Time{}
+	var lastLost, lastKeep, lastPrint, lastRow time.Time
 	sumX, sumY := 0, 0
-	for {
-		var now time.Time
-		select {
-		case <-ctx.Done():
-			fmt.Fprintln(r.stdout, "time limit reached")
-			return nil
-		case err := <-errc:
-			return err
-		case now = <-tick.C:
-		}
-		if win32.KeyPressed(r.stopKey) {
-			release()
-			fmt.Fprintf(r.stdout, "stopped by %s\n", r.stopKey)
-			return nil
-		}
-		if !d.Foreground() {
-			release()
-			r.tl.write(followRow{Kind: "pause", At: now, T: now.Sub(start).Seconds(), Note: "the game is not in front"})
-			continue
-		}
-		r.fmu.Lock()
-		dec := r.f.Tick(now)
-		r.fmu.Unlock()
-		if dec.DX != 0 || dec.DY != 0 {
-			r.dmu.Lock()
-			err = d.MouseMoveRel(ctx, dec.DX, dec.DY)
-			r.dmu.Unlock()
-		}
-		if err == nil && dec.Forward {
-			err = down(r.forward)
-		}
-		if err == nil && dec.Forward && dec.Sprint {
-			err = down(r.sprint)
-		}
-		if !dec.Forward || !dec.Sprint {
-			up(r.sprint)
-		}
-		if !dec.Forward {
-			up(r.forward)
-		}
-		st := dec.Status
-		sumX, sumY = sumX+dec.DX, sumY+dec.DY
-		if now.Sub(lastRow) >= 50*time.Millisecond || dec.Done || err != nil {
-			r.tl.write(followRow{Kind: "tick", At: now, T: now.Sub(start).Seconds(), Status: &st, DX: sumX, DY: sumY, Forward: dec.Forward})
-			lastRow, sumX, sumY = now, 0, 0
-		}
-		if err != nil {
-			return fmt.Errorf("follow: input: %w", err)
-		}
-		if now.Sub(lastPrint) >= time.Second {
-			lastPrint = now
-			fmt.Fprintf(r.stdout, "%6.1fs route %s %-6s yaw err %+6.1f° pitch err %+6.1f° off %4.1f fix %.1fs ago%s\n",
-				now.Sub(start).Seconds(), clock(st.S), st.Mode, follow.Wrap(st.YawDes-st.YawEst), st.PitchDes-st.PitchEst,
-				st.Offset, st.FixAgeS, map[bool]string{true: " moving", false: ""}[dec.Forward]+map[bool]string{true: " sprint", false: ""}[dec.Sprint])
-		}
-		if dec.Done {
-			release()
-			if dec.Err != nil {
-				return dec.Err
-			}
-			fmt.Fprintf(r.stdout, "arrived at route %s in %.1f s\n", clock(st.S), now.Sub(start).Seconds())
-			return nil
-		}
-	}
-}
-
-// perceive captures and localizes as fast as the service answers, feeding
-// the follower; it saves the frames the map could not place (one a second)
-// and one every two seconds.
-func (r *followRun) perceive(ctx context.Context, src *windowSource, start time.Time, errc chan<- error) {
-	var lastLost, lastKeep time.Time
 	saving := make(chan struct{}, 1)
-	// A local capture runs beside the input; only the elevated helper's
-	// one pipe needs them taken in turn.
-	shared := src.d.Elevated()
-	for ctx.Err() == nil {
-		if shared {
-			r.dmu.Lock()
-		}
-		img, err := src.d.CaptureRaw(ctx)
-		if shared {
-			r.dmu.Unlock()
-		}
-		captured := time.Now()
-		if err == nil {
-			var fix map3d.Fix
-			if fix, err = r.client.Locate(ctx, img); err == nil {
-				r.fmu.Lock()
-				err = r.f.OnFix(fix, captured)
-				r.fmu.Unlock()
-				r.logFix(fix, captured, start)
-				keep := !fix.Located() && captured.Sub(lastLost) >= time.Second
-				if keep {
-					lastLost = captured
-				}
-				if captured.Sub(lastKeep) >= 2*time.Second {
-					keep, lastKeep = true, captured
-				}
-				if keep {
-					select {
-					case saving <- struct{}{}:
-						go func(img image.Image, t float64, state string) {
-							defer func() { <-saving }()
-							saveJPEG(filepath.Join(r.out, "frames", fmt.Sprintf("%07.2f-%s.jpg", t, state)), img)
-						}(img, captured.Sub(start).Seconds(), fix.State)
-					default:
-					}
-				}
+	opts := follow.RunOptions{
+		Forward: r.forward, Sprint: r.sprint,
+		// A local capture runs beside the input; only the elevated
+		// helper's one pipe needs them taken in turn.
+		Serial: d.Elevated(),
+		Stop:   func() bool { return win32.KeyPressed(r.stopKey) },
+		OnFix: func(img image.Image, fix map3d.Fix, captured time.Time) {
+			r.logFix(fix, captured, start)
+			keep := !fix.Located() && captured.Sub(lastLost) >= time.Second
+			if keep {
+				lastLost = captured
 			}
-		}
-		if err != nil {
-			if ctx.Err() == nil {
-				select {
-				case errc <- err:
-				default:
-				}
+			if captured.Sub(lastKeep) >= 2*time.Second {
+				keep, lastKeep = true, captured
 			}
-			return
-		}
+			if !keep {
+				return
+			}
+			select {
+			case saving <- struct{}{}:
+				go func(t float64, state string) {
+					defer func() { <-saving }()
+					saveJPEG(filepath.Join(r.out, "frames", fmt.Sprintf("%07.2f-%s.jpg", t, state)), img)
+				}(captured.Sub(start).Seconds(), fix.State)
+			default:
+			}
+		},
+		OnTick: func(now time.Time, dec follow.Decision) {
+			st := dec.Status
+			sumX, sumY = sumX+dec.DX, sumY+dec.DY
+			if now.Sub(lastRow) >= 50*time.Millisecond || dec.Done {
+				r.tl.write(followRow{Kind: "tick", At: now, T: now.Sub(start).Seconds(), Status: &st, DX: sumX, DY: sumY, Forward: dec.Forward})
+				lastRow, sumX, sumY = now, 0, 0
+			}
+			if now.Sub(lastPrint) >= time.Second {
+				lastPrint = now
+				fmt.Fprintf(r.stdout, "%6.1fs route %s %-6s yaw err %+6.1f° pitch err %+6.1f° off %4.1f fix %.1fs ago%s%s\n",
+					now.Sub(start).Seconds(), clock(st.S), st.Mode, follow.Wrap(st.YawDes-st.YawEst), st.PitchDes-st.PitchEst,
+					st.Offset, st.FixAgeS, map[bool]string{true: " moving", false: ""}[dec.Forward], map[bool]string{true: " sprint", false: ""}[dec.Sprint])
+			}
+		},
+		OnPause: func(now time.Time, why string) {
+			r.tl.write(followRow{Kind: "pause", At: now, T: now.Sub(start).Seconds(), Note: why})
+		},
 	}
+	res, err := follow.Run(ctx, r.f, winFollowIO{d: d, client: r.client}, opts)
+	switch {
+	case res.Stopped:
+		fmt.Fprintf(r.stdout, "stopped by %s\n", r.stopKey)
+	case errors.Is(err, context.DeadlineExceeded):
+		fmt.Fprintln(r.stdout, "time limit reached")
+		return nil
+	case res.Arrived:
+		fmt.Fprintf(r.stdout, "arrived at route %s in %.1f s\n", clock(res.Last.S), time.Since(start).Seconds())
+	}
+	return err
 }
 
 func (r *followRun) logFix(fix map3d.Fix, at, start time.Time) {

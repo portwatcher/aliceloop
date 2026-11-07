@@ -48,6 +48,12 @@ func (c *Components) navigate(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	io := &maaLeg{ctx: ctx, data: c.Navigation, map3d: c.Map3D}
 	if err == nil {
 		io.android = c.Navigation.Android()
+	}
+	if err == nil && p.Steering == nav.SteeringFollow {
+		defer io.close()
+		return c.followLeg(arg.CurrentTaskName, p, io) == nil
+	}
+	if err == nil {
 		route, err = c.legRoute(p, io)
 	}
 	if err != nil {

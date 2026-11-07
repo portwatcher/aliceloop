@@ -127,6 +127,7 @@ func (r *Runner) open(ctx context.Context, b *recipe.Loaded, run *evidence.Run) 
 		components.Hold = dc.HoldKey
 		components.Move = dc.Move
 		components.Macro = dc.Macro
+		components.Live = dc.Live()
 	}
 	return Open(SessionOptions{Runtime: rt, Resources: []string{b.Dir}, Custom: custom, Controller: ctrl, KeepDriver: r.KeepDriver, Components: components, Recorder: run, ClientSize: b.ClientSize})
 }

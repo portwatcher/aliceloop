@@ -133,6 +133,7 @@ func (w *Workbench) Load(dir string, catalog node.Catalog, nav NavigationData, c
 	s.components = &Components{Catalog: catalog, Navigation: nav}
 	if w.driver != nil {
 		s.components.Hold, s.components.Move, s.components.Macro = w.driver.HoldKey, w.driver.Move, w.driver.Macro
+		s.components.Live = w.driver.Live()
 	}
 	if len(catalog.Screens) > 0 || dir != "" {
 		if err = s.components.Register(s.res); err != nil {

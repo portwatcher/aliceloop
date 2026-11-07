@@ -147,8 +147,10 @@ func (r Route) Validate() error {
 type NavigateParams struct {
 	Localizer LocalizerSpec `json:"localizer"`
 	Target    TargetSpec    `json:"target"`
-	Steering  string        `json:"steering,omitempty"` // ground (default) | camera3d (map3d only) | free_6dof (reserved)
-	Controls  nav.Controls  `json:"controls,omitempty"`
+	Steering  string        `json:"steering,omitempty"` // ground (default) | camera3d, follow (map3d only) | free_6dof (reserved)
+	// Follow is follow steering's block (FollowSpec).
+	Follow   *FollowSpec  `json:"follow,omitempty"`
+	Controls nav.Controls `json:"controls,omitempty"`
 	// ArrivalRadius, StuckThreshold and MaxSpeed are in the localizer's
 	// units: the HUD's for hud_coords, the map frame's for minimap, the 3D
 	// route map's for map3d (a map spans about 100).
@@ -161,7 +163,8 @@ type NavigateParams struct {
 	// whose recognition hits runs as a sub-task (a popup close), then the leg
 	// observes again.
 	Reflexes []string `json:"reflexes,omitempty"`
-	// MaxSteps (1–5000) and TimeoutMS (1–3600000) are mandatory caps;
+	// MaxSteps (1–5000) and TimeoutMS (1–3600000) are mandatory caps (a
+	// follow leg's steps are the frames it localizes);
 	// ProgressTimeoutMS (optional) fails a leg whose best distance has not
 	// improved by StuckThreshold for that long. MaxLost (1–5000, default
 	// DefaultMaxLost) fails a leg after that many observations in a row
@@ -274,8 +277,15 @@ func (p NavigateParams) Validate() error {
 		if p.Localizer.Kind != LocalizerMap3D {
 			return fmt.Errorf("%s camera3d steering needs the map3d localizer, which measures the camera's pitch", Navigate)
 		}
+	case nav.SteeringFollow:
+		if err := p.validateFollow(); err != nil {
+			return err
+		}
 	default:
 		return fmt.Errorf("%s steering %s: %w", Navigate, p.Steering, ErrNotImplemented)
+	}
+	if p.Follow != nil && p.Steering != nav.SteeringFollow {
+		return fmt.Errorf("%s has a follow block but steering %q", Navigate, p.Steering)
 	}
 	if !(p.ArrivalRadius > 0) || p.StuckThreshold < 0 || p.StuckObservations < 0 || p.StuckObservations > 100 || p.MaxSpeed < 0 {
 		return fmt.Errorf("%s needs a positive arrival radius and nonnegative stuck bounds", Navigate)

@@ -10,6 +10,9 @@ const (
 	// SteeringCamera3D moves where the camera looks (swimming, flying) and
 	// needs a localizer that measures the camera's pitch.
 	SteeringCamera3D = "camera3d"
+	// SteeringFollow repeats a 3D route map's walkthrough by the author's
+	// views (pkg/follow) instead of aiming at waypoints.
+	SteeringFollow = "follow"
 )
 
 // Point is a position in a localizer's units.
@@ -98,6 +101,13 @@ type Controls struct {
 	Descend                []string `json:"descend,omitempty"`
 	Ascend                 []string `json:"ascend,omitempty"`
 	VerticalToleranceUnits float64  `json:"vertical_tolerance_units,omitempty"`
+	// Sprint is the key held with forward to sprint (follow steering, on
+	// straight stretches; empty: never). SprintS is how long a full
+	// stamina lasts (default 4 s), SprintRestS how long an empty one takes
+	// to refill (default 6 s).
+	Sprint      string  `json:"sprint,omitempty"`
+	SprintS     float64 `json:"sprint_s,omitempty"`
+	SprintRestS float64 `json:"sprint_rest_s,omitempty"`
 }
 
 func (c Controls) Effective() Controls {

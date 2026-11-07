@@ -56,6 +56,9 @@ type Components struct {
 	// move posts.
 	Move  func(dx, dy int) error
 	Macro func(ctx context.Context, steps []node.MacroStep) error
+	// Live is the driver's direct input for AliceNavigate's follow
+	// steering; nil sends it through Maa's controller.
+	Live LiveInput
 	// Navigation supplies AliceNavigate's per-game data; nil refuses legs.
 	Navigation NavigationData
 	// Map3D serves map3d legs (3D route maps); nil refuses them.
