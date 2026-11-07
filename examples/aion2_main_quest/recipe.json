@@ -184,14 +184,119 @@
       }
     },
     {
+      "name": "Dg.Named",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2200,
+          100,
+          330,
+          36
+        ],
+        "ocr": {
+          "expected": [
+            "Clione ?Lake ?Cave"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Track.Tracked",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Track.Icon",
+          "Dg.Named"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Dg.Mode",
       "recognition": {
         "type": "And",
         "all_of": [
           "Hud",
-          "Track.Icon",
+          "Track.Tracked",
           "Track.NoLevel"
         ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Stage.Boss",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "ocr": {
+          "expected": [
+            "Subdue ?Lake ?Guardian"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Stage.NotBoss",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Stage.Boss"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Boss",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "Lake ?Guard"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Popup.Close",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          700,
+          1100,
+          500
+        ],
+        "ocr": {
+          "expected": [
+            "^Esc ?Close$"
+          ]
+        }
       },
       "action": {
         "type": "DoNothing"
@@ -517,6 +622,39 @@
       }
     },
     {
+      "name": "Tgt.Far2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1425,
+          36,
+          85,
+          36
+        ],
+        "ocr": {
+          "expected": [
+            "(^|[^0-9])([5-9]|[1-9][0-9]+)m"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.FarSure",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Tgt.Far",
+          "Tgt.Far2"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Tgt.Chase",
       "recognition": {
         "type": "OCR",
@@ -835,6 +973,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -842,6 +983,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -863,6 +1007,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -904,6 +1051,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -911,6 +1061,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -932,6 +1085,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -1005,6 +1161,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -1012,6 +1171,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1033,6 +1195,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -1135,6 +1300,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -1142,6 +1310,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1163,6 +1334,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -1210,6 +1384,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -1217,6 +1394,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1238,6 +1418,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -1312,6 +1495,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -1319,6 +1505,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1340,6 +1529,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -1557,6 +1749,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -1564,6 +1759,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1585,6 +1783,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -1611,6 +1812,342 @@
       "pre_delay_ms": 0,
       "post_delay_ms": 300,
       "max_hit": 500
+    },
+    {
+      "name": "MQ.Popup",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Popup.Close"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "close",
+              "node": "Popup.Close",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "close",
+            "not_empty": true
+          },
+          "key": 27
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 800,
+      "max_hit": 20
+    },
+    {
+      "name": "MQ.DgBoss",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Dg.Mode",
+          "Stage.Boss",
+          "Tgt.Boss"
+        ]
+      },
+      "action": {
+        "type": "AliceCombat",
+        "combat": {
+          "spec": {
+            "client_size": [
+              2560,
+              1440
+            ],
+            "name": [
+              1000,
+              30,
+              600,
+              50
+            ],
+            "name_color": {
+              "lo": [
+                200,
+                150,
+                0
+              ],
+              "hi": [
+                255,
+                230,
+                110
+              ]
+            },
+            "name_min": 500,
+            "marker": [
+              [
+                200,
+                420,
+                1005,
+                830
+              ],
+              [
+                1355,
+                420,
+                1005,
+                830
+              ],
+              [
+                1205,
+                420,
+                150,
+                275
+              ],
+              [
+                1205,
+                730,
+                150,
+                520
+              ]
+            ],
+            "marker_color": {
+              "lo": [
+                210,
+                35,
+                60
+              ],
+              "hi": [
+                255,
+                72,
+                165
+              ]
+            },
+            "marker_min": 30,
+            "hp": [
+              939,
+              1284,
+              288,
+              3
+            ],
+            "hp_color": {
+              "lo": [
+                170,
+                0,
+                20
+              ],
+              "hi": [
+                255,
+                90,
+                160
+              ]
+            },
+            "skills": [
+              {
+                "name": "potion",
+                "key": "X",
+                "slot": [
+                  932,
+                  1312,
+                  36,
+                  36
+                ],
+                "ready_min": 60,
+                "interval_ms": 3000,
+                "hp_below": 0.4,
+                "no_target": true
+              },
+              {
+                "name": "skill_e",
+                "key": "E",
+                "slot": [
+                  1488,
+                  1378,
+                  42,
+                  40
+                ],
+                "ready_min": 60
+              },
+              {
+                "name": "skill_2",
+                "key": "R",
+                "slot": [
+                  1550,
+                  1378,
+                  42,
+                  40
+                ],
+                "ready_min": 60
+              },
+              {
+                "name": "skill_3",
+                "key": "T",
+                "slot": [
+                  1613,
+                  1378,
+                  42,
+                  40
+                ],
+                "ready_min": 60
+              },
+              {
+                "name": "left",
+                "key": "LMB",
+                "interval_ms": 500
+              },
+              {
+                "name": "right",
+                "key": "RMB",
+                "interval_ms": 500
+              }
+            ]
+          },
+          "hfov_deg": 74.8,
+          "yaw_px_per_degree": 7.2,
+          "far": "Tgt.FarSure",
+          "exit": [
+            "Dlg.Icon",
+            "Dead"
+          ],
+          "target": "Tgt.Boss",
+          "walk_blind": true,
+          "end_after_ms": 5000,
+          "timeout_ms": 600000
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 300,
+      "max_hit": 50
     },
     {
       "name": "MQ.Attack",
@@ -1688,6 +2225,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -1695,6 +2235,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1716,6 +2259,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -1791,6 +2337,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -1798,6 +2347,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1819,6 +2371,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -1918,6 +2473,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -1925,6 +2483,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1946,6 +2507,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -2023,6 +2587,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -2030,6 +2597,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -2051,6 +2621,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -2128,6 +2701,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -2135,6 +2711,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -2156,6 +2735,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -2231,6 +2813,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -2238,6 +2823,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -2259,6 +2847,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -2285,6 +2876,206 @@
       "pre_delay_ms": 0,
       "post_delay_ms": 500,
       "max_hit": 400
+    },
+    {
+      "name": "Fl.Popup",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Popup.Close"
+        ]
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          27
+        ]
+      },
+      "post_delay_ms": 800
+    },
+    {
+      "name": "MQ.DgFollow",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Named",
+          "Stage.NotBoss"
+        ]
+      },
+      "action": {
+        "type": "AliceNavigate",
+        "navigate": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "clione-v2",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ]
+              ],
+              "hfov_deg": 74.8
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 1883,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "swim": [
+              [
+                1924,
+                1948
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 10
     },
     {
       "name": "Dg.Forward",
@@ -2333,6 +3124,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -2340,6 +3134,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -2361,6 +3158,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -2559,6 +3359,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -2566,6 +3369,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -2587,6 +3393,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -2775,6 +3584,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -2782,6 +3594,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -2803,6 +3618,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -2916,6 +3734,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -2923,6 +3744,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -2944,6 +3768,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -3025,6 +3852,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -3032,6 +3862,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -3053,6 +3886,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -3113,6 +3949,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -3120,6 +3959,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -3141,6 +3983,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"
@@ -3187,6 +4032,9 @@
           "node": "MQ.Dead"
         },
         {
+          "node": "MQ.Popup"
+        },
+        {
           "node": "MQ.Dialogue"
         },
         {
@@ -3194,6 +4042,9 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -3215,6 +4066,9 @@
         },
         {
           "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
         },
         {
           "node": "MQ.DgNav"

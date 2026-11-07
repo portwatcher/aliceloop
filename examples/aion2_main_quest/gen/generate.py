@@ -25,7 +25,7 @@ import os
 import sys
 
 from aion2 import (ALT, ESC, KEY_1, KEY_F, KEY_W, LMB, RMB, SPACE, R_AUTOMOVE, R_CAST, R_DEATH, R_REVIVE, R_DLG_ICON, R_FIELD_PARTS, R_HP, R_HUD, R_PROMPT,
-                   R_MODE, R_TARGET, R_TARGET_DIST, R_TRACK, R_TRACK_DIST, R_TRACK_ICON, TAB, absent, add, blocked, combo, color, done, entry,
+                   R_MODE, R_PLACE, R_POPUP, R_TARGET, R_TARGET_DIST, R_TARGET_DIST2, R_TRACK, R_TRACK_DIST, R_TRACK_ICON, TAB, absent, add, blocked, combo, color, done, entry,
                    fight, gated, idle, nodes, number, ocr, presence, refs, screen, screens, template, text)
 
 # Alt+1 presses one run may make: a quest step takes one to three (walk,
@@ -69,7 +69,19 @@ ocr("Track.Combat", r"(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|
 # dungeon (y 431), where the title has no "[Lv. N]" and no distance.
 color("Track.Icon", R_TRACK_ICON, [190, 165, 70], [235, 215, 120], 12)
 absent("Track.NoLevel", "Track.Main")
-combo("Dg.Mode", "And", ["Hud", "Track.Icon", "Track.NoLevel"])
+# The tracker's icon colour missed on every frame from the lake to the boss
+# (walkthrough ep1); the dungeon's name over the minimap stands in for it.
+DUNGEON = r"Clione ?Lake ?Cave"
+ocr("Dg.Named", DUNGEON, R_PLACE)
+combo("Track.Tracked", "Or", ["Track.Icon", "Dg.Named"])
+combo("Dg.Mode", "And", ["Hud", "Track.Tracked", "Track.NoLevel"])
+# Clione's boss: its objective, and its name in the top bar, white where an
+# enemy's is yellow, without an overhead bar (walkthrough ep1 24:51-25:10).
+ocr("Stage.Boss", r"Subdue ?Lake ?Guardian", R_TRACK)
+absent("Stage.NotBoss", "Stage.Boss")
+ocr("Tgt.Boss", r"Lake ?Guard", R_TARGET)
+# A tutorial window ("Stagger" before the Lake Guardian) closes with Esc.
+ocr("Popup.Close", r"^Esc ?Close$", R_POPUP)
 # How the character moves, from the key hints' title at the bottom right:
 # "Hide <Ground> Co..." on foot, "Hide <Swim> Contr..." in water (Clione
 # Lake Cave, 2026-11-03), where Space no longer jumps.
@@ -110,6 +122,8 @@ color("Tgt.Enemy", R_TARGET, [200, 150, 0], [255, 230, 110], 500)
 # Not anchored at the end: the crop also reads "7ms" (the icon after it).
 ocr("Tgt.NearText", r"(^|[^0-9])[0-4Oo]m", R_TARGET_DIST)
 ocr("Tgt.Far", r"(^|[^0-9])([5-9]|[1-9][0-9]+)m", R_TARGET_DIST)
+ocr("Tgt.Far2", r"(^|[^0-9])([5-9]|[1-9][0-9]+)m", R_TARGET_DIST2)
+combo("Tgt.FarSure", "And", ["Tgt.Far", "Tgt.Far2"])
 # Chased up to 25 m: a Balaur Watchstone at 35 m was never reached while a
 # Draconute beside the character killed it (2026-11-03).
 ocr("Tgt.Chase", r"(^|[^0-9])([5-9]|1[0-9]|2[0-5])m", R_TARGET_DIST)
@@ -138,8 +152,8 @@ combo("Tgt.Marker", "Or", [f"Tgt.Marker{i}" for i in range(1, len(R_FIELD_PARTS)
 # and cut fights short (2026-11-03, two rounds out of twelve).
 absent("Tgt.Gone", "Tgt.Enemy")
 
-LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Dialogue", "MQ.Cast", "MQ.Interact", "MQ.Fight", "MQ.Attack", "MQ.Defend", "MQ.Approach", "MQ.Cycle", "MQ.Target",
-        "MQ.DgTarget", "MQ.DgNav", "MQ.Moving", "MQ.Go", "MQ.End", "MQ.Wait"]
+LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Popup", "MQ.Dialogue", "MQ.Cast", "MQ.Interact", "MQ.DgBoss", "MQ.Fight", "MQ.Attack", "MQ.Defend", "MQ.Approach", "MQ.Cycle", "MQ.Target",
+        "MQ.DgTarget", "MQ.DgFollow", "MQ.DgNav", "MQ.Moving", "MQ.Go", "MQ.End", "MQ.Wait"]
 L = refs(*LOOP)
 STUCK = refs("MQ.Stuck")
 # A step whose guard missed on its rescans, or a pass where nothing matched
@@ -210,6 +224,18 @@ fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tg
        "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 3000, "timeout_ms": 180000},
       L, RETRY, max_hit=500)
 
+# A tutorial window over the world: Esc closes it.
+gated("MQ.Popup", {"type": "And", "all_of": ["Popup.Close"]},
+      {"readings": [text("close", "Popup.Close")], "when": {"roi": "close", "not_empty": True}, "key": ESC},
+      L, RETRY, post=800, max_hit=20)
+# Clione's boss: the same fight, the boss read by its name (Tgt.Boss) since
+# it is not an enemy's colour, walked at on the camera's heading while far
+# (both distance crops agree) since it has no overhead bar to face.
+fight("MQ.DgBoss", {"type": "And", "all_of": ["Dg.Mode", "Stage.Boss", "Tgt.Boss"]},
+      {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "target": "Tgt.Boss", "far": "Tgt.FarSure",
+       "walk_blind": True, "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 5000, "timeout_ms": 600000},
+      L, RETRY, max_hit=50)
+
 # Combat. In range, LMB and RMB alternate (the owner's teaching; 0/3 -> 3/3
 # on 2026-11-03 at 4 m) until the target is gone, out of range, or a
 # dialogue opens: on a quest enemy, or on any enemy while the character is
@@ -253,6 +279,25 @@ gated("MQ.DgTarget", {"type": "And", "all_of": ["Dg.Mode", "Track.Combat", "Tgt.
       {"readings": [text("objective", "Track.Combat"), presence("dungeon", "Dg.Mode")],
        "when": {"all": [{"roi": "objective", "not_empty": True}, {"roi": "dungeon", "not_empty": True}]}, "key": TAB},
       L, RETRY, post=500, max_hit=TARGET_MAX)
+# Clione Lake Cave from the walkthrough's 3D map (docs/follow.md, docs/routemap.md):
+# one follow leg from the entry to the lake, the view the video's author had
+# at each point; it resumes from wherever the character stands, walking back
+# to the route first. Needs the map clione-v2 on the machine and model_python.
+FOLLOW_HUD = [[0, 0, 0.1979, 0.0463], [0, 0.0648, 0.0312, 0.0574], [0.8125, 0, 0.1875, 0.3981], [0, 0.6852, 0.2188, 0.3148],
+              [0.2708, 0.838, 0.4219, 0.162], [0.7708, 0.7963, 0.125, 0.0593], [0.8594, 0.8519, 0.1406, 0.1481],
+              [0.5807, 0.5046, 0.099, 0.0556], [0.8958, 0.7593, 0.1042, 0.2407], [0.3646, 0.7222, 0.2396, 0.1019]]
+add({"name": "Fl.Popup", "recognition": {"type": "And", "all_of": ["Popup.Close"]},
+     "action": {"type": "ClickKey", "keys": [ESC]}, "post_delay_ms": 800})
+add({"name": "MQ.DgFollow", "recognition": {"type": "And", "all_of": ["Dg.Mode", "Dg.Named", "Stage.NotBoss"]},
+     "action": {"type": "AliceNavigate", "navigate": {
+         "localizer": {"kind": "map3d", "map3d": {"map": "clione-v2", "hud": FOLLOW_HUD, "hfov_deg": 74.8}},
+         "target": {"kind": "map_route", "from": 1883, "max_offset": 10},
+         "steering": "follow", "follow": {"swim": [[1924, 1948]]},
+         "controls": {"forward": "W", "sprint": "SHIFT", "sprint_s": 4, "sprint_rest_s": 6,
+                      "yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6},
+         "reflexes": ["Fl.Popup"],
+         "arrival_radius": 1, "max_steps": 3000, "timeout_ms": 300000, "progress_timeout_ms": 20000}},
+     "next": L, "on_error": RETRY, "rate_limit_ms": 300, "post_delay_ms": 300, "max_hit": 10})
 DG_READY = {"readings": [text("hud", "Hud"), presence("dungeon", "Dg.Mode")],
             "when": {"all": [{"roi": "hud", "not_empty": True}, {"roi": "dungeon", "not_empty": True}]}}
 # Each move with the movement mode it is offered in (None: either).

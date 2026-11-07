@@ -33,6 +33,9 @@ type Params struct {
 	// HurtMS: health that fell within this long means something is hitting
 	// the character, even with no target selected.
 	HurtMS int
+	// WalkBlind walks in on a far target without its overhead bar on screen
+	// (a boss that has none), on the camera's present heading.
+	WalkBlind bool
 }
 
 // Defaults are the parameters a zero field takes.
@@ -77,6 +80,9 @@ type Checks struct {
 	// quest enemy, too far to chase); Exit: the fight is over for the
 	// recipe (a dialogue, a cut-scene).
 	Far, Unwanted, Exit bool
+	// Target, when TargetRead, says the target is selected in place of the
+	// name's colour (a boss whose name is not an enemy's colour).
+	Target, TargetRead bool
 }
 
 // Status is the fighter's state at a tick, for the log.
@@ -164,7 +170,7 @@ func (f *Fighter) OnFrame(ft Features, c Checks, captured time.Time) {
 		}
 		f.cmds = kept
 	}
-	if ft.Target {
+	if f.selected() {
 		f.lastTarget = captured
 	}
 	if ft.HP > 0 && f.prevHP > 0 && ft.HP < f.prevHP-0.005 {
@@ -185,7 +191,7 @@ func (f *Fighter) Tick(now time.Time) Decision {
 	dt := math.Min(0.2, now.Sub(f.lastTick).Seconds())
 	f.lastTick = now
 	age := now.Sub(f.frameAt)
-	target := f.f.Target && age < 1500*time.Millisecond
+	target := f.selected() && age < 1500*time.Millisecond
 	idleFrom := f.lastTarget
 	if idleFrom.IsZero() {
 		idleFrom = f.start
@@ -221,6 +227,9 @@ func (f *Fighter) Tick(now time.Time) Decision {
 	}
 
 	// close in on a target out of reach, facing it
+	if !f.f.Marker && p.WalkBlind {
+		facing = true
+	}
 	d.Forward = target && st.Far && facing
 	st.Closing = d.Forward
 
@@ -246,6 +255,14 @@ func (f *Fighter) Tick(now time.Time) Decision {
 	st.Pressed, st.Selects, st.Done = d.Press, f.selects, d.Done
 	d.Status = st
 	return d
+}
+
+// selected says the last frame had a target selected.
+func (f *Fighter) selected() bool {
+	if f.c.TargetRead {
+		return f.c.Target
+	}
+	return f.f.Target
 }
 
 func (f *Fighter) selectIfDue(now time.Time, d *Decision) {

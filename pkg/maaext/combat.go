@@ -73,6 +73,12 @@ func (c *Components) combat(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 			if ch.Unwanted, err = io.hits(img, p.Unwanted); err != nil {
 				return ch, err
 			}
+			if p.Target != "" {
+				ch.TargetRead = true
+				if ch.Target, err = io.hits(img, p.Target); err != nil {
+					return ch, err
+				}
+			}
 			for _, n := range p.Exit {
 				if ch.Exit, err = io.hits(img, n); err != nil || ch.Exit {
 					return ch, err

@@ -43,6 +43,14 @@ R_TARGET = [1000, 30, 600, 50]
 # it or read "m" alone, and one starting at x 1435 read "14m" as "4m"
 # (2026-11-03).
 R_TARGET_DIST = [1420, 38, 90, 32]
+# The same distance read from a crop a few pixels off: a far boss counts
+# when both read it (one crop misread "1m" as "7m").
+R_TARGET_DIST2 = [1425, 36, 85, 36]
+# The place name over the minimap ("Clione Lake Cave").
+R_PLACE = [2200, 100, 330, 36]
+# A tutorial window's corner ("Esc Close"): the walkthrough's position,
+# scaled and widened, not yet seen live.
+R_POPUP = [1100, 700, 1100, 500]
 # The world around the player, where the selected enemy's overhead health
 # bar is (seen from y 634 at 17 m to y 1154 beside the player), in four
 # parts around the player's own bar, the same red at the screen's centre

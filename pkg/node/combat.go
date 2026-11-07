@@ -31,6 +31,11 @@ type CombatParams struct {
 	Far      string   `json:"far,omitempty"`
 	Unwanted string   `json:"unwanted,omitempty"`
 	Exit     []string `json:"exit,omitempty"`
+	// Target, when set, is the node that says the target is selected, in
+	// place of the spec's name colour (a boss named in another colour).
+	// WalkBlind walks in on a far target that shows no overhead bar.
+	Target    string `json:"target,omitempty"`
+	WalkBlind bool   `json:"walk_blind,omitempty"`
 	// GapMS, EndAfterMS and MaxSelects override the fighter's defaults
 	// (pkg/combat.Defaults).
 	GapMS      int `json:"gap_ms,omitempty"`
@@ -50,7 +55,7 @@ func (p CombatParams) Validate() error {
 	if p.TimeoutMS < 1 || p.TimeoutMS > 3600000 || p.GapMS < 0 || p.GapMS > 10000 || p.EndAfterMS < 0 || p.EndAfterMS > 600000 || p.MaxSelects < 0 || p.MaxSelects > 1000 {
 		return fmt.Errorf("%s needs timeout_ms 1-3600000, gap_ms 0-10000, end_after_ms 0-600000 and max_selects 0-1000", Combat)
 	}
-	for _, n := range append([]string{p.Far, p.Unwanted}, p.Exit...) {
+	for _, n := range append([]string{p.Far, p.Unwanted, p.Target}, p.Exit...) {
 		if n != "" && strings.TrimSpace(n) != n {
 			return fmt.Errorf("%s node name %q has spaces around it", Combat, n)
 		}
@@ -61,7 +66,7 @@ func (p CombatParams) Validate() error {
 // Nodes are the recipe nodes the fight reads.
 func (p CombatParams) Nodes() []string {
 	var out []string
-	for _, n := range append([]string{p.Far, p.Unwanted}, p.Exit...) {
+	for _, n := range append([]string{p.Far, p.Unwanted, p.Target}, p.Exit...) {
 		if n != "" {
 			out = append(out, n)
 		}
@@ -72,5 +77,5 @@ func (p CombatParams) Nodes() []string {
 // Params is the fighter's tuning.
 func (p CombatParams) Params() combat.Params {
 	return combat.Params{HFOVDeg: p.HFOVDeg, YawPxPerDeg: p.YawPxPerDegree, Forward: p.Forward, Select: p.Select,
-		GapMS: p.GapMS, EndAfterMS: p.EndAfterMS, MaxSelects: p.MaxSelects}
+		GapMS: p.GapMS, EndAfterMS: p.EndAfterMS, MaxSelects: p.MaxSelects, WalkBlind: p.WalkBlind}
 }

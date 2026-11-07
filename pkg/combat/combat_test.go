@@ -255,3 +255,24 @@ func TestFighterDrinksWhenLowAndSelectsOnlyWhileHit(t *testing.T) {
 		t.Fatalf("no Tab while hit: %+v", g2.presses)
 	}
 }
+
+// A boss shows no enemy-coloured name and no overhead bar: a recipe node
+// says it is selected, and the fighter walks in on its heading when far.
+func TestFighterFightsABossByTheRecipesNode(t *testing.T) {
+	f, err := New(testSpec(), Params{YawPxPerDeg: 5, WalkBlind: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := &world{hp: 1} // nothing the spec's colours see
+	now := time.Unix(1000, 0)
+	s := testSpec()
+	f.OnFrame(s.Measure(w.frame(now)), Checks{Target: true, TargetRead: true, Far: true}, now)
+	if d := f.Tick(now); !d.Forward || d.Press != "" || !d.Status.Target {
+		t.Fatalf("far boss: %+v", d)
+	}
+	now = now.Add(500 * time.Millisecond)
+	f.OnFrame(s.Measure(w.frame(now)), Checks{Target: true, TargetRead: true}, now)
+	if d := f.Tick(now); d.Forward || d.Press == "" {
+		t.Fatalf("boss in reach: %+v", d)
+	}
+}
