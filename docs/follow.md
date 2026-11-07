@@ -113,6 +113,7 @@ aliceloop follow clione-v2 --window AION2 --from 1883 --swim 1924:1948 \
 - 证据：每帧一条 `AliceNavigate.step`（定位状态、内点、路径进度、离路线距离、视角误差、是否冲刺），结束时一条汇总；
   定位结果同时写进地图的 `live/`。
 - 地图是视频生成的数据，留在本机 `~/.aliceloop/maps/`，不进配方包；换一台机器先要有同名地图（和 `map_route` 一样）。
+  地图由 `tools/routemap/pipeline.py` 从攻略视频建出，它的 `follow` 阶段写出这一块的初稿（[routemap.md](routemap.md)）。
 
 ## 5. 实测（2026-11-07，Clione，RTX 5070 Ti，游戏 2560×1440 限 48 帧）
 

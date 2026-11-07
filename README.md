@@ -585,6 +585,11 @@ checks, whether an installation runs, its progress and last error),
   fixes apart and the newest pose, which the view can follow from behind.
   On an RTX 5070 Ti one tracked 2560×1440 frame took about 100 ms in the
   service at the default 1280-pixel width (`--width`, `--max-keypoints`).
+  `tools/routemap/pipeline.py SPEC.toml` builds such a map from a
+  walkthrough video in stages (frames, masks, VGGT-Omega, two COLMAP
+  passes and their merge, the dense cloud, the export, the localization
+  database), checks it and writes the recipe's follow leg; one TOML file
+  says where the map comes from ([docs/routemap.md](docs/routemap.md)).
   `aliceloop follow` uses the same service to walk the route in the game
   by the author's views ([docs/follow.md](docs/follow.md)); its fixes show
   on the page too.
