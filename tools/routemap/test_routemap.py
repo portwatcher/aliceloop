@@ -78,6 +78,7 @@ class SpecTest(unittest.TestCase):
             'pair_seconds no longer exist': MINIMAL + '[reconstruction]\npair_seconds = 2.5\n',
             '1 <= point_frames <= pair_frames': MINIMAL + '[reconstruction]\npoint_frames = 9\n',
             'min_shift is a share': MINIMAL + '[keyframes]\nmin_shift = 3\n',
+            'gameplay.exclude: stretches are [from, to]': MINIMAL + '[gameplay]\nexclude = [[14, 12]]\n',
         }
         for want, text in cases.items():
             with self.subTest(want), self.assertRaises(specmod.SpecError) as e:

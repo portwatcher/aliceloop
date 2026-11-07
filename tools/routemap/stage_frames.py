@@ -10,6 +10,8 @@ A frame is gameplay when every gameplay region (the skill bar, the minimap:
 HUD parts that only gameplay shows) looks like the same region of the
 reference frame, by the normalized cross-correlation of their edge maps;
 full-screen menus, loading screens and side panels fail one of them.
+Frames within a gameplay.exclude stretch are not gameplay either: a
+scripted camera while the HUD fades, a flash that whites out the view.
 
 Every later stage pays for each frame, so the map takes no more than it
 needs. By default that is every gameplay frame at 5 frames a second
@@ -144,7 +146,8 @@ def run(spec, log):
             size = [img.shape[1], img.shape[0]]
             motion = Motion(spec.boxes(), size)
         scores = {r['name']: round(ncc(edges(img, r['box']), ref_edges[r['name']]), 3) for r in regions}
-        ok = all(scores[r['name']] > r['min'] for r in regions)
+        excluded = any(a <= t < b for a, b in spec['gameplay']['exclude'])
+        ok = all(scores[r['name']] > r['min'] for r in regions) and not excluded
         seg = spec.segment(t)
         rows.append(dict(name=name, t=t, segment=seg['label'] if seg else '', gameplay='1' if ok else '0', keyframe='0', **scores))
         grays.append(motion.gray(img) if ok else None)

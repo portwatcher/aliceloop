@@ -22,7 +22,7 @@ TIME_SCALE = 0.001
 
 DEFAULTS = {
     'video': {'fps': 5, 'offset': 0.0},
-    'gameplay': {'regions': []},
+    'gameplay': {'regions': [], 'exclude': []},
     # With min_shift above 0, a gameplay frame is a keyframe only when the scene moved by that
     # share of the frame's width since the last one, or after max_gap_s seconds. 0 keeps every
     # gameplay frame: at 5 frames a second that measured as well as any thinning and is simpler.
@@ -142,6 +142,9 @@ def validate(d):
             raise SpecError(f'gameplay region {r.get("name")}: min is a similarity 0-1')
     if d['gameplay']['regions'] and 'reference' not in d['gameplay']:
         raise SpecError('gameplay.reference: the source second of a gameplay frame to compare with')
+    for x in d['gameplay']['exclude']:
+        if not (isinstance(x, list) and len(x) == 2 and all(isinstance(y, (int, float)) for y in x) and x[0] < x[1]):
+            raise SpecError(f'gameplay.exclude: stretches are [from, to] source seconds, got {x!r}')
     for sec, keys in RETIRED.items():
         stale = sorted(keys & set(d.get(sec, {})))
         if stale:
