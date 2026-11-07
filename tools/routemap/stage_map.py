@@ -49,6 +49,8 @@ def run_export(spec, log):
         args += ['--segment', f'{s["label"]}:{s["from"]}:{s["to"]}']
     for n in e['notes']:
         args += ['--note', n]
+    for ev in spec['events']:
+        args += ['--event', f'{ev["kind"]}:{ev["at"]}:{ev["label"]}:{ev.get("note", "")}']
     log('export_map ' + ' '.join(args))
     export_map.main(args)
     shutil.copyfile(spec.path, spec.map_dir / 'routemap.toml')

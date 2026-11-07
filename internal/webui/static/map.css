@@ -16,6 +16,9 @@
   --map-ground: var(--sunken);
   --map-live: #0ca678;
   --map-live-uncertain: #e67700;
+  --map-ev-combat: #e03131;
+  --map-ev-interact: #1971c2;
+  --map-ev-wait: #868e96;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -32,6 +35,9 @@
     --map-ground: #070d12;
     --map-live: #38d9a9;
     --map-live-uncertain: #ffc078;
+    --map-ev-combat: #ff6b6b;
+    --map-ev-interact: #74c0fc;
+    --map-ev-wait: #adb5bd;
   }
 }
 .map-live-out:empty {

@@ -26,6 +26,8 @@ DEFAULTS = {
     'masks': {'hud': [], 'character': 'person', 'carried': [], 'nameplate': False, 'swim_arc': False,
               'max_character_share': 0.08},
     'segments': [],
+    'events': [],
+    'follow': {'prefix': ''},
     'reconstruction': {'keypoints': 4096, 'resize_max': 1920, 'pair_seconds': 2.5, 'pair_frames': 10,
                        'hfov': 0.0, 'max_pair_rotation_deviation': 10.0, 'window': 80, 'window_overlap': 20,
                        'merge_min_shared': 5, 'merge_max_rotation_residual': 20.0},
@@ -35,6 +37,8 @@ DEFAULTS = {
               'min_locdb_keypoints': 50},
 }
 MOVES = ('ground', 'swim')
+EVENT_KINDS = ('combat', 'interact', 'wait')
+NODE_NAME = re.compile(r'[A-Za-z][A-Za-z0-9_.-]{0,63}')
 
 
 class SpecError(ValueError):
@@ -137,6 +141,18 @@ def validate(d):
         s.setdefault('move', 'ground')
     if not d['segments']:
         raise SpecError('segments: name at least one stretch of the route')
+    v = d['video']
+    prev = v['start']
+    for e in d['events']:
+        if e.get('kind') not in EVENT_KINDS or not e.get('label') or not isinstance(e.get('at'), (int, float)):
+            raise SpecError(f'event {e}: needs kind ({", ".join(EVENT_KINDS)}), at (source seconds) and a label')
+        if not prev < e['at'] < v['end']:
+            raise SpecError(f'event {e["label"]}: events are in order, after video.start and before video.end')
+        if e.get('node') and not NODE_NAME.fullmatch(e['node']):
+            raise SpecError(f'event {e["label"]}: node {e["node"]!r} is not a recipe node name')
+        prev = e['at']
+    if d['follow']['prefix'] and not NODE_NAME.fullmatch(d['follow']['prefix']):
+        raise SpecError('follow.prefix: the recipe node names start with it (letters, digits, . _ -)')
     r = d['reconstruction']
     if r['hfov'] and not 20 <= r['hfov'] <= 150:
         raise SpecError('reconstruction.hfov: 0 (estimate) or 20-150 degrees')

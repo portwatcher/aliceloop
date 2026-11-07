@@ -62,6 +62,9 @@ def parse_args(argv):
     p.add_argument('--overlay-note', action='append', default=[], metavar='KEY=NOTE')
     p.add_argument('--min-inliers', type=int, default=100, help='registered frames below this are left out')
     p.add_argument('--note', action='append', default=[], help='note shown under the map; repeat')
+    p.add_argument('--event', action='append', default=[], metavar='KIND:SECONDS:LABEL[:NOTE]',
+                   help='a point where the route is split for a fight, an interaction or a wait '
+                        '(combat, interact, wait); repeat')
     p.add_argument('--root', type=pathlib.Path, default=pathlib.Path.home()/'.aliceloop'/'maps')
     a = p.parse_args(argv)
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,99}', a.name):
@@ -69,6 +72,25 @@ def parse_args(argv):
     if not a.segment:
         p.error('give at least one --segment')
     return a
+
+
+EVENT_KINDS = ('combat', 'interact', 'wait')
+
+
+def events(specs, T, C):
+    """The --event points, each placed on the route frame nearest its time."""
+    out = []
+    for s in specs:
+        parts = s.split(':', 3)
+        if len(parts) < 3 or parts[0] not in EVENT_KINDS:
+            sys.exit(f'--event {s!r}: KIND:SECONDS:LABEL[:NOTE] with KIND one of {", ".join(EVENT_KINDS)}')
+        t = float(parts[1])
+        i = int(np.argmin(np.abs(T - t)))
+        e = dict(kind=parts[0], t=t, label=parts[2], at=[round(float(x), 2) for x in C[i]])
+        if len(parts) == 4 and parts[3]:
+            e['note'] = parts[3]
+        out.append(e)
+    return out
 
 
 def segments(specs):
@@ -173,6 +195,7 @@ def main(argv=None):
         route=[[round(float(t), 2), *[round(float(x), 2) for x in c], *[round(float(x), 3) for x in v], seg_of(t)]
                for t, c, v in zip(T, Cw, Vw)],
         overlays=overlays,
+        events=events(a.event, T, Cw),
         # model -> map: map = scale * rotation @ (model - centre); build_locdb.py moves the
         # localization data into this frame so live fixes land on the Map page as drawn
         frame=dict(centre=[float(x) for x in centre], rotation=[[float(x) for x in r] for r in rot],

@@ -12,6 +12,9 @@ const css = getComputedStyle(document.documentElement);
 const token = (name) => new THREE.Color(css.getPropertyValue(name).trim() || "#888");
 const segColor = (i) => token(`--map-seg-${(i % 6) + 1}`);
 const ovColor = (i) => token(`--map-ov-${(i % 4) + 1}`);
+// events: where the route is split for a fight, an interaction or a wait
+const EVENT_KINDS = { combat: "战斗", interact: "交互", wait: "等待" };
+const evColor = (kind) => token(`--map-ev-${kind in EVENT_KINDS ? kind : "wait"}`);
 const mmss = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 
 function decode(b64, Type) {
@@ -177,6 +180,14 @@ function build(map) {
   });
   scene.add(view.overlays);
 
+  // events: a pin standing on the route where it is split
+  view.events = new THREE.Group();
+  (map.events || []).forEach((ev) => {
+    const k = evColor(ev.kind), [x, y, z] = ev.at;
+    view.events.add(lines([x, y, z, x, y + 4, z], [k.r, k.g, k.b, k.r, k.g, k.b], 1), discs([x, y + 4, z], [k.r, k.g, k.b], 10));
+  });
+  scene.add(view.events);
+
   // replay marker
   view.marker = new THREE.Group();
   const accent = token("--map-marker");
@@ -221,6 +232,22 @@ function renderPanel(map) {
         view.segOn[i] = !view.segOn[i];
         b.setAttribute("aria-pressed", String(view.segOn[i]));
         recolor();
+      });
+      return b;
+    }),
+  );
+
+  const evs = map.events || [];
+  $("#event-section").hidden = evs.length === 0;
+  clear($("#ev-legend")).append(
+    ...evs.map((ev) => {
+      const b = el("button", { type: "button", class: "leg", title: "跳到这里" },
+        el("i", { class: "swatch dot", style: `background:#${evColor(ev.kind).getHexString()}` }),
+        el("span", { text: ev.label }), el("small", { text: `${EVENT_KINDS[ev.kind] || ev.kind} · ${mmss(ev.t)}` }),
+        ev.note && el("span", { class: "leg-note", text: ev.note }));
+      b.addEventListener("click", () => {
+        const i = map.route.reduce((best, r, j) => (Math.abs(r[0] - ev.t) < Math.abs(map.route[best][0] - ev.t) ? j : best), 0);
+        place(i);
       });
       return b;
     }),

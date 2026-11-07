@@ -13,7 +13,8 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import pipeline  # noqa: E402
 import spec as specmod  # noqa: E402
-from stage_check import swim_spans  # noqa: E402
+import export_map  # noqa: E402
+from stage_check import follow_nodes, swim_spans  # noqa: E402
 from stage_sfm import time_pairs  # noqa: E402
 
 EXAMPLE = pathlib.Path(__file__).resolve().parent / 'examples' / 'clione-v2.toml'
@@ -97,6 +98,40 @@ class PipelineTest(unittest.TestCase):
         st = pipeline.status(s, pipeline.load_state(s), pipeline.digests(s))
         self.assertEqual(st['frames'], 'done')
         self.assertEqual(st['masks'], 'missing')
+
+
+class EventsTest(unittest.TestCase):
+    def test_the_route_is_split_at_its_events(self):
+        text = MINIMAL.format(work='w') + '''[follow]
+prefix = "Cave"
+[[events]]
+kind = "combat"
+at = 12
+label = "鱼群"
+[[events]]
+kind = "interact"
+at = 17
+label = "拉杆"
+node = "Cave.Lever"
+'''
+        nodes, events = follow_nodes(specmod.load(write(text)), [[0, 0, 0.1, 0.1]], 70.4)
+        self.assertEqual([n['name'] for n in nodes], ['Cave.Leg1', 'Cave.Combat1', 'Cave.Leg2', 'Cave.Leg3'])
+        targets = [n['action']['navigate']['target'] for n in nodes if n['action']['type'] == 'AliceNavigate']
+        self.assertEqual(targets, [{'kind': 'map_route', 'from': 10, 'to': 12}, {'kind': 'map_route', 'from': 12, 'to': 17},
+                                   {'kind': 'map_route', 'from': 17}])
+        nexts = {n['name']: [r['node'] for r in n.get('next', [])] for n in nodes}
+        self.assertEqual(nexts, {'Cave.Leg1': ['Cave.Combat1'], 'Cave.Combat1': ['Cave.Leg2'],
+                                 'Cave.Leg2': ['Cave.Lever'], 'Cave.Leg3': []})
+        swims = [n['action']['navigate']['follow']['swim'] for n in nodes if n['action']['type'] == 'AliceNavigate']
+        self.assertEqual(swims, [[], [[15, 20]], [[15, 20]]])
+        self.assertEqual([e['placeholder'] for e in events], [True, False])
+
+    def test_an_event_stands_on_the_route_frame_nearest_its_time(self):
+        import numpy as np
+        T = np.array([10.0, 10.5, 11.0])
+        C = np.array([[0, 0, 0], [1, 0, 0], [2, 0, 0]], float)
+        ev = export_map.events(['combat:10.6:鱼群:小心'], T, C)
+        self.assertEqual(ev, [dict(kind='combat', t=10.6, label='鱼群', at=[1.0, 0.0, 0.0], note='小心')])
 
 
 class PairsTest(unittest.TestCase):

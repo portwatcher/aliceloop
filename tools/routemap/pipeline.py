@@ -52,10 +52,10 @@ STAGES = {
     'merge': ('stage_merge', 'run', ('reconstruction.merge_min_shared', 'reconstruction.merge_max_rotation_residual'),
               ('sfm',)),
     'dense': ('stage_map', 'run_dense', ('dense',), ('merge', 'masks', 'vggt')),
-    'export': ('stage_map', 'run_export', ('name', 'title', 'source', 'segments', 'export'), ('merge', 'dense')),
+    'export': ('stage_map', 'run_export', ('name', 'title', 'source', 'segments', 'events', 'export'), ('merge', 'dense')),
     'locdb': ('stage_map', 'run_locdb', (), ('export', 'masks')),
     'check': ('stage_check', 'run_check', ('check', 'segments'), ('locdb',)),
-    'follow': ('stage_check', 'run_follow', ('masks', 'segments'), ('check',)),
+    'follow': ('stage_check', 'run_follow', ('masks', 'segments', 'events', 'follow'), ('check',)),
 }
 ORDER = list(STAGES)
 
