@@ -384,6 +384,12 @@ What a run checks, does and never does is the N part of
    entry's `timeout`, `optional`, `skip_when` and `repeat`. Nothing about the
    sequence is given on the command line.
 
+On Windows, **Ctrl+Shift+F12** pressed anywhere, the game in the
+foreground included, stops a run as Ctrl-C does in its terminal: the task
+is stopped and every held key and button released, and the run records
+"stopped by the Ctrl+Shift+F12 hotkey". When another program holds that
+chord the run says so at its start and goes on without it.
+
 A blocker no resolver handles stops the run (`--stop-on-blocker`, on by
 default); `--stop-on-blocker=false` pauses instead, notifies, and resumes when
 the screen changes ([contract N6](docs/contract.md#n6)). The run writes its

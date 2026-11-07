@@ -24,6 +24,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
+	"github.com/portwatcher/aliceloop/pkg/stopkey"
 )
 
 // Options are run's arguments: Game is the game's executable or "-" for
@@ -201,11 +202,19 @@ func (p *Prepared) Run(ctx context.Context, opened func(*evidence.Run)) (Record,
 	// the connection and up to an hour of paused blockers included.
 	rctx, cancel := context.WithTimeout(ctx, p.Plan.MaxDuration()+p.Plan.StartSettle+time.Hour)
 	defer cancel()
+	// The player at the game stops the run with the hotkey, as Ctrl-C does
+	// in its terminal and Stop on the console's Run page.
+	rctx, release := stopkey.Watch(rctx, func(note string) { o.Log("%s", note) })
+	defer release()
+	o.Log("press %s anywhere to stop the run", stopkey.Hotkey)
 	runner := NewRunner(p.Runtime, p.Target.Factory, o.StopOnBlocker, o.Log, o.Notify, p.Fallback)
 	// map3d legs start a model service per map on first use; the run ends them.
 	runner.Map3D = map3d.NewPool(p.ModelPython)
 	defer runner.Map3D.Close()
 	report, err := runner.RunPlan(rctx, p.Loaded, p.Plan, seq, EntryRuns(seq))
+	if errors.Is(context.Cause(rctx), stopkey.ErrStopped) {
+		err = errors.Join(stopkey.ErrStopped, err)
+	}
 	record.PlanReport, record.Ended = report, time.Now().Format(time.RFC3339)
 	record.Model = p.Fallback.Record(ctx)
 	return record, errors.Join(err, seq.WriteJSON("run.json", record), seq.Close())
