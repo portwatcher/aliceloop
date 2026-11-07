@@ -59,16 +59,29 @@ type Spec struct {
 	HPColor Color `json:"hp_color"`
 	// Skills in order of priority: the first one that may be used is.
 	Skills []Skill `json:"skills"`
+	// Danger zones are a fight's warnings on screen: an attack's marked
+	// ground around the character, a boss's warning text; at least Min
+	// pixels of Color in Box rolls the character aside.
+	Danger []Zone `json:"danger,omitempty"`
+}
+
+// Zone is a box to watch for a colour.
+type Zone struct {
+	Box   Box    `json:"box"`
+	Color Color  `json:"color"`
+	Min   int    `json:"min"`
+	Name  string `json:"name,omitempty"`
 }
 
 // Skill is one key the fighter presses.
 type Skill struct {
 	Name string `json:"name"`
 	Key  string `json:"key"`
-	// Slot is the skill's icon on the skill bar; it is ready while the
-	// icon's mean brightness (0-255) is at least ReadyMin (a cooldown
-	// darkens it). Without a slot the skill is always ready (a basic
-	// attack, the mouse buttons).
+	// Slot is the skill's icon on the skill bar, ready while the icon's
+	// mean brightness (0-255) is at least ReadyMin (a cooldown darkens it);
+	// without ReadyMin the fighter learns the level from the skill's own
+	// presses (skills.go). Without a slot the skill is always ready (a
+	// basic attack, the mouse buttons).
 	Slot     *Box    `json:"slot,omitempty"`
 	ReadyMin float64 `json:"ready_min,omitempty"`
 	// IntervalMS is the least time between two presses of this skill
@@ -140,12 +153,20 @@ func (s Spec) Validate() error {
 			if err := in(*k.Slot, "skill "+k.Name+" slot"); err != nil {
 				return err
 			}
-			if k.ReadyMin <= 0 || k.ReadyMin > 255 {
-				return fmt.Errorf("combat: skill %s: ready_min is the icon's brightness when ready, 1-255", k.Name)
+			if k.ReadyMin < 0 || k.ReadyMin > 255 {
+				return fmt.Errorf("combat: skill %s: ready_min is the icon's brightness when ready, 0 (learned) to 255", k.Name)
 			}
 		}
 		if k.HPBelow < 0 || k.HPBelow > 1 || k.IntervalMS < 0 || k.IntervalMS > 600000 || k.HoldMS < 0 || k.HoldMS > 5000 || k.WithinMS < 0 {
 			return fmt.Errorf("combat: skill %s: hp_below 0-1, interval_ms 0-600000, hold_ms 0-5000", k.Name)
+		}
+	}
+	for _, z := range s.Danger {
+		if err := in(z.Box, "danger "+z.Name); err != nil {
+			return err
+		}
+		if z.Min <= 0 {
+			return fmt.Errorf("combat: danger zone %s needs min, the pixels that mean danger", z.Name)
 		}
 	}
 	for _, k := range s.Skills {

@@ -184,32 +184,26 @@ func (r *runner) send(ctx context.Context, now time.Time, d Decision) error {
 			return err
 		}
 	}
-	fwd := r.f.p.Forward
-	if _, held := r.down[fwd]; d.Forward && !held {
-		if err := r.key(ctx, fwd, true); err != nil {
-			return err
-		}
-		r.down[fwd] = time.Time{}
-	} else if !d.Forward && held {
-		if t := r.down[fwd]; t.IsZero() {
-			delete(r.down, fwd)
-			if err := r.key(ctx, fwd, false); err != nil {
-				return err
-			}
+	// the movement keys held while the fighter asks for them
+	p := r.f.p
+	want := map[string]bool{p.Forward: d.Forward, p.Back: d.Back}
+	for _, k := range []string{p.StrafeLeft, p.StrafeRight} {
+		if k != "" {
+			want[k] = want[k] || k == d.Strafe
 		}
 	}
-	for _, k := range []string{r.f.p.StrafeLeft, r.f.p.StrafeRight} {
+	for k, on := range want {
 		if k == "" {
 			continue
 		}
-		_, held := r.down[k]
+		until, held := r.down[k]
 		switch {
-		case k == d.Strafe && !held:
+		case on && !held:
 			if err := r.key(ctx, k, true); err != nil {
 				return err
 			}
 			r.down[k] = time.Time{}
-		case k != d.Strafe && held && r.down[k].IsZero():
+		case !on && held && until.IsZero():
 			delete(r.down, k)
 			if err := r.key(ctx, k, false); err != nil {
 				return err

@@ -40,6 +40,21 @@ type CombatParams struct {
 	// A and D), changing side every strafe_ms and at once when hit; 0 stands.
 	StrafeMS int       `json:"strafe_ms,omitempty"`
 	Strafe   [2]string `json:"strafe,omitempty"`
+	// Close is the node that says the target is nearer than wanted (a
+	// ranged class steps back); Danger the node that says an attack is
+	// coming (a cast bar's name). Evade is the roll key (empty: never),
+	// at most every evade_every_ms; heavy_hit is the share of health lost
+	// within a second that rolls too (default 0.15). Back and Jump are the
+	// step-back and jump keys (default S, SPACE); approach_ms is how long a
+	// walk in may take before it jumps and then gives the target up.
+	Close        string  `json:"close,omitempty"`
+	Danger       string  `json:"danger,omitempty"`
+	Evade        string  `json:"evade,omitempty"`
+	EvadeEveryMS int     `json:"evade_every_ms,omitempty"`
+	HeavyHit     float64 `json:"heavy_hit,omitempty"`
+	Back         string  `json:"back,omitempty"`
+	Jump         string  `json:"jump,omitempty"`
+	ApproachMS   int     `json:"approach_ms,omitempty"`
 	// GapMS, EndAfterMS and MaxSelects override the fighter's defaults
 	// (pkg/combat.Defaults).
 	GapMS      int `json:"gap_ms,omitempty"`
@@ -62,8 +77,11 @@ func (p CombatParams) Validate() error {
 	if p.TimeoutMS < 1 || p.TimeoutMS > 3600000 || p.GapMS < 0 || p.GapMS > 10000 || p.EndAfterMS < 0 || p.EndAfterMS > 600000 || p.MaxSelects < 0 || p.MaxSelects > 1000 {
 		return fmt.Errorf("%s needs timeout_ms 1-3600000, gap_ms 0-10000, end_after_ms 0-600000 and max_selects 0-1000", Combat)
 	}
-	for _, n := range append([]string{p.Far, p.Unwanted, p.Target}, p.Exit...) {
-		if n != "" && strings.TrimSpace(n) != n {
+	if p.EvadeEveryMS < 0 || p.EvadeEveryMS > 60000 || p.HeavyHit < 0 || p.HeavyHit > 1 || p.ApproachMS < 0 || p.ApproachMS > 120000 {
+		return fmt.Errorf("%s needs evade_every_ms 0-60000, heavy_hit 0-1 and approach_ms 0-120000", Combat)
+	}
+	for _, n := range p.Nodes() {
+		if strings.TrimSpace(n) != n {
 			return fmt.Errorf("%s node name %q has spaces around it", Combat, n)
 		}
 	}
@@ -73,7 +91,7 @@ func (p CombatParams) Validate() error {
 // Nodes are the recipe nodes the fight reads.
 func (p CombatParams) Nodes() []string {
 	var out []string
-	for _, n := range append([]string{p.Far, p.Unwanted, p.Target}, p.Exit...) {
+	for _, n := range append([]string{p.Far, p.Unwanted, p.Target, p.Close, p.Danger}, p.Exit...) {
 		if n != "" {
 			out = append(out, n)
 		}
@@ -85,7 +103,8 @@ func (p CombatParams) Nodes() []string {
 func (p CombatParams) Params() combat.Params {
 	return combat.Params{HFOVDeg: p.HFOVDeg, YawPxPerDeg: p.YawPxPerDegree, Forward: p.Forward, Select: p.Select,
 		GapMS: p.GapMS, EndAfterMS: p.EndAfterMS, MaxSelects: p.MaxSelects, WalkBlind: p.WalkBlind,
-		StrafeLeft: or(p.Strafe[0], "A"), StrafeRight: or(p.Strafe[1], "D"), StrafeMS: p.StrafeMS}
+		StrafeLeft: or(p.Strafe[0], "A"), StrafeRight: or(p.Strafe[1], "D"), StrafeMS: p.StrafeMS,
+		Evade: p.Evade, EvadeEveryMS: p.EvadeEveryMS, HeavyHit: p.HeavyHit, Back: p.Back, Jump: p.Jump, ApproachMS: p.ApproachMS}
 }
 
 func or(s, def string) string {

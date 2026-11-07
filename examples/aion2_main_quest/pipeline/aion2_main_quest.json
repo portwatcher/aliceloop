@@ -1355,7 +1355,6 @@
                   36,
                   36
                 ],
-                "ready_min": 60,
                 "interval_ms": 3000,
                 "hp_below": 0.4,
                 "no_target": true
@@ -1368,8 +1367,7 @@
                   1378,
                   42,
                   40
-                ],
-                "ready_min": 60
+                ]
               },
               {
                 "name": "skill_2",
@@ -1379,8 +1377,7 @@
                   1378,
                   42,
                   40
-                ],
-                "ready_min": 60
+                ]
               },
               {
                 "name": "skill_3",
@@ -1390,8 +1387,7 @@
                   1378,
                   42,
                   40
-                ],
-                "ready_min": 60
+                ]
               },
               {
                 "name": "left",
@@ -1419,6 +1415,7 @@
             "",
             ""
           ],
+          "evade": "SHIFT",
           "end_after_ms": 5000,
           "timeout_ms": 600000
         }
@@ -1940,7 +1937,6 @@
                   36,
                   36
                 ],
-                "ready_min": 60,
                 "interval_ms": 3000,
                 "hp_below": 0.4,
                 "no_target": true
@@ -1953,8 +1949,7 @@
                   1378,
                   42,
                   40
-                ],
-                "ready_min": 60
+                ]
               },
               {
                 "name": "skill_2",
@@ -1964,8 +1959,7 @@
                   1378,
                   42,
                   40
-                ],
-                "ready_min": 60
+                ]
               },
               {
                 "name": "skill_3",
@@ -1975,8 +1969,7 @@
                   1378,
                   42,
                   40
-                ],
-                "ready_min": 60
+                ]
               },
               {
                 "name": "left",
@@ -2003,6 +1996,7 @@
             "",
             ""
           ],
+          "evade": "SHIFT",
           "end_after_ms": 3000,
           "timeout_ms": 180000
         }

@@ -215,18 +215,19 @@ COMBAT_SPEC = {
     # 984-1226 red at 774/919 HP (2026-11-03): full is 288 px from 939
     "hp": [939, 1284, 288, 3], "hp_color": {"lo": [170, 0, 20], "hi": [255, 90, 160]},
     "skills": [
-        {"name": "potion", "key": "X", "slot": [932, 1312, 36, 36], "ready_min": 60, "hp_below": 0.4, "no_target": True,
-         "interval_ms": 3000},
-        {"name": "skill_e", "key": "E", "slot": [1488, 1378, 42, 40], "ready_min": 60},
-        {"name": "skill_2", "key": "R", "slot": [1550, 1378, 42, 40], "ready_min": 60},
-        {"name": "skill_3", "key": "T", "slot": [1613, 1378, 42, 40], "ready_min": 60},
+        # no ready_min: each slot's ready level is learned from its own
+        # presses (an icon that darkens after one is cooling down)
+        {"name": "potion", "key": "X", "slot": [932, 1312, 36, 36], "hp_below": 0.4, "no_target": True, "interval_ms": 3000},
+        {"name": "skill_e", "key": "E", "slot": [1488, 1378, 42, 40]},
+        {"name": "skill_2", "key": "R", "slot": [1550, 1378, 42, 40]},
+        {"name": "skill_3", "key": "T", "slot": [1613, 1378, 42, 40]},
         {"name": "left", "key": "LMB", "interval_ms": 500},
         {"name": "right", "key": "RMB", "interval_ms": 500},
     ],
 }
 combo("Fight.Reach", "Or", ["Tgt.NearText", "Tgt.Chase", "Tgt.NotFar"])
 fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tgt.Fight", "Fight.Reach"]},
-      {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "far": "Tgt.Far", "unwanted": "Tgt.Drop", "strafe_ms": 2500,
+      {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "far": "Tgt.Far", "unwanted": "Tgt.Drop", "strafe_ms": 2500, "evade": "SHIFT",
        "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 3000, "timeout_ms": 180000},
       L, RETRY, max_hit=500)
 
@@ -239,7 +240,7 @@ gated("MQ.Popup", {"type": "And", "all_of": ["Popup.Close"]},
 # (both distance crops agree) since it has no overhead bar to face.
 fight("MQ.DgBoss", {"type": "And", "all_of": ["Dg.Mode", "Stage.Boss", "Tgt.Boss"]},
       {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "target": "Tgt.Boss", "far": "Tgt.FarSure",
-       "walk_blind": True, "strafe_ms": 2500, "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 5000, "timeout_ms": 600000},
+       "walk_blind": True, "strafe_ms": 2500, "evade": "SHIFT", "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 5000, "timeout_ms": 600000},
       L, RETRY, max_hit=50)
 
 # Combat. In range, LMB and RMB alternate (the owner's teaching; 0/3 -> 3/3

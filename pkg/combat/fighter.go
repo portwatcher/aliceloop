@@ -18,9 +18,10 @@ type Params struct {
 	// Turn shapes the camera's turn (pkg/turn); facing needs no more than a
 	// few degrees, so its dead band is wider than following's.
 	Turn turn.Params
-	// Forward closes in on a target out of reach; Select picks the nearest
-	// enemy (Tab).
-	Forward, Select string
+	// Forward closes in on a target out of reach; Back steps away from one
+	// too close (the recipe's close node, a ranged class); Select picks the
+	// nearest enemy (Tab); Jump hops an obstacle a walk does not pass.
+	Forward, Back, Select, Jump string
 	// FaceDeg: closing in walks only while the target is this close to
 	// straight ahead.
 	FaceDeg float64
@@ -42,11 +43,23 @@ type Params struct {
 	// a hit lands.
 	StrafeLeft, StrafeRight string
 	StrafeMS                int
+	// Evade rolls aside (with a side key held) when danger shows, a recipe
+	// node or a danger zone of the spec, or right after a heavy hit (health
+	// down by HeavyHit within a second); at most once every EvadeEveryMS.
+	// Empty never evades.
+	Evade        string
+	EvadeEveryMS int
+	HeavyHit     float64
+	// ApproachMS: a walk in that has not reached the target in this long
+	// jumps (an obstacle); twice as long selects another enemy, unless the
+	// target is walked at blind (a boss, there is no other).
+	ApproachMS int
 }
 
 // Defaults are the parameters a zero field takes.
 var Defaults = Params{HFOVDeg: 75, Turn: turn.Params{Response: 4, MaxRateDeg: 240, MaxAccelDeg: 720, DeadbandDeg: 3},
-	Forward: "W", Select: "TAB", FaceDeg: 30, GapMS: 250, SelectEveryMS: 1500, MaxSelects: 30, EndAfterMS: 4000, HurtMS: 3000}
+	Forward: "W", Back: "S", Select: "TAB", Jump: "SPACE", FaceDeg: 30, GapMS: 250, SelectEveryMS: 1500, MaxSelects: 30,
+	EndAfterMS: 4000, HurtMS: 3000, EvadeEveryMS: 3000, HeavyHit: 0.15, ApproachMS: 8000}
 
 func (p Params) withDefaults() Params {
 	d := Defaults
@@ -60,32 +73,39 @@ func (p Params) withDefaults() Params {
 			*v = def
 		}
 	}
+	sets := func(v *string, def string) {
+		if *v == "" {
+			*v = def
+		}
+	}
 	set(&p.HFOVDeg, d.HFOVDeg)
 	if p.Turn == (turn.Params{}) {
 		p.Turn = d.Turn
 	}
-	if p.Forward == "" {
-		p.Forward = d.Forward
-	}
-	if p.Select == "" {
-		p.Select = d.Select
-	}
+	sets(&p.Forward, d.Forward)
+	sets(&p.Back, d.Back)
+	sets(&p.Select, d.Select)
+	sets(&p.Jump, d.Jump)
 	set(&p.FaceDeg, d.FaceDeg)
 	seti(&p.GapMS, d.GapMS)
 	seti(&p.SelectEveryMS, d.SelectEveryMS)
 	seti(&p.MaxSelects, d.MaxSelects)
 	seti(&p.EndAfterMS, d.EndAfterMS)
 	seti(&p.HurtMS, d.HurtMS)
+	seti(&p.EvadeEveryMS, d.EvadeEveryMS)
+	set(&p.HeavyHit, d.HeavyHit)
+	seti(&p.ApproachMS, d.ApproachMS)
 	return p
 }
 
 // Checks are the slower readings of a frame, by the recipe's own nodes
 // (OCR of the target's distance, a dialogue opening).
 type Checks struct {
-	// Far: the target is out of reach; Unwanted: it is not one to fight (no
-	// quest enemy, too far to chase); Exit: the fight is over for the
-	// recipe (a dialogue, a cut-scene).
-	Far, Unwanted, Exit bool
+	// Far: the target is out of reach; Close: nearer than the fighter wants
+	// it (a ranged class); Unwanted: it is not one to fight (no quest enemy,
+	// too far to chase); Danger: an attack is coming (a cast bar's name, a
+	// warning); Exit: the fight is over for the recipe (a dialogue).
+	Far, Close, Unwanted, Danger, Exit bool
 	// Target, when TargetRead, says the target is selected in place of the
 	// name's colour (a boss whose name is not an enemy's colour).
 	Target, TargetRead bool
@@ -100,7 +120,10 @@ type Status struct {
 	UnderAttack bool    `json:"under_attack,omitempty"`
 	Far         bool    `json:"far,omitempty"`
 	Closing     bool    `json:"closing,omitempty"`
+	Backing     bool    `json:"backing,omitempty"`
 	Strafe      string  `json:"strafe,omitempty"`
+	Evading     string  `json:"evading,omitempty"` // why: danger, zone, heavy hit
+	Stuck       bool    `json:"stuck,omitempty"`
 	Pressed     string  `json:"pressed,omitempty"`
 	Selects     int     `json:"selects"`
 	IdleS       float64 `json:"idle_s"`
@@ -109,10 +132,10 @@ type Status struct {
 
 // Decision is what to do at a tick.
 type Decision struct {
-	DX      int
-	Forward bool
-	// Strafe is the side key to hold now ("" none).
-	Strafe string
+	DX int
+	// Forward, Back and Strafe are the movement keys to hold now.
+	Forward, Back bool
+	Strafe        string
 	// Press is a key to tap now, held HoldMS.
 	Press  string
 	HoldMS int
@@ -129,6 +152,11 @@ type command struct {
 	yaw float64
 }
 
+type hpAt struct {
+	at time.Time
+	hp float64
+}
+
 // Fighter decides a fight; feed it frames with OnFrame and act on Tick.
 type Fighter struct {
 	s Spec
@@ -143,13 +171,16 @@ type Fighter struct {
 	w               float64 // turn rate
 	px              turn.Pixels
 
-	prevHP                float64
-	lastHurt, lastTarget  time.Time
-	lastPress, lastSelect time.Time
-	pressed               map[string]time.Time
-	selects               int
-	side                  int // 0 left, 1 right
-	sideAt                time.Time
+	hps                          []hpAt // the last second's health
+	prevHP                       float64
+	lastHurt, lastTarget, heavy  time.Time
+	lastPress, lastSelect, evade time.Time
+	pressed                      map[string]time.Time
+	slots                        []slotState
+	selects                      int
+	side                         int // 0 left, 1 right
+	sideAt, closingFrom, farFrom time.Time
+	jumpAt                       time.Time
 }
 
 // New is a fighter for the spec.
@@ -161,7 +192,7 @@ func New(s Spec, p Params) (*Fighter, error) {
 	if p.YawPxPerDeg <= 0 {
 		return nil, errors.New("combat: calibrate the mouse's yaw gain first")
 	}
-	return &Fighter{s: s, p: p, pressed: map[string]time.Time{}}, nil
+	return &Fighter{s: s, p: p, pressed: map[string]time.Time{}, slots: make([]slotState, len(s.Skills))}, nil
 }
 
 // OnFrame takes a frame captured at captured, measured, with its checks.
@@ -184,11 +215,31 @@ func (f *Fighter) OnFrame(ft Features, c Checks, captured time.Time) {
 	if f.selected() {
 		f.lastTarget = captured
 	}
-	if ft.HP > 0 && f.prevHP > 0 && ft.HP < f.prevHP-0.005 {
-		f.lastHurt = captured
+	f.watchHealth(ft.HP, captured)
+	f.watchSlots(ft, captured)
+}
+
+// watchHealth notes hits and heavy hits (HeavyHit lost within a second).
+func (f *Fighter) watchHealth(hp float64, at time.Time) {
+	if hp <= 0 { // a cut-scene, an effect over the bar: no reading
+		return
 	}
-	if ft.HP > 0 {
-		f.prevHP = ft.HP
+	if f.prevHP > 0 && hp < f.prevHP-0.005 {
+		f.lastHurt = at
+	}
+	f.prevHP = hp
+	kept := f.hps[:0]
+	top := hp
+	for _, h := range f.hps {
+		if at.Sub(h.at) <= time.Second {
+			kept = append(kept, h)
+			top = math.Max(top, h.hp)
+		}
+	}
+	f.hps = append(kept, hpAt{at, hp})
+	if top-hp >= f.p.HeavyHit {
+		f.heavy = at
+		f.hps = f.hps[:0] // one heavy hit, one evade
 	}
 }
 
@@ -217,45 +268,12 @@ func (f *Fighter) Tick(now time.Time) Decision {
 		st.Done = true
 		return Decision{Done: true, Status: st}
 	}
-
-	// face the target: the marker's bearing at its frame, less what the
-	// mouse turned since
-	facing := false
-	if target && f.f.Marker && age < time.Second {
-		err := f.aim
-		for _, c := range f.cmds {
-			err -= c.yaw
-		}
-		st.AimDeg = err
-		f.w = turn.Rate(f.w, err, dt, p.Turn)
-		if dx := f.px.Of(f.w*dt, p.YawPxPerDeg); dx != 0 {
-			d.DX = dx
-			f.cmds = append(f.cmds, command{at: now, yaw: float64(dx) / p.YawPxPerDeg})
-		}
-		facing = math.Abs(err) <= p.FaceDeg
-	} else {
-		f.w = 0
+	facing := f.face(now, dt, target, age, &d, &st)
+	f.move(now, target, facing, &d, &st)
+	if f.dodge(now, &d, &st) {
+		d.Status = st
+		return d
 	}
-
-	// close in on a target out of reach, facing it
-	if !f.f.Marker && p.WalkBlind {
-		facing = true
-	}
-	d.Forward = target && st.Far && facing
-	st.Closing = d.Forward
-	if p.StrafeMS > 0 && target && !st.Far && facing {
-		hitSince := !f.lastHurt.IsZero() && f.lastHurt.After(f.sideAt.Add(300*time.Millisecond))
-		if f.sideAt.IsZero() || now.Sub(f.sideAt) >= ms(p.StrafeMS) || hitSince {
-			if !f.sideAt.IsZero() {
-				f.side = 1 - f.side
-			}
-			f.sideAt = now
-		}
-		d.Strafe = []string{p.StrafeLeft, p.StrafeRight}[f.side]
-	} else {
-		f.sideAt = time.Time{}
-	}
-	st.Strafe = d.Strafe
 
 	// staying alive comes first: a potion or a heal needs no target
 	f.useSkill(now, false, &d, true)
@@ -272,6 +290,12 @@ func (f *Fighter) Tick(now time.Time) Decision {
 		}
 	case f.c.Unwanted && !st.UnderAttack:
 		f.selectIfDue(now, &d)
+	case st.UnderAttack && st.Far && !p.WalkBlind && !f.farFrom.IsZero() && now.Sub(f.farFrom) > 2*time.Second:
+		// hit while the target is far: something else is hitting; the
+		// nearest enemy (Tab) is that one
+		f.selectIfDue(now, &d)
+	case st.Stuck:
+		f.unstick(now, &d)
 	}
 	if d.Press == "" && !d.Done {
 		f.useSkill(now, target && !st.Far, &d, false)
@@ -295,39 +319,8 @@ func (f *Fighter) selectIfDue(now time.Time, d *Decision) {
 	}
 	f.selects++
 	f.lastSelect, f.lastPress = now, now
+	f.closingFrom = time.Time{}
 	d.Press, d.HoldMS = f.p.Select, 60
-}
-
-// useSkill presses the first skill that may be used now; survive limits
-// it to the ones for low health.
-func (f *Fighter) useSkill(now time.Time, inReach bool, d *Decision, survive bool) {
-	if now.Sub(f.lastPress) < ms(f.p.GapMS) {
-		return
-	}
-	hp := f.f.HP
-	for i, k := range f.s.Skills {
-		if i >= len(f.f.Ready) || !f.f.Ready[i] {
-			continue
-		}
-		if t, ok := f.pressed[k.Name]; ok && now.Sub(t) < ms(k.interval()) {
-			continue
-		}
-		if k.HPBelow > 0 && (hp <= 0 || hp >= k.HPBelow) || survive && k.HPBelow == 0 {
-			continue
-		}
-		if !k.NoTarget && !inReach {
-			continue
-		}
-		if k.After != "" {
-			t, ok := f.pressed[k.After]
-			if !ok || now.Sub(t) > ms(k.WithinMS) {
-				continue
-			}
-		}
-		f.pressed[k.Name], f.lastPress = now, now
-		d.Press, d.HoldMS = k.Key, k.hold()
-		return
-	}
 }
 
 func ms(n int) time.Duration { return time.Duration(n) * time.Millisecond }

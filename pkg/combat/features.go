@@ -18,6 +18,10 @@ type Features struct {
 	MarkerPixels     int     `json:"marker_pixels"`
 	// HP is the share of the health bar filled.
 	HP float64 `json:"hp"`
+	// Danger says a danger zone holds its colour; DangerPixels counts them
+	// per zone.
+	Danger       bool  `json:"danger,omitempty"`
+	DangerPixels []int `json:"danger_pixels,omitempty"`
 	// Bright is each skill slot's mean brightness (0 for a skill without a
 	// slot), Ready whether it reads ready.
 	Bright []float64 `json:"bright"`
@@ -61,6 +65,11 @@ func (s Spec) Measure(img image.Image) Features {
 		f.Marker, f.MarkerX, f.MarkerY = true, sx/float64(f.MarkerPixels), sy/float64(f.MarkerPixels)
 	}
 	f.HP = fill(rgba, s.scale(s.HP, w, h), s.HPColor)
+	for _, z := range s.Danger {
+		n := count(rgba, s.scale(z.Box, w, h), z.Color)
+		f.DangerPixels = append(f.DangerPixels, n)
+		f.Danger = f.Danger || n >= z.Min
+	}
 	f.Bright = make([]float64, len(s.Skills))
 	f.Ready = make([]bool, len(s.Skills))
 	for i, k := range s.Skills {

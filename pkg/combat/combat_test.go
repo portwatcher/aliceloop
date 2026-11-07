@@ -328,3 +328,21 @@ func TestFighterCirclesTheTargetAndTurnsAsideWhenHit(t *testing.T) {
 		t.Fatalf("far: %+v", d)
 	}
 }
+
+// A danger zone holding its colour reads as danger.
+func TestMeasureSeesADangerZone(t *testing.T) {
+	s := testSpec()
+	s.Danger = []Zone{{Name: "ground", Box: Box{150, 200, 100, 40}, Color: Color{Lo: [3]uint8{200, 0, 0}, Hi: [3]uint8{255, 80, 80}}, Min: 50}}
+	img := image.NewRGBA(image.Rect(0, 0, 400, 300))
+	if f := s.Measure(img); f.Danger {
+		t.Fatal("danger on a black frame")
+	}
+	for y := 210; y < 220; y++ {
+		for x := 160; x < 180; x++ {
+			img.SetRGBA(x, y, color.RGBA{230, 30, 30, 255})
+		}
+	}
+	if f := s.Measure(img); !f.Danger || f.DangerPixels[0] != 200 {
+		t.Fatalf("%+v", f)
+	}
+}
