@@ -167,3 +167,8 @@ cancels the operation in progress, releases held input, refuses every
 further input and flags each response, and the run's process ends the run
 with "stopped by the Pause hotkey". The run's own process still registers
 the hotkey for an unelevated game.
+
+Live, 2026-11-03 21:32 JST: during a run of `examples/aion2_main_quest`
+with Aion 2 in the foreground, Pause ended the run within about a second
+("stopped by the Pause hotkey"); the last input the helper took was before
+the press.
