@@ -88,6 +88,32 @@ aliceloop follow clione-v2 --window AION2 --from 1883 --swim 1924:1948 \
 - `--frames 目录` 回放录像帧，不发输入，比较跟随器要求的视角和录像里的实际视角（按 5 秒分组的偏差）。
 - 游戏要限到 48 帧左右（13.11）；从提权的 PowerShell 运行，避免权限确认框让游戏把光标跳动当成鼠标移动。
 
+### 4.1 在配方里
+
+配方用 `AliceNavigate` 的转向 `follow`（2026-11-08），和 `ground`、`camera3d` 并列；配方仍然只有一种执行方式，
+跟随是导航节点的一种做法。定位器用 `map3d`，目标用 `map_route`（`from`、`to` 是视频秒，`max_offset` 是离路线的上限）：
+
+```json
+{"localizer": {"kind": "map3d", "map3d": {"map": "clione-v2", "hud": [[0, 0, 0.198, 0.046]], "hfov_deg": 74.8}},
+ "target": {"kind": "map_route", "from": 1883},
+ "steering": "follow", "follow": {"swim": [[1924, 1948]]},
+ "controls": {"forward": "W", "sprint": "SHIFT", "sprint_s": 4, "sprint_rest_s": 6,
+              "yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6},
+ "arrival_radius": 1, "max_steps": 3000, "timeout_ms": 240000, "progress_timeout_ms": 20000,
+ "reflexes": ["Popup.Close"]}
+```
+
+- `follow` 块：`swim`（游泳段）、`lookahead_units`、`pitch_offset_deg`；`controls` 里的偏航、俯仰增益必须给出实测值
+  （不用默认的 4），冲刺键和体力也在这里。不接受 `camera_arm` 和航点间距：跟随重复的是相机的视角。
+- `max_steps` 是定位的帧数上限，`progress_timeout_ms` 内路径进度没有增加 1 个单位就失败，`coast_ms` 改滑行时长。
+- 跑法和命令行一样，是同一个循环（`follow.Run`）。Windows 游戏的会话本来就用 AliceLoop 自己的驱动，这条腿直接用它
+  截图、发鼠标和按键（`maaext.LiveInput`），不经过 Maa 的控制器队列；否则一次截图会把鼠标移动挡住几十毫秒，镜头又会
+  一顿一顿。没有自己驱动的会话（ADB）退回 Maa 的控制器，能跑但不顺滑。
+- 每个定位的帧都检查 `reflexes`：命中时先松开按键、停止转动，以子任务运行该节点，再继续。开始前先把游戏窗口切到前台。
+- 证据：每帧一条 `AliceNavigate.step`（定位状态、内点、路径进度、离路线距离、视角误差、是否冲刺），结束时一条汇总；
+  定位结果同时写进地图的 `live/`。
+- 地图是视频生成的数据，留在本机 `~/.aliceloop/maps/`，不进配方包；换一台机器先要有同名地图（和 `map_route` 一样）。
+
 ## 5. 实测（2026-11-07，Clione，RTX 5070 Ti，游戏 2560×1440 限 48 帧）
 
 **标定**（站在岸边路线起点，面朝路线）：
@@ -130,4 +156,4 @@ aliceloop follow clione-v2 --window AION2 --from 1883 --swim 1924:1948 \
 - 体力的真实时长没有测；冲刺时是否偶尔触发闪避只靠玩家目测。
 - 俯仰和作者有固定差（相机设置不同），目前靠纠偏吸收，没有用 `--pitch-offset`。
 - `win32` 驱动解锁前台时会按 Alt，而 AION 2 里 Alt 是显示光标，两者冲突（还没改）。
-- 尚未接进配方：现在是独立命令，配方里的 `AliceNavigate` 仍走航点方案。接法和战斗、事件、氧气（第 7–9 节）一起再定。
+- 配方接入（4.1）还没在游戏里跑过；战斗、事件、氧气（第 7–9 节）还没接上。

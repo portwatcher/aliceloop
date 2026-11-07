@@ -400,7 +400,8 @@ pHash 只保留两个用途：检测剪辑跳切，去掉重复帧。
 - 这些属于引擎改动：配方的数据格式表达不了三维地图导航。实现时的提交说明要写明这一点（AGENTS.md）。
 - **进度（2026-11-07）**：本机模型服务和三维地图定位器已实现（`pkg/map3d`、`aliceloop locate`、地图页的实时定位，
   见 13.11）。`AliceNavigate` 接上了定位器 `map3d`、目标 `map_route` 和转向 `camera3d`，并有按键租约（持续按住前进）；
-  三维路线的控制改由 `aliceloop follow` 重复作者的视角，控制量由 `aliceloop calibrate` 实测（13.12、[follow.md](follow.md)）。
+  三维路线的控制改由 `aliceloop follow` 重复作者的视角，控制量由 `aliceloop calibrate` 实测；配方里是 `AliceNavigate`
+  的转向 `follow`（13.12、[follow.md](follow.md)）。
   高频里程计、局部几何、事件、恢复阶梯和其余各项还没开始。
 
 ## 13. 验证与实施顺序
