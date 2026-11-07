@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"math"
 	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/turn"
 )
 
 // Gains convert degrees of view into mouse pixels, as calibrated for the
@@ -426,33 +428,13 @@ func (f *Follower) turn(now time.Time, yawDes, pitchDes, dt float64) (Decision, 
 	return d, ey, ep
 }
 
-// rate1 is the next turn rate for one axis: the error's share asked for,
-// reached with bounded acceleration, never more than closes the error
-// within the tick.
+// rate1 is the next turn rate for one axis (pkg/turn).
 func (f *Follower) rate1(w, e, dt float64) float64 {
 	p := f.p
-	want := clamp(deadband(e, p.DeadbandDeg)*p.Response, p.MaxRateDeg)
-	if dt > 0 {
-		want = clamp(want, math.Abs(e)/dt)
-	}
-	if want*w <= 0 || math.Abs(want) <= math.Abs(w) {
-		// slowing down or reversing: at once (a reverse starts from rest)
-		if want*w <= 0 {
-			w = 0
-		} else {
-			return want
-		}
-	}
-	step := p.MaxAccelDeg * dt
-	return w + clamp(want-w, step)
+	return turn.Rate(w, e, dt, turn.Params{Response: p.Response, MaxRateDeg: p.MaxRateDeg, MaxAccelDeg: p.MaxAccelDeg, DeadbandDeg: p.DeadbandDeg})
 }
 
-func clamp(v, m float64) float64 { return math.Max(-m, math.Min(m, v)) }
+func clamp(v, m float64) float64 { return turn.Clamp(v, m) }
 
 // deadband shrinks an error toward zero by db.
-func deadband(e, db float64) float64 {
-	if math.Abs(e) <= db {
-		return 0
-	}
-	return e - math.Copysign(db, e)
-}
+func deadband(e, db float64) float64 { return turn.Deadband(e, db) }
