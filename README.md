@@ -409,9 +409,7 @@ Screenshots can contain account information; keep this output private.
 A failed run's directory, or its id, attached to `aliceloop cook` revises the
 recipe from what the run observed ([Cook a recipe](#cook-a-recipe)).
 
-`--stop-key` (default `PAUSE`) stops a run at once from the keyboard, every
-held key released; AliceLoop must run elevated to read it over an elevated
-game. Development flags: `--entry NAME[:TIMEOUT]` (repeated) runs those nodes instead
+Development flags: `--entry NAME[:TIMEOUT]` (repeated) runs those nodes instead
 of the manifest's entries, from any screen (no start check), each capped by its
 own timeout or `--timeout`; `--evidence-root PATH` moves the evidence.
 

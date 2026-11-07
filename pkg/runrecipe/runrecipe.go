@@ -108,6 +108,28 @@ type Prepared struct {
 	cleanup     func()
 }
 
+// WatchStop ends ctx when the player presses the stop key: the player at
+// the game stops the run with it, as Ctrl-C does in its terminal and Stop
+// on the console's Run page. An elevated game keeps the key from this
+// process; its helper sees it and the driver reports it here. A queued run
+// (aliceloop run --queue) watches the same way.
+func (p *Prepared) WatchStop(ctx context.Context) (context.Context, func()) {
+	o := p.Options
+	ctx, release := stopkey.Watch(ctx, p.StopKey, func(note string) { o.Log("%s", note) })
+	ctx, stopRun := context.WithCancelCause(ctx)
+	go func() {
+		select {
+		case <-p.stopped:
+			stopRun(stopkey.Stopped{Key: p.StopKey.Name})
+		case <-ctx.Done():
+		}
+	}()
+	if !p.StopKey.Off() {
+		o.Log("press %s anywhere to stop the run", p.StopKey.Name)
+	}
+	return ctx, func() { stopRun(nil); release() }
+}
+
 // Close removes a recipe unpacked from a .zip for this run.
 func (p *Prepared) Close() {
 	if p.cleanup != nil {
@@ -217,24 +239,8 @@ func (p *Prepared) Run(ctx context.Context, opened func(*evidence.Run)) (Record,
 	// the connection and up to an hour of paused blockers included.
 	rctx, cancel := context.WithTimeout(ctx, p.Plan.MaxDuration()+p.Plan.StartSettle+time.Hour)
 	defer cancel()
-	// The player at the game stops the run with the hotkey, as Ctrl-C does
-	// in its terminal and Stop on the console's Run page.
-	rctx, release := stopkey.Watch(rctx, p.StopKey, func(note string) { o.Log("%s", note) })
+	rctx, release := p.WatchStop(rctx)
 	defer release()
-	// An elevated game keeps the key from this process; its helper sees it
-	// and the driver reports it here.
-	rctx, stopRun := context.WithCancelCause(rctx)
-	defer stopRun(nil)
-	go func() {
-		select {
-		case <-p.stopped:
-			stopRun(stopkey.Stopped{Key: p.StopKey.Name})
-		case <-rctx.Done():
-		}
-	}()
-	if !p.StopKey.Off() {
-		o.Log("press %s anywhere to stop the run", p.StopKey.Name)
-	}
 	runner := NewRunner(p.Runtime, p.Target.Factory, o.StopOnBlocker, o.Log, o.Notify, p.Fallback)
 	// map3d legs start a model service per map on first use; the run ends them.
 	runner.Map3D = map3d.NewPool(p.ModelPython)

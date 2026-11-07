@@ -108,7 +108,7 @@ aliceloop combat --window AION2 --spec spec.json --fight --yaw-px 7.2 --hfov 74.
 `AliceCombat` 打了 27 秒把它打进过场（25 次 R、22 次 T、18 次左键、3 次药），之后传送出副本、主线继续。
 问题：镜头对着自己的血条没转向 Boss（已加 `ignore`、扩大搜索范围），没有走位（已加 `strafe_ms`），一次 2 秒内掉了 55% 血
 （还没有闪避）；E 格亮度一直 46，从没判为可用；R、T 的按键和亮度阈值仍待确认。
-运行的停止键：`run --stop-key`，默认 Pause，按下立即停止并松开所有按键（要从管理员 PowerShell 运行才读得到）。
+运行的停止键：配置 `stop_hotkey`，默认 Pause，按下立即停止并松开所有按键；游戏提权时由提权助手读取，队列模式同样有效。
 
 ## 7. 后续
 
