@@ -7,9 +7,31 @@ import (
 	"time"
 )
 
+func TestParseReadsKeysAndRefusesTheRest(t *testing.T) {
+	for spec, want := range map[string]Key{
+		"":                   {Name: "Pause", VK: 0x13},
+		"pause":              {Name: "pause", VK: 0x13},
+		"Ctrl+Alt+End":       {Name: "Ctrl+Alt+End", Modifiers: ModControl | ModAlt, VK: 0x23},
+		"ctrl + shift + f12": {Name: "ctrl + shift + f12", Modifiers: ModControl | ModShift, VK: 0x7B},
+		"Win+Q":              {Name: "Win+Q", Modifiers: ModWin, VK: 'Q'},
+		"off":                {},
+	} {
+		got, err := Parse(spec)
+		if err != nil || got != want {
+			t.Errorf("%q: %+v %v", spec, got, err)
+		}
+	}
+	for _, bad := range []string{"Hyper+P", "Ctrl+", "F25", "F01", "Ctrl+Mouse4"} {
+		if _, err := Parse(bad); err == nil {
+			t.Errorf("%q parsed", bad)
+		}
+	}
+}
+
 func TestWatchFollowsItsParentAndReleases(t *testing.T) {
 	parent, cancel := context.WithCancel(context.Background())
-	ctx, release := Watch(parent, func(string) {})
+	k, _ := Parse("")
+	ctx, release := Watch(parent, k, func(string) {})
 	if ctx.Err() != nil {
 		t.Fatal("cancelled before anything happened")
 	}
@@ -19,7 +41,7 @@ func TestWatchFollowsItsParentAndReleases(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("the parent's cancel did not reach the run's context")
 	}
-	if errors.Is(context.Cause(ctx), ErrStopped) {
+	if IsStopped(context.Cause(ctx)) {
 		t.Fatal("a parent's cancel is not the hotkey")
 	}
 	done := make(chan struct{})
@@ -31,25 +53,31 @@ func TestWatchFollowsItsParentAndReleases(t *testing.T) {
 	}
 }
 
-func TestPressCancelsWithErrStopped(t *testing.T) {
-	defer func(r func(func()) (func(), error)) { register = r }(register)
+func TestPressCancelsWithStopped(t *testing.T) {
+	defer func(r func(Key, func()) (func(), error)) { register = r }(register)
 	var press func()
-	register = func(pressed func()) (func(), error) { press = pressed; return func() {}, nil }
-	ctx, release := Watch(context.Background(), nil)
+	register = func(_ Key, pressed func()) (func(), error) { press = pressed; return func() {}, nil }
+	ctx, release := Watch(context.Background(), Key{Name: "Pause", VK: 0x13}, nil)
 	defer release()
 	press()
-	if !errors.Is(context.Cause(ctx), ErrStopped) {
-		t.Fatalf("cause %v", context.Cause(ctx))
+	if cause := context.Cause(ctx); !IsStopped(cause) || cause.Error() != "stopped by the Pause hotkey" {
+		t.Fatalf("cause %v", cause)
 	}
 }
 
-func TestAHotkeyThatCannotRegisterIsANoteNotAFailure(t *testing.T) {
-	defer func(r func(func()) (func(), error)) { register = r }(register)
-	register = func(func()) (func(), error) { return func() {}, errors.New("taken") }
+func TestOffAndUnavailableKeysLeaveTheRunAlone(t *testing.T) {
+	defer func(r func(Key, func()) (func(), error)) { register = r }(register)
+	registered := 0
+	register = func(Key, func()) (func(), error) { registered++; return func() {}, errors.New("taken") }
 	var notes []string
-	ctx, release := Watch(context.Background(), func(s string) { notes = append(notes, s) })
+	ctx, release := Watch(context.Background(), Key{}, func(s string) { notes = append(notes, s) })
+	release()
+	if registered != 0 || len(notes) != 0 || !errors.Is(ctx.Err(), context.Canceled) {
+		t.Fatalf("off: registered %d notes %v", registered, notes)
+	}
+	ctx, release = Watch(context.Background(), Key{Name: "Pause", VK: 0x13}, func(s string) { notes = append(notes, s) })
 	defer release()
 	if ctx.Err() != nil || len(notes) != 1 {
-		t.Fatalf("err %v notes %v", ctx.Err(), notes)
+		t.Fatalf("unavailable: err %v notes %v", ctx.Err(), notes)
 	}
 }

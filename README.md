@@ -384,11 +384,15 @@ What a run checks, does and never does is the N part of
    entry's `timeout`, `optional`, `skip_when` and `repeat`. Nothing about the
    sequence is given on the command line.
 
-On Windows, **Ctrl+Shift+F12** pressed anywhere, the game in the
+On Windows, **Pause** (Pause/Break) pressed anywhere, the game in the
 foreground included, stops a run as Ctrl-C does in its terminal: the task
 is stopped and every held key and button released, and the run records
-"stopped by the Ctrl+Shift+F12 hotkey". When another program holds that
-chord the run says so at its start and goes on without it.
+"stopped by the Pause hotkey". While a run lasts no other program receives
+that key. `stop_hotkey` in `config.yaml` (or `ALICELOOP_STOP_HOTKEY`)
+picks another, such as `Ctrl+Alt+End` (modifiers Ctrl, Alt, Shift, Win and
+a letter, a digit, F1–F24 or a named key), or `off`; Ctrl+Shift+F12 is
+Aion 2's immersion mode. When another program holds the key the run says
+so at its start and goes on without it.
 
 A blocker no resolver handles stops the run (`--stop-on-blocker`, on by
 default); `--stop-on-blocker=false` pauses instead, notifies, and resumes when
@@ -864,6 +868,7 @@ escalation: llm           # a Jev-like provider hands what it cannot settle to t
 computer_use: on          # the active profile's model may drive the screen on a blocker the recoveries did not clear; off turns it off
 update_check: on          # the console looks for a newer release as it starts and every 12 hours; off turns it off
 model_python: ""          # the local model service's Python (aliceloop locate): a venv with PyTorch, LightGlue, pycolmap
+stop_hotkey: Pause        # Windows: the key that stops a run from anywhere, e.g. Ctrl+Alt+End; off turns it off
 decision_timeout_ms: 10000
 budget_usd: 18
 spend_ledger: ~/.aliceloop/spend.json
@@ -914,6 +919,7 @@ the 设置 page show each LLM setting's effective value with its source
 - `ALICELOOP_LLM_API`, `ALICELOOP_REASONING_EFFORT`
 - `ALICELOOP_PRICE_INPUT_USD_PER_M`, `ALICELOOP_PRICE_OUTPUT_USD_PER_M`
 - `ALICELOOP_DECISION_PROVIDER`, `ALICELOOP_DECISION_MODEL`, `ALICELOOP_DECISION_TIMEOUT_MS`, `ALICELOOP_ESCALATION`, `ALICELOOP_COMPUTER_USE`
+- `ALICELOOP_STOP_HOTKEY`
 - `ALICELOOP_BUDGET_USD`, `ALICELOOP_SPEND_LEDGER`, `ALICELOOP_RUN_BUDGET_USD`, `ALICELOOP_RUN_MODEL_CALLS`
 - `ALICELOOP_JEV_ENDPOINT`, `ALICELOOP_JEV_API_KEY`
 - `ALICELOOP_ADB_PATH`, `ALICELOOP_MAA_LIB_PATH`, `ALICELOOP_MAA_RESOURCE_PATH`, `ALICELOOP_RUNTIME_DIR`, `ALICELOOP_MODEL_PYTHON`

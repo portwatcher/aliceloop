@@ -95,7 +95,9 @@ type Prepared struct {
 	// ModelPython runs the local model service of map3d legs (config
 	// model_python); empty refuses them.
 	ModelPython string
-	cleanup     func()
+	// StopKey stops the run from anywhere on the desktop (stop_hotkey).
+	StopKey stopkey.Key
+	cleanup func()
 }
 
 // Close removes a recipe unpacked from a .zip for this run.
@@ -109,11 +111,15 @@ func (p *Prepared) Close() {
 // run's prerequisites (Preflight) and finds or starts the game.
 func Prepare(ctx context.Context, o Options, c config.Config) (*Prepared, error) {
 	o.defaults()
+	stop, err := stopkey.Parse(c.StopHotkey)
+	if err != nil {
+		return nil, err
+	}
 	dir, cleanup, err := ResolveRecipe(o.Recipe, o.Library)
 	if err != nil {
 		return nil, err
 	}
-	p := &Prepared{Options: o, Dir: dir, cleanup: cleanup, ModelPython: c.ModelPython,
+	p := &Prepared{Options: o, Dir: dir, cleanup: cleanup, ModelPython: c.ModelPython, StopKey: stop,
 		Runtime: maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}}
 	if err := p.load(); err != nil {
 		p.Close()
@@ -204,16 +210,18 @@ func (p *Prepared) Run(ctx context.Context, opened func(*evidence.Run)) (Record,
 	defer cancel()
 	// The player at the game stops the run with the hotkey, as Ctrl-C does
 	// in its terminal and Stop on the console's Run page.
-	rctx, release := stopkey.Watch(rctx, func(note string) { o.Log("%s", note) })
+	rctx, release := stopkey.Watch(rctx, p.StopKey, func(note string) { o.Log("%s", note) })
 	defer release()
-	o.Log("press %s anywhere to stop the run", stopkey.Hotkey)
+	if !p.StopKey.Off() {
+		o.Log("press %s anywhere to stop the run", p.StopKey.Name)
+	}
 	runner := NewRunner(p.Runtime, p.Target.Factory, o.StopOnBlocker, o.Log, o.Notify, p.Fallback)
 	// map3d legs start a model service per map on first use; the run ends them.
 	runner.Map3D = map3d.NewPool(p.ModelPython)
 	defer runner.Map3D.Close()
 	report, err := runner.RunPlan(rctx, p.Loaded, p.Plan, seq, EntryRuns(seq))
-	if errors.Is(context.Cause(rctx), stopkey.ErrStopped) {
-		err = errors.Join(stopkey.ErrStopped, err)
+	if cause := context.Cause(rctx); stopkey.IsStopped(cause) {
+		err = errors.Join(cause, err)
 	}
 	record.PlanReport, record.Ended = report, time.Now().Format(time.RFC3339)
 	record.Model = p.Fallback.Record(ctx)

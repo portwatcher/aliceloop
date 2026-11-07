@@ -20,10 +20,7 @@ var (
 )
 
 const (
-	modControl  = 0x0002
-	modShift    = 0x0004
 	modNoRepeat = 0x4000
-	vkF12       = 0x7B
 	wmHotkey    = 0x0312
 	wmQuit      = 0x0012
 	hotkeyID    = 0x5A11
@@ -41,7 +38,7 @@ type msg struct {
 // watch registers the hotkey on a thread of its own, whose message loop a
 // thread hotkey (no window) is posted to, and calls pressed on each press.
 // The release posts WM_QUIT to that thread and waits for it to unregister.
-func watch(pressed func()) (func(), error) {
+func watch(k Key, pressed func()) (func(), error) {
 	ready := make(chan error, 1)
 	done := make(chan struct{})
 	var tid uint32
@@ -50,7 +47,7 @@ func watch(pressed func()) (func(), error) {
 		runtime.LockOSThread()
 		defer runtime.UnlockOSThread()
 		tid = windows.GetCurrentThreadId()
-		if r, _, err := procRegisterHotKey.Call(0, hotkeyID, modControl|modShift|modNoRepeat, vkF12); r == 0 {
+		if r, _, err := procRegisterHotKey.Call(0, hotkeyID, uintptr(k.Modifiers|modNoRepeat), uintptr(k.VK)); r == 0 {
 			ready <- fmt.Errorf("RegisterHotKey: %w", err)
 			return
 		}

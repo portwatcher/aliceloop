@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/portwatcher/aliceloop/pkg/stopkey"
 )
 
 type Config struct {
@@ -70,6 +72,10 @@ type Config struct {
 	// (pkg/map3d): a virtual environment with PyTorch, LightGlue and
 	// pycolmap the person installed. Empty: the service is not available.
 	ModelPython string `yaml:"model_python"`
+	// StopHotkey is the system-wide key that stops a run on Windows
+	// (pkg/stopkey): "Pause" by default, a chord such as "Ctrl+Alt+End",
+	// or "off".
+	StopHotkey string `yaml:"stop_hotkey"`
 }
 
 // LLM providers (llm_provider): the manual endpoint, or a coding agent's
@@ -228,7 +234,7 @@ func ParseWith(file []byte, env func(string) (string, bool), o Options) (Config,
 	if err := c.selectProfile(file, src, env, o); err != nil {
 		return c, src, err
 	}
-	for key, p := range map[string]*string{"llm_provider": &c.LLMProvider, "agent_path": &c.AgentPath, "agent_model": &c.AgentModel, "api_key": &c.APIKey, "api_key_file": &c.APIKeyFile, "base_url": &c.BaseURL, "model": &c.Model, "llm_api": &c.LLMAPI, "reasoning_effort": &c.ReasoningEffort, "decision_provider": &c.DecisionProvider, "decision_model": &c.DecisionModel, "escalation": &c.Escalation, "computer_use": &c.ComputerUse, "update_check": &c.UpdateCheck, "jev_endpoint": &c.JevEndpoint, "jev_api_key": &c.JevAPIKey, "maa_lib_path": &c.MAALibPath, "maa_resource_path": &c.MAAResourcePath, "adb_path": &c.ADBPath, "runtime_dir": &c.RuntimeDir, "spend_ledger": &c.SpendLedger, "model_python": &c.ModelPython} {
+	for key, p := range map[string]*string{"llm_provider": &c.LLMProvider, "agent_path": &c.AgentPath, "agent_model": &c.AgentModel, "api_key": &c.APIKey, "api_key_file": &c.APIKeyFile, "base_url": &c.BaseURL, "model": &c.Model, "llm_api": &c.LLMAPI, "reasoning_effort": &c.ReasoningEffort, "decision_provider": &c.DecisionProvider, "decision_model": &c.DecisionModel, "escalation": &c.Escalation, "computer_use": &c.ComputerUse, "update_check": &c.UpdateCheck, "stop_hotkey": &c.StopHotkey, "model_python": &c.ModelPython, "jev_endpoint": &c.JevEndpoint, "jev_api_key": &c.JevAPIKey, "maa_lib_path": &c.MAALibPath, "maa_resource_path": &c.MAAResourcePath, "adb_path": &c.ADBPath, "runtime_dir": &c.RuntimeDir, "spend_ledger": &c.SpendLedger} {
 		if v, ok := env(EnvVar(key)); ok {
 			*p, src[key] = v, SourceEnv
 		}
@@ -330,6 +336,9 @@ func (c Config) validate() error {
 	case "", "on", "off":
 	default:
 		return fmt.Errorf("update_check must be on or off")
+	}
+	if _, err := stopkey.Parse(c.StopHotkey); err != nil {
+		return err
 	}
 	if c.RunModelCalls < 0 || c.RunModelCalls > 1000 {
 		return fmt.Errorf("run_model_calls must be 0–1000")
