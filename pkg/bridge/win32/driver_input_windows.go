@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 	"image"
 	"strings"
 
@@ -97,7 +98,19 @@ func (d *Driver) MouseMoveRel(ctx context.Context, dx, dy int) error {
 	if d.remote != nil {
 		return d.remote.MouseMoveRel(ctx, dx, dy)
 	}
-	return focusedInput(ctx, d.focusInputWindow, func() error { return d.sendMouseInput(mouseInput{DX: int32(dx), DY: int32(dy)}) })
+	m := mouseMotion{
+		focus: d.focusInputWindow,
+		send: func(dx, dy int) error {
+			if !inputWindowForeground(d.hwnd) {
+				return fmt.Errorf("target window lost focus during a mouse move")
+			}
+			return d.sendMouseInput(mouseInput{DX: int32(dx), DY: int32(dy)})
+		},
+		wait: func(ctx context.Context, duration time.Duration) error {
+			return waitKeyboardHold(ctx, duration, func() bool { return inputWindowForeground(d.hwnd) })
+		},
+	}
+	return m.move(ctx, dx, dy)
 }
 
 func (d *Driver) Wheel(ctx context.Context, at *image.Point, notches int) error {

@@ -100,6 +100,18 @@
   unknowns are measured before time and API budget go into polishing the
   stages that already work.
 
+## Recipe behavior
+
+- Recipes imitate how a person plays, not a robot. Turn the camera in smooth,
+  continuous motions rather than single jumps; walk and fight in the game's
+  own rhythm; read the HUD a player reads (minimap, quest tracker, prompts)
+  before choosing a direction; avoid repeating an action that visibly did
+  nothing. When the owner reports that a recipe moves unnaturally, treat it as
+  a defect to fix.
+- Check what a key does in the game before binding it in a recipe, on foot
+  and in each movement mode: Shift is Evasion on foot in Aion 2, and
+  Ctrl+Shift+F12 is its immersion mode.
+
 ## Cleanup
 
 - After remote integration, clean up task artifacts in the same session. Fetch
