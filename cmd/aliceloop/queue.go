@@ -16,6 +16,7 @@ import (
 
 	"github.com/portwatcher/aliceloop/pkg/agent"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
+	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/runrecipe"
 )
@@ -228,6 +229,9 @@ type queueSetup struct {
 	Load          func() (*recipe.Loaded, error)
 	Factory       func(context.Context) (maa.CustomController, *maa.Controller, error)
 	Fallback      *runrecipe.Fallback
+	// ModelPython runs the model service of map3d legs (config
+	// model_python); it starts on the first such leg and stays for the queue.
+	ModelPython string
 }
 
 // serveQueue runs the initial entries, if any, then the queue, all through
@@ -238,6 +242,8 @@ func serveQueue(ctx context.Context, s queueSetup, l *recipe.Loaded, entries []m
 	}
 	cache := &controllerCache{New: s.Factory, Life: ctx}
 	defer cache.Close()
+	pool := map3d.NewPool(s.ModelPython)
+	defer pool.Close()
 	run := func(ctx context.Context, l *recipe.Loaded, entries []maaext.Entry, stopOnBlocker bool) ([]agent.RunReport, error) {
 		var total time.Duration
 		for _, e := range entries {
@@ -245,7 +251,7 @@ func serveQueue(ctx context.Context, s queueSetup, l *recipe.Loaded, entries []m
 		}
 		rctx, cancel := context.WithTimeout(ctx, total)
 		defer cancel()
-		reports, err := newRunner(s.Runtime, cache.Get, stopOnBlocker, s.Fallback).RunSequence(rctx, l, entries, evidenceRuns(s.Root, l.Name))
+		reports, err := newRunner(s.Runtime, cache.Get, stopOnBlocker, s.Fallback, pool).RunSequence(rctx, l, entries, evidenceRuns(s.Root, l.Name))
 		if err != nil && (len(reports) == 0 || !cache.Connected()) {
 			err = controllerError{err}
 		}

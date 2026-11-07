@@ -51,7 +51,13 @@ func (c *Components) navigate(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	}
 	if err == nil && p.Steering == nav.SteeringFollow {
 		defer io.close()
-		return c.followLeg(arg.CurrentTaskName, p, io) == nil
+		err := c.followLeg(arg.CurrentTaskName, p, io)
+		var ran ranError
+		if err != nil && !errors.As(err, &ran) {
+			// failed before its loop: say why, as a leg failing to start does
+			c.record(node.Navigate, arg.CurrentTaskName, false, nil, err, nil)
+		}
+		return err == nil
 	}
 	if err == nil {
 		route, err = c.legRoute(p, io)

@@ -13,6 +13,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/launch"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
+	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/runrecipe"
 )
@@ -90,7 +91,7 @@ func runRecipe(ctx context.Context, args []string, c config.Config) error {
 	if o.queue != "" {
 		load := func() (*recipe.Loaded, error) { return runrecipe.Load(p.Dir) }
 		return serveQueue(ctx, queueSetup{Dir: o.queue, Root: p.Options.Root, Timeout: o.timeout, StopOnBlocker: o.stopOnBlocker,
-			Runtime: p.Runtime, Load: load, Factory: p.Target.Factory, Fallback: p.Fallback}, p.Loaded, o.entries)
+			Runtime: p.Runtime, Load: load, Factory: p.Target.Factory, Fallback: p.Fallback, ModelPython: p.ModelPython}, p.Loaded, o.entries)
 	}
 	record, err := p.Run(ctx, func(seq *evidence.Run) { fmt.Printf("evidence: %s\n", seq.Dir) })
 	printPlan(p.Loaded, record.PlanReport)
@@ -144,10 +145,11 @@ func checkEntries(l *recipe.Loaded, entries []maaext.Entry, def time.Duration) (
 }
 
 // newRunner is the queue's runner: the driver stays with its controllerCache
-// between sessions.
-func newRunner(rt maaext.Runtime, factory runrecipe.Factory, stopOnBlocker bool, fb *runrecipe.Fallback) *maaext.Runner {
+// between sessions, and so does the map3d model service pool.
+func newRunner(rt maaext.Runtime, factory runrecipe.Factory, stopOnBlocker bool, fb *runrecipe.Fallback, pool *map3d.Pool) *maaext.Runner {
 	r := runrecipe.NewRunner(rt, factory, stopOnBlocker, nil, nil, fb)
 	r.KeepDriver = true
+	r.Map3D = pool
 	return r
 }
 

@@ -144,6 +144,11 @@ type followDetail struct {
 	Result follow.Result `json:"result"`
 }
 
+// ranError is a follow leg's failure after its loop ran and recorded it.
+type ranError struct{ error }
+
+func (e ranError) Unwrap() error { return e.error }
+
 // errMaxSteps ends a follow leg that localized max_steps frames.
 var errMaxSteps = errors.New("max_steps frames localized")
 
@@ -226,7 +231,10 @@ func (c *Components) followLeg(task string, p node.NavigateParams, io *maaLeg) e
 		err = fmt.Errorf("%s: %w", node.Navigate, cause)
 	}
 	c.record(node.Navigate, task, err == nil, followDetail{Result: res}, err, io.lastFrame)
-	return err
+	if err != nil {
+		return ranError{err}
+	}
+	return nil
 }
 
 // matchAll names the nodes whose recognition hits on img.
