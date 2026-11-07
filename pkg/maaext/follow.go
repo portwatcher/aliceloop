@@ -164,6 +164,13 @@ func (c *Components) followLeg(task string, p node.NavigateParams, io *maaLeg) e
 	if c.Live != nil {
 		live = c.Live
 	}
+	// The driver brings the game to the front before an input; the leg's
+	// loop only sends input while it is there, so start it with one.
+	if !live.Foreground() {
+		if err := live.Move(ctx, 0, 0); err != nil {
+			return err
+		}
+	}
 	forward, sprint := p.FollowKeys()
 	start := time.Now()
 	var mu sync.Mutex // the last status, between the two loops
