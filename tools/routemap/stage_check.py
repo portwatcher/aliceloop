@@ -14,7 +14,9 @@ the follower keeps going on the author's views and pace instead of waiting
 for a fix (docs/follow.md). The check fails when too few frames localize
 overall, when a blind stretch is longer than check.max_blind_s, when two
 VGGT-Omega windows join badly, when the view turns between two frames as
-no camera does (a flipped stretch), or when too many keyframes have too few
+no camera does (a flipped stretch), when the view moves far further between
+two frames than the route's usual step (look-alike stretches folded onto
+each other, check.max_step_ratio), or when too many keyframes have too few
 keypoints to match. The [check] section sets the limits. check.json is
 written beside the map either way; the map is still there, to look at on
 the Map page.
@@ -116,6 +118,18 @@ def turns(lm, max_dt):
     return out
 
 
+def step_jumps(route, ratio, gap):
+    """Steps between consecutive route frames (at most gap seconds apart)
+    longer than ratio times the median moving step: [(t, times the median)]."""
+    steps = [(b[0], float(np.linalg.norm(np.subtract(b[1:4], a[1:4]))))
+             for a, b in zip(route, route[1:]) if b[0] - a[0] <= gap]
+    moving = [d for _, d in steps if d > 1e-3]
+    if not moving:
+        return []
+    med = float(np.median(moving))
+    return [(round(float(t), 2), round(d / med, 1)) for t, d in steps if d > ratio * med]
+
+
 def run_check(spec, log):
     c = spec['check']
     with np.load(spec.work / 'lightmap.npz') as z:
@@ -126,6 +140,8 @@ def run_check(spec, log):
     period = 1 / spec['video']['fps']
     turn = turns(lm, 1.5 * period)
     blind = blind_runs(lm['t'], located, period)
+    order = np.argsort(lm['t'])
+    jumps = step_jumps([[float(lm['t'][i]), *lm['C'][i]] for i in order], c['max_step_ratio'], 1.5 * period)
     counts = np.diff(lm['offsets'])
     hfov = np.degrees(2 * np.arctan(int(lm['hw'][1]) / 2 / lm['K'][:, 0, 0]))
     problems, segs = [], []
@@ -154,10 +170,13 @@ def run_check(spec, log):
         if l['rotation_residual'] > c['max_link_rotation_deg'] or l['scale_spread'] > c['max_link_scale_spread']:
             problems.append(f'window {l["window"]} joins the one before it badly: rotation residual {l["rotation_residual"]} '
                             f'degrees, scale spread {l["scale_spread"]}')
+    if jumps:
+        problems.append(f'the view jumps {max(r for _, r in jumps)} times its usual step between two frames at '
+                        f'{", ".join(f"{t:.1f}" for t, _ in jumps[:5])} s (look-alike stretches folded together)')
     weak = int((counts < c['min_locdb_keypoints']).sum())
     if weak > 0.05 * len(counts):
         problems.append(f'{weak} keyframes have fewer than {c["min_locdb_keypoints"]} keypoints to match')
-    report = dict(map=spec.name, passed=not problems, problems=problems, segments=segs, links=links, blind=blind,
+    report = dict(map=spec.name, passed=not problems, problems=problems, segments=segs, links=links, blind=blind, step_jumps=jumps,
                   frames=int(len(counts)), located=round(share, 3), points=int(lm['track'].max()) + 1 if len(lm['track']) else 0,
                   hfov=round(float(np.median(hfov)), 1),
                   keypoints_per_keyframe=dict(median=int(np.median(counts)), least=int(counts.min()), weak=weak), limits=c)

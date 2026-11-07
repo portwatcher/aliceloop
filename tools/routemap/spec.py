@@ -41,7 +41,7 @@ DEFAULTS = {
     'export': {'notes': [], 'level': 'first,last'},
     'locdb': {'pose_max_error_px': 16.0},
     'check': {'min_located': 0.9, 'located_inliers': 100, 'max_blind_s': 4.0, 'max_jump_deg': 30.0,
-              'max_link_rotation_deg': 6.0, 'max_link_scale_spread': 0.3, 'min_locdb_keypoints': 50},
+              'max_step_ratio': 8.0, 'max_link_rotation_deg': 6.0, 'max_link_scale_spread': 0.3, 'min_locdb_keypoints': 50},
 }
 # Keys of earlier descriptions that the light map has no use for.
 RETIRED = {
@@ -49,7 +49,7 @@ RETIRED = {
     'reconstruction': {'hfov', 'max_pair_rotation_deviation', 'merge_min_shared', 'merge_max_rotation_residual', 'pair_seconds'},
     'check': {'min_registered', 'max_components', 'max_reprojection_px'},
 }
-MOVES = ('ground', 'swim')
+MOVES = ('ground', 'swim', 'fly')
 EVENT_KINDS = ('combat', 'interact', 'wait')
 NODE_NAME = re.compile(r'[A-Za-z][A-Za-z0-9_.-]{0,63}')
 
@@ -157,7 +157,7 @@ def validate(d):
     prev = None
     for s in d['segments']:
         if not s.get('label') or not s['from'] < s['to'] or s.get('move', 'ground') not in MOVES:
-            raise SpecError(f'segment {s}: needs a label, from < to and move ground or swim')
+            raise SpecError(f'segment {s}: needs a label, from < to and move ground, swim or fly')
         if prev is not None and s['from'] < prev:
             raise SpecError(f'segment {s["label"]}: segments are in order and do not overlap')
         prev = s['to']

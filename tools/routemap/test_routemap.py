@@ -20,7 +20,7 @@ import lightmap  # noqa: E402
 import pipeline  # noqa: E402
 import spec as specmod  # noqa: E402
 import stage_check  # noqa: E402
-from stage_check import follow_nodes, swim_spans  # noqa: E402
+from stage_check import follow_nodes, step_jumps, swim_spans  # noqa: E402
 import stage_frames  # noqa: E402
 from stage_features import outside  # noqa: E402
 
@@ -70,7 +70,7 @@ class SpecTest(unittest.TestCase):
             'video.file is required': MINIMAL.replace('file = "v.mkv"\n', ''),
             'offset <= start < end': MINIMAL.replace('end = 20', 'end = 5'),
             'in order and do not overlap': MINIMAL.replace('from = 15\nto = 20', 'from = 12\nto = 20'),
-            'move ground or swim': MINIMAL.replace('move = "swim"', 'move = "fly"'),
+            'move ground, swim or fly': MINIMAL.replace('move = "swim"', 'move = "glide"'),
             'a box is [x, y, width, height]': MINIMAL + '[masks]\nactor = [[0, 0, 10]]\n',
             'character no longer exist': MINIMAL + '[masks]\ncharacter = "person"\n',
             'hfov, merge_min_shared no longer exist': MINIMAL + '[reconstruction]\nhfov = 70\nmerge_min_shared = 5\n',
@@ -383,6 +383,15 @@ class CheckTest(unittest.TestCase):
         nodes, _ = follow_nodes(specmod.load(write(text)), [], 70.0, blind=[[11.0, 11.6], [16.2, 16.9]])
         legs = [n['action']['navigate']['follow'] for n in nodes if n['action']['type'] == 'AliceNavigate']
         self.assertEqual(legs, [{'swim': [], 'blind': [[11.0, 11.6]]}, {'swim': [[15, 20]], 'blind': [[16.2, 16.9]]}])
+
+
+    def test_a_step_far_longer_than_usual_is_a_jump(self):
+        # walking 1 unit a frame, standing still, a 10-unit jump, and a menu gap
+        xs = [0, 1, 2, 2, 2, 3, 13, 14, 15, 40]
+        ts = [0, .1, .2, .3, .4, .5, .6, .7, .8, 9.0]
+        route = [[t, x, 0, 0] for t, x in zip(ts, xs)]
+        self.assertEqual(step_jumps(route, 8, 0.15), [(.6, 10.0)])
+        self.assertEqual(step_jumps(route, 12, 0.15), [])
 
 
 class ExportTest(unittest.TestCase):
