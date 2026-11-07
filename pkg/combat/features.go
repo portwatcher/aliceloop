@@ -1,0 +1,129 @@
+package combat
+
+import (
+	"image"
+	"image/draw"
+)
+
+// Features are what one frame shows a fighter.
+type Features struct {
+	// Target says an enemy is selected (its name's colour); NamePixels
+	// counts them.
+	Target     bool `json:"target"`
+	NamePixels int  `json:"name_pixels"`
+	// Marker says the enemy's overhead bar is on screen, at MarkerX,
+	// MarkerY in frame pixels (its centre).
+	Marker           bool    `json:"marker"`
+	MarkerX, MarkerY float64 `json:"-"`
+	MarkerPixels     int     `json:"marker_pixels"`
+	// HP is the share of the health bar filled.
+	HP float64 `json:"hp"`
+	// Bright is each skill slot's mean brightness (0 for a skill without a
+	// slot), Ready whether it reads ready.
+	Bright []float64 `json:"bright"`
+	Ready  []bool    `json:"ready"`
+	// Width and Height are the frame's.
+	Width, Height int `json:"-"`
+}
+
+// Measure reads a frame.
+func (s Spec) Measure(img image.Image) Features {
+	rgba := asRGBA(img)
+	b := rgba.Bounds()
+	w, h := b.Dx(), b.Dy()
+	f := Features{Width: w, Height: h}
+	f.NamePixels = count(rgba, s.scale(s.Name, w, h), s.NameColor)
+	f.Target = f.NamePixels >= s.NameMin
+	var sx, sy float64
+	for _, m := range s.Marker {
+		r := s.scale(m, w, h)
+		each(rgba, r, func(x, y int, cr, cg, cb uint8) {
+			if s.MarkerColor.has(cr, cg, cb) {
+				f.MarkerPixels++
+				sx += float64(x)
+				sy += float64(y)
+			}
+		})
+	}
+	if f.MarkerPixels >= s.MarkerMin {
+		f.Marker, f.MarkerX, f.MarkerY = true, sx/float64(f.MarkerPixels), sy/float64(f.MarkerPixels)
+	}
+	f.HP = fill(rgba, s.scale(s.HP, w, h), s.HPColor)
+	f.Bright = make([]float64, len(s.Skills))
+	f.Ready = make([]bool, len(s.Skills))
+	for i, k := range s.Skills {
+		if k.Slot == nil {
+			f.Ready[i] = true
+			continue
+		}
+		f.Bright[i] = brightness(rgba, s.scale(*k.Slot, w, h))
+		f.Ready[i] = f.Bright[i] >= k.ReadyMin
+	}
+	return f
+}
+
+func asRGBA(img image.Image) *image.RGBA {
+	if r, ok := img.(*image.RGBA); ok {
+		return r
+	}
+	b := img.Bounds()
+	r := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
+	draw.Draw(r, r.Bounds(), img, b.Min, draw.Src)
+	return r
+}
+
+// each visits the pixels of r (frame coordinates from the frame's origin).
+func each(img *image.RGBA, r image.Rectangle, fn func(x, y int, cr, cg, cb uint8)) {
+	o := img.Bounds().Min
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		i := img.PixOffset(o.X+r.Min.X, o.Y+y)
+		for x := r.Min.X; x < r.Max.X; x++ {
+			fn(x, y, img.Pix[i], img.Pix[i+1], img.Pix[i+2])
+			i += 4
+		}
+	}
+}
+
+func count(img *image.RGBA, r image.Rectangle, c Color) int {
+	n := 0
+	each(img, r, func(_, _ int, cr, cg, cb uint8) {
+		if c.has(cr, cg, cb) {
+			n++
+		}
+	})
+	return n
+}
+
+// fill is the share of r's columns holding the colour in any row.
+func fill(img *image.RGBA, r image.Rectangle, c Color) float64 {
+	if r.Dx() <= 0 {
+		return 0
+	}
+	cols := make([]bool, r.Dx())
+	each(img, r, func(x, _ int, cr, cg, cb uint8) {
+		if c.has(cr, cg, cb) {
+			cols[x-r.Min.X] = true
+		}
+	})
+	n := 0
+	for _, v := range cols {
+		if v {
+			n++
+		}
+	}
+	return float64(n) / float64(len(cols))
+}
+
+// brightness is r's mean of max(R, G, B).
+func brightness(img *image.RGBA, r image.Rectangle) float64 {
+	var sum float64
+	n := 0
+	each(img, r, func(_, _ int, cr, cg, cb uint8) {
+		sum += float64(max(cr, cg, cb))
+		n++
+	})
+	if n == 0 {
+		return 0
+	}
+	return sum / float64(n)
+}
