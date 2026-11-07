@@ -8,6 +8,8 @@ import (
 	"sync"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
+
+	"github.com/portwatcher/aliceloop/pkg/stopkey"
 )
 
 type Driver struct {
@@ -17,12 +19,19 @@ type Driver struct {
 	Window           uintptr
 	OCR              bridge.OCRRecognizer
 	PermissionNotice func(string)
-	input            *interceptionInput
-	inputErr         error
-	hwnd             uintptr
-	remote           bridge.TargetDriver
-	mu               sync.Mutex
-	held             map[string]int
+	// StopKey is the run's stop key (pkg/stopkey). An elevated game in the
+	// foreground keeps it from every unelevated process, so through the
+	// elevated helper the helper watches it: input stops there at once,
+	// and OnStopKey is called once.
+	StopKey    stopkey.Key
+	OnStopKey  func()
+	stopSignal <-chan struct{}
+	input      *interceptionInput
+	inputErr   error
+	hwnd       uintptr
+	remote     bridge.TargetDriver
+	mu         sync.Mutex
+	held       map[string]int
 }
 
 // Elevated reports whether capture and input use the permission-scoped helper.
@@ -51,3 +60,7 @@ func KeyCode(key string) (int, error) {
 	}
 	return 0, fmt.Errorf("unsupported Windows key %q", key)
 }
+
+// stopKeySignal is closed when the stop key is pressed (the elevated
+// helper's driver only).
+func (d *Driver) stopKeySignal() <-chan struct{} { return d.stopSignal }

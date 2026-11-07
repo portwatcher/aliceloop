@@ -155,3 +155,15 @@ The packet layouts and control codes follow upstream's
 [driver interface implementation](https://github.com/oblitum/Interception/blob/master/library/interception.c).
 Automated tests check literal kernel packets, extended-key flags, button and
 wheel encoding, and release retry behavior without injecting system input.
+
+## The stop key and an elevated game
+
+On 2026-11-03, with Aion 2 (elevated) in the foreground, an unelevated
+process received neither a registered hotkey (Pause) nor the key's state
+through `GetAsyncKeyState`; an elevated one received both. A run therefore
+passes its stop key (`stop_hotkey`, Pause by default) to the elevated
+helper as a fifth argument. The helper polls the key every 30 ms; a press
+cancels the operation in progress, releases held input, refuses every
+further input and flags each response, and the run's process ends the run
+with "stopped by the Pause hotkey". The run's own process still registers
+the hotkey for an unelevated game.

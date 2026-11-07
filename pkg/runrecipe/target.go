@@ -14,6 +14,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/launch"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/stopkey"
 )
 
 // attachSettle is how long an attached game may take to reach a start
@@ -91,18 +92,18 @@ func PrepareTarget(ctx context.Context, o Options, l *recipe.Loaded, c config.Co
 	if res.Launched {
 		t.Settle = max(time.Until(res.Deadline), attachSettle)
 	}
-	t.Factory = windowController(rt, w.Handle, l.Game.WindowTitle)
+	t.Factory = windowController(rt, w.Handle, l.Game.WindowTitle, o.stopKey, o.onStopKey)
 	return t, nil
 }
 
 // windowController wraps the Interception-backed Win32 driver, including
 // the elevated helper, as a Maa custom controller.
-func windowController(rt maaext.Runtime, hwnd uintptr, title string) Factory {
+func windowController(rt maaext.Runtime, hwnd uintptr, title string, stop stopkey.Key, onStop func()) Factory {
 	return func(ctx context.Context) (maa.CustomController, *maa.Controller, error) {
 		if err := rt.Load(); err != nil {
 			return nil, nil, err
 		}
-		return &maaext.DriverController{Driver: &win32.Driver{Title: title, Window: hwnd}, Ctx: ctx}, nil, nil
+		return &maaext.DriverController{Driver: &win32.Driver{Title: title, Window: hwnd, StopKey: stop, OnStopKey: onStop}, Ctx: ctx}, nil, nil
 	}
 }
 

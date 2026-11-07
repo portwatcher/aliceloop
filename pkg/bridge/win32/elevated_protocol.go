@@ -39,8 +39,11 @@ type controllerResponse struct {
 	// Width and Height announce a raw RGBA frame of that size following
 	// the packet (capture_raw); raw holds it on either side of the pipe.
 	Width, Height int `json:",omitempty"`
-	raw           []byte
-	operationErr  error
+	// Stopped says the player pressed the stop key: the helper refuses
+	// input from then on.
+	Stopped      bool `json:"stopped,omitempty"`
+	raw          []byte
+	operationErr error
 }
 
 // writeFrame and readFrame carry a raw frame after a response that
@@ -114,6 +117,9 @@ type elevatedController struct {
 	cleanupTimeout time.Duration
 	reap           func()
 	once           sync.Once
+	// onStop is called once when a response says the stop key was pressed.
+	onStop   func()
+	stopOnce sync.Once
 }
 
 func (d *elevatedController) Name() string { return "win32 elevated controller" }

@@ -3,6 +3,7 @@ package stopkey
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -80,4 +81,26 @@ func TestOffAndUnavailableKeysLeaveTheRunAlone(t *testing.T) {
 	if ctx.Err() != nil || len(notes) != 1 {
 		t.Fatalf("unavailable: err %v notes %v", ctx.Err(), notes)
 	}
+}
+
+func TestPollFiresOnceOnAPressAfterARelease(t *testing.T) {
+	defer func(d func(Key) bool) { down = d }(down)
+	// Down at the start (held from before the run), released, pressed.
+	states := []bool{true, true, false, false, true, true}
+	var i atomic.Int32
+	down = func(Key) bool {
+		n := int(i.Add(1)) - 1
+		if n >= len(states) {
+			return false
+		}
+		return states[n]
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	presses := 0
+	Poll(ctx, Key{Name: "Pause", VK: 0x13}, func() { presses++ })
+	if presses != 1 || int(i.Load()) != 5 {
+		t.Fatalf("presses %d after %d reads", presses, i.Load())
+	}
+	Poll(ctx, Key{}, func() { t.Fatal("an off key pressed") })
 }

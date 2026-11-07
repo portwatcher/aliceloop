@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/config"
@@ -55,6 +56,10 @@ type Options struct {
 	// and starts the game (default launch.Native).
 	Deps     []deps.Dependency
 	Launcher launch.System
+	// stopKey is the run's stop key and onStopKey what the driver calls
+	// when an elevated game's helper saw it (Prepare sets both).
+	stopKey   stopkey.Key
+	onStopKey func()
 }
 
 func (o *Options) defaults() {
@@ -97,7 +102,10 @@ type Prepared struct {
 	ModelPython string
 	// StopKey stops the run from anywhere on the desktop (stop_hotkey).
 	StopKey stopkey.Key
-	cleanup func()
+	// stopped is closed when the elevated helper saw the stop key.
+	stopped     chan struct{}
+	stoppedOnce sync.Once
+	cleanup     func()
 }
 
 // Close removes a recipe unpacked from a .zip for this run.
@@ -119,7 +127,7 @@ func Prepare(ctx context.Context, o Options, c config.Config) (*Prepared, error)
 	if err != nil {
 		return nil, err
 	}
-	p := &Prepared{Options: o, Dir: dir, cleanup: cleanup, ModelPython: c.ModelPython, StopKey: stop,
+	p := &Prepared{Options: o, Dir: dir, cleanup: cleanup, ModelPython: c.ModelPython, StopKey: stop, stopped: make(chan struct{}),
 		Runtime: maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}}
 	if err := p.load(); err != nil {
 		p.Close()
@@ -132,6 +140,7 @@ func Prepare(ctx context.Context, o Options, c config.Config) (*Prepared, error)
 	p.Fallback = ModelFallback(ctx, c)
 	p.Fallback.ForRecipe(p.Loaded)
 	o.Log("%s", p.Fallback)
+	o.stopKey, o.onStopKey = stop, func() { p.stoppedOnce.Do(func() { close(p.stopped) }) }
 	if p.Target, err = PrepareTarget(ctx, o, p.Loaded, c, p.Runtime); err != nil {
 		p.Close()
 		return nil, err
@@ -212,6 +221,17 @@ func (p *Prepared) Run(ctx context.Context, opened func(*evidence.Run)) (Record,
 	// in its terminal and Stop on the console's Run page.
 	rctx, release := stopkey.Watch(rctx, p.StopKey, func(note string) { o.Log("%s", note) })
 	defer release()
+	// An elevated game keeps the key from this process; its helper sees it
+	// and the driver reports it here.
+	rctx, stopRun := context.WithCancelCause(rctx)
+	defer stopRun(nil)
+	go func() {
+		select {
+		case <-p.stopped:
+			stopRun(stopkey.Stopped{Key: p.StopKey.Name})
+		case <-rctx.Done():
+		}
+	}()
 	if !p.StopKey.Off() {
 		o.Log("press %s anywhere to stop the run", p.StopKey.Name)
 	}

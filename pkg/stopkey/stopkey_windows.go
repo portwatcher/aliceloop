@@ -76,3 +76,33 @@ func watch(k Key, pressed func()) (func(), error) {
 		})
 	}, nil
 }
+
+var procGetAsyncKeyState = user32.NewProc("GetAsyncKeyState")
+
+func keyDown(vk uint32) bool {
+	r, _, _ := procGetAsyncKeyState.Call(uintptr(vk))
+	return r&0x8000 != 0
+}
+
+// pollDown reports whether k and its modifiers are down now.
+func pollDown(k Key) bool {
+	if !keyDown(k.VK) {
+		return false
+	}
+	for _, m := range []struct {
+		bit uint32
+		vk  []uint32
+	}{{ModControl, []uint32{0x11}}, {ModAlt, []uint32{0x12}}, {ModShift, []uint32{0x10}}, {ModWin, []uint32{0x5B, 0x5C}}} {
+		if k.Modifiers&m.bit == 0 {
+			continue
+		}
+		down := false
+		for _, vk := range m.vk {
+			down = down || keyDown(vk)
+		}
+		if !down {
+			return false
+		}
+	}
+	return true
+}

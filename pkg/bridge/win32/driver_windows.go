@@ -86,10 +86,11 @@ func (d *Driver) Connect(ctx context.Context) error {
 		if d.PermissionNotice != nil {
 			d.PermissionNotice("Approve the Windows administrator permission prompt to connect to this target, or cancel to stop the run.")
 		}
-		remote, err := connectElevated(ctx, h)
+		remote, err := connectElevated(ctx, h, d.StopKey)
 		if err != nil {
 			return err
 		}
+		remote.onStop = d.OnStopKey
 		d.remote = remote
 	}
 	if !needed {

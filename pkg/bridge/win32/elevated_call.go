@@ -55,6 +55,9 @@ func (d *elevatedController) call(ctx context.Context, request controllerRequest
 		if err := checkControllerResponse(r, request.ID, "response"); err != nil {
 			return controllerResponse{}, d.protocolFailure(err)
 		}
+		if r.response.Stopped && d.onStop != nil {
+			d.stopOnce.Do(d.onStop)
+		}
 		if r.response.Error != "" {
 			return r.response, fmt.Errorf("Windows controller: %s", r.response.Error)
 		}

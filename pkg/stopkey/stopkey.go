@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 )
 
 // Default is the stop key when config.yaml's stop_hotkey is empty: Pause,
@@ -114,5 +115,39 @@ func Watch(ctx context.Context, k Key, note func(string)) (context.Context, func
 	return wctx, func() {
 		stop()
 		cancel(nil)
+	}
+}
+
+// pollEvery is how often Poll reads the key's state.
+const pollEvery = 30 * time.Millisecond
+
+// down is pollDown, replaced by tests.
+var down = pollDown
+
+// Poll calls pressed once when k goes down, reading the key's state every
+// 30 ms until ctx ends: for a process that must not register the hotkey,
+// the elevated helper of an elevated game, which is the only process that
+// sees the key while that game is in the foreground (UIPI, measured
+// 2026-11-03 with Aion 2). A key already down when polling starts counts
+// only after its release.
+func Poll(ctx context.Context, k Key, pressed func()) {
+	if k.Off() {
+		return
+	}
+	t := time.NewTicker(pollEvery)
+	defer t.Stop()
+	was := down(k)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			now := down(k)
+			if now && !was {
+				pressed()
+				return
+			}
+			was = now
+		}
 	}
 }

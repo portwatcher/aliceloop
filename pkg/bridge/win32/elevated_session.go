@@ -41,6 +41,13 @@ func serveControllerSession(parent context.Context, connection net.Conn, driver 
 	var lastOperationErr error
 	var result <-chan controllerResponse
 	held := controllerHeldInputs{keys: map[string]bool{}}
+	// The stop key: from its press on, the operation in progress is
+	// cancelled, held input released and every further input refused.
+	var stopSignal <-chan struct{}
+	if d, ok := driver.(interface{ stopKeySignal() <-chan struct{} }); ok {
+		stopSignal = d.stopKeySignal()
+	}
+	stopped := false
 	var emergency controllerEmergencyRelease
 	if d, ok := driver.(interface {
 		controllerEmergencyRelease() controllerEmergencyRelease
@@ -109,6 +116,13 @@ func serveControllerSession(parent context.Context, connection net.Conn, driver 
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
+		case <-stopSignal:
+			stopSignal, stopped = nil, true
+			if active != nil {
+				active()
+			} else if err := held.release(driver, timeout); err != nil {
+				return err
+			}
 		case r := <-requests:
 			if r.Operation == "cancel" {
 				if r.ID == 0 || r.ID != lastID || pendingCancel {
@@ -132,6 +146,12 @@ func serveControllerSession(parent context.Context, connection net.Conn, driver 
 				return err
 			}
 			lastID, activeRequest = r.ID, r
+			if stopped && controllerInputOperation(r.Operation) {
+				if err := write(controllerResponse{ID: lastID, Kind: "response", Error: "stopped by the stop key", Stopped: true}); err != nil {
+					return err
+				}
+				continue
+			}
 			operationCtx, operationCancel := context.WithCancel(ctx)
 			active = operationCancel
 			held.begin(r)
@@ -150,7 +170,7 @@ func serveControllerSession(parent context.Context, connection net.Conn, driver 
 					response.Error = errors.Join(lastOperationErr, releaseErr).Error()
 				}
 			}
-			response.ID, response.Kind = lastID, "response"
+			response.ID, response.Kind, response.Stopped = lastID, "response", stopped
 			if err := write(response); err != nil {
 				return errors.Join(releaseErr, err)
 			}
@@ -165,6 +185,16 @@ func serveControllerSession(parent context.Context, connection net.Conn, driver 
 			}
 		}
 	}
+}
+
+// controllerInputOperation reports whether an operation sends input to
+// the target; releases (key_up) and observation stay allowed after a stop.
+func controllerInputOperation(op string) bool {
+	switch op {
+	case "text", "tap", "swipe", "key", "key_down", "mouse", "wheel", "stop_app":
+		return true
+	}
+	return false
 }
 
 func onlyControllerCancellation(err error) bool {

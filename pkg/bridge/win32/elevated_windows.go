@@ -15,6 +15,8 @@ import (
 
 	"github.com/Microsoft/go-winio"
 	"golang.org/x/sys/windows"
+
+	"github.com/portwatcher/aliceloop/pkg/stopkey"
 )
 
 const controllerPipePrefix = `\\.\pipe\aliceloop-controller-`
@@ -34,11 +36,16 @@ func pipeProcess(connection net.Conn, server bool) (uint32, error) {
 	return pid, err
 }
 
-func connectElevated(ctx context.Context, hwnd uintptr) (*elevatedController, error) {
-	return connectElevatedUsing(ctx, hwnd, launchElevated)
+func connectElevated(ctx context.Context, hwnd uintptr, stop stopkey.Key) (*elevatedController, error) {
+	spec := "off"
+	if !stop.Off() {
+		spec = stop.Name
+	}
+	return connectElevatedUsing(ctx, hwnd, launchElevated, spec)
 }
 
-func connectElevatedUsing(ctx context.Context, hwnd uintptr, launch func([]string) (windows.Handle, error)) (*elevatedController, error) {
+// extra are further helper arguments: the stop key's spec.
+func connectElevatedUsing(ctx context.Context, hwnd uintptr, launch func([]string) (windows.Handle, error), extra ...string) (*elevatedController, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -71,7 +78,7 @@ func connectElevatedUsing(ctx context.Context, hwnd uintptr, launch func([]strin
 	}
 	launched := make(chan launchResult, 1)
 	go func() {
-		p, e := launch([]string{"--internal-win32-helper", path, strconv.Itoa(os.Getpid()), strconv.FormatUint(uint64(hwnd), 10), strconv.FormatUint(uint64(targetPID), 10)})
+		p, e := launch(append([]string{"--internal-win32-helper", path, strconv.Itoa(os.Getpid()), strconv.FormatUint(uint64(hwnd), 10), strconv.FormatUint(uint64(targetPID), 10)}, extra...))
 		launched <- launchResult{p, e}
 	}()
 	var process windows.Handle
@@ -157,7 +164,7 @@ func sameExecutable(process windows.Handle) error {
 // RunElevatedHelper is an internal entry point for the same executable. The
 // privileged worker is bound to one parent process and one target window/PID.
 func RunElevatedHelper(ctx context.Context, args []string) error {
-	if len(args) != 4 || !strings.HasPrefix(args[0], controllerPipePrefix) {
+	if (len(args) != 4 && len(args) != 5) || !strings.HasPrefix(args[0], controllerPipePrefix) {
 		return fmt.Errorf("invalid Windows controller startup")
 	}
 	name := strings.TrimPrefix(args[0], controllerPipePrefix)
@@ -222,5 +229,19 @@ func RunElevatedHelper(ctx context.Context, args []string) error {
 		return nil
 	}
 	input, inputErr := openInterception()
-	return serveController(ctx, connection, &Driver{hwnd: uintptr(hwnd), input: input, inputErr: inputErr}, validate)
+	driver := &Driver{hwnd: uintptr(hwnd), input: input, inputErr: inputErr}
+	// The stop key, which this elevated process receives while the game is
+	// in the foreground. It is polled, not registered: the run's own
+	// process may hold the hotkey (for an unelevated game), and a hotkey
+	// registers once system-wide.
+	if len(args) == 5 {
+		if key, err := stopkey.Parse(args[4]); err == nil && !key.Off() {
+			stop := make(chan struct{})
+			pctx, cancelPoll := context.WithCancel(ctx)
+			defer cancelPoll()
+			go stopkey.Poll(pctx, key, func() { close(stop) })
+			driver.stopSignal = stop
+		}
+	}
+	return serveController(ctx, connection, driver, validate)
 }

@@ -388,7 +388,10 @@ On Windows, **Pause** (Pause/Break) pressed anywhere, the game in the
 foreground included, stops a run as Ctrl-C does in its terminal: the task
 is stopped and every held key and button released, and the run records
 "stopped by the Pause hotkey". While a run lasts no other program receives
-that key. `stop_hotkey` in `config.yaml` (or `ALICELOOP_STOP_HOTKEY`)
+that key. An elevated game in the foreground keeps keys from every
+unelevated process (Windows' UIPI; measured with Aion 2), so for such a
+game the elevated helper reads the key itself: input stops there at once,
+held keys are released and the run ends. `stop_hotkey` in `config.yaml` (or `ALICELOOP_STOP_HOTKEY`)
 picks another, such as `Ctrl+Alt+End` (modifiers Ctrl, Alt, Shift, Win and
 a letter, a digit, F1–F24 or a named key), or `off`; Ctrl+Shift+F12 is
 Aion 2's immersion mode. When another program holds the key the run says
