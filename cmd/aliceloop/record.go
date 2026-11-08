@@ -1,0 +1,79 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os/exec"
+	"path/filepath"
+	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
+	"github.com/portwatcher/aliceloop/pkg/config"
+	"github.com/portwatcher/aliceloop/pkg/record"
+	"github.com/portwatcher/aliceloop/pkg/stopkey"
+)
+
+const recordUsage = "usage: aliceloop record --window TITLE [--out DIR] [--fps 20] [--seconds N] [--encoder h264_nvenc|libx264]"
+
+// recordCommand records the player's own play: the game window as a video
+// and every key and mouse input with its time (docs/record.md). It sends
+// no input. The stop hotkey or Ctrl+C ends it.
+func recordCommand(ctx context.Context, args []string, c config.Config, stdout io.Writer) error {
+	fs := flag.NewFlagSet("record", flag.ContinueOnError)
+	window := fs.String("window", "", "game window title")
+	out := fs.String("out", "", "recording directory (default ~/.aliceloop/recordings/TIME)")
+	fps := fs.Int("fps", 20, "video frames a second")
+	seconds := fs.Float64("seconds", 0, "stop after this long (0: at the stop hotkey or Ctrl+C)")
+	encoder := fs.String("encoder", "", "ffmpeg video codec (default h264_nvenc when ffmpeg has it, else libx264)")
+	pos, err := parseInterspersed(fs, args)
+	if err != nil {
+		return err
+	}
+	if len(pos) != 0 || *window == "" || *fps < 1 || *fps > 60 || *seconds < 0 {
+		return errors.New(recordUsage)
+	}
+	ffmpeg, err := exec.LookPath("ffmpeg")
+	if err != nil {
+		return errors.New("record: ffmpeg is not on PATH; it encodes the video")
+	}
+	needs, err := win32.NeedsElevation(*window)
+	if err != nil {
+		return fmt.Errorf("record: window %q: %w", *window, err)
+	}
+	if needs {
+		return errors.New("record: the game runs as administrator, and Windows shows its keys and mouse only to a program at " +
+			"the same level: run aliceloop record from an administrator PowerShell")
+	}
+	view, err := win32.NewViewer(*window)
+	if err != nil {
+		return err
+	}
+	key, err := stopkey.Parse(c.StopHotkey)
+	if err != nil {
+		return err
+	}
+	rctx, release := stopkey.Watch(ctx, key, func(s string) { fmt.Fprintln(stdout, s) })
+	defer release()
+	dir := *out
+	if dir == "" {
+		dir = filepath.Join(config.HomeDir(), "recordings", time.Now().Format("20060102-150405"))
+	}
+	stop := "Ctrl+C"
+	if !key.Off() {
+		stop = key.Name + " or Ctrl+C"
+	}
+	fmt.Fprintf(stdout, "recording %q into %s at %d fps; press %s to stop\n", *window, dir, *fps, stop)
+	meta, err := record.Run(rctx, view, record.Options{Dir: dir, FPS: *fps, Duration: time.Duration(*seconds * float64(time.Second)),
+		FFmpeg: ffmpeg, Encoder: *encoder, Window: *window, Note: func(s string) { fmt.Fprintln(stdout, s) }})
+	if meta.Frames > 0 {
+		fmt.Fprintf(stdout, "%.1f s: %d frames (%dx%d, %s), the window captured %.1f times a second, %d inputs; %s\n",
+			meta.Seconds, meta.Frames, meta.Size[0], meta.Size[1], meta.Encoder, meta.CaptureFPS, meta.Inputs, dir)
+		if meta.CaptureFPS < float64(meta.FPS)*0.8 {
+			fmt.Fprintf(stdout, "the capture was slower than %d fps: frames repeat; a lower --fps wastes less\n", meta.FPS)
+		}
+	}
+	return err
+}

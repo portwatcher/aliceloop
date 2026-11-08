@@ -30,3 +30,11 @@ func (d *Driver) InputText(context.Context, string) error              { return 
 func (d *Driver) MouseMoveRel(context.Context, int, int) error         { return unavailable() }
 func (d *Driver) Wheel(context.Context, *image.Point, int) error       { return unavailable() }
 func (d *Driver) Close() error                                         { return nil }
+
+// Viewer captures a window (Windows only).
+type Viewer struct{}
+
+func NewViewer(string) (*Viewer, error)                         { return nil, unavailable() }
+func (*Viewer) CaptureRaw(context.Context) (*image.RGBA, error) { return nil, unavailable() }
+func (*Viewer) Foreground() bool                                { return false }
+func NeedsElevation(string) (bool, error)                       { return false, unavailable() }
