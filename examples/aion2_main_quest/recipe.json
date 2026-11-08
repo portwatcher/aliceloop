@@ -343,6 +343,88 @@
       }
     },
     {
+      "name": "Mode.Flight",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2290,
+          1365,
+          250,
+          45
+        ],
+        "ocr": {
+          "expected": [
+            "Flight"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sub.Named",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2200,
+          100,
+          330,
+          36
+        ],
+        "ocr": {
+          "expected": [
+            "Subspace ?of ?Ascension"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sub.Marker",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          200,
+          160,
+          1860,
+          1060
+        ],
+        "image": {
+          "templates": [
+            "marker_red_18.png",
+            "marker_red_23.png",
+            "marker_red_29.png"
+          ],
+          "threshold": [
+            0.6,
+            0.6,
+            0.6
+          ],
+          "method": 5,
+          "green_mask": true,
+          "order_by": "Score"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Hud.Gone",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Hud"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Prompt",
       "recognition": {
         "type": "OCR",
@@ -985,6 +1067,12 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
           "node": "MQ.DgBoss"
         },
         {
@@ -1061,6 +1149,12 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
         },
         {
           "node": "MQ.DgBoss"
@@ -1171,6 +1265,12 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
         },
         {
           "node": "MQ.DgBoss"
@@ -1312,6 +1412,12 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
           "node": "MQ.DgBoss"
         },
         {
@@ -1394,6 +1500,12 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
         },
         {
           "node": "MQ.DgBoss"
@@ -1505,6 +1617,12 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
         },
         {
           "node": "MQ.DgBoss"
@@ -1759,6 +1877,12 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
           "node": "MQ.DgBoss"
         },
         {
@@ -1854,6 +1978,12 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
         },
         {
           "node": "MQ.DgBoss"
@@ -2093,6 +2223,12 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
           "node": "MQ.DgBoss"
         },
         {
@@ -2233,6 +2369,12 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
           "node": "MQ.DgBoss"
         },
         {
@@ -2343,6 +2485,12 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
         },
         {
           "node": "MQ.DgBoss"
@@ -2481,6 +2629,12 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
           "node": "MQ.DgBoss"
         },
         {
@@ -2593,6 +2747,12 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
         },
         {
           "node": "MQ.DgBoss"
@@ -2709,6 +2869,12 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
           "node": "MQ.DgBoss"
         },
         {
@@ -2819,6 +2985,12 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
         },
         {
           "node": "MQ.DgBoss"
@@ -3022,6 +3194,12 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
           "node": "MQ.DgBoss"
         },
         {
@@ -3072,6 +3250,239 @@
       "rate_limit_ms": 300,
       "post_delay_ms": 300,
       "max_hit": 10
+    },
+    {
+      "name": "MQ.FlyUp",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hud",
+          "Sub.Named",
+          "Mode.Ground"
+        ]
+      },
+      "action": {
+        "type": "AliceNavigate",
+        "navigate": {
+          "localizer": {
+            "kind": ""
+          },
+          "target": {
+            "kind": "hud_marker",
+            "marker": {
+              "node": "Sub.Marker",
+              "arrive": [
+                "Hud.Gone"
+              ],
+              "hfov_deg": 74.8,
+              "coast_ms": 4000,
+              "lost_ms": 20000,
+              "take_off": "V"
+            }
+          },
+          "steering": "camera3d",
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6
+          },
+          "arrival_radius": 0,
+          "max_steps": 0,
+          "timeout_ms": 90000
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 20
+    },
+    {
+      "name": "MQ.Fly",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hud",
+          "Sub.Named",
+          "Mode.Flight"
+        ]
+      },
+      "action": {
+        "type": "AliceNavigate",
+        "navigate": {
+          "localizer": {
+            "kind": ""
+          },
+          "target": {
+            "kind": "hud_marker",
+            "marker": {
+              "node": "Sub.Marker",
+              "arrive": [
+                "Hud.Gone"
+              ],
+              "hfov_deg": 74.8,
+              "coast_ms": 4000,
+              "lost_ms": 20000
+            }
+          },
+          "steering": "camera3d",
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6
+          },
+          "arrival_radius": 0,
+          "max_steps": 0,
+          "timeout_ms": 90000
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Attack"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Approach"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 20
     },
     {
       "name": "Dg.Forward",
@@ -3130,6 +3541,12 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
         },
         {
           "node": "MQ.DgBoss"
@@ -3367,6 +3784,12 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
           "node": "MQ.DgBoss"
         },
         {
@@ -3592,6 +4015,12 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
           "node": "MQ.DgBoss"
         },
         {
@@ -3742,6 +4171,12 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
           "node": "MQ.DgBoss"
         },
         {
@@ -3860,6 +4295,12 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
           "node": "MQ.DgBoss"
         },
         {
@@ -3957,6 +4398,12 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
           "node": "MQ.DgBoss"
         },
         {
@@ -4038,6 +4485,12 @@
         },
         {
           "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
         },
         {
           "node": "MQ.DgBoss"
@@ -4125,6 +4578,27 @@
       "path": "image/dialogue_f.png",
       "sha256": "5164c8c3f163c182c80f0aee8ab335e9e302be78f5cc92b035080902fabc5360",
       "source": "crop [1238 1367 60 34] of the live 2560x1440 Nania dialogue frame (cook 20261103T062424Z-a99fea49 img-0015)"
+    },
+    {
+      "id": "image.marker_red_18",
+      "kind": "image",
+      "path": "image/marker_red_18.png",
+      "sha256": "67c185a992dbf020bc0e500add1479d9de0558c3e03ca172e04d0a6afcca5cd1",
+      "source": "the red goal diamond at ep2 (YouTube AmupLryK21M) 35:35.9 [944 716 16 20] of 1080p, scaled to 2560x1440 at 18 px, outside it green"
+    },
+    {
+      "id": "image.marker_red_23",
+      "kind": "image",
+      "path": "image/marker_red_23.png",
+      "sha256": "de10d3318b88e42d01db01d65d418672b22ccb7b473a3743896030c5820d080f",
+      "source": "the same diamond at 23 px"
+    },
+    {
+      "id": "image.marker_red_29",
+      "kind": "image",
+      "path": "image/marker_red_29.png",
+      "sha256": "5dd6b54a1ba68939f6213d2791c7eaf78938b0625eee8d23f23e782ac22a24ec",
+      "source": "the same diamond at 29 px"
     },
     {
       "id": "image.target_quest",

@@ -19,7 +19,7 @@ const (
 
 	TargetRouteWaypoint = "route_waypoint" // absolute coordinates from a route attachment
 	TargetMapPOI        = "map_poi"        // reserved: a POI on the opened full map
-	TargetHUDMarker     = "hud_marker"     // reserved here: a tracked marker on the live screen
+	TargetHUDMarker     = "hud_marker"     // a tracked marker on the live screen (MarkerSpec)
 
 	MoveWalk = "walk"
 )
@@ -213,6 +213,8 @@ type TargetSpec struct {
 	// MaxOffset is how far from the route's path a map_route leg may be,
 	// in map units (default DefaultMaxOffset); farther ends the leg.
 	MaxOffset float64 `json:"max_offset,omitempty"`
+	// Marker is the hud_marker target's block.
+	Marker *MarkerSpec `json:"marker,omitempty"`
 }
 
 // DefaultMaxOffset is a map_route leg's default max_offset.
@@ -226,6 +228,12 @@ func (t TargetSpec) maxOffset() float64 {
 }
 
 func (p NavigateParams) Validate() error {
+	if p.Target.Kind == TargetHUDMarker {
+		return p.validateMarker()
+	}
+	if p.Target.Marker != nil {
+		return fmt.Errorf("%s has a marker block but target %q", Navigate, p.Target.Kind)
+	}
 	switch p.Localizer.Kind {
 	case LocalizerHUDCoords:
 		if p.Localizer.Coords == nil || p.Localizer.Coords.Kind != KindText || p.Localizer.Minimap != nil {
@@ -266,7 +274,7 @@ func (p NavigateParams) Validate() error {
 		if t.From < 0 || t.To < 0 || t.To != 0 && t.To <= t.From || t.Spacing < 0 || t.Spacing > 50 || t.MaxOffset < 0 || t.MaxOffset > 100 || math.IsNaN(t.From+t.To+t.Spacing+t.MaxOffset) {
 			return fmt.Errorf("%s map_route needs 0 <= from < to (to 0: the end), spacing 0–50 and max_offset 0–100", Navigate)
 		}
-	case TargetMapPOI, TargetHUDMarker:
+	case TargetMapPOI:
 		return fmt.Errorf("%s target %s: %w", Navigate, p.Target.Kind, ErrNotImplemented)
 	default:
 		return fmt.Errorf("%s has unknown target %q", Navigate, p.Target.Kind)

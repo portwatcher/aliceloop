@@ -41,17 +41,23 @@ func (c *Components) navigate(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	if err == nil {
 		err = p.Validate()
 	}
-	if err == nil && c.Navigation == nil {
+	// a hud_marker leg steers by the screen alone: no route or map data
+	marker := err == nil && p.Target.Kind == node.TargetHUDMarker
+	if err == nil && c.Navigation == nil && !marker {
 		err = errors.New("no navigation data is configured for this session")
 	}
 	var route node.Route
-	io := &maaLeg{ctx: ctx, data: c.Navigation, map3d: c.Map3D}
-	if err == nil {
+	io := &maaLeg{ctx: ctx, data: c.Navigation, map3d: c.Map3D, android: c.Android}
+	if err == nil && c.Navigation != nil {
 		io.android = c.Navigation.Android()
 	}
-	if err == nil && p.Steering == nav.SteeringFollow {
+	if err == nil && (p.Steering == nav.SteeringFollow || marker) {
 		defer io.close()
-		err := c.followLeg(arg.CurrentTaskName, p, io)
+		run := c.followLeg
+		if marker {
+			run = c.markerLeg
+		}
+		err := run(arg.CurrentTaskName, p, io)
 		var ran ranError
 		if err != nil && !errors.As(err, &ran) {
 			// failed before its loop: say why, as a leg failing to start does

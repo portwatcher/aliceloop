@@ -32,6 +32,7 @@ frame and takes the first state that holds, in this order:
 | `MQ.Dialogue` | the cinematic dialogue's F icon | F every 180 ms until the HP numbers are back |
 | `MQ.Cast` | a cast bar ("Searching...") | none |
 | `MQ.Interact` | an F prompt within 5 m of the objective | F |
+| `MQ.FlyUp`, `MQ.Fly` | the Subspace of Ascension (its name over the minimap), on the ground or flying (the key hints' title) | `AliceNavigate` at the red diamond the game draws on the mirror (`hud_marker`, [design §5](design.md)): V first on the ground, then the view turns onto the diamond, pitch included, with W held, until the room fades |
 | `MQ.Fight` | a wanted enemy selected (a quest enemy, or any while hurt) within the 25 m chase | the whole fight in one `AliceCombat` ([combat.md](combat.md)): faces it, walks in, the ready skills in order between LMB and RMB, a potion below 40 % health, Tab only while hit; ends 3 s after nothing is selected or hitting |
 | `MQ.Attack` | an enemy selected within 4 m, a quest enemy or the character hurt | LMB, RMB alternately, up to 12 rounds, stopped when the enemy's name is gone, it is out of range, or a dialogue opens |
 | `MQ.Defend` | HP below its maximum, no enemy selected in range | Tab (the nearest enemy) |
@@ -102,6 +103,13 @@ character toward look-ahead subgoals, Jev only on the recovery ladder) is
 
 ## Known gaps
 
+- The Subspace of Ascension after Clione (walkthrough ep2 35:01–36:12):
+  three rooms, a flight to a mirror in each. A map from the walkthrough
+  could not be built: the white flash of each Flight Circle broke the
+  reconstruction ([routemap.md](routemap.md)). `MQ.FlyUp` and `MQ.Fly` fly
+  at the red diamond instead; its template (`image/marker_red_*.png`) was
+  cut from the video and scored 0.58–0.73 there, so the 0.6 threshold and
+  the third room (an updraft and a glide) are untried on the live game.
 - Dungeons: no auto-move, and the tracker shows neither the level nor a
   distance. The quest's orange light pillar and the minimap's objective icon
   are on screen; no node walks to them yet.

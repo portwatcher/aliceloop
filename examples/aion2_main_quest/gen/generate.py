@@ -87,6 +87,22 @@ ocr("Popup.Close", r"^Esc ?Close$", R_POPUP)
 # Lake Cave, 2026-11-03), where Space no longer jumps.
 ocr("Mode.Ground", r"Ground", R_MODE)
 ocr("Mode.Swim", r"Swim", R_MODE)
+ocr("Mode.Flight", r"Flight", R_MODE)
+
+# The Subspace of Ascension after Clione (walkthrough ep2 35:01-36:12): three
+# rooms, a mirror to fly into in each; a fade between them hides the HUD.
+# Its name stands over the minimap; the tracker's quest icon is red there.
+ocr("Sub.Named", r"Subspace ?of ?Ascension", R_PLACE)
+# The red diamond the game draws on the goal in the view (a mirror, and each
+# Flight Circle on the way), 14-22 px tall at 1080p as it nears: one crop
+# from ep2 35:35.9 at three sizes, the background green (masked). The view
+# without the quest tracker, whose own red icon is the same diamond; the
+# video's blur scored the true diamond 0.58-0.73, nothing else over 0.6.
+add({"name": "Sub.Marker", "recognition": {"type": "TemplateMatch", "roi": [200, 160, 1860, 1060],
+     "image": {"templates": ["marker_red_18.png", "marker_red_23.png", "marker_red_29.png"], "threshold": [0.6, 0.6, 0.6],
+               "method": 5, "green_mask": True, "order_by": "Score"}},
+     "action": {"type": "DoNothing"}})
+absent("Hud.Gone", "Hud")
 
 # Interaction: "F Talk" and "F Interact" read as one word or two.
 ocr("Prompt", r"^F ?[A-Z][a-z]+$", R_PROMPT)
@@ -152,7 +168,7 @@ combo("Tgt.Marker", "Or", [f"Tgt.Marker{i}" for i in range(1, len(R_FIELD_PARTS)
 # and cut fights short (2026-11-03, two rounds out of twelve).
 absent("Tgt.Gone", "Tgt.Enemy")
 
-LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Popup", "MQ.Dialogue", "MQ.Cast", "MQ.Interact", "MQ.DgBoss", "MQ.Fight", "MQ.Attack", "MQ.Defend", "MQ.Approach", "MQ.Cycle", "MQ.Target",
+LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Popup", "MQ.Dialogue", "MQ.Cast", "MQ.Interact", "MQ.FlyUp", "MQ.Fly", "MQ.DgBoss", "MQ.Fight", "MQ.Attack", "MQ.Defend", "MQ.Approach", "MQ.Cycle", "MQ.Target",
         "MQ.DgTarget", "MQ.DgFollow", "MQ.DgNav", "MQ.Moving", "MQ.Go", "MQ.End", "MQ.Wait"]
 L = refs(*LOOP)
 STUCK = refs("MQ.Stuck")
@@ -305,6 +321,24 @@ add({"name": "MQ.DgFollow", "recognition": {"type": "And", "all_of": ["Dg.Mode",
          "reflexes": ["Fl.Popup"],
          "arrival_radius": 1, "max_steps": 3000, "timeout_ms": 300000, "progress_timeout_ms": 20000}},
      "next": L, "on_error": RETRY, "rate_limit_ms": 300, "post_delay_ms": 300, "max_hit": 10})
+# The Subspace's flights: steer at the red diamond, the view's pitch too,
+# until the room fades (the HUD goes). On the ground V takes off first;
+# already flying, V would end the flight. A leg has no route, so one that
+# ends early (the Flight Circle's demo hides the HUD as well) only starts
+# again from where the character is. The diamond hides behind the
+# character flying straight at it: the course holds 4 s without it.
+SUB_FLY = {"kind": "hud_marker", "marker": {"node": "Sub.Marker", "arrive": ["Hud.Gone"], "hfov_deg": 74.8,
+                                             "coast_ms": 4000, "lost_ms": 20000}}
+for name, mode, take_off in (("MQ.FlyUp", "Mode.Ground", "V"), ("MQ.Fly", "Mode.Flight", "")):
+    target = json.loads(json.dumps(SUB_FLY))
+    if take_off:
+        target["marker"]["take_off"] = take_off
+    add({"name": name, "recognition": {"type": "And", "all_of": ["Hud", "Sub.Named", mode]},
+         "action": {"type": "AliceNavigate", "navigate": {
+             "target": target, "steering": "camera3d",
+             "controls": {"forward": "W", "yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6},
+             "timeout_ms": 90000}},
+         "next": L, "on_error": RETRY, "rate_limit_ms": 300, "post_delay_ms": 300, "max_hit": 20})
 DG_READY = {"readings": [text("hud", "Hud"), presence("dungeon", "Dg.Mode")],
             "when": {"all": [{"roi": "hud", "not_empty": True}, {"roi": "dungeon", "not_empty": True}]}}
 # Each move with the movement mode it is offered in (None: either).
@@ -362,7 +396,10 @@ avoid = ["Purchase", "Recharge", "Shop", "Auction", "Delete Character", "Buy", "
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = {"dialogue_f.png": "crop [1238 1367 60 34] of the live 2560x1440 Nania dialogue frame (cook 20261103T062424Z-a99fea49 img-0015)",
-           "target_quest.png": "crop [1116 46 24 22] of a live 2560x1440 frame with a Daminu Forest Kerubar selected (2026-11-03 16:12)"}
+           "target_quest.png": "crop [1116 46 24 22] of a live 2560x1440 frame with a Daminu Forest Kerubar selected (2026-11-03 16:12)",
+           "marker_red_18.png": "the red goal diamond at ep2 (YouTube AmupLryK21M) 35:35.9 [944 716 16 20] of 1080p, scaled to 2560x1440 at 18 px, outside it green",
+           "marker_red_23.png": "the same diamond at 23 px",
+           "marker_red_29.png": "the same diamond at 29 px"}
 
 
 def attachments():

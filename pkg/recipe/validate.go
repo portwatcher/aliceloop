@@ -334,6 +334,15 @@ func (b Recipe) validateNavigate(p node.NavigateParams, ref func(string, string)
 			return err
 		}
 	}
+	// A hud_marker leg reads its marker and arrive nodes; it has no route.
+	if m := p.Target.Marker; m != nil {
+		for _, n := range append([]string{m.Node}, m.Arrive...) {
+			if err := ref("marker", n); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	// A map_route follows the map3d localizer's map, which stays on the
 	// machine (~/.aliceloop/maps): there is no attachment to check.
 	if p.Target.Kind == node.TargetMapRoute {

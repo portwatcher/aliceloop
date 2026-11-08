@@ -179,6 +179,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -273,6 +275,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -525,6 +529,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -792,6 +798,21 @@
       "type": "OCR"
     }
   },
+  "Hud.Gone": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Hud"
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Is.Unknown": {
     "action": {
       "param": {},
@@ -882,6 +903,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -995,6 +1018,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -1042,6 +1067,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -1124,6 +1151,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -1231,6 +1260,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -1430,6 +1461,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -1577,6 +1610,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -1715,6 +1750,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -1799,6 +1836,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -2011,6 +2050,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -2040,6 +2081,155 @@
           "Tgt.Name",
           "Tgt.Fight",
           "Fight.Reach"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.Fly": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": ""
+          },
+          "target": {
+            "kind": "hud_marker",
+            "marker": {
+              "node": "Sub.Marker",
+              "arrive": [
+                "Hud.Gone"
+              ],
+              "hfov_deg": 74.8,
+              "coast_ms": 4000,
+              "lost_ms": 20000
+            }
+          },
+          "steering": "camera3d",
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6
+          },
+          "arrival_radius": 0,
+          "max_steps": 0,
+          "timeout_ms": 90000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgBoss",
+      "MQ.Fight",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgFollow",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "Sub.Named",
+          "Mode.Flight"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.FlyUp": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": ""
+          },
+          "target": {
+            "kind": "hud_marker",
+            "marker": {
+              "node": "Sub.Marker",
+              "arrive": [
+                "Hud.Gone"
+              ],
+              "hfov_deg": 74.8,
+              "coast_ms": 4000,
+              "lost_ms": 20000,
+              "take_off": "V"
+            }
+          },
+          "steering": "camera3d",
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6
+          },
+          "arrival_radius": 0,
+          "max_steps": 0,
+          "timeout_ms": 90000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Dialogue",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgBoss",
+      "MQ.Fight",
+      "MQ.Attack",
+      "MQ.Defend",
+      "MQ.Approach",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgFollow",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "Sub.Named",
+          "Mode.Ground"
         ]
       },
       "type": "And"
@@ -2105,6 +2295,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -2188,6 +2380,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -2233,6 +2427,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -2302,6 +2498,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -2345,6 +2543,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -2422,6 +2622,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -2471,6 +2673,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -2544,6 +2748,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -2591,6 +2797,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -2632,6 +2840,8 @@
       "MQ.Dialogue",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
       "MQ.Attack",
@@ -2656,6 +2866,26 @@
       "type": "DirectHit"
     },
     "timeout": 30000
+  },
+  "Mode.Flight": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "Flight"
+        ],
+        "roi": [
+          2290,
+          1365,
+          250,
+          45
+        ]
+      },
+      "type": "OCR"
+    }
   },
   "Mode.Ground": {
     "action": {
@@ -2805,6 +3035,56 @@
         }
       },
       "type": "Custom"
+    }
+  },
+  "Sub.Marker": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "green_mask": true,
+        "method": 5,
+        "order_by": "Score",
+        "roi": [
+          200,
+          160,
+          1860,
+          1060
+        ],
+        "template": [
+          "marker_red_18.png",
+          "marker_red_23.png",
+          "marker_red_29.png"
+        ],
+        "threshold": [
+          0.6,
+          0.6,
+          0.6
+        ]
+      },
+      "type": "TemplateMatch"
+    }
+  },
+  "Sub.Named": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "Subspace ?of ?Ascension"
+        ],
+        "roi": [
+          2200,
+          100,
+          330,
+          36
+        ]
+      },
+      "type": "OCR"
     }
   },
   "Tgt.Boss": {
