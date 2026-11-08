@@ -16,7 +16,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/stopkey"
 )
 
-const recordUsage = "usage: aliceloop record --window TITLE [--out DIR] [--fps 20] [--seconds N] [--encoder h264_nvenc|libx264]"
+const recordUsage = "usage: aliceloop record --window TITLE [--out DIR] [--fps 20] [--seconds N] [--countdown 3] [--encoder h264_nvenc|libx264]"
 
 // recordCommand records the player's own play: the game window as a video
 // and every key and mouse input with its time (docs/record.md). It sends
@@ -28,11 +28,12 @@ func recordCommand(ctx context.Context, args []string, c config.Config, stdout i
 	fps := fs.Int("fps", 20, "video frames a second")
 	seconds := fs.Float64("seconds", 0, "stop after this long (0: at the stop hotkey or Ctrl+C)")
 	encoder := fs.String("encoder", "", "ffmpeg video codec (default h264_nvenc when ffmpeg has it, else libx264)")
+	countdown := fs.Int("countdown", 3, "seconds of short beeps before the recording starts (0: none), to switch to the game")
 	pos, err := parseInterspersed(fs, args)
 	if err != nil {
 		return err
 	}
-	if len(pos) != 0 || *window == "" || *fps < 1 || *fps > 60 || *seconds < 0 {
+	if len(pos) != 0 || *window == "" || *fps < 1 || *fps > 60 || *seconds < 0 || *countdown < 0 || *countdown > 30 {
 		return errors.New(recordUsage)
 	}
 	ffmpeg, err := exec.LookPath("ffmpeg")
@@ -65,9 +66,25 @@ func recordCommand(ctx context.Context, args []string, c config.Config, stdout i
 	if !key.Off() {
 		stop = key.Name + " or Ctrl+C"
 	}
+	// The player looks at the game, not at this window: short beeps count
+	// down, a long high one says the recording runs, two low ones that it
+	// has stopped and its files are written.
+	for i := *countdown; i > 0; i-- {
+		fmt.Fprintf(stdout, "recording starts in %d s\n", i)
+		win32.Beep(880, 120)
+		select {
+		case <-rctx.Done():
+			return nil
+		case <-time.After(880 * time.Millisecond):
+		}
+	}
 	fmt.Fprintf(stdout, "recording %q into %s at %d fps; press %s to stop\n", *window, dir, *fps, stop)
 	meta, err := record.Run(rctx, view, record.Options{Dir: dir, FPS: *fps, Duration: time.Duration(*seconds * float64(time.Second)),
-		FFmpeg: ffmpeg, Encoder: *encoder, Window: *window, Note: func(s string) { fmt.Fprintln(stdout, s) }})
+		FFmpeg: ffmpeg, Encoder: *encoder, Window: *window, Note: func(s string) { fmt.Fprintln(stdout, s) },
+		OnStart: func() { win32.Beep(1320, 500) }})
+	win32.Beep(440, 200)
+	time.Sleep(80 * time.Millisecond)
+	win32.Beep(440, 200)
 	if meta.Frames > 0 {
 		fmt.Fprintf(stdout, "%.1f s: %d frames (%dx%d, %s), the window captured %.1f times a second, %d inputs; %s\n",
 			meta.Seconds, meta.Frames, meta.Size[0], meta.Size[1], meta.Encoder, meta.CaptureFPS, meta.Inputs, dir)

@@ -7,12 +7,14 @@
 ## 1. 用法
 
 ```
-aliceloop record --window AION2 [--fps 20] [--seconds N] [--out DIR] [--encoder h264_nvenc|libx264]
+aliceloop record --window AION2 [--fps 20] [--seconds N] [--countdown 3] [--out DIR] [--encoder h264_nvenc|libx264]
 ```
 
 - 游戏以管理员身份运行时（AION 2 就是），Windows 只把它前台时的键盘鼠标给同样是管理员的程序：从**管理员 PowerShell**
   运行，否则命令会直接说明并退出。录制不发任何输入。
 - 按停止热键（配置 `stop_hotkey`，默认 Pause）或 Ctrl+C 结束；`--seconds` 到时也结束。按 Pause 本身也会记进日志。
+- 录的人看着游戏、看不到命令行窗口，所以用声音提示：开始前倒数 `--countdown` 秒（默认 3），每秒一声短"嘀"，好切回游戏；
+  一声长的高音表示已经开始录；结束时两声低音，表示文件已经写完。
 - 需要 ffmpeg 在 PATH 上（建图管线也要）。有 NVIDIA 显卡时默认用 `h264_nvenc` 编码，不占 CPU；否则 `libx264`。
 - 默认存到 `~/.aliceloop/recordings/时间/`。
 

@@ -5,6 +5,8 @@ package win32
 import (
 	"context"
 	"image"
+
+	"golang.org/x/sys/windows"
 )
 
 // Viewer captures a window and sends it nothing (a recording of the
@@ -37,3 +39,9 @@ func NeedsElevation(title string) (bool, error) {
 	}
 	return needsElevation(h)
 }
+
+var procBeep = windows.NewLazySystemDLL("kernel32.dll").NewProc("Beep")
+
+// Beep sounds a tone of freq hertz for ms milliseconds and returns after
+// it: a cue for a player whose screen is the game's (a recording started).
+func Beep(freq, ms int) { procBeep.Call(uintptr(freq), uintptr(ms)) }

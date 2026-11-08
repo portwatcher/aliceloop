@@ -46,8 +46,10 @@ type Options struct {
 	Listen Listen
 	// Window names the recorded window, for meta.json.
 	Window string
-	// Note reports progress.
-	Note func(string)
+	// Note reports progress; OnStart is called once the first frame is
+	// captured and the clock runs (a cue for the player).
+	Note    func(string)
+	OnStart func()
 }
 
 // Meta is meta.json: what the recording holds.
@@ -101,6 +103,9 @@ func Run(ctx context.Context, src Source, o Options) (Meta, error) {
 		return Meta{}, fmt.Errorf("record: capture: %w", err)
 	}
 	start := time.Now()
+	if o.OnStart != nil {
+		go o.OnStart()
+	}
 	w, h := first.Bounds().Dx(), first.Bounds().Dy()
 	meta := Meta{Window: o.Window, Started: start, Size: [2]int{w, h}, FPS: o.FPS, Encoder: o.Encoder, Video: "video.mkv"}
 
