@@ -1076,3 +1076,12 @@ off, each as one run with no `--entry` resumption and no recipe change.
   client and passed all five stages from the title in one run: Coffee
   240 → 320 verified, Combat 320 → 2 with 16/16 deltas verified.
 - The SendInput foreground unlock again never had to act.
+
+## 2026-11-09: the ZZZ daily on a fresh day, unbroken again
+
+Run `20261108T200149Z-4fb927e0` (main 52b7c7c, elevated runner, model fallback
+off) started at 05:01:30, after the 05:00 reset: the earlier hour still
+belonged to the day already done on 11-08. `run` started the client and
+passed all five stages from the title in one run (05:01-05:31). Coffee
+verified 217 → 297; Combat went 297 → 19 in 14 fights, each delta verified,
+and stopped below the cost of 20. No recipe or engine change was needed.
