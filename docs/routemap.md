@@ -111,6 +111,7 @@ to = 1924
 ```toml
 [follow]
 prefix = "Clione"              # 生成的节点名前缀，默认取地图名
+take_off = "V"                 # 有 move = "fly" 的段时必填：从地面进入飞行段时按的键
 
 [[events]]
 kind = "combat"                # combat 战斗、interact 交互、wait 等待

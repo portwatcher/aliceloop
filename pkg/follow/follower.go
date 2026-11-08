@@ -180,6 +180,9 @@ type Decision struct {
 	DX, DY  int
 	Forward bool
 	Sprint  bool // the sprint key down, with forward
+	// TakeOff taps the take-off key: the route leaves the ground for a
+	// flown stretch here.
+	TakeOff bool
 	Done    bool
 	Err     error
 	Status  Status
@@ -229,6 +232,7 @@ type Follower struct {
 	carryX, carryY   float64
 	corrYaw, corrPit float64
 	sprint           sprinter
+	lastMode         Mode // the route's mode at the last tick that moved
 	// back to the route (approach.go)
 	approaching bool
 	anchor      float64    // where on the path following stopped (an interruption, a walk back)
@@ -383,7 +387,7 @@ func (f *Follower) Tick(now time.Time) Decision {
 	var cy, cp float64
 	if fresh := 1 - age/p.CoastS; coasting && !p.Hold && fresh > 0 {
 		cy = fresh * clamp(p.CrossDegPerUnit*f.proj.Lateral, p.CrossMaxDeg)
-		if here.Mode == Swim {
+		if here.Mode.Pitched() {
 			cp = fresh * clamp(p.VertDegPerUnit*f.proj.Vertical, p.VertMaxDeg)
 		}
 	}
@@ -395,8 +399,15 @@ func (f *Follower) Tick(now time.Time) Decision {
 	st.YawDes, st.PitchDes = yawDes, pitchDes
 	d, ey, ep := f.turn(now, yawDes, pitchDes, dt)
 	d.Forward = !p.Hold && coasting && math.Abs(ey) < p.TurnInPlaceDeg
+	// sprinting in the air is AION 2's Quick Fly, whose speed effects
+	// (a white flash, split colours) blind the localizer: never in flight
 	d.Sprint = f.sprint.tick(now, dt, p, d.Forward && age < 1 && math.Abs(ey) < sprintErrDeg &&
-		math.Abs(ep) < sprintErrDeg && f.track.Straight(s, sprintAhead, sprintTurnDeg))
+		math.Abs(ep) < sprintErrDeg && here.Mode != Fly && f.track.Straight(s, sprintAhead, sprintTurnDeg))
+	if d.Forward {
+		// the ground gives way to a flight: take off, once
+		d.TakeOff = here.Mode == Fly && f.lastMode != "" && f.lastMode != Fly
+		f.lastMode = here.Mode
+	}
 	st.Moving, st.Sprint, st.Stamina = d.Forward, d.Sprint, f.sprint.stamina
 	f.moving, f.sprinting = d.Forward, d.Sprint
 	d.Status = st

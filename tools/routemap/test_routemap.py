@@ -148,6 +148,14 @@ node = "Cave.Lever"
         self.assertEqual(swims, [[], [[15, 20]], [[15, 20]]])
         self.assertEqual([e['placeholder'] for e in events], [True, False])
 
+    def test_a_flown_segment_takes_off_with_the_spec_key(self):
+        text = MINIMAL.format(work='w').replace('move = "swim"', 'move = "fly"')
+        with self.assertRaises(specmod.SpecError) as e:
+            specmod.load(write(text))
+        self.assertIn('follow.take_off', str(e.exception))
+        nodes, _ = follow_nodes(specmod.load(write(text + '[follow]\ntake_off = "V"\n')), [[0, 0, 0.1, 0.1]], 70.4)
+        self.assertEqual(nodes[0]['action']['navigate']['follow'], {'swim': [], 'fly': [[15, 20]], 'take_off': 'V'})
+
     def test_an_event_stands_on_the_route_frame_nearest_its_time(self):
         T = np.array([10.0, 10.5, 11.0])
         C = np.array([[0, 0, 0], [1, 0, 0], [2, 0, 0]], float)

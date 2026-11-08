@@ -27,6 +27,12 @@ type FollowSpec struct {
 	// video seconds: there the view's pitch steers the depth too. The rest
 	// is walked.
 	Swim [][2]float64 `json:"swim,omitempty"`
+	// Fly lists the stretches flown, the same way: the pitch steers the
+	// height. Where the route leaves the ground for one, TakeOff is tapped
+	// once (AION 2's V); a leg that starts in the air needs the recipe to
+	// have taken off.
+	Fly     [][2]float64 `json:"fly,omitempty"`
+	TakeOff string       `json:"take_off,omitempty"`
 	// LookaheadUnits is how far ahead along the path, in map units, the
 	// view is taken from (default 1.5); PitchOffsetDeg is added to the
 	// author's pitch (camera settings differ between players).
@@ -86,10 +92,25 @@ func (p NavigateParams) validateFollow() error {
 			math.IsNaN(f.LookaheadUnits+f.PitchOffsetDeg+f.ApproachMaxUnits) {
 			return fmt.Errorf("%s follow needs lookahead_units 0–20, pitch_offset_deg within ±45 and approach_max_units 0–200", Navigate)
 		}
-		for _, s := range f.Swim {
-			if !(s[0] >= 0 && s[1] > s[0]) || math.IsInf(s[1], 0) {
-				return fmt.Errorf("%s follow swim stretch %v needs 0 <= from < to", Navigate, s)
+		var all [][2]float64
+		for _, group := range []struct {
+			name  string
+			spans [][2]float64
+		}{{"swim", f.Swim}, {"fly", f.Fly}} {
+			for _, s := range group.spans {
+				if !(s[0] >= 0 && s[1] > s[0]) || math.IsInf(s[1], 0) {
+					return fmt.Errorf("%s follow %s stretch %v needs 0 <= from < to", Navigate, group.name, s)
+				}
+				for _, o := range all {
+					if s[0] < o[1] && o[0] < s[1] {
+						return fmt.Errorf("%s follow stretches %v and %v overlap", Navigate, o, s)
+					}
+				}
+				all = append(all, s)
 			}
+		}
+		if len(f.Fly) > 0 && f.TakeOff == "" {
+			return fmt.Errorf("%s follow fly stretches need the take_off key", Navigate)
 		}
 		for _, s := range f.Blind {
 			if !(s[0] >= 0 && s[1] > s[0]) || math.IsInf(s[1], 0) {
@@ -119,9 +140,12 @@ func (p NavigateParams) NewFollower(route []map3d.RoutePose) (*follow.Follower, 
 	if p.Follow != nil {
 		spec = *p.Follow
 	}
-	spans := make([]follow.Span, 0, len(spec.Swim))
+	spans := make([]follow.Span, 0, len(spec.Swim)+len(spec.Fly))
 	for _, s := range spec.Swim {
 		spans = append(spans, follow.Span{From: s[0], To: s[1], Mode: follow.Swim})
+	}
+	for _, s := range spec.Fly {
+		spans = append(spans, follow.Span{From: s[0], To: s[1], Mode: follow.Fly})
 	}
 	track, err := follow.NewTrack(route, spans, 0.25)
 	if err != nil {
@@ -148,8 +172,11 @@ func (p NavigateParams) NewFollower(route []map3d.RoutePose) (*follow.Follower, 
 }
 
 // FollowKeys are a follow leg's forward and sprint keys.
-func (p NavigateParams) FollowKeys() (forward, sprint string) {
-	return p.Controls.Effective().Forward, p.Controls.Sprint
+func (p NavigateParams) FollowKeys() (forward, sprint, takeOff string) {
+	if p.Follow != nil {
+		takeOff = p.Follow.TakeOff
+	}
+	return p.Controls.Effective().Forward, p.Controls.Sprint, takeOff
 }
 
 // FollowSignals are the follow leg's signal nodes, in order.

@@ -76,6 +76,10 @@ type game struct {
 	boost  [3]float64 // from, to, factor
 	signal func(g *game) string
 	now    float64
+	// takeOffs counts the take-off taps; sprintFlying says the run
+	// sprinted on a flown stretch.
+	takeOffs     int
+	sprintFlying bool
 }
 
 type pendingMove struct {
@@ -175,6 +179,12 @@ func run(t *testing.T, f *Follower, g *game, limit float64) (Decision, float64) 
 				g.pending = append(g.pending, pendingMove{at: now.Add(40 * time.Millisecond), dx: last.DX, dy: last.DY})
 			}
 			g.forward, g.sprint = last.Forward, last.Sprint
+			if last.TakeOff {
+				g.takeOffs++
+			}
+			if last.Sprint && last.Status.Mode == Fly {
+				g.sprintFlying = true
+			}
 			nextTick = now.Add(10 * time.Millisecond)
 			if last.Done {
 				return last, maxOff
@@ -226,6 +236,32 @@ func TestFollowerRepeatsATurningDivingRoute(t *testing.T) {
 				t.Fatalf("swim=%v seed %d: done %v err %v, ended %.1f from the end, %.1f off the route at most, s %.1f",
 					swim, seed, d.Done, d.Err, gap, maxOff, d.Status.S)
 			}
+		}
+	}
+}
+
+// Off the ground into a flight: the take-off key is tapped once, where the
+// route leaves the ground, and never sprinted in the air (Quick Fly).
+func TestFollowerTakesOffOnceWhereTheRouteFlies(t *testing.T) {
+	for _, c := range []struct {
+		spans []Span
+		want  int
+	}{
+		{[]Span{{From: 1912, To: 1931, Mode: Fly}}, 1},
+		{[]Span{{From: 1900, To: 1931, Mode: Fly}}, 0}, // already flying: the recipe took off
+	} {
+		tr, err := NewTrack(teach(true), c.spans, 0.25)
+		if err != nil {
+			t.Fatal(err)
+		}
+		g := newGame(true, 3)
+		f, err := New(tr, Gains{YawPxPerDeg: 5, PitchPxPerDeg: 6}, Params{SprintS: 3, SprintRestS: 3})
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, _ := run(t, f, g, 90)
+		if !d.Done || d.Err != nil || g.takeOffs != c.want || g.sprintFlying {
+			t.Fatalf("spans %v: done %v err %v, take-offs %d (want %d), sprinted flying %v", c.spans, d.Done, d.Err, g.takeOffs, c.want, g.sprintFlying)
 		}
 	}
 }

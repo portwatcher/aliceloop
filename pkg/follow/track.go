@@ -34,7 +34,14 @@ const (
 	// Swim moves where the camera looks, pitch included, so the view's
 	// pitch also steers the depth.
 	Swim Mode = "swim"
+	// Fly moves the same way in the air: the pitch steers the height. A
+	// run that reaches a flown stretch from the ground taps the take-off
+	// key once (RunOptions.TakeOff).
+	Fly Mode = "fly"
 )
+
+// Pitched says the view's pitch steers the actor's height or depth.
+func (m Mode) Pitched() bool { return m == Swim || m == Fly }
 
 // Span gives a stretch of the route, by source-video seconds, a mode.
 type Span struct {

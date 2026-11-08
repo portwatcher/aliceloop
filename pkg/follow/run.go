@@ -34,8 +34,9 @@ var ErrStuck = errors.New("follow: no progress along the route")
 // RunOptions configure a run.
 type RunOptions struct {
 	// Forward is the key held to move; Sprint, when set, is held with it
-	// where the follower decides to sprint.
-	Forward, Sprint string
+	// where the follower decides to sprint; TakeOff, when set, is tapped
+	// where the route leaves the ground for a flight (AION 2's V).
+	Forward, Sprint, TakeOff string
 	// Tick is the control period (default 10 ms): small, frequent mouse
 	// moves turn the camera smoothly.
 	Tick time.Duration
@@ -118,6 +119,7 @@ type runner struct {
 	// handled: it releases the keys, acknowledges and waits for done.
 	pauses chan pause
 	held   map[string]bool // control loop only, and release after it
+	tapUp  time.Time       // control loop only: when the tapped take-off key goes up
 
 	mu             sync.Mutex
 	fixes, located int
@@ -346,6 +348,16 @@ func (r *runner) progress(now time.Time, st Status) error {
 
 func (r *runner) send(ctx context.Context, d Decision) error {
 	var err error
+	if !r.tapUp.IsZero() && !time.Now().Before(r.tapUp) {
+		r.tapUp = time.Time{}
+		r.up(ctx, r.o.TakeOff)
+	}
+	if d.TakeOff && r.o.TakeOff != "" && r.tapUp.IsZero() {
+		if err = r.key(ctx, r.o.TakeOff, true); err != nil {
+			return err
+		}
+		r.tapUp = time.Now().Add(80 * time.Millisecond)
+	}
 	if d.DX != 0 || d.DY != 0 {
 		err = r.device(func() error { return r.io.Move(ctx, d.DX, d.DY) })
 	}
@@ -384,6 +396,8 @@ func (r *runner) up(ctx context.Context, key string) {
 }
 
 func (r *runner) release(ctx context.Context) {
+	r.up(ctx, r.o.TakeOff)
+	r.tapUp = time.Time{}
 	r.up(ctx, r.o.Sprint)
 	r.up(ctx, r.o.Forward)
 }

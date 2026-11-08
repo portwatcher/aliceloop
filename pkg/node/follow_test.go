@@ -40,6 +40,10 @@ func TestFollowLegValidates(t *testing.T) {
 		"signal needs a node":             func(p *NavigateParams) { p.Follow.Signals = []FollowSignal{{At: []float64{1930}}} },
 		"the route seconds it happens at": func(p *NavigateParams) { p.Follow.Signals = []FollowSignal{{Node: "Ring.Glow"}} },
 		"has a follow block but steering": func(p *NavigateParams) { p.Steering = nav.SteeringCamera3D },
+		"need the take_off key":           func(p *NavigateParams) { p.Follow.Fly = [][2]float64{{1950, 1960}} },
+		"overlap": func(p *NavigateParams) {
+			p.Follow.Fly, p.Follow.TakeOff = [][2]float64{{1940, 1960}}, "V"
+		},
 	}
 	for want, change := range cases {
 		p := followParams()
@@ -64,13 +68,14 @@ func TestFollowLegBuildsItsFollower(t *testing.T) {
 	if err != nil || f == nil {
 		t.Fatal(err)
 	}
-	if fwd, sprint := p.FollowKeys(); fwd != "W" || sprint != "SHIFT" {
+	if fwd, sprint, _ := p.FollowKeys(); fwd != "W" || sprint != "SHIFT" {
 		t.Fatalf("keys %q %q", fwd, sprint)
 	}
-	// blind stretches, signals and the fix interval reach the follower and the run
+	// blind stretches, signals, the fix interval and a flown stretch reach the follower and the run
 	p.Follow.Blind = [][2]float64{{1924.3, 1926.4}}
 	p.Follow.Signals = []FollowSignal{{Node: "Ring.Glow", At: []float64{1930, 1941}}, {Node: "Hint.Swim", At: []float64{1924.5}, SigmaUnits: 2}}
 	p.Follow.FixIntervalMS = 500
+	p.Follow.Fly, p.Follow.TakeOff = [][2]float64{{1950, 1970}}, "V"
 	if err := p.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -79,6 +84,9 @@ func TestFollowLegBuildsItsFollower(t *testing.T) {
 	}
 	if s := p.FollowSignals(); len(s) != 2 || s[0] != "Ring.Glow" || s[1] != "Hint.Swim" || p.FixInterval() != 500*time.Millisecond {
 		t.Fatalf("signals %v, fix interval %v", s, p.FixInterval())
+	}
+	if _, _, takeOff := p.FollowKeys(); takeOff != "V" {
+		t.Fatalf("take-off %q", takeOff)
 	}
 	p.Target.From = 1990 // past the route's end
 	if _, err := p.NewFollower(route); err == nil {

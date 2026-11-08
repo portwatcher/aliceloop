@@ -32,7 +32,7 @@ DEFAULTS = {
     'masks': {'hud': [], 'actor': []},
     'segments': [],
     'events': [],
-    'follow': {'prefix': ''},
+    'follow': {'prefix': '', 'take_off': ''},
     # verify_px and point_px are in pixels of a 1920-wide frame and scale with the frame's width.
     'reconstruction': {'keypoints': 4096, 'resize_max': 1920, 'pair_frames': 6,
                        'window': 40, 'window_overlap': 10, 'conf_quantile': 0.25, 'max_depth_gradient': 0.06,
@@ -179,6 +179,8 @@ def validate(d):
         prev = e['at']
     if d['follow']['prefix'] and not NODE_NAME.fullmatch(d['follow']['prefix']):
         raise SpecError('follow.prefix: the recipe node names start with it (letters, digits, . _ -)')
+    if any(s['move'] == 'fly' for s in d['segments']) and not d['follow']['take_off']:
+        raise SpecError('follow.take_off: the key a flown segment takes off with (AION 2: "V")')
     r = d['reconstruction']
     if not 8 <= r['window_overlap'] < r['window']:
         raise SpecError('reconstruction: 8 <= window_overlap < window')

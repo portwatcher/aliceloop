@@ -132,7 +132,8 @@ aliceloop follow clione-v2 --window AION2 --from 1883 --swim 1924:1948 \
  "reflexes": ["Popup.Close"]}
 ```
 
-- `follow` 块：`swim`（游泳段）、`lookahead_units`、`pitch_offset_deg`；`controls` 里的偏航、俯仰增益必须给出实测值
+- `follow` 块：`swim`（游泳段）、`fly`（飞行段，同样用俯仰控制高度；路线从地面进入飞行段时按一次 `take_off`，AION 2 是 V；
+  飞行中不按冲刺键：快速飞行的白光和色散会让定位失效）、`lookahead_units`、`pitch_offset_deg`；`controls` 里的偏航、俯仰增益必须给出实测值
   （不用默认的 4），冲刺键和体力也在这里。不接受 `camera_arm` 和航点间距：跟随重复的是相机的视角。
 - `follow` 块还有（2026-11-10）：`blind`（盲段，`[[from, to], …]` 路线秒，建图流程自动填）和 `blind_s`（盲段里最长
   走多久，默认 15）；`signals`（`[{"node": "Ring.Glow", "at": [1930, 1941], "sigma_units": 1}]`：节点是配方里的识别

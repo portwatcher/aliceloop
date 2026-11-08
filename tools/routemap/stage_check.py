@@ -194,11 +194,12 @@ def run_check(spec, log):
     return dict(passed=True, located=round(share, 3), blind=blind)
 
 
-def swim_spans(spec):
-    """The swum segments, adjacent ones joined, as [from, to] source seconds."""
+def swim_spans(spec, move='swim'):
+    """The segments swum (or flown, move 'fly'), adjacent ones joined, as
+    [from, to] source seconds."""
     spans = []
     for s in spec['segments']:
-        if s['move'] != 'swim':
+        if s['move'] != move:
             continue
         if spans and abs(spans[-1][1] - s['from']) < 1e-6:
             spans[-1][1] = s['to']
@@ -218,11 +219,20 @@ def within(frm, to, **spans):
     return out
 
 
+def follow_block(spec, frm, to, swim, fly, blind):
+    """A leg's follow block: its swum, flown and blind stretches, and the
+    take-off key when it flies."""
+    block = within(frm, to, swim=swim, fly=fly, blind=[list(b) for b in blind])
+    if 'fly' in block:
+        block['take_off'] = spec['follow']['take_off']
+    return block
+
+
 def follow_nodes(spec, hud, hfov, blind=()):
     """The recipe nodes: legs between the events, the events between the legs.
     blind lists the stretches where the map cannot place a frame (check)."""
     prefix = spec['follow']['prefix'] or spec.name.split('-')[0].capitalize()
-    swim = swim_spans(spec)
+    swim, fly = swim_spans(spec), swim_spans(spec, 'fly')
     bounds = [spec['segments'][0]['from']] + [e['at'] for e in spec['events']] + [0]
     legs, events, nodes = [], [], []
     for i in range(len(bounds) - 1):
@@ -234,7 +244,7 @@ def follow_nodes(spec, hud, hfov, blind=()):
             'type': 'AliceNavigate', 'navigate': {
                 'localizer': {'kind': 'map3d', 'map3d': {'map': spec.name, 'hud': hud, 'hfov_deg': hfov}},
                 'target': target, 'steering': 'follow',
-                'follow': within(frm, to, swim=swim, blind=[list(b) for b in blind]),
+                'follow': follow_block(spec, frm, to, swim, fly, blind),
                 'controls': {'forward': 'W', 'yaw_px_per_degree': 0, 'pitch_px_per_degree': 0},
                 'arrival_radius': 1, 'max_steps': 3000, 'timeout_ms': 300000, 'progress_timeout_ms': 20000}}})
     for i, e in enumerate(spec['events']):

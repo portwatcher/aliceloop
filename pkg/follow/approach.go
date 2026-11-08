@@ -124,7 +124,7 @@ func (f *Follower) tickBack(now time.Time) Decision {
 	yawDes := math.Atan2(d[0], -d[2]) * 180 / math.Pi
 	yawDes = f.yaw + Wrap(yawDes-f.yaw)
 	pitchDes := tg.Pitch + p.PitchOffsetDeg // on land the pitch does not steer
-	if tg.Mode == Swim {
+	if tg.Mode.Pitched() {
 		pitchDes = math.Atan2(d[1], h) * 180 / math.Pi
 	}
 	pitchDes = math.Max(p.PitchMin, math.Min(p.PitchMax, pitchDes))

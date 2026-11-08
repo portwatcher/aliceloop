@@ -183,13 +183,13 @@ func (c *Components) followLeg(task string, p node.NavigateParams, io *maaLeg) e
 			return err
 		}
 	}
-	forward, sprint := p.FollowKeys()
+	forward, sprint, takeOff := p.FollowKeys()
 	start := time.Now()
 	var mu sync.Mutex // the last status, between the two loops
 	var last follow.Decision
 	fixes := 0
 	opts := follow.RunOptions{
-		Forward: forward, Sprint: sprint, Serial: live.Serial(), ProgressTimeout: p.ProgressTimeout(),
+		Forward: forward, Sprint: sprint, TakeOff: takeOff, Serial: live.Serial(), ProgressTimeout: p.ProgressTimeout(),
 		OnTick: func(_ time.Time, d follow.Decision) {
 			mu.Lock()
 			last = d
