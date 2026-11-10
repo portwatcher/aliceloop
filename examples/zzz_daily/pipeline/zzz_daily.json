@@ -662,7 +662,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 6,
     "next": [
       "CB.Training",
       "CB.A.OpenHandbook",
@@ -4316,7 +4316,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 6,
     "next": [
       "CF.Snapshot",
       "CF.Skip",
@@ -7558,7 +7558,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 6,
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
@@ -8847,7 +8847,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 6,
     "next": [
       "LT.Start",
       "LT.Skip",
@@ -11836,11 +11836,11 @@
       "type": "Custom"
     },
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -11907,11 +11907,11 @@
     },
     "max_hit": 3,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -11978,11 +11978,11 @@
     },
     "max_hit": 3,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -12059,11 +12059,11 @@
     },
     "max_hit": 3,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -12143,11 +12143,11 @@
     },
     "max_hit": 6,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -12210,13 +12210,13 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 6,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -12283,11 +12283,11 @@
     },
     "max_hit": 3,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -12365,11 +12365,11 @@
     },
     "max_hit": 3,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -12449,11 +12449,11 @@
     },
     "max_hit": 3,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -12517,11 +12517,11 @@
     },
     "max_hit": 3,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -12588,11 +12588,11 @@
     },
     "max_hit": 3,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -12672,11 +12672,11 @@
     },
     "max_hit": 3,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -12754,11 +12754,11 @@
     },
     "max_hit": 3,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -12836,11 +12836,11 @@
     },
     "max_hit": 3,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -12907,11 +12907,11 @@
     },
     "max_hit": 4,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -12954,11 +12954,11 @@
     },
     "max_hit": 40,
     "next": [
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -13005,12 +13005,12 @@
       "type": "Custom"
     },
     "next": [
-      "RW.Done",
       "RW.Obtained",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.C.Wait"
     ],
     "post_delay": 0,
@@ -13026,12 +13026,12 @@
     },
     "max_hit": 10,
     "next": [
-      "RW.Done",
       "RW.Obtained",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.C.Wait"
     ],
     "on_error": [
@@ -13105,12 +13105,12 @@
     },
     "max_hit": 2,
     "next": [
-      "RW.Done",
       "RW.Obtained",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.C.Wait"
     ],
     "on_error": [
@@ -13183,12 +13183,12 @@
     },
     "max_hit": 2,
     "next": [
-      "RW.Done",
       "RW.Obtained",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.C.Wait"
     ],
     "on_error": [
@@ -13261,12 +13261,12 @@
     },
     "max_hit": 2,
     "next": [
-      "RW.Done",
       "RW.Obtained",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.C.Wait"
     ],
     "on_error": [
@@ -13339,12 +13339,12 @@
     },
     "max_hit": 2,
     "next": [
-      "RW.Done",
       "RW.Obtained",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.C.Wait"
     ],
     "on_error": [
@@ -13427,12 +13427,12 @@
     },
     "max_hit": 4,
     "next": [
-      "RW.Done",
       "RW.Obtained",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.C.Wait"
     ],
     "on_error": [
@@ -14706,11 +14706,11 @@
     },
     "next": [
       "RW.Obtained",
-      "RW.Done",
       "RW.Claim100",
       "RW.Claim200",
       "RW.Claim300",
       "RW.Claim400",
+      "RW.Done",
       "RW.A.OpenHandbook",
       "RW.A.LeaveSimResult",
       "RW.A.LeaveEditor",
@@ -17115,7 +17115,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 6,
     "next": [
       "VD.Start",
       "VD.Skip",

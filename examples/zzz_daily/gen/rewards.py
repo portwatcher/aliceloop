@@ -20,12 +20,14 @@ def build():
         color(f"Act{tier}.Claimed", [x - 12, 185, 24, 24], [40, 160, 0], [90, 230, 50], 100)
         add({"name": f"Pt.Act{tier}", "recognition": {"type": "DirectHit", "roi": [x - 6, 194, 12, 12]}, "action": {"type": "DoNothing"}})
 
-    # Done only with all four checks observed on the handbook.
+    # Done only with all four checks observed on the handbook. A claimable
+    # node is green too and can pass the check (2026-11-11 03:03: Done hit
+    # with the 400 badge showing), so every claim is tried before Done.
     done("RW.Done", {"type": "And", "all_of": ["Is.Handbook", *[f"Act{t}.Claimed" for t in TIERS]]})
     claims = [f"RW.Claim{t}" for t in TIERS]
-    c_list = refs("RW.Done", "RW.Obtained", *claims, "RW.C.Wait")
+    c_list = refs("RW.Obtained", *claims, "RW.Done", "RW.C.Wait")
     c_err = refs("RW.C.Blocked")
-    a_list, a_err = chain("RW.A", ["RW.Done", *claims], "rewards: the handbook's daily page was not reached")
+    a_list, a_err = chain("RW.A", [*claims, "RW.Done"], "rewards: the handbook's daily page was not reached")
     entry("Rewards", refs("RW.Obtained") + a_list, a_err)
     for tier in TIERS:
         gated(f"RW.Claim{tier}", {"type": "And", "all_of": ["Is.Handbook", f"Act{tier}.Badge"]},

@@ -141,8 +141,11 @@ def chain(prefix, done_node, reason, extra=(), scan=False):
     gated(prefix + ".OpenHandbook", scr("city"), {"readings": [text("hud", "Read.Hud")], "when": {"roi": "hud", "contains": "快捷轮盘"}, "key": F2},
           lst, err, post=1500, max_hit=4)
     popups(prefix, lst, err)
+    # A hot update after the first click runs 资源完整性校验 and 加载配置数据中,
+    # then shows the title again (2026-11-11 02:53, resource R19916124 →
+    # R20245314); three clicks were spent before it, so six are allowed.
     gated(prefix + ".Enter", scr("title"), {"readings": [text("enter", "Read.Title")], "when": {"roi": "enter", "contains": "点击进入游戏"}, "click": "enter"},
-          lst, err, post=5000)
+          lst, err, post=5000, max_hit=6)
     wait(prefix + ".Wait", lst, err, 40)
     blocked(prefix + ".Blocked", "unknown_screen", reason, lst)
     return lst, err

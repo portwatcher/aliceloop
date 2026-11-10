@@ -2886,7 +2886,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 5000,
-      "max_hit": 3
+      "max_hit": 6
     },
     {
       "name": "HB.Wait",
@@ -5113,7 +5113,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 5000,
-      "max_hit": 3
+      "max_hit": 6
     },
     {
       "name": "CF.A.Wait",
@@ -8410,7 +8410,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 5000,
-      "max_hit": 3
+      "max_hit": 6
     },
     {
       "name": "VD.A.Wait",
@@ -13076,7 +13076,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 5000,
-      "max_hit": 3
+      "max_hit": 6
     },
     {
       "name": "LT.A.Wait",
@@ -15066,9 +15066,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -15079,6 +15076,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -15178,9 +15178,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -15191,6 +15188,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -15290,9 +15290,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -15303,6 +15300,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -15390,9 +15390,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -15403,6 +15400,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -15503,9 +15503,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -15516,6 +15513,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -15603,9 +15603,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -15616,6 +15613,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -15714,9 +15714,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -15727,6 +15724,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -15826,9 +15826,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -15839,6 +15836,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -15924,9 +15924,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -15937,6 +15934,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -16037,9 +16037,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -16050,6 +16047,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -16137,9 +16137,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -16150,6 +16147,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -16250,9 +16250,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -16263,6 +16260,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -16363,9 +16363,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -16376,6 +16373,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -16463,9 +16463,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -16476,6 +16473,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -16532,7 +16532,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 5000,
-      "max_hit": 3
+      "max_hit": 6
     },
     {
       "name": "RW.A.Wait",
@@ -16549,9 +16549,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -16562,6 +16559,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -16633,9 +16633,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -16646,6 +16643,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -16708,9 +16708,6 @@
           "node": "RW.Obtained"
         },
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Claim100"
         },
         {
@@ -16721,6 +16718,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.A.OpenHandbook"
@@ -16826,9 +16826,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Obtained"
         },
         {
@@ -16842,6 +16839,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.C.Wait"
@@ -16908,9 +16908,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Obtained"
         },
         {
@@ -16924,6 +16921,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.C.Wait"
@@ -16990,9 +16990,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Obtained"
         },
         {
@@ -17006,6 +17003,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.C.Wait"
@@ -17072,9 +17072,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Obtained"
         },
         {
@@ -17088,6 +17085,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.C.Wait"
@@ -17146,9 +17146,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Obtained"
         },
         {
@@ -17162,6 +17159,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.C.Wait"
@@ -17193,9 +17193,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Obtained"
         },
         {
@@ -17209,6 +17206,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.C.Wait"
@@ -17238,9 +17238,6 @@
       },
       "next": [
         {
-          "node": "RW.Done"
-        },
-        {
           "node": "RW.Obtained"
         },
         {
@@ -17254,6 +17251,9 @@
         },
         {
           "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
         },
         {
           "node": "RW.C.Wait"
@@ -18621,7 +18621,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 5000,
-      "max_hit": 3
+      "max_hit": 6
     },
     {
       "name": "CB.A.Wait",
