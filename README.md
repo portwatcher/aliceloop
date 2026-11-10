@@ -603,6 +603,11 @@ checks, whether an installation runs, its progress and last error),
   author's pace, sets aside a fix whose view does not fit the mouse moves
   it sent, keeps going over the blind stretches, and takes a recipe node
   that only hits at known points of the route as a signal of where it is.
+  Two modes test it without the game or the model service: `--replay RUN`
+  feeds a recorded run's fixes and input to the estimate, as recorded and
+  with fixes thinned, withheld or wrong, and scores it against every
+  recorded fix; `--simulate` walks the leg in a simulated game on the
+  map's route.
 - **设置 (Settings)** keeps several ways to reach a model as provider
   profiles in `~/.aliceloop/config.yaml` and marks one active. The list shows
   each profile's name, its kind, the model a cook would call (at which

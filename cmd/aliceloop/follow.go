@@ -24,9 +24,14 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 )
 
-const followUsage = "usage: aliceloop follow MAP (--window TITLE | --frames DIR) --from S [--to S] [--swim FROM:TO]... [--blind FROM:TO]... " +
+const followUsage = "usage: aliceloop follow MAP (--window TITLE | --frames DIR | --replay RUN [--live LOG] | --simulate [--sim-...]) " +
+	"--from S [--to S] [--swim FROM:TO]... [--blind FROM:TO]... " +
 	"--yaw-px N --pitch-px N [--invert-pitch] [--hold] [--sprint KEY [--sprint-s S] [--sprint-rest-s S]] [--fix-ms N] [--keep-frames] " +
-	"[--hud FILE] [--hfov DEG] [--seconds N] [--stop-key F8]"
+	"[--hud FILE] [--hfov DEG] [--seconds N] [--stop-key F8]\n" +
+	"  --replay RUN    score the estimate on a recorded run (~/.aliceloop/runs/follow/TIME): no game, no model service; " +
+	"the run's run.json supplies the flags it was started with\n" +
+	"  --simulate      walk the leg in a simulated game on the map's route: --sim-pace, --sim-gain-error, --sim-arm, " +
+	"--sim-fix-ms, --sim-blind FROM:TO, --sim-wrong N, --sim-offset, --sim-yaw, --sim-seed, --sim-record DIR"
 
 // spans is a repeatable FROM:TO flag of route stretches swum.
 type spans []follow.Span
@@ -70,12 +75,26 @@ type followRow struct {
 // window: the view the author had at each point, a moment ahead, with the
 // forward key down (pkg/follow). With --frames it replays recorded frames
 // instead and compares the view it would ask for with the recorded one,
-// sending no input.
+// sending no input. --replay and --simulate test the follower without the
+// game or the model service (follow_replay.go).
 func followCommand(ctx context.Context, args []string, c config.Config, stdout io.Writer) error {
 	fs := flag.NewFlagSet("follow", flag.ContinueOnError)
 	window := fs.String("window", "", "game window title")
 	frames := fs.String("frames", "", "directory of recorded frames to replay without input")
 	framesFPS := fs.Float64("frames-fps", 10, "the frames' rate")
+	replay := fs.String("replay", "", "directory of a recorded follow run to score the estimate on")
+	liveLog := fs.String("live", "", "with --replay: the map's live log of that run, for a timeline whose fixes have no pose")
+	simulate := fs.Bool("simulate", false, "walk the leg in a simulated game on the map's route")
+	sim := simFlags{pace: fs.Float64("sim-pace", 1, "simulated actor's speed over the author's"),
+		gainError: fs.Float64("sim-gain-error", 0, "how far the simulated game's mouse gains are off the given ones (0.2: a fifth)"),
+		arm:       fs.Float64("sim-arm", 0, "map units the simulated camera hangs behind the actor (default 7)"),
+		offset:    fs.Float64("sim-offset", 0, "map units the simulated actor starts beside the route"),
+		yaw:       fs.Float64("sim-yaw", 0, "degrees the simulated view starts off the author's"),
+		fixMS:     fs.Int("sim-fix-ms", 0, "milliseconds between the simulated map's fixes (default 195)"),
+		wrong:     fs.Int("sim-wrong", 0, "one simulated fix in so many is a wrong one (0: none)"),
+		seed:      fs.Int64("sim-seed", 1, "seed of the simulated noise"),
+		record:    fs.String("sim-record", "", "write the simulated run to this directory as a follow run, to replay")}
+	fs.Var(&sim.blind, "sim-blind", "FROM:TO stretch of the route where the simulated map places nothing (repeatable)")
 	from := fs.Float64("from", 0, "route time to start from (source-video seconds)")
 	to := fs.Float64("to", 0, "route time to stop at (0: the end)")
 	var swim, blind spans
@@ -103,28 +122,64 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 	if err != nil {
 		return err
 	}
-	if len(pos) != 1 || (*window == "") == (*frames == "") {
+	modes := 0
+	for _, on := range []bool{*window != "", *frames != "", *replay != "", *simulate} {
+		if on {
+			modes++
+		}
+	}
+	if len(pos) != 1 || modes != 1 {
 		return errors.New(followUsage)
 	}
 	if *frames != "" && *yawPx == 0 {
 		*yawPx, *pitchPx = 4, 4 // a replay sends nothing; any gain will do
 	}
 	dir := mapDir(pos[0])
+	info := followRunInfo{Map: pos[0], From: *from, To: *to, YawPx: *yawPx, PitchPx: *pitchPx, InvertPitch: *invert, Lookahead: *lookahead,
+		PitchOffset: *pitchOffset, Adapt: *adapt, Sprint: *sprintKey, SprintS: *sprintS, SprintRestS: *sprintRest, HFOV: *hfov, FixMS: *fixMS}
+	for _, s := range swim {
+		info.Swim = append(info.Swim, [2]float64{s.From, s.To})
+	}
+	for _, b := range blind {
+		info.Blind = append(info.Blind, [2]float64{b.From, b.To})
+	}
+	if *replay != "" {
+		// the run's own settings, where the command line gives none
+		given := map[string]bool{}
+		fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
+		if rec, ok, err := readRunInfo(*replay); err != nil {
+			return err
+		} else if ok {
+			info = mergeRunInfo(rec, info, given)
+		} else if *yawPx == 0 || *pitchPx == 0 {
+			return fmt.Errorf("%s has no run.json (a run from before 2026-11-10): give the run's --from, --swim, --blind, --yaw-px and --pitch-px", *replay)
+		}
+	}
 	route, err := map3d.LoadRoute(dir)
 	if err != nil {
 		return err
 	}
-	track, err := follow.NewTrack(route, swim, 0.25)
+	track, err := follow.NewTrack(route, info.spans(), 0.25)
 	if err != nil {
 		return err
 	}
-	var blinds [][2]float64
-	for _, b := range blind {
-		blinds = append(blinds, [2]float64{b.From, b.To})
+	switch {
+	case *replay != "":
+		live := *liveLog
+		if live == "" {
+			live = info.Live
+		}
+		rec, err := loadRecord(*replay, live)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(stdout, "replaying %s on %s from %.1f\n", *replay, dir, info.From)
+		return followScore(track, info, rec, stdout)
+	case *simulate:
+		fmt.Fprintf(stdout, "simulating %s from %.1f to %.1f\n", dir, info.From, track.End())
+		return followSimulate(track, info, sim.options(), *sim.record, stdout)
 	}
-	f, err := follow.New(track, follow.Gains{YawPxPerDeg: *yawPx, PitchPxPerDeg: *pitchPx, InvertPitch: *invert},
-		follow.Params{From: *from, To: *to, Lookahead: *lookahead, PitchOffsetDeg: *pitchOffset, Hold: *hold, AdaptGains: *adapt,
-			SprintS: map[bool]float64{true: *sprintS}[*sprintKey != ""], SprintRestS: *sprintRest, Blind: blinds})
+	f, err := follow.New(track, info.gains(), info.params(*hold))
 	if err != nil {
 		return err
 	}
@@ -156,6 +211,10 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 		return err
 	}
 	defer live.Close()
+	info.Live = live.Path
+	if err := writeRunInfo(out, info); err != nil {
+		return err
+	}
 	fmt.Fprintf(stdout, "following %s from %.1f to %.1f; timeline %s\n", dir, *from, track.End(), out)
 	if *frames != "" {
 		return followReplay(ctx, f, client, *frames, *framesFPS, tl, stdout)

@@ -50,6 +50,8 @@ const (
 	// measured over (a fix is off by a fraction of a map unit).
 	histS     = 5.0
 	paceBaseS = 0.6
+	// paceMax bounds the pace a measurement may say, over the author's.
+	paceMax = 2.5
 )
 
 // moved is the motion model's state at a tick: the path it has covered and
@@ -70,7 +72,6 @@ type signalAt struct {
 type pacer struct {
 	walk, sprint float64
 	sprintKnown  bool
-	n            int // measurements of the walk taken
 }
 
 func (p *pacer) rate(sprinting bool) float64 {
@@ -86,13 +87,16 @@ func (p *pacer) rate(sprinting bool) float64 {
 // learn takes the path measured between two fixes against the author's
 // path over that time, walked and sprinted.
 func (p *pacer) learn(measured, walk, sprint float64) {
-	upd := func(v *float64, r, gain float64) { *v += gain * (math.Max(0.2, math.Min(5, r)) - *v) }
+	// One measurement moves the pace by a third of the way, and none says
+	// more than paceMax or less than its inverse: the path between two
+	// fixes is a few tenths of a unit off at each end, and a wrong pace
+	// carried into a stretch without fixes puts the progress off by its
+	// whole length.
+	upd := func(v *float64, r, gain float64) { *v += gain * (math.Max(1/paceMax, math.Min(paceMax, r)) - *v) }
 	switch {
 	case walk+sprint < 0.05 || measured < 0:
 	case sprint < walk/4:
-		// the first measurements count for more: the pace starts as a guess
-		p.n++
-		upd(&p.walk, (measured-p.rate(true)*sprint)/walk, math.Max(0.3, 1/float64(p.n)))
+		upd(&p.walk, (measured-p.rate(true)*sprint)/walk, 0.3)
 	case walk < sprint/4:
 		if !p.sprintKnown {
 			p.sprint, p.sprintKnown = p.rate(true), true
@@ -205,16 +209,23 @@ func (f *Follower) OnFix(fix map3d.Fix, captured time.Time) error {
 	} else {
 		f.observe(pos, since, from, to)
 		// the path between two fixes at least paceBaseS apart, against the
-		// author's over that time, teaches the pace
+		// author's over that time, teaches the pace. Where the fix stands on
+		// the path is taken beside the progress believed: a camera's path
+		// folds on itself where the author turned the view about the
+		// character, and the nearest point may be on another fold.
+		at := pr.L
+		if w, ok := f.track.where(pos, f.bel.peak()-since, from-since, to-since, f.p.FixSigma); ok {
+			at = w.L
+		}
 		switch dt := captured.Sub(f.lastLAt).Seconds(); {
 		case f.lastLAt.IsZero() || dt > histS-1:
-			f.lastL, f.lastLAt = pr.L, captured
+			f.lastL, f.lastLAt = at, captured
 		case dt >= paceBaseS:
 			if !f.p.Hold {
 				a, b := f.motionAt(f.lastLAt), f.motionAt(captured)
-				f.pace.learn(pr.L-f.lastL, b.walk-a.walk, b.sprint-a.sprint)
+				f.pace.learn(at-f.lastL, b.walk-a.walk, b.sprint-a.sprint)
 			}
-			f.lastL, f.lastLAt = pr.L, captured
+			f.lastL, f.lastLAt = at, captured
 		}
 		f.sinceFix = since
 	}
