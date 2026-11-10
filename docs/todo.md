@@ -35,6 +35,8 @@ GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或�
 
 ### 路线地图和 follow（2026-11-10 改动后待实机验证，见 [routemap.md](routemap.md)、[follow.md](follow.md)）
 
+**游戏机上要做的事按顺序写在 [game-machine-steps.md](game-machine-steps.md)。**
+
 2026-11-10 做了两件事，都只在录像和模拟上验证过：建图改为轻量流程（不做 COLMAP 和分割，
 [video-route.md §13.13](video-route.md#1313-轻量地图不做-colmap-和分割)）；`follow` 的进度估计改为状态滤波，加了盲段、
 信号和定位间隔（[follow.md](follow.md) §2）。
