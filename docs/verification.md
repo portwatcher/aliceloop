@@ -1085,3 +1085,14 @@ belonged to the day already done on 11-08. `run` started the client and
 passed all five stages from the title in one run (05:01-05:31). Coffee
 verified 217 → 297; Combat went 297 → 19 in 14 fights, each delta verified,
 and stopped below the cost of 20. No recipe or engine change was needed.
+
+## 2026-11-11: a ZZZ hot update at login and a premature Rewards done
+
+The first run stopped in Video at the title: a hot update after the first
+点击进入游戏 (资源完整性校验, 加载配置数据中; resource R19916124 → R20245314)
+showed the title again after the three allowed clicks were spent. With six
+allowed, run `20261110T175527Z-7012957c` passed every stage from the title
+(Coffee 240 → 320, Combat 320 → 2, 16/16 verified). Its Rewards stage ended
+on RW.Done while the 400 tier still showed its claim badge, since a claimable
+node is green as well. With the claims ordered before Done, a Rewards rerun
+clicked the 400 tier and confirmed the 获得 receipt.
