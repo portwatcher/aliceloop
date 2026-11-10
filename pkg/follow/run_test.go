@@ -154,6 +154,39 @@ func TestRunHandlesAFightAndGoesOnFromWhereItLeftTheActor(t *testing.T) {
 	}
 }
 
+// A signal is reported to the follower when it starts to show, once, not on
+// every frame it stays; and with a fix interval the localizer is asked no
+// more often than that.
+func TestRunReportsASignalOnceAndSpacesTheFixes(t *testing.T) {
+	lg := newLiveGame(12)
+	tr, _ := NewTrack(teach(false), nil, 0.25)
+	f, err := New(tr, Gains{YawPxPerDeg: 5, PitchPxPerDeg: 6}, Params{Signals: []Signal{{Name: "Glow", At: []float64{1915}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	var asked, shown atomic.Int32
+	res, err := Run(context.Background(), f, lg, RunOptions{Forward: "W", FixInterval: 200 * time.Millisecond,
+		Signals: func(context.Context, image.Image) ([]string, error) {
+			asked.Add(1)
+			if e := time.Since(start); e > 600*time.Millisecond && e < 1400*time.Millisecond { // four or so frames in a row
+				shown.Add(1)
+				return []string{"Glow"}, nil
+			}
+			return nil, nil
+		},
+		Stop: func() bool { return time.Since(start) > 2*time.Second }})
+	if err != nil || !res.Stopped {
+		t.Fatalf("%+v, %v", res, err)
+	}
+	if n := asked.Load(); n < 6 || n > 12 || res.Fixes > 12 {
+		t.Fatalf("%d frames checked and %d fixes in 2 s at one every 200 ms", n, res.Fixes)
+	}
+	if shown.Load() < 2 {
+		t.Fatalf("the signal showed on %d frames: the test needs it on several", shown.Load())
+	}
+}
+
 func TestRunStopsWhenTheOperatorDoes(t *testing.T) {
 	lg := newLiveGame(12)
 	f := newRunFollower(t, Params{})

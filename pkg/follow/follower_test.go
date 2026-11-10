@@ -67,6 +67,15 @@ type game struct {
 	pending        []pendingMove
 	rng            *rand.Rand
 	blind          [2]float64 // seconds of the run when nothing localizes
+	// period is the time between captures (0: 150 ms). wrong, when set,
+	// may replace a fix by a wrong one. boost multiplies the speed during
+	// its seconds of the run. signal, when set, is asked at every capture
+	// whether a signal shows, and names it.
+	period float64
+	wrong  func(elapsed float64, fix map3d.Fix) map3d.Fix
+	boost  [3]float64 // from, to, factor
+	signal func(g *game) string
+	now    float64
 }
 
 type pendingMove struct {
@@ -98,8 +107,12 @@ func (g *game) step(now time.Time, dt float64) {
 		y := g.yaw * math.Pi / 180
 		f = [3]float64{math.Sin(y), 0, -math.Cos(y)}
 	}
+	speed := g.speed * map[bool]float64{false: 1, true: 1.5}[g.sprint]
+	if g.now >= g.boost[0] && g.now < g.boost[1] {
+		speed *= g.boost[2]
+	}
 	for k := range g.pos {
-		g.pos[k] += f[k] * g.speed * dt * map[bool]float64{false: 1, true: 1.5}[g.sprint]
+		g.pos[k] += f[k] * speed * dt
 	}
 }
 
@@ -115,7 +128,11 @@ func (g *game) fix(elapsed float64) map3d.Fix {
 	for k := range pos {
 		pos[k] = g.pos[k] - g.arm*f[k] + n(0.6)
 	}
-	return map3d.Fix{State: map3d.StateLocated, Position: pos, Forward: fn, Inliers: 800}
+	out := map3d.Fix{State: map3d.StateLocated, Position: pos, Forward: fn, Inliers: 800}
+	if g.wrong != nil {
+		out = g.wrong(elapsed, out)
+	}
+	return out
 }
 
 // run plays the game against the follower for up to limit seconds.
@@ -130,11 +147,21 @@ func run(t *testing.T, f *Follower, g *game, limit float64) (Decision, float64) 
 	var last Decision
 	maxOff := 0.0
 	nextCapture, nextTick := start, start
+	period := 150 * time.Millisecond
+	if g.period > 0 {
+		period = time.Duration(g.period * float64(time.Second))
+	}
 	for now := start; now.Sub(start).Seconds() < limit; now = now.Add(10 * time.Millisecond) {
+		g.now = now.Sub(start).Seconds()
 		g.step(now, 0.01)
 		if !now.Before(nextCapture) {
 			inbox = append(inbox, delivery{at: now.Add(150 * time.Millisecond), captured: now, fix: g.fix(now.Sub(start).Seconds())})
-			nextCapture = now.Add(150 * time.Millisecond)
+			nextCapture = now.Add(period)
+			if g.signal != nil {
+				if name := g.signal(g); name != "" {
+					f.OnSignal(name, now)
+				}
+			}
 		}
 		for len(inbox) > 0 && !now.Before(inbox[0].at) {
 			if err := f.OnFix(inbox[0].fix, inbox[0].captured); err != nil {

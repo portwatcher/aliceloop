@@ -3,6 +3,7 @@ package node
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/nav"
@@ -33,6 +34,11 @@ func TestFollowLegValidates(t *testing.T) {
 		"0 <= from < to":                  func(p *NavigateParams) { p.Follow.Swim = [][2]float64{{1948, 1924}} },
 		"lookahead_units 0–20":            func(p *NavigateParams) { p.Follow.LookaheadUnits = 30 },
 		"sprint_s must be 0–60":           func(p *NavigateParams) { p.Controls.SprintS = 90 },
+		"blind stretch":                   func(p *NavigateParams) { p.Follow.Blind = [][2]float64{{1930, 1925}} },
+		"blind_s 0–120":                   func(p *NavigateParams) { p.Follow.BlindS = 500 },
+		"fix_interval_ms 0–5000":          func(p *NavigateParams) { p.Follow.FixIntervalMS = 60000 },
+		"signal needs a node":             func(p *NavigateParams) { p.Follow.Signals = []FollowSignal{{At: []float64{1930}}} },
+		"the route seconds it happens at": func(p *NavigateParams) { p.Follow.Signals = []FollowSignal{{Node: "Ring.Glow"}} },
 		"has a follow block but steering": func(p *NavigateParams) { p.Steering = nav.SteeringCamera3D },
 	}
 	for want, change := range cases {
@@ -60,6 +66,19 @@ func TestFollowLegBuildsItsFollower(t *testing.T) {
 	}
 	if fwd, sprint := p.FollowKeys(); fwd != "W" || sprint != "SHIFT" {
 		t.Fatalf("keys %q %q", fwd, sprint)
+	}
+	// blind stretches, signals and the fix interval reach the follower and the run
+	p.Follow.Blind = [][2]float64{{1924.3, 1926.4}}
+	p.Follow.Signals = []FollowSignal{{Node: "Ring.Glow", At: []float64{1930, 1941}}, {Node: "Hint.Swim", At: []float64{1924.5}, SigmaUnits: 2}}
+	p.Follow.FixIntervalMS = 500
+	if err := p.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.NewFollower(route); err != nil {
+		t.Fatal(err)
+	}
+	if s := p.FollowSignals(); len(s) != 2 || s[0] != "Ring.Glow" || s[1] != "Hint.Swim" || p.FixInterval() != 500*time.Millisecond {
+		t.Fatalf("signals %v, fix interval %v", s, p.FixInterval())
 	}
 	p.Target.From = 1990 // past the route's end
 	if _, err := p.NewFollower(route); err == nil {

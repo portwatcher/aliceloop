@@ -53,6 +53,13 @@ type RunOptions struct {
 	// control paused.
 	Interrupt func(ctx context.Context, img image.Image) (string, error)
 	Handle    func(ctx context.Context, name string) error
+	// Signals checks each frame for the follower's signals (Params.Signals)
+	// and names the ones that show; a signal is reported once when it
+	// starts showing, not on every frame it stays.
+	Signals func(ctx context.Context, img image.Image) ([]string, error)
+	// FixInterval is the least time between two frames given to the
+	// localizer (0: as fast as it answers).
+	FixInterval time.Duration
 	// OnFix, OnTick and OnPause observe the run, for its log.
 	OnFix   func(img image.Image, fix map3d.Fix, captured time.Time)
 	OnTick  func(now time.Time, d Decision)
@@ -133,7 +140,16 @@ func (r *runner) device(f func() error) error {
 }
 
 func (r *runner) perceive(ctx context.Context) error {
+	showing := map[string]bool{}
+	var lastLocate time.Time
 	for ctx.Err() == nil {
+		if wait := r.o.FixInterval - time.Since(lastLocate); wait > 0 && !lastLocate.IsZero() {
+			select {
+			case <-time.After(wait):
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+		}
 		var img image.Image
 		err := r.device(func() error {
 			var err error
@@ -156,6 +172,23 @@ func (r *runner) perceive(ctx context.Context) error {
 				continue // the frame is from before the handling
 			}
 		}
+		if r.o.Signals != nil {
+			names, err := r.o.Signals(ctx, img)
+			if err != nil {
+				return err
+			}
+			now := map[string]bool{}
+			for _, name := range names {
+				now[name] = true
+				if !showing[name] {
+					r.fmu.Lock()
+					r.f.OnSignal(name, captured)
+					r.fmu.Unlock()
+				}
+			}
+			showing = now
+		}
+		lastLocate = time.Now()
 		fix, err := r.io.Locate(ctx, img)
 		if err != nil {
 			return err

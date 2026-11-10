@@ -49,6 +49,9 @@ type Pose struct {
 	Pos        [3]float64
 	Yaw, Pitch float64 // Yaw unwrapped along the track
 	Mode       Mode
+	// Pace is the author's speed here in map units a second while moving:
+	// time spent standing does not slow it.
+	Pace float64
 }
 
 // Track is the route to repeat, ordered by path length.
@@ -100,6 +103,7 @@ func NewTrack(route []map3d.RoutePose, spans []Span, smooth float64) (*Track, er
 			raw[i].L = raw[i-1].L + dist(raw[i].Pos, raw[i-1].Pos)
 		}
 	}
+	pace := paces(raw)
 	t := &Track{}
 	for i := 0; i < len(raw); {
 		j := i + 1
@@ -107,6 +111,7 @@ func NewTrack(route []map3d.RoutePose, spans []Span, smooth float64) (*Track, er
 			j++
 		}
 		g := raw[i:j]
+		gp := pace[i:j]
 		var s Pose
 		for _, p := range g {
 			s.L, s.T, s.Yaw, s.Pitch = s.L+p.L, s.T+p.T, s.Yaw+p.Yaw, s.Pitch+p.Pitch
@@ -120,6 +125,7 @@ func NewTrack(route []map3d.RoutePose, spans []Span, smooth float64) (*Track, er
 			s.Pos[k] /= n
 		}
 		s.Mode = g[len(g)/2].Mode
+		s.Pace = gp[len(gp)/2]
 		t.poses = append(t.poses, s)
 		i = j
 	}
@@ -127,6 +133,47 @@ func NewTrack(route []map3d.RoutePose, spans []Span, smooth float64) (*Track, er
 		return nil, errors.New("follow: the route does not move")
 	}
 	return t, nil
+}
+
+// paceWindow is the path, in map units on each side of a pose, over which
+// the author's pace there is measured.
+const paceWindow = 1.5
+
+// paces is the author's speed at each raw pose while moving: the path
+// covered within paceWindow of it over the time spent on the steps that
+// moved (a step slower than a fifth of the route's median speed is the
+// author standing, turning or in a menu, and counts for nothing).
+func paces(raw []Pose) []float64 {
+	n := len(raw)
+	speed := make([]float64, 0, n)
+	for i := 1; i < n; i++ {
+		if dt := raw[i].T - raw[i-1].T; dt > 0 && raw[i].L > raw[i-1].L {
+			speed = append(speed, (raw[i].L-raw[i-1].L)/dt)
+		}
+	}
+	out := make([]float64, n)
+	if len(speed) == 0 {
+		return out
+	}
+	sort.Float64s(speed)
+	median := speed[len(speed)/2]
+	for i := range out {
+		var path, dur float64
+		for j := 1; j < n; j++ {
+			if raw[j].L < raw[i].L-paceWindow || raw[j-1].L > raw[i].L+paceWindow {
+				continue
+			}
+			dl, dt := raw[j].L-raw[j-1].L, raw[j].T-raw[j-1].T
+			if dt > 0 && dl/dt >= median/5 {
+				path, dur = path+dl, dur+dt
+			}
+		}
+		out[i] = median
+		if dur > 0 {
+			out[i] = path / dur
+		}
+	}
+	return out
 }
 
 // Length is the track's path length; Start and End its first and last
@@ -157,7 +204,8 @@ func (t *Track) At(l float64) Pose {
 	i := sort.Search(len(p), func(i int) bool { return p[i].L > l }) - 1
 	a, b := p[i], p[i+1]
 	u := (l - a.L) / (b.L - a.L)
-	out := Pose{L: l, T: a.T + u*(b.T-a.T), Yaw: a.Yaw + u*(b.Yaw-a.Yaw), Pitch: a.Pitch + u*(b.Pitch-a.Pitch), Mode: a.Mode}
+	out := Pose{L: l, T: a.T + u*(b.T-a.T), Yaw: a.Yaw + u*(b.Yaw-a.Yaw), Pitch: a.Pitch + u*(b.Pitch-a.Pitch), Mode: a.Mode,
+		Pace: a.Pace + u*(b.Pace-a.Pace)}
 	for k := range out.Pos {
 		out.Pos[k] = a.Pos[k] + u*(b.Pos[k]-a.Pos[k])
 	}

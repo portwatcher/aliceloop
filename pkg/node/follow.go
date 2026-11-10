@@ -3,6 +3,7 @@ package node
 import (
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/follow"
@@ -36,6 +37,34 @@ type FollowSpec struct {
 	// before following; farther fails the leg. A route split at its fights
 	// starts each leg wherever the fight before it ended.
 	ApproachMaxUnits float64 `json:"approach_max_units,omitempty"`
+	// Blind lists the stretches of the route, as [from, to] source video
+	// seconds, where the map cannot be trusted to place a frame: an effect
+	// over the whole screen (the glow of a ring flown through), a splash,
+	// the water's surface. Fixes there are ignored and the actor keeps going
+	// on the author's views and pace, for at most BlindS seconds (default
+	// 15). The map's own check finds the stretches where its frames do not
+	// localize and writes them here (docs/routemap.md).
+	Blind  [][2]float64 `json:"blind,omitempty"`
+	BlindS float64      `json:"blind_s,omitempty"`
+	// Signals are pipeline nodes whose recognition hits only at known
+	// points of the route: when one hits on a frame, the actor is at one of
+	// its points.
+	Signals []FollowSignal `json:"signals,omitempty"`
+	// FixIntervalMS is the least time between two frames given to the
+	// localizer (default 0: as fast as it answers). The follower predicts
+	// its progress from the author's pace between fixes, so a fix or two a
+	// second leaves the GPU to the game.
+	FixIntervalMS int `json:"fix_interval_ms,omitempty"`
+}
+
+// FollowSignal is a recognition node that hits only at certain points of
+// the route: At lists them as source video seconds; SigmaUnits is how far
+// from the point, in map units of path, the actor may be when it hits
+// (default 1).
+type FollowSignal struct {
+	Node       string    `json:"node"`
+	At         []float64 `json:"at"`
+	SigmaUnits float64   `json:"sigma_units,omitempty"`
 }
 
 func (p NavigateParams) validateFollow() error {
@@ -60,6 +89,24 @@ func (p NavigateParams) validateFollow() error {
 		for _, s := range f.Swim {
 			if !(s[0] >= 0 && s[1] > s[0]) || math.IsInf(s[1], 0) {
 				return fmt.Errorf("%s follow swim stretch %v needs 0 <= from < to", Navigate, s)
+			}
+		}
+		for _, s := range f.Blind {
+			if !(s[0] >= 0 && s[1] > s[0]) || math.IsInf(s[1], 0) {
+				return fmt.Errorf("%s follow blind stretch %v needs 0 <= from < to", Navigate, s)
+			}
+		}
+		if f.BlindS < 0 || f.BlindS > 120 || math.IsNaN(f.BlindS) || f.FixIntervalMS < 0 || f.FixIntervalMS > 5000 {
+			return fmt.Errorf("%s follow needs blind_s 0–120 and fix_interval_ms 0–5000", Navigate)
+		}
+		for _, sg := range f.Signals {
+			if strings.TrimSpace(sg.Node) == "" || len(sg.At) == 0 || sg.SigmaUnits < 0 || sg.SigmaUnits > 50 || math.IsNaN(sg.SigmaUnits) {
+				return fmt.Errorf("%s follow signal needs a node, the route seconds it happens at and sigma_units 0–50", Navigate)
+			}
+			for _, t := range sg.At {
+				if !(t >= 0) || math.IsInf(t, 0) {
+					return fmt.Errorf("%s follow signal %s: at %v is not a route second", Navigate, sg.Node, t)
+				}
 			}
 		}
 	}
@@ -90,7 +137,10 @@ func (p NavigateParams) NewFollower(route []map3d.RoutePose) (*follow.Follower, 
 	}
 	params := follow.Params{From: p.Target.From, To: p.Target.To, Lookahead: spec.LookaheadUnits,
 		PitchOffsetDeg: spec.PitchOffsetDeg, MaxOffset: p.Target.maxOffset(), Arrive: p.ArrivalRadius, ApproachMax: spec.ApproachMaxUnits,
-		AdaptGains: true, SprintS: sprintS, SprintRestS: c.SprintRestS}
+		AdaptGains: true, SprintS: sprintS, SprintRestS: c.SprintRestS, Blind: spec.Blind, MaxBlindS: spec.BlindS}
+	for _, sg := range spec.Signals {
+		params.Signals = append(params.Signals, follow.Signal{Name: sg.Node, At: sg.At, Sigma: sg.SigmaUnits})
+	}
 	if p.CoastMS > 0 {
 		params.CoastS = float64(p.CoastMS) / 1000
 	}
@@ -102,8 +152,27 @@ func (p NavigateParams) FollowKeys() (forward, sprint string) {
 	return p.Controls.Effective().Forward, p.Controls.Sprint
 }
 
+// FollowSignals are the follow leg's signal nodes, in order.
+func (p NavigateParams) FollowSignals() []string {
+	if p.Follow == nil {
+		return nil
+	}
+	out := make([]string, 0, len(p.Follow.Signals))
+	for _, sg := range p.Follow.Signals {
+		out = append(out, sg.Node)
+	}
+	return out
+}
+
+// FixInterval is the follow leg's fix_interval_ms as a duration.
+func (p NavigateParams) FixInterval() time.Duration {
+	if p.Follow == nil {
+		return 0
+	}
+	return time.Duration(p.Follow.FixIntervalMS) * time.Millisecond
+}
+
 // ProgressTimeout is the leg's progress_timeout_ms as a duration.
 func (p NavigateParams) ProgressTimeout() time.Duration {
 	return time.Duration(p.ProgressTimeoutMS) * time.Millisecond
 }
-

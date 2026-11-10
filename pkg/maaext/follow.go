@@ -129,6 +129,13 @@ type FollowStep struct {
 	PitchE  float64 `json:"pitch_err"`
 	Sprint  bool    `json:"sprint,omitempty"`
 	Moving  bool    `json:"moving,omitempty"`
+	// Sigma is the width of the belief about the progress (map units), Pace
+	// the actor's speed over the author's, Blind whether the stretch is one
+	// declared blind and Gated how many fixes were set aside so far.
+	Sigma   float64 `json:"sigma,omitempty"`
+	Pace    float64 `json:"pace,omitempty"`
+	Blind   bool    `json:"blind,omitempty"`
+	Gated   int     `json:"gated,omitempty"`
 	Reflex  string  `json:"reflex,omitempty"`
 	Elapsed float64 `json:"elapsed_s"`
 }
@@ -192,11 +199,18 @@ func (c *Components) followLeg(task string, p node.NavigateParams, io *maaLeg) e
 			st := d.Status
 			c.record(node.Navigate+".step", task, true, FollowStep{Fix: fixes, State: fix.State, Inliers: fix.Inliers, L: st.L,
 				RouteT: fix.RouteT, Offset: st.Offset, Mode: string(st.Mode), YawErr: follow.Wrap(st.YawDes - st.YawEst),
-				PitchE: st.PitchDes - st.PitchEst, Sprint: d.Sprint, Moving: d.Forward, Elapsed: time.Since(start).Seconds()}, nil, nil)
+				PitchE: st.PitchDes - st.PitchEst, Sprint: d.Sprint, Moving: d.Forward, Sigma: st.Sigma, Pace: st.Pace, Blind: st.Blind,
+				Gated: st.Gated, Elapsed: time.Since(start).Seconds()}, nil, nil)
 			if fixes >= p.MaxSteps {
 				stop(errMaxSteps)
 			}
 		},
+	}
+	opts.FixInterval = p.FixInterval()
+	if signals := p.FollowSignals(); len(signals) > 0 {
+		opts.Signals = func(_ context.Context, img image.Image) ([]string, error) {
+			return io.matchAll(img, signals)
+		}
 	}
 	if len(p.Reflexes) > 0 {
 		opts.Interrupt = func(_ context.Context, img image.Image) (string, error) {
@@ -213,6 +227,21 @@ func (c *Components) followLeg(task string, p node.NavigateParams, io *maaLeg) e
 	}
 	c.record(node.Navigate, task, err == nil, followDetail{Result: res}, err, io.lastFrame)
 	return err
+}
+
+// matchAll names the nodes whose recognition hits on img.
+func (l *maaLeg) matchAll(img image.Image, nodes []string) ([]string, error) {
+	var hit []string
+	for _, name := range nodes {
+		d, err := l.ctx.RunRecognition(name, img)
+		if err != nil {
+			return nil, fmt.Errorf("follow signal %s: %w", name, err)
+		}
+		if d != nil && d.Hit {
+			hit = append(hit, name)
+		}
+	}
+	return hit, nil
 }
 
 // matchReflex names the first reflex node whose recognition hits on img.

@@ -25,16 +25,19 @@ const (
 	missesBeforeBack = 3
 )
 
-// window is the stretch of the path a fix is projected on.
-func (f *Follower) window(captured time.Time) (float64, float64) {
+// window is the stretch of the path, at the time now, a fix is looked for
+// on: the whole leg before the first fix; around where the actor stopped
+// following after an interruption or while it walks back; else around the
+// progress believed, wider the less sure the belief is.
+func (f *Follower) window() (float64, float64) {
 	switch {
 	case !f.started:
 		return f.from, f.to
 	case f.reacquire || f.approaching:
-		return math.Max(f.from, f.s-reacquireBack), math.Min(f.to, f.s+reacquireAhead)
+		return math.Max(f.from, f.anchor-reacquireBack), math.Min(f.to, f.anchor+reacquireAhead)
 	default:
-		pred := f.progressAt(captured)
-		return math.Max(f.from, pred-3), math.Min(f.to, pred+6)
+		s, w := f.bel.peak(), 2*f.bel.sigma()
+		return math.Max(f.from, s-3-w), math.Min(f.to, s+6+w)
 	}
 }
 
@@ -66,7 +69,8 @@ func (f *Follower) offRoute(pr Projection, pos [3]float64, captured time.Time) (
 	}
 	f.approaching, f.reacquire = true, false
 	f.started = true
-	f.s, f.sAt, f.rate = pr.L, captured, 0
+	f.anchor, f.moving, f.sinceFix, f.hist = pr.L, false, 0, nil
+	f.bel.around(pr.L, f.p.FixSigma)
 	f.target = f.track.At(math.Min(f.to, pr.L+p.Lookahead))
 	f.proj, f.pos = pr, pos
 	return true, nil
@@ -79,9 +83,9 @@ func (f *Follower) Interrupted(at time.Time) {
 		return
 	}
 	if !f.reacquire && !f.approaching {
-		f.s = f.progressAt(at)
+		f.anchor = f.bel.peak()
 	}
-	f.sAt, f.rate = at, 0
+	f.moving = false
 }
 
 // Resumed hands the actor back at now. The follower waits for a fix,
@@ -92,8 +96,8 @@ func (f *Follower) Resumed(now time.Time) {
 		return
 	}
 	f.reacquire, f.approaching = true, false
-	f.lastFix, f.sAt, f.lastTick = now, now, now
-	f.cmds, f.prevFix = nil, nil
+	f.lastFix, f.lastTick = now, now
+	f.cmds, f.prevFix, f.pendView, f.lastLAt = nil, nil, nil, time.Time{}
 	f.wYaw, f.wPitch, f.corrYaw, f.corrPit, f.misses = 0, 0, 0, 0, 0
 }
 
@@ -104,8 +108,8 @@ func (f *Follower) tickBack(now time.Time) Decision {
 	dt := math.Min(0.2, now.Sub(f.lastTick).Seconds())
 	f.lastTick = now
 	age := now.Sub(f.lastFix).Seconds()
-	st := Status{L: f.s, S: f.track.At(f.s).T, YawEst: f.yaw, PitchEst: f.pitch, Offset: f.proj.Offset,
-		FixAgeS: age, Approach: f.approaching, Reacquire: f.reacquire}
+	st := Status{L: f.anchor, S: f.track.At(f.anchor).T, YawEst: f.yaw, PitchEst: f.pitch, Offset: f.proj.Offset,
+		FixAgeS: age, Approach: f.approaching, Reacquire: f.reacquire, Gated: f.gated}
 	if age > p.StopS {
 		st.Done = true
 		return Decision{Done: true, Err: fmt.Errorf("%w: %.1f s", ErrLost, age), Status: st}

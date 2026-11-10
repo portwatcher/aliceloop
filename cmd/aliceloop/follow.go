@@ -24,8 +24,9 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 )
 
-const followUsage = "usage: aliceloop follow MAP (--window TITLE | --frames DIR) --from S [--to S] [--swim FROM:TO]... " +
-	"--yaw-px N --pitch-px N [--invert-pitch] [--hold] [--sprint KEY [--sprint-s S] [--sprint-rest-s S]] [--hud FILE] [--hfov DEG] [--seconds N] [--stop-key F8]"
+const followUsage = "usage: aliceloop follow MAP (--window TITLE | --frames DIR) --from S [--to S] [--swim FROM:TO]... [--blind FROM:TO]... " +
+	"--yaw-px N --pitch-px N [--invert-pitch] [--hold] [--sprint KEY [--sprint-s S] [--sprint-rest-s S]] [--fix-ms N] [--keep-frames] " +
+	"[--hud FILE] [--hfov DEG] [--seconds N] [--stop-key F8]"
 
 // spans is a repeatable FROM:TO flag of route stretches swum.
 type spans []follow.Span
@@ -54,6 +55,9 @@ type followRow struct {
 	Pitch   float64 `json:"pitch,omitempty"`
 	RouteT  float64 `json:"route_t,omitempty"`
 	MS      float64 `json:"ms,omitempty"`
+	// the fix's camera centre and view axis, in the map's frame
+	Pos  []float64 `json:"pos,omitempty"`
+	View []float64 `json:"view,omitempty"`
 	// a tick
 	*follow.Status
 	DX      int    `json:"dx,omitempty"`
@@ -74,8 +78,11 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 	framesFPS := fs.Float64("frames-fps", 10, "the frames' rate")
 	from := fs.Float64("from", 0, "route time to start from (source-video seconds)")
 	to := fs.Float64("to", 0, "route time to stop at (0: the end)")
-	var swim spans
+	var swim, blind spans
 	fs.Var(&swim, "swim", "FROM:TO stretch of the route swum (repeatable); the rest is walked")
+	fs.Var(&blind, "blind", "FROM:TO stretch of the route where fixes are not believed (repeatable): the map's check.json lists them")
+	fixMS := fs.Int("fix-ms", 0, "least milliseconds between two frames given to the localizer (0: as fast as it answers)")
+	keepFrames := fs.Bool("keep-frames", false, "save every frame given to the localizer, not one every two seconds (for replays)")
 	yawPx := fs.Float64("yaw-px", 0, "mouse pixels per degree of yaw (calibrate)")
 	pitchPx := fs.Float64("pitch-px", 0, "mouse pixels per degree of pitch (calibrate)")
 	invert := fs.Bool("invert-pitch", false, "the game inverts the mouse's pitch")
@@ -111,9 +118,13 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 	if err != nil {
 		return err
 	}
+	var blinds [][2]float64
+	for _, b := range blind {
+		blinds = append(blinds, [2]float64{b.From, b.To})
+	}
 	f, err := follow.New(track, follow.Gains{YawPxPerDeg: *yawPx, PitchPxPerDeg: *pitchPx, InvertPitch: *invert},
 		follow.Params{From: *from, To: *to, Lookahead: *lookahead, PitchOffsetDeg: *pitchOffset, Hold: *hold, AdaptGains: *adapt,
-			SprintS: map[bool]float64{true: *sprintS}[*sprintKey != ""], SprintRestS: *sprintRest})
+			SprintS: map[bool]float64{true: *sprintS}[*sprintKey != ""], SprintRestS: *sprintRest, Blind: blinds})
 	if err != nil {
 		return err
 	}
@@ -149,7 +160,8 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 	if *frames != "" {
 		return followReplay(ctx, f, client, *frames, *framesFPS, tl, stdout)
 	}
-	run := followRun{f: f, client: client, tl: tl, live: live, stopKey: *stopKey, forward: *forwardKey, sprint: *sprintKey, out: out, stdout: stdout}
+	run := followRun{f: f, client: client, tl: tl, live: live, stopKey: *stopKey, forward: *forwardKey, sprint: *sprintKey, out: out, stdout: stdout,
+		fixInterval: time.Duration(*fixMS) * time.Millisecond, keepFrames: *keepFrames}
 	return run.window(ctx, *window, time.Duration(*seconds*float64(time.Second)))
 }
 
@@ -163,6 +175,10 @@ type followRun struct {
 	sprint  string
 	out     string
 	stdout  io.Writer
+	// fixInterval is the least time between two fixes; keepFrames saves
+	// every frame localized.
+	fixInterval time.Duration
+	keepFrames  bool
 }
 
 // winFollowIO is a run's game: the window's own driver and the model
@@ -176,7 +192,9 @@ func (w winFollowIO) Capture(ctx context.Context) (image.Image, error) { return 
 func (w winFollowIO) Locate(ctx context.Context, img image.Image) (map3d.Fix, error) {
 	return w.client.Locate(ctx, img)
 }
-func (w winFollowIO) Move(ctx context.Context, dx, dy int) error { return w.d.MouseMoveRel(ctx, dx, dy) }
+func (w winFollowIO) Move(ctx context.Context, dx, dy int) error {
+	return w.d.MouseMoveRel(ctx, dx, dy)
+}
 func (w winFollowIO) Key(ctx context.Context, key string, down bool) error {
 	if down {
 		return w.d.KeyDown(ctx, key)
@@ -216,25 +234,33 @@ func (r *followRun) window(ctx context.Context, title string, limit time.Duratio
 		Forward: r.forward, Sprint: r.sprint,
 		// A local capture runs beside the input; only the elevated
 		// helper's one pipe needs them taken in turn.
-		Serial: d.Elevated(),
-		Stop:   func() bool { return win32.KeyPressed(r.stopKey) },
+		Serial:      d.Elevated(),
+		FixInterval: r.fixInterval,
+		Stop:        func() bool { return win32.KeyPressed(r.stopKey) },
 		OnFix: func(img image.Image, fix map3d.Fix, captured time.Time) {
 			r.logFix(fix, captured, start)
 			keep := !fix.Located() && captured.Sub(lastLost) >= time.Second
 			if keep {
 				lastLost = captured
 			}
-			if captured.Sub(lastKeep) >= 2*time.Second {
+			if r.keepFrames || captured.Sub(lastKeep) >= 2*time.Second {
 				keep, lastKeep = true, captured
 			}
 			if !keep {
+				return
+			}
+			save := func(t float64, state string) {
+				saveJPEG(filepath.Join(r.out, "frames", fmt.Sprintf("%07.2f-%s.jpg", t, state)), img)
+			}
+			if r.keepFrames { // every frame, in order: the next fix waits for the file
+				save(captured.Sub(start).Seconds(), fix.State)
 				return
 			}
 			select {
 			case saving <- struct{}{}:
 				go func(t float64, state string) {
 					defer func() { <-saving }()
-					saveJPEG(filepath.Join(r.out, "frames", fmt.Sprintf("%07.2f-%s.jpg", t, state)), img)
+					save(t, state)
 				}(captured.Sub(start).Seconds(), fix.State)
 			default:
 			}
@@ -248,9 +274,10 @@ func (r *followRun) window(ctx context.Context, title string, limit time.Duratio
 			}
 			if now.Sub(lastPrint) >= time.Second {
 				lastPrint = now
-				fmt.Fprintf(r.stdout, "%6.1fs route %s %-6s yaw err %+6.1f° pitch err %+6.1f° off %4.1f fix %.1fs ago%s%s\n",
-					now.Sub(start).Seconds(), clock(st.S), st.Mode, follow.Wrap(st.YawDes-st.YawEst), st.PitchDes-st.PitchEst,
-					st.Offset, st.FixAgeS, map[bool]string{true: " moving", false: ""}[dec.Forward], map[bool]string{true: " sprint", false: ""}[dec.Sprint])
+				fmt.Fprintf(r.stdout, "%6.1fs route %s ±%.1f %-6s yaw err %+6.1f° pitch err %+6.1f° off %4.1f fix %.1fs ago pace x%.2f%s%s%s\n",
+					now.Sub(start).Seconds(), clock(st.S), st.Sigma, st.Mode, follow.Wrap(st.YawDes-st.YawEst), st.PitchDes-st.PitchEst,
+					st.Offset, st.FixAgeS, st.Pace, map[bool]string{true: " moving", false: ""}[dec.Forward],
+					map[bool]string{true: " sprint", false: ""}[dec.Sprint], map[bool]string{true: " blind", false: ""}[st.Blind])
 			}
 		},
 		OnPause: func(now time.Time, why string) {
@@ -274,6 +301,7 @@ func (r *followRun) logFix(fix map3d.Fix, at, start time.Time) {
 	row := followRow{Kind: "fix", At: at, T: at.Sub(start).Seconds(), State: fix.State, Inliers: fix.Inliers, RouteT: fix.RouteT, MS: fix.MS["total"]}
 	if len(fix.Forward) == 3 {
 		row.Yaw, row.Pitch = follow.ViewAngles([3]float64{fix.Forward[0], fix.Forward[1], fix.Forward[2]})
+		row.Pos, row.View = fix.Position, fix.Forward
 	}
 	r.tl.write(row)
 	_ = r.live.Write(map3d.LiveRow{At: at, T: row.T, Source: "follow", Fix: fix})

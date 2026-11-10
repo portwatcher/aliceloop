@@ -174,7 +174,10 @@ DVD v1.1，并在本机配置；结果和遗留问题见 [video-route.md §13.8]
   还缺独立真值、5070 Ti 测速和出水段补强
 - [ ] 引擎改动（[video-route.md §12](video-route.md#12-引擎改动)）：路线包工具和总览页、三维地图定位、
   规划和角色控制、按键租约和时效检查、导航腿的中断与续走、恢复阶梯
-  已有：本机模型服务和三维地图定位的第一版，`aliceloop locate` 和地图页的实时定位（[§13.11](video-route.md#1311-运行时定位服务)），还没接进导航腿
+  已有：本机模型服务和三维地图定位（`aliceloop locate`、地图页的实时定位，[§13.11](video-route.md#1311-运行时定位服务)）；
+  `aliceloop follow` 和配方里的 `follow` 转向，Clione 前段实机走通（[follow.md](follow.md)）；建图流程
+  `tools/routemap/pipeline.py`，2026-11-10 起不做 COLMAP 和分割（[routemap.md](routemap.md)）。还没有：事件、氧气和
+  恢复阶梯的接入
 - [ ] 朝任务目标走（橙色光柱、小地图菱形）：恢复阶梯第 3 级，也是没有视频时的退路；可用 `AliceBearing`
   读取角色箭头和目标菱形的方位
 - [ ] Boss：先录下整场战斗（`record_ms`），再决定反射层要识别什么

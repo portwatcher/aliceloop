@@ -1,18 +1,18 @@
 # AliceLoop 当前待办事项
 
-日期：2026-11-05。本文汇总当前未完成的工作，来源为仓库文档与 worktree 状态；
+日期：2026-11-10。本文汇总当前未完成的工作，来源为仓库文档与 worktree 状态；
 GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或删除，并更新日期。
 现有行为以 [README](../README.md)、[实现契约](contract.md) 和 [架构设计](design.md) 为准。
 
 ## 1. 需求基线的两次提交（2026-11-02）
 
 两次提交都只修改文档，为新产品方向“语音陪玩、主动学习与授权代打”确立需求基线，
-并规划 Harness² 后台学习的接入实验。两者已变基到上游 `a37403f` 之上，现在位于 `dev`（`271f2ac`、`d6567ec`），均为需求而非已上线功能。
+并规划 Harness² 后台学习的接入实验。两者现在位于 `dev`（`18b87cd`、`da968cf`；`dev` 之后又变基过，哈希以 `git log` 为准），均为需求而非已上线功能。
 
 | 时间 | 提交 | 内容 | 改动文件 |
 | --- | --- | --- | --- |
-| 2026-11-02 15:34 | `d6567ec`（原 `20c0356`）docs: plan Harness2 background learning integration | 新增 [§10.1](companion-requirements.md#harness2-integration)：直接使用固定版本（`6868817`）的 google-research/harness2，作为可选的后台学习组件，以独立 Python 进程运行，通过适配器调用 AliceLoop 试验；授权、停止、预算与验证仍由 AliceLoop 掌控（H2-01～H2-09，验收 AC-15～AC-18） | `docs/companion-requirements.md` (+94)、`README.md` (+3) |
-| 2026-11-02 15:06 | `271f2ac`（原 `b0a2aa1`）docs: define companion learning and delegated play requirements | 新建 [需求文档](companion-requirements.md)：陪玩观察、教学练习、委托代打三种状态及其权限；语音、同步观察、主动提问、共同记忆、教学视频、技能验证与委托、界面和架构衔接；分期 P0～P4，验收 AC-01～AC-14 | `docs/companion-requirements.md` (+303)、`README.md` (+6)、`docs/design.md` (+7) |
+| 2026-11-02 15:34 | `da968cf` docs: plan Harness2 background learning integration | 新增 [§10.1](companion-requirements.md#harness2-integration)：直接使用固定版本（`6868817`）的 google-research/harness2，作为可选的后台学习组件，以独立 Python 进程运行，通过适配器调用 AliceLoop 试验；授权、停止、预算与验证仍由 AliceLoop 掌控（H2-01～H2-09，验收 AC-15～AC-18） | `docs/companion-requirements.md` (+94)、`README.md` (+3) |
+| 2026-11-02 15:06 | `18b87cd` docs: define companion learning and delegated play requirements | 新建 [需求文档](companion-requirements.md)：陪玩观察、教学练习、委托代打三种状态及其权限；语音、同步观察、主动提问、共同记忆、教学视频、技能验证与委托、界面和架构衔接；分期 P0～P4，验收 AC-01～AC-14 | `docs/companion-requirements.md` (+303)、`README.md` (+6)、`docs/design.md` (+7) |
 
 ## 2. 当前待办事项
 
@@ -33,12 +33,29 @@ GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或�
 - [ ] 确定视频链接首批支持的平台和输入设备的支持顺序
 - [ ] Harness² 首个接入实验（H2-08）：确定部署方式、适配协议、模拟器任务、对照预算与采用门槛
 
+### 路线地图和 follow（2026-11-10 改动后待实机验证，见 [routemap.md](routemap.md)、[follow.md](follow.md)）
+
+2026-11-10 做了两件事，都只在录像和模拟上验证过：建图改为轻量流程（不做 COLMAP 和分割，
+[video-route.md §13.13](video-route.md#1313-轻量地图不做-colmap-和分割)）；`follow` 的进度估计改为状态滤波，加了盲段、
+信号和定位间隔（[follow.md](follow.md) §2）。
+
+- [ ] 在 5070 Ti 上用轻量流程从头建 `clione-v2`，看耗时（Colab L4 上 248 秒）、`check` 的结果和盲段
+- [ ] 用轻量地图在游戏里跑 Clione 前段，确认不比 2026-11-07 的两次差（57 秒到达，离路线中位 1.1 个单位）；
+  旧地图（COLMAP 建的）配新的 `follow` 也跑一次，把地图和估计两处改动的影响分开
+- [ ] `fix_interval_ms` 取 500 和 1000 各跑一次，再试游戏不限帧：定位变少后走线是否保持
+- [ ] 玩家的实时画面在轻量地图里的定位率（13.10、13.11 是在旧地图上测的），以及玩家的视场（旧地图上是 74.8°）
+- [ ] 飞行教学关卡：穿环光晕写成信号节点（`follow.signals`），光晕时段写成盲段，实机看是否解决丢定位
+- [ ] 回放基准：用 `aliceloop follow --keep-frames` 攒几趟完整记录（定位行现在带位置和视角）；把记录回放进估计器、
+  人为丢定位或注入错误定位来打分的命令还没做，目前只有 `pkg/follow` 的模拟测试
+- [ ] 实时视场自动估计：轻量地图逐段视场不同（岸边 64°、水下 70°），运行时仍用一个固定的 `hfov_deg`
+- [ ] 之后的阶段，等上面实机通过再做：可渲染地图（3DGS）和闭环模拟器、每条路线的小网络（只给反复跑的路线）；
+  从视频逆推事件和按键（相机轨迹里的停顿和跳跃、配方识别节点跑视频、用 AliceLoop 自己的运行记录训练逆动力学模型）
+
 ### Aion 2 主线（见 [aion2_plan.md](aion2_plan.md)）
 
-- [ ] 副本：以三维地图为核心按教学视频走（[video-route.md](video-route.md)）。先做实机前置检查，再在 Clione Lake Cave
-  的前段（进副本到 Boss 湖边，路线取自视频 2）做分阶段实验：局部地图、已知位置下的控制、加入自动定位；卡住先 Jev 再大模型。
-  局部地图的离线部分已做（[video-route.md §13.9](video-route.md#139-第-1-阶段实测视频-2-前段)），玩家自己的一趟录像
-  能注册进去（[§13.10](video-route.md#1310-玩家录像注册到视频-2-地图)），还缺独立真值和 5070 Ti 上的跟踪测速
+- [ ] 副本：以三维地图为核心按教学视频走（[video-route.md](video-route.md)）。Clione Lake Cave 前段（进副本到 Boss
+  湖边，路线取自视频 2）的建图、定位和 `follow` 都已做，实机走通两次（[follow.md](follow.md) §5）；玩家自己的一趟录像
+  能注册进地图（[§13.10](video-route.md#1310-玩家录像注册到视频-2-地图)）。还缺独立真值，以及战斗、事件、氧气和恢复阶梯的接入
 - [ ] 实机前置检查的剩余项：鼠标位移和转角的比例、俯仰限位、游泳速度、副本全图、小地图朝向、氧气时长、换气点。
   已确认：没有坐标、镜头距离不能固定、游向跟随镜头、Ctrl+F/R 潜浮（[§13.2](video-route.md#132-实机前置检查)）
 - [ ] 待决定：先做"只凭视频"还是"示范一次"的实验；是否修订规则 5 允许异步等待模型；用自己的输入日志训练模型

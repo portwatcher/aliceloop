@@ -558,21 +558,22 @@ checks, whether an installation runs, its progress and last error),
   frames of another video registered into the map, and a replay along the
   route that the view can follow. A map is the directory
   `~/.aliceloop/maps/<name>/`, holding `map.json` (route, segments, overlays,
-  notes) and `points.bin` (the cloud, 10 bytes a point), written from a COLMAP model by
-  `tools/routemap/export_map.py` (Python with `numpy` and `pycolmap`; its
-  docstring has an example). The model's own points are sparse; for
-  platforms and passages drawn as fine grains, `tools/routemap/fuse_depth.py`
-  first fuses each frame's VGGT-Ω depth along the model's poses, keeping
-  what several views agree on and dropping floaters that other views see
-  through, and `export_map.py --points` draws that cloud instead. Cloud
-  points have a fixed pixel size, so they stay fine up close. The page lists the maps (`GET /api/maps`) and
+  notes) and `points.bin` (the cloud, 10 bytes a point), written by the
+  route map pipeline's `export` stage (`tools/routemap`, below). The map's
+  own points are the matched keypoints and so sparse; for platforms and
+  passages drawn as fine grains, the optional `dense` stage
+  (`tools/routemap/fuse_depth.py`) fuses each frame's VGGT-Ω depth along
+  the map's poses, keeping what several views agree on and dropping
+  floaters that other views see through, and `export` then draws that
+  cloud instead. Cloud points have a fixed pixel size, so they stay fine
+  up close. The page lists the maps (`GET /api/maps`) and
   loads one (`GET /api/maps/{name}`, then its cloud from
   `GET /api/maps/{name}/points`). Maps have no metric scale, and they
   stay on the machine: video-derived data is never committed.
-  **Live localization** (实时定位 on the page): `tools/routemap/build_locdb.py`
-  packs what localizing a live frame needs into the map's `loc/` (keyframe
-  poses, the ALIKED keypoints with a 3D point, AnyLoc descriptors, all in
-  the map's frame, which `export_map.py` records in `map.json`), and
+  **Live localization** (实时定位 on the page): the pipeline's `locdb`
+  stage packs what localizing a live frame needs into the map's `loc/`
+  (keyframe poses, the ALIKED keypoints with a 3D point, AnyLoc
+  descriptors, all in the map's frame, which `map.json` records), and
   `aliceloop locate MAP --window TITLE` starts the local model service
   (`pkg/map3d`: an embedded `server.py` run by `model_python` on loopback,
   with PyTorch, LightGlue and pycolmap; AnyLoc's DINOv2 comes through
@@ -586,13 +587,22 @@ checks, whether an installation runs, its progress and last error),
   On an RTX 5070 Ti one tracked 2560×1440 frame took about 100 ms in the
   service at the default 1280-pixel width (`--width`, `--max-keypoints`).
   `tools/routemap/pipeline.py SPEC.toml` builds such a map from a
-  walkthrough video in stages (frames, masks, VGGT-Omega, two COLMAP
-  passes and their merge, the dense cloud, the export, the localization
-  database), checks it and writes the recipe's follow leg; one TOML file
-  says where the map comes from ([docs/routemap.md](docs/routemap.md)).
+  walkthrough video in stages (about four minutes on a Colab L4 for a
+  minute and a half of video): frames at five a second, VGGT-Omega poses and depth,
+  ALIKED keypoints, tracks of keypoints matched between neighbouring
+  frames and triangulated, the export, the localization database. It
+  runs no segmentation, COLMAP reconstruction or bundle adjustment
+  (since 2026-11-10: the cameras are VGGT-Omega's, chained across its
+  windows). It then checks the map by localizing each frame from the
+  rest of it, marks the stretches where that fails as blind, and writes
+  the recipe's follow legs; one TOML file says where the map comes from
+  ([docs/routemap.md](docs/routemap.md)).
   `aliceloop follow` uses the same service to walk the route in the game
   by the author's views ([docs/follow.md](docs/follow.md)); its fixes show
-  on the page too.
+  on the page too. Between fixes it predicts its progress from the
+  author's pace, sets aside a fix whose view does not fit the mouse moves
+  it sent, keeps going over the blind stretches, and takes a recipe node
+  that only hits at known points of the route as a signal of where it is.
 - **设置 (Settings)** keeps several ways to reach a model as provider
   profiles in `~/.aliceloop/config.yaml` and marks one active. The list shows
   each profile's name, its kind, the model a cook would call (at which
