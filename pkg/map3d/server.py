@@ -14,11 +14,13 @@ client at a time:
 Per frame: ALIKED keypoints outside the HUD boxes; candidate keyframes near the
 last pose while tracking, else AnyLoc retrieval over the whole map; LightGlue
 against each candidate's keypoints that have a 3D point; an absolute pose by
-pycolmap. The answer is "located", "uncertain" or "lost" (§5: the service may
-say it does not know). A located pose that jumps farther than max_jump from
-the last one is uncertain until a second frame agrees.
+pycolmap. A tracked pose with too few inliers to be located is tried again by
+retrieval, and the better of the two counts. The answer is "located",
+"uncertain" or "lost" (§5: the service may say it does not know). A located
+pose that jumps farther than max_jump from the last one is uncertain until a
+second frame agrees.
 
-The map is <map dir>/loc/locdb.npz from tools/routemap/build_locdb.py, already
+The map is <map dir>/loc/locdb.npz from tools/routemap (export_map.pack_locdb), already
 in the Map page's frame (+Y up, -Z along the route, +X to its right), so
 positions are map units and yaw is degrees to the right of -Z.
 
@@ -88,6 +90,10 @@ class Map:
         self.desc = [desc[off[i]:off[i + 1]][None] for i in range(len(self.names))]
         self.anyloc = torch.from_numpy(z['anyloc']).to(dev)  # fp16, 49152 dims a keyframe
         self.camera = info['camera']
+        # the pose's RANSAC error in pixels at a reference width: a map whose points were lifted by
+        # depth says 16 at 1920, the bundle-adjusted maps of before said nothing (8 at 1920)
+        pose = info.get('pose', {})
+        self.max_error, self.error_width = float(pose.get('max_error_px', 8.0)), float(pose.get('at_width', 1920))
         order = np.argsort(self.t)
         self.route_C, self.route_t = self.C[order], self.t[order]
         self.extent = float(np.linalg.norm(self.C.max(0) - self.C.min(0)))
@@ -186,7 +192,7 @@ class Localizer:
         f = self.focal(w)
         cam = pycolmap.Camera(model='SIMPLE_PINHOLE', width=w, height=h, params=[f, w / 2, h / 2])
         est = pycolmap.AbsolutePoseEstimationOptions()
-        est.ransac.max_error = 8.0 * w / 1920
+        est.ransac.max_error = self.map.max_error * w / self.map.error_width
         r = pycolmap.estimate_and_refine_absolute_pose(p2, p3, cam, est, pycolmap.AbsolutePoseRefinementOptions())
         if r is None:
             return None
@@ -223,7 +229,11 @@ class Localizer:
 
         tracking = self.last is not None and self.frame - self.last[2] <= cfg['track_frames']
         modes = (['track', 'retrieve'] if tracking else ['retrieve'])
-        res = None
+        # A tracked pose that is not located is tried again by retrieval, and the one with
+        # more inliers counts: the keyframes near the last pose are near one another, and a
+        # view they share little with (the actor turned, or left the route) may still match
+        # keyframes elsewhere. Only the weak frames pay for the second try.
+        best = (None, modes[0], 0, 0)
         for mode in modes:
             t1 = time.perf_counter()
             if mode == 'track':
@@ -238,10 +248,13 @@ class Localizer:
             res = self.pose(p2, p3, w, h)
             ms[f'pose_{mode}'] = (time.perf_counter() - t3) * 1e3
             inl = res[2] if res else 0
-            if inl >= cfg['uncertain_inliers']:
+            if best[0] is None or inl > best[3]:
+                best = (res, mode, len(p2), inl)
+            if inl >= cfg['located_inliers']:
                 break
+        res, mode, n_corr, _ = best
         ms['total'] = (time.perf_counter() - t0) * 1e3
-        return self.judge(res, mode, len(p2), int(qkp.shape[1]), ms, w)
+        return self.judge(res, mode, n_corr, int(qkp.shape[1]), ms, w)
 
     def judge(self, res, mode, n_corr, n_kp, ms, w):
         cfg = self.cfg

@@ -14,27 +14,40 @@ import pathlib
 import re
 import tomllib
 
-# Frames are named <VIDEO>_<milliseconds>.png under frames/<VIDEO>/, the
+# Frames are named <VIDEO>_<milliseconds>.jpg under frames/<VIDEO>/, the
 # image names the reconstruction, the dense map and the map tools share.
 VIDEO_ID = 'main'
 TIME_PATTERN = r'_(\d+)\.\w+$'
 TIME_SCALE = 0.001
 
 DEFAULTS = {
-    'video': {'fps': 10, 'offset': 0.0},
+    'video': {'fps': 5, 'offset': 0.0},
     'gameplay': {'regions': []},
-    'masks': {'hud': [], 'character': 'person', 'carried': [], 'nameplate': False, 'swim_arc': False,
-              'max_character_share': 0.08},
+    # With min_shift above 0, a gameplay frame is a keyframe only when the scene moved by that
+    # share of the frame's width since the last one, or after max_gap_s seconds. 0 keeps every
+    # gameplay frame: at 5 frames a second that measured as well as any thinning and is simpler.
+    'keyframes': {'min_shift': 0.0, 'max_gap_s': 2.0},
+    # hud: the fixed HUD; actor: where the player's own character is drawn. Keypoints
+    # inside either are not used ([x, y, width, height] in video pixels).
+    'masks': {'hud': [], 'actor': []},
     'segments': [],
     'events': [],
     'follow': {'prefix': ''},
-    'reconstruction': {'keypoints': 4096, 'resize_max': 1920, 'pair_seconds': 2.5, 'pair_frames': 10,
-                       'hfov': 0.0, 'max_pair_rotation_deviation': 10.0, 'window': 80, 'window_overlap': 20,
-                       'merge_min_shared': 5, 'merge_max_rotation_residual': 20.0},
+    # verify_px and point_px are in pixels of a 1920-wide frame and scale with the frame's width.
+    'reconstruction': {'keypoints': 4096, 'resize_max': 1920, 'pair_frames': 6,
+                       'window': 40, 'window_overlap': 10, 'conf_quantile': 0.25, 'max_depth_gradient': 0.06,
+                       'verify_px': 32.0, 'point_px': 24.0, 'point_frames': 5},
     'dense': {},
     'export': {'notes': [], 'level': 'first,last'},
-    'check': {'min_registered': 0.9, 'max_components': 1, 'max_jump_deg': 30.0, 'max_reprojection_px': 1.5,
-              'min_locdb_keypoints': 50},
+    'locdb': {'pose_max_error_px': 16.0},
+    'check': {'min_located': 0.9, 'located_inliers': 100, 'max_blind_s': 4.0, 'max_jump_deg': 30.0,
+              'max_link_rotation_deg': 6.0, 'max_link_scale_spread': 0.3, 'min_locdb_keypoints': 50},
+}
+# Keys of earlier descriptions that the light map has no use for.
+RETIRED = {
+    'masks': {'character', 'carried', 'nameplate', 'swim_arc', 'max_character_share'},
+    'reconstruction': {'hfov', 'max_pair_rotation_deviation', 'merge_min_shared', 'merge_max_rotation_residual', 'pair_seconds'},
+    'check': {'min_registered', 'max_components', 'max_reprojection_px'},
 }
 MOVES = ('ground', 'swim')
 EVENT_KINDS = ('combat', 'interact', 'wait')
@@ -76,13 +89,13 @@ class Spec:
     def frames(self):
         return self.work / 'frames'
 
-    @property
-    def masks(self):
-        return self.work / 'masks'
+    def boxes(self):
+        """The boxes whose keypoints are not used: the HUD and the actor."""
+        return [list(b) for b in self.data['masks']['hud'] + self.data['masks']['actor']]
 
     def frame_name(self, t):
         """The image name (relative to frames/) of the frame at source second t."""
-        return f'{VIDEO_ID}/{VIDEO_ID}_{int(round(t * 1000)):07d}.png'
+        return f'{VIDEO_ID}/{VIDEO_ID}_{int(round(t * 1000)):07d}.jpg'
 
     def segment(self, t):
         for s in self.data['segments']:
@@ -129,8 +142,18 @@ def validate(d):
             raise SpecError(f'gameplay region {r.get("name")}: min is a similarity 0-1')
     if d['gameplay']['regions'] and 'reference' not in d['gameplay']:
         raise SpecError('gameplay.reference: the source second of a gameplay frame to compare with')
-    for b in d['masks']['hud']:
-        _box(b, 'masks.hud')
+    for sec, keys in RETIRED.items():
+        stale = sorted(keys & set(d.get(sec, {})))
+        if stale:
+            raise SpecError(f'{sec}: {", ".join(stale)} no longer exist: the map is built from VGGT-Omega poses and '
+                            f'depth, without segmentation or COLMAP (docs/routemap.md)')
+    for sec in ('masks', 'keyframes', 'reconstruction', 'export', 'locdb', 'check', 'follow'):
+        unknown = sorted(set(d[sec]) - set(DEFAULTS[sec]))
+        if unknown:
+            raise SpecError(f'{sec}: unknown keys {", ".join(unknown)}')
+    for k in ('hud', 'actor'):
+        for b in d['masks'][k]:
+            _box(b, f'masks.{k}')
     prev = None
     for s in d['segments']:
         if not s.get('label') or not s['from'] < s['to'] or s.get('move', 'ground') not in MOVES:
@@ -154,7 +177,14 @@ def validate(d):
     if d['follow']['prefix'] and not NODE_NAME.fullmatch(d['follow']['prefix']):
         raise SpecError('follow.prefix: the recipe node names start with it (letters, digits, . _ -)')
     r = d['reconstruction']
-    if r['hfov'] and not 20 <= r['hfov'] <= 150:
-        raise SpecError('reconstruction.hfov: 0 (estimate) or 20-150 degrees')
     if not 8 <= r['window_overlap'] < r['window']:
         raise SpecError('reconstruction: 8 <= window_overlap < window')
+    if not 0 <= r['conf_quantile'] < 1 or min(r['max_depth_gradient'], r['verify_px'], r['point_px']) <= 0:
+        raise SpecError('reconstruction: conf_quantile is a share below 1; max_depth_gradient, verify_px and point_px are positive')
+    if not 1 <= r['point_frames'] <= r['pair_frames']:
+        raise SpecError('reconstruction: 1 <= point_frames <= pair_frames (a keypoint is placed by frames it was matched with)')
+    k = d['keyframes']
+    if not 0 <= k['min_shift'] < 1 or k['max_gap_s'] <= 0:
+        raise SpecError('keyframes: min_shift is a share of the frame\'s width (0: every gameplay frame), max_gap_s is positive')
+    if d['locdb']['pose_max_error_px'] <= 0:
+        raise SpecError('locdb.pose_max_error_px: pixels of a 1920-wide frame, positive')

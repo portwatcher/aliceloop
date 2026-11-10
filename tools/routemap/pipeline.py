@@ -1,9 +1,9 @@
 """Build a route map from a walkthrough video, stage by stage (docs/routemap.md).
 
-  python tools/routemap/pipeline.py SPEC.toml              run what is not done
-  python tools/routemap/pipeline.py SPEC.toml sfm merge    run these stages
-  python tools/routemap/pipeline.py SPEC.toml --from sfm   run sfm and every stage after it
-  python tools/routemap/pipeline.py SPEC.toml --status     what is done, stale or missing
+  python tools/routemap/pipeline.py SPEC.toml                 run what is not done
+  python tools/routemap/pipeline.py SPEC.toml tracks export   run these stages
+  python tools/routemap/pipeline.py SPEC.toml --from tracks   run tracks and every stage after it
+  python tools/routemap/pipeline.py SPEC.toml --status        what is done, stale or missing
 
 SPEC.toml describes the map (spec.py; tools/routemap/examples/). Intermediate
 results go to the work directory (~/.aliceloop/routemap/<name>/ unless the
@@ -14,19 +14,21 @@ work/logs/<stage>.log its output.
 
 Stages and where they run:
 
-  frames  CPU, ffmpeg   cut the stretch, flag non-gameplay frames
-  masks   GPU, SAM 3    keep-masks: HUD, character, what it carries
-  vggt    GPU, ~20 GB   VGGT-Omega poses and depth per window
-  sfm     GPU + CPU     ALIKED + LightGlue, two COLMAP passes
-  merge   CPU           join the models through VGGT-Omega, adjust
-  dense   CPU           fuse the depth into a dense cloud
-  export  CPU           write the map for the console
-  locdb   GPU           keypoints and AnyLoc for the model service
-  check   CPU           is the map fit to navigate by (check.json)
-  follow  CPU           the recipe's follow leg (follow.json)
+  frames    CPU, ffmpeg   cut the stretch, flag non-gameplay frames, keep the keyframes
+  vggt      GPU, ~12 GB   VGGT-Omega poses and depth per window
+  features  GPU or CPU    ALIKED keypoints outside the HUD and actor boxes
+  tracks    GPU or CPU    chain the windows, match frames near in time, fuse the points
+  export    CPU           write the map for the console
+  locdb     GPU           AnyLoc, and the keypoints for the model service
+  check     CPU           is the map fit to navigate by (check.json)
+  follow    CPU           the recipe's follow legs (follow.json)
 
-A stage's outputs can be made elsewhere (a cloud GPU for masks and vggt) and
-copied into the work directory; --mark STAGE then records it as done.
+  dense     CPU           optional, run by name: a dense cloud for the Map page; export again after it
+
+There is no segmentation, incremental reconstruction, bundle adjustment or
+model merging: the cameras and the points' depth are VGGT-Omega's
+(lightmap.py). A stage's outputs can be made elsewhere (a cloud GPU for vggt)
+and copied into the work directory; --mark STAGE then records it as done.
 """
 import argparse
 import datetime
@@ -43,21 +45,22 @@ import spec as specmod  # noqa: E402
 
 # name -> (module, function, spec sections or section.key read, stages read from)
 STAGES = {
-    'frames': ('stage_frames', 'run', ('video', 'gameplay', 'segments'), ()),
-    'masks': ('stage_masks', 'run', ('masks',), ('frames',)),
+    'frames': ('stage_frames', 'run', ('video', 'gameplay', 'segments', 'masks', 'keyframes'), ()),
     'vggt': ('stage_vggt', 'run', ('reconstruction.window', 'reconstruction.window_overlap'), ('frames',)),
-    'sfm': ('stage_sfm', 'run', ('reconstruction.keypoints', 'reconstruction.resize_max', 'reconstruction.pair_seconds',
-                                 'reconstruction.pair_frames', 'reconstruction.hfov',
-                                 'reconstruction.max_pair_rotation_deviation'), ('frames', 'masks', 'vggt')),
-    'merge': ('stage_merge', 'run', ('reconstruction.merge_min_shared', 'reconstruction.merge_max_rotation_residual'),
-              ('sfm',)),
-    'dense': ('stage_map', 'run_dense', ('dense',), ('merge', 'masks', 'vggt')),
-    'export': ('stage_map', 'run_export', ('name', 'title', 'source', 'segments', 'events', 'export'), ('merge', 'dense')),
-    'locdb': ('stage_map', 'run_locdb', (), ('export', 'masks')),
-    'check': ('stage_check', 'run_check', ('check', 'segments'), ('locdb',)),
+    'features': ('stage_features', 'run', ('masks', 'reconstruction.keypoints', 'reconstruction.resize_max'), ('frames',)),
+    'tracks': ('stage_tracks', 'run', ('reconstruction.pair_frames',
+                                       'reconstruction.conf_quantile', 'reconstruction.max_depth_gradient',
+                                       'reconstruction.verify_px', 'reconstruction.point_px',
+                                       'reconstruction.point_frames'), ('vggt', 'features')),
+    'dense': ('stage_map', 'run_dense', ('dense',), ('tracks',)),
+    'export': ('stage_map', 'run_export', ('name', 'title', 'source', 'segments', 'events', 'export'), ('tracks',)),
+    'locdb': ('stage_map', 'run_locdb', ('locdb',), ('export',)),
+    'check': ('stage_check', 'run_check', ('check', 'segments', 'locdb'), ('tracks',)),
     'follow': ('stage_check', 'run_follow', ('masks', 'segments', 'events', 'follow'), ('check',)),
 }
 ORDER = list(STAGES)
+# Run only when named: the Map page's dense cloud is not needed to navigate.
+OPTIONAL = {'dense'}
 
 
 def digests(spec):
@@ -135,7 +138,8 @@ def main(argv=None):
         print(f'{spec.name}: work {spec.work}, map {spec.map_dir}')
         for name in ORDER:
             s = state.get(name, {})
-            print(f'  {name:<7} {st[name]:<8} {s.get("at", ""):<20} {json.dumps(s.get("result", {}), ensure_ascii=False)[:90]}')
+            label = 'optional' if name in OPTIONAL and st[name] == 'missing' else st[name]
+            print(f'  {name:<8} {label:<8} {s.get("at", ""):<20} {json.dumps(s.get("result", {}), ensure_ascii=False)[:90]}')
         return 0
     if a.mark:
         state[a.mark] = dict(ok=True, digest=dig[a.mark], seconds=0, at=datetime.datetime.now().isoformat(timespec='seconds'),
@@ -148,7 +152,7 @@ def main(argv=None):
     elif a.start:
         todo = ORDER[ORDER.index(a.start):]
     else:
-        todo = [s for s in ORDER if st[s] != 'done']
+        todo = [s for s in ORDER if st[s] != 'done' and s not in OPTIONAL]
     for name in todo:
         missing = [d for d in STAGES[name][3] if status(spec, state, dig)[d] != 'done']
         if missing:

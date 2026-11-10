@@ -115,7 +115,7 @@ func MapRoute(name string, poses []map3d.RoutePose, t TargetSpec, character bool
 		}
 	}
 	if len(sel) == 0 && character {
-		return Route{}, fmt.Errorf("map %s has no character positions between %.1f and %.1f s: run tools/routemap/character_route.py, or set camera_arm 0", name, t.From, t.To)
+		return Route{}, fmt.Errorf("map %s has no character positions between %.1f and %.1f s: build the map with an actor box under [masks] (docs/routemap.md), or set camera_arm 0", name, t.From, t.To)
 	}
 	if len(sel) == 0 {
 		return Route{}, fmt.Errorf("map %s has no route between %.1f and %.1f s", name, t.From, t.To)

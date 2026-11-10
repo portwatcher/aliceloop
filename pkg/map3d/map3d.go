@@ -6,7 +6,7 @@
 // loopback: the GPU models (AnyLoc, ALIKED, LightGlue) stay out of the
 // CGO-free binary, and their weights are never part of AliceLoop. A route map
 // directory (~/.aliceloop/maps/NAME) holds map.json and points.bin for the
-// console's Map page and loc/ for the service (tools/routemap/build_locdb.py).
+// console's Map page and loc/ for the service (tools/routemap/pipeline.py, stage locdb).
 //
 // Positions are in the map's frame as the Map page draws it: +Y up, -Z along
 // the route, +X to its right, about 100 units end to end, no metric scale.

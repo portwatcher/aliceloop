@@ -11,7 +11,6 @@ file = "~/.aliceloop/experiments/clione-video-route/handoff-20261105/videos/vide
 offset = 1850.0
 start = 1883.0
 end = 1975.0
-fps = 10
 
 [gameplay]
 # Gameplay shows the skill bar and the minimap; menus and loading screens do not.
@@ -28,10 +27,9 @@ hud = [
   [0, 0, 380, 50], [0, 70, 60, 62], [1560, 0, 360, 430], [0, 740, 420, 340],
   [520, 905, 810, 175], [1480, 860, 240, 64], [1650, 920, 270, 160], [1115, 545, 190, 60],
 ]
-character = "person"
-carried = ["bow"]
-nameplate = true
-swim_arc = true
+# Where the third-person camera draws the character, its nameplate and the bow
+# it carries: the box holding 95% of what per-frame segmentation found there.
+actor = [[800, 255, 245, 560]]
 
 # The route's stretches; "swim" ones are followed with the view's pitch too.
 [[segments]]
@@ -59,4 +57,4 @@ from = 1948
 to = 1976
 
 [export]
-notes = ["入水和出水两处由 VGGT-Ω 窗口桥接"]
+notes = ["相机位姿和深度来自 VGGT-Ω，没有经过平差；入水和出水两处地图自己也定位不上，是盲段"]

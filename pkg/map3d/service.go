@@ -62,7 +62,7 @@ func Start(ctx context.Context, o Options) (*Service, error) {
 		return nil, ErrNoPython
 	}
 	if _, err := os.Stat(filepath.Join(o.MapDir, "loc", "locdb.npz")); err != nil {
-		return nil, fmt.Errorf("map3d: %s has no loc/locdb.npz (tools/routemap/build_locdb.py): %w", o.MapDir, err)
+		return nil, fmt.Errorf("map3d: %s has no loc/locdb.npz (tools/routemap/pipeline.py, stage locdb): %w", o.MapDir, err)
 	}
 	script, err := writeScript(o.Dir)
 	if err != nil {

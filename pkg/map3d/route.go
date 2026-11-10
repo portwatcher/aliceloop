@@ -42,7 +42,8 @@ type RoutePose struct {
 	Forward  [3]float64
 	Segment  int
 	// Character is where the video's character stood at this keyframe
-	// (loc/characters.json, tools/routemap/character_route.py), when known.
+	// (loc/characters.json, written by the map's export stage when its
+	// description has an actor box), when known.
 	Character    [3]float64
 	HasCharacter bool
 }
