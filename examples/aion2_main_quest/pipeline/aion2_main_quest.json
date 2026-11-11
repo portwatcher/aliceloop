@@ -43,12 +43,12 @@
     "recognition": {
       "param": {
         "expected": [
-          "[a-z]ing\\.*$"
+          "[a-z]ing\\b"
         ],
         "roi": [
-          1050,
+          900,
           1080,
-          460,
+          760,
           70
         ]
       },
@@ -182,6 +182,21 @@
       "type": "And"
     }
   },
+  "Dg.Foe": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Tgt.Enemy",
+          "Track.Combat"
+        ]
+      },
+      "type": "Or"
+    }
+  },
   "Dg.Forward": {
     "action": {
       "param": {
@@ -233,6 +248,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -242,6 +258,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -338,6 +355,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -347,6 +365,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -601,6 +620,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -610,6 +630,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -935,6 +956,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -944,6 +966,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -1015,6 +1038,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -1024,6 +1048,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -1108,6 +1133,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -1117,6 +1143,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -1194,17 +1221,17 @@
             ],
             "name_color": {
               "lo": [
-                200,
-                150,
+                165,
+                135,
                 0
               ],
               "hi": [
                 255,
-                230,
-                110
+                235,
+                115
               ]
             },
-            "name_min": 500,
+            "name_min": 300,
             "marker": [
               [
                 150,
@@ -1341,6 +1368,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -1350,6 +1378,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -1403,17 +1432,17 @@
             ],
             "name_color": {
               "lo": [
-                200,
-                150,
+                165,
+                135,
                 0
               ],
               "hi": [
                 255,
-                230,
-                110
+                235,
+                115
               ]
             },
-            "name_min": 500,
+            "name_min": 300,
             "marker": [
               [
                 150,
@@ -1550,6 +1579,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -1559,6 +1589,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -1792,6 +1823,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -1801,6 +1833,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -2012,6 +2045,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -2021,6 +2055,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -2051,6 +2086,218 @@
           "Dg.Mode",
           "Dg.Coastal",
           "Track.Rocks"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.DgFight": {
+    "action": {
+      "param": {
+        "custom_action": "AliceCombat",
+        "custom_action_param": {
+          "spec": {
+            "client_size": [
+              2560,
+              1440
+            ],
+            "name": [
+              1000,
+              30,
+              600,
+              50
+            ],
+            "name_color": {
+              "lo": [
+                165,
+                135,
+                0
+              ],
+              "hi": [
+                255,
+                235,
+                115
+              ]
+            },
+            "name_min": 300,
+            "marker": [
+              [
+                150,
+                120,
+                2040,
+                440
+              ],
+              [
+                150,
+                560,
+                2260,
+                640
+              ]
+            ],
+            "marker_color": {
+              "lo": [
+                210,
+                35,
+                60
+              ],
+              "hi": [
+                255,
+                72,
+                165
+              ]
+            },
+            "marker_min": 30,
+            "ignore": [
+              [
+                1180,
+                520,
+                200,
+                230
+              ]
+            ],
+            "hp": [
+              939,
+              1284,
+              288,
+              3
+            ],
+            "hp_color": {
+              "lo": [
+                170,
+                0,
+                20
+              ],
+              "hi": [
+                255,
+                90,
+                160
+              ]
+            },
+            "skills": [
+              {
+                "name": "potion",
+                "key": "X",
+                "slot": [
+                  932,
+                  1312,
+                  36,
+                  36
+                ],
+                "interval_ms": 3000,
+                "hp_below": 0.4,
+                "no_target": true
+              },
+              {
+                "name": "skill_e",
+                "key": "E",
+                "slot": [
+                  1488,
+                  1378,
+                  42,
+                  40
+                ]
+              },
+              {
+                "name": "skill_2",
+                "key": "R",
+                "slot": [
+                  1550,
+                  1378,
+                  42,
+                  40
+                ]
+              },
+              {
+                "name": "skill_3",
+                "key": "T",
+                "slot": [
+                  1613,
+                  1378,
+                  42,
+                  40
+                ]
+              },
+              {
+                "name": "left",
+                "key": "LMB",
+                "interval_ms": 500
+              },
+              {
+                "name": "right",
+                "key": "RMB",
+                "interval_ms": 500
+              }
+            ]
+          },
+          "hfov_deg": 74.8,
+          "yaw_px_per_degree": 7.2,
+          "far": "Tgt.Far",
+          "unwanted": "Tgt.TooFar",
+          "exit": [
+            "Dlg.Icon",
+            "Dead"
+          ],
+          "strafe_ms": 2500,
+          "strafe": [
+            "",
+            ""
+          ],
+          "evade": "SHIFT",
+          "end_after_ms": 3000,
+          "timeout_ms": 180000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 500,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode",
+          "Tgt.Name",
+          "Dg.Foe",
+          "Fight.Reach"
         ]
       },
       "type": "And"
@@ -2169,6 +2416,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -2178,6 +2426,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -2263,6 +2512,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -2272,6 +2522,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -2412,6 +2663,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -2421,6 +2673,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -2626,6 +2879,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -2635,6 +2889,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -2832,6 +3087,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -2841,6 +3097,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -3045,6 +3302,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -3054,6 +3312,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -3262,6 +3521,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -3271,6 +3531,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -3475,6 +3736,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -3484,6 +3746,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -3687,6 +3950,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -3696,6 +3960,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -3781,6 +4046,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -3790,6 +4056,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -3858,17 +4125,17 @@
             ],
             "name_color": {
               "lo": [
-                200,
-                150,
+                165,
+                135,
                 0
               ],
               "hi": [
                 255,
-                230,
-                110
+                235,
+                115
               ]
             },
-            "name_min": 500,
+            "name_min": 300,
             "marker": [
               [
                 150,
@@ -4004,6 +4271,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -4013,6 +4281,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -4092,6 +4361,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -4101,6 +4371,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -4179,6 +4450,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -4188,6 +4460,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -4282,6 +4555,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -4291,6 +4565,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -4376,6 +4651,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -4385,6 +4661,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -4458,6 +4735,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -4467,6 +4745,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -4512,6 +4791,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -4521,6 +4801,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -4592,6 +4873,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -4601,6 +4883,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -4646,6 +4929,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -4655,6 +4939,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -4734,6 +5019,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -4743,6 +5029,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -4778,6 +5065,89 @@
       "type": "And"
     }
   },
+  "MQ.Rewards": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "button",
+              "node": "Rewards.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "button",
+            "not_empty": true
+          },
+          "key": 70,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Rewards.Title",
+          "Rewards.Confirm"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "MQ.Stuck": {
     "action": {
       "param": {
@@ -4794,6 +5164,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -4803,6 +5174,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -4878,6 +5250,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -4887,6 +5260,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -4936,6 +5310,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -4945,6 +5320,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -4988,6 +5364,7 @@
       "MQ.Dead",
       "MQ.Popup",
       "MQ.Complete",
+      "MQ.Rewards",
       "MQ.Dialogue",
       "MQ.Menu",
       "MQ.DgBoss",
@@ -4997,6 +5374,7 @@
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
+      "MQ.DgFight",
       "MQ.Defend",
       "MQ.Cycle",
       "MQ.Target",
@@ -5263,7 +5641,7 @@
         "roi": [
           2040,
           1150,
-          360,
+          480,
           110
         ]
       },
@@ -5300,6 +5678,46 @@
           700,
           300,
           45
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Rewards.Confirm": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "Confirm$"
+        ],
+        "roi": [
+          1000,
+          980,
+          560,
+          110
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Rewards.Title": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "Completion ?Rewards"
+        ],
+        "roi": [
+          900,
+          620,
+          760,
+          100
         ]
       },
       "type": "OCR"

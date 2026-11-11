@@ -138,7 +138,14 @@ absent("Track.NotTalk", "Track.Talk")
 
 # Interaction: "F Talk" and "F Interact" read as one word or two.
 ocr("Prompt", r"^F ?[A-Z][a-z]+$", R_PROMPT)
-ocr("Cast", r"[a-z]ing\.*$", R_CAST)
+# A cast bar's label: "Searching...", and on entering a dungeon or checking
+# a quest object a longer one around its verb ("Entering the Chilly
+# Hideout...", "Checking the purity of the Odylium...", "Examining...":
+# walkthrough part 1, rehearsal of 2026-11-12, where Alt+1 or the route walk
+# broke them off). The longer labels outrun R_CAST on both sides ("ntering
+# the Mysterious Mushroom Ca"): the crop is wider, and any word ending in
+# -ing counts.
+ocr("Cast", r"[a-z]ing\b", [900, 1080, 760, 70])
 ocr("AutoMove", r"(?i)auto ?move", R_AUTOMOVE)
 
 # Death: "Default Resurrection" (at the nearest Kibelisk) is free and takes
@@ -202,7 +209,7 @@ combo("Tgt.Drop", "Or", ["Tgt.NotQuest", "Tgt.TooFar"])
 # MQ.DgBoss comes before MQ.Cast: the boss talks during its fight, and a
 # word of its speech bubble ending in "ing" ("Aspiring Daeva, ...") read as
 # a cast bar, so the loop stood still in the fight (rehearsal of 2026-11-11).
-LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Popup", "MQ.Complete", "MQ.Dialogue", "MQ.Menu", "MQ.DgBoss", "MQ.Cast", "MQ.Interact", "MQ.DgInteract", "MQ.FlyUp", "MQ.Fly", "MQ.Fight", "MQ.Defend", "MQ.Cycle", "MQ.Target",
+LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Popup", "MQ.Complete", "MQ.Rewards", "MQ.Dialogue", "MQ.Menu", "MQ.DgBoss", "MQ.Cast", "MQ.Interact", "MQ.DgInteract", "MQ.FlyUp", "MQ.Fly", "MQ.Fight", "MQ.DgFight", "MQ.Defend", "MQ.Cycle", "MQ.Target",
         "MQ.DgTarget", "MQ.DgFollow", "MQ.DgCoastal", "MQ.DgCoastalDeep"] + [f"MQ.DgUgaros{k}" for k in range(6)] + ["MQ.DgNav", "MQ.Moving", "MQ.Go", "MQ.End", "MQ.Wait"]
 L = refs(*LOOP)
 STUCK = refs("MQ.Stuck")
@@ -263,7 +270,7 @@ gated("MQ.DgInteract", {"type": "And", "all_of": ["Dg.Mode", "Prompt"]},
 # game; the yaw gain is the one measured in Clione (aliceloop calibrate).
 COMBAT_SPEC = {
     "client_size": [2560, 1440],
-    "name": R_TARGET, "name_color": {"lo": [200, 150, 0], "hi": [255, 230, 110]}, "name_min": 500,
+    "name": R_TARGET, "name_color": {"lo": [165, 135, 0], "hi": [255, 235, 115]}, "name_min": 300,  # as Tgt.Enemy
     # The whole field above the HUD, the minimap and the tracker: the Lake
     # Guardian's bar stands at y 258-275 (2026-11-07, when the camera faced
     # the character's own bar instead). That bar, the same red at the
@@ -295,6 +302,16 @@ FIGHT = {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "far":
 combo("Fight.Reach", "Or", ["Tgt.NearText", "Tgt.Chase", "Tgt.NotFar"])
 fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tgt.Quest", "Fight.Reach"]},
       dict(FIGHT, timeout_ms=180000), L, RETRY, max_hit=500)
+# In a story dungeon every enemy stands in the way and most carry no quest
+# diamond (the Chilly Hideout's Toblini and his Sura, the High Priestess's
+# illusion, the Ugaros raiders): a selected target there is fought when its
+# name is an enemy's colour or the current objective is a fight, and is
+# walked at up to the chase limit only. Before, those fights went to the
+# route walk or to nothing (walkthrough part 1, 2026-11-12, about 30 frames
+# scored 1-2).
+combo("Dg.Foe", "Or", ["Tgt.Enemy", "Track.Combat"])
+fight("MQ.DgFight", {"type": "And", "all_of": ["Dg.Mode", "Tgt.Name", "Dg.Foe", "Fight.Reach"]},
+      dict(FIGHT, unwanted="Tgt.TooFar", timeout_ms=180000), L, RETRY, max_hit=500)
 # Falling health: something is hitting the character (Hp.Falling, not
 # merely below the maximum, which also holds for the ten seconds of
 # regeneration after every fight and would hold the loop there instead of
@@ -339,9 +356,21 @@ gated("MQ.Menu", {"type": "And", "all_of": ["Menu.Open"]},
 # story and rewards at the right and a gold "F Complete" button (x 2085-2360,
 # y 1179-1232). F hands the quest in; waiting leaves it open for good
 # (rehearsal of 2026-11-11, 238 s, "The Power in the Lake").
-ocr("Quest.Complete", r"Complete$", [2040, 1150, 360, 110])
+# The button's text ends at x 2460 on the walkthrough part 1 (1080p scaled):
+# the crop reaches to 2520.
+ocr("Quest.Complete", r"Complete$", [2040, 1150, 480, 110])
 gated("MQ.Complete", {"type": "And", "all_of": ["Quest.Complete"]},
       {"readings": [text("button", "Quest.Complete")], "when": {"roi": "button", "not_empty": True}, "key": KEY_F},
+      L, RETRY, post=1500, max_hit=20)
+# A dungeon's completion window: "Completion Rewards" in the middle and a
+# gold "F Confirm" under the rewards (the Chilly Hideout and the Mushroom
+# Cave, walkthrough part 1, 1080p scaled: the title at y 672, the button
+# 1067-1490 x 1006-1060). F takes the rewards; waiting left it open. Both
+# must read: a Confirm button alone may confirm anything.
+ocr("Rewards.Title", r"Completion ?Rewards", [900, 620, 760, 100])
+ocr("Rewards.Confirm", r"Confirm$", [1000, 980, 560, 110])
+gated("MQ.Rewards", {"type": "And", "all_of": ["Rewards.Title", "Rewards.Confirm"]},
+      {"readings": [text("button", "Rewards.Confirm")], "when": {"roi": "button", "not_empty": True}, "key": KEY_F},
       L, RETRY, post=1500, max_hit=20)
 # Clione's boss: the same fight, the boss read by its name (Tgt.Boss) since
 # it is not an enemy's colour, walked at on the camera's heading while far
