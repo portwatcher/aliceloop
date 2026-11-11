@@ -5963,7 +5963,8 @@
         "any_of": [
           "Tgt.Stray",
           "Tgt.TooFar",
-          "Tgt.Trap"
+          "Tgt.Trap",
+          "Tgt.Object"
         ]
       },
       "type": "Or"
@@ -6242,6 +6243,26 @@
         }
       },
       "type": "Custom"
+    }
+  },
+  "Tgt.Object": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(?i)(chest|coll?ect|odyl|suppl(y|ies)|corpse|crate|remnant|tablet|device)"
+        ],
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ]
+      },
+      "type": "OCR"
     }
   },
   "Tgt.Quest": {

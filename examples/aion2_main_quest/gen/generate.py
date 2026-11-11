@@ -251,7 +251,14 @@ combo("Track.Fightable", "Or", ["Track.Combat", "Track.CombatAny", "Track.NotGo"
 combo("Tgt.InReach", "Or", ["Tgt.NearText", "Tgt.Close", "Tgt.NotFar"])
 combo("Tgt.CloseFight", "And", ["Tgt.InReach", "Track.Fightable"])
 combo("Tgt.Engaged", "Or", ["Tgt.Quest", "Tgt.CloseFight"])
-combo("Tgt.Drop", "Or", ["Tgt.Stray", "Tgt.TooFar", "Tgt.Trap"])
+# A quest object is selected like an enemy: its teal name has no level
+# beside it, but on video 1's sandy ground the yellow of Tgt.Enemy still
+# reached 300, so with the 20 m rule the loop fought the Odyle Collectors
+# and Rohin's Supply Chest it was searching (rehearsal of 2026-11-12,
+# 4944-7862 s, scored 1-2). Teal also covers the forests, so the object is
+# read by its name.
+ocr("Tgt.Object", r"(?i)(chest|coll?ect|odyl|suppl(y|ies)|corpse|crate|remnant|tablet|device)", R_TARGET)
+combo("Tgt.Drop", "Or", ["Tgt.Stray", "Tgt.TooFar", "Tgt.Trap", "Tgt.Object"])
 # A fight on a target it would not attack only stood 3 s and ended: the
 # fight starts on a target it keeps.
 absent("Tgt.Keep", "Tgt.Drop")

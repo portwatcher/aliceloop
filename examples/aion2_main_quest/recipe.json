@@ -1096,13 +1096,34 @@
       }
     },
     {
+      "name": "Tgt.Object",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "(?i)(chest|coll?ect|odyl|suppl(y|ies)|corpse|crate|remnant|tablet|device)"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Tgt.Drop",
       "recognition": {
         "type": "Or",
         "any_of": [
           "Tgt.Stray",
           "Tgt.TooFar",
-          "Tgt.Trap"
+          "Tgt.Trap",
+          "Tgt.Object"
         ]
       },
       "action": {
