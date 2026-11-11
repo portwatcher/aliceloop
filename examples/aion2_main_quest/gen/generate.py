@@ -26,7 +26,7 @@ import os
 import sys
 
 from aion2 import (ALT, ESC, KEY_1, KEY_F, KEY_W, SPACE, R_AUTOMOVE, R_CAST, R_DEATH, R_REVIVE, R_DLG_ICON, R_HP, R_HUD, R_PROMPT,
-                   R_MODE, R_PLACE, R_POPUP, R_TARGET, R_TARGET_DIST, R_TARGET_DIST2, R_TRACK, R_TRACK_DIST, R_TRACK_ICON, TAB, absent, add, blocked, combo, color, done, entry,
+                   R_MODE, R_PLACE, R_POPUP, R_TARGET, R_TARGET_DIST, R_TARGET_DIST2, R_TRACK, R_TRACK_DIST, R_TRACK_DIST_LOW, R_TRACK_ICON, TAB, absent, add, blocked, combo, color, done, entry,
                    fight, gated, idle, nodes, number, ocr, presence, refs, screen, screens, template, text)
 
 # Alt+1 presses one run may make: a quest step takes one to three (walk,
@@ -70,7 +70,9 @@ add({"name": "Is.Unknown", "recognition": {"type": "AliceScreen", "screen": {"ex
 # The tracker. OCR reads "[Lv. 2]" and "[Lv.2]"; the distance is its own
 # box at the end of the title line, "0m" also read "Om".
 ocr("Track.Main", r"\[L[vy]\.? ?\d+\]", R_TRACK)
-ocr("Track.Near", r"(^|[^0-9])[0-5Oo]m$", R_TRACK_DIST)
+ocr("Track.NearHi", r"(^|[^0-9])[0-5Oo]m$", R_TRACK_DIST)
+ocr("Track.NearLo", r"(^|[^0-9])[0-5Oo]m$", R_TRACK_DIST_LOW)
+combo("Track.Near", "Or", ["Track.NearHi", "Track.NearLo"])
 # Only the current objective counts: the tracker keeps the steps done so far
 # under it, struck through in grey (median 108-121) where the current one is
 # white (185 and up), and "Defeat the Ishtar Unit Drakan" struck through had
@@ -183,11 +185,21 @@ absent("Tgt.None", "Tgt.Name")
 # to 2078. Without a target, a sunlit scene or a light pillar can reach it
 # as well; Tgt.Enemy is only used with the name's OCR and the target's
 # other checks.
-color("Tgt.Enemy", R_TARGET, [165, 135, 0], [255, 235, 115], 300)
+color("Tgt.Yellow", R_TARGET, [165, 135, 0], [255, 235, 115], 300)
+# The bar itself: the white flag with a red star at its right end (x
+# 1494-1514, y 67-97 on video 2, about 13 px further right on video 1's).
+# With the camera looking down, the character's own yellow-green nameplate
+# ("ZhainGaming") sat in R_TARGET with no target selected and MQ.Fight cast
+# skills at the air while gliding and in a peaceful camp (rehearsal of
+# 2026-11-12, video 1 5008 and 6238 s, scored 2-3). The flag scored above
+# 0.8 or more on all 78 probe frames with a target bar of both videos and
+# under 0.6 on those two.
+template("Tgt.Bar", "target_flag.png", [1460, 45, 90, 75], threshold=0.7)
+combo("Tgt.Enemy", "And", ["Tgt.Yellow", "Tgt.Bar"])
 # Over a bright sky or a sunlit wall the yellow name has too little
 # contrast for OCR ("Sky Island Fenix" 2 m away, ep1 2590-2598 s; Alt+1
 # walked off mid-fight, scored 2): read once more on the name's own yellow.
-ocr("Tgt.NameY", r"[A-Za-z]{3,}", R_TARGET, color_filter="Tgt.Enemy")
+ocr("Tgt.NameY", r"[A-Za-z]{3,}", R_TARGET, color_filter="Tgt.Yellow")
 combo("Tgt.Named", "Or", ["Tgt.Name", "Tgt.NameY"])
 # Not anchored at the end: the crop also reads "7ms" (the icon after it).
 ocr("Tgt.NearText", r"(^|[^0-9])[0-4Oo]m", R_TARGET_DIST)
@@ -250,7 +262,19 @@ combo("Track.Fightable", "Or", ["Track.Combat", "Track.CombatAny", "Track.NotGo"
 # and "9m" beside two Watch Warriors being fought (ep1 3712, 3746 s).
 combo("Tgt.InReach", "Or", ["Tgt.NearText", "Tgt.Close", "Tgt.NotFar"])
 combo("Tgt.CloseFight", "And", ["Tgt.InReach", "Track.Fightable"])
-combo("Tgt.Engaged", "Or", ["Tgt.Quest", "Tgt.CloseFight"])
+# An enemy at 0-10 m is fought at a travel objective too: Alt+1 walked off
+# from a Forest Dratona at 7 m and a Storage Draconute at 3 m that were
+# hitting the character (rehearsal of 2026-11-12, ep1 1774 and 3288 s,
+# scored 5 and 2). The Karnon left alone above is 20 m away, but video 1's
+# small bar reads "0m" in every crop tried, so the distance alone cannot
+# tell: those two were already hurt, the empty end of their bar a neutral
+# grey (RGB 43-53), where the Karnon's was full (yellow-green). A player
+# finishes a fight that is going on and leaves a fresh bystander alone; one
+# that starts hitting the character is MQ.Defend's.
+ocr("Tgt.Melee", r"(^|[^0-9])([0-9Oo]|10)m", R_TARGET_DIST)
+color("Tgt.Hurt", [1440, 77, 40, 9], [35, 33, 28], [62, 60, 58], 200)
+combo("Tgt.Brawl", "And", ["Tgt.Melee", "Tgt.Hurt"])
+combo("Tgt.Engaged", "Or", ["Tgt.Quest", "Tgt.CloseFight", "Tgt.Brawl"])
 # A quest object is selected like an enemy: its teal name has no level
 # beside it, but on video 1's sandy ground the yellow of Tgt.Enemy still
 # reached 300, so with the 20 m rule the loop fought the Odyle Collectors
@@ -308,16 +332,22 @@ gated("MQ.Dialogue", {"type": "And", "all_of": ["Dlg.Icon"]},
 # 1135). OCR splits a sentence into words, so its wording cannot tell. Holding off for any enemy at 0-4 m instead
 # broke the quest's own cast ("Giving medicine" with the patient selected,
 # ep1 2616 s).
-color("Cast.Bar", [1125, 1130, 315, 13], [0, 190, 190], [110, 255, 255], 20)
+# The bar counts as one connected run of 40 pixels or more: a subtitle's
+# cyan speaker name ("Dawn Legionnaire", ep1 3308 s) reaches the crop in
+# letters, the bar as a block, and every cast frame of the probes keeps it.
+# With that, the bar alone is a cast: "Searching.." over bright sand was not
+# read and Alt+1 broke the search off (ep1 1110 s, scored 1).
+color("Cast.Bar", [1125, 1130, 315, 13], [0, 190, 190], [110, 255, 255], 40, connected=True)
 ocr("Cast.Label", r"[a-z]ing\b", [900, 1098, 760, 34])
 combo("Cast.Sure", "Or", ["Cast.Bar", "Cast.Label"])
-idle("MQ.Cast", {"type": "And", "all_of": ["Hud", "Cast", "Cast.Sure"]}, L, RETRY, post=800, max_hit=2000)
+combo("Cast.Seen", "Or", ["Cast", "Cast.Bar"])
+idle("MQ.Cast", {"type": "And", "all_of": ["Hud", "Cast.Seen", "Cast.Sure"]}, L, RETRY, post=800, max_hit=2000)
 
 # An F prompt at the tracked objective (a chest, an object; an NPC opens its
 # dialogue on Alt+1's arrival). Never on the way: a prompt far from the
 # objective is a bystander, a merchant or a portal.
 gated("MQ.Interact", {"type": "And", "all_of": ["Hud", "Track.Near", "Prompt"]},
-      {"readings": [text("prompt", "Prompt"), text("dist", "Track.Near")],
+      {"readings": [text("prompt", "Prompt"), presence("dist", "Track.Near")],
        "when": {"all": [{"roi": "prompt", "not_empty": True}, {"roi": "dist", "not_empty": True}]}, "key": KEY_F},
       L, RETRY, post=1500, max_hit=300)
 # In a story dungeon the tracker has no distance, and what shows an F prompt
@@ -372,7 +402,12 @@ COMBAT_SPEC = {
 FIGHT = {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "far": "Tgt.Far", "unwanted": "Tgt.Drop",
          "strafe_ms": 2500, "evade": "SHIFT", "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 3000}
 combo("Fight.Reach", "Or", ["Tgt.NearText", "Tgt.Chase", "Tgt.NotFar"])
-fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Named", "Tgt.Engaged", "Tgt.Keep", "Fight.Reach"]},
+# An "F Talk" prompt means the selected one is a person to talk to, though
+# the tent behind Eaetos gave his bar Tgt.Enemy's yellow (ep1 856 s, scored
+# 1): no fight starts then.
+ocr("Prompt.Talk", r"^F ?Talk$", R_PROMPT)
+absent("Prompt.NoTalk", "Prompt.Talk")
+fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Named", "Tgt.Engaged", "Tgt.Keep", "Fight.Reach", "Prompt.NoTalk"]},
       dict(FIGHT, timeout_ms=180000), L, RETRY, max_hit=500)
 # In a story dungeon every enemy stands in the way and most carry no quest
 # diamond (the Chilly Hideout's Toblini and his Sura, the High Priestess's
@@ -458,7 +493,7 @@ gated("MQ.Cycle", {"type": "And", "all_of": ["Hud", "Track.Combat", "Tgt.Enemy",
        "when": {"all": [{"roi": "objective", "not_empty": True}, {"roi": "target", "not_empty": True}]}, "key": TAB},
       L, RETRY, post=500, max_hit=TARGET_MAX)
 gated("MQ.Target", {"type": "And", "all_of": ["Hud", "Track.Main", "Track.Combat", "Track.Near", "Tgt.None"]},
-      {"readings": [text("objective", "Track.Combat"), text("dist", "Track.Near")],
+      {"readings": [text("objective", "Track.Combat"), presence("dist", "Track.Near")],
        "when": {"all": [{"roi": "objective", "not_empty": True}, {"roi": "dist", "not_empty": True}]}, "key": TAB},
       L, RETRY, post=500, max_hit=TARGET_MAX)
 
@@ -636,7 +671,8 @@ SOURCES = {"dialogue_f.png": "crop [1238 1367 60 34] of the live 2560x1440 Nania
            "target_quest.png": "crop [1116 46 24 22] of a live 2560x1440 frame with a Daminu Forest Kerubar selected (2026-11-03 16:12)",
            "marker_red_18.png": "the red goal diamond at ep2 (YouTube AmupLryK21M) 35:35.9 [944 716 16 20] of 1080p, scaled to 2560x1440 at 18 px, outside it green",
            "marker_red_23.png": "the same diamond at 23 px",
-           "marker_red_29.png": "the same diamond at 29 px"}
+           "marker_red_29.png": "the same diamond at 29 px",
+           "target_flag.png": "crop [1492 66 24 32] of the walkthrough ep1 at 1774 s (a Forest Dratona selected), 1080p scaled to 2560x1440"}
 
 
 def attachments():

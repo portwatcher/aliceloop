@@ -62,7 +62,8 @@
     },
     "recognition": {
       "param": {
-        "count": 20,
+        "connected": true,
+        "count": 40,
         "lower": [
           [
             0,
@@ -106,6 +107,21 @@
         ]
       },
       "type": "OCR"
+    }
+  },
+  "Cast.Seen": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Cast",
+          "Cast.Bar"
+        ]
+      },
+      "type": "Or"
     }
   },
   "Cast.Sure": {
@@ -1063,7 +1079,7 @@
       "param": {
         "all_of": [
           "Hud",
-          "Cast",
+          "Cast.Seen",
           "Cast.Sure"
         ]
       },
@@ -4384,7 +4400,8 @@
           "Tgt.Named",
           "Tgt.Engaged",
           "Tgt.Keep",
-          "Fight.Reach"
+          "Fight.Reach",
+          "Prompt.NoTalk"
         ]
       },
       "type": "And"
@@ -4685,7 +4702,7 @@
             {
               "name": "dist",
               "node": "Track.Near",
-              "kind": "text"
+              "kind": "presence"
             }
           ],
           "when": {
@@ -5284,7 +5301,7 @@
             {
               "name": "dist",
               "node": "Track.Near",
-              "kind": "text"
+              "kind": "presence"
             }
           ],
           "when": {
@@ -5698,6 +5715,41 @@
       "type": "OCR"
     }
   },
+  "Prompt.NoTalk": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Prompt.Talk"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Prompt.Talk": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^F ?Talk$"
+        ],
+        "roi": [
+          760,
+          520,
+          1040,
+          560
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Quest.Complete": {
     "action": {
       "param": {},
@@ -5878,6 +5930,30 @@
       "type": "OCR"
     }
   },
+  "Tgt.Bar": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "method": 5,
+        "roi": [
+          1460,
+          45,
+          90,
+          75
+        ],
+        "template": [
+          "target_flag.png"
+        ],
+        "threshold": [
+          0.7
+        ]
+      },
+      "type": "TemplateMatch"
+    }
+  },
   "Tgt.Boss": {
     "action": {
       "param": {},
@@ -5896,6 +5972,21 @@
         ]
       },
       "type": "OCR"
+    }
+  },
+  "Tgt.Brawl": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Tgt.Melee",
+          "Tgt.Hurt"
+        ]
+      },
+      "type": "And"
     }
   },
   "Tgt.Chase": {
@@ -5977,30 +6068,12 @@
     },
     "recognition": {
       "param": {
-        "count": 300,
-        "lower": [
-          [
-            165,
-            135,
-            0
-          ]
-        ],
-        "method": 4,
-        "roi": [
-          1000,
-          30,
-          600,
-          50
-        ],
-        "upper": [
-          [
-            255,
-            235,
-            115
-          ]
+        "all_of": [
+          "Tgt.Yellow",
+          "Tgt.Bar"
         ]
       },
-      "type": "ColorMatch"
+      "type": "And"
     }
   },
   "Tgt.Engaged": {
@@ -6012,7 +6085,8 @@
       "param": {
         "any_of": [
           "Tgt.Quest",
-          "Tgt.CloseFight"
+          "Tgt.CloseFight",
+          "Tgt.Brawl"
         ]
       },
       "type": "Or"
@@ -6073,6 +6147,39 @@
       "type": "And"
     }
   },
+  "Tgt.Hurt": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 200,
+        "lower": [
+          [
+            35,
+            33,
+            28
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1440,
+          77,
+          40,
+          9
+        ],
+        "upper": [
+          [
+            62,
+            60,
+            58
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
   "Tgt.InReach": {
     "action": {
       "param": {},
@@ -6102,6 +6209,26 @@
         }
       },
       "type": "Custom"
+    }
+  },
+  "Tgt.Melee": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(^|[^0-9])([0-9Oo]|10)m"
+        ],
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ]
+      },
+      "type": "OCR"
     }
   },
   "Tgt.Mid": {
@@ -6151,7 +6278,7 @@
     },
     "recognition": {
       "param": {
-        "color_filter": "Tgt.Enemy",
+        "color_filter": "Tgt.Yellow",
         "expected": [
           "[A-Za-z]{3,}"
         ],
@@ -6344,6 +6471,39 @@
       "type": "OCR"
     }
   },
+  "Tgt.Yellow": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            165,
+            135,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ],
+        "upper": [
+          [
+            255,
+            235,
+            115
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
   "Track.Chest": {
     "action": {
       "param": {},
@@ -6501,14 +6661,49 @@
     },
     "recognition": {
       "param": {
+        "any_of": [
+          "Track.NearHi",
+          "Track.NearLo"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Track.NearHi": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
         "expected": [
           "(^|[^0-9])[0-5Oo]m$"
         ],
         "roi": [
-          2460,
-          385,
-          100,
-          45
+          2440,
+          368,
+          120,
+          64
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Track.NearLo": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(^|[^0-9])[0-5Oo]m$"
+        ],
+        "roi": [
+          2440,
+          412,
+          120,
+          64
         ]
       },
       "type": "OCR"

@@ -99,20 +99,53 @@
       }
     },
     {
-      "name": "Track.Near",
+      "name": "Track.NearHi",
       "recognition": {
         "type": "OCR",
         "roi": [
-          2460,
-          385,
-          100,
-          45
+          2440,
+          368,
+          120,
+          64
         ],
         "ocr": {
           "expected": [
             "(^|[^0-9])[0-5Oo]m$"
           ]
         }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Track.NearLo",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2440,
+          412,
+          120,
+          64
+        ],
+        "ocr": {
+          "expected": [
+            "(^|[^0-9])[0-5Oo]m$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Track.Near",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Track.NearHi",
+          "Track.NearLo"
+        ]
       },
       "action": {
         "type": "DoNothing"
@@ -689,7 +722,7 @@
       }
     },
     {
-      "name": "Tgt.Enemy",
+      "name": "Tgt.Yellow",
       "recognition": {
         "type": "ColorMatch",
         "roi": [
@@ -722,6 +755,43 @@
       }
     },
     {
+      "name": "Tgt.Bar",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          1460,
+          45,
+          90,
+          75
+        ],
+        "image": {
+          "templates": [
+            "target_flag.png"
+          ],
+          "threshold": [
+            0.7
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Enemy",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Tgt.Yellow",
+          "Tgt.Bar"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Tgt.NameY",
       "recognition": {
         "type": "OCR",
@@ -735,7 +805,7 @@
           "expected": [
             "[A-Za-z]{3,}"
           ],
-          "color_filter": "Tgt.Enemy"
+          "color_filter": "Tgt.Yellow"
         }
       },
       "action": {
@@ -1083,12 +1153,79 @@
       }
     },
     {
+      "name": "Tgt.Melee",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ],
+        "ocr": {
+          "expected": [
+            "(^|[^0-9])([0-9Oo]|10)m"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Hurt",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1440,
+          77,
+          40,
+          9
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              35,
+              33,
+              28
+            ]
+          ],
+          "upper": [
+            [
+              62,
+              60,
+              58
+            ]
+          ],
+          "count": 200
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Brawl",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Tgt.Melee",
+          "Tgt.Hurt"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Tgt.Engaged",
       "recognition": {
         "type": "Or",
         "any_of": [
           "Tgt.Quest",
-          "Tgt.CloseFight"
+          "Tgt.CloseFight",
+          "Tgt.Brawl"
         ]
       },
       "action": {
@@ -1731,7 +1868,8 @@
               255
             ]
           ],
-          "count": 20
+          "count": 40,
+          "connected": true
         }
       },
       "action": {
@@ -1772,12 +1910,25 @@
       }
     },
     {
+      "name": "Cast.Seen",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Cast",
+          "Cast.Bar"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "MQ.Cast",
       "recognition": {
         "type": "And",
         "all_of": [
           "Hud",
-          "Cast",
+          "Cast.Seen",
           "Cast.Sure"
         ]
       },
@@ -1916,7 +2067,7 @@
             {
               "name": "dist",
               "node": "Track.Near",
-              "kind": "text"
+              "kind": "presence"
             }
           ],
           "when": {
@@ -2210,6 +2361,38 @@
       }
     },
     {
+      "name": "Prompt.Talk",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          760,
+          520,
+          1040,
+          560
+        ],
+        "ocr": {
+          "expected": [
+            "^F ?Talk$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Prompt.NoTalk",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Prompt.Talk"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "MQ.Fight",
       "recognition": {
         "type": "And",
@@ -2219,7 +2402,8 @@
           "Tgt.Named",
           "Tgt.Engaged",
           "Tgt.Keep",
-          "Fight.Reach"
+          "Fight.Reach",
+          "Prompt.NoTalk"
         ]
       },
       "action": {
@@ -4212,7 +4396,7 @@
             {
               "name": "dist",
               "node": "Track.Near",
-              "kind": "text"
+              "kind": "presence"
             }
           ],
           "when": {
@@ -8886,6 +9070,13 @@
       "path": "image/menu_close.png",
       "sha256": "4cae97de23f18d77aff8173c280b3b030c4c7d527e348fe1928f920d73f9e1d3",
       "source": "crop [2491 36 37 37] of ep2 (YouTube AmupLryK21M) 30:50+38 s (the skill window), 1080p scaled to 2560x1440"
+    },
+    {
+      "id": "image.target_flag",
+      "kind": "image",
+      "path": "image/target_flag.png",
+      "sha256": "25ab5fb514a3d2f95c9b1b7bc73f4d955c574b8961069f1b900c37c290646e83",
+      "source": "crop [1492 66 24 32] of the walkthrough ep1 at 1774 s (a Forest Dratona selected), 1080p scaled to 2560x1440"
     },
     {
       "id": "image.target_quest",

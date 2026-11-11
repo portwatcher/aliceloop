@@ -17,7 +17,14 @@ R_TRACK_ICON = [2200, 385, 40, 120]
 # "Hide <Swim> Contr..." (x 2311-2494, y 1378-1398).
 R_MODE = [2290, 1365, 250, 45]
 # The tracker's distance at the end of the title line ("6m", "129m", "0m").
-R_TRACK_DIST = [2460, 385, 100, 45]
+# The title's text starts at y 379, above the old crop's 385: that crop lost
+# "0m" beside Eaetos and read "10m" and "13m" as "0m" and "3m" (ep1 854,
+# 856, 1728 s). A wider one reads them all.
+R_TRACK_DIST = [2440, 368, 120, 64]
+# The same line 44 px lower, under a quest's progress bar ("12.5%" below
+# the minimap from ep1 2470 s on), where the crop above read nothing and
+# the loop neither pressed Tab nor talked at 0 m.
+R_TRACK_DIST_LOW = [2440, 412, 120, 64]
 # HP/MP numbers on the bottom bar ("657/657", "1,500/1,500"): the world HUD.
 R_HUD = [900, 1255, 760, 60]
 # The HP numbers alone ("470/788" at x 1156-1211, y 1277-1295).
