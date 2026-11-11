@@ -394,6 +394,7 @@ the build stops.
 | `started`, `ended` | RFC 3339 times |
 | `model` | the fallback's use (D6) |
 | `start` | the start check: `{want, screen, accepted, polls, blockers}` |
+| `self_calibration` | the camera's calibration before the first entry (`self_calibrate`): `{outcome (confirmed, updated, rejected, skipped), reason, known, yaw_px_per_degree, pitch_px_per_degree, invert_pitch, circles, pitch, linear, seconds, profile}` ([selfcal.md](selfcal.md)) |
 | `entries` | every pass: `{index, name, pass, outcome (passed, failed, skipped), optional, skip_when, report, error}` |
 | `repeats` | how each repeat block ended: `{from, to, until, passes, until_hit}` |
 | `passed`, `error` | the verdict and the error that ended the run |

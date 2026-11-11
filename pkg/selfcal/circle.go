@@ -102,6 +102,13 @@ var (
 // maxSamples bounds the samples a circle keeps for its evidence.
 const maxSamples = 400
 
+// maxFramePeriod is the slowest frame rate a sweep works with, and
+// maxSweep the longest a sweep turns: a circle takes a few seconds.
+const (
+	maxFramePeriod = 500 * time.Millisecond
+	maxSweep       = 45 * time.Second
+)
+
 // turner sends a turn as small moves on a tick, with turn's bounded
 // acceleration, and counts the pixels sent.
 type turner struct {
@@ -422,7 +429,7 @@ func sweep(ctx context.Context, tr *turner, ref *Gray, dir, rate, floor, ceiling
 		return px, rejected, err
 	}
 	var period float64 // seconds a frame takes, smoothed
-	last := time.Now()
+	last, began := time.Now(), time.Now()
 	for {
 		img, at, err := tr.capture(ctx)
 		if err != nil {
@@ -439,7 +446,13 @@ func sweep(ctx context.Context, tr *turner, ref *Gray, dir, rate, floor, ceiling
 				period = dt
 			}
 			period = 0.7*period + 0.3*dt
+			if period > maxFramePeriod.Seconds() {
+				return result(0, measureError{fmt.Sprintf("selfcal: a frame takes %.0f ms: too slow to see the first view come back", 1000*period)})
+			}
 			tr.setLimit(window / 5 / period)
+		}
+		if time.Since(began) > maxSweep {
+			return result(0, measureError{fmt.Sprintf("selfcal: no closure within %s of turning", maxSweep)})
 		}
 		inside := !sh.Edge && sh.NCC >= sweepNCC
 		switch {

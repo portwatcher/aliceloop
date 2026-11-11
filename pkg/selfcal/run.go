@@ -64,6 +64,7 @@ type Result struct {
 	InvertPitch bool        `json:"invert_pitch"`
 	Circles     []*Circle   `json:"circles,omitempty"`
 	Pitch       *PitchCheck `json:"pitch,omitempty"`
+	Linear      *Linearity  `json:"linear,omitempty"`
 	Seconds     float64     `json:"seconds"`
 }
 
@@ -117,6 +118,20 @@ func Run(ctx context.Context, io IO, o Options, k Known) (Result, error) {
 		res.Outcome = Rejected
 		res.Reason = fmt.Sprintf("the circles disagree: %.3f and %.3f px a degree (%.1f %%; the second turned the other way, 1.5 times as fast: the pointer's acceleration would show so)",
 			yaw, yaw2, 100*d)
+		return res, nil
+	}
+	// The second circle's speed may be capped by the frame rate like the
+	// first's, so the speed is also tested head on: the same pixels in
+	// small moves and in a few large ones must turn the view as far.
+	lin, err := CheckLinear(ctx, io, o, int(math.Round(3*yaw)))
+	res.Linear = lin
+	if err != nil {
+		return res, err
+	}
+	if lin.Linear != nil && !*lin.Linear {
+		res.Outcome = Rejected
+		res.Reason = fmt.Sprintf("the same %d px turned the view %.2f px in small moves and %.2f px in large ones: the pointer's acceleration is on (the game does not read raw input)",
+			lin.Px, lin.SlowDX, lin.FastDX)
 		return res, nil
 	}
 	res.YawPx = (yaw + yaw2) / 2
@@ -198,4 +213,81 @@ func CheckPitch(ctx context.Context, io IO, o Options, px int) (*PitchCheck, err
 		pc.Invert = &inv
 	}
 	return pc, nil
+}
+
+// Linearity compares one turn sent two ways: SlowDX is the view's shift
+// after px pixels in moves of a pixel or two, FastDX after the same px in
+// three moves.
+type Linearity struct {
+	Px     int     `json:"px"`
+	SlowDX float64 `json:"slow_dx"`
+	FastDX float64 `json:"fast_dx"`
+	// Linear is nil when either frame could not be compared.
+	Linear *bool `json:"linear,omitempty"`
+}
+
+// linearTolerance is how far the two shifts may differ: 3 % of the shift,
+// and never less than a third of a comparison pixel.
+const linearTolerance = 0.03
+
+// CheckLinear turns px pixels of yaw slowly and back, then fast and back,
+// and compares the view's shift each time from the same pose.
+func CheckLinear(ctx context.Context, io IO, o Options, px int) (*Linearity, error) {
+	o = o.withDefaults()
+	if px < 8 {
+		px = 8
+	}
+	l := &Linearity{Px: px}
+	tr := &turner{io: io, o: o}
+	img, _, err := tr.capture(ctx)
+	if err != nil {
+		return l, err
+	}
+	ref := NewGray(img, o.Client, o.Mask)
+	maxDX, maxDY := ref.W/4, max(4, ref.H/30)
+	slowRate := 1.5 / o.Tick.Seconds() // a pixel and a half a tick
+	if _, err := tr.turnTo(ctx, true, float64(px), slowRate, nil); err != nil {
+		return l, err
+	}
+	slow, err := tr.still(ctx, ref, maxDX, maxDY)
+	if err != nil {
+		return l, err
+	}
+	if _, err := tr.turnTo(ctx, true, 0, slowRate, nil); err != nil {
+		return l, err
+	}
+	burst := func(sign int) error {
+		left := px
+		for i := 3; i > 0; i-- {
+			n := left / i
+			left -= n
+			if err := tr.device(func() error { return io.Move(ctx, sign*n, 0) }); err != nil {
+				return err
+			}
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(o.Tick):
+			}
+		}
+		return nil
+	}
+	if err := burst(1); err != nil {
+		return l, err
+	}
+	fast, err := tr.still(ctx, ref, maxDX, maxDY)
+	if err != nil {
+		return l, err
+	}
+	// back the same way, so a nonlinear turn ends where it began
+	if err := burst(-1); err != nil {
+		return l, err
+	}
+	l.SlowDX, l.FastDX = slow.DX, fast.DX
+	if slow.Edge || fast.Edge || slow.NCC < 0.5 || fast.NCC < 0.5 || math.Abs(slow.DX) < 2 {
+		return l, nil
+	}
+	ok := math.Abs(slow.DX-fast.DX) <= math.Max(1.0/3, linearTolerance*math.Abs(slow.DX))
+	l.Linear = &ok
+	return l, nil
 }

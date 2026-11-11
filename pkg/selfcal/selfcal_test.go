@@ -114,7 +114,9 @@ func TestRunSkipsAViewWithoutTexture(t *testing.T) {
 }
 
 // A gain that grows with the size of a move (the pointer's acceleration):
-// the faster second circle disagrees, and nothing is updated.
+// the circles disagree, or, when the frame rate held both to one speed,
+// the same pixels in small and large moves turn the view differently;
+// nothing is updated either way.
 func TestRunRejectsAGainThatDependsOnTheSpeed(t *testing.T) {
 	t.Parallel()
 	s := newScene()
@@ -123,7 +125,23 @@ func TestRunRejectsAGainThatDependsOnTheSpeed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Outcome != Rejected || !strings.Contains(res.Reason, "disagree") {
+	if res.Outcome != Rejected || !strings.Contains(res.Reason, "acceleration") {
 		t.Fatalf("%s: %s", res.Outcome, res.Reason)
+	}
+}
+
+// The head-on check alone: linear input passes, accelerated input fails.
+func TestCheckLinearSeesThePointersAcceleration(t *testing.T) {
+	t.Parallel()
+	for _, accel := range []float64{0, 0.03} {
+		s := newScene()
+		g := &game{s: s, Gain: 8.3, PitchGain: 15.1, Accel: accel}
+		l, err := CheckLinear(context.Background(), g, fast(s), 25)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if l.Linear == nil || *l.Linear != (accel == 0) {
+			t.Fatalf("accel %.2f: %+v", accel, l)
+		}
 	}
 }
