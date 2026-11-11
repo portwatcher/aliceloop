@@ -228,7 +228,22 @@ ocr("Tgt.Mid", r"(^|[^0-9])(2[1-5])m", R_TARGET_DIST)
 # "Self-Destruction..."): never fought.
 ocr("Tgt.Trap", r"(?i)self.?destruct|trap", R_TARGET)
 combo("Tgt.Stray", "And", ["Tgt.NotQuest", "Tgt.Mid"])
-combo("Tgt.Engaged", "Or", ["Tgt.Quest", "Tgt.NearText", "Tgt.Close"])
+# Not at a travel objective, though, even at 0-4 m: video 1 fought a
+# level-45 Karnon of the West beside the character under "Go to the Sky Island / Use the Updraft"
+# (rehearsal of 2026-11-12, 5182 s, scored 1). A "Go to" line beside a
+# combat one ("Go to Lacrima Cliff / Defeat the group of Drakan") still
+# fights.
+ocr("Track.Go", r"(?i)(go ?to|updraft|enter ?the)", R_TRACK)
+absent("Track.NotGo", "Track.Go")
+# The combat line is read here without Track.White's filter as well: under
+# "Go to Lacrima Cliff" the walkthrough's "Defeat the group of Drakan
+# (3/11)" did not pass it (ep1 3896 s). A struck-through combat line only
+# lets a bystander be fought, as before.
+ocr("Track.CombatAny", r"(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge)", R_TRACK)
+combo("Track.Fightable", "Or", ["Track.Combat", "Track.CombatAny", "Track.NotGo"])
+combo("Tgt.InReach", "Or", ["Tgt.NearText", "Tgt.Close"])
+combo("Tgt.CloseFight", "And", ["Tgt.InReach", "Track.Fightable"])
+combo("Tgt.Engaged", "Or", ["Tgt.Quest", "Tgt.CloseFight"])
 combo("Tgt.Drop", "Or", ["Tgt.Stray", "Tgt.TooFar", "Tgt.Trap"])
 # A fight on a target it would not attack only stood 3 s and ended: the
 # fight starts on a target it keeps.

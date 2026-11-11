@@ -5870,6 +5870,21 @@
       "type": "OCR"
     }
   },
+  "Tgt.CloseFight": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Tgt.InReach",
+          "Track.Fightable"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Tgt.Drop": {
     "action": {
       "param": {},
@@ -5928,8 +5943,7 @@
       "param": {
         "any_of": [
           "Tgt.Quest",
-          "Tgt.NearText",
-          "Tgt.Close"
+          "Tgt.CloseFight"
         ]
       },
       "type": "Or"
@@ -5988,6 +6002,21 @@
         ]
       },
       "type": "And"
+    }
+  },
+  "Tgt.InReach": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Tgt.NearText",
+          "Tgt.Close"
+        ]
+      },
+      "type": "Or"
     }
   },
   "Tgt.Keep": {
@@ -6261,6 +6290,62 @@
       "type": "OCR"
     }
   },
+  "Track.CombatAny": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge)"
+        ],
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Track.Fightable": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Track.Combat",
+          "Track.CombatAny",
+          "Track.NotGo"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Track.Go": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(?i)(go ?to|updraft|enter ?the)"
+        ],
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Track.Icon": {
     "action": {
       "param": {},
@@ -6359,6 +6444,21 @@
         "custom_recognition": "AliceAbsent",
         "custom_recognition_param": {
           "node": "Track.Rocks"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Track.NotGo": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Track.Go"
         }
       },
       "type": "Custom"

@@ -956,13 +956,104 @@
       }
     },
     {
+      "name": "Track.Go",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "ocr": {
+          "expected": [
+            "(?i)(go ?to|updraft|enter ?the)"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Track.NotGo",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Track.Go"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Track.CombatAny",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "ocr": {
+          "expected": [
+            "(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge)"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Track.Fightable",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Track.Combat",
+          "Track.CombatAny",
+          "Track.NotGo"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.InReach",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Tgt.NearText",
+          "Tgt.Close"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.CloseFight",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Tgt.InReach",
+          "Track.Fightable"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Tgt.Engaged",
       "recognition": {
         "type": "Or",
         "any_of": [
           "Tgt.Quest",
-          "Tgt.NearText",
-          "Tgt.Close"
+          "Tgt.CloseFight"
         ]
       },
       "action": {
