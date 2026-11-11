@@ -79,7 +79,14 @@ absent("Track.NoLevel", "Track.Main")
 # The tracker's icon colour missed on every frame from the lake to the boss
 # (walkthrough ep1); the dungeon's name over the minimap stands in for it.
 DUNGEON = r"Clione ?Lake ?Cave"
-ocr("Dg.Named", DUNGEON, R_PLACE)
+ocr("Dg.Clione", DUNGEON, R_PLACE)
+# The story dungeons of the walkthroughs, by the name over the minimap
+# (ep1 for Clione; Zhain Gaming's part 1 for the rest, 2026-11-11): Chilly
+# Hideout (4838-4916, one boss room), Coastal Cave (5508-5930), the
+# Mysterious Mushroom Cave (7500-7560, a treasure room) and the Ugaros
+# Thieves Campsite (7715-), whose trackers have no "[Lv. N]" either.
+DUNGEONS = [DUNGEON, r"Chilly ?Hideout", r"Coastal ?Cave", r"Mysterious ?Mushroom ?Cave", r"Ugaros ?Thieves ?Camp"]
+ocr("Dg.Named", "|".join(DUNGEONS), R_PLACE)
 combo("Track.Tracked", "Or", ["Track.Icon", "Dg.Named"])
 combo("Dg.Mode", "And", ["Hud", "Track.Tracked", "Track.NoLevel"])
 # Clione's boss: its objective, and its name in the top bar, white where an
@@ -181,8 +188,8 @@ combo("Tgt.Drop", "Or", ["Tgt.NotQuest", "Tgt.TooFar"])
 # MQ.DgBoss comes before MQ.Cast: the boss talks during its fight, and a
 # word of its speech bubble ending in "ing" ("Aspiring Daeva, ...") read as
 # a cast bar, so the loop stood still in the fight (rehearsal of 2026-11-11).
-LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Popup", "MQ.Complete", "MQ.Dialogue", "MQ.Menu", "MQ.DgBoss", "MQ.Cast", "MQ.Interact", "MQ.FlyUp", "MQ.Fly", "MQ.Fight", "MQ.Defend", "MQ.Cycle", "MQ.Target",
-        "MQ.DgTarget", "MQ.DgFollow", "MQ.DgNav", "MQ.Moving", "MQ.Go", "MQ.End", "MQ.Wait"]
+LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Popup", "MQ.Complete", "MQ.Dialogue", "MQ.Menu", "MQ.DgBoss", "MQ.Cast", "MQ.Interact", "MQ.DgInteract", "MQ.FlyUp", "MQ.Fly", "MQ.Fight", "MQ.Defend", "MQ.Cycle", "MQ.Target",
+        "MQ.DgTarget", "MQ.DgFollow", "MQ.DgCoastal", "MQ.DgCoastalDeep"] + [f"MQ.DgUgaros{k}" for k in range(6)] + ["MQ.DgNav", "MQ.Moving", "MQ.Go", "MQ.End", "MQ.Wait"]
 L = refs(*LOOP)
 STUCK = refs("MQ.Stuck")
 # A step whose guard missed on its rescans, or a pass where nothing matched
@@ -220,6 +227,13 @@ idle("MQ.Cast", {"type": "And", "all_of": ["Hud", "Cast"]}, L, RETRY, post=800, 
 gated("MQ.Interact", {"type": "And", "all_of": ["Hud", "Track.Near", "Prompt"]},
       {"readings": [text("prompt", "Prompt"), text("dist", "Track.Near")],
        "when": {"all": [{"roi": "prompt", "not_empty": True}, {"roi": "dist", "not_empty": True}]}, "key": KEY_F},
+      L, RETRY, post=1500, max_hit=300)
+# In a story dungeon the tracker has no distance, and what shows an F prompt
+# there is the quest's (a corpse to check, the Odylium, a tablet, Rohin's
+# supply crates in the Ugaros Thieves Campsite): F at once.
+gated("MQ.DgInteract", {"type": "And", "all_of": ["Dg.Mode", "Prompt"]},
+      {"readings": [text("prompt", "Prompt"), presence("dungeon", "Dg.Mode")],
+       "when": {"all": [{"roi": "prompt", "not_empty": True}, {"roi": "dungeon", "not_empty": True}]}, "key": KEY_F},
       L, RETRY, post=1500, max_hit=300)
 
 # A fight (docs/combat.md): one AliceCombat action faces the selected enemy
@@ -344,7 +358,7 @@ FOLLOW_HUD = [[0, 0, 0.1979, 0.0463], [0, 0.0648, 0.0312, 0.0574], [0.8125, 0, 0
               [0.5807, 0.5046, 0.099, 0.0556], [0.8958, 0.7593, 0.1042, 0.2407], [0.3646, 0.7222, 0.2396, 0.1019]]
 add({"name": "Fl.Popup", "recognition": {"type": "And", "all_of": ["Popup.Close"]},
      "action": {"type": "ClickKey", "keys": [ESC]}, "post_delay_ms": 800})
-add({"name": "MQ.DgFollow", "recognition": {"type": "And", "all_of": ["Dg.Mode", "Dg.Named", "Stage.NotBoss"]},
+add({"name": "MQ.DgFollow", "recognition": {"type": "And", "all_of": ["Dg.Mode", "Dg.Clione", "Stage.NotBoss"]},
      "action": {"type": "AliceNavigate", "navigate": {
          "localizer": {"kind": "map3d", "map3d": {"map": "clione-v2", "hud": FOLLOW_HUD, "hfov_deg": 74.8}},
          "target": {"kind": "map_route", "from": 1883, "max_offset": 10},
@@ -354,6 +368,67 @@ add({"name": "MQ.DgFollow", "recognition": {"type": "And", "all_of": ["Dg.Mode",
          "reflexes": ["Fl.Popup"],
          "arrival_radius": 1, "max_steps": 3000, "timeout_ms": 300000, "progress_timeout_ms": 20000}},
      "next": L, "on_error": RETRY, "rate_limit_ms": 300, "post_delay_ms": 300, "max_hit": 10})
+
+# The dungeons after the Subspace, from Zhain Gaming's walkthrough (YouTube
+# M4zOiTQry_A), each mapped by tools/routemap/examples/<map>.toml on
+# 2026-11-11; the legs' blind stretches and builds are the pipeline's
+# follow.json. None of the three maps passed the pipeline's new check (the
+# Clione map, walked live, fails its window-link rule as well): Ugaros 95% of
+# frames localize, Coastal Cave 81% (a dark cave), its deep stretch 77%. That
+# walkthrough's HUD sits elsewhere than the live game's (the chat at the
+# bottom left, a watermark, the ping), so the live frame leaves out both.
+FOLLOW_HUD_ZG = [[0, 0, 0.1406, 0.0278], [0, 0.0278, 0.026, 0.088], [0.8229, 0, 0.1771, 0.0556], [0.8333, 0.0556, 0.1667, 0.3426],
+                 [0, 0.7315, 0.2031, 0.2315], [0.3385, 0.7963, 0.3542, 0.2037], [0.7813, 0.8056, 0.099, 0.037],
+                 [0.9479, 0.963, 0.0521, 0.037], [0.3854, 0, 0.3333, 0.1481]]
+add({"name": "Fl.Prompt", "recognition": {"type": "And", "all_of": ["Prompt"]},
+     "action": {"type": "ClickKey", "keys": [KEY_F]}, "post_delay_ms": 1500})
+
+
+def dungeon_leg(name, when, map_name, build, start, end, blind, reflexes):
+    """One follow leg on a dungeon's map: from wherever the character stands
+    on [start, end] (end 0: the route's end), the popups and F prompts on
+    the way taken as reflexes."""
+    target = {"kind": "map_route", "from": start, "max_offset": 10}
+    if end:
+        target["to"] = end
+    add({"name": name, "recognition": {"type": "And", "all_of": ["Dg.Mode"] + when},
+         "action": {"type": "AliceNavigate", "navigate": {
+             "localizer": {"kind": "map3d", "map3d": {"map": map_name, "map_build": build, "hud": FOLLOW_HUD + FOLLOW_HUD_ZG, "hfov_deg": 74.8}},
+             "target": target, "steering": "follow", "follow": {"swim": [], "blind": blind},
+             "controls": {"forward": "W", "sprint": "SHIFT", "sprint_s": 4, "sprint_rest_s": 6,
+                          "yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6},
+             "reflexes": reflexes,
+             "arrival_radius": 1, "max_steps": 3000, "timeout_ms": 300000, "progress_timeout_ms": 20000}},
+         "next": L, "on_error": RETRY, "rate_limit_ms": 300, "post_delay_ms": 300, "max_hit": 10})
+
+
+# Coastal Cave: its objectives swing between "Enter the cave with Luteros"
+# and a step (five times), so one leg spans each map and resumes where the
+# character stands. The deep stretch is told by its objective, "Go deeper
+# into the cave while avoiding falling rocks", still in the tracker struck
+# through until the portal.
+ocr("Dg.Coastal", r"Coastal ?Cave", R_PLACE)
+ocr("Track.Rocks", r"(?i)falling ?rocks", R_TRACK)
+absent("Track.NoRocks", "Track.Rocks")
+dungeon_leg("MQ.DgCoastal", ["Dg.Coastal", "Track.NoRocks"], "coastal-cave-v1", "cf1f177c658f", 5508, 0,
+            [[5518.4, 5520.0], [5533.4, 5534.2], [5537.8, 5539.0], [5592.6, 5595.4], [5596.4, 5597.2], [5607.8, 5609.0],
+             [5616.4, 5618.4], [5651.0, 5652.6]], ["Fl.Popup", "Fl.Prompt"])
+dungeon_leg("MQ.DgCoastalDeep", ["Dg.Coastal", "Track.Rocks"], "coastal-cave-deep-v1", "7e2361f164a9", 5755, 0,
+            [[5754.8, 5757.0], [5759.2, 5760.0], [5760.2, 5762.4]], ["Fl.Popup"])
+# Ugaros Thieves Campsite: "Find Rohin's supplies (k/5)" names the leg, the
+# one from the k-th crate to the next; each ends at a crate, where the loop
+# opens it (MQ.DgInteract) and the count moves on to the next leg. After the
+# fifth, "Approach the treasure chest" walks to the arena of Ugaros.
+ocr("Dg.Ugaros", r"Ugaros ?Thieves", R_PLACE)
+UGAROS = "ugaros-campsite-v1", "d6ddddcae6cd"
+UGAROS_LEGS = [(7715, 7755, [[7721.4, 7722.2]]), (7755, 7774, []), (7774, 7795, [[7781.0, 7782.4]]),
+               (7795, 7861, [[7836.6, 7837.4], [7838.6, 7840.8]]), (7861, 7887, [[7868.2, 7869.6]])]
+for k, (start, end, blind) in enumerate(UGAROS_LEGS):
+    ocr(f"Track.Supplies{k}", rf"supplies ?\({k}/5\)", R_TRACK)
+    dungeon_leg(f"MQ.DgUgaros{k}", ["Dg.Ugaros", f"Track.Supplies{k}"], *UGAROS, start, end, blind, ["Fl.Popup"])
+ocr("Track.Chest", r"(?i)approach ?the ?treasure", R_TRACK)
+dungeon_leg("MQ.DgUgaros5", ["Dg.Ugaros", "Track.Chest"], *UGAROS, 7887, 0, [[7891.6, 7892.6]], ["Fl.Popup"])
+
 # The Subspace's flights: steer at the red diamond, the view's pitch too,
 # until the room fades (the HUD gone on two frames in a row). On the ground
 # V takes off first; already flying, V would end the flight. A leg has no

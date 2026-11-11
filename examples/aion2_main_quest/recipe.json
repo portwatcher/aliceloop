@@ -184,7 +184,7 @@
       }
     },
     {
-      "name": "Dg.Named",
+      "name": "Dg.Clione",
       "recognition": {
         "type": "OCR",
         "roi": [
@@ -196,6 +196,26 @@
         "ocr": {
           "expected": [
             "Clione ?Lake ?Cave"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Dg.Named",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2200,
+          100,
+          330,
+          36
+        ],
+        "ocr": {
+          "expected": [
+            "Clione ?Lake ?Cave|Chilly ?Hideout|Coastal ?Cave|Mysterious ?Mushroom ?Cave|Ugaros ?Thieves ?Camp"
           ]
         }
       },
@@ -878,6 +898,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -900,6 +923,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -962,6 +1009,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -984,6 +1034,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -1078,6 +1152,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -1100,6 +1177,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -1223,6 +1324,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -1245,6 +1349,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -1313,6 +1441,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -1335,6 +1466,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -1430,6 +1585,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -1452,6 +1610,174 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 1500,
+      "max_hit": 300
+    },
+    {
+      "name": "MQ.DgInteract",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Dg.Mode",
+          "Prompt"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "prompt",
+              "node": "Prompt",
+              "kind": "text"
+            },
+            {
+              "name": "dungeon",
+              "node": "Dg.Mode",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "prompt",
+                "not_empty": true
+              },
+              {
+                "roi": "dungeon",
+                "not_empty": true
+              }
+            ]
+          },
+          "key": 70
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Complete"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgInteract"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -1688,6 +2014,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -1710,6 +2039,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -1930,6 +2283,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -1952,6 +2308,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -2033,6 +2413,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -2055,6 +2438,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -2194,6 +2601,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -2216,6 +2626,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -2317,6 +2751,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -2339,6 +2776,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -2560,6 +3021,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -2582,6 +3046,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -2680,6 +3168,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -2702,6 +3193,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -2800,6 +3315,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -2822,6 +3340,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -2918,6 +3460,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -2940,6 +3485,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -2989,7 +3558,7 @@
         "type": "And",
         "all_of": [
           "Dg.Mode",
-          "Dg.Named",
+          "Dg.Clione",
           "Stage.NotBoss"
         ]
       },
@@ -3125,6 +3694,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -3147,6 +3719,2453 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 10
+    },
+    {
+      "name": "Fl.Prompt",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Prompt"
+        ]
+      },
+      "action": {
+        "type": "ClickKey",
+        "keys": [
+          70
+        ]
+      },
+      "post_delay_ms": 1500
+    },
+    {
+      "name": "Dg.Coastal",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2200,
+          100,
+          330,
+          36
+        ],
+        "ocr": {
+          "expected": [
+            "Coastal ?Cave"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Track.Rocks",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "ocr": {
+          "expected": [
+            "(?i)falling ?rocks"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Track.NoRocks",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Track.Rocks"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "MQ.DgCoastal",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Coastal",
+          "Track.NoRocks"
+        ]
+      },
+      "action": {
+        "type": "AliceNavigate",
+        "navigate": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "coastal-cave-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "cf1f177c658f"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 5508,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                5518.4,
+                5520
+              ],
+              [
+                5533.4,
+                5534.2
+              ],
+              [
+                5537.8,
+                5539
+              ],
+              [
+                5592.6,
+                5595.4
+              ],
+              [
+                5596.4,
+                5597.2
+              ],
+              [
+                5607.8,
+                5609
+              ],
+              [
+                5616.4,
+                5618.4
+              ],
+              [
+                5651,
+                5652.6
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup",
+            "Fl.Prompt"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Complete"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgInteract"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 10
+    },
+    {
+      "name": "MQ.DgCoastalDeep",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Coastal",
+          "Track.Rocks"
+        ]
+      },
+      "action": {
+        "type": "AliceNavigate",
+        "navigate": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "coastal-cave-deep-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "7e2361f164a9"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 5755,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                5754.8,
+                5757
+              ],
+              [
+                5759.2,
+                5760
+              ],
+              [
+                5760.2,
+                5762.4
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Complete"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgInteract"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 10
+    },
+    {
+      "name": "Dg.Ugaros",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2200,
+          100,
+          330,
+          36
+        ],
+        "ocr": {
+          "expected": [
+            "Ugaros ?Thieves"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Track.Supplies0",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "ocr": {
+          "expected": [
+            "supplies ?\\(0/5\\)"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "MQ.DgUgaros0",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Ugaros",
+          "Track.Supplies0"
+        ]
+      },
+      "action": {
+        "type": "AliceNavigate",
+        "navigate": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7715,
+            "to": 7755,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7721.4,
+                7722.2
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Complete"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgInteract"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 10
+    },
+    {
+      "name": "Track.Supplies1",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "ocr": {
+          "expected": [
+            "supplies ?\\(1/5\\)"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "MQ.DgUgaros1",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Ugaros",
+          "Track.Supplies1"
+        ]
+      },
+      "action": {
+        "type": "AliceNavigate",
+        "navigate": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7755,
+            "to": 7774,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {},
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Complete"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgInteract"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 10
+    },
+    {
+      "name": "Track.Supplies2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "ocr": {
+          "expected": [
+            "supplies ?\\(2/5\\)"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "MQ.DgUgaros2",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Ugaros",
+          "Track.Supplies2"
+        ]
+      },
+      "action": {
+        "type": "AliceNavigate",
+        "navigate": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7774,
+            "to": 7795,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7781,
+                7782.4
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Complete"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgInteract"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 10
+    },
+    {
+      "name": "Track.Supplies3",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "ocr": {
+          "expected": [
+            "supplies ?\\(3/5\\)"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "MQ.DgUgaros3",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Ugaros",
+          "Track.Supplies3"
+        ]
+      },
+      "action": {
+        "type": "AliceNavigate",
+        "navigate": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7795,
+            "to": 7861,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7836.6,
+                7837.4
+              ],
+              [
+                7838.6,
+                7840.8
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Complete"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgInteract"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 10
+    },
+    {
+      "name": "Track.Supplies4",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "ocr": {
+          "expected": [
+            "supplies ?\\(4/5\\)"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "MQ.DgUgaros4",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Ugaros",
+          "Track.Supplies4"
+        ]
+      },
+      "action": {
+        "type": "AliceNavigate",
+        "navigate": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7861,
+            "to": 7887,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7868.2,
+                7869.6
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Complete"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgInteract"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "post_delay_ms": 300,
+      "max_hit": 10
+    },
+    {
+      "name": "Track.Chest",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "ocr": {
+          "expected": [
+            "(?i)approach ?the ?treasure"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "MQ.DgUgaros5",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Ugaros",
+          "Track.Chest"
+        ]
+      },
+      "action": {
+        "type": "AliceNavigate",
+        "navigate": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7887,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7891.6,
+                7892.6
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Complete"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgInteract"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -3245,6 +6264,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -3267,6 +6289,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -3364,6 +6410,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -3386,6 +6435,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -3480,6 +6553,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -3502,6 +6578,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -3721,6 +6821,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -3743,6 +6846,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -3952,6 +7079,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -3974,6 +7104,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -4108,6 +7262,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -4130,6 +7287,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -4232,6 +7413,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -4254,6 +7438,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -4335,6 +7543,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -4357,6 +7568,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"
@@ -4424,6 +7659,9 @@
           "node": "MQ.Interact"
         },
         {
+          "node": "MQ.DgInteract"
+        },
+        {
           "node": "MQ.FlyUp"
         },
         {
@@ -4446,6 +7684,30 @@
         },
         {
           "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
         },
         {
           "node": "MQ.DgNav"

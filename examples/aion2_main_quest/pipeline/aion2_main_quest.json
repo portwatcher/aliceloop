@@ -75,6 +75,46 @@
       "type": "OCR"
     }
   },
+  "Dg.Clione": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "Clione ?Lake ?Cave"
+        ],
+        "roi": [
+          2200,
+          100,
+          330,
+          36
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Dg.Coastal": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "Coastal ?Cave"
+        ],
+        "roi": [
+          2200,
+          100,
+          330,
+          36
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Dg.Down": {
     "action": {
       "param": {
@@ -198,6 +238,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -206,6 +247,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -294,6 +343,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -302,6 +352,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -414,7 +472,7 @@
     "recognition": {
       "param": {
         "expected": [
-          "Clione ?Lake ?Cave"
+          "Clione ?Lake ?Cave|Chilly ?Hideout|Coastal ?Cave|Mysterious ?Mushroom ?Cave|Ugaros ?Thieves ?Camp"
         ],
         "roi": [
           2200,
@@ -548,6 +606,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -556,6 +615,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -575,6 +642,26 @@
         ]
       },
       "type": "And"
+    }
+  },
+  "Dg.Ugaros": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "Ugaros ?Thieves"
+        ],
+        "roi": [
+          2200,
+          100,
+          330,
+          36
+        ]
+      },
+      "type": "OCR"
     }
   },
   "Dg.Up": {
@@ -717,6 +804,25 @@
       "type": "And"
     }
   },
+  "Fl.Prompt": {
+    "action": {
+      "param": {
+        "key": [
+          70
+        ]
+      },
+      "type": "ClickKey"
+    },
+    "post_delay": 1500,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Prompt"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Hp.Cur": {
     "action": {
       "param": {},
@@ -834,6 +940,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -842,6 +949,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -905,6 +1020,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -913,6 +1029,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -989,6 +1113,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -997,6 +1122,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -1213,6 +1346,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -1221,6 +1355,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -1413,6 +1555,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -1421,6 +1564,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -1439,6 +1590,467 @@
           "Dg.Mode",
           "Stage.Boss",
           "Tgt.Boss"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.DgCoastal": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "coastal-cave-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "cf1f177c658f"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 5508,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                5518.4,
+                5520
+              ],
+              [
+                5533.4,
+                5534.2
+              ],
+              [
+                5537.8,
+                5539
+              ],
+              [
+                5592.6,
+                5595.4
+              ],
+              [
+                5596.4,
+                5597.2
+              ],
+              [
+                5607.8,
+                5609
+              ],
+              [
+                5616.4,
+                5618.4
+              ],
+              [
+                5651,
+                5652.6
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup",
+            "Fl.Prompt"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Dialogue",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.Fight",
+      "MQ.Defend",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Coastal",
+          "Track.NoRocks"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.DgCoastalDeep": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "coastal-cave-deep-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "7e2361f164a9"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 5755,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                5754.8,
+                5757
+              ],
+              [
+                5759.2,
+                5760
+              ],
+              [
+                5760.2,
+                5762.4
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Dialogue",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.Fight",
+      "MQ.Defend",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Coastal",
+          "Track.Rocks"
         ]
       },
       "type": "And"
@@ -1562,6 +2174,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -1570,6 +2183,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -1585,8 +2206,102 @@
       "param": {
         "all_of": [
           "Dg.Mode",
-          "Dg.Named",
+          "Dg.Clione",
           "Stage.NotBoss"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.DgInteract": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "prompt",
+              "node": "Prompt",
+              "kind": "text"
+            },
+            {
+              "name": "dungeon",
+              "node": "Dg.Mode",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "prompt",
+                "not_empty": true
+              },
+              {
+                "roi": "dungeon",
+                "not_empty": true
+              }
+            ]
+          },
+          "key": 70,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 300,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Dialogue",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.Fight",
+      "MQ.Defend",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode",
+          "Prompt"
         ]
       },
       "type": "And"
@@ -1702,6 +2417,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -1710,6 +2426,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -1728,6 +2452,1280 @@
           "Dg.Mode",
           "Track.Combat",
           "Tgt.None"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.DgUgaros0": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7715,
+            "to": 7755,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7721.4,
+                7722.2
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Dialogue",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.Fight",
+      "MQ.Defend",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Ugaros",
+          "Track.Supplies0"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.DgUgaros1": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7755,
+            "to": 7774,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {},
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Dialogue",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.Fight",
+      "MQ.Defend",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Ugaros",
+          "Track.Supplies1"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.DgUgaros2": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7774,
+            "to": 7795,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7781,
+                7782.4
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Dialogue",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.Fight",
+      "MQ.Defend",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Ugaros",
+          "Track.Supplies2"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.DgUgaros3": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7795,
+            "to": 7861,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7836.6,
+                7837.4
+              ],
+              [
+                7838.6,
+                7840.8
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Dialogue",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.Fight",
+      "MQ.Defend",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Ugaros",
+          "Track.Supplies3"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.DgUgaros4": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7861,
+            "to": 7887,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7868.2,
+                7869.6
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Dialogue",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.Fight",
+      "MQ.Defend",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Ugaros",
+          "Track.Supplies4"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "MQ.DgUgaros5": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7887,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7891.6,
+                7892.6
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Dialogue",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.Fight",
+      "MQ.Defend",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Moving",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Dg.Mode",
+          "Dg.Ugaros",
+          "Track.Chest"
         ]
       },
       "type": "And"
@@ -1788,6 +3786,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -1796,6 +3795,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -2002,6 +4009,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -2010,6 +4018,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -2081,6 +4097,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -2089,6 +4106,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -2159,6 +4184,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -2167,6 +4193,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -2253,6 +4287,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -2261,6 +4296,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -2338,6 +4381,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -2346,6 +4390,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -2411,6 +4463,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -2419,6 +4472,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -2457,6 +4518,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -2465,6 +4527,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -2528,6 +4598,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -2536,6 +4607,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -2573,6 +4652,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -2581,6 +4661,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -2652,6 +4740,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -2660,6 +4749,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -2703,6 +4800,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -2711,6 +4809,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -2778,6 +4884,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -2786,6 +4893,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -2827,6 +4942,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -2835,6 +4951,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -2870,6 +4994,7 @@
       "MQ.DgBoss",
       "MQ.Cast",
       "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.FlyUp",
       "MQ.Fly",
       "MQ.Fight",
@@ -2878,6 +5003,14 @@
       "MQ.Target",
       "MQ.DgTarget",
       "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
       "MQ.DgNav",
       "MQ.Moving",
       "MQ.Go",
@@ -3480,6 +5613,26 @@
       "type": "OCR"
     }
   },
+  "Track.Chest": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(?i)approach ?the ?treasure"
+        ],
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Track.Combat": {
     "action": {
       "param": {},
@@ -3588,6 +5741,21 @@
       "type": "Custom"
     }
   },
+  "Track.NoRocks": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Track.Rocks"
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Track.NotTalk": {
     "action": {
       "param": {},
@@ -3601,6 +5769,126 @@
         }
       },
       "type": "Custom"
+    }
+  },
+  "Track.Rocks": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(?i)falling ?rocks"
+        ],
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Track.Supplies0": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "supplies ?\\(0/5\\)"
+        ],
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Track.Supplies1": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "supplies ?\\(1/5\\)"
+        ],
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Track.Supplies2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "supplies ?\\(2/5\\)"
+        ],
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Track.Supplies3": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "supplies ?\\(3/5\\)"
+        ],
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Track.Supplies4": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "supplies ?\\(4/5\\)"
+        ],
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ]
+      },
+      "type": "OCR"
     }
   },
   "Track.Talk": {

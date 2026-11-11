@@ -1,0 +1,45 @@
+# AION 2, Coastal Cave, after the High Priestess's illusion: "Go deeper into
+# the cave while avoiding falling rocks", to the blue portal before the
+# Sealed Sura (Zhain Gaming's walkthrough, YouTube M4zOiTQry_A,
+# 1:35:55-1:36:18). The stretch before is coastal-cave-v1.
+# python tools/routemap/pipeline.py tools/routemap/examples/coastal-cave-deep-v1.toml
+name = "coastal-cave-deep-v1"
+title = "Coastal Cave 深处"
+source = "Zhain Gaming 攻略视频 1:35:55–1:36:18"
+
+[video]
+file = "~/.aliceloop/experiments/videos/video1_M4zOiTQry_A_1080p60_full.mp4"
+offset = 0.0
+start = 5755.0
+end = 5778.0
+
+[gameplay]
+reference = 5770.0
+regions = [
+  { name = "skillbar", box = [650, 960, 680, 120], min = 0.4 },
+  { name = "minimap", box = [1640, 90, 270, 180], min = 0.3 },
+]
+
+[masks]
+# Zhain Gaming's walkthrough's HUD at 1920x1080 (not the Clione walkthrough's layout):
+# resources and the icons under them, the menu icons, minimap and quest,
+# chat, bars and skills, the channel's watermark, the ping, and the selected
+# target's frame at the top centre.
+hud = [
+  [0, 0, 270, 30], [0, 30, 50, 95], [1580, 0, 340, 60], [1600, 60, 320, 370],
+  [0, 790, 390, 250], [650, 860, 680, 220], [1500, 870, 190, 40], [1820, 1040, 100, 40],
+  [740, 0, 640, 160],
+]
+# The character with its nameplate, at the centre of the third-person view.
+actor = [[830, 320, 280, 560]]
+
+[[segments]]
+label = "落石"
+from = 5755
+to = 5778
+
+[follow]
+prefix = "CoastalDeep"
+
+[export]
+notes = ["相机位姿和深度来自 VGGT-Ω，没有经过平差；落石的烟尘处可能是盲段"]

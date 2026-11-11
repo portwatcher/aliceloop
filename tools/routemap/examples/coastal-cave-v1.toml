@@ -1,0 +1,66 @@
+# AION 2, Coastal Cave ("Valley of Hope", Lv. 12): from the cave's first room
+# to the Illusion God's Barrierstone, as Zhain Gaming's walkthrough plays it
+# (YouTube M4zOiTQry_A, 1:31:48-1:34:16). The illusion (a cut-scene, then a
+# fight, 5656-5755) parts it from the stretch after, coastal-cave-deep-v1;
+# the boss room after the portal is one arena and needs no route.
+# python tools/routemap/pipeline.py tools/routemap/examples/coastal-cave-v1.toml
+name = "coastal-cave-v1"
+title = "Coastal Cave"
+source = "Zhain Gaming 攻略视频 1:31:48–1:34:16"
+
+[video]
+file = "~/.aliceloop/experiments/videos/video1_M4zOiTQry_A_1080p60_full.mp4"
+offset = 0.0
+start = 5508.0
+end = 5656.0
+
+[gameplay]
+# Gameplay shows the skill bar and the minimap; the cut-scenes (the illusion
+# 5660-5705) and the notes read on the way (5525, 5625) show neither.
+reference = 5520.0
+regions = [
+  { name = "skillbar", box = [650, 960, 680, 120], min = 0.4 },
+  { name = "minimap", box = [1640, 90, 270, 180], min = 0.3 },
+]
+# The fight with the Sura (5539-5590) is left out: its effects and the
+# spinning camera broke the first build (73% of frames localized, windows
+# joined up to 34 degrees apart), and the fight module, not the route,
+# carries a fight.
+exclude = [[5539.0, 5590.0]]
+
+[masks]
+# This walkthrough's HUD at 1920x1080 (not the Clione walkthrough's layout):
+# resources and the icons under them, the menu icons, minimap and quest,
+# chat, bars and skills, the channel's watermark, the ping, and the selected
+# target's frame at the top centre.
+hud = [
+  [0, 0, 270, 30], [0, 30, 50, 95], [1580, 0, 340, 60], [1600, 60, 320, 370],
+  [0, 790, 390, 250], [650, 860, 680, 220], [1500, 870, 190, 40], [1820, 1040, 100, 40],
+  [740, 0, 640, 160],
+]
+# The character with its nameplate, at the centre of the third-person view.
+actor = [[830, 320, 280, 560]]
+
+[[segments]]
+label = "第一洞"
+from = 5508
+to = 5656
+
+[follow]
+prefix = "Coastal"
+
+[[events]]
+kind = "interact"
+at = 5524.0
+label = "纸条 1"
+[[events]]
+kind = "combat"
+at = 5540.0
+label = "Sura"
+[[events]]
+kind = "interact"
+at = 5624.0
+label = "纸条 2"
+
+[export]
+notes = ["相机位姿和深度来自 VGGT-Ω，没有经过平差；和 Sura 的战斗不在地图里"]

@@ -1,0 +1,67 @@
+# AION 2, Ugaros Thieves Campsite ("Illusion Cavaliers", Lv. 13): through the
+# ruins from the entry, past the five supply crates ("Find Rohin's supplies",
+# counted 1/5 at 7757, 2/5 at 7776, 3/5 at 7797, 4/5 at 7863, 5/5 at 7889),
+# to the arena of the marauder Ugaros, as Zhain Gaming's walkthrough plays it
+# (YouTube M4zOiTQry_A, 2:08:35-2:11:46). The fight with Ugaros (7906-7926)
+# and the treasure chest after it stay in the arena and need no route; the
+# walkthrough's part 1 ends there.
+# python tools/routemap/pipeline.py tools/routemap/examples/ugaros-campsite-v1.toml
+name = "ugaros-campsite-v1"
+title = "Ugaros Thieves Campsite"
+source = "Zhain Gaming 攻略视频 2:08:35–2:11:46"
+
+[video]
+file = "~/.aliceloop/experiments/videos/video1_M4zOiTQry_A_1080p60_full.mp4"
+offset = 0.0
+start = 7715.0
+end = 7906.0
+
+[gameplay]
+# The minimap is a field map here and scores 0.2-0.4 against any one frame:
+# the skill bar alone (0.75-0.83 on gameplay) tells gameplay.
+reference = 7780.0
+regions = [
+  { name = "skillbar", box = [650, 960, 680, 120], min = 0.4 },
+]
+
+[masks]
+# The same walkthrough's HUD as coastal-cave-v1.toml.
+hud = [
+  [0, 0, 270, 30], [0, 30, 50, 95], [1580, 0, 340, 60], [1600, 60, 320, 370],
+  [0, 790, 390, 250], [650, 860, 680, 220], [1500, 870, 190, 40], [1820, 1040, 100, 40],
+  [740, 0, 640, 160],
+]
+actor = [[830, 320, 280, 560]]
+
+[[segments]]
+label = "废墟"
+from = 7715
+to = 7906
+
+[follow]
+prefix = "Ugaros"
+
+# Each crate is opened with F a moment before the tracker counts it.
+[[events]]
+kind = "interact"
+at = 7755.0
+label = "补给 1"
+[[events]]
+kind = "interact"
+at = 7774.0
+label = "补给 2"
+[[events]]
+kind = "interact"
+at = 7795.0
+label = "补给 3"
+[[events]]
+kind = "interact"
+at = 7861.0
+label = "补给 4"
+[[events]]
+kind = "interact"
+at = 7887.0
+label = "补给 5"
+
+[export]
+notes = ["相机位姿和深度来自 VGGT-Ω，没有经过平差；路上的零星战斗留在路线上"]
