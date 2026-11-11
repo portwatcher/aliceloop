@@ -599,6 +599,26 @@
       }
     },
     {
+      "name": "Hp.Falling",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "hp",
+            "node": "Hp.Cur",
+            "kind": "number"
+          },
+          "op": "lt",
+          "previous": {
+            "within_ms": 5000
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Tgt.Name",
       "recognition": {
         "type": "OCR",
@@ -1697,7 +1717,7 @@
         "type": "And",
         "all_of": [
           "Hud",
-          "Hp.Hurt"
+          "Hp.Falling"
         ]
       },
       "action": {

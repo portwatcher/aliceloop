@@ -721,6 +721,29 @@
       "type": "OCR"
     }
   },
+  "Hp.Falling": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "hp",
+            "node": "Hp.Cur",
+            "kind": "number"
+          },
+          "op": "lt",
+          "previous": {
+            "within_ms": 5000
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Hp.Hurt": {
     "action": {
       "param": {},
@@ -1166,7 +1189,7 @@
       "param": {
         "all_of": [
           "Hud",
-          "Hp.Hurt"
+          "Hp.Falling"
         ]
       },
       "type": "And"

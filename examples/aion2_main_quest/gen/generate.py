@@ -125,15 +125,16 @@ ocr("AutoMove", r"(?i)auto ?move", R_AUTOMOVE)
 ocr("Dead", r"You ?have ?died", R_DEATH)
 ocr("Revive", r"^Default ?Resurrection$", R_REVIVE)
 
-# HP below its maximum: the character may be under attack (the owner's
-# teaching: an enemy hitting the character comes first). It also stays
-# below while it regenerates after a fight, about ten seconds, so it only
-# starts a defence that waits for a hit (MQ.Defend), never a fight.
+# Health falling: the character is under attack (the owner's teaching: an
+# enemy hitting the character comes first). Health below its maximum is
+# not enough: it stays below for about ten seconds of regeneration after
+# every fight. Hp.Falling is below the highest the loop read in the last
+# 5 s (AliceCompare's previous mode); regenerating health only rises, so it
+# holds only while something hits. A pass reads it every 1.4-3.7 s.
 HP = r"^(\d+)/(\d+)$"
 ocr("Hp.Cur", r"^\d+$", R_HP, replace=[[HP, "$1"]])
-ocr("Hp.Max", r"^\d+$", R_HP, replace=[[HP, "$2"]])
-add({"name": "Hp.Hurt", "recognition": {"type": "AliceCompare", "compare": {
-    "left": number("hp", "Hp.Cur"), "op": "lt", "right": number("max", "Hp.Max")}}, "action": {"type": "DoNothing"}})
+add({"name": "Hp.Falling", "recognition": {"type": "AliceCompare", "compare": {
+    "left": number("hp", "Hp.Cur"), "op": "lt", "previous": {"within_ms": 5000}}}, "action": {"type": "DoNothing"}})
 
 # Targeting. Tab selects the nearest enemy and the top bar shows its name
 # and distance; the selected enemy's overhead health bar is a pink bar in
@@ -251,13 +252,17 @@ FIGHT = {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "far":
 combo("Fight.Reach", "Or", ["Tgt.NearText", "Tgt.Chase", "Tgt.NotFar"])
 fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tgt.Quest", "Fight.Reach"]},
       dict(FIGHT, timeout_ms=180000), L, RETRY, max_hit=500)
-# Hurt: something may be hitting the character, or its health is only
-# regenerating after a fight. The defence presses nothing until the
-# health falls (1.5 s at most), then selects whoever hits (Tab, the
-# nearest enemy) and fights it; with no hit it ends at once. Before, Tab
-# went on through the whole regeneration and a bystander it selected was
-# then fought (the run 3 death class).
-fight("MQ.Defend", {"type": "And", "all_of": ["Hud", "Hp.Hurt"]},
+# Falling health: something is hitting the character (Hp.Falling, not
+# merely below the maximum, which also holds for the ten seconds of
+# regeneration after every fight and would hold the loop there instead of
+# moving on with Alt+1). The defence presses nothing until the health
+# falls again (1.5 s at most), then selects whoever hits (Tab, the nearest
+# enemy) and fights it; with no hit it ends at once. Before, Tab went on
+# through the whole regeneration and a bystander it selected was then
+# fought (the run 3 death class).
+# Hp.Falling is read on every pass that gets here, full health included, so a
+# first hit is seen on the next pass.
+fight("MQ.Defend", {"type": "And", "all_of": ["Hud", "Hp.Falling"]},
       dict(FIGHT, wait_for_hit_ms=1500, timeout_ms=120000), L, RETRY, max_hit=300)
 
 # A tutorial window over the world: Esc closes it.

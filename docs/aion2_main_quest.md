@@ -36,7 +36,7 @@ frame and takes the first state that holds, in this order:
 | `MQ.FlyUp`, `MQ.Fly` | the Subspace of Ascension (its name over the minimap), on the ground or flying (the key hints' title) | `AliceNavigate` at the red diamond the game draws on the mirror (`hud_marker`, [design §5](design.md)): V first on the ground, then the view turns onto the diamond, pitch included, holding it at 38 % of the height (above the character, which covers the centre), with W held, until the HUD is gone on two frames in a row (the room fades); a diamond that neither grows nor moves for 20 s of flight fails the leg |
 | `MQ.DgBoss` | Clione Lake Cave, the "Subdue Lake Guardian" objective, the Lake Guardian selected (its name, white, not an enemy's yellow) | the fight below, the boss read by its name and walked at on the camera's heading while both distance crops read it far (it has no overhead bar) |
 | `MQ.Fight` | a quest enemy selected (the yellow diamond by its level) and in reach: 0–4 m or 5–25 m read, or no distance of 5 m or more read (OCR loses single digits) | the whole fight in one `AliceCombat` ([combat.md](combat.md)): faces its overhead bar, walks in, the ready skills in order between LMB and RMB, a potion (X) below 40 % health, Shift aside from heavy hits; a target it does not want (no quest enemy, or beyond 25 m) is neither attacked nor walked at unless it hits the character; Tab once when nothing is selected, while hit, and past a target it does not want; ends 3 s after nothing it wants is selected and nothing hits |
-| `MQ.Defend` | HP below its maximum | the same fight as a defence: nothing is pressed until the health falls within 1.5 s, then Tab selects whoever hits and the fight answers it; health that only regenerates after a fight ends it at once, without input |
+| `MQ.Defend` | health falling: below its highest reading of the last 5 s (`Hp.Falling`) | the same fight as a defence: nothing is pressed until the health falls within 1.5 s, then Tab selects whoever hits and the fight answers it; health that only regenerates after a fight ends it at once, without input |
 | `MQ.Cycle` | a selected enemy that is no quest enemy, or beyond 25 m, at a combat objective | Tab |
 | `MQ.Target` | a combat objective ("Defeat", "Destroy", ...) within 5 m, nothing selected | Tab |
 | `MQ.DgTarget` | in a dungeon (HUD, the tracker's icon or the dungeon's name, no "[Lv. N]"), a combat objective, nothing selected | Tab |
@@ -129,5 +129,8 @@ character toward look-ahead subgoals, Jev only on the recovery ladder) is
 - Dialogue choices, reward windows and shops have not been seen. An F tap
   in a choice takes its default.
 - A target the walk cannot reach within 25 m is dropped, not routed around.
-- While HP regenerates after a fight the loop stays in `MQ.Defend`, 1.5 s
-  of waiting for a hit each pass, until HP is full; Alt+1 waits for it.
+- `MQ.Defend` starts on falling health (`Hp.Falling`, AliceCompare's
+  `previous` mode: below the highest reading of the last 5 s), not on
+  health below its maximum, so regeneration after a fight no longer holds
+  the loop: Alt+1 goes on. A first hit is seen on the pass after it (1.4–3.7 s);
+  untried on the live game.

@@ -196,7 +196,7 @@ AliceLoop registers these custom nodes once the Maa runtime has loaded:
 | Node | Kind | Purpose |
 | --- | --- | --- |
 | `AliceScreen` | recognition | Classify the frame against the recipe's screen catalog; `unknown` is a real state, ambiguity never matches |
-| `AliceCompare` | recognition | Exact decimal comparison of current numbers; unknown never matches |
+| `AliceCompare` | recognition | Exact decimal comparison of current numbers; unknown never matches. With `previous`, a number against its own readings by the node over a recent window: fell (`lt`) or rose (`gt`) |
 | `AliceHeading` | recognition | The facing a HUD marker (a minimap arrow) shows, in degrees clockwise from up, as a number reading |
 | `AliceBearing` | recognition | Bearing, distance or signed turn between two boxes on the frame (a map's player marker and an icon), as a number reading |
 | `AliceDecide` | recognition | Choose among eligible next candidates; two or more eligible go to the run's capped model fallback, and without one the node misses; a lone candidate is taken unless it is marked `alternative` |

@@ -80,7 +80,7 @@ The lists between `<!-- sync:… -->` markers and the two passages between `<!--
 | `And` | Maa | `all_of` | every named node hits |
 | `Or` | Maa | `any_of` | one of the named nodes hits; as a reading it is its first branch that hit, an OCR branch with its text and box, so a count can fall back to a second crop (an `And` reads as its combined box, without text) |
 | `AliceScreen` | AliceLoop | `screen` | classifies the frame by the catalog (one signature hit names the screen, none is `unknown`, a real state, several `ambiguous`, which never matches); hits when the screen is in `expect` |
-| `AliceCompare` | AliceLoop | `compare` | exact-decimal comparison of a number reading with another or a constant; a missing number misses |
+| `AliceCompare` | AliceLoop | `compare` | exact-decimal comparison of a number reading with another or a constant, or (`previous`, 2026-11-11) with its own readings by this node over the last `within_ms`: `lt` fell below the highest, `gt` rose above the lowest; a missing number, or no reading in the window, misses |
 | `AliceDecide` | AliceLoop | `decide` | 2–26 candidates; the eligible ones decide which `next` follows (D1) |
 | `AliceHeading` | AliceLoop | `heading` | the facing a HUD marker shows, in degrees clockwise from up, as the hit's text |
 | `AliceBearing` | AliceLoop | `bearing` | the bearing, distance or turn between two nodes' boxes, as the hit's text |
