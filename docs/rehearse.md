@@ -11,7 +11,7 @@
 ## 1. 用法
 
 ```
-aliceloop rehearse RECIPE_DIR (--video FILE [--from S --to S] | --frames DIR) [--every 2] [--node NAME]
+aliceloop rehearse RECIPE_DIR (--video FILE [--from S --to S] | --frames DIR | --decisions RUN) [--every 2] [--node NAME]
                    [--judge --threshold 6 --judge-every 10 --max-judged 80 --notes FILE --budget-usd 2]
                    [--baseline RUN] [--out DIR]
 ```
@@ -22,6 +22,12 @@ aliceloop rehearse RECIPE_DIR (--video FILE [--from S --to S] | --frames DIR) [-
 - 不加 `--judge` 只做决策，不花钱，几分钟内就能看出一处修改让哪些帧换了状态。
 - `--judge` 用配置的模型（`config.yaml` 或 `ALICELOOP_LLM_PROVIDER`，例如 `claude_code` 走本机的 Claude Code CLI）
   打分；`--notes` 给模型的背景（任务步骤、状态表，例如 [aion2_main_quest.md](aion2_main_quest.md)），最多 2 万字符。
+- `--decisions RUN` 不做决策，直接读那一轮的 `decisions.jsonl` 打分、出报告：换打分模型或多打几帧时，不必把 2000 帧
+  再决策一小时。配方要用做决策时的那一版（`git archive <提交> examples/...` 取出来，本机 `core.autocrlf=true` 时加
+  `-c core.autocrlf=false`，否则管线文件的哈希对不上）。
+- 打分模型和推理强度用环境变量指定，不必改配置：`ALICELOOP_LLM_PROVIDER=claude_code`、`ALICELOOP_AGENT_MODEL=claude-opus-5-5`、
+  `ALICELOOP_REASONING_EFFORT=high`；CLI 不在 PATH 上时 `ALICELOOP_AGENT_PATH` 指向它（桌面版自带的 Claude Code CLI 要先单独
+  `/login` 一次）。Codex 同理（`local_codex`，不指定模型时用 `~/.codex/config.toml` 的默认模型）。
 - `--baseline` 指向上一轮的输出目录：决策没变的帧直接复用上一轮的分数，报告里对比均分和低分帧数。
 - 有打分且有帧低于 `--threshold` 时退出码非零。
 

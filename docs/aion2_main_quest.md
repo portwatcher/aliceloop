@@ -31,18 +31,23 @@ frame and takes the first state that holds, in this order:
 | `MQ.Dead` | a fourth death | none: a `death` blocker stops the run |
 | `MQ.Popup` | a tutorial window's "Esc Close" ("Stagger" before the Lake Guardian) | Esc; at most 20 a run |
 | `MQ.Complete` | a quest's completion window: its story and rewards, a gold "F Complete" button | F; at most 20 a run |
+| `MQ.Rewards` | a dungeon's "Completion Rewards" window with its gold "F Confirm" (both read) | F; at most 20 a run |
 | `MQ.Dialogue` | the cinematic dialogue's F icon | F every 180 ms until the HP numbers are back |
-| `MQ.Menu` | a game menu over the world (the skill window, the Cube, the main menu): its large X at the top right with the HP numbers or a window title at the top left, which a cinematic dialogue's X has neither | Esc; at most 20 a run |
+| `MQ.Menu` | a game menu over the world (the skill window, the Cube, the main menu, the world map "Map: Poeta"): its large X at the top right with the HP numbers or a window title at the top left, which a cinematic dialogue's X has neither; or the settings window by its title (its close icon is another) | Esc; at most 20 a run |
 | `MQ.DgBoss` | Clione Lake Cave, the "Subdue Lake Guardian" objective, the Lake Guardian selected (its name, white, not an enemy's yellow) | the fight below, the boss read by its name and walked at on the camera's heading while both distance crops read it far (it has no overhead bar) |
-| `MQ.Cast` | a cast bar ("Searching...") | none |
+| `MQ.Cast` | a cast bar's label with an -ing word ("Searching...", "Entering the Chilly Hideout...", "Checking the purity of the Odylium...") | none |
 | `MQ.Interact` | an F prompt within 5 m of the objective | F |
+| `MQ.DgInteract` | in a dungeon, an F prompt (a dungeon's tracker has no distance) | F |
 | `MQ.FlyUp`, `MQ.Fly` | the Subspace of Ascension (its name over the minimap), on the ground or flying (the key hints' title), at an objective other than "Talk to ..." (on arrival it is a walk to Asahr, `MQ.Go`) | `AliceNavigate` at the red diamond the game draws on the mirror (`hud_marker`, [design §5](design.md)): V first on the ground, then the view turns onto the diamond, pitch included, holding it at 38 % of the height (above the character, which covers the centre), with W held, until the HUD is gone on two frames in a row (the room fades); a diamond that neither grows nor moves for 20 s of flight fails the leg |
 | `MQ.Fight` | a quest enemy selected (the yellow diamond by its level) and in reach: 0–4 m or 5–25 m read, or no distance of 5 m or more read (OCR loses single digits) | the whole fight in one `AliceCombat` ([combat.md](combat.md)): faces its overhead bar, walks in, the ready skills in order between LMB and RMB, a potion (X) below 40 % health, Shift aside from heavy hits; a target it does not want (no quest enemy, or beyond 25 m) is neither attacked nor walked at unless it hits the character; Tab once when nothing is selected, while hit, and past a target it does not want; ends 3 s after nothing it wants is selected and nothing hits |
+| `MQ.DgFight` | in a dungeon, a selected target whose name is an enemy's colour or at a combat objective, in reach | the fight of `MQ.Fight`, the target unwanted only beyond 25 m (most dungeon enemies carry no quest diamond) |
 | `MQ.Defend` | health falling: below its highest reading of the last 5 s (`Hp.Falling`) | the same fight as a defence: nothing is pressed until the health falls within 1.5 s, then Tab selects whoever hits and the fight answers it; health that only regenerates after a fight ends it at once, without input |
 | `MQ.Cycle` | a selected enemy that is no quest enemy, or beyond 25 m, at a combat objective | Tab |
 | `MQ.Target` | a combat objective ("Defeat", "Destroy", ...) within 5 m, nothing selected | Tab |
 | `MQ.DgTarget` | in a dungeon (HUD, the tracker's icon or the dungeon's name, no "[Lv. N]"), a combat objective, nothing selected | Tab |
 | `MQ.DgFollow` | Clione Lake Cave before its boss | `AliceNavigate` along the walkthrough's 3D map from the entry to the lake (`map3d`, steering `follow`, [follow.md](follow.md)); needs the map `clione-v2` on the machine and `model_python`; at most 10 legs a run |
+| `MQ.DgCoastal`, `MQ.DgCoastalDeep` | Coastal Cave, before and after the "falling rocks" objective | one follow leg on the map `coastal-cave-v1` or `coastal-cave-deep-v1`, resuming where the character stands; F prompts and tutorial windows on the way are reflexes |
+| `MQ.DgUgaros0`–`5` | the Ugaros Thieves Campsite, "Find Rohin's supplies (k/5)", then "Approach the treasure chest" | the follow leg on `ugaros-campsite-v1` from the k-th supply crate to the next one, where `MQ.DgInteract` opens it and the count names the next leg |
 | `MQ.DgNav` | in a dungeon, nothing above held | the run's model chooses one move from the screen (the objective's light pillar, the minimap): forward 1.5 s, turn left or right then forward, jump forward, and in water dive or rise; at most 400 a run |
 | `MQ.Moving` | "Auto Move(Nm)" | none |
 | `MQ.Go` | the main quest in the tracker | Alt+1 as one chord |
@@ -123,8 +128,22 @@ character toward look-ahead subgoals, Jev only on the recovery ladder) is
   three frames in one place. The threshold, `aim_y` 0.38, the 20 s stall
   limit and the third room (an updraft and a glide) are untried on the
   live game.
-- Dungeons other than Clione Lake Cave are walked by `MQ.DgNav`, one model
-  decision per move; Clione itself by its 3D map (`MQ.DgFollow`).
+- Clione Lake Cave, Coastal Cave and the Ugaros Thieves Campsite are walked
+  by their 3D maps; any other dungeon by `MQ.DgNav`, one model decision per
+  move. The maps of Coastal Cave and Ugaros come from Zhain Gaming's
+  walkthrough (YouTube M4zOiTQry_A, 2026-11-11,
+  `tools/routemap/examples/*.toml`) and failed the map pipeline's new check
+  (Ugaros 95 % of frames localize, Coastal Cave 81 %, its deep stretch 77 %;
+  the Clione map, walked live, fails its window-link rule too). None has
+  been walked live. Chilly Hideout (one boss room) and the Mysterious
+  Mushroom Cave (a treasure room) need no route; Ugaros is mapped up to the
+  arena of its boss, where that walkthrough's part 1 ends.
+- That walkthrough's player sets a smaller UI: its quest tracker's text is
+  too small for the OCR, so on its field frames `Track.Main` misses and the
+  loop has no state. The live 2560x1440 client with the default UI does not
+  have this; the rehearsals' field findings on it are left alone.
+- Whether a dungeon's F prompt reads as "F Interact" is not seen in that
+  walkthrough (its prompts are hidden); `MQ.DgInteract` is untried.
 - The skill keys after E (R, T) are guesses. A slot whose icon no press
   darkens is only tried every 5 s and listed as `unconfirmed` in the
   fight's `AliceCombat.step` evidence: read it after a fight, or check the
