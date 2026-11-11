@@ -156,10 +156,9 @@ class Map:
                 raise MapError(f'loc/ was built with {k} {feats.get(k)!r}; this service runs {v!r}: rebuild stage locdb')
         self.build = info.get('build')
         mp = root / 'map.json'
-        if self.build and mp.exists():
-            built = json.loads(mp.read_text(encoding='utf-8')).get('build')
-            if built and built != self.build:
-                raise MapError(f'map.json is build {built} but loc/ is build {self.build}: run stage locdb again')
+        built = json.loads(mp.read_text(encoding='utf-8')).get('build') if mp.exists() else None
+        if built and built != self.build:           # older maps have no build on either side
+            raise MapError(f'map.json is build {built} but loc/ is build {self.build}: run stage locdb again')
         with np.load(root / 'loc' / 'locdb.npz') as z:
             self.names = [str(n) for n in z['names']]
             self.t = z['t'].astype(np.float64)

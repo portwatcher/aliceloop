@@ -214,7 +214,8 @@ class MapTest(unittest.TestCase):
         self.assertEqual(m.focal.tolist(), [MAP_F] * 4)       # without per-keyframe focal: the camera's
         self.assertEqual(m.size, (MAP_W, MAP_H))
         for kwargs, want in ((dict(version=1), 'version 1'), (dict(features=dict(extractor='superpoint')), 'extractor'),
-                             (dict(map_build='other'), 'run stage locdb again')):
+                             (dict(map_build='other'), 'run stage locdb again'),
+                             (dict(version=2, map_build='abc123def456'), 'loc/ is build None')):
             root = pathlib.Path(tempfile.mkdtemp())
             write_map(root, corridor(4), self.scene, **kwargs)
             with self.subTest(want), self.assertRaises(server.MapError) as e:
