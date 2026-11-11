@@ -26,6 +26,8 @@ type view struct {
 	forwardFor         time.Duration
 	lastKey            time.Time
 	taps               []string
+	released           map[string]bool // keys tapped and let go
+	maxDX, maxDY       int             // the largest single move
 }
 
 func (v *view) marks() []image.Rectangle {
@@ -57,6 +59,7 @@ func (v *view) Move(_ context.Context, dx, dy int) error {
 	defer v.mu.Unlock()
 	v.yaw += float64(dx) / v.yawPx
 	v.pitch -= float64(dy) / v.pitchPx
+	v.maxDX, v.maxDY = max(v.maxDX, dx, -dx), max(v.maxDY, dy, -dy)
 	return nil
 }
 
@@ -71,6 +74,11 @@ func (v *view) Key(_ context.Context, key string, down bool) error {
 		v.forward, v.lastKey = down, now
 	} else if down {
 		v.taps = append(v.taps, key)
+		if v.released != nil {
+			v.released[key] = false
+		}
+	} else if v.released != nil {
+		v.released[key] = true
 	}
 	return nil
 }
@@ -141,10 +149,18 @@ func TestSeekerSearchesTowardWhereTheMarkerWent(t *testing.T) {
 		t.Fatal(err)
 	}
 	t0 := time.Unix(100, 0)
-	s.OnFrame(Frame{Marks: []image.Rectangle{image.Rect(10, 352, 26, 368)}, W: 1280, H: 720}, t0)
+	confirm(s, t0, image.Rect(10, 352, 26, 368))
 	s.Tick(t0.Add(2 * time.Second))
-	if d := s.Tick(t0.Add(2010 * time.Millisecond)); !d.Status.Searching || d.DX >= 0 {
-		t.Fatalf("%+v", d)
+	dx := 0
+	for ms := 2010; ms <= 2200; ms += 10 {
+		d := s.Tick(t0.Add(time.Duration(ms) * time.Millisecond))
+		if !d.Status.Searching {
+			t.Fatalf("%+v", d)
+		}
+		dx += d.DX
+	}
+	if dx >= 0 {
+		t.Fatalf("searched %d px, not left", dx)
 	}
 }
 
@@ -161,13 +177,12 @@ func TestSeekerFailsWhenTheMarkerStaysAway(t *testing.T) {
 
 // A flash hides the marker for a moment: the course holds, forward stays down.
 func TestSeekerCoastsThroughAShortGap(t *testing.T) {
-	s, err := New(Params{YawPxPerDeg: 7, Pitch: true})
+	s, err := New(Params{YawPxPerDeg: 7, PitchPxPerDeg: 13, Pitch: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t0 := time.Unix(100, 0)
-	f := Frame{Marks: []image.Rectangle{image.Rect(632, 352, 648, 368)}, W: 1280, H: 720}
-	s.OnFrame(f, t0)
+	confirm(s, t0, image.Rect(632, 352, 648, 368))
 	for ms := 10; ms <= 900; ms += 10 {
 		if d := s.Tick(t0.Add(time.Duration(ms) * time.Millisecond)); !d.Forward || d.Status.Searching {
 			t.Fatalf("at %d ms: %+v", ms, d)
@@ -181,6 +196,11 @@ func TestSeekerCoastsThroughAShortGap(t *testing.T) {
 func TestParamsSayWhatIsWrong(t *testing.T) {
 	for want, p := range map[string]Params{
 		"pixels per degree": {},
+		"pitch pixels":      {YawPxPerDeg: 7, Pitch: true},
+		"face_deg":          {YawPxPerDeg: 7, FaceDeg: -1},
+		"search_deg_s":      {YawPxPerDeg: 7, SearchDegS: 400},
+		"confirm":           {YawPxPerDeg: 7, ConfirmFrames: 50},
+		"stall":             {YawPxPerDeg: 7, StallMS: -1},
 		"hfov":              {YawPxPerDeg: 7, HFOVDeg: 10},
 		"aim_y":             {YawPxPerDeg: 7, AimY: 1.2},
 		"coast_ms":          {YawPxPerDeg: 7, CoastMS: 5000, LostMS: 1000},
@@ -188,6 +208,14 @@ func TestParamsSayWhatIsWrong(t *testing.T) {
 		if _, err := New(p); err == nil || !contains(err.Error(), want) {
 			t.Errorf("%s: %v", want, err)
 		}
+	}
+}
+
+// confirm shows the seeker the marks on as many frames as it needs to
+// track one, the last captured at t0.
+func confirm(s *Seeker, t0 time.Time, marks ...image.Rectangle) {
+	for i := s.p.ConfirmFrames - 1; i >= 0; i-- {
+		s.OnFrame(Frame{Marks: marks, W: 1280, H: 720}, t0.Add(-time.Duration(i)*50*time.Millisecond))
 	}
 }
 

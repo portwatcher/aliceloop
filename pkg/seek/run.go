@@ -26,8 +26,8 @@ type RunOptions struct {
 	// character has arrived (the recipe's nodes).
 	Look func(ctx context.Context, img image.Image) (marks []image.Rectangle, arrived bool, err error)
 	// Forward is held while the marker is ahead (default W). TakeOff, when
-	// set, is tapped once before the first frame: a flight leg that starts
-	// on the ground (AION 2's V).
+	// set, is tapped once the first frame shows the leg is not over yet:
+	// a flight leg that starts on the ground (AION 2's V).
 	Forward, TakeOff string
 	// Tick is the control period (default 10 ms).
 	Tick time.Duration
@@ -43,11 +43,12 @@ type Result struct {
 	Frames  int     `json:"frames"`
 	Seen    int     `json:"seen"`
 	Seconds float64 `json:"seconds"`
+	TookOff bool    `json:"took_off,omitempty"`
 	Last    Status  `json:"last"`
 }
 
 // Run seeks until the seeker is done, the context ends or the game fails.
-// The forward key is released however it ends.
+// Every key it pressed is released however it ends.
 func Run(ctx context.Context, s *Seeker, io IO, o RunOptions) (Result, error) {
 	if o.Look == nil {
 		return Result{}, fmt.Errorf("seek: no way to read the marker")
@@ -59,15 +60,9 @@ func Run(ctx context.Context, s *Seeker, io IO, o RunOptions) (Result, error) {
 		o.Tick = 10 * time.Millisecond
 	}
 	start := time.Now()
-	r := &runner{s: s, io: io, o: o}
+	r := &runner{s: s, io: io, o: o, held: map[string]bool{}}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	defer r.release(ctx)
-	if o.TakeOff != "" {
-		if err := r.tap(ctx, o.TakeOff); err != nil {
-			return Result{}, err
-		}
-	}
 	errc := make(chan error, 1)
 	var wg sync.WaitGroup
 	wg.Add(1)
@@ -80,6 +75,7 @@ func Run(ctx context.Context, s *Seeker, io IO, o RunOptions) (Result, error) {
 	err := r.control(ctx, errc)
 	cancel()
 	wg.Wait()
+	r.release(ctx)
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.res.Seconds = time.Since(start).Seconds()
@@ -91,9 +87,9 @@ type runner struct {
 	io IO
 	o  RunOptions
 
-	smu  sync.Mutex // the seeker
-	dmu  sync.Mutex // the driver, when serial
-	held bool       // control loop only: forward is down
+	smu  sync.Mutex      // the seeker
+	dmu  sync.Mutex      // the driver, when serial
+	held map[string]bool // control loop only (and release after it): keys down, or maybe down
 
 	mu  sync.Mutex
 	res Result
@@ -144,6 +140,7 @@ func (r *runner) control(ctx context.Context, errc <-chan error) error {
 	tick := time.NewTicker(r.o.Tick)
 	defer tick.Stop()
 	fg, _ := r.io.(Foregrounder)
+	tookOff := r.o.TakeOff == ""
 	for {
 		var now time.Time
 		select {
@@ -155,10 +152,15 @@ func (r *runner) control(ctx context.Context, errc <-chan error) error {
 		}
 		if fg != nil && !fg.Foreground() {
 			r.release(ctx)
+			r.smu.Lock()
+			r.s.Interrupted(now)
+			r.smu.Unlock()
 			continue
 		}
 		r.smu.Lock()
+		r.s.Resumed(now)
 		d := r.s.Tick(now)
+		looked := r.s.Looked()
 		r.smu.Unlock()
 		r.mu.Lock()
 		r.res.Last = d.Status
@@ -168,6 +170,19 @@ func (r *runner) control(ctx context.Context, errc <-chan error) error {
 		}
 		if d.Done {
 			return d.Err
+		}
+		if !tookOff {
+			// a frame first: one that says the leg is over needs no take-off
+			if looked {
+				tookOff = true
+				if err := r.tap(ctx, r.o.TakeOff); err != nil {
+					return fmt.Errorf("seek: take-off: %w", err)
+				}
+				r.mu.Lock()
+				r.res.TookOff = true
+				r.mu.Unlock()
+			}
+			continue
 		}
 		if err := r.send(ctx, d); err != nil {
 			return fmt.Errorf("seek: input: %w", err)
@@ -181,33 +196,45 @@ func (r *runner) send(ctx context.Context, d Decision) error {
 			return err
 		}
 	}
-	if d.Forward != r.held {
-		if err := r.device(func() error { return r.io.Key(ctx, r.o.Forward, d.Forward) }); err != nil {
-			return err
-		}
-		r.held = d.Forward
+	return r.key(ctx, r.o.Forward, d.Forward)
+}
+
+// key presses or lets go of a key. A key is booked as down before the
+// press is sent, and as up only once the release went through, so a press
+// that failed half-way is still released at the end.
+func (r *runner) key(ctx context.Context, key string, down bool) error {
+	if r.held[key] == down {
+		return nil
+	}
+	if down {
+		r.held[key] = true
+	}
+	if err := r.device(func() error { return r.io.Key(ctx, key, down) }); err != nil {
+		return err
+	}
+	if !down {
+		delete(r.held, key)
 	}
 	return nil
 }
 
 func (r *runner) tap(ctx context.Context, key string) error {
-	if err := r.device(func() error { return r.io.Key(ctx, key, true) }); err != nil {
+	if err := r.key(ctx, key, true); err != nil {
 		return err
 	}
 	select {
 	case <-ctx.Done():
 	case <-time.After(80 * time.Millisecond):
 	}
-	return r.device(func() error { return r.io.Key(context.WithoutCancel(ctx), key, false) })
+	return r.key(context.WithoutCancel(ctx), key, false)
 }
 
-// release lets go of forward, under a context of its own.
+// release lets go of every key down, under a context of its own: a seek
+// that ends because its context did still lets go.
 func (r *runner) release(ctx context.Context) {
-	if !r.held {
-		return
-	}
 	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 	defer cancel()
-	_ = r.device(func() error { return r.io.Key(rctx, r.o.Forward, false) })
-	r.held = false
+	for k := range r.held {
+		_ = r.key(rctx, k, false)
+	}
 }
