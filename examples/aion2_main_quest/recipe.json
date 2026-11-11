@@ -119,6 +119,39 @@
       }
     },
     {
+      "name": "Track.White",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              165,
+              165,
+              165
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "count": 1
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Track.Combat",
       "recognition": {
         "type": "OCR",
@@ -131,7 +164,8 @@
         "ocr": {
           "expected": [
             "(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge)"
-          ]
+          ],
+          "color_filter": "Track.White"
         }
       },
       "action": {
@@ -668,19 +702,19 @@
           "method": 4,
           "lower": [
             [
-              200,
-              150,
+              165,
+              135,
               0
             ]
           ],
           "upper": [
             [
               255,
-              230,
-              110
+              235,
+              115
             ]
           ],
-          "count": 500
+          "count": 300
         }
       },
       "action": {
@@ -2525,7 +2559,7 @@
         ],
         "ocr": {
           "expected": [
-            "^[A-Z][a-z]+( [A-Z][a-z]+)*$"
+            "^[A-Z][a-z]+([:;]? ?[A-Z][a-z]+)*$"
           ]
         }
       },
@@ -2547,7 +2581,7 @@
       }
     },
     {
-      "name": "MQ.Menu",
+      "name": "Menu.Framed",
       "recognition": {
         "type": "And",
         "all_of": [
@@ -2556,17 +2590,62 @@
         ]
       },
       "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Menu.Settings",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          70,
+          20,
+          330,
+          75
+        ],
+        "ocr": {
+          "expected": [
+            "^Settings$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Menu.Open",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Menu.Framed",
+          "Menu.Settings"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "MQ.Menu",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Menu.Open"
+        ]
+      },
+      "action": {
         "type": "AliceRequire",
         "require": {
           "readings": [
             {
-              "name": "close",
-              "node": "Menu.Close",
+              "name": "menu",
+              "node": "Menu.Open",
               "kind": "presence"
             }
           ],
           "when": {
-            "roi": "close",
+            "roi": "menu",
             "not_empty": true
           },
           "key": 27

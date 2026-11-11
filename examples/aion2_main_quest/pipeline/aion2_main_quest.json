@@ -4428,13 +4428,13 @@
         "custom_action_param": {
           "readings": [
             {
-              "name": "close",
-              "node": "Menu.Close",
+              "name": "menu",
+              "node": "Menu.Open",
               "kind": "presence"
             }
           ],
           "when": {
-            "roi": "close",
+            "roi": "menu",
             "not_empty": true
           },
           "key": 27,
@@ -4495,8 +4495,7 @@
     "recognition": {
       "param": {
         "all_of": [
-          "Menu.Close",
-          "Menu.Window"
+          "Menu.Open"
         ]
       },
       "type": "And"
@@ -5051,6 +5050,21 @@
       "type": "TemplateMatch"
     }
   },
+  "Menu.Framed": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Menu.Close",
+          "Menu.Window"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Menu.None": {
     "action": {
       "param": {},
@@ -5066,6 +5080,41 @@
       "type": "Custom"
     }
   },
+  "Menu.Open": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Menu.Framed",
+          "Menu.Settings"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Menu.Settings": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^Settings$"
+        ],
+        "roi": [
+          70,
+          20,
+          330,
+          75
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Menu.Title": {
     "action": {
       "param": {},
@@ -5074,7 +5123,7 @@
     "recognition": {
       "param": {
         "expected": [
-          "^[A-Z][a-z]+( [A-Z][a-z]+)*$"
+          "^[A-Z][a-z]+([:;]? ?[A-Z][a-z]+)*$"
         ],
         "roi": [
           70,
@@ -5403,11 +5452,11 @@
     },
     "recognition": {
       "param": {
-        "count": 500,
+        "count": 300,
         "lower": [
           [
-            200,
-            150,
+            165,
+            135,
             0
           ]
         ],
@@ -5421,8 +5470,8 @@
         "upper": [
           [
             255,
-            230,
-            110
+            235,
+            115
           ]
         ]
       },
@@ -5640,6 +5689,7 @@
     },
     "recognition": {
       "param": {
+        "color_filter": "Track.White",
         "expected": [
           "(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge)"
         ],
@@ -5924,6 +5974,39 @@
         ]
       },
       "type": "Or"
+    }
+  },
+  "Track.White": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 1,
+        "lower": [
+          [
+            165,
+            165,
+            165
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
     }
   }
 }

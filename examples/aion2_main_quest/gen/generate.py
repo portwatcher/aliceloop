@@ -71,7 +71,13 @@ add({"name": "Is.Unknown", "recognition": {"type": "AliceScreen", "screen": {"ex
 # box at the end of the title line, "0m" also read "Om".
 ocr("Track.Main", r"\[L[vy]\.? ?\d+\]", R_TRACK)
 ocr("Track.Near", r"(^|[^0-9])[0-5Oo]m$", R_TRACK_DIST)
-ocr("Track.Combat", r"(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge)", R_TRACK)
+# Only the current objective counts: the tracker keeps the steps done so far
+# under it, struck through in grey (median 108-121) where the current one is
+# white (185 and up), and "Defeat the Ishtar Unit Drakan" struck through had
+# the loop press Tab on "Pass through the destroyed corridor" (rehearsal of
+# 2026-11-11, ep1). The OCR reads the white text alone.
+color("Track.White", R_TRACK, [165, 165, 165], [255, 255, 255], 1)
+ocr("Track.Combat", r"(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge)", R_TRACK, color_filter="Track.White")
 # The gold diamond left of the quest title, in the world (y 395) and in a
 # dungeon (y 431), where the title has no "[Lv. N]" and no distance.
 color("Track.Icon", R_TRACK_ICON, [190, 165, 70], [235, 215, 120], 12)
@@ -161,8 +167,16 @@ add({"name": "Hp.Falling", "recognition": {"type": "AliceCompare", "compare": {
 ocr("Tgt.Name", r"[A-Za-z]{3,}", R_TARGET)
 absent("Tgt.None", "Tgt.Name")
 # An enemy's name is yellow, an object's (the supply chest) teal: 860 and
-# 854 yellow pixels on two enemies, 277 on the chest's bar.
-color("Tgt.Enemy", R_TARGET, [200, 150, 0], [255, 230, 110], 500)
+# 854 yellow pixels on two enemies, 277 on the chest's bar, live, in
+# [200, 150, 0]-[255, 230, 110]. A walkthrough's compression darkens the
+# yellow (median R 185): there the selected quest enemies of 23 fights had
+# 100-560 pixels in that range, so MQ.Fight never held and Alt+1 walked
+# away mid-fight (rehearsal of 2026-11-11, ep1, 27 frames scored 1-2). The
+# range reaches down to R 165 and the count to 300: those enemies read 382
+# to 2078. Without a target, a sunlit scene or a light pillar can reach it
+# as well; Tgt.Enemy is only used with the name's OCR and the target's
+# other checks.
+color("Tgt.Enemy", R_TARGET, [165, 135, 0], [255, 235, 115], 300)
 # Not anchored at the end: the crop also reads "7ms" (the icon after it).
 ocr("Tgt.NearText", r"(^|[^0-9])[0-4Oo]m", R_TARGET_DIST)
 ocr("Tgt.Far", r"(^|[^0-9])([5-9]|[1-9][0-9]+)m", R_TARGET_DIST)
@@ -309,10 +323,17 @@ gated("MQ.Popup", {"type": "And", "all_of": ["Popup.Close"]},
 # the X counts only with the world HUD (the Cube, the main menu) or a
 # window title at the top left ("Skill"), both absent from a dialogue.
 template("Menu.Close", "menu_close.png", [2440, 0, 120, 110], threshold=0.65)
-ocr("Menu.Title", r"^[A-Z][a-z]+( [A-Z][a-z]+)*$", [70, 20, 330, 75])
+# The world map's title names the region after a colon ("Map: Poeta"),
+# which OCR may read as a semicolon or without the space.
+ocr("Menu.Title", r"^[A-Z][a-z]+([:;]? ?[A-Z][a-z]+)*$", [70, 20, 330, 75])
 combo("Menu.Window", "Or", ["Hud", "Menu.Title"])
-gated("MQ.Menu", {"type": "And", "all_of": ["Menu.Close", "Menu.Window"]},
-      {"readings": [presence("close", "Menu.Close")], "when": {"roi": "close", "not_empty": True}, "key": ESC},
+combo("Menu.Framed", "And", ["Menu.Close", "Menu.Window"])
+# The settings window closes with another icon at the top right; its title
+# alone tells it (the walkthrough opened it twice, 2026-11-11).
+ocr("Menu.Settings", r"^Settings$", [70, 20, 330, 75])
+combo("Menu.Open", "Or", ["Menu.Framed", "Menu.Settings"])
+gated("MQ.Menu", {"type": "And", "all_of": ["Menu.Open"]},
+      {"readings": [presence("menu", "Menu.Open")], "when": {"roi": "menu", "not_empty": True}, "key": ESC},
       L, RETRY, post=800, max_hit=20)
 # A quest's completion window after its last dialogue line: the quest's
 # story and rewards at the right and a gold "F Complete" button (x 2085-2360,
