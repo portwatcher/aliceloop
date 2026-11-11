@@ -4477,6 +4477,32 @@
         ]
       },
       "post_delay_ms": 1500
+    },
+    {
+      "name": "Menu.None",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Menu.Close"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Calib.Calm",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Hud",
+          "Tgt.None",
+          "Menu.None"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
     }
   ],
   "screens": [
@@ -4555,5 +4581,49 @@
       "node": "Rcv.Esc",
       "description": "Press ESC once: closes a popup, a menu, a shop or a reward window over the world"
     }
-  ]
+  ],
+  "self_calibrate": {
+    "when": "Calib.Calm",
+    "mask": [
+      [
+        0,
+        0,
+        520,
+        70
+      ],
+      [
+        2140,
+        0,
+        420,
+        620
+      ],
+      [
+        0,
+        1060,
+        640,
+        380
+      ],
+      [
+        700,
+        1200,
+        1100,
+        240
+      ],
+      [
+        2290,
+        1100,
+        270,
+        340
+      ],
+      [
+        1140,
+        440,
+        280,
+        660
+      ]
+    ],
+    "yaw_px_per_degree": 7.2,
+    "pitch_px_per_degree": 13.6,
+    "hfov_deg": 74.8
+  }
 }

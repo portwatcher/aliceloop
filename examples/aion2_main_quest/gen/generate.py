@@ -452,8 +452,23 @@ def attachments():
     return out
 
 
+# The camera's calibration at the start of a run (pkg/selfcal): one whole
+# circle on a calm view of the world, the HUD up, nothing selected, no menu
+# open. The masks leave out what does not turn with the scene: the
+# currencies, the minimap with the tracker, the chat, the skill bar, the key
+# hints and the character (drawn on walkthrough frames, 2026-11-11). The
+# gains are the ones measured on the map at Clione on 2026-11-07 (follow.md
+# §5); a machine's profile replaces them.
+absent("Menu.None", "Menu.Close")
+combo("Calib.Calm", "And", ["Hud", "Tgt.None", "Menu.None"])
+self_calibrate = {"when": "Calib.Calm",
+                  "mask": [[0, 0, 520, 70], [2140, 0, 420, 620], [0, 1060, 640, 380], [700, 1200, 1100, 240],
+                           [2290, 1100, 270, 340], [1140, 440, 280, 660]],
+                  "yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6, "hfov_deg": 74.8}
+
 recipe = {"version": "aliceloop.recipe/1", "name": "aion2_main_quest", "game": game,
           "client_size": [2560, 1440], "entry": "MainQuest", "nodes": nodes, "screens": screens,
-          "avoid": avoid, "attachments": attachments(), "entries": entries, "recoveries": recoveries}
+          "avoid": avoid, "attachments": attachments(), "entries": entries, "recoveries": recoveries,
+          "self_calibrate": self_calibrate}
 with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
     json.dump(recipe, f, ensure_ascii=False, indent=2)

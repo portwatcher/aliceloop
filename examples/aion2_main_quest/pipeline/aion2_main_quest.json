@@ -19,6 +19,22 @@
       "type": "OCR"
     }
   },
+  "Calib.Calm": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Hud",
+          "Tgt.None",
+          "Menu.None"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Cast": {
     "action": {
       "param": {},
@@ -2900,6 +2916,21 @@
         ]
       },
       "type": "TemplateMatch"
+    }
+  },
+  "Menu.None": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Menu.Close"
+        }
+      },
+      "type": "Custom"
     }
   },
   "Menu.Title": {
