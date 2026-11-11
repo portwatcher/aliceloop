@@ -55,7 +55,7 @@
             "dialogue_f.png"
           ],
           "threshold": [
-            0.85
+            0.69
           ],
           "method": 5
         }
@@ -425,6 +425,38 @@
       }
     },
     {
+      "name": "Track.Talk",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "ocr": {
+          "expected": [
+            "(?i)talk ?to"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Track.NotTalk",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Track.Talk"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Prompt",
       "recognition": {
         "type": "OCR",
@@ -544,54 +576,6 @@
               "$1"
             ]
           ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Hp.Max",
-      "recognition": {
-        "type": "OCR",
-        "roi": [
-          1100,
-          1265,
-          180,
-          40
-        ],
-        "ocr": {
-          "expected": [
-            "^\\d+$"
-          ],
-          "replace": [
-            [
-              "^(\\d+)/(\\d+)$",
-              "$2"
-            ]
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Hp.Hurt",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "hp",
-            "node": "Hp.Cur",
-            "kind": "number"
-          },
-          "op": "lt",
-          "right": {
-            "name": "max",
-            "node": "Hp.Max",
-            "kind": "number"
-          }
         }
       },
       "action": {
@@ -876,7 +860,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -889,9 +882,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -954,7 +944,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -967,9 +966,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1064,7 +1060,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -1077,9 +1082,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1203,7 +1205,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -1216,9 +1227,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1287,7 +1295,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -1300,9 +1317,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1398,7 +1412,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -1411,9 +1434,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1650,7 +1670,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -1663,9 +1692,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1886,7 +1912,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -1899,9 +1934,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -1983,7 +2015,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -1996,9 +2037,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -2042,6 +2080,290 @@
       "rate_limit_ms": 300,
       "pre_delay_ms": 0,
       "post_delay_ms": 800,
+      "max_hit": 20
+    },
+    {
+      "name": "Menu.Close",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          2440,
+          0,
+          120,
+          110
+        ],
+        "image": {
+          "templates": [
+            "menu_close.png"
+          ],
+          "threshold": [
+            0.65
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Menu.Title",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          70,
+          20,
+          330,
+          75
+        ],
+        "ocr": {
+          "expected": [
+            "^[A-Z][a-z]+( [A-Z][a-z]+)*$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Menu.Window",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Hud",
+          "Menu.Title"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "MQ.Menu",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Menu.Close",
+          "Menu.Window"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "close",
+              "node": "Menu.Close",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "close",
+            "not_empty": true
+          },
+          "key": 27
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Complete"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 800,
+      "max_hit": 20
+    },
+    {
+      "name": "Quest.Complete",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2040,
+          1150,
+          360,
+          110
+        ],
+        "ocr": {
+          "expected": [
+            "Complete$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "MQ.Complete",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Quest.Complete"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "button",
+              "node": "Quest.Complete",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "button",
+            "not_empty": true
+          },
+          "key": 70
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Complete"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 1500,
       "max_hit": 20
     },
     {
@@ -2220,7 +2542,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -2233,9 +2564,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -2334,7 +2662,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -2347,9 +2684,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -2448,7 +2782,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -2461,9 +2804,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -2560,7 +2900,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -2573,9 +2922,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -2761,7 +3107,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -2774,9 +3129,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -2828,6 +3180,7 @@
         "all_of": [
           "Hud",
           "Sub.Named",
+          "Track.NotTalk",
           "Mode.Ground"
         ]
       },
@@ -2874,7 +3227,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -2887,9 +3249,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -2941,6 +3300,7 @@
         "all_of": [
           "Hud",
           "Sub.Named",
+          "Track.NotTalk",
           "Mode.Flight"
         ]
       },
@@ -2986,7 +3346,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -2999,9 +3368,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -3096,7 +3462,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -3109,9 +3484,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -3331,7 +3703,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -3344,9 +3725,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -3556,7 +3934,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -3569,9 +3956,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -3706,7 +4090,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -3719,9 +4112,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -3824,7 +4214,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -3837,9 +4236,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -3921,7 +4317,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -3934,9 +4339,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -4004,7 +4406,16 @@
           "node": "MQ.Popup"
         },
         {
+          "node": "MQ.Complete"
+        },
+        {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Cast"
@@ -4017,9 +4428,6 @@
         },
         {
           "node": "MQ.Fly"
-        },
-        {
-          "node": "MQ.DgBoss"
         },
         {
           "node": "MQ.Fight"
@@ -4119,6 +4527,13 @@
       "path": "image/marker_red_29.png",
       "sha256": "5dd6b54a1ba68939f6213d2791c7eaf78938b0625eee8d23f23e782ac22a24ec",
       "source": "the same diamond at 29 px"
+    },
+    {
+      "id": "image.menu_close",
+      "kind": "image",
+      "path": "image/menu_close.png",
+      "sha256": "4cae97de23f18d77aff8173c280b3b030c4c7d527e348fe1928f920d73f9e1d3",
+      "source": "crop [2491 36 37 37] of ep2 (YouTube AmupLryK21M) 30:50+38 s (the skill window), 1080p scaled to 2560x1440"
     },
     {
       "id": "image.target_quest",

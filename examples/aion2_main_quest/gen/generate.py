@@ -56,7 +56,13 @@ DG_RULES = ("A third-person 3D action game, inside a story dungeon with no auto-
 # Screens. The world shows the HP/MP numbers; a cinematic dialogue hides
 # them and shows its F continue icon.
 ocr("Hud", "[0-9]+/[0-9]+", R_HUD)
-template("Dlg.Icon", "dialogue_f.png", R_DLG_ICON)
+# 0.69: over a bright scene the icon scores lower than over a dark one. On
+# the walkthrough clip (rehearsal of 2026-11-11, 127 frames, 1080p scaled
+# to the client) a dialogue over the dark forest scored 0.94-0.97, one over
+# the bright Subspace of Ascension 0.74-0.83, and no frame without the icon
+# above 0.63; at the default 0.85 the fifteen Subspace frames were missed
+# and the loop waited through the dialogue.
+template("Dlg.Icon", "dialogue_f.png", R_DLG_ICON, threshold=0.69)
 screen("world", "Hud")
 screen("dialogue", "Dlg.Icon")
 add({"name": "Is.Unknown", "recognition": {"type": "AliceScreen", "screen": {"expect": ["unknown"]}}, "action": {"type": "DoNothing"}})
@@ -110,6 +116,12 @@ add({"name": "Sub.Marker", "recognition": {"type": "TemplateMatch", "roi": [200,
                "method": 5, "green_mask": True, "order_by": "Score"}},
      "action": {"type": "DoNothing"}})
 absent("Hud.Gone", "Hud")
+# On arrival the Subspace's objective is "Talk to Asahr in Ascension
+# Subspace" (with its Alt+1 hint), a walk to the NPC; the flights' read
+# "Enter the first mirror". A flight at a "Talk to" objective was the wrong
+# step (rehearsal of 2026-11-11, 202 s): MQ.Go walks there instead.
+ocr("Track.Talk", r"(?i)talk ?to", R_TRACK)
+absent("Track.NotTalk", "Track.Talk")
 
 # Interaction: "F Talk" and "F Interact" read as one word or two.
 ocr("Prompt", r"^F ?[A-Z][a-z]+$", R_PROMPT)
@@ -166,7 +178,10 @@ template("Tgt.Quest", "target_quest.png", R_TARGET, threshold=0.7)
 absent("Tgt.NotQuest", "Tgt.Quest")
 combo("Tgt.Drop", "Or", ["Tgt.NotQuest", "Tgt.TooFar"])
 
-LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Popup", "MQ.Dialogue", "MQ.Cast", "MQ.Interact", "MQ.FlyUp", "MQ.Fly", "MQ.DgBoss", "MQ.Fight", "MQ.Defend", "MQ.Cycle", "MQ.Target",
+# MQ.DgBoss comes before MQ.Cast: the boss talks during its fight, and a
+# word of its speech bubble ending in "ing" ("Aspiring Daeva, ...") read as
+# a cast bar, so the loop stood still in the fight (rehearsal of 2026-11-11).
+LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Popup", "MQ.Complete", "MQ.Dialogue", "MQ.Menu", "MQ.DgBoss", "MQ.Cast", "MQ.Interact", "MQ.FlyUp", "MQ.Fly", "MQ.Fight", "MQ.Defend", "MQ.Cycle", "MQ.Target",
         "MQ.DgTarget", "MQ.DgFollow", "MQ.DgNav", "MQ.Moving", "MQ.Go", "MQ.End", "MQ.Wait"]
 L = refs(*LOOP)
 STUCK = refs("MQ.Stuck")
@@ -269,6 +284,30 @@ fight("MQ.Defend", {"type": "And", "all_of": ["Hud", "Hp.Falling"]},
 gated("MQ.Popup", {"type": "And", "all_of": ["Popup.Close"]},
       {"readings": [text("close", "Popup.Close")], "when": {"roi": "close", "not_empty": True}, "key": ESC},
       L, RETRY, post=800, max_hit=20)
+# A game menu over the world: the skill window, the Cube (inventory), the
+# main menu. Each has the large X at the top right (x 2495-2523, y 40-68)
+# and Esc closes it. The loop never opens one, but the game may (a skill's
+# new level, a reward), and MQ.Wait would then wait on it for good; the
+# walkthrough's player opened all three (rehearsal of 2026-11-11, 16 frames
+# at 0.998-1.000; with the mouse cursor over the X 0.70 and 0.77; every
+# frame without the X at most 0.47, so 0.65 sits between). A cinematic
+# dialogue shows the same X, and Esc there would leave the conversation, so
+# the X counts only with the world HUD (the Cube, the main menu) or a
+# window title at the top left ("Skill"), both absent from a dialogue.
+template("Menu.Close", "menu_close.png", [2440, 0, 120, 110], threshold=0.65)
+ocr("Menu.Title", r"^[A-Z][a-z]+( [A-Z][a-z]+)*$", [70, 20, 330, 75])
+combo("Menu.Window", "Or", ["Hud", "Menu.Title"])
+gated("MQ.Menu", {"type": "And", "all_of": ["Menu.Close", "Menu.Window"]},
+      {"readings": [presence("close", "Menu.Close")], "when": {"roi": "close", "not_empty": True}, "key": ESC},
+      L, RETRY, post=800, max_hit=20)
+# A quest's completion window after its last dialogue line: the quest's
+# story and rewards at the right and a gold "F Complete" button (x 2085-2360,
+# y 1179-1232). F hands the quest in; waiting leaves it open for good
+# (rehearsal of 2026-11-11, 238 s, "The Power in the Lake").
+ocr("Quest.Complete", r"Complete$", [2040, 1150, 360, 110])
+gated("MQ.Complete", {"type": "And", "all_of": ["Quest.Complete"]},
+      {"readings": [text("button", "Quest.Complete")], "when": {"roi": "button", "not_empty": True}, "key": KEY_F},
+      L, RETRY, post=1500, max_hit=20)
 # Clione's boss: the same fight, the boss read by its name (Tgt.Boss) since
 # it is not an enemy's colour, walked at on the camera's heading while far
 # (both distance crops agree) since it has no overhead bar to face.
@@ -333,7 +372,7 @@ for name, mode, take_off in (("MQ.FlyUp", "Mode.Ground", "V"), ("MQ.Fly", "Mode.
     target = json.loads(json.dumps(SUB_FLY))
     if take_off:
         target["marker"]["take_off"] = take_off
-    add({"name": name, "recognition": {"type": "And", "all_of": ["Hud", "Sub.Named", mode]},
+    add({"name": name, "recognition": {"type": "And", "all_of": ["Hud", "Sub.Named", "Track.NotTalk", mode]},
          "action": {"type": "AliceNavigate", "navigate": {
              "target": target, "steering": "camera3d",
              "controls": {"forward": "W", "yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6},
@@ -396,6 +435,7 @@ avoid = ["Purchase", "Recharge", "Shop", "Auction", "Delete Character", "Buy", "
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = {"dialogue_f.png": "crop [1238 1367 60 34] of the live 2560x1440 Nania dialogue frame (cook 20261103T062424Z-a99fea49 img-0015)",
+           "menu_close.png": "crop [2491 36 37 37] of ep2 (YouTube AmupLryK21M) 30:50+38 s (the skill window), 1080p scaled to 2560x1440",
            "target_quest.png": "crop [1116 46 24 22] of a live 2560x1440 frame with a Daminu Forest Kerubar selected (2026-11-03 16:12)",
            "marker_red_18.png": "the red goal diamond at ep2 (YouTube AmupLryK21M) 35:35.9 [944 716 16 20] of 1080p, scaled to 2560x1440 at 18 px, outside it green",
            "marker_red_23.png": "the same diamond at 23 px",
