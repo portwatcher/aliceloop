@@ -33,12 +33,14 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/transport"
 )
 
-const rehearseUsage = "usage: aliceloop rehearse RECIPE_DIR (--video FILE [--from S] [--to S] | --frames DIR) [--every S] [--node NAME] " +
+const rehearseUsage = "usage: aliceloop rehearse RECIPE_DIR (--video FILE [--from S] [--to S] | --frames DIR | --decisions RUN) [--every S] [--node NAME] " +
 	"[--judge [--threshold N] [--judge-every S] [--max-judged N] [--notes FILE] [--budget-usd N]] [--baseline RUN] [--out DIR]\n" +
 	"  gives every sampled frame of a video to the recipe's dispatch node and writes down the state it takes and what that does;\n" +
 	"  --judge then has the configured model score a batch of those decisions against the frames, and the frames scored under\n" +
 	"  --threshold are the findings to fix. --baseline RUN (an earlier rehearsal's directory) reuses its verdicts for the\n" +
-	"  decisions that did not change and compares the scores. No game, and no input is sent anywhere."
+	"  decisions that did not change and compares the scores. --decisions RUN judges an earlier rehearsal's decisions again\n" +
+	"  without deciding (another judge, more frames); the recipe should be the one that decided them. No game, and no input\n" +
+	"  is sent anywhere."
 
 // rehearseCommand runs a recipe against a video's frames (pkg/rehearse).
 func rehearseCommand(ctx context.Context, args []string, c config.Config, stdout io.Writer) error {
@@ -55,13 +57,20 @@ func rehearseCommand(ctx context.Context, args []string, c config.Config, stdout
 	maxJudged := fs.Int("max-judged", 80, "judge at most this many frames")
 	notes := fs.String("notes", "", "text file of context for the judge (the quest's steps, a state table)")
 	budget := fs.Float64("budget-usd", 2, "the judge's spend cap for this rehearsal (an API endpoint; a coding agent is not priced)")
+	decided := fs.String("decisions", "", "an earlier rehearsal's directory: judge its decisions again instead of deciding")
 	baseline := fs.String("baseline", "", "an earlier rehearsal's directory: reuse its verdicts for unchanged decisions and compare")
 	out := fs.String("out", "", "output directory (default ~/.aliceloop/runs/rehearse/TIME)")
 	pos, err := parseInterspersed(fs, args)
 	if err != nil {
 		return err
 	}
-	if len(pos) != 1 || (*video == "") == (*framesDir == "") || !(*every > 0) || *threshold < 0 || *threshold > 10 {
+	sources := 0
+	for _, s := range []string{*video, *framesDir, *decided} {
+		if s != "" {
+			sources++
+		}
+	}
+	if len(pos) != 1 || sources != 1 || !(*every > 0) || *threshold < 0 || *threshold > 10 {
 		return errors.New(rehearseUsage)
 	}
 	loaded, err := recipe.Load(pos[0])
@@ -78,33 +87,23 @@ func rehearseCommand(ctx context.Context, args []string, c config.Config, stdout
 	if err := os.MkdirAll(*out, 0o755); err != nil {
 		return err
 	}
-	var frames []rehearse.Frame
-	if *video != "" {
-		frames, err = extractFrames(ctx, *video, *from, *to, *every, filepath.Join(*out, "frames"))
-	} else {
-		frames, err = listFrames(*framesDir, *from, *every)
-	}
-	if err != nil {
-		return err
-	}
-	if len(frames) == 0 {
-		return rehearse.ErrNoFrames
-	}
-	fmt.Fprintf(stdout, "rehearsing %s (%s) on %d frames, one every %g s; dispatch %s with %d states; output %s\n",
-		loaded.Name, loaded.Game.Title, len(frames), *every, plan.Dispatch, len(plan.Candidates), *out)
-
-	size := image.Pt(0, 0)
-	if len(loaded.ClientSize) == 2 {
-		size = image.Pt(loaded.ClientSize[0], loaded.ClientSize[1])
-	}
-	clock := &videoClock{}
-	test, closeBackend, err := rehearsalBackend(ctx, c, pos[0], frames[0], size, clock.Now)
-	if err != nil {
-		return err
-	}
-	defer closeBackend()
-	decisions, err := decideAll(ctx, plan, frames, size, test, clock, filepath.Join(*out, "decisions.jsonl"), stdout)
-	if err != nil {
+	var decisions []rehearse.Decision
+	if *decided != "" {
+		// Judging an earlier rehearsal again (another judge, more frames)
+		// takes its decisions as they are: deciding 2000 frames anew costs
+		// an hour and, for the same recipe and frames, decides the same.
+		if err := readJSONL(filepath.Join(*decided, "decisions.jsonl"), &decisions); err != nil {
+			return fmt.Errorf("decisions: %w", err)
+		}
+		if len(decisions) == 0 {
+			return rehearse.ErrNoFrames
+		}
+		if err := writeJSONL(filepath.Join(*out, "decisions.jsonl"), decisions); err != nil {
+			return err
+		}
+		fmt.Fprintf(stdout, "judging the %d decisions of %s again; dispatch %s with %d states; output %s\n",
+			len(decisions), *decided, plan.Dispatch, len(plan.Candidates), *out)
+	} else if decisions, err = decideFrames(ctx, c, pos[0], loaded, plan, *video, *framesDir, *from, *to, *every, *out, stdout); err != nil {
 		return err
 	}
 
@@ -160,7 +159,7 @@ func rehearseCommand(ctx context.Context, args []string, c config.Config, stdout
 	if err := os.WriteFile(filepath.Join(*out, "summary.json"), raw, 0o644); err != nil {
 		return err
 	}
-	report := sum.Markdown(fmt.Sprintf("%s on %s", loaded.Name, rehearsalSource(*video, *framesDir)))
+	report := sum.Markdown(fmt.Sprintf("%s on %s", loaded.Name, rehearsalSource(*video, *framesDir, *decided)))
 	if err := os.WriteFile(filepath.Join(*out, "report.md"), []byte(report), 0o644); err != nil {
 		return err
 	}
@@ -191,9 +190,44 @@ func rehearseCommand(ctx context.Context, args []string, c config.Config, stdout
 	return nil
 }
 
-func rehearsalSource(video, frames string) string {
+// decideFrames samples the video (or lists the frames) and has the recipe's
+// dispatch decide on each frame, writing decisions.jsonl under out.
+func decideFrames(ctx context.Context, c config.Config, dir string, loaded *recipe.Loaded, plan rehearse.Plan,
+	video, framesDir string, from, to, every float64, out string, stdout io.Writer) ([]rehearse.Decision, error) {
+	var frames []rehearse.Frame
+	var err error
 	if video != "" {
+		frames, err = extractFrames(ctx, video, from, to, every, filepath.Join(out, "frames"))
+	} else {
+		frames, err = listFrames(framesDir, from, every)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(frames) == 0 {
+		return nil, rehearse.ErrNoFrames
+	}
+	fmt.Fprintf(stdout, "rehearsing %s (%s) on %d frames, one every %g s; dispatch %s with %d states; output %s\n",
+		loaded.Name, loaded.Game.Title, len(frames), every, plan.Dispatch, len(plan.Candidates), out)
+	size := image.Pt(0, 0)
+	if len(loaded.ClientSize) == 2 {
+		size = image.Pt(loaded.ClientSize[0], loaded.ClientSize[1])
+	}
+	clock := &videoClock{}
+	test, closeBackend, err := rehearsalBackend(ctx, c, dir, frames[0], size, clock.Now)
+	if err != nil {
+		return nil, err
+	}
+	defer closeBackend()
+	return decideAll(ctx, plan, frames, size, test, clock, filepath.Join(out, "decisions.jsonl"), stdout)
+}
+
+func rehearsalSource(video, frames, decided string) string {
+	switch {
+	case video != "":
 		return filepath.Base(video)
+	case decided != "":
+		return "the decisions of " + decided
 	}
 	return frames
 }
