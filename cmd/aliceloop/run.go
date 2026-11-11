@@ -18,7 +18,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/runrecipe"
 )
 
-const runUsage = "usage: aliceloop run GAME RECIPE [--provider NAME] [--entry NODE[:TIMEOUT]]... [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]"
+const runUsage = "usage: aliceloop run GAME RECIPE [--provider NAME] [--entry NODE[:TIMEOUT]]... [--adb SERIAL] [--stop-on-blocker=false] [--self-calibrate=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]"
 
 // runOptions are run's arguments: GAME is the game's executable or "-" for
 // the remembered one, RECIPE a directory, an installed name or a .zip.
@@ -29,6 +29,7 @@ type runOptions struct {
 	serial        string
 	root, queue   string
 	stopOnBlocker bool
+	selfCalibrate bool
 	timeout       time.Duration
 	launchTimeout time.Duration
 }
@@ -41,6 +42,7 @@ func parseRun(args []string) (runOptions, error) {
 	fs.StringVar(&o.serial, "adb", "", "Android device serial or host:port, for a recipe whose game.platform is android")
 	fs.StringVar(&o.root, "evidence-root", "", "evidence root (default ~/.aliceloop/runs)")
 	fs.BoolVar(&o.stopOnBlocker, "stop-on-blocker", true, "stop at the first unresolved blocker; false pauses until the screen changes")
+	fs.BoolVar(&o.selfCalibrate, "self-calibrate", true, "measure the camera's mouse gain before the first entry when the recipe asks for it (self_calibrate); false keeps the profile as it is")
 	fs.DurationVar(&o.timeout, "timeout", 10*time.Minute, "wall-time cap of an --entry without one of its own")
 	fs.DurationVar(&o.launchTimeout, "launch-timeout", launch.DefaultTimeout, "how long a started game may take until its window is ready and on a start screen")
 	fs.StringVar(&o.queue, "queue", "", "after the --entry sequence, keep the controller connected and run the request files posted to this directory")
@@ -112,13 +114,27 @@ func runRecipe(ctx context.Context, args []string, c config.Config) error {
 // options are the parsed flags as runrecipe's options.
 func (o runOptions) options() runrecipe.Options {
 	return runrecipe.Options{Game: o.game, Recipe: o.recipe, Entries: o.entries,
-		Serial: o.serial, Root: o.root, Queue: o.queue != "", StopOnBlocker: o.stopOnBlocker, Timeout: o.timeout, LaunchTimeout: o.launchTimeout}
+		Serial: o.serial, Root: o.root, Queue: o.queue != "", StopOnBlocker: o.stopOnBlocker, Timeout: o.timeout, LaunchTimeout: o.launchTimeout,
+		NoSelfCalibrate: !o.selfCalibrate}
 }
 
 // printPlan prints one line per entry pass and per repeat block.
 func printPlan(l *recipe.Loaded, report maaext.PlanReport) {
 	if s := report.Start; s != nil {
 		fmt.Printf("start screen: %s (want %s)\n", s.Screen, strings.Join(s.Want, " or "))
+	}
+	if c := report.SelfCalibration; c != nil {
+		line := "self-calibration: " + c.Outcome
+		if c.YawPx > 0 {
+			line += fmt.Sprintf(", yaw %.3f px a degree", c.YawPx)
+		}
+		if c.Reason != "" {
+			line += " (" + c.Reason + ")"
+		}
+		if c.Profile != "" {
+			line += ", written to " + c.Profile
+		}
+		fmt.Println(line)
 	}
 	for _, e := range report.Entries {
 		line := fmt.Sprintf("%2d %-14s pass %d  %s", e.Index+1, e.Name, e.Pass, e.Outcome)

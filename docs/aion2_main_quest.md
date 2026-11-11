@@ -49,6 +49,9 @@ frame and takes the first state that holds, in this order:
 | `MQ.End` | `MQ.Go`'s 60 presses spent | none: the run ends |
 | `MQ.Wait` | an unknown screen (loading, cut-ins) | none |
 
+Before the loop, `run` calibrates the camera ([selfcal.md](selfcal.md)) on `Calib.Calm`: the HP numbers up, no
+target selected, no menu's X; the HUD, the chat, the minimap and the character are masked.
+
 A step whose guard misses on its rescans goes round once more through
 `MQ.Retry`; a pass where nothing matches for the node timeout raises an
 `unknown_screen` blocker. The one recovery a run's model may choose is ESC.

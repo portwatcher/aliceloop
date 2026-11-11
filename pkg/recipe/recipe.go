@@ -53,6 +53,9 @@ type Recipe struct {
 	// blocker, each with the description the model chooses by; see
 	// Recovery.
 	Recoveries []Recovery `json:"recoveries,omitempty"`
+	// SelfCalibrate, when set, makes `run` measure the camera's mouse gain
+	// before the first entry; see SelfCalibrate.
+	SelfCalibrate *SelfCalibrate `json:"self_calibrate,omitempty"`
 }
 
 // Node is one Maa pipeline node.
@@ -270,6 +273,9 @@ func (b Recipe) Validate() error {
 		return err
 	}
 	if err := b.validateRecoveries(idx); err != nil {
+		return err
+	}
+	if err := b.validateSelfCalibrate(idx); err != nil {
 		return err
 	}
 	for _, a := range b.Avoid {

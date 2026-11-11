@@ -84,6 +84,10 @@ aliceloop calibrate clione-v2 --window AION2 --plan 计划.json --hud hud.json -
   （证据里有 `AliceNavigate.calibration` / `AliceCombat.calibration`）。
 
 - [ ] 档案写好，`aliceloop doctor` 的 Calibration 一行显示这些值；记下相机臂长
+- [ ] 开局自动标定（[selfcal.md](selfcal.md)）：站在 Clione 岸边、世界画面、不选目标，`run` AION 2 主线。终端的
+  `self-calibration:` 一行应是 `confirmed`，偏航和上面地图测的值相差 10 % 以内；看证据里的首帧和闭合帧是否同一画面
+- [ ] 先删掉档案再 `run` 一次：两圈（第二圈反方向、更快）应一致并 `updated`。如果 `rejected` 说两圈不一致，查游戏是否
+  读原始输入（指针加速）；如果总是 `skipped`，看 `self_calibration.json` 的原因
 
 ## 4. 录制（开游戏，不发输入）
 

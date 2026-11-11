@@ -42,8 +42,12 @@ type Options struct {
 	// Queue prepares the target for run --queue: without Entries, no plan.
 	Queue         bool
 	StopOnBlocker bool
-	Timeout       time.Duration
-	LaunchTimeout time.Duration
+	// NoSelfCalibrate skips the camera's calibration a recipe asks for
+	// before its first entry (recipe.SelfCalibrate). A run of --entry nodes
+	// never calibrates: it starts from any screen.
+	NoSelfCalibrate bool
+	Timeout         time.Duration
+	LaunchTimeout   time.Duration
 	// Log receives progress lines (default stderr).
 	Log func(format string, args ...any)
 	// Notify receives blocker notices besides the log.
@@ -242,6 +246,7 @@ func (p *Prepared) Run(ctx context.Context, opened func(*evidence.Run)) (Record,
 	rctx, release := p.WatchStop(rctx)
 	defer release()
 	runner := NewRunner(p.Runtime, p.Target.Factory, o.StopOnBlocker, o.Log, o.Notify, p.Fallback)
+	runner.SelfCalibrate = !o.NoSelfCalibrate && len(o.Entries) == 0
 	// map3d legs start a model service per map on first use; the run ends them.
 	runner.Map3D = map3d.NewPool(p.ModelPython)
 	defer runner.Map3D.Close()

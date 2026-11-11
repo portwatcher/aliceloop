@@ -41,6 +41,10 @@ type Runner struct {
 	// "": ~/.aliceloop/calibration). The recipe's game's profile, when there
 	// is one, takes the place of the recipe's control values.
 	CalibrationDir string
+	// SelfCalibrate lets RunPlan measure the camera's mouse gain before the
+	// first entry when the recipe asks for it (recipe.SelfCalibrate); `run`
+	// sets it unless told not to.
+	SelfCalibrate bool
 }
 
 var _ agent.Runner = (*Runner)(nil)

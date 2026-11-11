@@ -111,7 +111,7 @@ flow at $0 on the simulator.
 
 | Command | Behavior |
 | --- | --- |
-| `run GAME RECIPE [flags]` | Find or start the game and run the recipe's entries through Maa's Tasker over one connection, writing the evidence; a configured model may only choose a recovery node when the run is stuck, capped per run; `--provider NAME` picks the provider profile it uses ([Running a recipe](#running-a-recipe), [Configuration](#configuration)) |
+| `run GAME RECIPE [flags]` | Find or start the game and run the recipe's entries through Maa's Tasker over one connection, writing the evidence; a configured model may only choose a recovery node when the run is stuck, capped per run; `--provider NAME` picks the provider profile it uses ([Running a recipe](#running-a-recipe), [Configuration](#configuration))  A recipe with `self_calibrate` first turns the camera one whole circle to measure its mouse gain and confirms or updates the machine's calibration profile; `--self-calibrate=false` skips it ([docs/selfcal.md](docs/selfcal.md)) |
 | `recipe check DIR` | Validate a recipe: the manifest, references, parameters, attachment digests and the generated pipeline |
 | `recipe generate DIR` | Validate a hand-edited `recipe.json` and regenerate `pipeline/<name>.json` from it |
 | `recipe pack DIR [-o FILE.zip]` | Check a recipe and zip exactly its recipe files (default `NAME.zip`) |

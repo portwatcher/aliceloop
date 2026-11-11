@@ -36,6 +36,7 @@ The lists between `<!-- sync:… -->` markers and the two passages between `<!--
 | `attachments` | per-game files pinned by digest (R7) |
 | `entries` | the sequence a run executes, at most 64 (R8, N5) |
 | `recoveries` | at most 25 `{node, description}` (1–200 characters), the nodes the model resolver may run on a blocker (D4) |
+| `self_calibrate` | optional: `when` (a condition node), up to 32 `mask` boxes `[x, y, w, h]` within `client_size`, `yaw_px_per_degree`, `pitch_px_per_degree`, `hfov_deg` (yaw gain or field of view required); `run` measures the camera's mouse gain before the first entry ([selfcal.md](selfcal.md)) |
 
 <!-- /sync -->
 
