@@ -883,11 +883,49 @@
       }
     },
     {
+      "name": "Tgt.NotNear",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Tgt.NearText"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Stray",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Tgt.NotQuest",
+          "Tgt.NotNear"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Engaged",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Tgt.Quest",
+          "Tgt.NearText"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Tgt.Drop",
       "recognition": {
         "type": "Or",
         "any_of": [
-          "Tgt.NotQuest",
+          "Tgt.Stray",
           "Tgt.TooFar"
         ]
       },
@@ -1903,7 +1941,7 @@
           "Hud",
           "Tgt.Enemy",
           "Tgt.Name",
-          "Tgt.Quest",
+          "Tgt.Engaged",
           "Fight.Reach"
         ]
       },

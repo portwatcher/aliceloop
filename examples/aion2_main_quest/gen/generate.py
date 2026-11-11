@@ -204,7 +204,18 @@ absent("Tgt.NotFar", "Tgt.Far")
 # non-quest enemy's diamond-less bar is assumed to score like the chest's.
 template("Tgt.Quest", "target_quest.png", R_TARGET, threshold=0.7)
 absent("Tgt.NotQuest", "Tgt.Quest")
-combo("Tgt.Drop", "Or", ["Tgt.NotQuest", "Tgt.TooFar"])
+# An enemy read at 0-4 m is in the fight whether or not its diamond reads:
+# on the walkthrough the diamond scores 0.42-0.67 and a frame without one
+# up to 0.79, so the template cannot tell them there, and enemies with no
+# diamond at all (the prologue's Ishtar Unit Drakan, the objective's own
+# targets; a Drakan Watch Warrior hitting the character) stand beside the
+# character in a fight. MQ.Cycle pressed Tab on them and MQ.Fight let them
+# be (rehearsal of 2026-11-12, 16 frames scored 1-2): such a target is
+# fought, and only one 5 m or more away without the diamond is dropped.
+absent("Tgt.NotNear", "Tgt.NearText")
+combo("Tgt.Stray", "And", ["Tgt.NotQuest", "Tgt.NotNear"])
+combo("Tgt.Engaged", "Or", ["Tgt.Quest", "Tgt.NearText"])
+combo("Tgt.Drop", "Or", ["Tgt.Stray", "Tgt.TooFar"])
 
 # MQ.DgBoss comes before MQ.Cast: the boss talks during its fight, and a
 # word of its speech bubble ending in "ing" ("Aspiring Daeva, ...") read as
@@ -300,7 +311,7 @@ COMBAT_SPEC = {
 FIGHT = {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "far": "Tgt.Far", "unwanted": "Tgt.Drop",
          "strafe_ms": 2500, "evade": "SHIFT", "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 3000}
 combo("Fight.Reach", "Or", ["Tgt.NearText", "Tgt.Chase", "Tgt.NotFar"])
-fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tgt.Quest", "Fight.Reach"]},
+fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tgt.Engaged", "Fight.Reach"]},
       dict(FIGHT, timeout_ms=180000), L, RETRY, max_hit=500)
 # In a story dungeon every enemy stands in the way and most carry no quest
 # diamond (the Chilly Hideout's Toblini and his Sura, the High Priestess's

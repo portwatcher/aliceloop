@@ -4313,7 +4313,7 @@
           "Hud",
           "Tgt.Enemy",
           "Tgt.Name",
-          "Tgt.Quest",
+          "Tgt.Engaged",
           "Fight.Reach"
         ]
       },
@@ -5856,7 +5856,7 @@
     "recognition": {
       "param": {
         "any_of": [
-          "Tgt.NotQuest",
+          "Tgt.Stray",
           "Tgt.TooFar"
         ]
       },
@@ -5894,6 +5894,21 @@
         ]
       },
       "type": "ColorMatch"
+    }
+  },
+  "Tgt.Engaged": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Tgt.Quest",
+          "Tgt.NearText"
+        ]
+      },
+      "type": "Or"
     }
   },
   "Tgt.Far": {
@@ -6021,6 +6036,21 @@
       "type": "Custom"
     }
   },
+  "Tgt.NotNear": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Tgt.NearText"
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Tgt.NotQuest": {
     "action": {
       "param": {},
@@ -6058,6 +6088,21 @@
         ]
       },
       "type": "TemplateMatch"
+    }
+  },
+  "Tgt.Stray": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Tgt.NotQuest",
+          "Tgt.NotNear"
+        ]
+      },
+      "type": "And"
     }
   },
   "Tgt.TooFar": {
