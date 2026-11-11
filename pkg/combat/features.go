@@ -11,11 +11,16 @@ type Features struct {
 	// counts them.
 	Target     bool `json:"target"`
 	NamePixels int  `json:"name_pixels"`
-	// Marker says the enemy's overhead bar is on screen, at MarkerX,
-	// MarkerY in frame pixels (its centre).
+	// Marker says an overhead bar is on screen; Marks are each bar (a
+	// patch of the marker's colour, at least MarkerMin pixels) and MarkerX,
+	// MarkerY the centre of the one the camera faces, in frame pixels: the
+	// one nearest the screen's centre here, the one the fighter tracks once
+	// it chose (Fighter.OnFrame). MarkerPixels counts every pixel of the
+	// colour.
 	Marker           bool    `json:"marker"`
 	MarkerX, MarkerY float64 `json:"-"`
 	MarkerPixels     int     `json:"marker_pixels"`
+	Marks            []Mark  `json:"marks,omitempty"`
 	// HP is the share of the health bar filled.
 	HP float64 `json:"hp"`
 	// Danger says a danger zone holds its colour; DangerPixels counts them
@@ -38,7 +43,6 @@ func (s Spec) Measure(img image.Image) Features {
 	f := Features{Width: w, Height: h}
 	f.NamePixels = count(rgba, s.scale(s.Name, w, h), s.NameColor)
 	f.Target = f.NamePixels >= s.NameMin
-	var sx, sy float64
 	ignore := make([]image.Rectangle, len(s.Ignore))
 	for i, b := range s.Ignore {
 		ignore[i] = s.scale(b, w, h)
@@ -51,18 +55,16 @@ func (s Spec) Measure(img image.Image) Features {
 		}
 		return false
 	}
+	var runs []run
 	for _, m := range s.Marker {
-		r := s.scale(m, w, h)
-		each(rgba, r, func(x, y int, cr, cg, cb uint8) {
-			if s.MarkerColor.has(cr, cg, cb) && !ignored(x, y) {
-				f.MarkerPixels++
-				sx += float64(x)
-				sy += float64(y)
-			}
-		})
+		runs = appendRuns(runs, rgba, s.scale(m, w, h), s.MarkerColor, ignored)
 	}
-	if f.MarkerPixels >= s.MarkerMin {
-		f.Marker, f.MarkerX, f.MarkerY = true, sx/float64(f.MarkerPixels), sy/float64(f.MarkerPixels)
+	for _, r := range runs {
+		f.MarkerPixels += r.n
+	}
+	f.Marks = blobs(runs, s.MarkerMin)
+	if i := nearestX(f.Marks, float64(w)/2); i >= 0 {
+		f.Marker, f.MarkerX, f.MarkerY = true, f.Marks[i].X, f.Marks[i].Y
 	}
 	f.HP = fill(rgba, s.scale(s.HP, w, h), s.HPColor)
 	for _, z := range s.Danger {

@@ -54,6 +54,11 @@ type Params struct {
 	// jumps (an obstacle); twice as long selects another enemy, unless the
 	// target is walked at blind (a boss, there is no other).
 	ApproachMS int
+	// WaitHitMS makes the fight a defence: nothing is pressed until the
+	// character's health falls, and with no hit within this long after
+	// the first frame the fight ends at once, successfully. 0 fights at
+	// once.
+	WaitHitMS int
 }
 
 // Defaults are the parameters a zero field takes.
@@ -114,6 +119,8 @@ type Checks struct {
 // Status is the fighter's state at a tick, for the log.
 type Status struct {
 	Target      bool    `json:"target"`
+	Unwanted    bool    `json:"unwanted,omitempty"` // the target is not one to fight, and it does not hit
+	Waiting     bool    `json:"waiting,omitempty"`  // a defence waiting for a hit
 	Marker      bool    `json:"marker"`
 	AimDeg      float64 `json:"aim_deg"`
 	HP          float64 `json:"hp"`
@@ -128,6 +135,10 @@ type Status struct {
 	Selects     int     `json:"selects"`
 	IdleS       float64 `json:"idle_s"`
 	Done        bool    `json:"done,omitempty"`
+	// Unconfirmed names the skills whose icon no press has darkened: a
+	// wrong key or slot box, or no cooldown; they are only tried now and
+	// then.
+	Unconfirmed []string `json:"unconfirmed,omitempty"`
 }
 
 // Decision is what to do at a tick.
@@ -144,8 +155,14 @@ type Decision struct {
 	Status Status
 }
 
-// ErrSelects ends a fight that kept selecting without finding an enemy.
-var ErrSelects = errors.New("combat: no enemy to fight after every selection")
+// ErrSelects ends a fight that kept selecting without finding an enemy;
+// ErrNoFight one that ended with nothing ever to fight: no enemy it wanted
+// was selected and nothing hit the character (the name's box or colour,
+// or the recipe's unwanted node, disagrees with the recipe's own start).
+var (
+	ErrSelects = errors.New("combat: no enemy to fight after every selection")
+	ErrNoFight = errors.New("combat: no enemy to fight was selected and nothing hit the character")
+)
 
 type command struct {
 	at  time.Time
@@ -166,7 +183,9 @@ type Fighter struct {
 	f               Features
 	c               Checks
 	frameAt         time.Time
+	fresh           bool    // the last frame is recent enough to press keys on
 	aim             float64 // degrees to the marker at frameAt
+	markAt          time.Time
 	cmds            []command
 	w               float64 // turn rate
 	px              turn.Pixels
@@ -200,23 +219,55 @@ func (f *Fighter) OnFrame(ft Features, c Checks, captured time.Time) {
 	if f.start.IsZero() {
 		f.start = captured
 	}
+	f.pickMark(&ft, captured)
 	f.f, f.c, f.frameAt = ft, c, captured
-	if ft.Marker {
-		focal := float64(ft.Width) / 2 / math.Tan(f.p.HFOVDeg*math.Pi/360)
-		f.aim = math.Atan((ft.MarkerX-float64(ft.Width)/2)/focal) * 180 / math.Pi
-		kept := f.cmds[:0]
-		for _, c := range f.cmds {
-			if c.at.After(captured) {
-				kept = append(kept, c)
-			}
-		}
-		f.cmds = kept
-	}
-	if f.selected() {
+	f.watchHealth(ft.HP, captured)
+	if f.selected() && (!c.Unwanted || f.hurt(captured)) {
 		f.lastTarget = captured
 	}
-	f.watchHealth(ft.HP, captured)
 	f.watchSlots(ft, captured)
+}
+
+// pickMark chooses the bar the camera faces when the frame shows several:
+// the one nearest where the last one was, less what the mouse turned
+// since; the one nearest the screen's centre when there was none lately
+// or none is near it (Measure's choice).
+func (f *Fighter) pickMark(ft *Features, captured time.Time) {
+	if !ft.Marker {
+		return
+	}
+	focal := float64(ft.Width) / 2 / math.Tan(f.p.HFOVDeg*math.Pi/360)
+	deg := func(x float64) float64 { return math.Atan((x-float64(ft.Width)/2)/focal) * 180 / math.Pi }
+	var turned float64
+	kept := f.cmds[:0]
+	for _, c := range f.cmds {
+		if c.at.After(captured) {
+			kept = append(kept, c)
+		} else {
+			turned += c.yaw // since the last bar, which f.aim is
+		}
+	}
+	if len(ft.Marks) > 1 && !f.markAt.IsZero() && captured.Sub(f.markAt) < time.Second {
+		want, best, bd := f.aim-turned, -1, float64(markJumpDeg)
+		for i, m := range ft.Marks {
+			if d := math.Abs(deg(m.X) - want); d < bd {
+				best, bd = i, d
+			}
+		}
+		if best >= 0 {
+			ft.MarkerX, ft.MarkerY = ft.Marks[best].X, ft.Marks[best].Y
+		}
+	}
+	f.aim, f.markAt, f.cmds = deg(ft.MarkerX), captured, kept
+}
+
+// markJumpDeg is how far a bar may move between two frames, beyond the
+// mouse's own turns, and still be the one faced.
+const markJumpDeg = 12.0
+
+// hurt says the health fell within HurtMS before at.
+func (f *Fighter) hurt(at time.Time) bool {
+	return !f.lastHurt.IsZero() && at.Sub(f.lastHurt) < ms(f.p.HurtMS)
 }
 
 // watchHealth notes hits and heavy hits (HeavyHit lost within a second).
@@ -250,26 +301,42 @@ func (f *Fighter) Tick(now time.Time) Decision {
 		f.lastTick = now
 		return Decision{}
 	}
-	dt := math.Min(0.2, now.Sub(f.lastTick).Seconds())
+	dt := math.Max(0, now.Sub(f.lastTick).Seconds())
 	f.lastTick = now
 	age := now.Sub(f.frameAt)
+	// keys are pressed only on what a recent frame showed, whose exit
+	// nodes were read: a click must not land on a dialogue (a death's
+	// resurrection choices) that opened since
+	f.fresh = age < freshFrame
 	target := f.selected() && age < 1500*time.Millisecond
 	idleFrom := f.lastTarget
 	if idleFrom.IsZero() {
 		idleFrom = f.start
 	}
 	st := Status{Target: target, Marker: f.f.Marker, HP: f.f.HP, Selects: f.selects,
-		UnderAttack: !f.lastHurt.IsZero() && now.Sub(f.lastHurt) < ms(p.HurtMS), Far: f.c.Far && target}
-	if !target {
+		UnderAttack: f.hurt(now), Far: f.c.Far && target, Unconfirmed: f.unconfirmed()}
+	// an unwanted target is fought only while something hits the character
+	wanted := target && (!f.c.Unwanted || st.UnderAttack)
+	st.Unwanted = target && !wanted
+	if !wanted {
 		st.IdleS = now.Sub(idleFrom).Seconds()
 	}
-	d := Decision{}
 	if f.c.Exit {
 		st.Done = true
 		return Decision{Done: true, Status: st}
 	}
+	if p.WaitHitMS > 0 && f.lastHurt.IsZero() {
+		// a defence: nothing until something hits the character
+		st.Waiting = true
+		if now.Sub(f.start) >= ms(p.WaitHitMS) {
+			st.Done = true
+			return Decision{Done: true, Status: st}
+		}
+		return Decision{Status: st}
+	}
+	d := Decision{}
 	facing := f.face(now, dt, target, age, &d, &st)
-	f.move(now, target, facing, &d, &st)
+	f.move(now, wanted, facing, &d, &st)
 	if f.dodge(now, &d, &st) {
 		d.Status = st
 		return d
@@ -277,19 +344,24 @@ func (f *Fighter) Tick(now time.Time) Decision {
 
 	// staying alive comes first: a potion or a heal needs no target
 	f.useSkill(now, false, &d, true)
+	idle := st.IdleS >= float64(p.EndAfterMS)/1000 && !st.UnderAttack
 	switch {
 	case d.Press != "":
 	case !target:
-		if st.UnderAttack || st.IdleS < float64(p.EndAfterMS)/1000 && f.selects == 0 {
+		if st.UnderAttack || !idle && f.selects == 0 {
 			f.selectIfDue(now, &d)
 		}
-		if f.selects >= p.MaxSelects && !st.UnderAttack && st.IdleS >= float64(p.EndAfterMS)/1000 {
-			d.Done, d.Err = true, ErrSelects
-		} else if st.IdleS >= float64(p.EndAfterMS)/1000 && !st.UnderAttack {
-			d.Done = true
+		if idle {
+			f.end(&d)
 		}
-	case f.c.Unwanted && !st.UnderAttack:
-		f.selectIfDue(now, &d)
+	case !wanted:
+		// not one to fight: look for another, and hand the character back
+		// when none turns up
+		if idle {
+			f.end(&d)
+		} else {
+			f.selectIfDue(now, &d)
+		}
 	case st.UnderAttack && st.Far && !p.WalkBlind && !f.farFrom.IsZero() && now.Sub(f.farFrom) > 2*time.Second:
 		// hit while the target is far: something else is hitting; the
 		// nearest enemy (Tab) is that one
@@ -298,11 +370,26 @@ func (f *Fighter) Tick(now time.Time) Decision {
 		f.unstick(now, &d)
 	}
 	if d.Press == "" && !d.Done {
-		f.useSkill(now, target && !st.Far, &d, false)
+		f.useSkill(now, wanted && !st.Far, &d, false)
 	}
 	st.Pressed, st.Selects, st.Done = d.Press, f.selects, d.Done
 	d.Status = st
 	return d
+}
+
+// freshFrame is the oldest frame keys are pressed on.
+const freshFrame = 500 * time.Millisecond
+
+// end ends a fight with nothing left to fight: an error when there never
+// was anything (ErrSelects, ErrNoFight).
+func (f *Fighter) end(d *Decision) {
+	d.Done = true
+	switch {
+	case f.selects >= f.p.MaxSelects:
+		d.Err = ErrSelects
+	case f.lastTarget.IsZero() && f.lastHurt.IsZero():
+		d.Err = ErrNoFight
+	}
 }
 
 // selected says the last frame had a target selected.
@@ -314,12 +401,12 @@ func (f *Fighter) selected() bool {
 }
 
 func (f *Fighter) selectIfDue(now time.Time, d *Decision) {
-	if f.selects >= f.p.MaxSelects || now.Sub(f.lastSelect) < ms(f.p.SelectEveryMS) || now.Sub(f.lastPress) < ms(f.p.GapMS) {
+	if !f.fresh || f.selects >= f.p.MaxSelects || now.Sub(f.lastSelect) < ms(f.p.SelectEveryMS) || now.Sub(f.lastPress) < ms(f.p.GapMS) {
 		return
 	}
 	f.selects++
 	f.lastSelect, f.lastPress = now, now
-	f.closingFrom = time.Time{}
+	f.closingFrom, f.markAt = time.Time{}, time.Time{} // another target, another bar
 	d.Press, d.HoldMS = f.p.Select, 60
 }
 

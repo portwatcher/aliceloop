@@ -53,6 +53,15 @@ func TestCombatNodeValidatesAndGenerates(t *testing.T) {
 	if err := b.Validate(); err == nil || !strings.Contains(err.Error(), "yaw_px_per_degree") {
 		t.Fatalf("a fight without the mouse's gain: %v", err)
 	}
+	b.Nodes[len(b.Nodes)-1].Action.Combat = fightParams()
+	b.Nodes[len(b.Nodes)-1].Action.Combat.WaitForHitMS = 200000
+	if err := b.Validate(); err == nil || !strings.Contains(err.Error(), "wait_for_hit_ms") {
+		t.Fatalf("a defence waiting longer than the fight: %v", err)
+	}
+	b.Nodes[len(b.Nodes)-1].Action.Combat.WaitForHitMS = 1500
+	if err := b.Validate(); err != nil || b.Nodes[len(b.Nodes)-1].Action.Combat.Params().WaitHitMS != 1500 {
+		t.Fatalf("a defence: %v", err)
+	}
 }
 
 // A key name the platform's driver does not know fails the check: a fight's

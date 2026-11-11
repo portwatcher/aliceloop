@@ -26,6 +26,12 @@ type RunOptions struct {
 	// every CheckEveryMS (default 300); nil reads none.
 	Check        func(ctx context.Context, img image.Image) (Checks, error)
 	CheckEveryMS int
+	// Exit reads on every frame whether the fight is over for the recipe
+	// (a dialogue, a death's choices), before the fighter sees the frame:
+	// keys are pressed only on recent frames (Fighter.Tick), so a click
+	// does not land on a dialogue that opened between two checks. It sets
+	// Checks.Exit; nil leaves it to Check.
+	Exit func(ctx context.Context, img image.Image) (bool, error)
 	// Tick is the control period (default 10 ms).
 	Tick time.Duration
 	// Serial makes capture and input take turns (one connection).
@@ -83,9 +89,12 @@ type runner struct {
 	io IO
 	o  RunOptions
 
-	fmu  sync.Mutex           // the fighter
-	dmu  sync.Mutex           // the driver, when serial
-	down map[string]time.Time // control loop only: held keys and when to let go (zero: until told)
+	fmu sync.Mutex // the fighter
+	dmu sync.Mutex // the driver, when serial
+	// down are the keys held, or maybe held (a press that failed half-way),
+	// and when to let go (zero: until told); control loop only, and
+	// releaseAll after it
+	down map[string]time.Time
 
 	mu  sync.Mutex
 	res Result
@@ -119,6 +128,13 @@ func (r *runner) perceive(ctx context.Context) error {
 				return err
 			}
 			checks, lastCheck = c, at
+		}
+		if r.o.Exit != nil {
+			exit, err := r.o.Exit(ctx, img)
+			if err != nil {
+				return err
+			}
+			checks.Exit = exit
 		}
 		r.fmu.Lock()
 		r.f.OnFrame(ft, checks, at)
@@ -199,13 +215,11 @@ func (r *runner) send(ctx context.Context, now time.Time, d Decision) error {
 		until, held := r.down[k]
 		switch {
 		case on && !held:
-			if err := r.key(ctx, k, true); err != nil {
+			if err := r.press(ctx, k, time.Time{}); err != nil {
 				return err
 			}
-			r.down[k] = time.Time{}
 		case !on && held && until.IsZero():
-			delete(r.down, k)
-			if err := r.key(ctx, k, false); err != nil {
+			if err := r.release(ctx, k); err != nil {
 				return err
 			}
 		}
@@ -214,11 +228,26 @@ func (r *runner) send(ctx context.Context, now time.Time, d Decision) error {
 		if _, held := r.down[d.Press]; held {
 			return nil // still down from the last press
 		}
-		if err := r.key(ctx, d.Press, true); err != nil {
-			return err
-		}
-		r.down[d.Press] = now.Add(ms(d.HoldMS))
+		return r.press(ctx, d.Press, now.Add(ms(d.HoldMS)))
 	}
+	return nil
+}
+
+// press holds a key until until (zero: until released). It is booked as
+// held before the press is sent, so one that reached the game and then
+// failed is still let go.
+func (r *runner) press(ctx context.Context, key string, until time.Time) error {
+	r.down[key] = until
+	return r.device(func() error { return r.io.Key(ctx, key, true) })
+}
+
+// release lets go of a key; it stays booked as held until that went
+// through.
+func (r *runner) release(ctx context.Context, key string) error {
+	if err := r.device(func() error { return r.io.Key(ctx, key, false) }); err != nil {
+		return err
+	}
+	delete(r.down, key)
 	return nil
 }
 
@@ -226,8 +255,7 @@ func (r *runner) send(ctx context.Context, now time.Time, d Decision) error {
 func (r *runner) letGo(ctx context.Context, now time.Time) error {
 	for k, until := range r.down {
 		if !until.IsZero() && !now.Before(until) {
-			delete(r.down, k)
-			if err := r.key(ctx, k, false); err != nil {
+			if err := r.release(ctx, k); err != nil {
 				return err
 			}
 		}
@@ -235,16 +263,11 @@ func (r *runner) letGo(ctx context.Context, now time.Time) error {
 	return nil
 }
 
-func (r *runner) key(ctx context.Context, key string, down bool) error {
-	return r.device(func() error { return r.io.Key(ctx, key, down) })
-}
-
 // releaseAll lets go of every key, under a context of its own.
 func (r *runner) releaseAll(ctx context.Context) {
 	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 	defer cancel()
 	for k := range r.down {
-		_ = r.key(rctx, k, false)
-		delete(r.down, k)
+		_ = r.release(rctx, k)
 	}
 }

@@ -25,9 +25,12 @@ type CombatParams struct {
 	// nearest enemy (default TAB).
 	Forward string `json:"forward,omitempty"`
 	Select  string `json:"select,omitempty"`
-	// Far, Unwanted and Exit are recipe nodes read on a frame a few times a
-	// second: the target is out of reach; it is not one to fight; the fight
-	// is over (a dialogue opened).
+	// Far and Unwanted are recipe nodes read on a frame a few times a
+	// second: the target is out of reach; it is not one to fight (it is
+	// neither attacked nor walked at unless it hits the character). Exit
+	// nodes are read on every frame: the fight is over (a dialogue, a
+	// death's choices), and no key is pressed on a frame they were not
+	// read on.
 	Far      string   `json:"far,omitempty"`
 	Unwanted string   `json:"unwanted,omitempty"`
 	Exit     []string `json:"exit,omitempty"`
@@ -60,6 +63,12 @@ type CombatParams struct {
 	GapMS      int `json:"gap_ms,omitempty"`
 	EndAfterMS int `json:"end_after_ms,omitempty"`
 	MaxSelects int `json:"max_selects,omitempty"`
+	// WaitForHitMS makes the fight a defence: nothing is pressed until the
+	// character's health falls, and with no hit within this long the
+	// action ends at once, successfully (0: fight at once). A recipe's
+	// "hurt" state (health below its maximum) also holds while health
+	// regenerates after a fight; a defence answers only a hit.
+	WaitForHitMS int `json:"wait_for_hit_ms,omitempty"`
 	// TimeoutMS caps the fight (1-3600000).
 	TimeoutMS int `json:"timeout_ms"`
 }
@@ -79,6 +88,9 @@ func (p CombatParams) Validate() error {
 	}
 	if p.EvadeEveryMS < 0 || p.EvadeEveryMS > 60000 || p.HeavyHit < 0 || p.HeavyHit > 1 || p.ApproachMS < 0 || p.ApproachMS > 120000 {
 		return fmt.Errorf("%s needs evade_every_ms 0-60000, heavy_hit 0-1 and approach_ms 0-120000", Combat)
+	}
+	if p.WaitForHitMS < 0 || p.WaitForHitMS > 60000 || p.WaitForHitMS >= p.TimeoutMS {
+		return fmt.Errorf("%s wait_for_hit_ms must be 0-60000 and shorter than timeout_ms", Combat)
 	}
 	for _, n := range p.Nodes() {
 		if strings.TrimSpace(n) != n {
@@ -104,7 +116,8 @@ func (p CombatParams) Params() combat.Params {
 	return combat.Params{HFOVDeg: p.HFOVDeg, YawPxPerDeg: p.YawPxPerDegree, Forward: p.Forward, Select: p.Select,
 		GapMS: p.GapMS, EndAfterMS: p.EndAfterMS, MaxSelects: p.MaxSelects, WalkBlind: p.WalkBlind,
 		StrafeLeft: or(p.Strafe[0], "A"), StrafeRight: or(p.Strafe[1], "D"), StrafeMS: p.StrafeMS,
-		Evade: p.Evade, EvadeEveryMS: p.EvadeEveryMS, HeavyHit: p.HeavyHit, Back: p.Back, Jump: p.Jump, ApproachMS: p.ApproachMS}
+		Evade: p.Evade, EvadeEveryMS: p.EvadeEveryMS, HeavyHit: p.HeavyHit, Back: p.Back, Jump: p.Jump, ApproachMS: p.ApproachMS,
+		WaitHitMS: p.WaitForHitMS}
 }
 
 func or(s, def string) string {

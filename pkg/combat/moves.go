@@ -21,8 +21,9 @@ func (f *Fighter) face(now time.Time, dt float64, target bool, age time.Duration
 		err -= c.yaw
 	}
 	st.AimDeg = err
-	f.w = turn.Rate(f.w, err, dt, p.Turn)
-	if dx := f.px.Of(f.w*dt, p.YawPxPerDeg); dx != 0 {
+	var deg float64
+	f.w, deg = turn.Step(f.w, err, dt, p.Turn)
+	if dx := f.px.Of(deg, p.YawPxPerDeg); dx != 0 {
 		d.DX = dx
 		f.cmds = append(f.cmds, command{at: now, yaw: float64(dx) / p.YawPxPerDeg})
 	}
@@ -30,7 +31,8 @@ func (f *Fighter) face(now time.Time, dt float64, target bool, age time.Duration
 }
 
 // move holds the movement keys: walk in on a far target ahead, step back
-// from one too close, circle one in reach.
+// from one too close, circle one in reach; target is a target to fight
+// (an unwanted one is not walked at).
 func (f *Fighter) move(now time.Time, target, facing bool, d *Decision, st *Status) {
 	p := f.p
 	if target && st.Far {
@@ -76,7 +78,7 @@ func (f *Fighter) sideKey() string {
 // roll. It says whether this tick is the roll.
 func (f *Fighter) dodge(now time.Time, d *Decision, st *Status) bool {
 	p := f.p
-	if p.Evade == "" || !f.evade.IsZero() && now.Sub(f.evade) < ms(p.EvadeEveryMS) {
+	if p.Evade == "" || !f.fresh || !f.evade.IsZero() && now.Sub(f.evade) < ms(p.EvadeEveryMS) {
 		return false
 	}
 	why := ""
@@ -111,7 +113,7 @@ func (f *Fighter) unstick(now time.Time, d *Decision) {
 		f.selectIfDue(now, d)
 		return
 	}
-	if now.Sub(f.jumpAt) >= 2*time.Second && now.Sub(f.lastPress) >= ms(p.GapMS) {
+	if f.fresh && now.Sub(f.jumpAt) >= 2*time.Second && now.Sub(f.lastPress) >= ms(p.GapMS) {
 		f.jumpAt, f.lastPress = now, now
 		d.Press, d.HoldMS = p.Jump, 80
 	}

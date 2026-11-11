@@ -28,8 +28,10 @@ type combatDetail struct {
 }
 
 // combat is AliceCombat: the fight runs pkg/combat's loop on the session's
-// driver (LiveInput) while the pipeline waits, reading the recipe's Far,
-// Unwanted and Exit nodes on a frame a few times a second.
+// driver (LiveInput, frames of the recipe's client size) while the
+// pipeline waits, reading the recipe's Far, Unwanted, Close, Danger and
+// Target nodes on a frame a few times a second and its Exit nodes on every
+// frame.
 func (c *Components) combat(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	var p node.CombatParams
 	err := decode(arg.CustomActionParam, &p)
@@ -47,9 +49,10 @@ func (c *Components) combat(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	}
 	rctx, cancel := context.WithTimeout(c.context(), time.Duration(p.TimeoutMS)*time.Millisecond)
 	defer cancel()
-	var live LiveInput = maaLive{io}
-	if c.Live != nil {
-		live = c.Live
+	live, err := c.liveFor(io)
+	if err != nil {
+		c.record(node.Combat, arg.CurrentTaskName, false, nil, err, nil)
+		return false
 	}
 	if !live.Foreground() {
 		if err := live.Move(rctx, 0, 0); err != nil {
@@ -85,12 +88,15 @@ func (c *Components) combat(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 					return ch, err
 				}
 			}
+			return ch, nil
+		},
+		Exit: func(_ context.Context, img image.Image) (bool, error) {
 			for _, n := range p.Exit {
-				if ch.Exit, err = io.hits(img, n); err != nil || ch.Exit {
-					return ch, err
+				if hit, err := io.hits(img, n); err != nil || hit {
+					return hit, err
 				}
 			}
-			return ch, nil
+			return false, nil
 		},
 		OnTick: func(_ time.Time, d combat.Decision) {
 			mu.Lock()

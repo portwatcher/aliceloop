@@ -32,6 +32,20 @@ func (c Color) has(r, g, b uint8) bool {
 	return r >= c.Lo[0] && r <= c.Hi[0] && g >= c.Lo[1] && g <= c.Hi[1] && b >= c.Lo[2] && b <= c.Hi[2]
 }
 
+// validate refuses a range no pixel can be in (lo above hi in a channel)
+// and one left unset (both ends black).
+func (c Color) validate(what string) error {
+	for i := range 3 {
+		if c.Lo[i] > c.Hi[i] {
+			return fmt.Errorf("combat: %s lo %v is above hi %v: no pixel is in it", what, c.Lo, c.Hi)
+		}
+	}
+	if c.Hi == [3]uint8{} {
+		return fmt.Errorf("combat: %s is not set (lo and hi both black)", what)
+	}
+	return nil
+}
+
 // Spec is the game's screen for fighting: where to read what a player
 // reads, and the skills.
 type Spec struct {
@@ -135,6 +149,14 @@ func (s Spec) Validate() error {
 	if len(s.Marker) == 0 || s.NameMin <= 0 || s.MarkerMin <= 0 {
 		return errors.New("combat: marker boxes, name_min and marker_min are required")
 	}
+	for _, c := range []struct {
+		what string
+		c    Color
+	}{{"name_color", s.NameColor}, {"marker_color", s.MarkerColor}, {"hp_color", s.HPColor}} {
+		if err := c.c.validate(c.what); err != nil {
+			return err
+		}
+	}
 	for _, b := range append(append([]Box(nil), s.Marker...), s.Ignore...) {
 		if err := in(b, "marker or ignore"); err != nil {
 			return err
@@ -168,10 +190,36 @@ func (s Spec) Validate() error {
 		if z.Min <= 0 {
 			return fmt.Errorf("combat: danger zone %s needs min, the pixels that mean danger", z.Name)
 		}
+		if err := z.Color.validate("danger zone " + z.Name + " color"); err != nil {
+			return err
+		}
+	}
+	return s.validateChains()
+}
+
+// validateChains checks the combos: after names another skill, and
+// following the chain ends at a skill pressed on its own; a skill after
+// itself, or two after each other, could never be pressed.
+func (s Spec) validateChains() error {
+	after := map[string]string{}
+	for _, k := range s.Skills {
+		after[k.Name] = k.After
 	}
 	for _, k := range s.Skills {
-		if k.After != "" && (!names[k.After] || k.WithinMS == 0) {
+		if k.After == "" {
+			continue
+		}
+		if _, ok := after[k.After]; !ok || k.After == k.Name || k.WithinMS == 0 {
 			return fmt.Errorf("combat: skill %s: after names another skill and needs within_ms", k.Name)
+		}
+		n := k.After
+		for range s.Skills {
+			if n = after[n]; n == "" {
+				break
+			}
+		}
+		if n != "" {
+			return fmt.Errorf("combat: skill %s: its after chain goes round in a circle, so none of it is ever pressed", k.Name)
 		}
 	}
 	return nil
