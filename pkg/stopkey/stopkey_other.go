@@ -9,4 +9,4 @@ func watch(Key, func()) (func(), error) {
 	return func() {}, errors.New("no system-wide hotkey on this platform")
 }
 
-func pollDown(Key) bool { return false }
+func pollState(Key) state { return state{} }

@@ -118,36 +118,98 @@ func Watch(ctx context.Context, k Key, note func(string)) (context.Context, func
 	}
 }
 
+// Virtual keys: Pause, and what Pause sends while Ctrl is down (the
+// keyboard sends Break, VK_CANCEL, for Ctrl+Pause).
+const (
+	vkPause  = 0x13
+	vkCancel = 0x03
+)
+
+// combo is one system-wide hotkey registration: modifiers and a key.
+type combo struct{ Modifiers, VK uint32 }
+
+// combos are the registrations under which k fires. A registered hotkey
+// matches only its exact modifiers: Pause alone would not fire while a
+// recipe holds Shift or Ctrl, so k is registered with every set of further
+// modifiers too (a chord such as Ctrl+Alt+End still needs Ctrl and Alt).
+// Pause with Ctrl down arrives as VK_CANCEL, registered as well. The first
+// is k itself.
+func (k Key) combos() []combo {
+	if k.Off() {
+		return nil
+	}
+	var out []combo
+	free := uint32(ModAlt|ModControl|ModShift|ModWin) &^ k.Modifiers
+	for extra := uint32(0); extra <= free; extra++ {
+		if extra&^free != 0 {
+			continue
+		}
+		mods := k.Modifiers | extra
+		out = append(out, combo{mods, k.VK})
+		if k.VK == vkPause && mods&ModControl != 0 {
+			out = append(out, combo{mods, vkCancel})
+		}
+	}
+	return out
+}
+
+// vks are the virtual keys whose state counts as k's when polled.
+func (k Key) vks() []uint32 {
+	if k.VK == vkPause {
+		return []uint32{vkPause, vkCancel}
+	}
+	return []uint32{k.VK}
+}
+
+// state is one read of a key: down now (with its modifiers), and pressed
+// since the previous read (GetAsyncKeyState's low bit), so a tap shorter
+// than the poll still counts.
+type state struct{ down, pressed bool }
+
 // pollEvery is how often Poll reads the key's state.
-const pollEvery = 30 * time.Millisecond
+const pollEvery = 10 * time.Millisecond
 
-// down is pollDown, replaced by tests.
-var down = pollDown
+// read is pollState, replaced by tests.
+var read = pollState
 
-// Poll calls pressed once when k goes down, reading the key's state every
-// 30 ms until ctx ends: for a process that must not register the hotkey,
+// Prime reads k once and forgets the answer: the next process to read it
+// sees only presses from now on (best effort; Windows does not promise
+// whose read clears "pressed since the last read"). The run calls it just
+// before it starts the elevated helper.
+func Prime(k Key) {
+	if !k.Off() {
+		read(k)
+	}
+}
+
+// Poll calls pressed once when k is pressed, reading the key's state every
+// 10 ms until ctx ends: for a process that must not register the hotkey,
 // the elevated helper of an elevated game, which is the only process that
 // sees the key while that game is in the foreground (UIPI, measured
-// 2026-11-03 with Aion 2). A key already down when polling starts counts
-// only after its release.
+// 2026-11-03 with Aion 2). The stop latches: a key already down at the
+// first read, or pressed since the last read (a tap between two reads, a
+// press while the helper was starting), counts at once. A stop key is
+// pressed to stop; one that was held or pressed while the helper started
+// is a stop, not a key to wait out.
 func Poll(ctx context.Context, k Key, pressed func()) {
 	if k.Off() {
 		return
 	}
+	if s := read(k); s.down || s.pressed {
+		pressed()
+		return
+	}
 	t := time.NewTicker(pollEvery)
 	defer t.Stop()
-	was := down(k)
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			now := down(k)
-			if now && !was {
+			if s := read(k); s.down || s.pressed {
 				pressed()
 				return
 			}
-			was = now
 		}
 	}
 }

@@ -35,9 +35,12 @@ type msg struct {
 	pt      struct{ x, y int32 }
 }
 
-// watch registers the hotkey on a thread of its own, whose message loop a
-// thread hotkey (no window) is posted to, and calls pressed on each press.
-// The release posts WM_QUIT to that thread and waits for it to unregister.
+// watch registers the hotkey, under each of its combos, on a thread of
+// its own, whose message loop a thread hotkey (no window) is posted to,
+// and calls pressed on each press. The key itself must register; a combo
+// with further modifiers that another program (or Windows: Win+Pause)
+// holds is left out. The release posts WM_QUIT to that thread and waits
+// for it to unregister.
 func watch(k Key, pressed func()) (func(), error) {
 	ready := make(chan error, 1)
 	done := make(chan struct{})
@@ -47,11 +50,17 @@ func watch(k Key, pressed func()) (func(), error) {
 		runtime.LockOSThread()
 		defer runtime.UnlockOSThread()
 		tid = windows.GetCurrentThreadId()
-		if r, _, err := procRegisterHotKey.Call(0, hotkeyID, uintptr(k.Modifiers|modNoRepeat), uintptr(k.VK)); r == 0 {
-			ready <- fmt.Errorf("RegisterHotKey: %w", err)
-			return
+		for i, c := range k.combos() {
+			id := uintptr(hotkeyID + i)
+			if r, _, err := procRegisterHotKey.Call(0, id, uintptr(c.Modifiers|modNoRepeat), uintptr(c.VK)); r == 0 {
+				if i == 0 {
+					ready <- fmt.Errorf("RegisterHotKey: %w", err)
+					return
+				}
+				continue
+			}
+			defer procUnregisterHotKy.Call(0, id)
 		}
-		defer procUnregisterHotKy.Call(0, hotkeyID)
 		ready <- nil
 		var m msg
 		for {
@@ -59,7 +68,7 @@ func watch(k Key, pressed func()) (func(), error) {
 			if int32(r) <= 0 {
 				return
 			}
-			if m.message == wmHotkey && m.wParam == hotkeyID {
+			if m.message == wmHotkey && m.wParam >= hotkeyID && m.wParam < hotkeyID+32 {
 				pressed()
 			}
 		}
@@ -79,15 +88,24 @@ func watch(k Key, pressed func()) (func(), error) {
 
 var procGetAsyncKeyState = user32.NewProc("GetAsyncKeyState")
 
-func keyDown(vk uint32) bool {
+// asyncKey is GetAsyncKeyState: down now, and pressed since the last call.
+func asyncKey(vk uint32) state {
 	r, _, _ := procGetAsyncKeyState.Call(uintptr(vk))
-	return r&0x8000 != 0
+	return state{down: r&0x8000 != 0, pressed: r&1 != 0}
 }
 
-// pollDown reports whether k and its modifiers are down now.
-func pollDown(k Key) bool {
-	if !keyDown(k.VK) {
-		return false
+// pollState reads k's keys (each one, so that every "pressed since the
+// last read" bit is consumed) and then whether its modifiers are down;
+// further modifiers held do not matter.
+func pollState(k Key) state {
+	var s state
+	for _, vk := range k.vks() {
+		r := asyncKey(vk)
+		s.down = s.down || r.down
+		s.pressed = s.pressed || r.pressed
+	}
+	if !s.down && !s.pressed {
+		return s
 	}
 	for _, m := range []struct {
 		bit uint32
@@ -98,11 +116,11 @@ func pollDown(k Key) bool {
 		}
 		down := false
 		for _, vk := range m.vk {
-			down = down || keyDown(vk)
+			down = down || asyncKey(vk).down
 		}
 		if !down {
-			return false
+			return state{}
 		}
 	}
-	return true
+	return s
 }

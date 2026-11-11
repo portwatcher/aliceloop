@@ -83,24 +83,92 @@ func TestOffAndUnavailableKeysLeaveTheRunAlone(t *testing.T) {
 	}
 }
 
-func TestPollFiresOnceOnAPressAfterARelease(t *testing.T) {
-	defer func(d func(Key) bool) { down = d }(down)
-	// Down at the start (held from before the run), released, pressed.
-	states := []bool{true, true, false, false, true, true}
+// pollWith runs Poll over states, one per read (then nothing), and
+// returns the presses and the reads it made.
+func pollWith(t *testing.T, k Key, states []state) (presses, reads int) {
+	t.Helper()
+	defer func(r func(Key) state) { read = r }(read)
 	var i atomic.Int32
-	down = func(Key) bool {
+	read = func(Key) state {
 		n := int(i.Add(1)) - 1
 		if n >= len(states) {
-			return false
+			return state{}
 		}
 		return states[n]
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer cancel()
-	presses := 0
-	Poll(ctx, Key{Name: "Pause", VK: 0x13}, func() { presses++ })
-	if presses != 1 || int(i.Load()) != 5 {
-		t.Fatalf("presses %d after %d reads", presses, i.Load())
+	Poll(ctx, k, func() { presses++ })
+	return presses, int(i.Load())
+}
+
+func TestPollLatchesAPressAHeldKeyAndAShortTap(t *testing.T) {
+	pause := Key{Name: "Pause", VK: 0x13}
+	// Pressed after a few idle reads.
+	if p, n := pollWith(t, pause, []state{{}, {}, {down: true}, {down: true}}); p != 1 || n != 3 {
+		t.Fatalf("a press: %d presses after %d reads", p, n)
 	}
-	Poll(ctx, Key{}, func() { t.Fatal("an off key pressed") })
+	// Held while the helper started: a stop, not a key to wait out.
+	if p, n := pollWith(t, pause, []state{{down: true}}); p != 1 || n != 1 {
+		t.Fatalf("held at the start: %d presses after %d reads", p, n)
+	}
+	// Tapped between two reads: only the "pressed since" bit saw it.
+	if p, n := pollWith(t, pause, []state{{}, {pressed: true}}); p != 1 || n != 2 {
+		t.Fatalf("a short tap: %d presses after %d reads", p, n)
+	}
+	// Pressed while the helper was starting (before its first read).
+	if p, _ := pollWith(t, pause, []state{{pressed: true}}); p != 1 {
+		t.Fatalf("a press before the first read: %d presses", p)
+	}
+	if p, _ := pollWith(t, pause, nil); p != 0 {
+		t.Fatal("no press fired")
+	}
+	if p, n := pollWith(t, Key{}, []state{{down: true}}); p != 0 || n != 0 {
+		t.Fatal("an off key pressed")
+	}
+}
+
+// The hotkey fires whatever further modifiers a recipe holds; a chord
+// still needs its own. Ctrl+Pause arrives as VK_CANCEL.
+func TestCombosRegisterTheKeyUnderEveryFurtherModifier(t *testing.T) {
+	has := func(cs []combo, c combo) bool {
+		for _, x := range cs {
+			if x == c {
+				return true
+			}
+		}
+		return false
+	}
+	pause, _ := Parse("Pause")
+	cs := pause.combos()
+	if cs[0] != (combo{0, vkPause}) || len(cs) != 16+8 {
+		t.Fatalf("Pause: %d combos, first %+v", len(cs), cs[0])
+	}
+	for _, c := range []combo{{ModShift, vkPause}, {ModAlt | ModShift, vkPause}, {ModControl, vkCancel}, {ModControl | ModShift, vkCancel}} {
+		if !has(cs, c) {
+			t.Errorf("Pause lacks %+v", c)
+		}
+	}
+	chord, _ := Parse("Ctrl+Alt+End")
+	cs = chord.combos()
+	if cs[0] != (combo{ModControl | ModAlt, 0x23}) || len(cs) != 4 {
+		t.Fatalf("Ctrl+Alt+End: %+v", cs)
+	}
+	for _, c := range cs {
+		if c.Modifiers&(ModControl|ModAlt) != ModControl|ModAlt || c.VK != 0x23 {
+			t.Errorf("Ctrl+Alt+End registered without its chord: %+v", c)
+		}
+	}
+	if !has(cs, combo{ModControl | ModAlt | ModShift | ModWin, 0x23}) {
+		t.Error("Ctrl+Alt+End with Shift and Win held")
+	}
+	if (Key{}).combos() != nil {
+		t.Error("an off key registers")
+	}
+	if v := pause.vks(); len(v) != 2 || v[1] != vkCancel {
+		t.Errorf("Pause polls %v", v)
+	}
+	if v := chord.vks(); len(v) != 1 || v[0] != 0x23 {
+		t.Errorf("End polls %v", v)
+	}
 }
