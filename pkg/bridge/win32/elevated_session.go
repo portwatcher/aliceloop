@@ -157,14 +157,23 @@ func serveControllerSession(parent context.Context, connection net.Conn, driver 
 			held.begin(r)
 			done := make(chan controllerResponse, 1)
 			result = done
-			go func() { done <- controllerOperation(operationCtx, driver, r) }()
+			go func() { done <- recoveredOperation(operationCtx, driver, r) }()
 		case response := <-result:
 			active()
 			active, result = nil, nil
 			lastOperationErr = response.operationErr
 			held.finish(activeRequest, response.Error == "")
+			if stopped && response.Error == "" && controllerInputOperation(activeRequest.Operation) {
+				// The stop came while this input was on its way: whatever
+				// it pressed is released below and the parent told so.
+				response.Error = "stopped by the stop key"
+			}
 			var releaseErr error
-			if response.Error != "" && !pendingCancel {
+			// After a stop every held input is released once the operation
+			// in flight settles, whatever its outcome: an operation that
+			// ignores its context (a capture) still succeeds, and nothing
+			// else would let go of a key_down before the parent closes.
+			if (response.Error != "" || stopped) && !pendingCancel {
 				releaseErr = held.release(driver, timeout)
 				if releaseErr != nil {
 					response.Error = errors.Join(lastOperationErr, releaseErr).Error()
@@ -185,6 +194,20 @@ func serveControllerSession(parent context.Context, connection net.Conn, driver 
 			}
 		}
 	}
+}
+
+// recoveredOperation runs one operation and turns its panic into an
+// error response: a panic in a goroutine of its own would end the helper
+// at once, past every release, with the keys it pressed still down
+// system-wide. As an error the session releases them and goes on.
+func recoveredOperation(ctx context.Context, driver bridge.TargetDriver, r controllerRequest) (response controllerResponse) {
+	defer func() {
+		if p := recover(); p != nil {
+			err := fmt.Errorf("controller operation %s panicked: %v", r.Operation, p)
+			response = controllerResponse{Error: err.Error(), operationErr: err}
+		}
+	}()
+	return controllerOperation(ctx, driver, r)
 }
 
 // controllerInputOperation reports whether an operation sends input to

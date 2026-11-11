@@ -86,11 +86,10 @@ func (d *Driver) Connect(ctx context.Context) error {
 		if d.PermissionNotice != nil {
 			d.PermissionNotice("Approve the Windows administrator permission prompt to connect to this target, or cancel to stop the run.")
 		}
-		remote, err := connectElevated(ctx, h, d.StopKey)
+		remote, err := connectElevated(ctx, h, d.StopKey, d.OnStopKey)
 		if err != nil {
 			return err
 		}
-		remote.onStop = d.OnStopKey
 		d.remote = remote
 	}
 	if !needed {
@@ -135,6 +134,14 @@ func (d *Driver) CaptureRaw(ctx context.Context) (*image.RGBA, error) {
 }
 
 func (d *Driver) captureRaw(ctx context.Context) (*image.RGBA, error) {
+	return d.captureClient(ctx, nil, true)
+}
+
+// captureClient captures the client area into dst when it has the
+// client's size (a new image otherwise). restore brings a minimized
+// window back first; a viewer, which must send the window nothing, passes
+// false and gets an error for a minimized window instead.
+func (d *Driver) captureClient(ctx context.Context, dst *image.RGBA, restore bool) (*image.RGBA, error) {
 	if e := ctx.Err(); e != nil {
 		return nil, e
 	}
@@ -149,7 +156,11 @@ func (d *Driver) captureRaw(ctx context.Context) (*image.RGBA, error) {
 	// elevated helper, the only one Windows lets restore an elevated game
 	// (an unelevated caller's ShowWindow is refused); a full-screen game
 	// minimizes itself whenever it loses the foreground (2026-10-27).
-	restoreMinimized(ctx, d.hwnd)
+	if restore {
+		restoreMinimized(ctx, d.hwnd)
+	} else if iconic, _, _ := user.NewProc("IsIconic").Call(d.hwnd); iconic != 0 {
+		return nil, fmt.Errorf("window is minimized")
+	}
 	var r rect
 	if ok, _, _ := user.NewProc("GetClientRect").Call(d.hwnd, uintptr(unsafe.Pointer(&r))); ok == 0 {
 		return nil, fmt.Errorf("GetClientRect failed")
@@ -191,7 +202,10 @@ func (d *Driver) captureRaw(ctx context.Context) (*image.RGBA, error) {
 		ClrUsed, ClrImportant  uint32
 	}
 	info := bitmapInfo{Size: 40, Width: int32(w), Height: -int32(h), Planes: 1, BitCount: 32}
-	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	img := dst
+	if img == nil || img.Rect != image.Rect(0, 0, w, h) || img.Stride != 4*w {
+		img = image.NewRGBA(image.Rect(0, 0, w, h))
+	}
 	lines, _, _ := gdi.NewProc("GetDIBits").Call(dc, bmp, 0, uintptr(h), uintptr(unsafe.Pointer(&img.Pix[0])), uintptr(unsafe.Pointer(&info)), 0)
 	if lines != uintptr(h) {
 		return nil, fmt.Errorf("GetDIBits failed")

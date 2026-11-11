@@ -103,6 +103,37 @@ failure is reported, with its pending state retained for another close attempt.
 If a device is unplugged during a press, software cannot guarantee delivery of
 the release; reconnect it and inspect the target before continuing.
 
+A key-up is always delivered: through the elevated helper it has a two-second
+deadline of its own, so a caller whose context has already ended still releases
+(the local driver's key-up never looked at the context).
+
+Pause is sent as Windows' keyboard class driver reports it: the E1 prefix with
+make code 1D, then 45 (Interception's `INTERCEPTION_KEY_E1`). `MapVirtualKey`
+returns it as `0xE11D`; earlier builds kept only `1D` and sent Left Ctrl.
+
+### When the elevated helper dies
+
+The helper keeps the authoritative ledger of held input and releases it
+whenever its session ends, normally or by its parent's loss. A panic inside one
+operation is turned into that operation's error, after which the session
+releases as for any failure; a panic in the session itself releases while it
+unwinds, and the helper finally closes its Interception connection, which sends
+the key-up of every key and button it wrote down.
+
+What the helper cannot cover is its own sudden end: `TerminateProcess` (a
+stalled helper reaped three seconds after Close, a person or an anti-cheat
+ending it). For that the run keeps a ledger of its own: every key of a
+`key_down` or of a hold in flight, the button of a tap or drag in flight, the
+keys of text in flight. An entry goes only when the helper acknowledged the
+release (a successful `key_up` or finished hold, a clean cancellation ACK), so
+the ledger errs towards too many key-ups, which a game ignores. When the helper
+process ends before the run closed it, or had to be terminated, the run opens
+an Interception connection of its own and sends those key-ups: Interception
+writes at the device level, below UIPI, so an unelevated process can release a
+key an elevated game holds. A failure is returned by the driver's Close. What
+remains: without a usable Interception device in the run's process (the driver
+removed, the device unplugged), nothing can release the keys.
+
 `InputText` supports CAPTCHA text consisting of Latin letters, digits and
 spaces (1–200 bytes). It translates the whole string with the target thread's
 keyboard layout before sending any key, accounts for Caps Lock, and sends
@@ -147,6 +178,17 @@ On 2026-11-02, Windows 11 build 26300 with one 1920×1080 monitor (details in
 - Check coordinates on a second monitor with negative origin.
 - Through the elevated helper: Stop during permission, and closing the owning
   process during a held input.
+- The input-safety changes of 2026-11-11, so far checked only by tests on macOS
+  (fakes of the helper's driver and of the pipe): end the helper with Task
+  Manager during a `key_down` W and check that W comes up (the run's own
+  Interception release); press Pause during a long capture with W held by
+  `key_down`; check that a sent Pause arrives as Pause (raw input VKey 0x13,
+  E1), not Left Ctrl; check that Pause stops a run while the recipe holds
+  Shift, and that Ctrl+Pause (VK_CANCEL) does; tap Pause as briefly as possible
+  during an elevated run; press Pause right after approving the permission
+  prompt, before the helper is up. If an elevated run stops at once with
+  "stopped by the Pause hotkey" without a press, the helper's first read of
+  `GetAsyncKeyState`'s "pressed since the last read" bit was stale: report it.
 - A device already in enforcement of the Windows Driver Policy.
 - Genshin Impact and Zenless Zone Zero. Their live results predate this path, and
   previous SendInput game results are not evidence for it.
@@ -162,11 +204,29 @@ On 2026-11-03, with Aion 2 (elevated) in the foreground, an unelevated
 process received neither a registered hotkey (Pause) nor the key's state
 through `GetAsyncKeyState`; an elevated one received both. A run therefore
 passes its stop key (`stop_hotkey`, Pause by default) to the elevated
-helper as a fifth argument. The helper polls the key every 30 ms; a press
-cancels the operation in progress, releases held input, refuses every
-further input and flags each response, and the run's process ends the run
-with "stopped by the Pause hotkey". The run's own process still registers
-the hotkey for an unelevated game.
+helper as a fifth argument. The helper polls the key every 10 ms and latches it:
+the key down, or `GetAsyncKeyState`'s "pressed since the last read" bit
+set, stops, so a tap shorter than the poll counts, and so does a key held
+or pressed while the helper was starting (the run reads the key once just
+before it starts the helper, to begin that bit's window there; Windows does
+not promise whose read clears it). A press cancels the operation in
+progress, refuses every further input and flags each response; held input
+is released at once when nothing runs, or as soon as the operation in
+flight returns, whatever its outcome: a capture ignores its context and
+succeeds, and a `key_down` crossed by the stop is released and answered as
+stopped. The run is told by the first response, the ready handshake
+included, and ends with "stopped by the Pause hotkey". A press on the
+permission prompt's secure desktop reaches no process; decline the prompt
+to stop there.
+
+The run's own process still registers the hotkey for an unelevated game. A
+registered hotkey matches only its exact modifiers, so the key is
+registered with every set of further modifiers as well (Pause also fires
+while a recipe holds Shift, Ctrl or Alt; a chord such as Ctrl+Alt+End still
+needs Ctrl and Alt), and Pause with Ctrl down, which the keyboard sends as
+Break (VK_CANCEL), is registered too. A combination another program or
+Windows holds (Win+Pause) is left out; the key itself must register. The
+helper's poll checks the same keys and accepts further modifiers.
 
 Live, 2026-11-03 21:32 JST: during a run of `examples/aion2_main_quest`
 with Aion 2 in the foreground, Pause ended the run within about a second

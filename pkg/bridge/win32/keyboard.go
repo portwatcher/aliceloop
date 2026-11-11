@@ -66,3 +66,29 @@ func waitKeyboardHold(ctx context.Context, duration time.Duration, foreground fu
 		}
 	}
 }
+
+// scanFromMapped is the Interception stroke of a virtual key from what
+// MapVirtualKey(vk, MAPVK_VK_TO_VSC_EX) returned: the scan code in the low
+// byte and its prefix in the high one (E0 extended, E1 for Pause, whose
+// 0xE11D was once sent as a bare 1D, Left Ctrl).
+func scanFromMapped(vk int, mapped uint32) (keyboardInput, error) {
+	if vk == 0x13 { // Pause: E1 1D 45 on every layout
+		return keyboardInput{Scan: 0x1D, Flags: keyScanCode | keyE1}, nil
+	}
+	if mapped&0xff == 0 {
+		return keyboardInput{}, fmt.Errorf("no Windows scan code for key %d", vk)
+	}
+	key := keyboardInput{Scan: uint16(mapped & 0xff), Flags: keyScanCode}
+	switch mapped & 0xff00 {
+	case 0xe000:
+		key.Flags |= keyExtended
+	case 0xe100:
+		key.Flags |= keyE1
+	}
+	// Some keyboard layouts map the generic cursor VKs to keypad scan codes
+	// without the E0 prefix. These names mean the dedicated cursor keys.
+	if vk >= 37 && vk <= 40 {
+		key.Flags |= keyExtended
+	}
+	return key, nil
+}

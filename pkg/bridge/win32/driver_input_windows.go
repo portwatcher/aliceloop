@@ -6,9 +6,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 	"image"
 	"strings"
+	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 )

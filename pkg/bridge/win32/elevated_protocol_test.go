@@ -62,7 +62,7 @@ func TestElevatedControllerStreamsCaptureAndReleasesInputOnStop(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- serveController(context.Background(), child, driver, func() error { return nil }) }()
 	var reaped atomic.Int32
-	remote := &elevatedController{connection: parent, reap: func() { reaped.Add(1) }}
+	remote := &elevatedController{connection: parent, reap: func() bool { reaped.Add(1); return false }}
 	defer remote.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()

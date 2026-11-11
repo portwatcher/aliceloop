@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
@@ -115,11 +116,20 @@ type elevatedController struct {
 	gate           chan struct{}
 	nextID         uint64
 	cleanupTimeout time.Duration
-	reap           func()
-	once           sync.Once
+	// reap ends the helper process after the pipe closed; it reports
+	// whether it had to terminate it (a stalled helper never released).
+	reap   func() (terminated bool)
+	once   sync.Once
+	closed atomic.Bool
 	// onStop is called once when a response says the stop key was pressed.
 	onStop   func()
 	stopOnce sync.Once
+	// ledger is the run's account of the input the helper holds, released
+	// through orphanRelease when the helper dies without releasing it.
+	ledger        parentLedger
+	orphanRelease orphanRelease
+	orphanMu      sync.Mutex
+	orphanErr     error
 }
 
 func (d *elevatedController) Name() string { return "win32 elevated controller" }
@@ -177,8 +187,18 @@ func (d *elevatedController) KeyDown(ctx context.Context, key string) error {
 	_, err := d.call(ctx, controllerRequest{Operation: "key_down", Key: key})
 	return err
 }
+
+// KeyUp is delivered even when ctx has ended: a release must not depend
+// on its caller remembering context.WithoutCancel (the local driver's
+// KeyUp ignores ctx too). It has a deadline of its own instead.
 func (d *elevatedController) KeyUp(ctx context.Context, key string) error {
-	_, err := d.call(ctx, controllerRequest{Operation: "key_up", Key: key})
+	timeout := d.cleanupTimeout
+	if timeout <= 0 {
+		timeout = controllerCleanupTimeout
+	}
+	release, cancel := context.WithTimeout(context.WithoutCancel(ctx), timeout)
+	defer cancel()
+	_, err := d.call(release, controllerRequest{Operation: "key_up", Key: key})
 	return err
 }
 func (d *elevatedController) MouseMoveRel(ctx context.Context, x, y int) error {
@@ -200,14 +220,21 @@ func (d *elevatedController) Wheel(ctx context.Context, at *image.Point, notches
 	_, err := d.call(ctx, request)
 	return err
 }
+
+// Close ends the session: the helper releases what it holds and exits.
+// A helper that had to be terminated, or that had died before, could not:
+// the run releases its ledger itself, and Close reports when that failed.
 func (d *elevatedController) Close() error {
 	d.once.Do(func() {
+		d.closed.Store(true)
 		d.connection.Close()
-		if d.reap != nil {
-			d.reap()
+		if d.reap != nil && d.reap() {
+			d.releaseOrphaned()
 		}
 	})
-	return nil
+	d.orphanMu.Lock()
+	defer d.orphanMu.Unlock()
+	return d.orphanErr
 }
 
 func controllerOperation(ctx context.Context, driver bridge.TargetDriver, r controllerRequest) controllerResponse {

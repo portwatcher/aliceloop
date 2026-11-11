@@ -36,8 +36,11 @@ type Viewer struct{}
 
 func NewViewer(string) (*Viewer, error)                         { return nil, unavailable() }
 func (*Viewer) CaptureRaw(context.Context) (*image.RGBA, error) { return nil, unavailable() }
-func (*Viewer) Foreground() bool                                { return false }
-func NeedsElevation(string) (bool, error)                       { return false, unavailable() }
+func (*Viewer) CaptureRawInto(context.Context, *image.RGBA) (*image.RGBA, error) {
+	return nil, unavailable()
+}
+func (*Viewer) Foreground() bool          { return false }
+func NeedsElevation(string) (bool, error) { return false, unavailable() }
 
 // Beep sounds nothing off Windows.
 func Beep(int, int) {}

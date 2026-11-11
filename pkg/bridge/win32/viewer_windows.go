@@ -10,7 +10,9 @@ import (
 )
 
 // Viewer captures a window and sends it nothing (a recording of the
-// player's own play): no input device opened, no elevated helper. Run
+// player's own play): no input device opened, no elevated helper, and no
+// restore of a minimized window (a full-screen game minimizes itself when
+// the player alt-tabs away; restoring it would fight the player). Run
 // from a process at the window's integrity level (NeedsElevation).
 type Viewer struct{ d Driver }
 
@@ -23,8 +25,17 @@ func NewViewer(title string) (*Viewer, error) {
 	return &Viewer{d: Driver{hwnd: h}}, nil
 }
 
-// CaptureRaw captures the window's client area.
-func (v *Viewer) CaptureRaw(ctx context.Context) (*image.RGBA, error) { return v.d.captureRaw(ctx) }
+// CaptureRaw captures the window's client area; a minimized window is an
+// error, not restored.
+func (v *Viewer) CaptureRaw(ctx context.Context) (*image.RGBA, error) {
+	return v.d.captureClient(ctx, nil, false)
+}
+
+// CaptureRawInto is CaptureRaw into dst's pixels when dst has the
+// client's size: a recording reuses its frame buffers.
+func (v *Viewer) CaptureRawInto(ctx context.Context, dst *image.RGBA) (*image.RGBA, error) {
+	return v.d.captureClient(ctx, dst, false)
+}
 
 // Foreground says whether the window has the foreground.
 func (v *Viewer) Foreground() bool { return v.d.Foreground() }

@@ -12,9 +12,12 @@ import (
 // and MOUSE_INPUT_DATA (24 bytes), rather than Win32 INPUT or HID reports.
 // Protocol: https://github.com/oblitum/Interception/blob/master/library/interception.c
 const (
-	keyExtended         = 0x0001
-	keyUp               = 0x0002
-	keyScanCode         = 0x0008
+	keyExtended = 0x0001
+	keyUp       = 0x0002
+	keyScanCode = 0x0008
+	// keyE1 marks a key sent with the E1 prefix: Pause, the only one, is
+	// E1 1D 45 on the wire (no Win32 KEYEVENTF_ value; this package's own).
+	keyE1               = 0x0100
 	mouseAbsolute       = 0x0001
 	mouseVirtualDesktop = 0x0002
 )
@@ -63,18 +66,42 @@ func mouseButtonFlag(vk int, up bool) uint16 {
 	return down
 }
 
-func keyboardPacket(k keyboardInput) []byte {
-	b := make([]byte, 12)
-	binary.LittleEndian.PutUint16(b[2:], k.Scan)
+// keyboardPackets are the KEYBOARD_INPUT_DATA packets of one key stroke.
+// Most keys are one packet. Pause is two, as the keyboard class driver
+// reports it: make code 1D with KEY_E1, then 45 (Interception's
+// INTERCEPTION_KEY_E1 is that same flag, 4).
+func keyboardPackets(k keyboardInput) [][]byte {
 	var flags uint16
 	if k.Flags&keyUp != 0 {
-		flags |= 1
-	} // KEY_BREAK
+		flags |= 1 // KEY_BREAK
+	}
 	if k.Flags&keyExtended != 0 {
-		flags |= 2
-	} // KEY_E0
-	binary.LittleEndian.PutUint16(b[4:], flags)
-	return b
+		flags |= 2 // KEY_E0
+	}
+	if k.Flags&keyE1 != 0 {
+		flags |= 4 // KEY_E1
+	}
+	packet := func(scan, flags uint16) []byte {
+		b := make([]byte, 12)
+		binary.LittleEndian.PutUint16(b[2:], scan)
+		binary.LittleEndian.PutUint16(b[4:], flags)
+		return b
+	}
+	out := [][]byte{packet(k.Scan, flags)}
+	if k.Flags&keyE1 != 0 && k.Scan == 0x1D {
+		out = append(out, packet(0x45, flags&1))
+	}
+	return out
+}
+
+// writeKey writes a stroke's packets in order; the first failure stops it.
+func writeKey(device packetDevice, k keyboardInput) error {
+	for _, p := range keyboardPackets(k) {
+		if err := device.write(p); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func mousePacket(m mouseInput) []byte {
@@ -99,7 +126,7 @@ func (i *interceptionInput) sendKey(k keyboardInput) error {
 	if k.Scan == 0 || k.Scan > 0xff {
 		return fmt.Errorf("invalid keyboard scan code: %d", k.Scan)
 	}
-	id := uint32(k.Scan) | (k.Flags&keyExtended)<<16
+	id := uint32(k.Scan) | (k.Flags&(keyExtended|keyE1))<<16
 	if k.Flags&keyUp == 0 {
 		if i.keys == nil {
 			i.keys = map[uint32]keyboardInput{}
@@ -108,7 +135,7 @@ func (i *interceptionInput) sendKey(k keyboardInput) error {
 	}
 	// A failed or short write may have reached the device. Remember down
 	// before sending; only an acknowledged up clears the pending release.
-	if err := i.keyboard.write(keyboardPacket(k)); err != nil {
+	if err := writeKey(i.keyboard, k); err != nil {
 		return err
 	}
 	if k.Flags&keyUp != 0 {
@@ -177,7 +204,7 @@ func (i *interceptionInput) releaseKeysLocked() error {
 	var failures []error
 	for id, k := range i.keys {
 		k.Flags |= keyUp
-		if err := i.keyboard.write(keyboardPacket(k)); err != nil {
+		if err := writeKey(i.keyboard, k); err != nil {
 			failures = append(failures, err)
 		} else {
 			delete(i.keys, id)

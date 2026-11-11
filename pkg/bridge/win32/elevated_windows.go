@@ -36,16 +36,23 @@ func pipeProcess(connection net.Conn, server bool) (uint32, error) {
 	return pid, err
 }
 
-func connectElevated(ctx context.Context, hwnd uintptr, stop stopkey.Key) (*elevatedController, error) {
+// connectElevated starts the elevated helper. onStop is wired before the
+// ready handshake, so a stop the helper saw while it started (its first
+// response is flagged) reaches the run at once.
+func connectElevated(ctx context.Context, hwnd uintptr, stop stopkey.Key, onStop func()) (*elevatedController, error) {
 	spec := "off"
 	if !stop.Off() {
 		spec = stop.Name
+		// Read the key once here, so that the helper's first read of
+		// "pressed since the last read" starts from now (best effort: see
+		// docs/windows-input.md).
+		stopkey.Prime(stop)
 	}
-	return connectElevatedUsing(ctx, hwnd, launchElevated, spec)
+	return connectElevatedUsing(ctx, hwnd, launchElevated, onStop, spec)
 }
 
 // extra are further helper arguments: the stop key's spec.
-func connectElevatedUsing(ctx context.Context, hwnd uintptr, launch func([]string) (windows.Handle, error), extra ...string) (*elevatedController, error) {
+func connectElevatedUsing(ctx context.Context, hwnd uintptr, launch func([]string) (windows.Handle, error), onStop func(), extra ...string) (*elevatedController, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -125,13 +132,14 @@ func connectElevatedUsing(ctx context.Context, hwnd uintptr, launch func([]strin
 			connection.Close()
 			continue
 		}
-		controller := &elevatedController{connection: connection}
+		controller := &elevatedController{connection: connection, onStop: onStop, orphanRelease: releaseThroughInterception}
 		if err = controller.Connect(startup); err != nil {
 			controller.Close()
 			return nil, err
 		}
 		owned := process
-		controller.reap = func() { reapController(owned) }
+		controller.reap = func() bool { return reapController(owned) }
+		watchHelperExit(owned, controller)
 		process = 0
 		return controller, nil
 	}
@@ -230,6 +238,18 @@ func RunElevatedHelper(ctx context.Context, args []string) error {
 	}
 	input, inputErr := openInterception()
 	driver := &Driver{hwnd: uintptr(hwnd), input: input, inputErr: inputErr}
+	// A panic on this goroutine (the session's loop) runs the session's
+	// own releases while it unwinds; this is the last resort after them:
+	// Interception's own record of every key and button it pressed down.
+	// A panic in an operation is recovered where it runs (recoveredOperation).
+	defer func() {
+		if p := recover(); p != nil {
+			if input != nil {
+				_ = input.Close()
+			}
+			panic(p)
+		}
+	}()
 	// The stop key, which this elevated process receives while the game is
 	// in the foreground. It is polled, not registered: the run's own
 	// process may hold the hotkey (for an unelevated game), and a hotkey
