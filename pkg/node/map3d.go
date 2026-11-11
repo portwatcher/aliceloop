@@ -43,6 +43,11 @@ type Map3DSpec struct {
 	// the waypoints are the video character's positions (the map's
 	// loc/characters.json). 0 follows the camera.
 	CameraArm float64 `json:"camera_arm,omitempty"`
+	// MapBuild, when set, is the build of the map the leg was written for
+	// (map.json's build, which tools/routemap's follow stage copies here):
+	// a leg run on another build of the map fails before it moves, since
+	// its blind stretches, events and route seconds came from that build.
+	MapBuild string `json:"map_build,omitempty"`
 }
 
 func (s Map3DSpec) Validate() error {
@@ -56,6 +61,9 @@ func (s Map3DSpec) Validate() error {
 	}
 	if s.HFOVDeg != 0 && (s.HFOVDeg < 20 || s.HFOVDeg > 150) || s.Width < 0 || s.Width > 4096 || s.MaxKeypoints < 0 || s.MaxKeypoints > 8192 || s.CameraArm < 0 || s.CameraArm > 50 {
 		return fmt.Errorf("%s map3d needs hfov_deg 20–150, width 0–4096, max_keypoints 0–8192 and camera_arm 0–50", Navigate)
+	}
+	if s.MapBuild != "" && !map3d.BuildID.MatchString(s.MapBuild) {
+		return fmt.Errorf("%s map3d map_build %q is not a map's build id (8–64 lowercase hex digits)", Navigate, s.MapBuild)
 	}
 	return nil
 }

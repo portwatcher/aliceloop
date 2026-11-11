@@ -25,7 +25,7 @@ A task is a **recipe** (§8.3): a Maa pipeline, AliceLoop node parameters, an at
 
 Rules that follow from the decisions:
 
-1. **Per-game data is allowed where a game needs it**: world map images and features, coordinate routes with move modes and arrival actions (BetterGI-style), a screen catalog of named screens with signatures, templates, ROIs and key bindings. **Recorded input is never allowed**: no tapes, no replay of recorded keystrokes, and no use of Maa's record/replay controllers.
+1. **Per-game data is allowed where a game needs it**: world map images and features, coordinate routes with move modes and arrival actions (BetterGI-style), a screen catalog of named screens with signatures, templates, ROIs and key bindings. **Recorded input is never replayed open-loop** (wording revised 2026-11-11): no tapes, no replay of recorded keystrokes or mouse moves on their own clock, and no use of Maa's record/replay controllers. Every input a run sends is decided from what the current frame shows. Recordings are allowed as material to learn from: `aliceloop record` logs a player's own inputs beside the video to build a route map and to read where events happen, and `follow` repeats a walkthrough by steering closed-loop toward the author's views at the progress it localizes, never by replaying the author's or the player's inputs. Training a model on such logs is allowed on the same terms: the model then decides from live frames. The rule exists so a run reacts to the game, which an open-loop replay cannot.
 2. **No engine change per game.** Once the binary ships, every per-game need is recipe data and data repair is the mechanism. A need data cannot express is an *engine gap*: the outer loop stops and reports it instead of patching the engine.
 3. **`needs_user` is not part of a run.** Runtime blockers go through an ordered resolver chain (§8.6).
 4. **A run's model use is bounded, never free-form (revised 2026-10-30, twice).** A daily run still costs $0 on its happy path: a ranked decision calls the decider only when two or more candidates are eligible, and the model-backed resolvers only on a blocker. The first two stages choose among the recipe's own nodes or decline; the third, computer use, lets the configured LLM drive the screen with the inputs a desktop agent has (click, drag, key, typed text, wheel, a native-resolution crop), one step per call, only after the recipe's recoveries did not clear the blocker, and requires completion to be confirmed by the model on a fresh full-screen observation. All three share one per-run cap (`run_budget_usd`, `run_model_calls`) on top of the ledger's ceiling; a run without a key or with a cap of 0 makes no model calls. Building and repairing a recipe remain the open-ended model uses, always under a spend cap.
@@ -181,6 +181,10 @@ portwatcher/aliceloop/
 12. `aliceloop update [--check]` — the newest GitHub release, installed in place of the executable unless `--check` (§2.4).
 13. `aliceloop bench [--suite run|cook-dry|cook] [--scenario NAME]... [--seeds N] [--baseline FILE]` — the simulator's scenarios under seeded perturbations, run through the engine (or cooked by the scripted model, or by a real one on request), scored into results that compare across commits ([bench.md](bench.md)).
 14. `aliceloop locate MAP (--window TITLE | --frames DIR) [--hud FILE] [--hfov DEG] [--seconds N] [--server URL]` — live frames localized in a 3D route map through the local model service, each fix logged to the map's `live/` for the Map page (§5); capture only, no input.
+15. `aliceloop calibrate MAP --window TITLE --plan FILE [--hud FILE] [--hfov DEG]` — what each control input does, measured by localizing before and after it in a 3D route map: the mouse's pixels per degree of yaw and pitch, walking speed, the camera's arm ([follow.md §3](follow.md)).
+16. `aliceloop follow MAP (--window TITLE | --frames DIR | --replay RUN | --simulate) ...` — repeat a stretch of a walkthrough by the author's views at the progress it localizes (§5, [follow.md](follow.md)); `--replay` and `--simulate` test the follower without the game.
+17. `aliceloop combat --window TITLE --spec FILE [--fight --yaw-px N]` — read what a fight reads from the screen, or fight one fight without a recipe ([combat.md](combat.md)).
+18. `aliceloop record --window TITLE [--fps N] [--seconds N]` — the game window as a video and every input with its time on the same clock, as material for a route map, never replayed (rule 1, [record.md](record.md)).
 
 ---
 
@@ -262,7 +266,7 @@ This section says why the recipe looks as it does; what it is, field by field, i
 | `map_frame` | a `node.MapFrame`: how route coordinates map onto a `world_map` image (origin pixel, pixels per unit, y axis down or up), so routes imported from another tool and a map localizer share one space |
 | `key_bindings` | the game's key bindings (no consumer yet) |
 
-There is no attachment kind for recorded input.
+There is no attachment kind for recorded input: a recording ([record.md](record.md)) stays on the machine as material for a route map, never as recipe data that a run plays back.
 
 `aliceloop import bettergi` produces route and map_frame attachments from BetterGI's Genshin data as an attachment pack (`manifest.json` lists recipe attachments plus external files such as the world map, which a pack never contains); see [bettergi_import.md](bettergi_import.md). A cook registers a map image attached to it as a `world_map` from its copy under `attachments/`, or stitches the game's own full-screen map into one ([harness.md](harness.md#maps)).
 
@@ -540,7 +544,7 @@ Where the code carries these out is [contract S](contract.md#s1).
 
 - No model improvisation at run time. Revised on 2026-10-30: a run may call a model to choose among the recipe's own nodes — `AliceDecide`'s candidates, the manifest's `recoveries` on a blocker — or to decline; and, revised again the same day, once those recoveries did not clear a blocker, the configured LLM may operate the screen with ordinary computer-use inputs (click, drag, key, typed text, wheel, zoom), one step per call, at most 32 steps per blocker within the shared run caps, with completion confirmed on a fresh full-screen model turn. It never writes a recipe node. Everything runs under the per-run caps `run_budget_usd` and `run_model_calls` (the `$0` rule of 2026-10-28 was meant against the $20 spent on an open-ended run on 2026-10-25; the caps keep that guarantee). Spend caps are mandatory for every model use.
 - The core build is CGO-free; tests pass with no Maa libraries, no device and no API key; native tests skip without the runtime.
-- No recorded input, no engine change per game; per-game knowledge lives in recipe data.
+- No open-loop replay of recorded input, no engine change per game; per-game knowledge lives in recipe data.
 - The owner confirms every paid run and every push to `main`.
 
 ### Phases

@@ -435,7 +435,7 @@ The owner's standing rules are [design.md §9 D4](design.md#d4-standing-rules); 
 
 <a id="s2"></a>**S2. Spend caps are mandatory for every model use:** [C7](#c7), [D6](#d6).
 
-<a id="s3"></a>**S3. No recorded input; per-game knowledge is recipe data:** [R5](#r5), [R7](#r7), [N8](#n8).
+<a id="s3"></a>**S3. No open-loop replay of recorded input; per-game knowledge is recipe data:** [R5](#r5), [R7](#r7), [N8](#n8).
 
 <a id="s4"></a>**S4. A cook writes no frame-space value a live frame did not measure, unless an open assumption names it, and an open assumption keeps the recipe unverified:** [C5](#c5), [C10](#c10). The validator does not check this ([R6](#r6)): a hand-written recipe is trusted as data.
 

@@ -48,6 +48,48 @@ type RoutePose struct {
 	HasCharacter bool
 }
 
+// Build is the build id map.json records: a hash of what the map was
+// exported from, the same for an identical rebuild (tools/routemap's
+// export stage). A map exported before 2026-11-11 has none: "".
+func Build(dir string) (string, error) {
+	raw, err := os.ReadFile(filepath.Join(dir, "map.json"))
+	if err != nil {
+		return "", err
+	}
+	var m struct {
+		Build string `json:"build"`
+	}
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return "", fmt.Errorf("%s/map.json: %w", dir, err)
+	}
+	return m.Build, nil
+}
+
+// BuildID is what a map's build id looks like.
+var BuildID = regexp.MustCompile(`^[0-9a-f]{8,64}$`)
+
+// CheckBuild refuses a map whose build is not want: a leg written for one
+// build of a map (its blind stretches, events and route seconds come from
+// that build's check) may not fit another. An empty want checks nothing.
+func CheckBuild(dir, want string) error {
+	if want == "" {
+		return nil
+	}
+	got, err := Build(dir)
+	if err != nil {
+		return err
+	}
+	if got != want {
+		have := "no build id (exported before 2026-11-11)"
+		if got != "" {
+			have = "build " + got
+		}
+		return fmt.Errorf("map3d: %s has %s, but the leg was written for build %s: regenerate the legs from the map's follow.json "+
+			"(tools/routemap/pipeline.py, stage follow) or, after checking its blind stretches and events, set map_build to the map's build", dir, have, want)
+	}
+	return nil
+}
+
 // LoadRoute reads map.json's route, ordered by time.
 func LoadRoute(dir string) ([]RoutePose, error) {
 	raw, err := os.ReadFile(filepath.Join(dir, "map.json"))

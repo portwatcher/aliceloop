@@ -237,6 +237,7 @@ func TestMap3DParamsValidate(t *testing.T) {
 			p.Localizer.Map3D = &Map3DSpec{Map: "m", HUD: [][4]float64{{0.9, 0, 0.2, 0.1}}}
 		},
 		"fov":            func(p *NavigateParams) { p.Localizer.Map3D = &Map3DSpec{Map: "m", HFOVDeg: 200} },
+		"map_build":      func(p *NavigateParams) { p.Localizer.Map3D = &Map3DSpec{Map: "m", MapBuild: "not hex"} },
 		"route attached": func(p *NavigateParams) { p.Target.Route = "r" },
 		"to before from": func(p *NavigateParams) { p.Target.To = 1900 },
 		"camera3d on hud": func(p *NavigateParams) {

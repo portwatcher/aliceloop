@@ -20,6 +20,13 @@ func (l *maaLeg) Map3D(ctx context.Context, s node.Map3DSpec) (node.Map3DLocator
 	if l.map3d == nil {
 		return nil, errors.New(node.Navigate + " map3d: no model service in this session: set model_python in ~/.aliceloop/config.yaml")
 	}
+	// a leg written for another build of the map fails before the
+	// service starts
+	if dir, err := map3d.Dir(l.map3d.Root, s.Map); err != nil {
+		return nil, err
+	} else if err := map3d.CheckBuild(dir, s.MapBuild); err != nil {
+		return nil, err
+	}
 	client, dir, err := l.map3d.Client(ctx, s.Map)
 	if err != nil {
 		return nil, err

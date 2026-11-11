@@ -240,3 +240,29 @@ func TestStartedServiceOutlivesItsCallersContext(t *testing.T) {
 		t.Fatal("the service still answers after Close")
 	}
 }
+
+func TestCheckBuildRefusesAnotherBuild(t *testing.T) {
+	dir := t.TempDir()
+	write := func(body string) {
+		if err := os.WriteFile(filepath.Join(dir, "map.json"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(`{"route": [], "build": "0123456789ab"}`)
+	if err := CheckBuild(dir, ""); err != nil {
+		t.Fatalf("no build asked for: %v", err)
+	}
+	if err := CheckBuild(dir, "0123456789ab"); err != nil {
+		t.Fatalf("the same build: %v", err)
+	}
+	if err := CheckBuild(dir, "ba9876543210"); err == nil || !strings.Contains(err.Error(), "build 0123456789ab") {
+		t.Fatalf("another build: %v", err)
+	}
+	write(`{"route": []}`)
+	if err := CheckBuild(dir, "0123456789ab"); err == nil || !strings.Contains(err.Error(), "no build id") {
+		t.Fatalf("a map from before build ids: %v", err)
+	}
+	if !BuildID.MatchString("0123456789ab") || BuildID.MatchString("XYZ") || BuildID.MatchString("abc") {
+		t.Fatal("build id pattern")
+	}
+}
