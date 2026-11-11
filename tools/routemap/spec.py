@@ -40,9 +40,21 @@ DEFAULTS = {
     'dense': {},
     'export': {'notes': [], 'level': 'first,last'},
     'locdb': {'pose_max_error_px': 16.0},
-    'check': {'min_located': 0.9, 'located_inliers': 100, 'max_blind_s': 4.0, 'max_jump_deg': 30.0,
-              'max_step_ratio': 8.0, 'max_link_rotation_deg': 6.0, 'max_link_scale_spread': 0.3, 'min_locdb_keypoints': 50},
+    # A frame is located by the self check with located_inliers of its own keypoints, within
+    # max_position_share of the route's length and max_view_deg of its map pose. The link limits
+    # apply to every shared frame that agrees with the link (the max), and at most max_link_outliers
+    # of a link's shared frames may disagree.
+    'check': {'min_located': 0.9, 'located_inliers': 100, 'max_position_share': 0.02, 'max_view_deg': 10.0,
+              'max_blind_s': 4.0, 'max_turn_deg_s': 600.0, 'max_step_ratio': 8.0, 'max_link_rotation_deg': 6.0,
+              'max_link_scale_spread': 0.3, 'max_link_outliers': 0.34, 'min_locdb_keypoints': 50},
 }
+# The keys a description may have at the top, and in sections DEFAULTS does not list in full.
+TOP_KEYS = {'name', 'title', 'source', 'work', 'maps_root'} | set(DEFAULTS)
+KEYS = {'video': {'file', 'start', 'end', 'fps', 'offset'}, 'gameplay': {'regions', 'exclude', 'reference'}}
+ITEM_KEYS = {'gameplay region': {'name', 'box', 'min'}, 'segment': {'label', 'from', 'to', 'move'},
+             'event': {'kind', 'at', 'label', 'note', 'node'}}
+# Keys that were renamed: the old name says where to look.
+RENAMED = {'check': {'max_jump_deg': 'max_turn_deg_s (degrees a second, not a step between two frames)'}}
 # Keys of earlier descriptions that the light map has no use for.
 RETIRED = {
     'masks': {'character', 'carried', 'nameplate', 'swim_arc', 'max_character_share'},
@@ -127,9 +139,30 @@ def _box(b, what):
         raise SpecError(f'{what}: a box is [x, y, width, height] in video pixels, got {b!r}')
 
 
+def _unknown(where, have, known):
+    unknown = sorted(set(have) - set(known))
+    if unknown:
+        raise SpecError(f'{where}: unknown keys {", ".join(unknown)} (known: {", ".join(sorted(known))})')
+
+
 def validate(d):
     if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,63}', str(d.get('name', ''))):
         raise SpecError('name: lowercase letters, digits, - and _ (the map directory under ~/.aliceloop/maps)')
+    _unknown('the description', d, TOP_KEYS)
+    for sec, keys in RENAMED.items():
+        for k, now in keys.items():
+            if k in d.get(sec, {}):
+                raise SpecError(f'{sec}.{k} is now {sec}.{now}')
+    for sec, keys in KEYS.items():
+        if not isinstance(d.get(sec), dict):
+            raise SpecError(f'[{sec}] is a section')
+        _unknown(sec, d[sec], keys)
+    for what, sec in (('gameplay region', d['gameplay'].get('regions', [])), ('segment', d.get('segments', [])),
+                      ('event', d.get('events', []))):
+        for item in sec:
+            if not isinstance(item, dict):
+                raise SpecError(f'{what} {item!r}: a table')
+            _unknown(f'{what} {item.get("name") or item.get("label") or ""}'.rstrip(), item, ITEM_KEYS[what])
     v = d.get('video', {})
     for k in ('file', 'start', 'end'):
         if k not in v:
@@ -193,3 +226,8 @@ def validate(d):
         raise SpecError('keyframes: min_shift is a share of the frame\'s width (0: every gameplay frame), max_gap_s is positive')
     if d['locdb']['pose_max_error_px'] <= 0:
         raise SpecError('locdb.pose_max_error_px: pixels of a 1920-wide frame, positive')
+    c = d['check']
+    if (c['max_turn_deg_s'] <= 0 or c['max_position_share'] <= 0 or c['max_view_deg'] <= 0
+            or not 0 <= c['max_link_outliers'] < 1):
+        raise SpecError('check: max_turn_deg_s, max_position_share and max_view_deg are positive; '
+                        'max_link_outliers is a share below 1')

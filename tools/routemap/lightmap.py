@@ -8,15 +8,18 @@ and a depth map per frame, so no incremental reconstruction, bundle
 adjustment or model merging is needed:
 
 - Windows. The model runs on overlapping windows, each with its own world
-  and scale. Two consecutive windows share frames, and for a shared frame
-  both hold a pose and a depth map of the same picture: the rotations give
-  the rotation between the two worlds, the depth ratio their scale and the
-  camera centres the translation (chain).
+  and scale. Two consecutive windows share frames, and pixels of a shared
+  frame lifted by its depth in each window are one point in two worlds: a
+  robust similarity over those points chains the windows (winchain.py).
+  A frame both windows hold takes a blend of its two poses, weighted by how
+  centrally it sits in each, so the seam between windows is continuous.
 - Tracks. Keypoints matched between frames near in time are the same point
   when the two cameras' poses agree: the one lies on the other's epipolar
-  line, or their depth lifts land on each other (verify). That drops what
-  moves against the scene and most wrong matches. Matches joined across
-  frames are a track.
+  line, or their depth lifts land on each other (verify). Where the camera
+  barely moved for the depth it sees, epipolar lines say nothing and the
+  rotation between the cameras must carry the one keypoint onto the other.
+  That drops what moves against the scene and most wrong matches. Matches
+  joined across frames are a track.
 - Points. A keypoint's position is triangulated from the rays of its
   track's keypoints near it in time and the cameras' poses (points): the
   depth is not needed where the camera moved, and that is where depth is
@@ -35,84 +38,9 @@ bundle-adjusted COLMAP map, with a pose error threshold twice as wide.
 
 Everything here is numpy; the models run in the stages that call it.
 """
-import glob
-import pathlib
-
 import numpy as np
 
-
-class ChainError(RuntimeError):
-    pass
-
-
-class Window:
-    """One VGGT-Omega window file (stage_vggt.py)."""
-
-    def __init__(self, path):
-        z = np.load(path)
-        self.path = pathlib.Path(path)
-        self.names = [str(n) for n in z['names']]
-        self.t = z['t'].astype(np.float64)
-        ext = z['extrinsic'].astype(np.float64)
-        self.R, self.tv = ext[:, :, :3], ext[:, :, 3]          # camera from window world, OpenCV axes
-        self.K = z['intrinsic'].astype(np.float64)             # for the model's image, image_hw
-        self.depth = z['depth'].astype(np.float32)             # z-depth, at every stride-th pixel of the model's image
-        self.conf = z['depth_conf'].astype(np.float32)
-        self.hw = tuple(int(x) for x in z['image_hw'])
-        self.stride = int(z['depth_stride']) if 'depth_stride' in z.files else max(1, round(self.hw[1] / self.depth.shape[2]))
-
-    def centre(self, i):
-        return -self.R[i].T @ self.tv[i]
-
-
-def load_windows(directory):
-    paths = sorted(glob.glob(str(pathlib.Path(directory) / 'win*.npz')))
-    if not paths:
-        raise ChainError(f'no VGGT-Omega windows in {directory}')
-    return [Window(p) for p in paths]
-
-
-def rot_mean(Rs):
-    """The rotation closest to a set of rotations (chordal mean)."""
-    u, _, vt = np.linalg.svd(np.sum(Rs, 0))
-    return u @ np.diag([1, 1, np.linalg.det(u @ vt)]) @ vt
-
-
-def rot_deg(a, b):
-    return float(np.degrees(np.arccos(np.clip((np.trace(a.T @ b) - 1) / 2, -1, 1))))
-
-
-def chain(windows, min_shared=5):
-    """Similarities (s, R, t) taking each window's world to the first one's,
-    x_0 = s R x_k + t, and what each link between two windows measured."""
-    sims, links = [(1.0, np.eye(3), np.zeros(3))], []
-    for k in range(1, len(windows)):
-        a, b = windows[k - 1], windows[k]
-        shared = [n for n in b.names if n in a.names]
-        if len(shared) < min_shared:
-            raise ChainError(f'{b.path.name} shares {len(shared)} frames with {a.path.name} (at least {min_shared})')
-        ia, ib = [a.names.index(n) for n in shared], [b.names.index(n) for n in shared]
-        ratios, Rs = [], []
-        for x, y in zip(ia, ib):
-            ok = (a.conf[x] >= np.median(a.conf[x])) & (b.conf[y] >= np.median(b.conf[y])) & (b.depth[y] > 0)
-            ratios.append(float(np.median(a.depth[x][ok] / b.depth[y][ok])) if ok.any() else np.nan)
-            Rs.append(a.R[x].T @ b.R[y])
-        ratios = np.array(ratios)
-        if not np.isfinite(ratios).any():
-            raise ChainError(f'{b.path.name}: no confident depth on the frames shared with {a.path.name}')
-        s, Rm = float(np.nanmedian(ratios)), rot_mean(np.array(Rs))
-        Ca, Cb = np.array([a.centre(x) for x in ia]), np.array([b.centre(y) for y in ib])
-        ts = Ca - s * (Rm @ Cb.T).T
-        t = np.median(ts, 0)
-        extent = float(np.linalg.norm(Ca.max(0) - Ca.min(0)))
-        res = [rot_deg(Rm, r) for r in Rs]
-        links.append(dict(window=k, shared=len(shared), scale=round(s, 4),
-                          scale_spread=round(float(np.nanstd(np.log(ratios))), 4),
-                          rotation_residual=round(float(np.median(res)), 2), rotation_residual_max=round(float(np.max(res)), 2),
-                          translation_residual=round(float(np.median(np.linalg.norm(ts - t, axis=1)) / extent), 4) if extent > 0 else 0.0))
-        s0, R0, t0 = sims[-1]
-        sims.append((s0 * s, R0 @ Rm, s0 * (R0 @ t) + t0))
-    return sims, links
+from winchain import ChainError, Window, chain, load_windows, rot_deg, rot_mean, umeyama  # noqa: F401  (lightmap's API)
 
 
 class Frame:
@@ -122,6 +50,17 @@ class Frame:
         self.name, self.t, self.window = name, t, window
         self.R, self.C, self.K = R, C, K                # camera from map; centre; intrinsics for hw
         self.depth, self.valid, self.hw, self.stride = depth, valid, hw, stride
+        self._near = None
+
+    @property
+    def near_depth(self):
+        """A near depth of what the frame sees (the 25th percentile of its
+        valid depth), NaN without any: how far a point is that moves most
+        in the picture when the camera moves."""
+        if self._near is None:
+            d = self.depth[self.valid]
+            self._near = float(np.percentile(d, 25)) if d.size else float('nan')
+        return self._near
 
     @property
     def view(self):
@@ -171,24 +110,48 @@ class Frame:
         return np.stack([(u + 0.5) * image_wh[0] / w - 0.5, (v + 0.5) * image_wh[1] / h - 0.5], 1), z
 
 
-def frames(windows, sims, conf_quantile=0.25, max_grad=0.06):
-    """Every frame once, from the window where it sits most centrally, in the
-    chain's frame. Depth is invalid below the frame's conf_quantile of
-    confidence and where log depth changes by more than max_grad a pixel."""
-    out, central = {}, {}
+def frames(windows, sims, conf_quantile=0.25, max_grad=0.06, links=()):
+    """Every frame once, in the chain's frame. A frame in one window takes
+    that window's camera; one in two (the overlap) a blend of both, each
+    weighted by how centrally the frame sits in its window (rotations by a
+    weighted chordal mean, centres linearly), so the poses do not step at
+    the seam. A frame a link found the two windows disagree on is not
+    blended. Depth and intrinsics come from the window where the frame sits
+    most centrally; depth is invalid below the frame's conf_quantile of
+    confidence and where log depth changes by more than max_grad a pixel
+    of the model's image (the depth grid holds every stride-th one)."""
+    disagree = {n for l in links for n in l.get('outliers', [])}
+    seen = {}
     for k, w in enumerate(windows):
         s, Rk, tk = sims[k]
         n = len(w.names)
         for i, name in enumerate(w.names):
-            c = min(i, n - 1 - i)
-            if name in central and central[name] >= c:
-                continue
-            d = w.depth[i]
-            gy, gx = np.gradient(np.log(np.maximum(d, 1e-6)))
-            valid = (d > 0) & (w.conf[i] >= np.quantile(w.conf[i], conf_quantile)) & (np.hypot(gx, gy) < max_grad)
-            central[name] = c
-            out[name] = Frame(name, float(w.t[i]), k, w.R[i] @ Rk.T, s * (Rk @ w.centre(i)) + tk, w.K[i], d * s, valid, w.hw, w.stride)
+            weight = min(i, n - 1 - i) + 1
+            seen.setdefault(name, []).append((weight, k, i, w.R[i] @ Rk.T, s * (Rk @ w.centre(i)) + tk))
+    out = {}
+    for name, occ in seen.items():
+        if name in disagree and len(occ) > 1:
+            # the windows disagree on this frame: take it from the one where it turns least
+            # against its neighbours, the other one got it wrong
+            occ = [min(occ, key=lambda o: _kink(windows[o[1]], o[2]))]
+        weight, k, i, R, C = max(occ, key=lambda o: o[0])     # the most central; the earlier window on a tie
+        if len(occ) > 1:
+            wts = np.array([o[0] for o in occ], np.float64)
+            R = rot_mean(np.array([o[3] for o in occ]), wts)
+            C = (wts[:, None] * np.array([o[4] for o in occ])).sum(0) / wts.sum()
+        w = windows[k]
+        s = sims[k][0]
+        d = w.depth[i]
+        gy, gx = np.gradient(np.log(np.maximum(d, 1e-6)))
+        valid = (d > 0) & (w.conf[i] >= np.quantile(w.conf[i], conf_quantile)) & (np.hypot(gx, gy) / w.stride < max_grad)
+        out[name] = Frame(name, float(w.t[i]), k, R, C, w.K[i], d * s, valid, w.hw, w.stride)
     return dict(sorted(out.items(), key=lambda kv: kv[1].t))
+
+
+def _kink(w, i):
+    """How far frame i of window w turns from the mean of the frames beside it (degrees)."""
+    nb = [j for j in (i - 1, i + 1) if 0 <= j < len(w.names)]
+    return rot_deg(w.R[i], rot_mean(w.R[nb])) if nb else 0.0
 
 
 def near_pairs(n, frames):
@@ -215,20 +178,52 @@ def epipolar(fa, fb, kpa, kpb, image_wh):
     return np.where(np.isfinite(d), d, np.inf)
 
 
+def rotation_error(fa, fb, kpa, kpb, image_wh):
+    """How far, in image pixels, each kpb lies from where the rotation
+    between the two cameras alone carries its kpa (the homography of a pure
+    rotation), and each kpa from its kpb's: the larger."""
+    Ka, Kb = fa.image_K(image_wh), fb.image_K(image_wh)
+    H = Kb @ fb.R @ fa.R.T @ np.linalg.inv(Ka)
+    Hi = np.linalg.inv(H)
+
+    def carry(M, p):
+        q = np.concatenate([p, np.ones((len(p), 1))], 1) @ M.T
+        with np.errstate(divide='ignore', invalid='ignore'):
+            return q[:, :2] / q[:, 2:3], q[:, 2]
+
+    pb, zb = carry(H, kpa)
+    pa, za = carry(Hi, kpb)
+    d = np.maximum(np.linalg.norm(pb - kpb, axis=1), np.linalg.norm(pa - kpa, axis=1))
+    return np.where(np.isfinite(d) & (zb > 0) & (za > 0), d, np.inf)
+
+
+def parallax_px(fa, fb, image_wh):
+    """How far, in image pixels, the cameras' translation moves a point at
+    the frames' near depth: below the verification limit the epipolar lines
+    are noise (they all but pass through every pixel), and the rotation decides."""
+    f = 0.5 * (fa.image_K(image_wh)[0, 0] + fb.image_K(image_wh)[0, 0])
+    base = float(np.linalg.norm(fa.C - fb.C))
+    near = np.nanmin([fa.near_depth, fb.near_depth])
+    if base == 0:
+        return 0.0
+    return f * base / near if np.isfinite(near) and near > 0 else float('inf')
+
+
 def verify(fa, fb, kpa, kpb, lift_a, lift_b, image_wh, max_px):
     """Which matched keypoints (kpa[i] with kpb[i]) are one point of the
-    scene: the pair lies within max_px of each other's epipolar lines, or a
-    valid depth lift of each lands within max_px of its partner in the other
-    frame (two cameras at one place have no epipolar lines to speak of, and
-    there the lifts decide). lift_x is (positions, valid)."""
+    scene: a valid depth lift of each lands within max_px of its partner in
+    the other frame, or, where the camera moved, the pair lies within max_px
+    of each other's epipolar lines, or, where it barely moved for the depth
+    it sees (parallax_px under max_px), the rotation between the cameras
+    carries each within max_px of the other. lift_x is (positions, valid)."""
     (Xa, oka), (Xb, okb) = lift_a, lift_b
     pb, zb = fb.project(Xa, image_wh)
     pa, za = fa.project(Xb, image_wh)
     ea = np.where(oka, np.where(zb > 0, np.linalg.norm(pb - kpb, axis=1), np.inf), 0.0)
     eb = np.where(okb, np.where(za > 0, np.linalg.norm(pa - kpa, axis=1), np.inf), 0.0)
     lifted = (oka | okb) & (ea <= max_px) & (eb <= max_px)
-    if np.linalg.norm(fa.C - fb.C) < 1e-9:
-        return lifted
+    if parallax_px(fa, fb, image_wh) < max_px:
+        return lifted | (rotation_error(fa, fb, kpa, kpb, image_wh) <= max_px)
     return lifted | (epipolar(fa, fb, kpa, kpb, image_wh) <= max_px)
 
 
@@ -294,7 +289,8 @@ def _project(cams, image_of, X):
     return uv, cam[:, 2]
 
 
-def points(labels, image_of, rank, kp, cams, lift_xyz, lift_ok, max_px, window, min_parallax=1.5e-4, rounds=2):
+def points(labels, image_of, rank, kp, cams, lift_xyz, lift_ok, max_px, window, min_parallax=1.5e-4, rounds=2,
+           exclude=None):
     """Each keypoint's position, from its track, and which keypoints stay.
 
     The cameras come from a feed-forward model and are not adjusted, so two
@@ -318,8 +314,12 @@ def points(labels, image_of, rank, kp, cams, lift_xyz, lift_ok, max_px, window, 
     Returns, per keypoint: xyz; keep, whether it stays (in a track of at
     least two); size, its track's size; tri, whether it was triangulated;
     track, a track number; and loo, its position without its own ray and
-    lift (NaN when the others do not fix it), which is what the rest of the
-    map alone says of it (stage check).
+    lift (NaN when the others do not fix it).
+
+    exclude, optional, is (p, q): keypoint numbers and image numbers. Then
+    also without: each keypoint p's position without the keypoint of image q
+    in its track (if any is within its window), what the map says of p when
+    frame q is left out of it, for stage check (NaN where p does not stay).
     """
     n = len(labels)
     _, tid = np.unique(labels, return_inverse=True)
@@ -369,6 +369,8 @@ def points(labels, image_of, rank, kp, cams, lift_xyz, lift_ok, max_px, window, 
     active = np.zeros(n, bool)
     active[cand] = True
     for factor in (4, 2, 1)[-(rounds + 1):]:
+        if not len(cand):
+            break
         with_own, _, without = solve(cand, active)
         # judged by the others where they fix the point, else by the track with it
         err = error(cand, np.where(np.isfinite(without), without, with_own))
@@ -388,14 +390,38 @@ def points(labels, image_of, rank, kp, cams, lift_xyz, lift_ok, max_px, window, 
         active[g[error(g, xyz[g]) > max_px]] = False
         active &= np.bincount(tid, active, T)[tid] >= 2
     xyz[~active], loo[~active] = np.nan, np.nan
-    return dict(xyz=xyz, keep=active, size=np.bincount(tid, active, T)[tid].astype(np.int32), tri=tri & active, track=tid, loo=loo)
+    out = dict(xyz=xyz, keep=active, size=np.bincount(tid, active, T)[tid].astype(np.int32), tri=tri & active, track=tid, loo=loo)
+    if exclude is not None:
+        out['without'] = _without(exclude, active, tid, image_of, rank, window, key, nf, A_kp, b_kp, L_kp, c_kp, pre, place)
+    return out
 
 
-def umeyama(src, dst):
-    """The similarity (s, R, t) with dst ~ s R src + t (least squares)."""
-    mu_s, mu_d = src.mean(0), dst.mean(0)
-    u, d, vt = np.linalg.svd((dst - mu_d).T @ (src - mu_s) / len(src))
-    sg = np.diag([1, 1, np.sign(np.linalg.det(u @ vt))])
-    R = u @ sg @ vt
-    s = np.trace(np.diag(d) @ sg) / ((src - mu_s) ** 2).sum(1).mean()
-    return float(s), R, mu_d - s * R @ mu_s
+def _without(exclude, active, tid, image_of, rank, window, key, nf, A_kp, b_kp, L_kp, c_kp, pre, place):
+    """points(exclude=...): keypoint p's position from the active keypoints
+    of its track within its window, less the one of image q."""
+    p, q = (np.asarray(x, np.int64) for x in exclude)
+    X = np.full((len(p), 3), np.nan)
+    use = np.flatnonzero(active[p]) if len(p) else np.zeros(0, np.int64)
+    idx = np.flatnonzero(active)
+    if not len(use) or not len(idx):
+        return X
+    pu = p[use]
+    idx = idx[np.argsort(key[idx], kind='stable')]
+    k = key[idx]
+    PA, Pb, PL, Pc = pre(A_kp[idx]), pre(b_kp[idx]), pre(L_kp[idx]), pre(c_kp[idx])
+    lo, hi = np.searchsorted(k, key[pu] - window, 'left'), np.searchsorted(k, key[pu] + window, 'right')
+    A, b, L, c, m = PA[hi] - PA[lo], Pb[hi] - Pb[lo], PL[hi] - PL[lo], Pc[hi] - Pc[lo], (hi - lo).astype(np.float64)
+    # the keypoint of image q in p's track, if it is active: a track holds one keypoint of an image
+    act = np.flatnonzero(active)
+    tk = tid[act].astype(np.int64) * nf + image_of[act]
+    srt = np.argsort(tk)
+    want = tid[pu].astype(np.int64) * nf + q[use]
+    at = np.clip(np.searchsorted(tk[srt], want), 0, max(len(act) - 1, 0))
+    found = (tk[srt][at] == want) & (q[use] >= 0) & (q[use] < nf)
+    kq = act[srt][at]
+    near = np.abs(rank[image_of[kq]].astype(np.int64) - rank[image_of[pu]].astype(np.int64)) <= window
+    sub = (found & near & (kq != pu)).astype(np.float64)
+    A, b = A - sub[:, None, None] * A_kp[kq], b - sub[:, None] * b_kp[kq]
+    L, c, m = L - sub[:, None] * L_kp[kq], c - sub * c_kp[kq], m - sub
+    X[use], _ = place(A, b, L, c, m)
+    return X

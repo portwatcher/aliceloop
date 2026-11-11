@@ -1,6 +1,7 @@
 """Tests of the route map pipeline's logic that needs no GPU, video or model:
-the build description, stage bookkeeping, pairing, the light map's geometry
-on a synthetic scene, the export and the follow block.
+the build description, pairing, keyframes, the events, and the export (the
+map's frame, its build and loc/). The light map's geometry, the check and
+the pipeline's bookkeeping have their own test files.
 
   python -m unittest discover -s tools/routemap -p "test_*.py"
 
@@ -17,39 +18,14 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import export_map  # noqa: E402
 import lightmap  # noqa: E402
-import pipeline  # noqa: E402
 import spec as specmod  # noqa: E402
-import stage_check  # noqa: E402
-from stage_check import follow_nodes, step_jumps, swim_spans  # noqa: E402
+from stage_check import follow_nodes, swim_spans  # noqa: E402
 import stage_frames  # noqa: E402
 from stage_features import outside  # noqa: E402
 
+from synth import FOCAL, HW, IMG, K, MINIMAL, camera, rot, window, write  # noqa: E402
+
 EXAMPLE = pathlib.Path(__file__).resolve().parent / 'examples' / 'clione-v2.toml'
-
-
-def write(text):
-    f = tempfile.NamedTemporaryFile('w', suffix='.toml', delete=False, encoding='utf-8')
-    f.write(text)
-    f.close()
-    return f.name
-
-
-MINIMAL = '''name = "m"
-work = "{work}"
-[video]
-file = "v.mkv"
-start = 10
-end = 20
-[[segments]]
-label = "a"
-from = 10
-to = 15
-[[segments]]
-label = "b"
-from = 15
-to = 20
-move = "swim"
-'''
 
 
 class SpecTest(unittest.TestCase):
@@ -79,47 +55,17 @@ class SpecTest(unittest.TestCase):
             '1 <= point_frames <= pair_frames': MINIMAL + '[reconstruction]\npoint_frames = 9\n',
             'min_shift is a share': MINIMAL + '[keyframes]\nmin_shift = 3\n',
             'gameplay.exclude: stretches are [from, to]': MINIMAL + '[gameplay]\nexclude = [[14, 12]]\n',
+            'the description: unknown keys titel': MINIMAL.replace('name = "m"', 'name = "m"\ntitel = "x"'),
+            'video: unknown keys fsp': MINIMAL.replace('end = 20', 'end = 20\nfsp = 10'),
+            'gameplay: unknown keys refrence': MINIMAL + '[gameplay]\nrefrence = 12\n',
+            'segment a: unknown keys mvoe': MINIMAL.replace('to = 15', 'to = 15\nmvoe = "swim"'),
+            'check.max_jump_deg is now check.max_turn_deg_s': MINIMAL + '[check]\nmax_jump_deg = 30\n',
+            'max_link_outliers is a share': MINIMAL + '[check]\nmax_link_outliers = 1.5\n',
         }
         for want, text in cases.items():
             with self.subTest(want), self.assertRaises(specmod.SpecError) as e:
                 specmod.load(write(text.format(work='w')))
             self.assertIn(want, str(e.exception))
-
-
-class PipelineTest(unittest.TestCase):
-    def setUp(self):
-        self.work = tempfile.mkdtemp()
-        self.path = write(MINIMAL.format(work=self.work.replace('\\', '/')))
-
-    def test_a_changed_section_makes_its_stage_and_the_later_ones_stale(self):
-        s = specmod.load(self.path)
-        dig = pipeline.digests(s)
-        state = {n: dict(ok=True, digest=dig[n]) for n in pipeline.ORDER}
-        self.assertEqual(set(pipeline.status(s, state, dig).values()), {'done'})
-        s.data['reconstruction']['verify_px'] = 24.0
-        st = pipeline.status(s, state, pipeline.digests(s))
-        self.assertEqual([n for n in pipeline.ORDER if st[n] != 'done'],
-                         ['tracks', 'dense', 'export', 'locdb', 'check', 'follow'])
-        state = {n: dict(ok=True, digest=d) for n, d in pipeline.digests(s).items()}
-        s.data['check']['min_located'] = 0.5
-        st = pipeline.status(s, state, pipeline.digests(s))
-        self.assertEqual([n for n in pipeline.ORDER if st[n] != 'done'], ['check', 'follow'])
-
-    def test_a_stage_needs_the_ones_it_reads_from(self):
-        with self.assertRaises(SystemExit) as e:
-            pipeline.main([self.path, 'tracks'])
-        self.assertIn('tracks needs vggt, features', str(e.exception))
-
-    def test_mark_records_outputs_made_elsewhere(self):
-        self.assertEqual(pipeline.main([self.path, '--mark', 'frames']), 0)
-        s = specmod.load(self.path)
-        st = pipeline.status(s, pipeline.load_state(s), pipeline.digests(s))
-        self.assertEqual(st['frames'], 'done')
-        self.assertEqual(st['vggt'], 'missing')
-
-    def test_the_dense_cloud_runs_only_by_name(self):
-        self.assertIn('dense', pipeline.OPTIONAL)
-        self.assertNotIn('dense', pipeline.STAGES['export'][3] + pipeline.STAGES['locdb'][3] + pipeline.STAGES['check'][3])
 
 
 class EventsTest(unittest.TestCase):
@@ -200,207 +146,45 @@ class KeyframesTest(unittest.TestCase):
         self.assertIsNone(m.shift(a, m.corners(a), m.gray(np.zeros((270, 480, 3), np.uint8))))    # nothing to follow
 
 
-# ---------- a synthetic scene: a wall 10 units in front of a camera that walks and turns ----------
-HW, IMG = (96, 160), (320, 192)           # the model's image (h, w); the video frame (w, h)
-FOCAL = 140.0
-K = np.array([[FOCAL, 0, HW[1] / 2 - 0.5], [0, FOCAL, HW[0] / 2 - 0.5], [0, 0, 1]])
+def level_camera(yaw, pitch):
+    """A camera that does not roll: heading yaw degrees right of -Z, looking pitch degrees down (camera from world)."""
+    y, p = np.radians(yaw), np.radians(pitch)
+    fwd = np.array([np.sin(y) * np.cos(p), -np.sin(p), -np.cos(y) * np.cos(p)])
+    right = np.cross(fwd, [0, 1, 0])
+    right /= np.linalg.norm(right)
+    return np.stack([right, np.cross(fwd, right), fwd])
 
 
-def rot_y(deg):
-    a = np.radians(deg)
-    return np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+class MapFrameTest(unittest.TestCase):
+    def test_up_is_level_with_every_camera_whatever_its_pitch(self):
+        rng = np.random.default_rng(1)
+        n = 200
+        C = np.stack([np.zeros(n), np.zeros(n), -np.linspace(0, 100, n)], 1)          # level ground along -Z
+        for spread in (20, 60, 180):
+            R = np.array([level_camera(a, 20) for a in rng.uniform(-spread, spread, n)])
+            with self.subTest(spread=spread):
+                np.testing.assert_allclose(export_map.up_axis(R), [0, 1, 0], atol=1e-9)
+                centre, rot_, scale = export_map.map_frame(np.arange(n) * 0.2, C, R, lambda t: 0, {0})
+                Cw = (C - centre) @ rot_.T * scale
+                self.assertLess(np.ptp(Cw[:, 1]), 1e-6)                     # a level route stays level
+                # the mean camera up of before leaned with the pitch: about 17-20 degrees here
+                U = -R[:, 1, :]
+                old = U.mean(0) / np.linalg.norm(U.mean(0))
+                if spread < 180:
+                    self.assertGreater(np.degrees(np.arccos(old @ [0, 1, 0])), 15)
+        # a camera that kept one heading fixes only a plane: up is the mean camera up within it
+        R = np.array([level_camera(5, 10)] * 10)
+        up = export_map.up_axis(R)
+        self.assertAlmostEqual(float(up @ R[0, 0]), 0.0, places=9)
+        self.assertGreater(float(up @ [0, 1, 0]), 0.9)
+        # a world turned upside down: up is still on the cameras' side
+        flip = rot([1, 0, 0], 180)
+        np.testing.assert_allclose(export_map.up_axis(np.array([level_camera(a, 20) @ flip.T for a in (0, 50, 100)])),
+                                   flip @ [0, 1, 0], atol=1e-9)
 
-
-def camera(i):
-    """Frame i's pose in the scene: R (camera from scene) and the centre."""
-    return rot_y(1.5 * i).T, np.array([0.4 * i, 0.05 * i, 0.1 * i])
-
-
-def wall_depth(R, C):
-    """The z-depth of the wall z = 10 through every pixel of the model image."""
-    v, u = np.mgrid[0:HW[0], 0:HW[1]].astype(float)
-    rays = np.stack([(u - K[0, 2]) / K[0, 0], (v - K[1, 2]) / K[1, 1], np.ones_like(u)], -1) @ R   # scene rays, row form
-    return ((10 - C[2]) / rays[..., 2]).astype(np.float32)
-
-
-def window(path, frames, scale=1.0, R0=np.eye(3), t0=np.zeros(3)):
-    """A window file whose world is the scene moved by x = scale R0 x_w + t0."""
-    ext, depth = [], []
-    for i in frames:
-        R, C = camera(i)
-        ext.append(np.concatenate([R @ R0, (R @ (t0 - C) / scale)[:, None]], 1))
-        depth.append(wall_depth(R, C) / scale)
-    np.savez(path, names=np.array([f'main/f{i:03d}.png' for i in frames]), t=np.array([i / 10 for i in frames]),
-             extrinsic=np.array(ext), intrinsic=np.array([K] * len(frames)), depth=np.array(depth),
-             depth_conf=np.ones((len(frames), *HW), np.float32), image_hw=np.array(HW))
-
-
-def to_image(u, v):
-    """Model pixels to video-frame pixels (centres at integers)."""
-    return np.stack([(u + 0.5) * IMG[0] / HW[1] - 0.5, (v + 0.5) * IMG[1] / HW[0] - 0.5], -1)
-
-
-def see(i, X):
-    """Where frame i sees scene points X, in video-frame pixels."""
-    R, C = camera(i)
-    cam = (X - C) @ R.T
-    return to_image(K[0, 0] * cam[:, 0] / cam[:, 2] + K[0, 2], K[1, 1] * cam[:, 1] / cam[:, 2] + K[1, 2])
-
-
-class LightMapTest(unittest.TestCase):
-    def setUp(self):
-        self.dir = pathlib.Path(tempfile.mkdtemp())
-        window(self.dir / 'win000.npz', range(0, 8))
-        # the second window has another world: turned, shifted and at 2.5 times the scale
-        self.sim = (2.5, rot_y(20), np.array([1.0, -2.0, 0.5]))
-        window(self.dir / 'win001.npz', range(3, 12), *self.sim)
-        self.wins = wins = lightmap.load_windows(self.dir)
-        self.sims, self.links = lightmap.chain(wins)
-        self.frames = lightmap.frames(wins, self.sims, conf_quantile=0.0)
-        self.wall = np.array([[x, y, 10.0] for x in (-1.5, 0.5, 2.5) for y in (-1.0, 0.0, 1.0)])
-
-    def test_the_windows_chain_into_the_first_ones_frame(self):
-        s, R, t = self.sims[1]
-        self.assertAlmostEqual(s, self.sim[0], places=3)
-        self.assertLess(lightmap.rot_deg(R, self.sim[1]), 0.01)
-        np.testing.assert_allclose(t, self.sim[2], atol=1e-3)
-        self.assertEqual(self.links[0]['shared'], 5)
-        self.assertEqual(self.wins[0].stride, 1)
-        self.assertLess(self.links[0]['rotation_residual'], 0.01)
-        self.assertEqual(len(self.frames), 12)
-        for i in (0, 5, 11):          # frame 5 comes from the window where it sits more centrally
-            f = self.frames[f'main/f{i:03d}.png']
-            np.testing.assert_allclose(f.C, camera(i)[1], atol=2e-3)
-            self.assertLess(lightmap.rot_deg(f.R, camera(i)[0]), 0.01)
-
-    def test_a_keypoint_lifts_to_the_point_it_shows(self):
-        grid = np.array([[x, y, 10.0] for x in np.linspace(-4, 12, 17) for y in (-1.0, 0.0, 1.0)])
-        for i in (1, 6, 10):
-            f = self.frames[f'main/f{i:03d}.png']
-            kp = see(i, grid)
-            inside = (kp[:, 0] > 0) & (kp[:, 0] < IMG[0] - 1) & (kp[:, 1] > 0) & (kp[:, 1] < IMG[1] - 1)
-            self.assertGreater(inside.sum(), 6)
-            X, ok, z = f.lift(kp, IMG)
-            self.assertEqual(ok.tolist(), inside.tolist())      # a keypoint outside the picture has no depth
-            np.testing.assert_allclose(X[ok], grid[ok], atol=0.02)
-            uv, depth = f.project(grid, IMG)
-            np.testing.assert_allclose(uv, kp, atol=1e-6)
-            self.assertTrue((depth > 0).all())
-
-    def test_what_moves_against_the_scene_does_not_verify(self):
-        fa, fb = self.frames['main/f002.png'], self.frames['main/f006.png']
-        kpa, kpb = see(2, self.wall), see(6, self.wall)
-        kpb[0] += [0, 40]             # something that moved up while the camera walked sideways: a fish
-        lifts = fa.lift(kpa, IMG)[:2], fb.lift(kpb, IMG)[:2]
-        self.assertEqual(lightmap.verify(fa, fb, kpa, kpb, *lifts, IMG, max_px=3).tolist(), [False] + [True] * 8)
-        # without depth the poses alone decide: the scene's points lie on each other's epipolar lines
-        none = (np.zeros((9, 3)), np.zeros(9, bool))
-        self.assertEqual(lightmap.verify(fa, fb, kpa, kpb, none, none, IMG, max_px=3).tolist(), [False] + [True] * 8)
-        self.assertLess(lightmap.epipolar(fa, fb, kpa[1:], kpb[1:], IMG).max(), 0.01)
-
-    def test_a_track_holds_one_keypoint_of_an_image(self):
-        # keypoints 0-2 are frames 0, 1, 2 seeing one point; 3 and 4 are frames 1 and 2 seeing another
-        tr = lightmap.Tracks([0, 1, 2, 1, 2])
-        tr.join(np.array([0, 1, 3]), np.array([1, 2, 4]))
-        tr.join(np.array([0]), np.array([4]))          # a wrong match: it would bring frames 1 and 2 in twice
-        lab = tr.labels()
-        self.assertEqual(tr.refused, 1)
-        self.assertEqual(len(set(lab[:3])), 1)
-        self.assertEqual(len(set(lab[3:])), 1)
-        self.assertNotEqual(lab[0], lab[3])
-
-    def scene(self, frames, pts):
-        """Keypoints of pts in each of frames (those inside the picture): the
-        arrays lightmap.points takes, with one track per point."""
-        fl = [self.frames[f'main/f{i:03d}.png'] for i in frames]
-        kp, image_of, labels, xyz, ok = [], [], [], [], []
-        for j, (i, f) in enumerate(zip(frames, fl)):
-            uv = see(i, pts)
-            X, good, _ = f.lift(uv, IMG)
-            for k in np.flatnonzero(good):
-                kp.append(uv[k]); image_of.append(j); labels.append(k); xyz.append(X[k]); ok.append(True)
-        return (np.array(labels), np.array(image_of), np.arange(len(frames)), np.array(kp), lightmap.cameras(fl, IMG),
-                np.array(xyz), np.array(ok))
-
-    def test_points_are_triangulated_where_the_camera_moved(self):
-        pts = np.array([[x, y, z] for x in (0.0, 1.0, 2.0, 3.0) for y in (-1.0, 1.0) for z in (10.0,)])
-        labels, image_of, rank, kp, cams, xyz, ok = self.scene(range(0, 8), pts)
-        ok[:] = False                                   # no depth at all: the rays alone
-        moved = int(np.flatnonzero((labels == 0) & (image_of == 3))[0])
-        kp[moved] += [0, 25]                            # one keypoint of a track that is not the point
-        pt = lightmap.points(labels, image_of, rank, kp, cams, xyz, ok, max_px=3, window=4)
-        self.assertFalse(pt['keep'][moved])
-        keep = pt['keep']
-        self.assertEqual(int(keep.sum()), len(labels) - 1)
-        self.assertTrue(pt['tri'][keep].all())
-        np.testing.assert_allclose(pt['xyz'][keep], pts[labels[keep]], atol=0.05)
-        # what the rest of the map says of a keypoint, without its own ray
-        np.testing.assert_allclose(pt['loo'][keep], pts[labels[keep]], atol=0.08)
-        self.assertEqual(sorted(set(pt['size'][keep].tolist()))[0] >= 2, True)
-
-    def test_points_take_the_depth_where_the_camera_stood(self):
-        pts = np.array([[0.5, 0.0, 10.0], [1.5, 0.5, 10.0]])
-        labels, image_of, rank, kp, cams, xyz, ok = self.scene([4, 4, 4], pts)       # three frames from one place
-        pt = lightmap.points(labels, image_of, rank, kp, cams, xyz, ok, max_px=3, window=4)
-        self.assertTrue(pt['keep'].all())
-        self.assertFalse(pt['tri'].any())
-        np.testing.assert_allclose(pt['xyz'], pts[labels], atol=0.02)
-        ok[:] = False                                   # neither rays that cross nor depth: nothing to place them by
-        self.assertFalse(lightmap.points(labels, image_of, rank, kp, cams, xyz, ok, max_px=3, window=4)['keep'].any())
-
-    def test_a_frame_localizes_from_the_others_lifts(self):
-        pts = np.array([[x, y, 10.0] for x in np.linspace(-2, 8, 21) for y in np.linspace(-1.5, 1.5, 5)])
-        f = self.frames['main/f004.png']
-        lifted, ok, _ = self.frames['main/f009.png'].lift(see(9, pts), IMG)
-        ok &= f.lift(see(4, pts), IMG)[1]                      # seen by both frames
-        self.assertGreater(ok.sum(), 20)
-        R, C, inl = stage_check.pnp(see(4, pts)[ok] + 0.5, lifted[ok], FOCAL * IMG[0] / HW[1], IMG, max_px=2)
-        self.assertEqual(inl, int(ok.sum()))
-        self.assertLess(np.linalg.norm(C - f.C), 0.05)
-        self.assertLess(lightmap.rot_deg(R, f.R), 0.3)
-
-    def test_depth_kept_at_every_second_pixel_lifts_the_same(self):
-        z = dict(np.load(self.dir / 'win000.npz'))
-        z['depth'], z['depth_conf'], z['depth_stride'] = z['depth'][:, ::2, ::2], z['depth_conf'][:, ::2, ::2], np.array(2)
-        d = pathlib.Path(tempfile.mkdtemp())
-        np.savez(d / 'win000.npz', **z)
-        wins = lightmap.load_windows(d)
-        self.assertEqual(wins[0].stride, 2)
-        f = lightmap.frames(wins, lightmap.chain(wins)[0], conf_quantile=0.0)['main/f003.png']
-        kp = see(3, self.wall)
-        X, ok, _ = f.lift(kp, IMG)
-        self.assertTrue(ok.any())
-        np.testing.assert_allclose(X[ok], self.wall[ok], atol=0.03)
-
-    def test_too_few_shared_frames_break_the_chain(self):
-        window(self.dir / 'win002.npz', range(11, 16))
-        with self.assertRaises(lightmap.ChainError):
-            lightmap.chain(lightmap.load_windows(self.dir))
-
-
-class CheckTest(unittest.TestCase):
-    def test_runs_of_frames_that_do_not_localize_are_blind_stretches(self):
-        t = 100 + np.arange(40) * 0.1
-        located = np.ones(40, bool)
-        located[[5]] = False                     # one frame alone: the follower coasts over it
-        located[[10, 11, 13, 14]] = False        # a run, with one frame in it that did localize
-        located[[30, 31, 32]] = False
-        self.assertEqual(stage_check.blind_runs(t, located, 0.1), [[100.8, 101.6], [102.8, 103.4]])
-
-    def test_a_leg_gets_the_blind_stretches_inside_it(self):
-        text = MINIMAL.format(work='w') + '[[events]]\nkind = "wait"\nat = 14\nlabel = "门"\n'
-        nodes, _ = follow_nodes(specmod.load(write(text)), [], 70.0, blind=[[11.0, 11.6], [16.2, 16.9]])
-        legs = [n['action']['navigate']['follow'] for n in nodes if n['action']['type'] == 'AliceNavigate']
-        self.assertEqual(legs, [{'swim': [], 'blind': [[11.0, 11.6]]}, {'swim': [[15, 20]], 'blind': [[16.2, 16.9]]}])
-
-
-    def test_a_step_far_longer_than_usual_is_a_jump(self):
-        # walking 1 unit a frame, standing still, a 10-unit jump, and a menu gap
-        xs = [0, 1, 2, 2, 2, 3, 13, 14, 15, 40]
-        ts = [0, .1, .2, .3, .4, .5, .6, .7, .8, 9.0]
-        route = [[t, x, 0, 0] for t, x in zip(ts, xs)]
-        self.assertEqual(step_jumps(route, 8, 0.15), [(.6, 10.0)])
-        self.assertEqual(step_jumps(route, 12, 0.15), [])
+    def test_a_frame_outside_every_segment_takes_the_nearest(self):
+        of = export_map.segment_of([('a', 10, 15), ('b', 17, 20)])
+        self.assertEqual([of(t) for t in (9, 10, 14.9, 15.5, 16.5, 18, 20, 25)], [0, 0, 0, 0, 1, 1, 1, 1])
 
 
 class ExportTest(unittest.TestCase):
@@ -439,7 +223,18 @@ class ExportTest(unittest.TestCase):
         np.testing.assert_allclose(cam_after / cam_after[2], cam_before / cam_before[2], atol=1e-4)
         self.assertEqual(info['pose'], dict(max_error_px=16.0, at_width=1920))
         self.assertAlmostEqual(info['camera']['focal'], FOCAL * IMG[0] / HW[1], places=6)
-        self.assertEqual(json.loads((s.map_dir / 'map.json').read_text(encoding='utf-8'))['version'], export_map.FORMAT_VERSION)
+        on_disk = json.loads((s.map_dir / 'map.json').read_text(encoding='utf-8'))
+        self.assertEqual(on_disk['version'], export_map.FORMAT_VERSION)
+        # the build: in map.json and loc/, the same for the same inputs, another for another light map
+        self.assertEqual((on_disk['build'], info['build'], info['version']), (meta['build'], meta['build'], 3))
+        self.assertEqual(len(meta['build']), 12)
+        self.assertEqual(export_map.build_id(s, dict(lm)), meta['build'])
+        moved = dict(lm, xyz=lm['xyz'] + np.float32(0.01))
+        self.assertNotEqual(export_map.build_id(s, moved), meta['build'])
+        with self.assertRaises(ValueError):                 # a loc/ for another map.json is refused, the old one kept
+            export_map.pack_locdb(s, moved, np.eye(n, 8), meta)
+        self.assertEqual(json.loads((s.map_dir / 'loc' / 'locdb.json').read_text(encoding='utf-8'))['build'], meta['build'])
+        self.assertEqual(sorted(p.name for p in s.map_dir.iterdir()), ['loc', 'map.json', 'points.bin'])   # nothing left beside
 
     def test_the_character_stands_where_the_actor_box_looks(self):
         d = pathlib.Path(tempfile.mkdtemp())
@@ -452,7 +247,7 @@ class ExportTest(unittest.TestCase):
         lm = dict(names=np.array(names), t=np.array([frames[n].t for n in names]), size=np.array(IMG))
         meta = dict(frame=dict(centre=[0, 0, 0], rotation=np.eye(3).tolist(), scale=2.0))
         arm = export_map.characters(s, lm, frames, meta)
-        rows = json.loads((s.map_dir / 'loc' / 'characters.json').read_text(encoding='utf-8'))['character']
+        rows = json.loads((s.work / 'characters.json').read_text(encoding='utf-8'))['character']    # locdb puts it in loc/
         self.assertEqual(len(rows), 8)
         # the box is the middle of the picture: the wall 10 units ahead of each camera, in map units (scale 2)
         for (t, x, y, z), n in zip(rows, names):
