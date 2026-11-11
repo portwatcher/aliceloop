@@ -26,7 +26,10 @@ type markerDetail struct {
 
 // markerLeg is AliceNavigate with the hud_marker target (node.MarkerSpec):
 // pkg/seek's loop on the session's driver while the pipeline waits,
-// reading the marker node's boxes and the arrive nodes on every frame.
+// reading the marker node's boxes and the arrive nodes on every frame, a
+// frame of the recipe's client size (liveFor). A leg whose marker stopped
+// coming nearer fails with seek.ErrStalled, so the recipe's on_error can
+// recover.
 func (c *Components) markerLeg(task string, p node.NavigateParams, io *maaLeg) error {
 	ctx, cancel := context.WithTimeout(c.context(), time.Duration(p.TimeoutMS)*time.Millisecond)
 	defer cancel()
@@ -34,9 +37,9 @@ func (c *Components) markerLeg(task string, p node.NavigateParams, io *maaLeg) e
 	if err != nil {
 		return err
 	}
-	var live LiveInput = maaLive{io}
-	if c.Live != nil {
-		live = c.Live
+	live, err := c.liveFor(io)
+	if err != nil {
+		return err
 	}
 	if !live.Foreground() {
 		if err := live.Move(ctx, 0, 0); err != nil {
