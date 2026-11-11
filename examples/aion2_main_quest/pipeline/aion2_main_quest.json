@@ -183,9 +183,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -279,9 +277,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -533,9 +529,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -830,230 +824,6 @@
       "type": "Custom"
     }
   },
-  "MQ.Approach": {
-    "action": {
-      "param": {
-        "custom_action": "AliceRequire",
-        "custom_action_param": {
-          "readings": [
-            {
-              "name": "target",
-              "node": "Tgt.Name",
-              "kind": "text"
-            },
-            {
-              "name": "dist",
-              "node": "Tgt.Chase",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "target",
-                "not_empty": true
-              },
-              {
-                "roi": "dist",
-                "not_empty": true
-              }
-            ]
-          },
-          "macro": [
-            {
-              "aim": "Tgt.Marker",
-              "aim_ms": 1200
-            },
-            {
-              "key": 87,
-              "hold_ms": 700
-            }
-          ],
-          "watch": [
-            {
-              "node": "Tgt.NearText",
-              "every_ms": 200
-            },
-            {
-              "node": "Tgt.Gone"
-            },
-            {
-              "node": "Dlg.Icon"
-            }
-          ],
-          "avoid": [
-            "Purchase",
-            "Recharge",
-            "Shop",
-            "Auction",
-            "Delete Character",
-            "Buy",
-            "Sell",
-            "Spiritstone"
-          ]
-        }
-      },
-      "type": "Custom"
-    },
-    "max_hit": 1000,
-    "next": [
-      "MQ.Revive",
-      "MQ.Dead",
-      "MQ.Popup",
-      "MQ.Dialogue",
-      "MQ.Cast",
-      "MQ.Interact",
-      "MQ.FlyUp",
-      "MQ.Fly",
-      "MQ.DgBoss",
-      "MQ.Fight",
-      "MQ.Attack",
-      "MQ.Defend",
-      "MQ.Approach",
-      "MQ.Cycle",
-      "MQ.Target",
-      "MQ.DgTarget",
-      "MQ.DgFollow",
-      "MQ.DgNav",
-      "MQ.Moving",
-      "MQ.Go",
-      "MQ.End",
-      "MQ.Wait"
-    ],
-    "on_error": [
-      "MQ.Retry"
-    ],
-    "post_delay": 200,
-    "pre_delay": 0,
-    "rate_limit": 300,
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Hud",
-          "Track.Combat",
-          "Tgt.Enemy",
-          "Tgt.Quest",
-          "Tgt.Name",
-          "Tgt.Chase"
-        ]
-      },
-      "type": "And"
-    }
-  },
-  "MQ.Attack": {
-    "action": {
-      "param": {
-        "custom_action": "AliceRequire",
-        "custom_action_param": {
-          "readings": [
-            {
-              "name": "target",
-              "node": "Tgt.Name",
-              "kind": "text"
-            },
-            {
-              "name": "dist",
-              "node": "Tgt.Near",
-              "kind": "presence"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "target",
-                "not_empty": true
-              },
-              {
-                "roi": "dist",
-                "not_empty": true
-              }
-            ]
-          },
-          "macro": [
-            {
-              "key": 1
-            },
-            {
-              "wait_ms": 250
-            },
-            {
-              "key": 2
-            },
-            {
-              "wait_ms": 250
-            }
-          ],
-          "watch": [
-            {
-              "node": "Tgt.Gone"
-            },
-            {
-              "node": "Tgt.Far",
-              "every_ms": 300
-            },
-            {
-              "node": "Dlg.Icon"
-            }
-          ],
-          "repeat": 12,
-          "avoid": [
-            "Purchase",
-            "Recharge",
-            "Shop",
-            "Auction",
-            "Delete Character",
-            "Buy",
-            "Sell",
-            "Spiritstone"
-          ]
-        }
-      },
-      "type": "Custom"
-    },
-    "max_hit": 3000,
-    "next": [
-      "MQ.Revive",
-      "MQ.Dead",
-      "MQ.Popup",
-      "MQ.Dialogue",
-      "MQ.Cast",
-      "MQ.Interact",
-      "MQ.FlyUp",
-      "MQ.Fly",
-      "MQ.DgBoss",
-      "MQ.Fight",
-      "MQ.Attack",
-      "MQ.Defend",
-      "MQ.Approach",
-      "MQ.Cycle",
-      "MQ.Target",
-      "MQ.DgTarget",
-      "MQ.DgFollow",
-      "MQ.DgNav",
-      "MQ.Moving",
-      "MQ.Go",
-      "MQ.End",
-      "MQ.Wait"
-    ],
-    "on_error": [
-      "MQ.Retry"
-    ],
-    "post_delay": 200,
-    "pre_delay": 0,
-    "rate_limit": 300,
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Hud",
-          "Tgt.Enemy",
-          "Tgt.Name",
-          "Tgt.Near",
-          "Tgt.Fight"
-        ]
-      },
-      "type": "And"
-    }
-  },
   "MQ.Cast": {
     "action": {
       "param": {},
@@ -1071,9 +841,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -1155,9 +923,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -1211,48 +977,163 @@
   "MQ.Defend": {
     "action": {
       "param": {
-        "custom_action": "AliceRequire",
+        "custom_action": "AliceCombat",
         "custom_action_param": {
-          "readings": [
-            {
-              "name": "hp",
-              "node": "Hp.Cur",
-              "kind": "number"
+          "spec": {
+            "client_size": [
+              2560,
+              1440
+            ],
+            "name": [
+              1000,
+              30,
+              600,
+              50
+            ],
+            "name_color": {
+              "lo": [
+                200,
+                150,
+                0
+              ],
+              "hi": [
+                255,
+                230,
+                110
+              ]
             },
-            {
-              "name": "max",
-              "node": "Hp.Max",
-              "kind": "number"
-            }
-          ],
-          "when": {
-            "all": [
+            "name_min": 500,
+            "marker": [
+              [
+                150,
+                120,
+                2040,
+                440
+              ],
+              [
+                150,
+                560,
+                2260,
+                640
+              ]
+            ],
+            "marker_color": {
+              "lo": [
+                210,
+                35,
+                60
+              ],
+              "hi": [
+                255,
+                72,
+                165
+              ]
+            },
+            "marker_min": 30,
+            "ignore": [
+              [
+                1180,
+                520,
+                200,
+                230
+              ]
+            ],
+            "hp": [
+              939,
+              1284,
+              288,
+              3
+            ],
+            "hp_color": {
+              "lo": [
+                170,
+                0,
+                20
+              ],
+              "hi": [
+                255,
+                90,
+                160
+              ]
+            },
+            "skills": [
               {
-                "roi": "hp",
-                "min": 1
+                "name": "potion",
+                "key": "X",
+                "slot": [
+                  932,
+                  1312,
+                  36,
+                  36
+                ],
+                "interval_ms": 3000,
+                "hp_below": 0.4,
+                "no_target": true
               },
               {
-                "roi": "max",
-                "min": 1
+                "name": "skill_e",
+                "key": "E",
+                "slot": [
+                  1488,
+                  1378,
+                  42,
+                  40
+                ]
+              },
+              {
+                "name": "skill_2",
+                "key": "R",
+                "slot": [
+                  1550,
+                  1378,
+                  42,
+                  40
+                ]
+              },
+              {
+                "name": "skill_3",
+                "key": "T",
+                "slot": [
+                  1613,
+                  1378,
+                  42,
+                  40
+                ]
+              },
+              {
+                "name": "left",
+                "key": "LMB",
+                "interval_ms": 500
+              },
+              {
+                "name": "right",
+                "key": "RMB",
+                "interval_ms": 500
               }
             ]
           },
-          "key": 9,
-          "avoid": [
-            "Purchase",
-            "Recharge",
-            "Shop",
-            "Auction",
-            "Delete Character",
-            "Buy",
-            "Sell",
-            "Spiritstone"
-          ]
+          "hfov_deg": 74.8,
+          "yaw_px_per_degree": 7.2,
+          "far": "Tgt.Far",
+          "unwanted": "Tgt.Drop",
+          "exit": [
+            "Dlg.Icon",
+            "Dead"
+          ],
+          "strafe_ms": 2500,
+          "strafe": [
+            "",
+            ""
+          ],
+          "evade": "SHIFT",
+          "end_after_ms": 3000,
+          "wait_for_hit_ms": 1500,
+          "timeout_ms": 120000
         }
       },
       "type": "Custom"
     },
-    "max_hit": 1500,
+    "max_hit": 300,
     "next": [
       "MQ.Revive",
       "MQ.Dead",
@@ -1264,9 +1145,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -1280,15 +1159,14 @@
     "on_error": [
       "MQ.Retry"
     ],
-    "post_delay": 600,
+    "post_delay": 300,
     "pre_delay": 0,
     "rate_limit": 300,
     "recognition": {
       "param": {
         "all_of": [
           "Hud",
-          "Hp.Hurt",
-          "Tgt.Lost"
+          "Hp.Hurt"
         ]
       },
       "type": "And"
@@ -1465,9 +1343,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -1614,9 +1490,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -1754,9 +1628,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -1840,9 +1712,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -2054,9 +1924,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -2079,7 +1947,7 @@
           "Hud",
           "Tgt.Enemy",
           "Tgt.Name",
-          "Tgt.Fight",
+          "Tgt.Quest",
           "Fight.Reach"
         ]
       },
@@ -2102,6 +1970,7 @@
                 "Hud.Gone"
               ],
               "hfov_deg": 74.8,
+              "aim_y": 0.38,
               "coast_ms": 4000,
               "lost_ms": 20000
             }
@@ -2114,7 +1983,8 @@
           },
           "arrival_radius": 0,
           "max_steps": 0,
-          "timeout_ms": 90000
+          "timeout_ms": 90000,
+          "progress_timeout_ms": 20000
         }
       },
       "type": "Custom"
@@ -2131,9 +2001,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -2176,6 +2044,7 @@
                 "Hud.Gone"
               ],
               "hfov_deg": 74.8,
+              "aim_y": 0.38,
               "coast_ms": 4000,
               "lost_ms": 20000,
               "take_off": "V"
@@ -2189,7 +2058,8 @@
           },
           "arrival_radius": 0,
           "max_steps": 0,
-          "timeout_ms": 90000
+          "timeout_ms": 90000,
+          "progress_timeout_ms": 20000
         }
       },
       "type": "Custom"
@@ -2206,9 +2076,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -2299,9 +2167,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -2384,9 +2250,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -2431,9 +2295,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -2502,9 +2364,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -2547,9 +2407,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -2626,9 +2484,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -2677,9 +2533,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -2752,9 +2606,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -2801,9 +2653,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -2844,9 +2694,7 @@
       "MQ.Fly",
       "MQ.DgBoss",
       "MQ.Fight",
-      "MQ.Attack",
       "MQ.Defend",
-      "MQ.Approach",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
@@ -3059,9 +2907,9 @@
           "marker_red_29.png"
         ],
         "threshold": [
-          0.6,
-          0.6,
-          0.6
+          0.57,
+          0.57,
+          0.57
         ]
       },
       "type": "TemplateMatch"
@@ -3230,204 +3078,6 @@
       "type": "And"
     }
   },
-  "Tgt.Fight": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Tgt.Quest",
-          "Hp.Hurt"
-        ]
-      },
-      "type": "Or"
-    }
-  },
-  "Tgt.Gone": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceAbsent",
-        "custom_recognition_param": {
-          "node": "Tgt.Enemy"
-        }
-      },
-      "type": "Custom"
-    }
-  },
-  "Tgt.Lost": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Tgt.None",
-          "Tgt.Far"
-        ]
-      },
-      "type": "Or"
-    }
-  },
-  "Tgt.Marker": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Tgt.Marker1",
-          "Tgt.Marker2",
-          "Tgt.Marker3",
-          "Tgt.Marker4"
-        ]
-      },
-      "type": "Or"
-    }
-  },
-  "Tgt.Marker1": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "connected": true,
-        "count": 30,
-        "lower": [
-          [
-            210,
-            35,
-            60
-          ]
-        ],
-        "method": 4,
-        "roi": [
-          200,
-          420,
-          1005,
-          830
-        ],
-        "upper": [
-          [
-            255,
-            72,
-            165
-          ]
-        ]
-      },
-      "type": "ColorMatch"
-    }
-  },
-  "Tgt.Marker2": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "connected": true,
-        "count": 30,
-        "lower": [
-          [
-            210,
-            35,
-            60
-          ]
-        ],
-        "method": 4,
-        "roi": [
-          1355,
-          420,
-          1005,
-          830
-        ],
-        "upper": [
-          [
-            255,
-            72,
-            165
-          ]
-        ]
-      },
-      "type": "ColorMatch"
-    }
-  },
-  "Tgt.Marker3": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "connected": true,
-        "count": 30,
-        "lower": [
-          [
-            210,
-            35,
-            60
-          ]
-        ],
-        "method": 4,
-        "roi": [
-          1205,
-          420,
-          150,
-          275
-        ],
-        "upper": [
-          [
-            255,
-            72,
-            165
-          ]
-        ]
-      },
-      "type": "ColorMatch"
-    }
-  },
-  "Tgt.Marker4": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "connected": true,
-        "count": 30,
-        "lower": [
-          [
-            210,
-            35,
-            60
-          ]
-        ],
-        "method": 4,
-        "roi": [
-          1205,
-          730,
-          150,
-          520
-        ],
-        "upper": [
-          [
-            255,
-            72,
-            165
-          ]
-        ]
-      },
-      "type": "ColorMatch"
-    }
-  },
   "Tgt.Name": {
     "action": {
       "param": {},
@@ -3446,21 +3096,6 @@
         ]
       },
       "type": "OCR"
-    }
-  },
-  "Tgt.Near": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Tgt.NearText",
-          "Tgt.NotFar"
-        ]
-      },
-      "type": "Or"
     }
   },
   "Tgt.NearText": {

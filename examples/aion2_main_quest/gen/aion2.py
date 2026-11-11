@@ -4,7 +4,6 @@ client (Steam JP client, English UI), measured on live frames on 2026-11-03."""
 
 W, H = 2560, 1440
 TAB, ALT, ESC, KEY_F, KEY_W, KEY_1, SPACE = 9, 18, 27, 70, 87, 49, 32
-LMB, RMB = 1, 2
 
 nodes, screens = [], []
 
@@ -51,13 +50,6 @@ R_PLACE = [2200, 100, 330, 36]
 # A tutorial window's corner ("Esc Close"): the walkthrough's position,
 # scaled and widened, not yet seen live.
 R_POPUP = [1100, 700, 1100, 500]
-# The world around the player, where the selected enemy's overhead health
-# bar is (seen from y 634 at 17 m to y 1154 beside the player), in four
-# parts around the player's own bar, the same red at the screen's centre
-# (x 1220-1340, y 708-717), which an aim would otherwise always pick
-# (2026-11-03: offset 0 while the enemy stood bottom left). The pink sky
-# over the forward base stays above y 420.
-R_FIELD_PARTS = [[200, 420, 1005, 830], [1355, 420, 1005, 830], [1205, 420, 150, 275], [1205, 730, 150, 520]]
 
 
 def add(node):

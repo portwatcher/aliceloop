@@ -29,16 +29,19 @@ frame and takes the first state that holds, in this order:
 | --- | --- | --- |
 | `MQ.Revive` | "You have died." with "Default Resurrection" | click it: free, at the nearest Kibelisk, at once although its timer still runs; at most 3 a run |
 | `MQ.Dead` | a fourth death | none: a `death` blocker stops the run |
+| `MQ.Popup` | a tutorial window's "Esc Close" ("Stagger" before the Lake Guardian) | Esc; at most 20 a run |
 | `MQ.Dialogue` | the cinematic dialogue's F icon | F every 180 ms until the HP numbers are back |
 | `MQ.Cast` | a cast bar ("Searching...") | none |
 | `MQ.Interact` | an F prompt within 5 m of the objective | F |
-| `MQ.FlyUp`, `MQ.Fly` | the Subspace of Ascension (its name over the minimap), on the ground or flying (the key hints' title) | `AliceNavigate` at the red diamond the game draws on the mirror (`hud_marker`, [design §5](design.md)): V first on the ground, then the view turns onto the diamond, pitch included, with W held, until the room fades |
-| `MQ.Fight` | a wanted enemy selected (a quest enemy, or any while hurt) within the 25 m chase | the whole fight in one `AliceCombat` ([combat.md](combat.md)): faces it, walks in, the ready skills in order between LMB and RMB, a potion below 40 % health, Tab only while hit; ends 3 s after nothing is selected or hitting |
-| `MQ.Attack` | an enemy selected within 4 m, a quest enemy or the character hurt | LMB, RMB alternately, up to 12 rounds, stopped when the enemy's name is gone, it is out of range, or a dialogue opens |
-| `MQ.Defend` | HP below its maximum, no enemy selected in range | Tab (the nearest enemy) |
-| `MQ.Approach` | a quest enemy selected 5–25 m away at a combat objective | aim the camera at its overhead health bar, hold W 700 ms |
-| `MQ.Cycle` | a selected enemy that is no quest enemy, or beyond 25 m | Tab |
+| `MQ.FlyUp`, `MQ.Fly` | the Subspace of Ascension (its name over the minimap), on the ground or flying (the key hints' title) | `AliceNavigate` at the red diamond the game draws on the mirror (`hud_marker`, [design §5](design.md)): V first on the ground, then the view turns onto the diamond, pitch included, holding it at 38 % of the height (above the character, which covers the centre), with W held, until the HUD is gone on two frames in a row (the room fades); a diamond that neither grows nor moves for 20 s of flight fails the leg |
+| `MQ.DgBoss` | Clione Lake Cave, the "Subdue Lake Guardian" objective, the Lake Guardian selected (its name, white, not an enemy's yellow) | the fight below, the boss read by its name and walked at on the camera's heading while both distance crops read it far (it has no overhead bar) |
+| `MQ.Fight` | a quest enemy selected (the yellow diamond by its level) and in reach: 0–4 m or 5–25 m read, or no distance of 5 m or more read (OCR loses single digits) | the whole fight in one `AliceCombat` ([combat.md](combat.md)): faces its overhead bar, walks in, the ready skills in order between LMB and RMB, a potion (X) below 40 % health, Shift aside from heavy hits; a target it does not want (no quest enemy, or beyond 25 m) is neither attacked nor walked at unless it hits the character; Tab once when nothing is selected, while hit, and past a target it does not want; ends 3 s after nothing it wants is selected and nothing hits |
+| `MQ.Defend` | HP below its maximum | the same fight as a defence: nothing is pressed until the health falls within 1.5 s, then Tab selects whoever hits and the fight answers it; health that only regenerates after a fight ends it at once, without input |
+| `MQ.Cycle` | a selected enemy that is no quest enemy, or beyond 25 m, at a combat objective | Tab |
 | `MQ.Target` | a combat objective ("Defeat", "Destroy", ...) within 5 m, nothing selected | Tab |
+| `MQ.DgTarget` | in a dungeon (HUD, the tracker's icon or the dungeon's name, no "[Lv. N]"), a combat objective, nothing selected | Tab |
+| `MQ.DgFollow` | Clione Lake Cave before its boss | `AliceNavigate` along the walkthrough's 3D map from the entry to the lake (`map3d`, steering `follow`, [follow.md](follow.md)); needs the map `clione-v2` on the machine and `model_python`; at most 10 legs a run |
+| `MQ.DgNav` | in a dungeon, nothing above held | the run's model chooses one move from the screen (the objective's light pillar, the minimap): forward 1.5 s, turn left or right then forward, jump forward, and in water dive or rise; at most 400 a run |
 | `MQ.Moving` | "Auto Move(Nm)" | none |
 | `MQ.Go` | the main quest in the tracker | Alt+1 as one chord |
 | `MQ.End` | `MQ.Go`'s 60 presses spent | none: the run ends |
@@ -59,7 +62,8 @@ What each state rests on, all measured on live frames on 2026-11-03:
   head (the owner's teaching).
 - The selected enemy's overhead health bar (#F0405A to #F72D94, darker when
   near) is what the camera aims at. The character's own bar is the same red at
-  the screen's centre, so the field is searched in four parts around it.
+  the screen's centre, so a box around it is left out of the search; two
+  bars on screen are two marks, and the fight keeps facing the one it chose.
 
 ## Verified
 
@@ -108,15 +112,22 @@ character toward look-ahead subgoals, Jev only on the recovery ladder) is
   could not be built: the white flash of each Flight Circle broke the
   reconstruction ([routemap.md](routemap.md)). `MQ.FlyUp` and `MQ.Fly` fly
   at the red diamond instead; its template (`image/marker_red_*.png`) was
-  cut from the video and scored 0.58–0.73 there, so the 0.6 threshold and
-  the third room (an updraft and a glide) are untried on the live game.
-- Dungeons: no auto-move, and the tracker shows neither the level nor a
-  distance. The quest's orange light pillar and the minimap's objective icon
-  are on screen; no node walks to them yet.
-
-- No potion: HP is only answered by fighting back.
-- Dialogue choices, reward windows, shops and bosses have not been seen.
-  An F tap in a choice takes its default.
+  cut from the video and scored 0.58–0.73 there, nothing else above 0.6.
+  The threshold is 0.57, just under the lowest true score; nothing was
+  measured between 0.57 and 0.6, and the seeker takes a new box only after
+  three frames in one place. The threshold, `aim_y` 0.38, the 20 s stall
+  limit and the third room (an updraft and a glide) are untried on the
+  live game.
+- Dungeons other than Clione Lake Cave are walked by `MQ.DgNav`, one model
+  decision per move; Clione itself by its 3D map (`MQ.DgFollow`).
+- The skill keys after E (R, T) are guesses. A slot whose icon no press
+  darkens is only tried every 5 s and listed as `unconfirmed` in the
+  fight's `AliceCombat.step` evidence: read it after a fight, or check the
+  keys with `aliceloop combat`.
+- `Tgt.Quest`'s 0.7 lies between the quest enemies' 0.79–1.00 and the
+  supply chest's 0.50; a non-quest enemy has not been scored.
+- Dialogue choices, reward windows and shops have not been seen. An F tap
+  in a choice takes its default.
 - A target the walk cannot reach within 25 m is dropped, not routed around.
-- `MQ.Defend` also fires while HP regenerates after a fight (about ten
-  seconds of Tab presses).
+- While HP regenerates after a fight the loop stays in `MQ.Defend`, 1.5 s
+  of waiting for a hit each pass, until HP is full; Alt+1 waits for it.

@@ -9,7 +9,8 @@ judges a fresh frame and takes the first state that holds:
     dialogue   tap F fast until the world HUD is back
     cast bar   wait ("Searching...")
     F prompt   press F, only near the tracked objective
-    target     LMB/RMB in range, aim and walk closer out of range
+    fight      a quest enemy selected within the chase: one AliceCombat
+    defence    hurt: an AliceCombat that answers only a hit
     combat     Tab to select an enemy at a "Defeat ..." objective
     auto move  wait while "Auto Move(Nm)" walks
     tracker    Alt+1 (a true chord): auto-move to the first main objective,
@@ -24,7 +25,7 @@ import json
 import os
 import sys
 
-from aion2 import (ALT, ESC, KEY_1, KEY_F, KEY_W, LMB, RMB, SPACE, R_AUTOMOVE, R_CAST, R_DEATH, R_REVIVE, R_DLG_ICON, R_FIELD_PARTS, R_HP, R_HUD, R_PROMPT,
+from aion2 import (ALT, ESC, KEY_1, KEY_F, KEY_W, SPACE, R_AUTOMOVE, R_CAST, R_DEATH, R_REVIVE, R_DLG_ICON, R_HP, R_HUD, R_PROMPT,
                    R_MODE, R_PLACE, R_POPUP, R_TARGET, R_TARGET_DIST, R_TARGET_DIST2, R_TRACK, R_TRACK_DIST, R_TRACK_ICON, TAB, absent, add, blocked, combo, color, done, entry,
                    fight, gated, idle, nodes, number, ocr, presence, refs, screen, screens, template, text)
 
@@ -98,8 +99,14 @@ ocr("Sub.Named", r"Subspace ?of ?Ascension", R_PLACE)
 # from ep2 35:35.9 at three sizes, the background green (masked). The view
 # without the quest tracker, whose own red icon is the same diamond; the
 # video's blur scored the true diamond 0.58-0.73, nothing else over 0.6.
+# The threshold sits just under the true diamond's lowest score: a stray
+# box between 0.57 and 0.6 (nothing measured there) is one the seeker's
+# tracking leaves alone, since it takes a new box only after it showed in
+# one place on three frames, and never while the course on the diamond
+# holds. Untried on the live game.
+MARKER_MIN = 0.57
 add({"name": "Sub.Marker", "recognition": {"type": "TemplateMatch", "roi": [200, 160, 1860, 1060],
-     "image": {"templates": ["marker_red_18.png", "marker_red_23.png", "marker_red_29.png"], "threshold": [0.6, 0.6, 0.6],
+     "image": {"templates": ["marker_red_18.png", "marker_red_23.png", "marker_red_29.png"], "threshold": [MARKER_MIN] * 3,
                "method": 5, "green_mask": True, "order_by": "Score"}},
      "action": {"type": "DoNothing"}})
 absent("Hud.Gone", "Hud")
@@ -118,9 +125,10 @@ ocr("AutoMove", r"(?i)auto ?move", R_AUTOMOVE)
 ocr("Dead", r"You ?have ?died", R_DEATH)
 ocr("Revive", r"^Default ?Resurrection$", R_REVIVE)
 
-# HP: a fight is ours to answer while it is below its maximum (the owner's
+# HP below its maximum: the character may be under attack (the owner's
 # teaching: an enemy hitting the character comes first). It also stays
-# below while it regenerates after a fight, about ten seconds.
+# below while it regenerates after a fight, about ten seconds, so it only
+# starts a defence that waits for a hit (MQ.Defend), never a fight.
 HP = r"^(\d+)/(\d+)$"
 ocr("Hp.Cur", r"^\d+$", R_HP, replace=[[HP, "$1"]])
 ocr("Hp.Max", r"^\d+$", R_HP, replace=[[HP, "$2"]])
@@ -128,8 +136,8 @@ add({"name": "Hp.Hurt", "recognition": {"type": "AliceCompare", "compare": {
     "left": number("hp", "Hp.Cur"), "op": "lt", "right": number("max", "Hp.Max")}}, "action": {"type": "DoNothing"}})
 
 # Targeting. Tab selects the nearest enemy and the top bar shows its name
-# and distance; the selected enemy's overhead health bar is the one pink
-# bar in the field (the top bar itself is outside R_FIELD_PARTS).
+# and distance; the selected enemy's overhead health bar is a pink bar in
+# the field, which a fight faces (COMBAT_SPEC's marker boxes).
 ocr("Tgt.Name", r"[A-Za-z]{3,}", R_TARGET)
 absent("Tgt.None", "Tgt.Name")
 # An enemy's name is yellow, an object's (the supply chest) teal: 860 and
@@ -146,29 +154,18 @@ ocr("Tgt.Chase", r"(^|[^0-9])([5-9]|1[0-9]|2[0-5])m", R_TARGET_DIST)
 ocr("Tgt.TooFar", r"(^|[^0-9])(2[6-9]|[3-9][0-9]|[1-9][0-9]{2,})m", R_TARGET_DIST)
 # In range when it reads 0-4 m, or when no distance of 5 m or more reads:
 # the single digits are the ones OCR loses ("1m" read "me" on 2026-11-03
-# while a Draconute beside the character killed it). An attack out of
-# range swings at the air until Tgt.Far reads and stops it.
+# while a Draconute beside the character killed it).
 absent("Tgt.NotFar", "Tgt.Far")
-combo("Tgt.Near", "Or", ["Tgt.NearText", "Tgt.NotFar"])
 # A quest enemy carries the yellow diamond, over its head and left of its
 # level in the top bar (the owner's teaching): 0.79-1.00 on five quest
-# targets, 0.50 on the supply chest, 0.40 with no target.
+# targets (0.788 once, run 4), 0.50 on the supply chest, 0.40 with no
+# target. 0.7 sits between; no non-quest enemy has been scored yet, so a
+# non-quest enemy's diamond-less bar is assumed to score like the chest's.
 template("Tgt.Quest", "target_quest.png", R_TARGET, threshold=0.7)
 absent("Tgt.NotQuest", "Tgt.Quest")
-combo("Tgt.Fight", "Or", ["Tgt.Quest", "Hp.Hurt"])
 combo("Tgt.Drop", "Or", ["Tgt.NotQuest", "Tgt.TooFar"])
-combo("Tgt.Lost", "Or", ["Tgt.None", "Tgt.Far"])
-# The bar runs from #F0405A (full) to #F72D94 at its low end; the pink sky
-# over the forward base (#C44B56, #CD6268, #D26F76) stays below its red.
-# A nearer bar reads darker (#DC2F47 to #E9324C beside the player).
-for i, r in enumerate(R_FIELD_PARTS, 1):
-    color(f"Tgt.Marker{i}", r, [210, 35, 60], [255, 72, 165], 30, connected=True)
-combo("Tgt.Marker", "Or", [f"Tgt.Marker{i}" for i in range(1, len(R_FIELD_PARTS) + 1)])
-# Gone when the yellow name is: the name's OCR blinks under attack effects
-# and cut fights short (2026-11-03, two rounds out of twelve).
-absent("Tgt.Gone", "Tgt.Enemy")
 
-LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Popup", "MQ.Dialogue", "MQ.Cast", "MQ.Interact", "MQ.FlyUp", "MQ.Fly", "MQ.DgBoss", "MQ.Fight", "MQ.Attack", "MQ.Defend", "MQ.Approach", "MQ.Cycle", "MQ.Target",
+LOOP = ["MQ.Revive", "MQ.Dead", "MQ.Popup", "MQ.Dialogue", "MQ.Cast", "MQ.Interact", "MQ.FlyUp", "MQ.Fly", "MQ.DgBoss", "MQ.Fight", "MQ.Defend", "MQ.Cycle", "MQ.Target",
         "MQ.DgTarget", "MQ.DgFollow", "MQ.DgNav", "MQ.Moving", "MQ.Go", "MQ.End", "MQ.Wait"]
 L = refs(*LOOP)
 STUCK = refs("MQ.Stuck")
@@ -212,27 +209,35 @@ gated("MQ.Interact", {"type": "And", "all_of": ["Hud", "Track.Near", "Prompt"]},
 # A fight (docs/combat.md): one AliceCombat action faces the selected enemy
 # with small mouse moves, walks in while Tgt.Far reads, uses the ready
 # skills in order with LMB and RMB between them, drinks below 40 % health,
-# selects (Tab) only while hit, and ends 3 s after nothing is selected or
-# hitting. It starts on a wanted enemy within the chase; the dispatch
-# steps below stay for what it hands back (a target it dropped, a
-# dialogue). The slots' ready brightness and the keys of the two skills
-# after E are first guesses, to be read with aliceloop combat on the live
+# and ends 3 s after nothing it wants is selected and nothing hits. It
+# starts on a quest enemy within the chase; a target it does not want
+# (Tgt.Drop: no quest enemy, or beyond the chase) is neither attacked nor
+# walked at unless it hits the character, so a bystander is not pulled.
+# The keys of the two skills after E are first guesses: a slot whose icon
+# no press darkens is tried only every 5 s and named in the fight's
+# evidence ("unconfirmed"), to be read with aliceloop combat on the live
 # game; the yaw gain is the one measured in Clione (aliceloop calibrate).
 COMBAT_SPEC = {
     "client_size": [2560, 1440],
     "name": R_TARGET, "name_color": {"lo": [200, 150, 0], "hi": [255, 230, 110]}, "name_min": 500,
     # The whole field above the HUD, the minimap and the tracker: the Lake
-    # Guardian's bar stands at y 258-275, above R_FIELD_PARTS (2026-11-07,
-    # when the camera faced the character's own bar instead); that bar, at
-    # the centre (y 561-568 there, about 700-725 in the world), is ignored.
+    # Guardian's bar stands at y 258-275 (2026-11-07, when the camera faced
+    # the character's own bar instead). That bar, the same red at the
+    # screen's centre (x 1220-1340, y 708-717 in the world, 561-568 at the
+    # boss), is ignored; the selected enemy's bar was seen from y 634 at
+    # 17 m to y 1154 beside the character (2026-11-03). The bar runs from
+    # #F0405A (full) to #F72D94 at its low end, darker when near (#DC2F47
+    # to #E9324C); the pink sky over the forward base (#C44B56 to #D26F76)
+    # stays below its red.
     "marker": [[150, 120, 2040, 440], [150, 560, 2260, 640]],
     "marker_color": {"lo": [210, 35, 60], "hi": [255, 72, 165]}, "marker_min": 30,
     "ignore": [[1180, 520, 200, 230]],
     # 984-1226 red at 774/919 HP (2026-11-03): full is 288 px from 939
     "hp": [939, 1284, 288, 3], "hp_color": {"lo": [170, 0, 20], "hi": [255, 90, 160]},
     "skills": [
-        # no ready_min: each slot's ready level is learned from its own
-        # presses (an icon that darkens after one is cooling down)
+        # no ready_min: each slot's ready level is learned from the icon
+        # (the brightest it looked; one that darkens after a press is
+        # cooling down)
         {"name": "potion", "key": "X", "slot": [932, 1312, 36, 36], "hp_below": 0.4, "no_target": True, "interval_ms": 3000},
         {"name": "skill_e", "key": "E", "slot": [1488, 1378, 42, 40]},
         {"name": "skill_2", "key": "R", "slot": [1550, 1378, 42, 40]},
@@ -241,11 +246,19 @@ COMBAT_SPEC = {
         {"name": "right", "key": "RMB", "interval_ms": 500},
     ],
 }
+FIGHT = {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "far": "Tgt.Far", "unwanted": "Tgt.Drop",
+         "strafe_ms": 2500, "evade": "SHIFT", "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 3000}
 combo("Fight.Reach", "Or", ["Tgt.NearText", "Tgt.Chase", "Tgt.NotFar"])
-fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tgt.Fight", "Fight.Reach"]},
-      {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "far": "Tgt.Far", "unwanted": "Tgt.Drop", "strafe_ms": 2500, "evade": "SHIFT",
-       "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 3000, "timeout_ms": 180000},
-      L, RETRY, max_hit=500)
+fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tgt.Quest", "Fight.Reach"]},
+      dict(FIGHT, timeout_ms=180000), L, RETRY, max_hit=500)
+# Hurt: something may be hitting the character, or its health is only
+# regenerating after a fight. The defence presses nothing until the
+# health falls (1.5 s at most), then selects whoever hits (Tab, the
+# nearest enemy) and fights it; with no hit it ends at once. Before, Tab
+# went on through the whole regeneration and a bystander it selected was
+# then fought (the run 3 death class).
+fight("MQ.Defend", {"type": "And", "all_of": ["Hud", "Hp.Hurt"]},
+      dict(FIGHT, wait_for_hit_ms=1500, timeout_ms=120000), L, RETRY, max_hit=300)
 
 # A tutorial window over the world: Esc closes it.
 gated("MQ.Popup", {"type": "And", "all_of": ["Popup.Close"]},
@@ -259,30 +272,6 @@ fight("MQ.DgBoss", {"type": "And", "all_of": ["Dg.Mode", "Stage.Boss", "Tgt.Boss
        "walk_blind": True, "strafe_ms": 2500, "evade": "SHIFT", "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 5000, "timeout_ms": 600000},
       L, RETRY, max_hit=50)
 
-# Combat. In range, LMB and RMB alternate (the owner's teaching; 0/3 -> 3/3
-# on 2026-11-03 at 4 m) until the target is gone, out of range, or a
-# dialogue opens: on a quest enemy, or on any enemy while the character is
-# hurt.
-gated("MQ.Attack", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tgt.Near", "Tgt.Fight"]},
-      {"readings": [text("target", "Tgt.Name"), presence("dist", "Tgt.Near")],
-       "when": {"all": [{"roi": "target", "not_empty": True}, {"roi": "dist", "not_empty": True}]},
-       "macro": [{"key": LMB}, {"wait_ms": 250}, {"key": RMB}, {"wait_ms": 250}], "repeat": 12,
-       "watch": [{"node": "Tgt.Gone"}, {"node": "Tgt.Far", "every_ms": 300}, {"node": "Dlg.Icon"}]},
-      L, RETRY, post=200, max_hit=3000)
-# Hurt with no enemy in range: Tab selects the nearest one, which is the
-# one hitting the character.
-gated("MQ.Defend", {"type": "And", "all_of": ["Hud", "Hp.Hurt", "Tgt.Lost"]},
-      {"readings": [number("hp", "Hp.Cur"), number("max", "Hp.Max")],
-       "when": {"all": [{"roi": "hp", "min": 1}, {"roi": "max", "min": 1}]}, "key": TAB},
-      L, RETRY, post=600, max_hit=1500)
-# Out of range: attacks swing at the air (7 m, 2026-11-03). Turn the camera
-# to the selected quest enemy's health bar and walk forward.
-gated("MQ.Approach", {"type": "And", "all_of": ["Hud", "Track.Combat", "Tgt.Enemy", "Tgt.Quest", "Tgt.Name", "Tgt.Chase"]},
-      {"readings": [text("target", "Tgt.Name"), text("dist", "Tgt.Chase")],
-       "when": {"all": [{"roi": "target", "not_empty": True}, {"roi": "dist", "not_empty": True}]},
-       "macro": [{"aim": "Tgt.Marker", "aim_ms": 1200}, {"key": KEY_W, "hold_ms": 700}],
-       "watch": [{"node": "Tgt.NearText", "every_ms": 200}, {"node": "Tgt.Gone"}, {"node": "Dlg.Icon"}]},
-      L, RETRY, post=200, max_hit=1000)
 # A selected enemy that is no quest enemy, or beyond the chase: Tab on.
 gated("MQ.Cycle", {"type": "And", "all_of": ["Hud", "Track.Combat", "Tgt.Enemy", "Tgt.Name", "Tgt.Drop"]},
       {"readings": [text("objective", "Track.Combat"), text("target", "Tgt.Name")],
@@ -322,13 +311,19 @@ add({"name": "MQ.DgFollow", "recognition": {"type": "And", "all_of": ["Dg.Mode",
          "arrival_radius": 1, "max_steps": 3000, "timeout_ms": 300000, "progress_timeout_ms": 20000}},
      "next": L, "on_error": RETRY, "rate_limit_ms": 300, "post_delay_ms": 300, "max_hit": 10})
 # The Subspace's flights: steer at the red diamond, the view's pitch too,
-# until the room fades (the HUD goes). On the ground V takes off first;
-# already flying, V would end the flight. A leg has no route, so one that
-# ends early (the Flight Circle's demo hides the HUD as well) only starts
-# again from where the character is. The diamond hides behind the
-# character flying straight at it: the course holds 4 s without it.
+# until the room fades (the HUD gone on two frames in a row). On the ground
+# V takes off first; already flying, V would end the flight. A leg has no
+# route, so one that ends early (the Flight Circle's demo hides the HUD as
+# well) only starts again from where the character is. The diamond hides
+# behind the character flying straight at it: the course holds 4 s without
+# it. The camera hangs behind and above the character, which covers the
+# screen's centre: the diamond is held at 38 % of the height (aim_y), a
+# little above the character's head, where it stays in view and the
+# character still flies at it (the video's flights keep it about there).
+# A leg whose diamond neither grows nor moves for 20 s of flight is stuck
+# against something and fails (progress_timeout_ms).
 SUB_FLY = {"kind": "hud_marker", "marker": {"node": "Sub.Marker", "arrive": ["Hud.Gone"], "hfov_deg": 74.8,
-                                             "coast_ms": 4000, "lost_ms": 20000}}
+                                             "aim_y": 0.38, "coast_ms": 4000, "lost_ms": 20000}}
 for name, mode, take_off in (("MQ.FlyUp", "Mode.Ground", "V"), ("MQ.Fly", "Mode.Flight", "")):
     target = json.loads(json.dumps(SUB_FLY))
     if take_off:
@@ -337,7 +332,7 @@ for name, mode, take_off in (("MQ.FlyUp", "Mode.Ground", "V"), ("MQ.Fly", "Mode.
          "action": {"type": "AliceNavigate", "navigate": {
              "target": target, "steering": "camera3d",
              "controls": {"forward": "W", "yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6},
-             "timeout_ms": 90000}},
+             "progress_timeout_ms": 20000, "timeout_ms": 90000}},
          "next": L, "on_error": RETRY, "rate_limit_ms": 300, "post_delay_ms": 300, "max_hit": 20})
 DG_READY = {"readings": [text("hud", "Hud"), presence("dungeon", "Dg.Mode")],
             "when": {"all": [{"roi": "hud", "not_empty": True}, {"roi": "dungeon", "not_empty": True}]}}
