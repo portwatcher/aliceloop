@@ -611,7 +611,9 @@ checks, whether an installation runs, its progress and last error),
   windows). It then checks the map by localizing each frame from the
   rest of it, marks the stretches where that fails as blind, and writes
   the recipe's follow legs; one TOML file says where the map comes from
-  ([docs/routemap.md](docs/routemap.md)).
+  ([docs/routemap.md](docs/routemap.md)). A rebuilt map carries a build
+  id in `map.json` and `loc/`: the service refuses a `loc/` of another
+  build, and the follow legs name the build they were made for.
   `aliceloop follow` uses the same service to walk the route in the game
   by the author's views ([docs/follow.md](docs/follow.md)); its fixes show
   on the page too. It steers by where the actor is, the camera's arm
