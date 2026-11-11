@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/portwatcher/aliceloop/pkg/combat"
+	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/node"
 )
 
@@ -51,5 +52,49 @@ func TestCombatNodeValidatesAndGenerates(t *testing.T) {
 	b.Nodes[len(b.Nodes)-1].Action.Combat.YawPxPerDegree = 0
 	if err := b.Validate(); err == nil || !strings.Contains(err.Error(), "yaw_px_per_degree") {
 		t.Fatalf("a fight without the mouse's gain: %v", err)
+	}
+}
+
+// A key name the platform's driver does not know fails the check: a fight's
+// skill, a leg's take-off.
+func TestKeyNamesAreCheckedAgainstThePlatform(t *testing.T) {
+	b := MenuChain()
+	b.Nodes = append(b.Nodes, Node{Name: "Fight", Recognition: Recognition{Type: DirectHit}, Action: Action{Type: node.Combat, Combat: fightParams()}})
+	fight := b.Nodes[len(b.Nodes)-1].Action.Combat
+	fight.Spec.Skills = append(fight.Spec.Skills, combat.Skill{Name: "typo", Key: "SHIFTT"})
+	if err := b.Validate(); err == nil || !strings.Contains(err.Error(), "SHIFTT") {
+		t.Fatalf("a skill key typo: %v", err)
+	}
+	fight.Spec.Skills = fight.Spec.Skills[:1]
+	fight.Evade = "SHIFT"
+	if err := b.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	b.Game.Platform = PlatformAndroid
+	if err := b.Validate(); err == nil || !strings.Contains(err.Error(), "android") {
+		t.Fatalf("SHIFT and LMB on Android: %v", err)
+	}
+}
+
+// A hud_marker leg's marker node must give boxes where the marker is.
+func TestMarkerLegChecksItsNodes(t *testing.T) {
+	b := MenuChain()
+	leg := node.NavigateParams{
+		Target:   node.TargetSpec{Kind: node.TargetHUDMarker, Marker: &node.MarkerSpec{Node: "Marker", Arrive: []string{"Wait.Loading"}, TakeOff: "V"}},
+		Controls: nav.Controls{YawPxPerDegree: 7.2}, TimeoutMS: 60000,
+	}
+	b.Nodes = append(b.Nodes,
+		Node{Name: "Marker", Recognition: Recognition{Type: And, AllOf: []string{"Wait.Loading"}}, Action: Action{Type: DoNothing}},
+		Node{Name: "Seek", Recognition: Recognition{Type: DirectHit}, Action: Action{Type: node.Navigate, Navigate: &leg}})
+	if err := b.Validate(); err == nil || !strings.Contains(err.Error(), "no box of its own") {
+		t.Fatalf("an And node as the marker: %v", err)
+	}
+	b.Nodes[len(b.Nodes)-2].Recognition = Recognition{Type: ColorMatch, Color: &ColorParams{Method: 4, Lower: [][]int{{200, 0, 0}}, Upper: [][]int{{255, 60, 60}}, Count: 5}}
+	if err := b.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	leg.Target.Marker.TakeOff = "VV"
+	if err := b.Validate(); err == nil || !strings.Contains(err.Error(), "VV") {
+		t.Fatalf("a take-off key typo: %v", err)
 	}
 }

@@ -30,6 +30,15 @@ func TestMarkerLegValidates(t *testing.T) {
 	if err := p.Validate(); err != nil || p.SeekParams().Pitch {
 		t.Fatalf("ground: %v %+v", err, p.SeekParams())
 	}
+	// on the ground the pitch gain is not needed; progress_timeout_ms is
+	// the stall limit
+	p.Controls.PitchPxPerDegree, p.ProgressTimeoutMS = 0, 20000
+	if err := p.Validate(); err != nil || p.SeekParams().StallMS != 20000 {
+		t.Fatalf("ground without a pitch gain: %v %+v", err, p.SeekParams())
+	}
+	if keys := p.Keys(); len(keys) != 1 || keys[0] != "V" {
+		t.Fatalf("keys %v", keys)
+	}
 }
 
 func TestMarkerLegSaysWhatIsWrong(t *testing.T) {
@@ -42,6 +51,16 @@ func TestMarkerLegSaysWhatIsWrong(t *testing.T) {
 		"timeout_ms":               func(p *NavigateParams) { p.TimeoutMS = 0 },
 		"pixels per degree":        func(p *NavigateParams) { p.Controls.YawPxPerDegree = 0 },
 		"aim_y":                    func(p *NavigateParams) { p.Target.Marker.AimY = 2 },
+		"no arrival_radius":        func(p *NavigateParams) { p.ArrivalRadius = 4 },
+		"max_lost":                 func(p *NavigateParams) { p.MaxLost = -1 },
+		"leg-level coast_ms":       func(p *NavigateParams) { p.CoastMS = -5 },
+		"max_steps":                func(p *NavigateParams) { p.MaxSteps = 99999 },
+		"progress_timeout_ms":      func(p *NavigateParams) { p.ProgressTimeoutMS = -9 },
+		"marker's own node":        func(p *NavigateParams) { p.Target.Marker.Arrive = []string{"Sub.Marker"} },
+		"time out first":           func(p *NavigateParams) { p.Target.Marker.LostMS = 9999999 },
+		"pitch_px_per_degree":      func(p *NavigateParams) { p.Controls.PitchPxPerDegree = 0 },
+		"coast_ms at most lost_ms": func(p *NavigateParams) { p.Target.Marker.CoastMS = -1 },
+		"search_deg_s":             func(p *NavigateParams) { p.Target.Marker.SearchDegS = -3 },
 	} {
 		p := markerLeg()
 		change(&p)

@@ -303,6 +303,9 @@ func (b Recipe) validateAction(n *Node, ref func(string, string) error, attachme
 		if err := a.Combat.Validate(); err != nil {
 			return err
 		}
+		if err := b.checkKeys(node.Combat, a.Combat.Keys()); err != nil {
+			return err
+		}
 		for _, n := range a.Combat.Nodes() {
 			if err := ref("combat", n); err != nil {
 				return err
@@ -317,6 +320,9 @@ func (b Recipe) validateAction(n *Node, ref func(string, string) error, attachme
 
 func (b Recipe) validateNavigate(p node.NavigateParams, ref func(string, string) error, attachments map[string]Attachment) error {
 	if err := p.Validate(); err != nil {
+		return err
+	}
+	if err := b.checkKeys(node.Navigate, p.Keys()); err != nil {
 		return err
 	}
 	if p.Localizer.Coords != nil {
@@ -341,7 +347,7 @@ func (b Recipe) validateNavigate(p node.NavigateParams, ref func(string, string)
 				return err
 			}
 		}
-		return nil
+		return b.checkMarkerNode(m.Node)
 	}
 	// A map_route follows the map3d localizer's map, which stays on the
 	// machine (~/.aliceloop/maps): there is no attachment to check.
