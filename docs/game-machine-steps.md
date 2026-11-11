@@ -1,30 +1,38 @@
-# 游戏机上接下来要做的事（2026-11-10，2026-11-11 补充）
+# 游戏机上接下来要做的事（2026-11-11）
 
-2026-11-10 的三处改动都只在录像和模拟上验证过，没有在游戏里跑过：建图改为轻量流程（[routemap.md](routemap.md)）、
-`follow` 的进度估计改为状态滤波（[follow.md](follow.md) §2）、不开游戏的回放和模拟（[follow.md](follow.md) §7）。
-2026-11-11 又加了一处：`follow` 的轨迹改成角色的路，相机臂长从路线和定位里量（[follow.md](follow.md) §8），同样
-只在模拟里验证过。下面按顺序做，前三步不用开游戏。做完的勾掉，结果记到对应文档里。
+2026-11-10、11 的改动都只在 Mac 上用测试、录像和模拟验证过，没有在游戏里跑过：
+
+- 2026-11-10：建图改为轻量流程（[routemap.md](routemap.md)）；`follow` 的进度估计改为状态滤波（[follow.md](follow.md) §2）；
+  不开游戏的回放和模拟（[follow.md](follow.md) §7）。
+- 2026-11-11：
+  - `follow` 的轨迹改成角色的路，相机臂长从路线和定位里量（[follow.md](follow.md) §8），定位请求带上预期的路线秒；
+  - 本机校准档案（`calibrate --save`，[follow.md](follow.md) §3），腿与地图构建号绑定（`map_build`）；
+  - 停止键、提权助手、录制的安全修复（[windows-input.md](windows-input.md)、[record.md](record.md)）；
+  - 建图流程和定位服务的修复（窗口串联、地图朝上、自检、构建号、按路段分组定位，[routemap.md](routemap.md)）；
+  - seek、战斗和 AION 2 主线配方的修复（[combat.md](combat.md)、[aion2_main_quest.md](aion2_main_quest.md)）。
+
+顺序按"先确认能安全停下，再测不开游戏的，再一层一层加"排：每一步只换一样东西，出问题时知道是哪一层。前两步不用开游戏。
+做完的勾掉，结果记到对应文档里。
 
 ## 0. 更新代码
 
-`dev` 在 2026-11-10 被改写过历史（提交作者统一成了 Harbon），哈希全变了。游戏机上 11-07、11-08 的提交已经在
-2026-11-11 接到了新的 `dev` 上；如果这台机器的本地 `dev` 还是改写前的，**不要直接 pull**：
+`dev` 在 2026-11-11 又变基到了上游的 `main` 上（规则见 `AGENTS.md`），哈希全变了，**不要直接 pull**：
 
 ```
 git fetch origin
 git status                      # 先确认没有未提交、未推送的改动
-git reset --hard origin/dev     # 最新提交应是 follow 的角色轨迹（"steer by where the actor is"）或更新的
+git reset --hard origin/dev
 ```
 
 然后重新构建（`go build -o aliceloop.exe ./cmd/aliceloop`）。模型服务的 Python 环境不用动；建图另需
 `pip install fast-pytorch-kmeans einops`（多半已经有了），不再需要 SAM 3、hloc 和 COLMAP。
 
-- [ ] 代码更新并重新构建
+- [ ] 代码更新并重新构建，`aliceloop doctor` 正常（新多一行 `Calibration`）
 
 ## 1. 回放 11-07 的两趟 Clione 运行（不开游戏、不占显卡）
 
-这是新的估计方式第一次面对真实的定位数据。旧记录没有 `run.json`，定位行里也没有位姿，所以要给出当时的参数，并用
-`--live` 指向那次运行在地图目录里写的实时定位日志：
+新的估计方式和角色轨迹第一次面对真实的定位数据。旧记录没有 `run.json`，定位行里也没有位姿，所以要给出当时的参数，
+并用 `--live` 指向那次运行在地图目录里写的实时定位日志：
 
 ```
 aliceloop follow clione-v2 --replay %USERPROFILE%\.aliceloop\runs\follow\运行目录 ^
@@ -40,7 +48,7 @@ aliceloop follow clione-v2 --replay %USERPROFILE%\.aliceloop\runs\follow\运行�
 
 | 行 | 期望 | 不符合说明什么 |
 | --- | --- | --- |
-| 开头的 camera arm 一行（2026-11-11） | 玩家的臂长、作者的臂长和两者之比；**把这一行记下来** | 比例远离 1 说明玩家的镜头比作者远或近，改动前的纠偏在这趟运行里会来回摆（[follow.md](follow.md) §8） |
+| 开头的 camera arm 一行 | 玩家的臂长、作者的臂长和两者之比；**把这一行记下来** | 比例远离 1 说明玩家的镜头比作者远或近；按 7 算改动前的纠偏会来回摆（[follow.md](follow.md) §8） |
 | as recorded 的进度误差 P90 | 一两个地图单位以内（定位自己的噪声约 0.5） | 估计在正常情况下就跟不上定位 |
 | as recorded 的视角误差 P90 | 几度以内 | 增益或鼠标推算有问题 |
 | one in 7 wrong 的 believed | 0 | 错误定位被采信了 |
@@ -52,9 +60,43 @@ aliceloop follow clione-v2 --replay %USERPROFILE%\.aliceloop\runs\follow\运行�
   纠偏在摆（那两趟是按相机位置量偏移的）
 - [ ] 飞行教学关卡的运行也回放一次（换成它的地图和参数）
 
-## 2. 用轻量流程重建地图（不开游戏，约 5 分钟）
+## 2. 停止键和提权助手（开游戏，先不跑任何长任务）
 
-**不要覆盖现有的 `clione-v2`**（第 4 步要拿它对照）。把示例描述文件复制一份，改名字：
+后面每一步都靠停止键收场，所以先确认它。逐条照 [windows-input.md](windows-input.md)「Still to check」里 2026-11-11 那一条做：
+
+- [ ] 配方按住 W 时在任务管理器里结束提权助手：W 抬起（运行自己经 Interception 补发松开）
+- [ ] 截图进行中按 Pause、配方按住 Shift 时按 Pause、按 Ctrl+Pause、极短地点一下 Pause：都能停，按键全部抬起
+- [ ] 刚同意权限提示、助手还没起来时按 Pause：运行一开始就停
+- [ ] 不按任何键时，提权运行**不会**一启动就自己停（"stopped by the Pause hotkey"）。如果会，记下来：那是 Windows 的
+  "上次以来按过"位读到了旧值
+- [ ] 发出的 Pause 到游戏里是 Pause（Raw Input VKey 0x13 带 E1），不是左 Ctrl
+
+## 3. 校准档案（开游戏，不移动）
+
+站在 Clione 岸边路线起点、面朝路线，用 11-07 的计划再标定一次，这次存进本机档案（`aion2` 是主线配方的 `game.id`）：
+
+```
+aliceloop calibrate clione-v2 --window AION2 --plan 计划.json --hud hud.json --hfov 74.8 --save aion2
+```
+
+- 输出最后一行写存了什么：偏航、俯仰增益，视场，`camera arm … in clione-v2`。和第 1 步回放量出的玩家臂长比一下。
+- 之后 `run` AION 2 的配方、`follow --game aion2`、`combat --game aion2` 都用这份档案，配方里写的 7.2 和 13.6 被替换
+  （证据里有 `AliceNavigate.calibration` / `AliceCombat.calibration`）。
+
+- [ ] 档案写好，`aliceloop doctor` 的 Calibration 一行显示这些值；记下相机臂长
+
+## 4. 录制（开游戏，不发输入）
+
+照 [record.md](record.md) §5 那张清单：
+
+- [ ] Ctrl+C 停止不报错、`video.mkv` 完整；Pause 停止同样
+- [ ] 这台机器选的编码器（有 N 卡 `h264_nvenc`）；2560×1440 下 `capture_fps` 接近 `--fps`、`frames_behind` 为 0、内存平稳
+- [ ] 录制中 alt-tab 出全屏的 AION 2：游戏不被拉回来；切出去后打的字不在 `inputs.jsonl`
+- [ ] 按着 W 开始录制：第一条是 `W` 按下（`synth:"start"`）
+
+## 5. 用新流程重建地图（不开游戏，约 5 分钟）
+
+建图流程 2026-11-10、11 两次改动（[routemap.md](routemap.md)）。**不要覆盖现有的 `clione-v2`**（第 7 步要拿它对照）：
 
 ```
 copy tools\routemap\examples\clione-v2.toml clione-light.toml
@@ -67,53 +109,56 @@ python tools/routemap/pipeline.py clione-light.toml
 python tools/routemap/pipeline.py clione-light.toml --status
 ```
 
-- Colab L4 上是 248 秒（抽帧 20、VGGT 98、特征 32、轨迹 47、定位库 50）。记下这台机器上各阶段的秒数。
-- `check` 应当通过：约 94% 的帧能自检定位，盲段两处，在 32:06 和 32:24 附近（入水、出水）。盲段写在
-  `%USERPROFILE%\.aliceloop\maps\clione-light\check.json` 的 `blind` 里，第 5 步的 `--blind` 用它。
-- 在控制台的地图页打开 `clione-light` 看一眼路线和点云是否合理。
+- Colab L4 上是 248 秒（11-10 的流程）。记下这台机器上各阶段的秒数。
+- `chain.json`：各衔接的 `method`、`outliers`、`rotation_residual_max`。旋转门限现在卡最大值（6°），可能比以前严。
+- `check.json`：自检定位的比例（11-10 是 94%）和盲段（11-10 是两处，32:06 和 32:24 附近，入水、出水）。新自检会卡位置
+  和视角偏差（`max_position_share` 0.02、`max_view_deg` 10，都是没调过的初值），盲段可能变长：看 `problems`，先不要调。
+- 控制台的地图页打开 `clione-light`：路线应当是平的（地图朝上的方向改了），点云合理。
+- `map.json` 里有 `build`，`follow.json` 的每条腿里有 `map_build`。
 
-- [ ] 建图完成，各阶段耗时和 `check.json` 记下来
+- [ ] 建图完成，各阶段耗时、`chain.json` 和 `check.json` 记下来
+- [ ] 中途 Ctrl+C 一次再重跑：`--status` 显示中断的阶段，`vggt` 只补没算完的窗口
 
-## 3. 视场：先不开 follow，只定位（开游戏，不发输入）
+## 6. 视场：只定位（开游戏，不发输入）
 
-旧地图里你的视场是 74.8°，那是相对旧地图统一的 70.4° 量出来的。轻量地图的视场逐段不同（岸边 64°、水下 70°），所以
-74.8° 在岸边大概偏大，按比例换算岸边约 68.5°。站在岸边的路线起点，分别试：
+旧地图里你的视场是 74.8°。轻量地图的视场逐段不同（岸边 64°、水下 70°），所以 74.8° 在岸边大概偏大，按比例换算岸边
+约 68.5°。站在岸边的路线起点，分别试：
 
 ```
 aliceloop locate clione-light --window AION2 --hud hud.json --hfov 74.8
 aliceloop locate clione-light --window AION2 --hud hud.json --hfov 68.5
 ```
 
-比较两者的内点数和「已定位」的比例；能下水的话水下也各试一次。哪个高用哪个；如果岸边和水下要的值明显不同，记下来，
-这就是「运行时自动估计视场」那条待办要解决的。
+比较两者的内点数（现在是去重后的实时特征点数，比以前的数小）和「已定位」的比例；能下水的话水下也各试一次。也试一次
+不给 `--hfov`（服务用候选关键帧自己的焦距）。哪个好用哪个，好的那个用 `calibrate --save` 记进档案（只给 `--hfov`
+重跑一次计划即可）。
 
-- [ ] 岸边和水下各试两个视场，记下内点数
+- [ ] 岸边和水下各试三种，记下内点数和定位比例；模型服务启动多花的预热时间也记一下
 
-## 4. 实机：旧地图配新的 follow（开游戏，限 48 帧）
+## 7. 实机 follow：旧地图配新的 follow（开游戏，限 48 帧）
 
-把地图和估计两处改动的影响分开，先只换估计。命令和 11-07 一样，多一个 `--keep-frames`：
+把地图和跟随器两处改动的影响分开，先只换跟随器：
 
 ```
-aliceloop follow clione-v2 --window AION2 --from 1883 --swim 1924:1948 --yaw-px 7.2 --pitch-px 13.6 ^
-  --hud hud.json --hfov 74.8 --sprint Shift --seconds 240 --keep-frames
+aliceloop follow clione-v2 --window AION2 --game aion2 --from 1883 --swim 1924:1948 ^
+  --hud hud.json --sprint Shift --seconds 240 --keep-frames
 ```
 
 - 先加 `--hold` 跑一次：只对准视角、不移动，确认方向和增益没问题。
 - 对照 11-07：57 秒到达，离路线中位 1.1、最大 3.7 个单位（那是相机离相机路线的距离；现在量的是角色离角色路线，
-  数应当更小）。每秒打印的一行里 `±` 后面是进度的不确定度，`pace x` 是学到的配速比例，应当很快稳定在一个值附近；
-  `arm` 是把角色放在相机前方多远，开头几秒会变，之后应当稳定。
-- 第 1 步回放量出的比例如果离 1 很远（比如 1.8），再加 `--arm-ratio 那个值` 跑一次，对比镜头是否更稳。
+  数应当更小）。每秒打印的一行里 `±` 是进度的不确定度，`pace x` 是配速比例，`arm` 是把角色放在相机前方多远：
+  开头几秒会变，之后应当稳定。**镜头应当不再左右摆。**
 - 再跑一次带 `--blind 1925:1928.8 --blind 1944.2:1946.3`，看入水、出水是否更顺。
 - 每趟跑完都 `--replay` 一下它的运行目录（新记录有 `run.json`，不用再给参数）。
 
 - [ ] `--hold` 正常
 - [ ] 完整前段跑通，用时和离路线的距离记下来；若明显比 11-07 差，**先停在这里**，把运行目录留着
 
-## 5. 实机：轻量地图
+## 8. 实机 follow：新地图
 
 ```
-aliceloop follow clione-light --window AION2 --from 1883 --swim 1924:1948 --yaw-px 7.2 --pitch-px 13.6 ^
-  --hud hud.json --hfov 第3步选的值 --sprint Shift --seconds 240 --keep-frames --blind … --blind …
+aliceloop follow clione-light --window AION2 --game aion2 --from 1883 --swim 1924:1948 ^
+  --hud hud.json --sprint Shift --seconds 240 --keep-frames --blind … --blind …
 ```
 
 `--blind` 取 `clione-light` 的 `check.json` 里的盲段。然后依次试：
@@ -122,9 +167,20 @@ aliceloop follow clione-light --window AION2 --from 1883 --swim 1924:1948 --yaw-
 - [ ] `--fix-ms 500`，再 `--fix-ms 1000`：定位变少后走线是否保持
 - [ ] 上一条没问题的话，游戏不限帧再跑一次：这是状态滤波最大的潜在好处
 
-## 6. 飞行教学关卡
+## 9. AION 2 主线配方（开游戏）
 
-- [ ] 用轻量流程建它的地图：照 `clione-v2.toml` 写描述文件（HUD 框、角色框、分段；飞行段写 `move = "fly"`，
+配方 2026-11-11 改了不少（[aion2_main_quest.md](aion2_main_quest.md)、[combat.md](combat.md)），都没在游戏里跑过：
+
+- [ ] 一场普通战斗：`AliceCombat.step` 证据里的 `unconfirmed`。E、R、T 里按了不变暗的格子会列在这里（按键或框不对），
+  左右键应当有按到。R、T 的按键至今没确认
+- [ ] 战斗结束后回血的十来秒里主线继续（Alt+1），不再停在 `MQ.Defend`；被打时 `MQ.Defend` 在下一轮（1.4–3.7 秒内）接手
+- [ ] 非任务怪不再被打（`MQ.Fight` 只打任务怪，`unwanted` 的目标不走近、不出技能）；记下 `Tgt.Quest` 0.7 在非任务怪上的分数
+- [ ] 飞升子空间三个房间：红菱形阈值 0.57、`aim_y` 0.38、20 秒不前进算卡住、连续 3 帧才认新标记，都是按视频定的
+- [ ] 窗口不是 2560×1440 时，`hud_marker` 腿和战斗按比例缩放画面；比例不同（不是 16:9）时明确报错
+
+## 10. 飞行教学关卡
+
+- [ ] 用新流程建它的地图：照 `clione-v2.toml` 写描述文件（HUD 框、角色框、分段；飞行段写 `move = "fly"`，
   `[follow] take_off = "V"`，用俯仰控制高度）。看 `check.json` 里光晕的时段有没有被自动找成盲段
 - [ ] 命令行先试：把光晕的时段写成 `--blind`
 - [ ] 配方里把穿环光晕做成识别节点，写进 follow 腿的 `follow.signals`（[follow.md](follow.md) §4.1），实机看丢定位是否解决
@@ -132,14 +188,20 @@ aliceloop follow clione-light --window AION2 --from 1883 --swim 1924:1948 --yaw-
 ## 带回来的东西
 
 - 第 1 步两趟回放的完整输出（最重要，没开游戏就能拿到），其中 camera arm 一行决定 `arm_ratio` 要不要给。
-- 第 2 步各阶段耗时和 `check.json`。
-- 第 3 步两个视场下的内点数。
-- 第 4、5 步每趟的用时、离路线的距离，以及运行目录（`%USERPROFILE%\.aliceloop\runs\follow\时间\`）。
+- 第 2 步每一条停止键检查的结果（尤其是"不按也自己停"有没有发生）。
+- 第 3 步的校准档案（`%USERPROFILE%\.aliceloop\calibration\aion2.json`）。
+- 第 5 步各阶段耗时、`chain.json` 和 `check.json`。
+- 第 6 步三种视场下的内点数和定位比例。
+- 第 7、8 步每趟的用时、离路线的距离，以及运行目录（`%USERPROFILE%\.aliceloop\runs\follow\时间\`）。
+- 第 9 步一场战斗和一次子空间飞行的运行证据目录。
 
 ## 出问题时
 
 - **回放报 `has no run.json`**：旧记录，按第 1 步给出参数。
 - **回放报定位行没有位姿**：`--live` 没给或选错了文件。
+- **腿报 "was written for build …"**：地图重建过，腿里的 `map_build` 是旧的：重新生成腿（`pipeline.py` 的 `follow`
+  阶段），或核对盲段和事件后把 `map_build` 改成地图的构建号。
 - **建图 `check` 不通过**：地图仍然写出了，看 `check.json` 的 `problems`；先不要调参数，把文件留着。
 - **`follow` 走不通**：记录不要删。同一趟的运行目录可以反复 `--replay`，加减 `--blind`、换增益都不用再开游戏。
-- **想退回 11-07 的行为**：检出 `dcf866c` 重新构建即可，地图和运行记录不受影响。
+- **想退回 11-07 的行为**：检出 `dcf866c` 之后对应的提交重新构建即可（变基后哈希会变，按提交说明找
+  "split the route at its fights and interactions"），地图和运行记录不受影响。
