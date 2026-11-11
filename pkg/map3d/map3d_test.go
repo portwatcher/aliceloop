@@ -22,7 +22,11 @@ func fakeService(t *testing.T) (*httptest.Server, *[]string) {
 	t.Helper()
 	var calls []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		calls = append(calls, r.Method+" "+r.URL.Path)
+		call := r.Method + " " + r.URL.Path
+		if t := r.URL.Query().Get("t"); t != "" {
+			call += " t=" + t
+		}
+		calls = append(calls, call)
 		body, _ := io.ReadAll(r.Body)
 		switch r.URL.Path {
 		case "/health":
@@ -87,6 +91,13 @@ func TestClientLocatesARawFrame(t *testing.T) {
 	}
 	if got := strings.Join(*calls, ","); got != "GET /health,POST /config,POST /locate" {
 		t.Fatalf("calls %s", got)
+	}
+	// the route time the frame is expected at goes along when known
+	if _, err := c.LocateAt(ctx, img, 1931.25); err != nil {
+		t.Fatal(err)
+	}
+	if got := (*calls)[len(*calls)-1]; got != "POST /locate t=1931.250" {
+		t.Fatalf("call %s", got)
 	}
 }
 

@@ -276,6 +276,9 @@ func (w winFollowIO) Capture(ctx context.Context) (image.Image, error) { return 
 func (w winFollowIO) Locate(ctx context.Context, img image.Image) (map3d.Fix, error) {
 	return w.client.Locate(ctx, img)
 }
+func (w winFollowIO) LocateAt(ctx context.Context, img image.Image, t float64) (map3d.Fix, error) {
+	return w.client.LocateAt(ctx, img, t)
+}
 func (w winFollowIO) Move(ctx context.Context, dx, dy int) error {
 	return w.d.MouseMoveRel(ctx, dx, dy)
 }

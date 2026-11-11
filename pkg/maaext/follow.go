@@ -116,6 +116,15 @@ func (f followIO) Locate(ctx context.Context, img image.Image) (map3d.Fix, error
 	return f.loc.Locate(ctx, img)
 }
 
+// LocateAt passes the follower's expected route time on when the locator
+// takes one (the service's client does).
+func (f followIO) LocateAt(ctx context.Context, img image.Image, t float64) (map3d.Fix, error) {
+	if el, ok := f.loc.(follow.ExpectLocator); ok {
+		return el.LocateAt(ctx, img, t)
+	}
+	return f.loc.Locate(ctx, img)
+}
+
 // FollowStep is one localized frame of a follow leg, kept as evidence.
 type FollowStep struct {
 	Fix     int     `json:"fix"`

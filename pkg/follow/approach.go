@@ -136,3 +136,16 @@ func (f *Follower) tickBack(now time.Time) Decision {
 	dec.Status = st
 	return dec
 }
+
+// Expected is the route time (source seconds) the follower believes the
+// actor is at, for the localizer to prefer that pass of a place the route
+// passes twice; not known before the first fix.
+func (f *Follower) Expected() (float64, bool) {
+	switch {
+	case !f.started:
+		return 0, false
+	case f.reacquire || f.approaching:
+		return f.track.At(f.anchor).T, true
+	}
+	return f.track.At(f.bel.peak()).T, true
+}

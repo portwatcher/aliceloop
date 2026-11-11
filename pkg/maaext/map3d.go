@@ -63,8 +63,13 @@ type liveLocator struct {
 }
 
 func (l *liveLocator) Locate(ctx context.Context, img image.Image) (map3d.Fix, error) {
+	return l.LocateAt(ctx, img, -1)
+}
+
+// LocateAt is Locate with the route time the frame is expected at.
+func (l *liveLocator) LocateAt(ctx context.Context, img image.Image, t float64) (map3d.Fix, error) {
 	at := time.Now()
-	fix, err := l.client.Locate(ctx, img)
+	fix, err := l.client.LocateAt(ctx, img, t)
 	if err != nil {
 		return fix, err
 	}

@@ -206,3 +206,33 @@ func TestRunFailsWhenTheActorMakesNoProgress(t *testing.T) {
 		t.Fatalf("%v, held %v", err, lg.held)
 	}
 }
+
+// expectGame is a live game whose localizer takes the expected route time.
+type expectGame struct {
+	*liveGame
+	ts []float64
+}
+
+func (e *expectGame) LocateAt(ctx context.Context, img image.Image, t float64) (map3d.Fix, error) {
+	e.ts = append(e.ts, t)
+	return e.Locate(ctx, img)
+}
+
+// The localizer is told the route time the follower believes it is at,
+// once it knows one: the map prefers that pass of a place visited twice.
+func TestRunTellsTheLocalizerWhereItExpectsTheFrame(t *testing.T) {
+	eg := &expectGame{liveGame: newLiveGame(12)}
+	f := newRunFollower(t, Params{})
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if res, err := Run(ctx, f, eg, RunOptions{Forward: "W"}); err != nil || !res.Arrived {
+		t.Fatalf("%+v %v", res, err)
+	}
+	if len(eg.ts) < 10 || eg.ts[0] != -1 {
+		t.Fatalf("expected times %v", eg.ts)
+	}
+	last := eg.ts[len(eg.ts)-1]
+	if last < 1920 || last > 1931 || eg.ts[len(eg.ts)/2] < 1900 {
+		t.Fatalf("the expected route time did not follow the actor: %v", eg.ts)
+	}
+}

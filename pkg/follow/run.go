@@ -21,6 +21,13 @@ type IO interface {
 	Key(ctx context.Context, key string, down bool) error
 }
 
+// ExpectLocator is an IO whose localizer takes the route time (source
+// seconds) a frame is expected at: where the route passes one place twice,
+// the map then prefers the pass the follower is on.
+type ExpectLocator interface {
+	LocateAt(ctx context.Context, img image.Image, t float64) (map3d.Fix, error)
+}
+
 // Foregrounder is an IO that can tell whether the game takes input now; a
 // run pauses with its keys released while it does not.
 type Foregrounder interface {
@@ -191,7 +198,18 @@ func (r *runner) perceive(ctx context.Context) error {
 			showing = now
 		}
 		lastLocate = time.Now()
-		fix, err := r.io.Locate(ctx, img)
+		var fix map3d.Fix
+		if el, ok := r.io.(ExpectLocator); ok {
+			r.fmu.Lock()
+			t, known := r.f.Expected()
+			r.fmu.Unlock()
+			if !known {
+				t = -1
+			}
+			fix, err = el.LocateAt(ctx, img, t)
+		} else {
+			fix, err = r.io.Locate(ctx, img)
+		}
 		if err != nil {
 			return err
 		}

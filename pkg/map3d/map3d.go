@@ -21,6 +21,7 @@ import (
 	"image"
 	"image/draw"
 	"io"
+	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -131,10 +132,20 @@ func (c *Client) Reset(ctx context.Context) error {
 
 // Locate sends one frame as raw RGBA and returns the service's fix.
 func (c *Client) Locate(ctx context.Context, img image.Image) (Fix, error) {
+	return c.LocateAt(ctx, img, -1)
+}
+
+// LocateAt is Locate with the route time (source seconds) the caller
+// expects the frame at, or a negative one for none: where the route passes
+// one place twice, the service prefers the pass near it (server.py).
+func (c *Client) LocateAt(ctx context.Context, img image.Image, t float64) (Fix, error) {
 	rgba := RGBA(img)
 	b := rgba.Bounds()
 	var f Fix
 	path := fmt.Sprintf("/locate?w=%d&h=%d", b.Dx(), b.Dy())
+	if t >= 0 && !math.IsInf(t, 0) {
+		path += fmt.Sprintf("&t=%.3f", t)
+	}
 	return f, c.do(ctx, http.MethodPost, path, "application/octet-stream", rgba.Pix, &f)
 }
 
