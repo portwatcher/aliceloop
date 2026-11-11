@@ -89,7 +89,8 @@ AION 2 主线配方（[aion2_main_quest.md](aion2_main_quest.md)）的打怪是�
 - 颜色范围 `lo` 任一通道大于 `hi`、或者 `lo`/`hi` 全是 0（没填）都会被拒绝。
 - 按键名（技能、`forward`、`select`、`evade`、`strafe`、`back`、`jump`）在 `recipe check` 时按配方平台的驱动键表检查，
   写错在检查时就报错。
-- `yaw_px_per_degree` 用 `aliceloop calibrate` 实测（[follow.md](follow.md) §3）。
+- `yaw_px_per_degree` 用 `aliceloop calibrate` 实测（[follow.md](follow.md) §3）；也可以不写（或写 0），由本机这个游戏的校准档案给出
+  （`calibrate --save 游戏`），档案的值优先于配方，替换记录在证据 `AliceCombat.calibration` 里；两边都没有时这场战斗在开始时失败。`hfov_deg` 同样。
 
 ## 4. 实机校准：`aliceloop combat`
 

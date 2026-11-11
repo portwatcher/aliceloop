@@ -88,10 +88,20 @@ func (p NavigateParams) validateMarker() error {
 	if m.LostMS > p.TimeoutMS {
 		return fmt.Errorf("%s hud_marker lost_ms %d is longer than the leg's timeout_ms %d: the leg would time out first", Navigate, m.LostMS, p.TimeoutMS)
 	}
-	if c := p.Controls; p.Steering == nav.SteeringCamera3D && !(c.PitchPxPerDegree > 0) {
-		return fmt.Errorf("%s hud_marker camera3d steering aims the pitch: it needs the measured pitch_px_per_degree (aliceloop calibrate)", Navigate)
+	// a gain of 0 comes from the machine's calibration profile at run time
+	// (calibration.go); the leg fails at its start when neither has one
+	c := p.Controls
+	if c.YawPxPerDegree < 0 || c.PitchPxPerDegree < 0 || math.IsNaN(c.YawPxPerDegree+c.PitchPxPerDegree) {
+		return fmt.Errorf("%s hud_marker gains must be measured (aliceloop calibrate), or 0 to take them from the machine's calibration profile", Navigate)
 	}
-	if err := p.SeekParams().Validate(); err != nil {
+	sp := p.SeekParams()
+	if sp.YawPxPerDeg == 0 {
+		sp.YawPxPerDeg = 1 // checked at the leg's start, once the profile is in
+	}
+	if sp.Pitch && sp.PitchPxPerDeg == 0 {
+		sp.PitchPxPerDeg = 1
+	}
+	if err := sp.Validate(); err != nil {
 		return fmt.Errorf("%s: %w", Navigate, err)
 	}
 	return nil

@@ -49,7 +49,6 @@ func TestMarkerLegSaysWhatIsWrong(t *testing.T) {
 		"ground (yaw) or camera3d": func(p *NavigateParams) { p.Steering = nav.SteeringFollow },
 		"no reflexes":              func(p *NavigateParams) { p.Reflexes = []string{"Popup.Close"} },
 		"timeout_ms":               func(p *NavigateParams) { p.TimeoutMS = 0 },
-		"pixels per degree":        func(p *NavigateParams) { p.Controls.YawPxPerDegree = 0 },
 		"aim_y":                    func(p *NavigateParams) { p.Target.Marker.AimY = 2 },
 		"no arrival_radius":        func(p *NavigateParams) { p.ArrivalRadius = 4 },
 		"max_lost":                 func(p *NavigateParams) { p.MaxLost = -1 },
@@ -58,7 +57,7 @@ func TestMarkerLegSaysWhatIsWrong(t *testing.T) {
 		"progress_timeout_ms":      func(p *NavigateParams) { p.ProgressTimeoutMS = -9 },
 		"marker's own node":        func(p *NavigateParams) { p.Target.Marker.Arrive = []string{"Sub.Marker"} },
 		"time out first":           func(p *NavigateParams) { p.Target.Marker.LostMS = 9999999 },
-		"pitch_px_per_degree":      func(p *NavigateParams) { p.Controls.PitchPxPerDegree = 0 },
+		"gains must be measured":   func(p *NavigateParams) { p.Controls.PitchPxPerDegree = -2 },
 		"coast_ms at most lost_ms": func(p *NavigateParams) { p.Target.Marker.CoastMS = -1 },
 		"search_deg_s":             func(p *NavigateParams) { p.Target.Marker.SearchDegS = -3 },
 	} {

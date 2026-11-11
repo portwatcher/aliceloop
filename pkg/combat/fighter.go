@@ -209,7 +209,7 @@ func New(s Spec, p Params) (*Fighter, error) {
 	}
 	p = p.withDefaults()
 	if p.YawPxPerDeg <= 0 {
-		return nil, errors.New("combat: calibrate the mouse's yaw gain first")
+		return nil, errors.New("combat: no yaw gain: give yaw_px_per_degree, or save a calibration profile for the game (aliceloop calibrate MAP ... --save GAME)")
 	}
 	return &Fighter{s: s, p: p, pressed: map[string]time.Time{}, slots: make([]slotState, len(s.Skills))}, nil
 }

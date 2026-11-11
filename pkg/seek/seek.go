@@ -102,7 +102,7 @@ func (p Params) Validate() error {
 	case bad(p.HFOVDeg) || bad(p.AimY) || bad(p.FaceDeg) || bad(p.SearchDegS) || bad(p.MaxJump) || bad(p.YawPxPerDeg) || bad(p.PitchPxPerDeg):
 		return errors.New("seek parameters must be finite numbers")
 	case !(p.YawPxPerDeg > 0):
-		return errors.New("seek needs the mouse's measured yaw pixels per degree (aliceloop calibrate)")
+		return errors.New("seek needs the mouse's measured yaw pixels per degree: give yaw_px_per_degree, or save a calibration profile for the game (aliceloop calibrate MAP ... --save GAME)")
 	case p.Pitch && !(p.PitchPxPerDeg > 0):
 		return errors.New("seek aiming the pitch (camera3d) needs the mouse's measured pitch pixels per degree (aliceloop calibrate)")
 	case p.PitchPxPerDeg < 0:

@@ -49,9 +49,14 @@ func TestCombatNodeValidatesAndGenerates(t *testing.T) {
 		t.Fatalf("a fight reading a missing node: %v", err)
 	}
 	b.Nodes[len(b.Nodes)-1].Action.Combat = fightParams()
-	b.Nodes[len(b.Nodes)-1].Action.Combat.YawPxPerDegree = 0
+	b.Nodes[len(b.Nodes)-1].Action.Combat.YawPxPerDegree = -1
 	if err := b.Validate(); err == nil || !strings.Contains(err.Error(), "yaw_px_per_degree") {
-		t.Fatalf("a fight without the mouse's gain: %v", err)
+		t.Fatalf("a fight with a negative mouse gain: %v", err)
+	}
+	// no gain: the machine's calibration profile gives it at run time
+	b.Nodes[len(b.Nodes)-1].Action.Combat.YawPxPerDegree = 0
+	if err := b.Validate(); err != nil {
+		t.Fatalf("a fight leaving the gain to the profile: %v", err)
 	}
 	b.Nodes[len(b.Nodes)-1].Action.Combat = fightParams()
 	b.Nodes[len(b.Nodes)-1].Action.Combat.WaitForHitMS = 200000

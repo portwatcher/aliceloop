@@ -36,6 +36,11 @@ func (c *Components) combat(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	var p node.CombatParams
 	err := decode(arg.CustomActionParam, &p)
 	if err == nil {
+		if c.Calibration != nil {
+			if changed := p.Calibrate(*c.Calibration); len(changed) > 0 {
+				c.record(node.Combat+".calibration", arg.CurrentTaskName, true, map[string]any{"game": c.Calibration.Game, "changed": changed}, nil, nil)
+			}
+		}
 		err = p.Validate()
 	}
 	io := &maaLeg{ctx: ctx, android: c.Android}

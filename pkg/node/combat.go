@@ -2,6 +2,7 @@ package node
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/combat"
@@ -77,8 +78,10 @@ func (p CombatParams) Validate() error {
 	if err := p.Spec.Validate(); err != nil {
 		return fmt.Errorf("%s: %w", Combat, err)
 	}
-	if !(p.YawPxPerDegree > 0) || p.HFOVDeg != 0 && (p.HFOVDeg < 20 || p.HFOVDeg > 150) {
-		return fmt.Errorf("%s needs the measured yaw_px_per_degree and hfov_deg 20-150", Combat)
+	// 0 takes the gain from the machine's calibration profile at run time
+	// (calibration.go); the fight fails at its start when neither has one
+	if p.YawPxPerDegree < 0 || math.IsNaN(p.YawPxPerDegree) || p.HFOVDeg != 0 && (p.HFOVDeg < 20 || p.HFOVDeg > 150) {
+		return fmt.Errorf("%s needs the measured yaw_px_per_degree (or 0: the machine's calibration profile) and hfov_deg 20-150", Combat)
 	}
 	if p.StrafeMS < 0 || p.StrafeMS > 60000 {
 		return fmt.Errorf("%s strafe_ms must be 0-60000", Combat)
