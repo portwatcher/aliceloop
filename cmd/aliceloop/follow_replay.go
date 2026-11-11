@@ -37,6 +37,7 @@ type followRunInfo struct {
 	Lookahead   float64      `json:"lookahead,omitempty"`
 	PitchOffset float64      `json:"pitch_offset,omitempty"`
 	ArmRatio    float64      `json:"arm_ratio,omitempty"`
+	ArmStart    float64      `json:"arm_start,omitempty"`
 	Adapt       bool         `json:"adapt"`
 	Sprint      string       `json:"sprint,omitempty"`
 	SprintS     float64      `json:"sprint_s,omitempty"`
@@ -55,7 +56,7 @@ func (i followRunInfo) spans() []follow.Span {
 }
 
 func (i followRunInfo) params(hold bool) follow.Params {
-	p := follow.Params{From: i.From, To: i.To, Lookahead: i.Lookahead, PitchOffsetDeg: i.PitchOffset, ArmRatio: i.ArmRatio, Hold: hold, AdaptGains: i.Adapt,
+	p := follow.Params{From: i.From, To: i.To, Lookahead: i.Lookahead, PitchOffsetDeg: i.PitchOffset, ArmRatio: i.ArmRatio, ArmStart: i.ArmStart, Hold: hold, AdaptGains: i.Adapt,
 		SprintRestS: i.SprintRestS, Blind: i.Blind}
 	if i.Sprint != "" {
 		p.SprintS = i.SprintS

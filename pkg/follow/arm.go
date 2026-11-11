@@ -239,7 +239,11 @@ func (f *Follower) ArmRatio() float64 {
 	if f.p.ArmRatio > 0 {
 		return f.p.ArmRatio
 	}
-	return f.armLearn.ratio(1)
+	start := f.p.ArmStart
+	if start <= 0 {
+		start = 1
+	}
+	return f.armLearn.ratio(math.Max(armRatioMin, math.Min(armRatioMax, start)))
 }
 
 // actor is where the actor stands for a fix's camera cam looking along

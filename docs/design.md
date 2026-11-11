@@ -95,6 +95,7 @@ portwatcher/aliceloop/
 │   ├── map3d/                       # live localization in a 3D route map: the local model service (embedded server.py, run by model_python) and its client (§5)
 │   ├── combat/                      # one fight from the screen: target, overhead bar, health, skill slots; faces, walks in, uses ready skills (AliceCombat, aliceloop combat)
 │   ├── turn/                        # the smooth camera turn follow and combat share
+│   ├── calib/                       # a machine's calibration of a game's controls (~/.aliceloop/calibration/<game>.json): gains, field of view, camera arm; a run's values take the recipe's place
 │   ├── follow/                      # repeat a walkthrough's route by the author's views: track by path length, progress and orientation estimates, smooth turns, sprint (aliceloop follow)
 │   ├── resolver/                    # blocker resolver chain; default pause-and-notify
 │   ├── agent/                       # outer loop: compile → run → classify → repair, with caps
@@ -181,7 +182,7 @@ portwatcher/aliceloop/
 12. `aliceloop update [--check]` — the newest GitHub release, installed in place of the executable unless `--check` (§2.4).
 13. `aliceloop bench [--suite run|cook-dry|cook] [--scenario NAME]... [--seeds N] [--baseline FILE]` — the simulator's scenarios under seeded perturbations, run through the engine (or cooked by the scripted model, or by a real one on request), scored into results that compare across commits ([bench.md](bench.md)).
 14. `aliceloop locate MAP (--window TITLE | --frames DIR) [--hud FILE] [--hfov DEG] [--seconds N] [--server URL]` — live frames localized in a 3D route map through the local model service, each fix logged to the map's `live/` for the Map page (§5); capture only, no input.
-15. `aliceloop calibrate MAP --window TITLE --plan FILE [--hud FILE] [--hfov DEG]` — what each control input does, measured by localizing before and after it in a 3D route map: the mouse's pixels per degree of yaw and pitch, walking speed, the camera's arm ([follow.md §3](follow.md)).
+15. `aliceloop calibrate MAP --window TITLE --plan FILE [--hud FILE] [--hfov DEG] [--save GAME]` — what each control input does, measured by localizing before and after it in a 3D route map: the mouse's pixels per degree of yaw and pitch, walking speed, the camera's arm ([follow.md §3](follow.md)); `--save` writes them into the game's calibration profile on this machine, whose values a run then uses in place of the recipe's (`pkg/calib`).
 16. `aliceloop follow MAP (--window TITLE | --frames DIR | --replay RUN | --simulate) ...` — repeat a stretch of a walkthrough by the author's views at the progress it localizes (§5, [follow.md](follow.md)); `--replay` and `--simulate` test the follower without the game.
 17. `aliceloop combat --window TITLE --spec FILE [--fight --yaw-px N]` — read what a fight reads from the screen, or fight one fight without a recipe ([combat.md](combat.md)).
 18. `aliceloop record --window TITLE [--fps N] [--seconds N]` — the game window as a video and every input with its time on the same clock, as material for a route map, never replayed (rule 1, [record.md](record.md)).

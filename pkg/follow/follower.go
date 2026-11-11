@@ -79,8 +79,9 @@ type Params struct {
 	// camera is brought to the actor by the route's arm there times this
 	// (arm.go). A player zoomed farther out than the author has a ratio
 	// above 1. 0 lets the follower measure it from the leg's own fixes,
-	// starting at 1.
-	ArmRatio float64
+	// starting at ArmStart (0: 1), such as the player's arm a calibration
+	// measured over the author's.
+	ArmRatio, ArmStart float64
 	// Blind lists stretches of the route, as [from, to] source seconds,
 	// where a frame cannot be trusted to localize (the glow of a ring flown
 	// through, a splash): fixes there are ignored and the actor keeps going
@@ -262,8 +263,8 @@ func New(track *Track, g Gains, p Params) (*Follower, error) {
 		return nil, errors.New("follow: calibrate the yaw and pitch gains first")
 	}
 	p = p.withDefaults()
-	if !(p.ArmRatio >= 0) || p.ArmRatio > 10 {
-		return nil, fmt.Errorf("follow: the arm ratio %v is not between 0 (measured) and 10", p.ArmRatio)
+	if !(p.ArmRatio >= 0) || p.ArmRatio > 10 || !(p.ArmStart >= 0) || p.ArmStart > 10 {
+		return nil, fmt.Errorf("follow: the arm ratio %v and its start %v are not between 0 and 10", p.ArmRatio, p.ArmStart)
 	}
 	from, to := track.LAt(p.From), track.Length()
 	if p.To > 0 {

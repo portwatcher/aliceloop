@@ -14,6 +14,8 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/follow"
 	"github.com/portwatcher/aliceloop/pkg/map3d"
+
+	"github.com/portwatcher/aliceloop/pkg/calib"
 )
 
 // routeMap writes a map directory whose route bends for 45 units over 30 s
@@ -180,5 +182,25 @@ func TestFollowSimulateWalksTheMapsRoute(t *testing.T) {
 	// the replay says how far behind the actor the run's camera hung
 	if !strings.Contains(out.String(), "camera arm:") {
 		t.Fatal(out.String())
+	}
+}
+
+// --game takes the gains not given on the command line from the game's
+// calibration profile.
+func TestFollowTakesTheGainsFromTheProfile(t *testing.T) {
+	mapDir, _ := routeMap(t)
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
+	var out bytes.Buffer
+	args := []string{mapDir, "--simulate", "--from", "1900", "--game", "aion2"}
+	if err := followCommand(context.Background(), args, config.Config{}, &out); err == nil || !strings.Contains(err.Error(), "--save aion2") {
+		t.Fatalf("no profile: %v", err)
+	}
+	if _, err := calib.Save("", calib.Profile{Game: "aion2", YawPxPerDegree: 5, PitchPxPerDegree: 6}); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if err := followCommand(context.Background(), args, config.Config{}, &out); err != nil || !strings.Contains(out.String(), "arrived true") {
+		t.Fatalf("%v\n%s", err, out.String())
 	}
 }

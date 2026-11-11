@@ -4,6 +4,8 @@ import (
 	"math"
 	"strings"
 	"testing"
+
+	"github.com/portwatcher/aliceloop/pkg/calib"
 )
 
 func TestCalibrationPlanIsChecked(t *testing.T) {
@@ -60,5 +62,44 @@ func TestCalibrationComparesInTheMapFrame(t *testing.T) {
 	sum := calibrationSummary([]calibrationResult{r, {Name: "lost", Miss: "lost"}})
 	if !strings.Contains(sum, "lost") || !strings.Contains(sum, "+20.0") {
 		t.Fatalf("summary\n%s", sum)
+	}
+}
+
+// The gains and the camera's arm a calibration measured go to the game's
+// profile, which follow and a run then use.
+func TestCalibrationSavesTheProfile(t *testing.T) {
+	dir := t.TempDir()
+	swing := func(dx int, yaw float64) calibrationResult {
+		r := calibrationResult{OK: true, MouseDX: dx,
+			Before: &calibrationPose{Position: []float64{0, 0, 7}, Yaw: 0},
+			After:  &calibrationPose{Position: []float64{-7 * math.Sin(yaw*math.Pi/180), 0, 7 * math.Cos(yaw*math.Pi/180)}, Yaw: yaw}}
+		compare(&r)
+		return r
+	}
+	pitch := calibrationResult{OK: true, MouseDY: 60,
+		Before: &calibrationPose{Position: []float64{0, 0, 0}, Pitch: 0}, After: &calibrationPose{Position: []float64{0, 0, 0}, Pitch: -4.4}}
+	compare(&pitch)
+	rs := []calibrationResult{swing(100, 14), swing(-100, -13.9), swing(100, 14.1), pitch, {Name: "lost", Miss: "lost"}}
+	yaw, pp, arm := calibrated(rs)
+	if math.Abs(yaw-7.14) > 0.02 || math.Abs(pp-13.64) > 0.02 || math.Abs(arm-7) > 0.01 {
+		t.Fatalf("yaw %.3f pitch %.3f arm %.3f", yaw, pp, arm)
+	}
+	path, what, err := saveCalibration(dir, "aion2", "/maps/clione-v2", 74.8, rs, "calibrate-x.json")
+	if err != nil || !strings.Contains(what, "camera arm 7.00 in clione-v2") {
+		t.Fatalf("%s %s %v", path, what, err)
+	}
+	p, ok, err := calib.Load(dir, "aion2")
+	if err != nil || !ok || p.HFOVDeg != 74.8 || p.Arm("clione-v2") < 6.9 || p.Notes["yaw_px_per_degree"] == "" {
+		t.Fatalf("%+v %v %v", p, ok, err)
+	}
+	// a second calibration without pitch tests keeps the pitch measured before
+	if _, _, err := saveCalibration(dir, "aion2", "clione-light", 0, rs[:1], "c2"); err != nil {
+		t.Fatal(err)
+	}
+	if p, _, _ := calib.Load(dir, "aion2"); p.PitchPxPerDegree != pp || p.HFOVDeg != 74.8 || p.Arm("clione-light") == 0 || p.Arm("clione-v2") == 0 {
+		t.Fatalf("%+v", p)
+	}
+	if _, _, err := saveCalibration(dir, "aion2", "m", 0, []calibrationResult{{Name: "lost"}}, "c3"); err == nil {
+		t.Fatal("saved nothing measured")
 	}
 }

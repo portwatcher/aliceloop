@@ -16,12 +16,13 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
+	"github.com/portwatcher/aliceloop/pkg/calib"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/nav"
 )
 
-const calibrateUsage = "usage: aliceloop calibrate MAP --window TITLE --plan FILE [--hud FILE] [--hfov DEG] [--server URL] [--out FILE]"
+const calibrateUsage = "usage: aliceloop calibrate MAP --window TITLE --plan FILE [--hud FILE] [--hfov DEG] [--server URL] [--out FILE] [--save GAME]"
 
 // calibrationPlan is a game's control test: inputs whose effect the 3D map
 // localizer measures (docs/video-route.md §13.2, §13.4 stage 2). It is game
@@ -82,6 +83,7 @@ func calibrate(ctx context.Context, args []string, c config.Config, stdout io.Wr
 	hfov := fs.Float64("hfov", 0, "the live camera's horizontal field of view in degrees")
 	server := fs.String("server", "", "a running model service's URL instead of starting one")
 	out := fs.String("out", "", "result file (default MAP/live/calibrate-TIME.json)")
+	save := fs.String("save", "", "game id (a recipe's game.id) whose calibration profile the measured gains, --hfov and the camera's arm go to")
 	pos, err := parseInterspersed(fs, args)
 	if err != nil {
 		return err
@@ -218,7 +220,89 @@ func calibrate(ctx context.Context, args []string, c config.Config, stdout io.Wr
 	}
 	fmt.Fprintf(stdout, "\nwrote %s\n", *out)
 	fmt.Fprint(stdout, calibrationSummary(results))
+	if *save != "" {
+		path, what, err := saveCalibration("", *save, pos[0], *hfov, results, *out)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(stdout, "\ncalibration profile %s: %s\n", path, what)
+	}
 	return nil
+}
+
+// calibrated is what a calibration's results measure: the mouse's pixels
+// per degree of yaw (tests that only moved the mouse sideways) and of
+// pitch (only up or down), and the camera's arm (only sideways), each the
+// median over its tests; 0 where no test measured it.
+func calibrated(rs []calibrationResult) (yawPx, pitchPx, arm float64) {
+	var ys, ps, as []float64
+	for _, r := range rs {
+		if !r.OK {
+			continue
+		}
+		if r.MouseDX != 0 && r.MouseDY == 0 && math.Abs(r.Yaw) > 2 {
+			ys = append(ys, math.Abs(float64(r.MouseDX)/r.Yaw))
+		}
+		if r.MouseDY != 0 && r.MouseDX == 0 && math.Abs(r.Pitch) > 2 {
+			ps = append(ps, math.Abs(float64(r.MouseDY)/r.Pitch))
+		}
+		if a, ok := cameraArm(r); ok {
+			as = append(as, a)
+		}
+	}
+	med := func(v []float64) float64 {
+		if len(v) == 0 {
+			return 0
+		}
+		sort.Float64s(v)
+		if n := len(v); n%2 == 0 {
+			return (v[n/2-1] + v[n/2]) / 2
+		}
+		return v[len(v)/2]
+	}
+	return med(ys), med(ps), med(as)
+}
+
+// saveCalibration writes what the results measured (and hfov when given)
+// into game's calibration profile under dir (pkg/calib), keeping the
+// values the results did not measure.
+func saveCalibration(dir, game, mapName string, hfov float64, rs []calibrationResult, from string) (string, string, error) {
+	p, _, err := calib.Load(dir, game)
+	if err != nil {
+		return "", "", err
+	}
+	yaw, pitch, arm := calibrated(rs)
+	if yaw == 0 && pitch == 0 && arm == 0 && hfov == 0 {
+		return "", "", errors.New("calibrate: nothing was measured to save: the plan needs mouse tests that only turn the view, located before and after")
+	}
+	how := "aliceloop calibrate " + time.Now().Format("2006-01-02") + " (" + from + ")"
+	var what []string
+	if yaw > 0 {
+		p.YawPxPerDegree = yaw
+		p.Note("yaw_px_per_degree", how)
+		what = append(what, fmt.Sprintf("yaw %.2f px/°", yaw))
+	}
+	if pitch > 0 {
+		p.PitchPxPerDegree = pitch
+		p.Note("pitch_px_per_degree", how)
+		what = append(what, fmt.Sprintf("pitch %.2f px/°", pitch))
+	}
+	if hfov > 0 {
+		p.HFOVDeg = hfov
+		p.Note("hfov_deg", "given to "+how)
+		what = append(what, fmt.Sprintf("hfov %.1f°", hfov))
+	}
+	if arm > 0 {
+		name := filepath.Base(mapName)
+		if p.CameraArm == nil {
+			p.CameraArm = map[string]float64{}
+		}
+		p.CameraArm[name] = arm
+		p.Note("camera_arm."+name, how)
+		what = append(what, fmt.Sprintf("camera arm %.2f in %s", arm, name))
+	}
+	path, err := calib.Save(dir, p)
+	return path, strings.Join(what, ", "), err
 }
 
 func readCalibrationPlan(path string) (calibrationPlan, error) {

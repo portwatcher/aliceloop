@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
+	"github.com/portwatcher/aliceloop/pkg/calib"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/follow"
 	"github.com/portwatcher/aliceloop/pkg/map3d"
@@ -26,8 +27,10 @@ import (
 
 const followUsage = "usage: aliceloop follow MAP (--window TITLE | --frames DIR | --replay RUN [--live LOG] | --simulate [--sim-...]) " +
 	"--from S [--to S] [--swim FROM:TO]... [--blind FROM:TO]... " +
-	"--yaw-px N --pitch-px N [--invert-pitch] [--hold] [--sprint KEY [--sprint-s S] [--sprint-rest-s S]] [--fix-ms N] [--keep-frames] " +
+	"(--yaw-px N --pitch-px N | --game ID) [--invert-pitch] [--arm-ratio R] [--hold] [--sprint KEY [--sprint-s S] [--sprint-rest-s S]] [--fix-ms N] [--keep-frames] " +
 	"[--hud FILE] [--hfov DEG] [--seconds N] [--stop-key F8]\n" +
+	"  --game ID       take the gains, --hfov and the camera's arm not given here from the game's calibration profile " +
+	"(aliceloop calibrate --save ID)\n" +
 	"  --replay RUN    score the estimate on a recorded run (~/.aliceloop/runs/follow/TIME): no game, no model service; " +
 	"the run's run.json supplies the flags it was started with\n" +
 	"  --simulate      walk the leg in a simulated game on the map's route: --sim-pace, --sim-gain-error, --sim-arm, " +
@@ -109,6 +112,7 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 	adapt := fs.Bool("adapt", true, "refine the gains from the turns each fix measures")
 	lookahead := fs.Float64("lookahead", 0, "map units of path ahead to take the view from (default 1.5)")
 	pitchOffset := fs.Float64("pitch-offset", 0, "degrees added to the author's pitch")
+	game := fs.String("game", "", "game id whose calibration profile gives the gains, --hfov and the camera's arm not given here (aliceloop calibrate --save)")
 	armRatio := fs.Float64("arm-ratio", 0, "the player's camera arm over the author's (default: measured from the run's own fixes, starting at 1)")
 	hud := fs.String("hud", "", "JSON file of HUD boxes (as for locate)")
 	hfov := fs.Float64("hfov", 0, "the live camera's horizontal field of view")
@@ -136,6 +140,25 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 		*yawPx, *pitchPx = 4, 4 // a replay sends nothing; any gain will do
 	}
 	dir := mapDir(pos[0])
+	given := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
+	var prof calib.Profile
+	if *game != "" {
+		p, ok, err := calib.Load("", *game)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("follow: no calibration profile for %s: aliceloop calibrate MAP ... --save %s", *game, *game)
+		}
+		prof = p
+		fromProfile(given, yawPx, prof.YawPxPerDegree, "yaw-px")
+		fromProfile(given, pitchPx, prof.PitchPxPerDegree, "pitch-px")
+		fromProfile(given, hfov, prof.HFOVDeg, "hfov")
+		if !given["invert-pitch"] && prof.YawPxPerDegree > 0 {
+			*invert = prof.InvertPitch
+		}
+	}
 	info := followRunInfo{Map: pos[0], From: *from, To: *to, YawPx: *yawPx, PitchPx: *pitchPx, InvertPitch: *invert, Lookahead: *lookahead,
 		PitchOffset: *pitchOffset, ArmRatio: *armRatio, Adapt: *adapt, Sprint: *sprintKey, SprintS: *sprintS, SprintRestS: *sprintRest, HFOV: *hfov, FixMS: *fixMS}
 	for _, s := range swim {
@@ -146,8 +169,6 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 	}
 	if *replay != "" {
 		// the run's own settings, where the command line gives none
-		given := map[string]bool{}
-		fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
 		if rec, ok, err := readRunInfo(*replay); err != nil {
 			return err
 		} else if ok {
@@ -163,6 +184,9 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 	track, err := follow.NewTrack(route, info.spans(), 0.25)
 	if err != nil {
 		return err
+	}
+	if a, author := prof.Arm(filepath.Base(dir)), track.Arm(info.From, info.To); a > 0 && author > 0 && info.ArmRatio == 0 && info.ArmStart == 0 {
+		info.ArmStart = a / author // the profile's arm, over the author's on this leg
 	}
 	switch {
 	case *replay != "":
@@ -463,5 +487,13 @@ func sleepCtx(ctx context.Context, d time.Duration) error {
 		return ctx.Err()
 	case <-t.C:
 		return nil
+	}
+}
+
+// fromProfile sets a flag's value from a calibration profile when the
+// command line did not give it and the profile knows it.
+func fromProfile(given map[string]bool, v *float64, p float64, name string) {
+	if !given[name] && p > 0 {
+		*v = p
 	}
 }

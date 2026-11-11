@@ -5,9 +5,11 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"syscall"
@@ -16,6 +18,7 @@ import (
 
 	"github.com/portwatcher/aliceloop/internal/desktop"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
+	"github.com/portwatcher/aliceloop/pkg/calib"
 	"github.com/portwatcher/aliceloop/pkg/config"
 	"github.com/portwatcher/aliceloop/pkg/sandbox"
 	"github.com/portwatcher/aliceloop/pkg/update"
@@ -208,8 +211,29 @@ func doctor(ctx context.Context, c config.Config, src config.Sources) error {
 		}
 		fmt.Fprintf(w, "Sandbox\t%s\t%s (%s)\n", state, st.Name, st.Detail)
 	}
+	doctorCalibration(w, calib.Dir())
 	fmt.Fprintln(w, "Simulator\tOK\taliceloop selftest")
 	return nil
+}
+
+// doctorCalibration lists the games this machine has a calibration
+// profile for (pkg/calib): a run of their recipes uses its values.
+func doctorCalibration(w io.Writer, dir string) {
+	names, _ := filepath.Glob(filepath.Join(dir, "*.json"))
+	if len(names) == 0 {
+		fmt.Fprintf(w, "Calibration\tINFO\tno profile in %s (aliceloop calibrate MAP ... --save GAME)\n", dir)
+		return
+	}
+	for _, n := range names {
+		game := strings.TrimSuffix(filepath.Base(n), ".json")
+		p, _, err := calib.Load(dir, game)
+		if err != nil {
+			fmt.Fprintf(w, "Calibration\tFAIL\t%v\n", err)
+			continue
+		}
+		fmt.Fprintf(w, "Calibration\tOK\t%s: yaw %g px/°, pitch %g px/°, hfov %g°, camera arm in %d maps (%s)\n",
+			game, p.YawPxPerDegree, p.PitchPxPerDegree, p.HFOVDeg, len(p.CameraArm), p.Updated.Format("2006-01-02"))
+	}
 }
 func runSandbox(ctx context.Context, args []string, c config.Config) error {
 	action := "status"

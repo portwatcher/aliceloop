@@ -39,6 +39,7 @@ func (c *Components) navigate(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	var p node.NavigateParams
 	err := decode(arg.CustomActionParam, &p)
 	if err == nil {
+		c.calibrate(arg.CurrentTaskName, &p)
 		err = p.Validate()
 	}
 	// a hud_marker leg steers by the screen alone: no route or map data
@@ -250,4 +251,15 @@ func wait(job *maa.Job, err error) error {
 		return fmt.Errorf("controller input failed: %v", job.Error())
 	}
 	return nil
+}
+
+// calibrate puts the machine's calibration in place of the leg's values
+// and records what it changed.
+func (c *Components) calibrate(task string, p *node.NavigateParams) {
+	if c.Calibration == nil {
+		return
+	}
+	if changed := p.Calibrate(*c.Calibration); len(changed) > 0 {
+		c.record(node.Navigate+".calibration", task, true, map[string]any{"game": c.Calibration.Game, "changed": changed}, nil, nil)
+	}
 }

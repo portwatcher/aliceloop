@@ -120,7 +120,7 @@ flow at $0 on the simulator.
 | `desktop` | The console in a native window, also what `aliceloop` alone (or a double-click) runs; closing the window exits. Without a webview or a display it serves the console as `serve` does ([The console](#the-console)) |
 | `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library, Cook, Map and Settings pages) in the system browser, for headless hosts; `--no-browser` opens none ([The console](#the-console)) |
 | `locate MAP (--window TITLE \| --frames DIR) [--hud FILE] [--hfov DEG] [--width PX] [--max-keypoints N] [--seconds N] [--interval-ms N] [--server URL] [--out FILE]` | Localize a game window's frames (or a directory of frames, in name order) in a 3D route map through the local model service and log each fix to `~/.aliceloop/maps/<MAP>/live/`, which the Map page draws live; it captures and sends no input. Needs `model_python` and a map with `loc/` ([The console](#the-console), [docs/video-route.md](docs/video-route.md)) |
-| `calibrate MAP --window TITLE --plan FILE [--hud FILE] [--hfov DEG] [--server URL] [--out FILE]` | Measure what each control input does in the game: for every test in the plan (relative mouse moves, key holds), localize in the 3D route map before and after it and log the displacement, the turn and the mouse pixels, turning each mouse test back afterwards; it waits for the game window to be in front. The mouse's pixels per degree of yaw and pitch feed `follow`; a test that only turns the view also prints the camera's arm behind the actor ([docs/follow.md](docs/follow.md)) |
+| `calibrate MAP --window TITLE --plan FILE [--hud FILE] [--hfov DEG] [--server URL] [--out FILE] [--save GAME]` | Measure what each control input does in the game: for every test in the plan (relative mouse moves, key holds), localize in the 3D route map before and after it and log the displacement, the turn and the mouse pixels, turning each mouse test back afterwards; it waits for the game window to be in front. The mouse's pixels per degree of yaw and pitch feed `follow`; a test that only turns the view also prints the camera's arm behind the actor ([docs/follow.md](docs/follow.md)) |
 | `follow MAP (--window TITLE \| --frames DIR) --from S [--to S] [--swim FROM:TO]... --yaw-px N --pitch-px N [--hold] [--sprint KEY] [--hud FILE] [--hfov DEG] [--seconds N] [--stop-key F8]` | Repeat a stretch of a route map's walkthrough in the game window: turn the camera smoothly to the view the video's author had at each point, a little ahead, with the forward key down (and the sprint key on straight stretches), localizing every frame; `--hold` only aligns the view. F8 stops it; the run's timeline and frames go to `~/.aliceloop/runs/follow/`. `--frames` replays recorded frames without input. The route followed is the actor's path, not the camera's: the camera's arm behind the actor is measured from the route, and the player's arm over the author's from the run's own fixes unless `--arm-ratio` gives it ([docs/follow.md](docs/follow.md)) |
 | `combat --window TITLE --spec FILE [--fight --yaw-px N] [--hfov DEG] [--seconds N] [--stop-key F8]` | Read what a fight reads from the game window twice a second, without input: whether an enemy is selected, where its overhead bar is, the health left and each skill slot's brightness, to set an `AliceCombat` spec's boxes and thresholds; `--fight` fights one fight without a recipe ([docs/combat.md](docs/combat.md)) |
 | `version` | Version, platform, and supported drivers; a build from source reports `0.0.0-dev` |
@@ -898,6 +898,19 @@ order: `--provider NAME` on `cook` or `run` (for that invocation only), then
 names no profile is an error that lists the names; so are two profiles of
 one name, an unknown key in a profile, and a model key (`model`,
 `base_url`, ...) at the top of a file that has a `providers` list.
+
+**Calibration profiles.** What one machine measured about a game's
+controls lives in `~/.aliceloop/calibration/<game>.json`, keyed by a
+recipe's `game.id`: the mouse's pixels per degree of yaw and pitch, the
+pitch's inversion, the camera's horizontal field of view and its arm
+behind the character in each route map. These depend on the mouse, the
+in-game sensitivity and the zoom, not on the recipe. `aliceloop calibrate
+MAP ... --save GAME` writes what it measured (and `--hfov`) into the
+profile; `run` loads the profile of the recipe's game, and its values take
+the place of the recipe's in every `AliceNavigate` and `AliceCombat`
+(each change is recorded in the run's evidence); `follow` and `combat`
+take them with `--game GAME`. A recipe may then leave the gains out.
+`doctor` lists the profiles.
 
 The flat keys of earlier versions still work: without a `providers` list,
 `llm_provider`, `base_url`, `model`, `llm_api`, `reasoning_effort`,

@@ -45,6 +45,10 @@ type FollowSpec struct {
 	// from its own fixes, starting at 1; aliceloop calibrate and follow
 	// --replay print the player's arm for a leg that should start right.
 	ArmRatio float64 `json:"arm_ratio,omitempty"`
+	// PlayerArm is the player's camera arm in this map, from the machine's
+	// calibration profile (never the recipe's): when ArmRatio is left out,
+	// the leg starts measuring the ratio from it over the author's.
+	PlayerArm float64 `json:"-"`
 	// ApproachMaxUnits is how far off the route (map units, default 40)
 	// the leg may start, or be pushed by a fight, and still walk back to it
 	// before following; farther fails the leg. A route split at its fights
@@ -88,8 +92,10 @@ func (p NavigateParams) validateFollow() error {
 		return fmt.Errorf("%s follow steering repeats the camera's views: it takes no camera_arm or waypoint spacing", Navigate)
 	}
 	c := p.Controls
-	if !(c.YawPxPerDegree > 0) || !(c.PitchPxPerDegree > 0) {
-		return fmt.Errorf("%s follow steering needs the measured yaw_px_per_degree and pitch_px_per_degree (aliceloop calibrate)", Navigate)
+	// the gains may come from the machine's calibration profile at run time
+	// (calibration.go): 0 here, and the leg fails at its start without one
+	if c.YawPxPerDegree < 0 || c.PitchPxPerDegree < 0 || math.IsNaN(c.YawPxPerDegree+c.PitchPxPerDegree) {
+		return fmt.Errorf("%s follow steering needs the measured yaw_px_per_degree and pitch_px_per_degree (aliceloop calibrate), or 0 to take them from the machine's calibration profile", Navigate)
 	}
 	if c.SprintS < 0 || c.SprintS > 60 || c.SprintRestS < 0 || c.SprintRestS > 120 || math.IsNaN(c.SprintS+c.SprintRestS) {
 		return fmt.Errorf("%s sprint_s must be 0–60 and sprint_rest_s 0–120", Navigate)
@@ -169,8 +175,16 @@ func (p NavigateParams) NewFollower(route []map3d.RoutePose) (*follow.Follower, 
 			sprintS = 4
 		}
 	}
+	if !(c.YawPxPerDegree > 0) || !(c.PitchPxPerDegree > 0) {
+		return nil, fmt.Errorf("%s follow steering has no mouse gains: give yaw_px_per_degree and pitch_px_per_degree, or save a calibration "+
+			"profile for the game (aliceloop calibrate MAP ... --save GAME)", Navigate)
+	}
+	armStart := 0.0
+	if author := track.Arm(p.Target.From, p.Target.To); spec.PlayerArm > 0 && author > 0 {
+		armStart = spec.PlayerArm / author
+	}
 	params := follow.Params{From: p.Target.From, To: p.Target.To, Lookahead: spec.LookaheadUnits,
-		PitchOffsetDeg: spec.PitchOffsetDeg, ArmRatio: spec.ArmRatio, MaxOffset: p.Target.maxOffset(), Arrive: p.ArrivalRadius, ApproachMax: spec.ApproachMaxUnits,
+		PitchOffsetDeg: spec.PitchOffsetDeg, ArmRatio: spec.ArmRatio, ArmStart: armStart, MaxOffset: p.Target.maxOffset(), Arrive: p.ArrivalRadius, ApproachMax: spec.ApproachMaxUnits,
 		AdaptGains: true, SprintS: sprintS, SprintRestS: c.SprintRestS, Blind: spec.Blind, MaxBlindS: spec.BlindS}
 	for _, sg := range spec.Signals {
 		params.Signals = append(params.Signals, follow.Signal{Name: sg.Node, At: sg.At, Sigma: sg.SigmaUnits})

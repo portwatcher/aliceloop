@@ -1,10 +1,12 @@
 package node
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/portwatcher/aliceloop/pkg/calib"
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/nav"
 )
@@ -29,7 +31,7 @@ func TestFollowLegValidates(t *testing.T) {
 			p.Localizer = LocalizerSpec{Kind: LocalizerHUDCoords, Coords: &Reading{Name: "pos", Node: "Read", Kind: KindText}}
 			p.Target = TargetSpec{Kind: TargetRouteWaypoint, Route: "r"}
 		},
-		"measured yaw_px_per_degree":      func(p *NavigateParams) { p.Controls.PitchPxPerDegree = 0 },
+		"measured yaw_px_per_degree":      func(p *NavigateParams) { p.Controls.PitchPxPerDegree = -1 },
 		"no camera_arm":                   func(p *NavigateParams) { p.Localizer.Map3D.CameraArm = 4 },
 		"0 <= from < to":                  func(p *NavigateParams) { p.Follow.Swim = [][2]float64{{1948, 1924}} },
 		"lookahead_units 0–20":            func(p *NavigateParams) { p.Follow.LookaheadUnits = 30 },
@@ -92,5 +94,45 @@ func TestFollowLegBuildsItsFollower(t *testing.T) {
 	p.Target.From = 1990 // past the route's end
 	if _, err := p.NewFollower(route); err == nil {
 		t.Fatal("a from past the route's end built a follower")
+	}
+}
+
+// A recipe without gains validates; the leg takes them from the machine's
+// calibration profile, and fails at its start without one.
+func TestFollowLegTakesTheMachinesCalibration(t *testing.T) {
+	var route []map3d.RoutePose
+	for i := 0; i <= 100; i++ {
+		// a zigzag: the route turns, so the author's arm (3) can be measured
+		y := 0.3 * math.Sin(float64(i)/4)
+		f := [3]float64{math.Sin(y), 0, -math.Cos(y)}
+		x := 2 * math.Cos(float64(i)/4)
+		route = append(route, map3d.RoutePose{T: 1880 + float64(i)/2, Position: [3]float64{x - 3*f[0], 0, -float64(i)/2 - 3*f[2]}, Forward: f})
+	}
+	p := followParams()
+	p.Controls.YawPxPerDegree, p.Controls.PitchPxPerDegree = 0, 0
+	if err := p.Validate(); err != nil {
+		t.Fatalf("a recipe without gains: %v", err)
+	}
+	if _, err := p.NewFollower(route); err == nil || !strings.Contains(err.Error(), "--save") {
+		t.Fatalf("no gains and no profile: %v", err)
+	}
+	changed := p.Calibrate(calib.Profile{Game: "aion2", YawPxPerDegree: 6.5, PitchPxPerDegree: 12, HFOVDeg: 70,
+		CameraArm: map[string]float64{p.Localizer.Map3D.Map: 6}})
+	if len(changed) != 4 || p.Controls.YawPxPerDegree != 6.5 || p.Localizer.Map3D.HFOVDeg != 70 || p.Follow.PlayerArm != 6 {
+		t.Fatalf("changed %v: %+v", changed, p.Controls)
+	}
+	f, err := p.NewFollower(route)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// the leg starts measuring the arm ratio at the player's arm over the author's
+	if r := f.ArmRatio(); r < 1.6 || r > 2.4 {
+		t.Fatalf("the arm ratio starts at %.2f, want about 6/3", r)
+	}
+	// a profile of another map gives no arm; the recipe's own values give way to the profile's
+	q := followParams()
+	if changed := q.Calibrate(calib.Profile{Game: "aion2", YawPxPerDegree: 7.2, CameraArm: map[string]float64{"other": 6}}); len(changed) != 0 ||
+		q.Follow.PlayerArm != 0 {
+		t.Fatalf("changed %v", changed)
 	}
 }

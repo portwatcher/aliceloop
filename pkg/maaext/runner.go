@@ -3,12 +3,14 @@ package maaext
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 
 	"github.com/portwatcher/aliceloop/pkg/agent"
+	"github.com/portwatcher/aliceloop/pkg/calib"
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/map3d"
@@ -35,6 +37,10 @@ type Runner struct {
 	SaveDraw   bool
 	// Map3D serves AliceNavigate's map3d legs; the caller closes it.
 	Map3D *map3d.Pool
+	// CalibrationDir holds the machines' calibration profiles (pkg/calib;
+	// "": ~/.aliceloop/calibration). The recipe's game's profile, when there
+	// is one, takes the place of the recipe's control values.
+	CalibrationDir string
 }
 
 var _ agent.Runner = (*Runner)(nil)
@@ -113,6 +119,17 @@ func (r *Runner) open(ctx context.Context, b *recipe.Loaded, run *evidence.Run) 
 	if r.NewController == nil {
 		return nil, errors.New("runner has no controller factory")
 	}
+	// the machine's calibration of the game's controls, when it has one
+	var prof *calib.Profile
+	if b.Game.ID != "" {
+		p, ok, err := calib.Load(r.CalibrationDir, b.Game.ID)
+		if err != nil {
+			return nil, fmt.Errorf("calibration profile: %w", err)
+		}
+		if ok {
+			prof = &p
+		}
+	}
 	custom, ctrl, err := r.NewController(ctx)
 	if err != nil {
 		return nil, err
@@ -120,7 +137,7 @@ func (r *Runner) open(ctx context.Context, b *recipe.Loaded, run *evidence.Run) 
 	rt := r.Runtime
 	rt.LogDir, rt.SaveDraw = run.MaaLogDir(), r.SaveDraw
 	components := &Components{Catalog: b.Catalog(), Decider: r.Decider, Resolvers: r.Resolvers, Notify: r.Notify, Navigation: b, Recoveries: recoveries(b.Recoveries),
-		Android: b.Game.Platform == recipe.PlatformAndroid, Map3D: r.Map3D}
+		Android: b.Game.Platform == recipe.PlatformAndroid, Map3D: r.Map3D, Calibration: prof}
 	if dc, ok := custom.(*DriverController); ok {
 		// The driver's own input keeps Maa's controller queue out of every
 		// step; a Maa controller sends through its own key and move posts.

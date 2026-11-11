@@ -14,11 +14,12 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
+	"github.com/portwatcher/aliceloop/pkg/calib"
 	"github.com/portwatcher/aliceloop/pkg/combat"
 	"github.com/portwatcher/aliceloop/pkg/config"
 )
 
-const combatUsage = "usage: aliceloop combat --window TITLE --spec FILE [--seconds N] [--fight --yaw-px N [--hfov DEG]] [--stop-key F8]"
+const combatUsage = "usage: aliceloop combat --window TITLE --spec FILE [--seconds N] [--fight --yaw-px N [--hfov DEG]] [--game ID] [--stop-key F8]"
 
 // combatCommand shows what a fight reads from the game window, without
 // input: whether an enemy is selected, where its overhead bar is, the
@@ -34,6 +35,7 @@ func combatCommand(ctx context.Context, args []string, _ config.Config, stdout i
 	fight := fs.Bool("fight", false, "fight one fight instead of only reading")
 	yawPx := fs.Float64("yaw-px", 0, "mouse pixels per degree of yaw (calibrate)")
 	hfov := fs.Float64("hfov", 0, "the camera's horizontal field of view")
+	game := fs.String("game", "", "game id whose calibration profile gives --yaw-px and --hfov when not given (aliceloop calibrate --save)")
 	stopKey := fs.String("stop-key", "F8", "key that stops at once")
 	pos, err := parseInterspersed(fs, args)
 	if err != nil {
@@ -41,6 +43,19 @@ func combatCommand(ctx context.Context, args []string, _ config.Config, stdout i
 	}
 	if len(pos) != 0 || *window == "" || *specPath == "" {
 		return errors.New(combatUsage)
+	}
+	if *game != "" {
+		prof, ok, err := calib.Load("", *game)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("combat: no calibration profile for %s: aliceloop calibrate MAP ... --save %s", *game, *game)
+		}
+		given := map[string]bool{}
+		fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
+		fromProfile(given, yawPx, prof.YawPxPerDegree, "yaw-px")
+		fromProfile(given, hfov, prof.HFOVDeg, "hfov")
 	}
 	raw, err := os.ReadFile(*specPath)
 	if err != nil {
