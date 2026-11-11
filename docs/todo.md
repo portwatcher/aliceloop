@@ -53,6 +53,14 @@ GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或�
 - [ ] 留待实机决定：自检的位置、视角偏差门限（0.02、10°）；`confirm`（丢失后第一次定位要第二帧确认）是否拖慢入水后的
   重新定位；战斗每帧读退出节点对帧率的影响
 
+### 视频排练（2026-11-11，[rehearse.md](rehearse.md)）
+
+- [x] `aliceloop rehearse`：视频帧 → 配方决策 → 模型批量打分 → 报告，`--baseline` 复用和对比；Aion 2 主线跑通一轮迭代
+  （均分 7.6 → 9.4，低分帧 12 → 0）
+- [ ] 实机验证这轮配方修改：`MQ.Menu`（右上角 X）、`MQ.Complete`（任务完成窗口按 F）、对话图标阈值 0.69、
+  `MQ.DgBoss` 先于 `MQ.Cast`、到达 Subspace 时 "Talk to" 不起飞
+- [ ] 更长的主线视频（这台 Mac 只有两段 4 分钟的 Clione 片段）；后续优化见 [rehearse.md §6](rehearse.md#6-局限和后续)
+
 ### 路线地图和 follow（2026-11-10 改动后待实机验证，见 [routemap.md](routemap.md)、[follow.md](follow.md)）
 
 **游戏机上要做的事按顺序写在 [game-machine-steps.md](game-machine-steps.md)。**
