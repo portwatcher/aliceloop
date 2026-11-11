@@ -722,6 +722,40 @@
       }
     },
     {
+      "name": "Tgt.NameY",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "[A-Za-z]{3,}"
+          ],
+          "color_filter": "Tgt.Enemy"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Named",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Tgt.Name",
+          "Tgt.NameY"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Tgt.NearText",
       "recognition": {
         "type": "OCR",
@@ -1027,7 +1061,8 @@
         "type": "Or",
         "any_of": [
           "Tgt.NearText",
-          "Tgt.Close"
+          "Tgt.Close",
+          "Tgt.NotFar"
         ]
       },
       "action": {
@@ -1650,26 +1685,66 @@
       "max_hit": 2000
     },
     {
-      "name": "Tgt.Melee",
+      "name": "Cast.Bar",
       "recognition": {
-        "type": "And",
-        "all_of": [
-          "Tgt.Enemy",
-          "Tgt.Name",
-          "Tgt.NearText"
-        ]
+        "type": "ColorMatch",
+        "roi": [
+          1125,
+          1130,
+          315,
+          13
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              0,
+              190,
+              190
+            ]
+          ],
+          "upper": [
+            [
+              110,
+              255,
+              255
+            ]
+          ],
+          "count": 20
+        }
       },
       "action": {
         "type": "DoNothing"
       }
     },
     {
-      "name": "Tgt.NoMelee",
+      "name": "Cast.Label",
       "recognition": {
-        "type": "AliceAbsent",
-        "absent": {
-          "node": "Tgt.Melee"
+        "type": "OCR",
+        "roi": [
+          900,
+          1098,
+          760,
+          34
+        ],
+        "ocr": {
+          "expected": [
+            "[a-z]ing\\b"
+          ]
         }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cast.Sure",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Cast.Bar",
+          "Cast.Label"
+        ]
       },
       "action": {
         "type": "DoNothing"
@@ -1682,7 +1757,7 @@
         "all_of": [
           "Hud",
           "Cast",
-          "Tgt.NoMelee"
+          "Cast.Sure"
         ]
       },
       "action": {
@@ -2120,7 +2195,7 @@
         "all_of": [
           "Hud",
           "Tgt.Enemy",
-          "Tgt.Name",
+          "Tgt.Named",
           "Tgt.Engaged",
           "Tgt.Keep",
           "Fight.Reach"
@@ -2410,7 +2485,7 @@
         "type": "And",
         "all_of": [
           "Dg.Mode",
-          "Tgt.Name",
+          "Tgt.Named",
           "Dg.Foe",
           "Fight.Reach"
         ]

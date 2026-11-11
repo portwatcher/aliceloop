@@ -115,6 +115,7 @@ ALICELOOP_LLM_PROVIDER=claude_code aliceloop rehearse examples/aion2_main_quest 
 | 1 | 7.7 / 80 | 6.8 / 113 | 基线（视频 1 已含三张副本地图和跟随腿） |
 | 2 | 8.0 / 66 | 7.5 / 78 | 敌人名字的颜色、追踪栏只读白字（`color_filter`）、地图和设置窗口、副本战斗 `MQ.DgFight`、进副本和检查物品的施法条、副本完成奖励 |
 | 3 | 8.0 / 61 | 7.5 / 82 | 0–4 m 的敌人算交战（不看菱形） |
+| 4 | 8.2 / 51 | 跑中 | 20 m 内选中的敌人就打、不打陷阱（视频 1 另含赶路目标时不打路过敌人） |
 
 发现和原因（细节见 [aion2_main_quest.md](aion2_main_quest.md) 和各次提交）：
 
@@ -124,6 +125,9 @@ ALICELOOP_LLM_PROVIDER=claude_code aliceloop rehearse examples/aion2_main_quest 
   的敌人算交战；视频 2 仍有 13 帧在 5–16 m 的任务敌人（含副本 boss）上按 Tab，而 Tab 只在 20 m 以外或目标已完成时才对，
   所以第四轮改为 20 m 内选中的敌人就打，21–25 m 且无菱形、超出追击距离或陷阱（Self-Destruction Trap）才换目标；但视频 1 在「Go to the Sky Island」时打了身边一个 45 级的
   Karnon of the West，所以追踪栏只有赶路目标（Go to、Updraft、Enter the）时，没有菱形的敌人再近也不主动打。
+- **同伴台词和施法条在同一处**：台词里的 -ing 词（"Calling all legionnaires!"）被当成施法，近战中站着不动。OCR 把台词拆成
+  单词，靠措辞分不开；改为看施法条的青色进度条（两部视频 52 个施法帧 42–2693 像素，台词帧 0），进度条被台词头像盖住时
+  只读说话人名字那一行（施法标签在那一行，台词正文在下一行）。
 - **追踪栏下面灰色划掉的旧目标**也被 OCR 读进去（“Defeat …”），步行目标上按了 Tab：配方的 OCR 加了 Maa 5.8 的 `color_filter`，
   先按白色二值化。4 帧误读修好 3 帧，序章 256 s 那帧在 Maa 里仍命中，原因没查到。
 - **视频 1 的主播 UI 缩放小**，野外追踪栏的字太小，OCR 读不到 `[Lv. N]`，那些帧没有状态（每轮 20 帧左右）。实机的默认 UI

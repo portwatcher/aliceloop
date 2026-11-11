@@ -55,6 +55,74 @@
       "type": "OCR"
     }
   },
+  "Cast.Bar": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 20,
+        "lower": [
+          [
+            0,
+            190,
+            190
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1125,
+          1130,
+          315,
+          13
+        ],
+        "upper": [
+          [
+            110,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Cast.Label": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "[a-z]ing\\b"
+        ],
+        "roi": [
+          900,
+          1098,
+          760,
+          34
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Cast.Sure": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Cast.Bar",
+          "Cast.Label"
+        ]
+      },
+      "type": "Or"
+    }
+  },
   "Dead": {
     "action": {
       "param": {},
@@ -996,7 +1064,7 @@
         "all_of": [
           "Hud",
           "Cast",
-          "Tgt.NoMelee"
+          "Cast.Sure"
         ]
       },
       "type": "And"
@@ -2296,7 +2364,7 @@
       "param": {
         "all_of": [
           "Dg.Mode",
-          "Tgt.Name",
+          "Tgt.Named",
           "Dg.Foe",
           "Fight.Reach"
         ]
@@ -4313,7 +4381,7 @@
         "all_of": [
           "Hud",
           "Tgt.Enemy",
-          "Tgt.Name",
+          "Tgt.Named",
           "Tgt.Engaged",
           "Tgt.Keep",
           "Fight.Reach"
@@ -6013,7 +6081,8 @@
       "param": {
         "any_of": [
           "Tgt.NearText",
-          "Tgt.Close"
+          "Tgt.Close",
+          "Tgt.NotFar"
         ]
       },
       "type": "Or"
@@ -6032,22 +6101,6 @@
         }
       },
       "type": "Custom"
-    }
-  },
-  "Tgt.Melee": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Tgt.Enemy",
-          "Tgt.Name",
-          "Tgt.NearText"
-        ]
-      },
-      "type": "And"
     }
   },
   "Tgt.Mid": {
@@ -6090,6 +6143,42 @@
       "type": "OCR"
     }
   },
+  "Tgt.NameY": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "color_filter": "Tgt.Enemy",
+        "expected": [
+          "[A-Za-z]{3,}"
+        ],
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Tgt.Named": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Tgt.Name",
+          "Tgt.NameY"
+        ]
+      },
+      "type": "Or"
+    }
+  },
   "Tgt.NearText": {
     "action": {
       "param": {},
@@ -6108,21 +6197,6 @@
         ]
       },
       "type": "OCR"
-    }
-  },
-  "Tgt.NoMelee": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceAbsent",
-        "custom_recognition_param": {
-          "node": "Tgt.Melee"
-        }
-      },
-      "type": "Custom"
     }
   },
   "Tgt.None": {

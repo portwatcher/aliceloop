@@ -184,6 +184,11 @@ absent("Tgt.None", "Tgt.Name")
 # as well; Tgt.Enemy is only used with the name's OCR and the target's
 # other checks.
 color("Tgt.Enemy", R_TARGET, [165, 135, 0], [255, 235, 115], 300)
+# Over a bright sky or a sunlit wall the yellow name has too little
+# contrast for OCR ("Sky Island Fenix" 2 m away, ep1 2590-2598 s; Alt+1
+# walked off mid-fight, scored 2): read once more on the name's own yellow.
+ocr("Tgt.NameY", r"[A-Za-z]{3,}", R_TARGET, color_filter="Tgt.Enemy")
+combo("Tgt.Named", "Or", ["Tgt.Name", "Tgt.NameY"])
 # Not anchored at the end: the crop also reads "7ms" (the icon after it).
 ocr("Tgt.NearText", r"(^|[^0-9])[0-4Oo]m", R_TARGET_DIST)
 ocr("Tgt.Far", r"(^|[^0-9])([5-9]|[1-9][0-9]+)m", R_TARGET_DIST)
@@ -241,7 +246,9 @@ absent("Track.NotGo", "Track.Go")
 # lets a bystander be fought, as before.
 ocr("Track.CombatAny", r"(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge)", R_TRACK)
 combo("Track.Fightable", "Or", ["Track.Combat", "Track.CombatAny", "Track.NotGo"])
-combo("Tgt.InReach", "Or", ["Tgt.NearText", "Tgt.Close"])
+# No distance read counts as in reach, as for Fight.Reach: OCR lost "4m"
+# and "9m" beside two Watch Warriors being fought (ep1 3712, 3746 s).
+combo("Tgt.InReach", "Or", ["Tgt.NearText", "Tgt.Close", "Tgt.NotFar"])
 combo("Tgt.CloseFight", "And", ["Tgt.InReach", "Track.Fightable"])
 combo("Tgt.Engaged", "Or", ["Tgt.Quest", "Tgt.CloseFight"])
 combo("Tgt.Drop", "Or", ["Tgt.Stray", "Tgt.TooFar", "Tgt.Trap"])
@@ -286,11 +293,18 @@ gated("MQ.Dialogue", {"type": "And", "all_of": ["Dlg.Icon"]},
 # A companion's subtitle sits where the cast bar's label does, and its
 # -ing words ("Calling all legionnaires!") read as a cast: the loop stood
 # still with a Drakan Tracker selected at 2 m among four hitting the
-# character (ep1 3896 s, scored 1). A hit hard enough breaks a cast in any
-# case, so with an enemy selected at 0-4 m the fight goes first.
-combo("Tgt.Melee", "And", ["Tgt.Enemy", "Tgt.Name", "Tgt.NearText"])
-absent("Tgt.NoMelee", "Tgt.Melee")
-idle("MQ.Cast", {"type": "And", "all_of": ["Hud", "Cast", "Tgt.NoMelee"]}, L, RETRY, post=800, max_hit=2000)
+# character (ep1 3896 s, scored 1). A cast shows its cyan bar under the
+# label (42-2693 pixels on 52 cast frames of both walkthroughs, 0 on the
+# subtitles), or, when a subtitle hides the bar, the label on its own line
+# (y 1098-1132), the speaker's name's ("Nania  Examining...", "Inspecting
+# ...", "Taking the Chest..."), above the subtitle's sentence (from y
+# 1135). OCR splits a sentence into words, so its wording cannot tell. Holding off for any enemy at 0-4 m instead
+# broke the quest's own cast ("Giving medicine" with the patient selected,
+# ep1 2616 s).
+color("Cast.Bar", [1125, 1130, 315, 13], [0, 190, 190], [110, 255, 255], 20)
+ocr("Cast.Label", r"[a-z]ing\b", [900, 1098, 760, 34])
+combo("Cast.Sure", "Or", ["Cast.Bar", "Cast.Label"])
+idle("MQ.Cast", {"type": "And", "all_of": ["Hud", "Cast", "Cast.Sure"]}, L, RETRY, post=800, max_hit=2000)
 
 # An F prompt at the tracked objective (a chest, an object; an NPC opens its
 # dialogue on Alt+1's arrival). Never on the way: a prompt far from the
@@ -351,7 +365,7 @@ COMBAT_SPEC = {
 FIGHT = {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "far": "Tgt.Far", "unwanted": "Tgt.Drop",
          "strafe_ms": 2500, "evade": "SHIFT", "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 3000}
 combo("Fight.Reach", "Or", ["Tgt.NearText", "Tgt.Chase", "Tgt.NotFar"])
-fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tgt.Engaged", "Tgt.Keep", "Fight.Reach"]},
+fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Named", "Tgt.Engaged", "Tgt.Keep", "Fight.Reach"]},
       dict(FIGHT, timeout_ms=180000), L, RETRY, max_hit=500)
 # In a story dungeon every enemy stands in the way and most carry no quest
 # diamond (the Chilly Hideout's Toblini and his Sura, the High Priestess's
@@ -361,7 +375,7 @@ fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tg
 # route walk or to nothing (walkthrough part 1, 2026-11-12, about 30 frames
 # scored 1-2).
 combo("Dg.Foe", "Or", ["Tgt.Enemy", "Track.Combat"])
-fight("MQ.DgFight", {"type": "And", "all_of": ["Dg.Mode", "Tgt.Name", "Dg.Foe", "Fight.Reach"]},
+fight("MQ.DgFight", {"type": "And", "all_of": ["Dg.Mode", "Tgt.Named", "Dg.Foe", "Fight.Reach"]},
       dict(FIGHT, unwanted="Tgt.TooFar", timeout_ms=180000), L, RETRY, max_hit=500)
 # Falling health: something is hitting the character (Hp.Falling, not
 # merely below the maximum, which also holds for the ten seconds of
