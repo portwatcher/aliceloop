@@ -127,6 +127,11 @@ func (b Recipe) validateRecognition(r Recognition, ref func(string, string) erro
 				return fmt.Errorf("OCR expected %q: %w", e, err)
 			}
 		}
+		if r.OCR.ColorFilter != "" {
+			if err := ref("OCR color_filter", r.OCR.ColorFilter); err != nil {
+				return err
+			}
+		}
 	case TemplateMatch, FeatureMatch:
 		if len(r.Image.Templates) == 0 {
 			return fmt.Errorf("%s needs templates", r.Type)

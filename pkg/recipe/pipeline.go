@@ -70,6 +70,7 @@ func (b Recipe) recognition(r Recognition) map[string]any {
 		set(param, "order_by", o.OrderBy, o.OrderBy != "")
 		set(param, "index", o.Index, o.Index != 0)
 		set(param, "only_rec", true, o.OnlyRec)
+		set(param, "color_filter", o.ColorFilter, o.ColorFilter != "")
 	case TemplateMatch, FeatureMatch:
 		im := r.Image
 		param["template"] = im.Templates

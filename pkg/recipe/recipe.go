@@ -129,6 +129,10 @@ type OCRParams struct {
 	OrderBy   string      `json:"order_by,omitempty"`
 	Index     int         `json:"index,omitempty"`
 	OnlyRec   bool        `json:"only_rec,omitempty"`
+	// ColorFilter names a ColorMatch node: Maa binarizes the crop by that
+	// node's colours before reading it (Maa 5.8+), so text of one colour
+	// is read and text of another, a struck-through grey line, is not.
+	ColorFilter string `json:"color_filter,omitempty"`
 }
 
 // ImageParams serve TemplateMatch and FeatureMatch. Templates are paths
