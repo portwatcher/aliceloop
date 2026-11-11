@@ -97,6 +97,7 @@ portwatcher/aliceloop/
 │   ├── turn/                        # the smooth camera turn follow and combat share
 │   ├── calib/                       # a machine's calibration of a game's controls (~/.aliceloop/calibration/<game>.json): gains, field of view, camera arm; a run's values take the recipe's place
 │   ├── follow/                      # repeat a walkthrough's route by the author's views: track by path length, progress and orientation estimates, smooth turns, sprint (aliceloop follow)
+│   ├── rehearse/                    # a recipe's dispatch on a video's frames, batch scoring by a model, report (aliceloop rehearse)
 │   ├── resolver/                    # blocker resolver chain; default pause-and-notify
 │   ├── agent/                       # outer loop: compile → run → classify → repair, with caps
 │   ├── evidence/                    # run identity and the per-run evidence directory
@@ -186,6 +187,7 @@ portwatcher/aliceloop/
 16. `aliceloop follow MAP (--window TITLE | --frames DIR | --replay RUN | --simulate) ...` — repeat a stretch of a walkthrough by the author's views at the progress it localizes (§5, [follow.md](follow.md)); `--replay` and `--simulate` test the follower without the game.
 17. `aliceloop combat --window TITLE --spec FILE [--fight --yaw-px N]` — read what a fight reads from the screen, or fight one fight without a recipe ([combat.md](combat.md)).
 18. `aliceloop record --window TITLE [--fps N] [--seconds N]` — the game window as a video and every input with its time on the same clock, as material for a route map, never replayed (rule 1, [record.md](record.md)).
+19. `aliceloop rehearse RECIPE_DIR (--video FILE | --frames DIR) [--judge] [--baseline RUN]` — a recipe's dispatch decisions on a walkthrough video's frames, with no game and no input (each frame tested as a run tests it: the states after the first hit leave no reading in `AliceCompare`'s windows, and the windows run on video time), scored in batches by the configured model; the findings drive the next fix of the recipe's data, and the next rehearsal reuses the unchanged decisions' scores ([rehearse.md](rehearse.md)).
 
 ---
 

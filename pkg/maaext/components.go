@@ -73,8 +73,10 @@ type Components struct {
 	Recorder evidence.Recorder
 	recMu    sync.RWMutex
 	Clock    func() time.Time
-	// trend keeps AliceCompare's past readings for its previous mode.
-	trend node.Trend
+	// trend keeps AliceCompare's past readings for its previous mode;
+	// while peeking is set it is read without recording (RecognizeDispatch).
+	trend   node.Trend
+	peeking atomic.Bool
 	// Ctx bounds model calls, navigation legs and resolver waits; Maa's
 	// callbacks carry no context. Session sets it to the run's context.
 	Ctx context.Context

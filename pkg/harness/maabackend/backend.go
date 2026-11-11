@@ -37,6 +37,9 @@ type Backend struct {
 	// DefaultConnectTimeout and DefaultCallTimeout, a negative value waits
 	// for the context alone.
 	ConnectTimeout, CallTimeout time.Duration
+	// Clock is the time the recipe's components read; nil is the wall
+	// clock (maaext.WorkbenchOptions.Clock).
+	Clock func() time.Time
 
 	mu sync.Mutex
 	op *inflight
@@ -67,7 +70,7 @@ func (b *Backend) connect(ctx context.Context, title string) (harness.Window, er
 	if err != nil {
 		return harness.Window{}, err
 	}
-	w, err := maaext.OpenWorkbench(maaext.WorkbenchOptions{Runtime: b.Runtime, Controller: ctrl, Custom: custom})
+	w, err := maaext.OpenWorkbench(maaext.WorkbenchOptions{Runtime: b.Runtime, Controller: ctrl, Custom: custom, Clock: b.Clock})
 	if err != nil {
 		return harness.Window{}, err
 	}
@@ -243,18 +246,28 @@ func (b *Backend) MatchFeatures(ctx context.Context, template, scene image.Image
 
 func (b *Backend) TestNodes(ctx context.Context, img image.Image, names []string) ([]harness.NodeResult, error) {
 	return native(ctx, b, "test_node", b.callTimeout(), func() ([]harness.NodeResult, error) {
-		return b.testNodes(img, names)
+		return b.testNodes(img, names, (*maaext.Workbench).RecognizeNodes)
 	})
 }
 
-func (b *Backend) testNodes(img image.Image, names []string) ([]harness.NodeResult, error) {
+// TestDispatch tests a dispatch node's candidates on img in their order,
+// as a run tries them: the candidates after the first hit are tested too
+// but feed no reading into AliceCompare's previous windows
+// (maaext.Workbench.RecognizeDispatch). A rehearsal decides frames so.
+func (b *Backend) TestDispatch(ctx context.Context, img image.Image, names []string) ([]harness.NodeResult, error) {
+	return native(ctx, b, "test_dispatch", b.callTimeout(), func() ([]harness.NodeResult, error) {
+		return b.testNodes(img, names, (*maaext.Workbench).RecognizeDispatch)
+	})
+}
+
+func (b *Backend) testNodes(img image.Image, names []string, recognize func(*maaext.Workbench, []string, image.Image) ([]maaext.ProbeResult, error)) ([]harness.NodeResult, error) {
 	if err := b.live(); err != nil {
 		return nil, err
 	}
 	if b.loaded == nil {
 		return nil, errors.New("no recipe is loaded")
 	}
-	results, err := b.w.RecognizeNodes(names, img)
+	results, err := recognize(b.w, names, img)
 	if err != nil {
 		return nil, err
 	}

@@ -66,6 +66,7 @@ Commands (aliceloop alone runs desktop):
   follow MAP (--window TITLE | --frames DIR) --from S [--to S] [--swim FROM:TO]... --yaw-px N --pitch-px N [--hold]   (repeats the walkthrough's views; F8 stops)
   combat --window TITLE --spec FILE [--fight --yaw-px N]   (reads a fight's signs live, without input; --fight fights one; F8 stops)
   record --window TITLE [--fps 20] [--seconds N]           (records your own play: the window as a video, every key and mouse input with its time; Pause stops)
+  rehearse RECIPE_DIR (--video FILE | --frames DIR) [--judge] [--baseline RUN]   (the recipe on a video's frames, no game: the state it takes on each, scored by the model)
   selftest [DIR...]
   bench [--suite run|cook-dry|cook] [--scenario NAME]... [--seeds N] [--out bench/results] [--baseline FILE] [--tolerance 0.1] [--provider NAME --budget-usd X]`)
 }
@@ -128,6 +129,8 @@ func execute(ctx context.Context, args []string) error {
 		return combatCommand(ctx, args[1:], c, os.Stdout)
 	case "record":
 		return recordCommand(ctx, args[1:], c, os.Stdout)
+	case "rehearse":
+		return rehearseCommand(ctx, args[1:], c, os.Stdout)
 	case "bench":
 		return benchCommand(ctx, args[1:], c, os.Stdout)
 	case "cook":

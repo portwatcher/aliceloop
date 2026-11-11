@@ -54,6 +54,18 @@ type trendPoint struct {
 // is false when there were none. A value that is not one decimal number is
 // an error and is not recorded.
 func (t *Trend) Observe(node string, p CompareParams, value string, at time.Time) (hit bool, against string, err error) {
+	return t.observe(node, p, value, at, true)
+}
+
+// Peek is Observe without recording value: what the comparison says now,
+// leaving the readings as they were. A rehearsal tests the states a run
+// would not have reached on a frame this way, so they do not feed
+// readings into a window the run would never have read then.
+func (t *Trend) Peek(node string, p CompareParams, value string, at time.Time) (hit bool, against string, err error) {
+	return t.observe(node, p, value, at, false)
+}
+
+func (t *Trend) observe(node string, p CompareParams, value string, at time.Time, record bool) (hit bool, against string, err error) {
 	if p.Previous == nil {
 		return false, "", errors.New("AliceCompare: no previous block")
 	}
@@ -80,7 +92,10 @@ func (t *Trend) Observe(node string, p CompareParams, value string, at time.Time
 			best = &b
 		}
 	}
-	t.seen[key] = append(kept, trendPoint{at: at, v: value, r: r})
+	if record {
+		kept = append(kept, trendPoint{at: at, v: value, r: r})
+	}
+	t.seen[key] = kept
 	if best == nil {
 		return false, "", nil
 	}

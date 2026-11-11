@@ -49,6 +49,27 @@ func TestComparePreviousHitsWhenTheNumberFell(t *testing.T) {
 	}
 }
 
+// Peek compares as Observe does but leaves no reading behind: a misread
+// high taken on a frame a run would not have read it on must not make the
+// next true reading look like a fall.
+func TestComparePreviousPeekRecordsNothing(t *testing.T) {
+	p := CompareParams{Left: Reading{Name: "hp", Node: "Hp.Cur", Kind: KindNumber}, Op: "lt", Previous: &Previous{WithinMS: 5000}}
+	var tr Trend
+	at := time.Unix(100, 0)
+	if _, _, err := tr.Observe("MQ.Defend", p, "767", at); err != nil {
+		t.Fatal(err)
+	}
+	if hit, _, err := tr.Peek("MQ.Defend", p, "787", at.Add(time.Second)); err != nil || hit {
+		t.Fatalf("peek at a rise: hit %v, %v", hit, err)
+	}
+	if hit, against, _ := tr.Peek("MQ.Defend", p, "700", at.Add(2*time.Second)); !hit || against != "767" {
+		t.Fatalf("peek at a fall from 767: hit %v against %s", hit, against)
+	}
+	if hit, _, _ := tr.Observe("MQ.Defend", p, "767", at.Add(3*time.Second)); hit {
+		t.Fatal("the peeked 787 was recorded: 767 read as a fall")
+	}
+}
+
 func TestComparePreviousIsChecked(t *testing.T) {
 	left := Reading{Name: "hp", Node: "Hp.Cur", Kind: KindNumber}
 	for want, p := range map[string]CompareParams{

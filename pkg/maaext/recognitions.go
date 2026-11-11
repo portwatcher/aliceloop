@@ -136,7 +136,11 @@ func (c *Components) compare(ctx *maa.Context, arg *maa.CustomRecognitionArg) (*
 	case err != nil:
 	case p.Previous != nil:
 		if err = p.Validate(); err == nil {
-			hit, against, err = c.trend.Observe(arg.CurrentTaskName, p, o.Values[p.Left.Name], c.now())
+			observe := c.trend.Observe
+			if c.peeking.Load() {
+				observe = c.trend.Peek
+			}
+			hit, against, err = observe(arg.CurrentTaskName, p, o.Values[p.Left.Name], c.now())
 		}
 	default:
 		hit, err = p.Hit(o)
