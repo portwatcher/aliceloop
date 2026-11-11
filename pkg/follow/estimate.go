@@ -166,7 +166,8 @@ func (f *Follower) inBlind(l float64) bool {
 	return false
 }
 
-// OnFix takes the localizer's answer for a frame captured at captured.
+// OnFix takes the localizer's answer for a frame captured at captured: the
+// camera's pose, from which the actor is the route's arm ahead (arm.go).
 // Only a located fix moves the estimates, and only one that is believed
 // (see above). An actor off the route by more than MaxOffset (at the first
 // fix, after an interruption, or on three fixes in a row) walks back to it
@@ -175,8 +176,9 @@ func (f *Follower) OnFix(fix map3d.Fix, captured time.Time) error {
 	if !fix.Located() || len(fix.Forward) != 3 {
 		return nil
 	}
-	pos := [3]float64{fix.Position[0], fix.Position[1], fix.Position[2]}
-	yaw, pitch := ViewAngles([3]float64{fix.Forward[0], fix.Forward[1], fix.Forward[2]})
+	cam := [3]float64{fix.Position[0], fix.Position[1], fix.Position[2]}
+	fwd := unit([3]float64{fix.Forward[0], fix.Forward[1], fix.Forward[2]})
+	yaw, pitch := ViewAngles(fwd)
 	following := f.started && !f.reacquire && !f.approaching
 	if following {
 		if f.inBlind(f.bel.peak()) {
@@ -192,6 +194,12 @@ func (f *Follower) OnFix(fix map3d.Fix, captured time.Time) error {
 		since = 0
 	}
 	from, to := f.window()
+	// the fix is the camera's; the route is the actor's (arm.go)
+	believed := -1.0
+	if following {
+		believed = math.Max(0, f.bel.peak()-since)
+	}
+	pos := f.actor(cam, fwd, believed, from-since, to-since)
 	pr, ok := f.track.Project(pos, from-since, to-since)
 	if !ok {
 		return fmt.Errorf("%w: no route between %.1f and %.1f map units of path", ErrOffRoute, from, to)
@@ -208,11 +216,18 @@ func (f *Follower) OnFix(fix map3d.Fix, captured time.Time) error {
 		f.lastL, f.lastLAt = pr.L, captured
 	} else {
 		f.observe(pos, since, from, to)
+		// the route's arm where this fix stands (a leg that has just walked
+		// back to the route had no belief to take it from)
+		armAt := believed
+		if armAt < 0 {
+			armAt = pr.L
+		}
+		f.armLearn.add(float64(captured.UnixNano())/1e9, cam, fwd, f.track.At(armAt).Arm)
 		// the path between two fixes at least paceBaseS apart, against the
 		// author's over that time, teaches the pace. Where the fix stands on
-		// the path is taken beside the progress believed: a camera's path
-		// folds on itself where the author turned the view about the
-		// character, and the nearest point may be on another fold.
+		// the path is taken beside the progress believed: a route that passes
+		// by itself has two points near the fix, and the nearest may be the
+		// other one.
 		at := pr.L
 		if w, ok := f.track.where(pos, f.bel.peak()-since, from-since, to-since, f.p.FixSigma); ok {
 			at = w.L

@@ -5,6 +5,10 @@
 // looks, repeating the author's view repeats the author's movement: a dive
 // is the author's camera pitched down, a turn the author's turn.
 //
+// The route is the path of the actor, not of the camera that filmed it: the
+// camera hangs an arm behind the actor and swings sideways with every turn
+// of the view (arm.go).
+//
 // The follower keeps two estimates. Progress is how far along the route the
 // actor is, in map units of path (not video time: an author who stands in
 // a menu for half a minute adds no path), from 3D map fixes projected on
@@ -49,11 +53,14 @@ type Span struct {
 	Mode     Mode
 }
 
-// Pose is the author's camera at one point of the route, smoothed: L is the
-// path length from the route's start, T the video time.
+// Pose is the author at one point of the route, smoothed: L is the path
+// length from the route's start, T the video time. Pos is where the actor
+// was, the point the camera turned about: Arm map units ahead of the camera
+// along its view (Camera is the camera itself).
 type Pose struct {
 	L, T       float64
 	Pos        [3]float64
+	Arm        float64
 	Yaw, Pitch float64 // Yaw unwrapped along the track
 	Mode       Mode
 	// Pace is the author's speed here in map units a second while moving:
@@ -70,7 +77,8 @@ type Track struct {
 // within it, standing still or not, average into one view.
 const trackStep = 0.25
 
-// NewTrack smooths the route's camera positions over ±smooth seconds,
+// NewTrack measures the camera's arm along the route (arm.go), smooths the
+// actor's positions, the arm ahead of the camera, over ±smooth seconds,
 // measures the path along them and averages the author's views over every
 // trackStep of path (yaw unwrapped first). Each sample takes the mode of
 // the span its time falls in (Ground outside every span).
@@ -81,6 +89,26 @@ func NewTrack(route []map3d.RoutePose, spans []Span, smooth float64) (*Track, er
 	r := append([]map3d.RoutePose(nil), route...)
 	sort.SliceStable(r, func(i, j int) bool { return r[i].T < r[j].T })
 	raw := make([]Pose, len(r))
+	times := make([]float64, len(r))
+	cam, fwd := make([][3]float64, len(r)), make([][3]float64, len(r))
+	// within is the mean of v over the poses within smooth seconds of pose i
+	within := func(i int, v func(j int) [3]float64) [3]float64 {
+		var sum [3]float64
+		var n float64
+		for j, q := range r {
+			if math.Abs(q.T-r[i].T) <= smooth {
+				x := v(j)
+				n++
+				for k := range sum {
+					sum[k] += x[k]
+				}
+			}
+		}
+		for k := range sum {
+			sum[k] /= n
+		}
+		return sum
+	}
 	prevYaw := 0.0
 	for i, p := range r {
 		yaw, pitch := ViewAngles(p.Forward)
@@ -94,18 +122,19 @@ func NewTrack(route []map3d.RoutePose, spans []Span, smooth float64) (*Track, er
 				raw[i].Mode = s.Mode
 			}
 		}
-		var n float64
-		for _, q := range r {
-			if math.Abs(q.T-p.T) <= smooth {
-				n++
-				for k := range raw[i].Pos {
-					raw[i].Pos[k] += q.Position[k]
-				}
-			}
-		}
-		for k := range raw[i].Pos {
-			raw[i].Pos[k] /= n
-		}
+		times[i] = p.T
+		cam[i] = within(i, func(j int) [3]float64 { return r[j].Position })
+		fwd[i] = unit(within(i, func(j int) [3]float64 { return r[j].Forward }))
+	}
+	// the camera zooms as the actor enters water or takes off: a pair of
+	// poses across that says nothing of the arm
+	arm := arms(times, cam, fwd, func(i, j int) bool { return raw[i].Mode == raw[j].Mode })
+	for i := range r {
+		raw[i].Arm = arm[i]
+		raw[i].Pos = within(i, func(j int) [3]float64 {
+			f := unit(r[j].Forward)
+			return [3]float64{r[j].Position[0] + arm[j]*f[0], r[j].Position[1] + arm[j]*f[1], r[j].Position[2] + arm[j]*f[2]}
+		})
 		if i > 0 {
 			raw[i].L = raw[i-1].L + dist(raw[i].Pos, raw[i-1].Pos)
 		}
@@ -121,13 +150,13 @@ func NewTrack(route []map3d.RoutePose, spans []Span, smooth float64) (*Track, er
 		gp := pace[i:j]
 		var s Pose
 		for _, p := range g {
-			s.L, s.T, s.Yaw, s.Pitch = s.L+p.L, s.T+p.T, s.Yaw+p.Yaw, s.Pitch+p.Pitch
+			s.L, s.T, s.Yaw, s.Pitch, s.Arm = s.L+p.L, s.T+p.T, s.Yaw+p.Yaw, s.Pitch+p.Pitch, s.Arm+p.Arm
 			for k := range s.Pos {
 				s.Pos[k] += p.Pos[k]
 			}
 		}
 		n := float64(len(g))
-		s.L, s.T, s.Yaw, s.Pitch = s.L/n, s.T/n, s.Yaw/n, s.Pitch/n
+		s.L, s.T, s.Yaw, s.Pitch, s.Arm = s.L/n, s.T/n, s.Yaw/n, s.Pitch/n, s.Arm/n
 		for k := range s.Pos {
 			s.Pos[k] /= n
 		}
@@ -212,7 +241,7 @@ func (t *Track) At(l float64) Pose {
 	a, b := p[i], p[i+1]
 	u := (l - a.L) / (b.L - a.L)
 	out := Pose{L: l, T: a.T + u*(b.T-a.T), Yaw: a.Yaw + u*(b.Yaw-a.Yaw), Pitch: a.Pitch + u*(b.Pitch-a.Pitch), Mode: a.Mode,
-		Pace: a.Pace + u*(b.Pace-a.Pace)}
+		Pace: a.Pace + u*(b.Pace-a.Pace), Arm: a.Arm + u*(b.Arm-a.Arm)}
 	for k := range out.Pos {
 		out.Pos[k] = a.Pos[k] + u*(b.Pos[k]-a.Pos[k])
 	}
@@ -283,6 +312,14 @@ func Wrap(d float64) float64 {
 		d += 360
 	}
 	return d - 180
+}
+
+// unit is v at length 1 (v itself when it has none).
+func unit(v [3]float64) [3]float64 {
+	if n := math.Sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]); n > 1e-12 {
+		return [3]float64{v[0] / n, v[1] / n, v[2] / n}
+	}
+	return v
 }
 
 func dist(a, b [3]float64) float64 {

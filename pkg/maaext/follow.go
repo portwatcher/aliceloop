@@ -132,8 +132,11 @@ type FollowStep struct {
 	// Sigma is the width of the belief about the progress (map units), Pace
 	// the actor's speed over the author's, Blind whether the stretch is one
 	// declared blind and Gated how many fixes were set aside so far.
-	Sigma   float64 `json:"sigma,omitempty"`
-	Pace    float64 `json:"pace,omitempty"`
+	Sigma float64 `json:"sigma,omitempty"`
+	Pace  float64 `json:"pace,omitempty"`
+	// Arm is how far ahead of the fix's camera the actor was taken to be
+	// (map units); L and Offset are the actor's, not the camera's.
+	Arm     float64 `json:"arm,omitempty"`
 	Blind   bool    `json:"blind,omitempty"`
 	Gated   int     `json:"gated,omitempty"`
 	Reflex  string  `json:"reflex,omitempty"`
@@ -204,7 +207,7 @@ func (c *Components) followLeg(task string, p node.NavigateParams, io *maaLeg) e
 			st := d.Status
 			c.record(node.Navigate+".step", task, true, FollowStep{Fix: fixes, State: fix.State, Inliers: fix.Inliers, L: st.L,
 				RouteT: fix.RouteT, Offset: st.Offset, Mode: string(st.Mode), YawErr: follow.Wrap(st.YawDes - st.YawEst),
-				PitchE: st.PitchDes - st.PitchEst, Sprint: d.Sprint, Moving: d.Forward, Sigma: st.Sigma, Pace: st.Pace, Blind: st.Blind,
+				PitchE: st.PitchDes - st.PitchEst, Sprint: d.Sprint, Moving: d.Forward, Sigma: st.Sigma, Pace: st.Pace, Arm: st.Arm, Blind: st.Blind,
 				Gated: st.Gated, Elapsed: time.Since(start).Seconds()}, nil, nil)
 			if fixes >= p.MaxSteps {
 				stop(errMaxSteps)

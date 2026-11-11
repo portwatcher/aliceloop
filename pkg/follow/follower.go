@@ -75,6 +75,12 @@ type Params struct {
 	// view may be from the view the mouse moves predict before the fix is
 	// set aside until a second one agrees with it (estimate.go).
 	FixSigma, HeadingGate float64
+	// ArmRatio is the player's camera arm over the author's: a fix's
+	// camera is brought to the actor by the route's arm there times this
+	// (arm.go). A player zoomed farther out than the author has a ratio
+	// above 1. 0 lets the follower measure it from the leg's own fixes,
+	// starting at 1.
+	ArmRatio float64
 	// Blind lists stretches of the route, as [from, to] source seconds,
 	// where a frame cannot be trusted to localize (the glow of a ring flown
 	// through, a splash): fixes there are ignored and the actor keeps going
@@ -171,7 +177,10 @@ type Status struct {
 	Pace  float64 `json:"pace,omitempty"`
 	Blind bool    `json:"blind,omitempty"`
 	Gated int     `json:"gated,omitempty"`
-	Done  bool    `json:"done,omitempty"`
+	// Arm is how far ahead of a fix's camera the actor is taken to be here,
+	// in map units; Lateral, Vertical and Offset above are the actor's.
+	Arm  float64 `json:"arm,omitempty"`
+	Done bool    `json:"done,omitempty"`
 }
 
 // Decision is what to do at a tick: mouse pixels to send and whether the
@@ -237,7 +246,8 @@ type Follower struct {
 	approaching bool
 	anchor      float64    // where on the path following stopped (an interruption, a walk back)
 	target      Pose       // the route point walked to
-	pos         [3]float64 // the camera at the last fix
+	pos         [3]float64 // the actor at the last fix
+	armLearn    armLearner // the player's arm over the author's, measured
 	reacquire   bool       // no fix since an interruption
 }
 
@@ -252,6 +262,9 @@ func New(track *Track, g Gains, p Params) (*Follower, error) {
 		return nil, errors.New("follow: calibrate the yaw and pitch gains first")
 	}
 	p = p.withDefaults()
+	if !(p.ArmRatio >= 0) || p.ArmRatio > 10 {
+		return nil, fmt.Errorf("follow: the arm ratio %v is not between 0 (measured) and 10", p.ArmRatio)
+	}
 	from, to := track.LAt(p.From), track.Length()
 	if p.To > 0 {
 		to = track.LAt(p.To)
@@ -350,7 +363,7 @@ func (f *Follower) Tick(now time.Time) Decision {
 	blind := f.inBlind(s)
 	st := Status{L: s, S: here.T, Rate: here.Pace * f.pace.rate(f.sprinting), YawEst: f.yaw, PitchEst: f.pitch,
 		Lateral: f.proj.Lateral, Vertical: f.proj.Vertical, Offset: f.proj.Offset, FixAgeS: age,
-		Sigma: f.bel.sigma(), Pace: f.pace.walk, Blind: blind, Gated: f.gated}
+		Sigma: f.bel.sigma(), Pace: f.pace.walk, Blind: blind, Gated: f.gated, Arm: f.ArmRatio() * here.Arm}
 	// without a fix the actor coasts for CoastS, then stops and looks along
 	// the route until StopS; on a stretch declared blind it keeps going,
 	// and those times count from where the stretch ends

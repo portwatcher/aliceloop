@@ -309,6 +309,17 @@ func compare(r *calibrationResult) {
 	r.Pitch = a.Pitch - b.Pitch
 }
 
+// cameraArm is how far behind the actor the camera hangs, from a test
+// that only turned the view: the camera swings about the actor, so its
+// path is the chord of the turn's arc. A follow leg takes the player's arm
+// for the author's times its arm_ratio (docs/follow.md).
+func cameraArm(r calibrationResult) (float64, bool) {
+	if !r.OK || r.MouseDX == 0 || r.MouseDY != 0 || math.Abs(r.Yaw) < 5 || math.Abs(r.Yaw) > 120 {
+		return 0, false
+	}
+	return r.Horizontal / (2 * math.Sin(math.Abs(r.Yaw)*math.Pi/360)), true
+}
+
 func calibrationLine(r calibrationResult) string {
 	if !r.OK {
 		return fmt.Sprintf("%-24s run %d: %s", r.Name, r.Run, r.Miss)
@@ -317,6 +328,9 @@ func calibrationLine(r calibrationResult) string {
 		r.Name, r.Run, r.Horizontal, r.Along, r.Vertical, r.Yaw, r.Pitch, r.StepsMS)
 	if r.MouseDX != 0 && math.Abs(r.Yaw) > 1 {
 		s += fmt.Sprintf("  %.1f px/° yaw", math.Abs(float64(r.MouseDX)/r.Yaw))
+	}
+	if arm, ok := cameraArm(r); ok {
+		s += fmt.Sprintf("  camera arm %.1f", arm)
 	}
 	if r.MouseDY != 0 && math.Abs(r.Pitch) > 1 {
 		s += fmt.Sprintf("  %.1f px/° pitch", math.Abs(float64(r.MouseDY)/r.Pitch))

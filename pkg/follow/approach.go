@@ -98,6 +98,7 @@ func (f *Follower) Resumed(now time.Time) {
 	f.reacquire, f.approaching = true, false
 	f.lastFix, f.lastTick = now, now
 	f.cmds, f.prevFix, f.pendView, f.lastLAt = nil, nil, nil, time.Time{}
+	f.armLearn.reset()
 	f.wYaw, f.wPitch, f.corrYaw, f.corrPit, f.misses = 0, 0, 0, 0, 0
 }
 

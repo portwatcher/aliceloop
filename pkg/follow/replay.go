@@ -143,7 +143,8 @@ func (r Record) Replay(newFollower func() (*Follower, error), change Change) (Tr
 			wrong := ok && !sameFix(fed, rf.Fix)
 			// the truth first: where was the follower when this frame was captured?
 			if e, known := at(rf.At); known && rf.Fix.Located() && len(rf.Fix.Forward) == 3 && f.started && !f.approaching && !f.reacquire {
-				pos := [3]float64{rf.Fix.Position[0], rf.Fix.Position[1], rf.Fix.Position[2]}
+				cam := [3]float64{rf.Fix.Position[0], rf.Fix.Position[1], rf.Fix.Position[2]}
+				pos := f.actor(cam, unit([3]float64{rf.Fix.Forward[0], rf.Fix.Forward[1], rf.Fix.Forward[2]}), math.Max(0, e.l), 0, 0)
 				if pr, on := f.track.where(pos, e.l, math.Max(f.from, e.l-20), math.Min(f.to, e.l+20), f.p.FixSigma); on && pr.Offset <= f.p.MaxOffset {
 					yaw, pitch := ViewAngles([3]float64{rf.Fix.Forward[0], rf.Fix.Forward[1], rf.Fix.Forward[2]})
 					tr.Samples = append(tr.Samples, Sample{At: rf.At, S: f.track.At(e.l).T, Progress: e.l - pr.L, Yaw: Wrap(e.y - yaw), Pitch: e.p - pitch, Sigma: e.s,
@@ -191,10 +192,11 @@ func (r Record) Replay(newFollower func() (*Follower, error), change Change) (Tr
 }
 
 // where is the progress a position stands for, between from and to, for
-// scoring an estimate against it. A camera's path folds back on itself
-// where the author turned the view about the character, so one position
-// can lie beside the track at two progresses; the nearest point alone would
-// then call a right estimate wrong. Of the track's points no farther from
+// scoring an estimate against it. A route that passes by itself (and, with
+// a route that gives no arm, a camera's path folded where the author turned
+// the view about the actor) has one position beside the track at two
+// progresses; the nearest point alone would then call a right estimate
+// wrong. Of the track's points no farther from
 // pos than the nearest by tol, it takes the one closest to the estimate.
 func (t *Track) where(pos [3]float64, estimate, from, to, tol float64) (Projection, bool) {
 	near := math.Inf(1)
@@ -271,7 +273,7 @@ func WrongFixes(track *Track, every int, seed int64) Change {
 		}
 		fw, out := rf.Fix.Forward, rf.Fix
 		out.Forward = []float64{fw[0]*math.Cos(a) - fw[2]*math.Sin(a), fw[1], fw[0]*math.Sin(a) + fw[2]*math.Cos(a)}
-		p := track.At(rng.Float64() * track.Length()).Pos
+		p := track.At(rng.Float64() * track.Length()).Camera()
 		out.Position = []float64{p[0], p[1], p[2]}
 		return out, true
 	}

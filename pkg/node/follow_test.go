@@ -33,6 +33,7 @@ func TestFollowLegValidates(t *testing.T) {
 		"no camera_arm":                   func(p *NavigateParams) { p.Localizer.Map3D.CameraArm = 4 },
 		"0 <= from < to":                  func(p *NavigateParams) { p.Follow.Swim = [][2]float64{{1948, 1924}} },
 		"lookahead_units 0–20":            func(p *NavigateParams) { p.Follow.LookaheadUnits = 30 },
+		"arm_ratio":                       func(p *NavigateParams) { p.Follow.ArmRatio = 40 },
 		"sprint_s must be 0–60":           func(p *NavigateParams) { p.Controls.SprintS = 90 },
 		"blind stretch":                   func(p *NavigateParams) { p.Follow.Blind = [][2]float64{{1930, 1925}} },
 		"blind_s 0–120":                   func(p *NavigateParams) { p.Follow.BlindS = 500 },

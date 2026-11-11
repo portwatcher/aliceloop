@@ -36,6 +36,7 @@ type followRunInfo struct {
 	InvertPitch bool         `json:"invert_pitch,omitempty"`
 	Lookahead   float64      `json:"lookahead,omitempty"`
 	PitchOffset float64      `json:"pitch_offset,omitempty"`
+	ArmRatio    float64      `json:"arm_ratio,omitempty"`
 	Adapt       bool         `json:"adapt"`
 	Sprint      string       `json:"sprint,omitempty"`
 	SprintS     float64      `json:"sprint_s,omitempty"`
@@ -54,7 +55,7 @@ func (i followRunInfo) spans() []follow.Span {
 }
 
 func (i followRunInfo) params(hold bool) follow.Params {
-	p := follow.Params{From: i.From, To: i.To, Lookahead: i.Lookahead, PitchOffsetDeg: i.PitchOffset, Hold: hold, AdaptGains: i.Adapt,
+	p := follow.Params{From: i.From, To: i.To, Lookahead: i.Lookahead, PitchOffsetDeg: i.PitchOffset, ArmRatio: i.ArmRatio, Hold: hold, AdaptGains: i.Adapt,
 		SprintRestS: i.SprintRestS, Blind: i.Blind}
 	if i.Sprint != "" {
 		p.SprintS = i.SprintS
@@ -76,7 +77,8 @@ func mergeRunInfo(rec, cli followRunInfo, given map[string]bool) followRunInfo {
 		"yaw-px": func() { out.YawPx = cli.YawPx }, "pitch-px": func() { out.PitchPx = cli.PitchPx },
 		"invert-pitch": func() { out.InvertPitch = cli.InvertPitch }, "lookahead": func() { out.Lookahead = cli.Lookahead },
 		"pitch-offset": func() { out.PitchOffset = cli.PitchOffset }, "adapt": func() { out.Adapt = cli.Adapt },
-		"sprint": func() { out.Sprint = cli.Sprint }, "sprint-s": func() { out.SprintS = cli.SprintS },
+		"arm-ratio": func() { out.ArmRatio = cli.ArmRatio },
+		"sprint":    func() { out.Sprint = cli.Sprint }, "sprint-s": func() { out.SprintS = cli.SprintS },
 		"sprint-rest-s": func() { out.SprintRestS = cli.SprintRestS },
 	}
 	for name, apply := range set {
@@ -207,6 +209,7 @@ func followScore(track *follow.Track, info followRunInfo, rec follow.Record, std
 	span := rec.Inputs[len(rec.Inputs)-1].At.Sub(rec.Inputs[0].At).Seconds()
 	fmt.Fprintf(stdout, "%d fixes (%d located) and %d input rows over %.1f s; gains %.1f and %.1f px a degree; blind stretches %v\n\n",
 		len(rec.Fixes), located, len(rec.Inputs), span, info.YawPx, info.PitchPx, info.Blind)
+	fmt.Fprintln(stdout, armLine(track, info, rec))
 	fmt.Fprintln(stdout, "The believed progress and view against each recorded fix (the fix is the truth, to its own noise),")
 	fmt.Fprintln(stdout, "outside the stretches declared blind.")
 	fmt.Fprintf(stdout, "%-26s %6s %6s   %-33s %-16s %s\n", "fixes given", "fed", "aside", "progress error, map units", "view error, deg", "")
@@ -258,6 +261,26 @@ func followScore(track *follow.Track, info followRunInfo, rec follow.Record, std
 	fmt.Fprintln(stdout, "\nOutside a stretch declared blind the follower stops moving after the coast time (2.5 s); the 5 s row is how far")
 	fmt.Fprintln(stdout, "off the progress would be if it kept going, as it does on a blind stretch.")
 	return nil
+}
+
+// armLine says how far behind the actor the run's camera hung, measured
+// from its own fixes, against the author's on the leg: the follower takes
+// the player's arm for the author's times --arm-ratio (pkg/follow/arm.go).
+func armLine(track *follow.Track, info followRunInfo, rec follow.Record) string {
+	author := track.Arm(info.From, info.To)
+	scored := "the replay measures the ratio as it goes, as a run does"
+	if info.ArmRatio > 0 {
+		scored = fmt.Sprintf("the replay goes by --arm-ratio %.2f", info.ArmRatio)
+	}
+	live, turns := rec.Arm()
+	switch {
+	case live == 0:
+		return fmt.Sprintf("camera arm: the author's %.1f map units on this leg; the run turned too little to measure the player's (%s)\n", author, scored)
+	case author == 0:
+		return fmt.Sprintf("camera arm: the player's %.1f map units (turns %.2f); the route turns too little to measure the author's\n", live, turns)
+	}
+	return fmt.Sprintf("camera arm: the player's %.1f map units, measured from this run's fixes (turns %.2f); the author's %.1f on this leg, a ratio of %.2f; %s\n",
+		live, turns, author, live/author, scored)
 }
 
 // writeRecord writes a record as a follow run's directory: run.json and a
@@ -334,12 +357,17 @@ func followSimulate(track *follow.Track, info followRunInfo, o follow.SimOptions
 		}
 		fmt.Fprintf(stdout, "recorded to %s (aliceloop follow MAP --replay %s)\n", record, record)
 	}
-	fmt.Fprintf(stdout, "simulated game: pace x%.2f, gains off by %+.0f%%, camera %.1f map units behind, a fix every %d ms, blind %v, one fix in %d wrong\n",
-		orDefault(o.PaceRatio, 1), 100*o.GainError, orDefault(o.Arm, follow.SimDefaults.Arm),
+	arm := fmt.Sprintf("the author's own arm behind (%.1f map units at the median)", track.Arm(info.From, info.To))
+	if o.Arm > 0 {
+		arm = fmt.Sprintf("%.1f map units behind (the author's %.1f at the median)", o.Arm, track.Arm(info.From, info.To))
+	}
+	fmt.Fprintf(stdout, "simulated game: pace x%.2f, gains off by %+.0f%%, camera %s, a fix every %d ms, blind %v, one fix in %d wrong\n",
+		orDefault(o.PaceRatio, 1), 100*o.GainError, arm,
 		orDuration(o.FixEvery, follow.SimDefaults.FixEvery).Milliseconds(), o.Blind, o.WrongEvery)
-	fmt.Fprintf(stdout, "arrived %v in %.1f s of game time; off the route %.1f map units at the median, %.1f at most; ended %.1f short of the leg's end\n",
+	fmt.Fprintf(stdout, "arrived %v in %.1f s of game time; the actor off the route %.1f map units at the median, %.1f at most; ended %.1f short of the leg's end\n",
 		res.Arrived, res.Seconds, res.OffsetP50, res.OffsetMax, res.EndGap)
-	fmt.Fprintf(stdout, "%d fixes, %d of them wrong, %d set aside; pace learned x%.2f\n", res.Fixes, res.Wrong, res.Gated, res.Pace)
+	fmt.Fprintf(stdout, "%d fixes, %d of them wrong, %d set aside; pace learned x%.2f; camera arm x%.2f the author's at the end\n",
+		res.Fixes, res.Wrong, res.Gated, res.Pace, res.ArmRatio)
 	if !res.Arrived {
 		return errors.New("the simulated run did not arrive: " + res.Err)
 	}

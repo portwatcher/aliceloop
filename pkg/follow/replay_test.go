@@ -12,8 +12,14 @@ import (
 // fixAt is a located fix at a track pose, looking yaw degrees right of -Z at the pose's pitch.
 func fixAt(p Pose, yaw float64) map3d.Fix {
 	y, pt := yaw*math.Pi/180, p.Pitch*math.Pi/180
-	return map3d.Fix{State: map3d.StateLocated, Position: p.Pos[:],
-		Forward: []float64{math.Sin(y) * math.Cos(pt), math.Sin(pt), -math.Cos(y) * math.Cos(pt)}}
+	f := []float64{math.Sin(y) * math.Cos(pt), math.Sin(pt), -math.Cos(y) * math.Cos(pt)}
+	return map3d.Fix{State: map3d.StateLocated, Position: camAt(p, f[0], f[1], f[2]), Forward: f}
+}
+
+// camAt is the camera that sees the actor of a track pose along the view
+// axis (x, y, z): the pose's arm behind it.
+func camAt(p Pose, x, y, z float64) []float64 {
+	return []float64{p.Pos[0] - p.Arm*x, p.Pos[1] - p.Arm*y, p.Pos[2] - p.Arm*z}
 }
 
 // simTrack is the bending route of the other tests, and a follower maker.

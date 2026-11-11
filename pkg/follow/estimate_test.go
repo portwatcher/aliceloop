@@ -135,7 +135,7 @@ func TestFollowerBelievesATurnTwoFixesAgreeOn(t *testing.T) {
 	p0 := tr.At(tr.LAt(1905))
 	fix := func(yaw float64, ms int) error {
 		y := yaw * math.Pi / 180
-		return f.OnFix(map3d.Fix{State: map3d.StateLocated, Position: p0.Pos[:], Forward: []float64{math.Sin(y), 0, -math.Cos(y)}},
+		return f.OnFix(map3d.Fix{State: map3d.StateLocated, Position: camAt(p0, math.Sin(y), 0, -math.Cos(y)), Forward: []float64{math.Sin(y), 0, -math.Cos(y)}},
 			at.Add(time.Duration(ms)*time.Millisecond))
 	}
 	for i := 0; i < 3; i++ {
@@ -154,7 +154,7 @@ func TestFollowerBelievesATurnTwoFixesAgreeOn(t *testing.T) {
 // onStretch reports whether the game's actor is between two video times of
 // the route.
 func onStretch(tr *Track, g *game, from, to float64) bool {
-	pr, _ := tr.Project(camOf(g), 0, 1e9)
+	pr, _ := tr.Project(g.pos, 0, 1e9)
 	return pr.L >= tr.LAt(from) && pr.L < tr.LAt(to)
 }
 
@@ -233,7 +233,9 @@ func TestASignalPutsTheProgressRight(t *testing.T) {
 			el := now.Sub(start).Seconds()
 			g.now = el
 			g.step(now, 0.01)
-			truth, _ := tr.Project(camOf(g), 0, 1e9)
+			// a straight route says nothing of the arm: its track is the camera's path
+			v := g.view()
+			truth, _ := tr.Project([3]float64{g.pos[0] - g.arm*v[0], g.pos[1] - g.arm*v[1], g.pos[2] - g.arm*v[2]}, 0, 1e9)
 			if int(math.Round(el*100))%15 == 0 {
 				if err := f.OnFix(g.fix(el), now); err != nil {
 					t.Fatal(err)
@@ -292,7 +294,7 @@ func TestFollowerDoesNotJumpToASingleFixElsewhere(t *testing.T) {
 			return fix
 		}
 		pr, _ := tr.Project([3]float64{fix.Position[0], fix.Position[1], fix.Position[2]}, 0, 1e9)
-		p := tr.At(pr.L + 12).Pos
+		p := tr.At(pr.L + 12).Camera()
 		fix.Position = p[:]
 		return fix
 	}

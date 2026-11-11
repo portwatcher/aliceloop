@@ -177,4 +177,8 @@ func TestFollowSimulateWalksTheMapsRoute(t *testing.T) {
 	if err := followCommand(context.Background(), []string{mapDir, "--replay", run}, config.Config{}, &out); err != nil || !strings.Contains(out.String(), "as recorded") {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
+	// the replay says how far behind the actor the run's camera hung
+	if !strings.Contains(out.String(), "camera arm:") {
+		t.Fatal(out.String())
+	}
 }

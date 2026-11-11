@@ -38,6 +38,13 @@ type FollowSpec struct {
 	// author's pitch (camera settings differ between players).
 	LookaheadUnits float64 `json:"lookahead_units,omitempty"`
 	PitchOffsetDeg float64 `json:"pitch_offset_deg,omitempty"`
+	// ArmRatio is the player's camera arm over the author's. The route is
+	// the actor's path: each fix's camera is brought to the actor by the arm
+	// the route measured there, times this, and a player zoomed farther out
+	// than the author has a ratio above 1. Left out, the leg measures it
+	// from its own fixes, starting at 1; aliceloop calibrate and follow
+	// --replay print the player's arm for a leg that should start right.
+	ArmRatio float64 `json:"arm_ratio,omitempty"`
 	// ApproachMaxUnits is how far off the route (map units, default 40)
 	// the leg may start, or be pushed by a fight, and still walk back to it
 	// before following; farther fails the leg. A route split at its fights
@@ -91,6 +98,9 @@ func (p NavigateParams) validateFollow() error {
 		if f.LookaheadUnits < 0 || f.LookaheadUnits > 20 || math.Abs(f.PitchOffsetDeg) > 45 || f.ApproachMaxUnits < 0 || f.ApproachMaxUnits > 200 ||
 			math.IsNaN(f.LookaheadUnits+f.PitchOffsetDeg+f.ApproachMaxUnits) {
 			return fmt.Errorf("%s follow needs lookahead_units 0–20, pitch_offset_deg within ±45 and approach_max_units 0–200", Navigate)
+		}
+		if f.ArmRatio != 0 && !(f.ArmRatio >= 0.1 && f.ArmRatio <= 10) {
+			return fmt.Errorf("%s follow arm_ratio, the player's camera arm over the author's, must be 0.1–10", Navigate)
 		}
 		var all [][2]float64
 		for _, group := range []struct {
@@ -160,7 +170,7 @@ func (p NavigateParams) NewFollower(route []map3d.RoutePose) (*follow.Follower, 
 		}
 	}
 	params := follow.Params{From: p.Target.From, To: p.Target.To, Lookahead: spec.LookaheadUnits,
-		PitchOffsetDeg: spec.PitchOffsetDeg, MaxOffset: p.Target.maxOffset(), Arrive: p.ArrivalRadius, ApproachMax: spec.ApproachMaxUnits,
+		PitchOffsetDeg: spec.PitchOffsetDeg, ArmRatio: spec.ArmRatio, MaxOffset: p.Target.maxOffset(), Arrive: p.ArrivalRadius, ApproachMax: spec.ApproachMaxUnits,
 		AdaptGains: true, SprintS: sprintS, SprintRestS: c.SprintRestS, Blind: spec.Blind, MaxBlindS: spec.BlindS}
 	for _, sg := range spec.Signals {
 		params.Signals = append(params.Signals, follow.Signal{Name: sg.Node, At: sg.At, Sigma: sg.SigmaUnits})

@@ -39,6 +39,18 @@ func TestCalibrationComparesInTheMapFrame(t *testing.T) {
 	if !strings.Contains(line, "4.0 px/° yaw") || !strings.Contains(line, "5.0 px/° pitch") {
 		t.Fatalf("line %s", line)
 	}
+	// A test that only turned the view measures the camera's arm: a camera
+	// 7 units behind the actor, turned 14°, moved along a chord of 1.71.
+	swing := calibrationResult{OK: true, MouseDX: 100,
+		Before: &calibrationPose{Position: []float64{0, 0, 7}, Yaw: 0},
+		After:  &calibrationPose{Position: []float64{-7 * math.Sin(14*math.Pi/180), 0, 7 * math.Cos(14*math.Pi/180)}, Yaw: 14}}
+	compare(&swing)
+	if arm, ok := cameraArm(swing); !ok || math.Abs(arm-7) > 1e-6 || !strings.Contains(calibrationLine(swing), "camera arm 7.0") {
+		t.Fatalf("camera arm %v %v: %s", arm, ok, calibrationLine(swing))
+	}
+	if _, ok := cameraArm(r); ok {
+		t.Fatal("a test that moved the mouse both ways measures no arm")
+	}
 	// Across the ±180° seam the turn stays small.
 	r.Before.Yaw, r.After.Yaw = 170, -170
 	compare(&r)

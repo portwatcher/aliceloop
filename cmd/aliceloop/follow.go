@@ -87,7 +87,7 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 	simulate := fs.Bool("simulate", false, "walk the leg in a simulated game on the map's route")
 	sim := simFlags{pace: fs.Float64("sim-pace", 1, "simulated actor's speed over the author's"),
 		gainError: fs.Float64("sim-gain-error", 0, "how far the simulated game's mouse gains are off the given ones (0.2: a fifth)"),
-		arm:       fs.Float64("sim-arm", 0, "map units the simulated camera hangs behind the actor (default 7)"),
+		arm:       fs.Float64("sim-arm", 0, "map units the simulated camera hangs behind the actor (default: as far as the author's did there)"),
 		offset:    fs.Float64("sim-offset", 0, "map units the simulated actor starts beside the route"),
 		yaw:       fs.Float64("sim-yaw", 0, "degrees the simulated view starts off the author's"),
 		fixMS:     fs.Int("sim-fix-ms", 0, "milliseconds between the simulated map's fixes (default 195)"),
@@ -109,6 +109,7 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 	adapt := fs.Bool("adapt", true, "refine the gains from the turns each fix measures")
 	lookahead := fs.Float64("lookahead", 0, "map units of path ahead to take the view from (default 1.5)")
 	pitchOffset := fs.Float64("pitch-offset", 0, "degrees added to the author's pitch")
+	armRatio := fs.Float64("arm-ratio", 0, "the player's camera arm over the author's (default: measured from the run's own fixes, starting at 1)")
 	hud := fs.String("hud", "", "JSON file of HUD boxes (as for locate)")
 	hfov := fs.Float64("hfov", 0, "the live camera's horizontal field of view")
 	seconds := fs.Float64("seconds", 180, "stop after this long")
@@ -136,7 +137,7 @@ func followCommand(ctx context.Context, args []string, c config.Config, stdout i
 	}
 	dir := mapDir(pos[0])
 	info := followRunInfo{Map: pos[0], From: *from, To: *to, YawPx: *yawPx, PitchPx: *pitchPx, InvertPitch: *invert, Lookahead: *lookahead,
-		PitchOffset: *pitchOffset, Adapt: *adapt, Sprint: *sprintKey, SprintS: *sprintS, SprintRestS: *sprintRest, HFOV: *hfov, FixMS: *fixMS}
+		PitchOffset: *pitchOffset, ArmRatio: *armRatio, Adapt: *adapt, Sprint: *sprintKey, SprintS: *sprintS, SprintRestS: *sprintRest, HFOV: *hfov, FixMS: *fixMS}
 	for _, s := range swim {
 		info.Swim = append(info.Swim, [2]float64{s.From, s.To})
 	}
@@ -333,9 +334,9 @@ func (r *followRun) window(ctx context.Context, title string, limit time.Duratio
 			}
 			if now.Sub(lastPrint) >= time.Second {
 				lastPrint = now
-				fmt.Fprintf(r.stdout, "%6.1fs route %s ±%.1f %-6s yaw err %+6.1f° pitch err %+6.1f° off %4.1f fix %.1fs ago pace x%.2f%s%s%s\n",
+				fmt.Fprintf(r.stdout, "%6.1fs route %s ±%.1f %-6s yaw err %+6.1f° pitch err %+6.1f° off %4.1f fix %.1fs ago pace x%.2f arm %.1f%s%s%s\n",
 					now.Sub(start).Seconds(), clock(st.S), st.Sigma, st.Mode, follow.Wrap(st.YawDes-st.YawEst), st.PitchDes-st.PitchEst,
-					st.Offset, st.FixAgeS, st.Pace, map[bool]string{true: " moving", false: ""}[dec.Forward],
+					st.Offset, st.FixAgeS, st.Pace, st.Arm, map[bool]string{true: " moving", false: ""}[dec.Forward],
 					map[bool]string{true: " sprint", false: ""}[dec.Sprint], map[bool]string{true: " blind", false: ""}[st.Blind])
 			}
 		},

@@ -23,7 +23,10 @@ func path(u float64, dive bool) [3]float64 {
 // teach is the video: the author's camera 3 units behind the character,
 // looking where the character goes (15° down on land, where pitch does not
 // steer).
-func teach(dive bool) []map3d.RoutePose {
+func teach(dive bool) []map3d.RoutePose { return teachArm(dive, 3) }
+
+// teachArm is the video with the author's camera arm units behind.
+func teachArm(dive bool, arm float64) []map3d.RoutePose {
 	var out []map3d.RoutePose
 	const n = 300
 	for i := 0; i <= n; i++ {
@@ -45,7 +48,7 @@ func teach(dive bool) []map3d.RoutePose {
 		}
 		c := path(u, dive)
 		for k := range c {
-			c[k] -= 3 * f[k]
+			c[k] -= arm * f[k]
 		}
 		out = append(out, map3d.RoutePose{T: 1900 + 30*u, Position: c, Forward: f})
 	}
@@ -80,6 +83,8 @@ type game struct {
 	// sprinted on a flown stretch.
 	takeOffs     int
 	sprintFlying bool
+	// tick, when set, is called after every step of the game.
+	tick func(g *game)
 }
 
 type pendingMove struct {
@@ -139,7 +144,8 @@ func (g *game) fix(elapsed float64) map3d.Fix {
 	return out
 }
 
-// run plays the game against the follower for up to limit seconds.
+// run plays the game against the follower for up to limit seconds; it
+// returns the last decision and how far the actor got from the route.
 func run(t *testing.T, f *Follower, g *game, limit float64) (Decision, float64) {
 	t.Helper()
 	start := time.Unix(1000, 0)
@@ -158,6 +164,9 @@ func run(t *testing.T, f *Follower, g *game, limit float64) (Decision, float64) 
 	for now := start; now.Sub(start).Seconds() < limit; now = now.Add(10 * time.Millisecond) {
 		g.now = now.Sub(start).Seconds()
 		g.step(now, 0.01)
+		if g.tick != nil {
+			g.tick(g)
+		}
 		if !now.Before(nextCapture) {
 			inbox = append(inbox, delivery{at: now.Add(150 * time.Millisecond), captured: now, fix: g.fix(now.Sub(start).Seconds())})
 			nextCapture = now.Add(period)
@@ -189,17 +198,12 @@ func run(t *testing.T, f *Follower, g *game, limit float64) (Decision, float64) 
 			if last.Done {
 				return last, maxOff
 			}
-			if pr, ok := f.track.Project(camOf(g), 0, 1e9); ok {
+			if pr, ok := f.track.Project(g.pos, 0, 1e9); ok {
 				maxOff = math.Max(maxOff, pr.Offset)
 			}
 		}
 	}
 	return last, maxOff
-}
-
-func camOf(g *game) [3]float64 {
-	f := g.view()
-	return [3]float64{g.pos[0] - g.arm*f[0], g.pos[1] - g.arm*f[1], g.pos[2] - g.arm*f[2]}
 }
 
 func newGame(swim bool, seed int64) *game {
@@ -328,11 +332,16 @@ func TestFollowerSkipsAnAuthorStandingStill(t *testing.T) {
 	route := teach(false)
 	first := route[0]
 	var idle []map3d.RoutePose
+	// the camera swings about the character, 3 units behind it, a full
+	// turn: 19 units of camera path, none of the actor's
+	actor := path(0, false)
 	for i := 0; i < 100; i++ {
 		y := float64(i) * 3.6 * math.Pi / 180
-		idle = append(idle, map3d.RoutePose{T: 1890 + float64(i)*0.1, Position: first.Position,
-			Forward: [3]float64{math.Sin(y), -0.2, -math.Cos(y)}})
+		f := [3]float64{math.Sin(y) * math.Cos(-0.2), math.Sin(-0.2), -math.Cos(y) * math.Cos(-0.2)}
+		idle = append(idle, map3d.RoutePose{T: 1890 + float64(i)*0.1,
+			Position: [3]float64{actor[0] - 3*f[0], actor[1] - 3*f[1], actor[2] - 3*f[2]}, Forward: f})
 	}
+	_ = first
 	tr, err := NewTrack(append(idle, route...), nil, 0.25)
 	if err != nil {
 		t.Fatal(err)
