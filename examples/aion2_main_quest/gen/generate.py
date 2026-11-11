@@ -212,10 +212,27 @@ absent("Tgt.NotQuest", "Tgt.Quest")
 # character in a fight. MQ.Cycle pressed Tab on them and MQ.Fight let them
 # be (rehearsal of 2026-11-12, 16 frames scored 1-2): such a target is
 # fought, and only one 5 m or more away without the diamond is dropped.
-absent("Tgt.NotNear", "Tgt.NearText")
-combo("Tgt.Stray", "And", ["Tgt.NotQuest", "Tgt.NotNear"])
-combo("Tgt.Engaged", "Or", ["Tgt.Quest", "Tgt.NearText"])
-combo("Tgt.Drop", "Or", ["Tgt.Stray", "Tgt.TooFar"])
+# The next round (2026-11-12, recipe ac7c907) still pressed Tab on the
+# objective's own enemies 5-16 m away (a quest Drakan at 10, 11 and 14 m,
+# the Mutated Bargott boss at 11 m, a Balaur Watchstone at 16 m, a Watch
+# Warrior hitting the character at 5 and 8 m: 13 frames scored 3-4), and
+# MQ.Go walked off from a selected Warmage at 7-8 m and a Porter at 15-18 m.
+# Tab was right only beyond 20 m (24 m, 32 m) or at an objective already
+# done. A player fights what they have selected nearby: an enemy read at
+# 0-20 m is in the fight, and only one at 21-25 m without the diamond, or
+# beyond the chase, is dropped.
+ocr("Tgt.Close", r"(^|[^0-9])([0-9Oo]|1[0-9]|20)m", R_TARGET_DIST)
+ocr("Tgt.Mid", r"(^|[^0-9])(2[1-5])m", R_TARGET_DIST)
+# A trap is selected like an enemy, but the objective says to avoid it
+# (Balaur Self-Destruction Trap, ep1 3280 s; the bar cuts its name at
+# "Self-Destruction..."): never fought.
+ocr("Tgt.Trap", r"(?i)self.?destruct|trap", R_TARGET)
+combo("Tgt.Stray", "And", ["Tgt.NotQuest", "Tgt.Mid"])
+combo("Tgt.Engaged", "Or", ["Tgt.Quest", "Tgt.NearText", "Tgt.Close"])
+combo("Tgt.Drop", "Or", ["Tgt.Stray", "Tgt.TooFar", "Tgt.Trap"])
+# A fight on a target it would not attack only stood 3 s and ended: the
+# fight starts on a target it keeps.
+absent("Tgt.Keep", "Tgt.Drop")
 
 # MQ.DgBoss comes before MQ.Cast: the boss talks during its fight, and a
 # word of its speech bubble ending in "ing" ("Aspiring Daeva, ...") read as
@@ -251,7 +268,14 @@ gated("MQ.Dialogue", {"type": "And", "all_of": ["Dlg.Icon"]},
       L, RETRY, post=300, max_hit=2000)
 
 # A cast bar ("Searching..." on the supply chest): wait for it.
-idle("MQ.Cast", {"type": "And", "all_of": ["Hud", "Cast"]}, L, RETRY, post=800, max_hit=2000)
+# A companion's subtitle sits where the cast bar's label does, and its
+# -ing words ("Calling all legionnaires!") read as a cast: the loop stood
+# still with a Drakan Tracker selected at 2 m among four hitting the
+# character (ep1 3896 s, scored 1). A hit hard enough breaks a cast in any
+# case, so with an enemy selected at 0-4 m the fight goes first.
+combo("Tgt.Melee", "And", ["Tgt.Enemy", "Tgt.Name", "Tgt.NearText"])
+absent("Tgt.NoMelee", "Tgt.Melee")
+idle("MQ.Cast", {"type": "And", "all_of": ["Hud", "Cast", "Tgt.NoMelee"]}, L, RETRY, post=800, max_hit=2000)
 
 # An F prompt at the tracked objective (a chest, an object; an NPC opens its
 # dialogue on Alt+1's arrival). Never on the way: a prompt far from the
@@ -272,9 +296,10 @@ gated("MQ.DgInteract", {"type": "And", "all_of": ["Dg.Mode", "Prompt"]},
 # with small mouse moves, walks in while Tgt.Far reads, uses the ready
 # skills in order with LMB and RMB between them, drinks below 40 % health,
 # and ends 3 s after nothing it wants is selected and nothing hits. It
-# starts on a quest enemy within the chase; a target it does not want
-# (Tgt.Drop: no quest enemy, or beyond the chase) is neither attacked nor
-# walked at unless it hits the character, so a bystander is not pulled.
+# starts on a quest enemy within the chase or any enemy within 20 m; a
+# target it does not want (Tgt.Drop: no quest enemy at 21-25 m, beyond the
+# chase, or a trap) is neither attacked nor walked at unless it hits the
+# character, so a bystander is not pulled.
 # The keys of the two skills after E are first guesses: a slot whose icon
 # no press darkens is tried only every 5 s and named in the fight's
 # evidence ("unconfirmed"), to be read with aliceloop combat on the live
@@ -311,7 +336,7 @@ COMBAT_SPEC = {
 FIGHT = {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "far": "Tgt.Far", "unwanted": "Tgt.Drop",
          "strafe_ms": 2500, "evade": "SHIFT", "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 3000}
 combo("Fight.Reach", "Or", ["Tgt.NearText", "Tgt.Chase", "Tgt.NotFar"])
-fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tgt.Engaged", "Fight.Reach"]},
+fight("MQ.Fight", {"type": "And", "all_of": ["Hud", "Tgt.Enemy", "Tgt.Name", "Tgt.Engaged", "Tgt.Keep", "Fight.Reach"]},
       dict(FIGHT, timeout_ms=180000), L, RETRY, max_hit=500)
 # In a story dungeon every enemy stands in the way and most carry no quest
 # diamond (the Chilly Hideout's Toblini and his Sura, the High Priestess's

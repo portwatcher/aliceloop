@@ -883,11 +883,59 @@
       }
     },
     {
-      "name": "Tgt.NotNear",
+      "name": "Tgt.Close",
       "recognition": {
-        "type": "AliceAbsent",
-        "absent": {
-          "node": "Tgt.NearText"
+        "type": "OCR",
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ],
+        "ocr": {
+          "expected": [
+            "(^|[^0-9])([0-9Oo]|1[0-9]|20)m"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Mid",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ],
+        "ocr": {
+          "expected": [
+            "(^|[^0-9])(2[1-5])m"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Trap",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "(?i)self.?destruct|trap"
+          ]
         }
       },
       "action": {
@@ -900,7 +948,7 @@
         "type": "And",
         "all_of": [
           "Tgt.NotQuest",
-          "Tgt.NotNear"
+          "Tgt.Mid"
         ]
       },
       "action": {
@@ -913,7 +961,8 @@
         "type": "Or",
         "any_of": [
           "Tgt.Quest",
-          "Tgt.NearText"
+          "Tgt.NearText",
+          "Tgt.Close"
         ]
       },
       "action": {
@@ -926,8 +975,21 @@
         "type": "Or",
         "any_of": [
           "Tgt.Stray",
-          "Tgt.TooFar"
+          "Tgt.TooFar",
+          "Tgt.Trap"
         ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Keep",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Tgt.Drop"
+        }
       },
       "action": {
         "type": "DoNothing"
@@ -1497,12 +1559,39 @@
       "max_hit": 2000
     },
     {
+      "name": "Tgt.Melee",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Tgt.Enemy",
+          "Tgt.Name",
+          "Tgt.NearText"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.NoMelee",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Tgt.Melee"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "MQ.Cast",
       "recognition": {
         "type": "And",
         "all_of": [
           "Hud",
-          "Cast"
+          "Cast",
+          "Tgt.NoMelee"
         ]
       },
       "action": {
@@ -1942,6 +2031,7 @@
           "Tgt.Enemy",
           "Tgt.Name",
           "Tgt.Engaged",
+          "Tgt.Keep",
           "Fight.Reach"
         ]
       },

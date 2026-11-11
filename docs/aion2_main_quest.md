@@ -35,14 +35,14 @@ frame and takes the first state that holds, in this order:
 | `MQ.Dialogue` | the cinematic dialogue's F icon | F every 180 ms until the HP numbers are back |
 | `MQ.Menu` | a game menu over the world (the skill window, the Cube, the main menu, the world map "Map: Poeta"): its large X at the top right with the HP numbers or a window title at the top left, which a cinematic dialogue's X has neither; or the settings window by its title (its close icon is another) | Esc; at most 20 a run |
 | `MQ.DgBoss` | Clione Lake Cave, the "Subdue Lake Guardian" objective, the Lake Guardian selected (its name, white, not an enemy's yellow) | the fight below, the boss read by its name and walked at on the camera's heading while both distance crops read it far (it has no overhead bar) |
-| `MQ.Cast` | a cast bar's label with an -ing word ("Searching...", "Entering the Chilly Hideout...", "Checking the purity of the Odylium...") | none |
+| `MQ.Cast` | a cast bar's label with an -ing word ("Searching...", "Entering the Chilly Hideout...", "Checking the purity of the Odylium..."), and no enemy selected at 0–4 m (a companion's subtitle reads there too) | none |
 | `MQ.Interact` | an F prompt within 5 m of the objective | F |
 | `MQ.DgInteract` | in a dungeon, an F prompt (a dungeon's tracker has no distance) | F |
 | `MQ.FlyUp`, `MQ.Fly` | the Subspace of Ascension (its name over the minimap), on the ground or flying (the key hints' title), at an objective other than "Talk to ..." (on arrival it is a walk to Asahr, `MQ.Go`) | `AliceNavigate` at the red diamond the game draws on the mirror (`hud_marker`, [design §5](design.md)): V first on the ground, then the view turns onto the diamond, pitch included, holding it at 38 % of the height (above the character, which covers the centre), with W held, until the HUD is gone on two frames in a row (the room fades); a diamond that neither grows nor moves for 20 s of flight fails the leg |
-| `MQ.Fight` | a quest enemy selected (the yellow diamond by its level) and in reach: 0–4 m or 5–25 m read, or no distance of 5 m or more read (OCR loses single digits) | the whole fight in one `AliceCombat` ([combat.md](combat.md)): faces its overhead bar, walks in, the ready skills in order between LMB and RMB, a potion (X) below 40 % health, Shift aside from heavy hits; a target it does not want (no quest enemy, or beyond 25 m) is neither attacked nor walked at unless it hits the character; Tab once when nothing is selected, while hit, and past a target it does not want; ends 3 s after nothing it wants is selected and nothing hits |
+| `MQ.Fight` | an enemy selected that is a quest enemy (the yellow diamond by its level) or within 20 m, no trap, and in reach: 0–4 m or 5–25 m read, or no distance of 5 m or more read (OCR loses single digits) | the whole fight in one `AliceCombat` ([combat.md](combat.md)): faces its overhead bar, walks in, the ready skills in order between LMB and RMB, a potion (X) below 40 % health, Shift aside from heavy hits; a target it does not want (no quest enemy at 21–25 m, beyond 25 m, or a trap) is neither attacked nor walked at unless it hits the character; Tab once when nothing is selected, while hit, and past a target it does not want; ends 3 s after nothing it wants is selected and nothing hits |
 | `MQ.DgFight` | in a dungeon, a selected target whose name is an enemy's colour or at a combat objective, in reach | the fight of `MQ.Fight`, the target unwanted only beyond 25 m (most dungeon enemies carry no quest diamond) |
 | `MQ.Defend` | health falling: below its highest reading of the last 5 s (`Hp.Falling`) | the same fight as a defence: nothing is pressed until the health falls within 1.5 s, then Tab selects whoever hits and the fight answers it; health that only regenerates after a fight ends it at once, without input |
-| `MQ.Cycle` | a selected enemy that is no quest enemy, or beyond 25 m, at a combat objective | Tab |
+| `MQ.Cycle` | a selected enemy that is no quest enemy at 21–25 m, beyond 25 m, or a trap, at a combat objective | Tab |
 | `MQ.Target` | a combat objective ("Defeat", "Destroy", ...) within 5 m, nothing selected | Tab |
 | `MQ.DgTarget` | in a dungeon (HUD, the tracker's icon or the dungeon's name, no "[Lv. N]"), a combat objective, nothing selected | Tab |
 | `MQ.DgFollow` | Clione Lake Cave before its boss | `AliceNavigate` along the walkthrough's 3D map from the entry to the lake (`map3d`, steering `follow`, [follow.md](follow.md)); needs the map `clione-v2` on the machine and `model_python`; at most 10 legs a run |
@@ -149,7 +149,8 @@ character toward look-ahead subgoals, Jev only on the recovery ladder) is
   fight's `AliceCombat.step` evidence: read it after a fight, or check the
   keys with `aliceloop combat`.
 - `Tgt.Quest`'s 0.7 lies between the quest enemies' 0.79–1.00 and the
-  supply chest's 0.50; a non-quest enemy has not been scored.
+  supply chest's 0.50 live; on the walkthroughs it cannot tell them apart,
+  so within 20 m the diamond is not needed and a bystander there is fought.
 - Dialogue choices, reward windows and shops have not been seen. An F tap
   in a choice takes its default.
 - A target the walk cannot reach within 25 m is dropped, not routed around.

@@ -995,7 +995,8 @@
       "param": {
         "all_of": [
           "Hud",
-          "Cast"
+          "Cast",
+          "Tgt.NoMelee"
         ]
       },
       "type": "And"
@@ -4314,6 +4315,7 @@
           "Tgt.Enemy",
           "Tgt.Name",
           "Tgt.Engaged",
+          "Tgt.Keep",
           "Fight.Reach"
         ]
       },
@@ -5848,6 +5850,26 @@
       "type": "OCR"
     }
   },
+  "Tgt.Close": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(^|[^0-9])([0-9Oo]|1[0-9]|20)m"
+        ],
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Tgt.Drop": {
     "action": {
       "param": {},
@@ -5857,7 +5879,8 @@
       "param": {
         "any_of": [
           "Tgt.Stray",
-          "Tgt.TooFar"
+          "Tgt.TooFar",
+          "Tgt.Trap"
         ]
       },
       "type": "Or"
@@ -5905,7 +5928,8 @@
       "param": {
         "any_of": [
           "Tgt.Quest",
-          "Tgt.NearText"
+          "Tgt.NearText",
+          "Tgt.Close"
         ]
       },
       "type": "Or"
@@ -5966,6 +5990,57 @@
       "type": "And"
     }
   },
+  "Tgt.Keep": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Tgt.Drop"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Tgt.Melee": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Tgt.Enemy",
+          "Tgt.Name",
+          "Tgt.NearText"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Tgt.Mid": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(^|[^0-9])(2[1-5])m"
+        ],
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Tgt.Name": {
     "action": {
       "param": {},
@@ -6006,6 +6081,21 @@
       "type": "OCR"
     }
   },
+  "Tgt.NoMelee": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Tgt.Melee"
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Tgt.None": {
     "action": {
       "param": {},
@@ -6031,21 +6121,6 @@
         "custom_recognition": "AliceAbsent",
         "custom_recognition_param": {
           "node": "Tgt.Far"
-        }
-      },
-      "type": "Custom"
-    }
-  },
-  "Tgt.NotNear": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceAbsent",
-        "custom_recognition_param": {
-          "node": "Tgt.NearText"
         }
       },
       "type": "Custom"
@@ -6099,7 +6174,7 @@
       "param": {
         "all_of": [
           "Tgt.NotQuest",
-          "Tgt.NotNear"
+          "Tgt.Mid"
         ]
       },
       "type": "And"
@@ -6120,6 +6195,26 @@
           38,
           90,
           32
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Tgt.Trap": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(?i)self.?destruct|trap"
+        ],
+        "roi": [
+          1000,
+          30,
+          600,
+          50
         ]
       },
       "type": "OCR"
