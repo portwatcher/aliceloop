@@ -630,9 +630,10 @@ checks, whether an installation runs, its progress and last error),
   map's route.
   `aliceloop record --window TITLE` records your own play
   for such a map: the game window as a video at a fixed rate and every key,
-  mouse button and mouse movement with its time on the same clock, until
-  the stop hotkey ([docs/record.md](docs/record.md)); for an elevated game
-  it runs from an administrator shell.
+  mouse button and mouse movement with its time on the same clock (only
+  while the game has the foreground: nothing typed in another window is
+  logged), until the stop hotkey ([docs/record.md](docs/record.md)); for an
+  elevated game it runs from an administrator shell.
 - **设置 (Settings)** keeps several ways to reach a model as provider
   profiles in `~/.aliceloop/config.yaml` and marks one active. The list shows
   each profile's name, its kind, the model a cook would call (at which

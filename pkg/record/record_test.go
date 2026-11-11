@@ -6,12 +6,10 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/json"
-	"image"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 )
@@ -21,6 +19,12 @@ func rawKeyboard(vk, flags uint16) []byte {
 	binary.LittleEndian.PutUint32(b[0:], rimTypeKbd)
 	binary.LittleEndian.PutUint16(b[rawHeader+2:], flags)
 	binary.LittleEndian.PutUint16(b[rawHeader+6:], vk)
+	return b
+}
+
+func rawKeyboardMake(vk, makeCode, flags uint16) []byte {
+	b := rawKeyboard(vk, flags)
+	binary.LittleEndian.PutUint16(b[rawHeader:], makeCode)
 	return b
 }
 
@@ -45,7 +49,9 @@ func TestRawInputReadsKeysButtonsWheelAndMoves(t *testing.T) {
 	}{
 		"W down":        {rawKeyboard('W', 0), []Input{{At: at, Key: "W", Down: true}}, false},
 		"V up":          {rawKeyboard('V', riKeyBreak), []Input{{At: at, Key: "V"}}, false},
-		"left shift":    {rawKeyboard(0x10, 0), []Input{{At: at, Key: "SHIFT", Down: true}}, false},
+		"left shift":    {rawKeyboard(0x10, 0), []Input{{At: at, Key: "SHIFT", Code: "LSHIFT", Down: true}}, false},
+		"right shift":   {rawKeyboardMake(0x10, 0x36, riKeyBreak), []Input{{At: at, Key: "SHIFT", Code: "RSHIFT"}}, false},
+		"right ctrl":    {rawKeyboardMake(0x11, 0x1D, riKeyE0), []Input{{At: at, Key: "CTRL", Code: "RCTRL", Down: true}}, false},
 		"F12":           {rawKeyboard(0x7B, 0), []Input{{At: at, Key: "F12", Down: true}}, false},
 		"escape prefix": {rawKeyboard(0xFF, 0), nil, false},
 		"move":          {rawMouse(0, 0, 0, -7, 3), []Input{{At: at, DX: -7, DY: 3}}, false},
@@ -130,40 +136,96 @@ func TestInputLogWritesChangesAndSumsMoves(t *testing.T) {
 	}
 }
 
-type fakeWindow struct {
-	mu sync.Mutex
-	n  int
-	fg bool
-}
-
-func (f *fakeWindow) CaptureRaw(ctx context.Context) (*image.RGBA, error) {
-	time.Sleep(30 * time.Millisecond)
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.n++
-	img := image.NewRGBA(image.Rect(0, 0, 64, 48))
-	for i := range img.Pix {
-		img.Pix[i] = byte(f.n * 9)
+// Both Shifts are SHIFT: the log says SHIFT up only when the second one
+// comes up, so it never says up while one is held.
+func TestInputLogHoldsANameUntilItsLastKeyIsUp(t *testing.T) {
+	var b bytes.Buffer
+	t0 := time.Unix(100, 0)
+	l := newInputLog(&b, t0)
+	ms := func(n int) time.Time { return t0.Add(time.Duration(n) * time.Millisecond) }
+	for _, in := range []Input{
+		{At: ms(0), Key: "SHIFT", Code: "LSHIFT", Down: true},
+		{At: ms(10), Key: "SHIFT", Code: "RSHIFT", Down: true},
+		{At: ms(20), Key: "SHIFT", Code: "LSHIFT"},
+		{At: ms(30), Key: "SHIFT", Code: "RSHIFT", Down: true}, // its repeat
+		{At: ms(40), Key: "SHIFT", Code: "RSHIFT"},
+		{At: ms(50), Key: "SHIFT", Code: "RSHIFT"}, // never down again
+	} {
+		if err := l.add(in); err != nil {
+			t.Fatal(err)
+		}
 	}
-	return img, ctx.Err()
+	if err := l.close(ms(100)); err != nil {
+		t.Fatal(err)
+	}
+	got := events(t, b.Bytes())
+	if len(got) != 2 || !*got[0].Down || got[0].T != 0 || *got[1].Down || got[1].T != 0.04 || l.unmatched != 1 {
+		t.Fatalf("%+v unmatched %d", got, l.unmatched)
+	}
 }
 
-func (f *fakeWindow) Foreground() bool {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.fg
+// Input is written only while the window has the foreground: keys held at
+// a focus loss are released then, keys down at a gain or at the start are
+// pressed then, each marked, and nothing typed elsewhere is written.
+func TestInputRecorderWritesOnlyWhileFocused(t *testing.T) {
+	var b bytes.Buffer
+	t0 := time.Unix(100, 0)
+	fg := true
+	down := []Input{{Key: "W"}}
+	r := newInputRecorder(newInputLog(&b, t0), func() bool { return fg }, func() []Input { return down })
+	ms := func(n int) time.Time { return t0.Add(time.Duration(n) * time.Millisecond) }
+	r.poll(ms(0)) // W already down at the start
+	r.emit(Input{At: ms(5), Key: "W", Down: true})
+	r.emit(Input{At: ms(10), Key: "SHIFT", Code: "LSHIFT", Down: true})
+	r.emit(Input{At: ms(20), DX: 4})
+	r.emit(Input{At: ms(25)}) // an absolute report
+	fg = false                // alt-tabbed away: a password typed now
+	r.emit(Input{At: ms(30), Key: "P", Down: true})
+	r.emit(Input{At: ms(31), Key: "P"})
+	r.emit(Input{At: ms(40), DX: 9})
+	r.emit(Input{At: ms(41), Key: "W"})
+	fg, down = true, []Input{{Key: "D"}}
+	r.poll(ms(50))
+	r.emit(Input{At: ms(60), Key: "D"})
+	r.emit(Input{At: ms(70), Key: "Q"}) // pressed elsewhere: unmatched
+	n, absolute, dropped, unmatched, err := r.close(ms(100))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for _, e := range events(t, b.Bytes()) {
+		switch {
+		case e.Focus != nil:
+			lines = append(lines, map[bool]string{true: "focus+", false: "focus-"}[*e.Focus])
+		case e.Move != nil:
+			lines = append(lines, "move")
+		case e.Key != "":
+			l := e.Key + map[bool]string{true: "+", false: "-"}[*e.Down]
+			if e.Synth != "" {
+				l += "(" + e.Synth + ")"
+			}
+			lines = append(lines, l)
+		}
+	}
+	want := "focus+ W+(start) SHIFT+ move SHIFT-(focus) W-(focus) focus- focus+ D+(focus) D-"
+	if strings.Join(lines, " ") != want || n != len(lines) || absolute != 1 || dropped != 4 || unmatched != 1 {
+		t.Fatalf("%v\nwant %s; absolute %d dropped %d unmatched %d", lines, want, absolute, dropped, unmatched)
+	}
+	if strings.Contains(b.String(), `"P"`) {
+		t.Fatal("a key typed in another window was written")
+	}
 }
 
-// A short recording through the real ffmpeg: a video, a frame per 1/fps
-// of wall time (repeats where the capture was slower), the inputs on the
-// same clock and the window's focus.
+// A short recording through the real ffmpeg, of an odd-sized window: a
+// video padded to even dimensions, a frame per 1/fps of wall time, the
+// inputs on the same clock and the window's focus.
 func TestRecordingWritesVideoFramesAndInputs(t *testing.T) {
 	ffmpeg, err := exec.LookPath("ffmpeg")
 	if err != nil {
 		t.Skip("ffmpeg is not on PATH")
 	}
 	dir := t.TempDir()
-	win := &fakeWindow{fg: true}
+	win := &fakeSource{w: 65, h: 49, delay: 30 * time.Millisecond, fg: true}
 	listenFake := func(emit func(Input)) (func(), error) {
 		stop := make(chan struct{})
 		done := make(chan struct{})
@@ -177,9 +239,7 @@ func TestRecordingWritesVideoFramesAndInputs(t *testing.T) {
 				case <-time.After(5 * time.Millisecond):
 					emit(Input{At: time.Now(), DX: 1})
 					if i == 40 {
-						win.mu.Lock()
-						win.fg = false
-						win.mu.Unlock()
+						win.set(func(f *fakeSource) { f.fg = false })
 					}
 				}
 			}
@@ -191,11 +251,18 @@ func TestRecordingWritesVideoFramesAndInputs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if meta.Ended != "duration" || meta.Size != [2]int{64, 48} || meta.Frames < 28 || meta.Frames > 32 || meta.Captures < 10 {
+	if meta.Ended != "duration" || meta.Size != [2]int{65, 49} || meta.VideoSize != [2]int{66, 50} || meta.Frames != 31 || meta.Captures < 10 {
 		t.Fatalf("%+v", meta)
 	}
 	if st, err := os.Stat(filepath.Join(dir, "video.mkv")); err != nil || st.Size() == 0 {
 		t.Fatalf("video: %v", err)
+	}
+	if probe, err := exec.LookPath("ffprobe"); err == nil {
+		out, err := exec.Command(probe, "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries",
+			"stream=width,height,nb_read_frames", "-of", "csv=p=0", filepath.Join(dir, "video.mkv")).Output()
+		if err != nil || strings.TrimSpace(string(out)) != "66,50,31" {
+			t.Fatalf("ffprobe: %q %v", out, err)
+		}
 	}
 	csv, _ := os.ReadFile(filepath.Join(dir, "frames.csv"))
 	if rows := strings.Count(string(csv), "\n"); rows != meta.Frames+1 {
@@ -204,16 +271,20 @@ func TestRecordingWritesVideoFramesAndInputs(t *testing.T) {
 	raw, _ := os.ReadFile(filepath.Join(dir, "inputs.jsonl"))
 	ev := events(t, raw)
 	var focus []bool
-	moved, last := 0, ev[len(ev)-1]
-	for _, e := range ev {
+	moved := 0
+	var released *Event
+	for i, e := range ev {
 		if e.Focus != nil {
 			focus = append(focus, *e.Focus)
 		}
 		if e.Move != nil {
 			moved += e.Move[0]
 		}
+		if e.Key == "W" && !*e.Down {
+			released = &ev[i]
+		}
 	}
-	if len(focus) != 2 || !focus[0] || focus[1] || moved < 100 || last.Key != "W" || *last.Down {
-		t.Fatalf("focus %v, moved %d, last %+v", focus, moved, last)
+	if len(focus) != 2 || !focus[0] || focus[1] || moved < 30 || moved > 45 || released == nil || released.Synth != SynthFocus {
+		t.Fatalf("focus %v, moved %d, released %+v", focus, moved, released)
 	}
 }

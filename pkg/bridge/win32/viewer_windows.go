@@ -37,6 +37,12 @@ func (v *Viewer) CaptureRawInto(ctx context.Context, dst *image.RGBA) (*image.RG
 	return v.d.captureClient(ctx, dst, false)
 }
 
+// Exists says whether the window still exists (IsWindow).
+func (v *Viewer) Exists() bool {
+	ok, _, _ := user.NewProc("IsWindow").Call(v.d.hwnd)
+	return ok != 0
+}
+
 // Foreground says whether the window has the foreground.
 func (v *Viewer) Foreground() bool { return v.d.Foreground() }
 

@@ -40,6 +40,7 @@ func (*Viewer) CaptureRawInto(context.Context, *image.RGBA) (*image.RGBA, error)
 	return nil, unavailable()
 }
 func (*Viewer) Foreground() bool          { return false }
+func (*Viewer) Exists() bool              { return false }
 func NeedsElevation(string) (bool, error) { return false, unavailable() }
 
 // Beep sounds nothing off Windows.

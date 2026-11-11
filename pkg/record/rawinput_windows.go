@@ -107,7 +107,9 @@ func windowProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 
 // listen registers for raw keyboard and mouse input on a message-only
 // window of its own thread, with RIDEV_INPUTSINK so it arrives while the
-// game has the foreground. Windows delivers it only to a process at the
+// game has the foreground. It arrives from the whole desktop: Run's
+// inputRecorder drops what comes while the game does not have the
+// foreground. Windows delivers it only to a process at the
 // game's integrity level: an elevated game needs an elevated recorder.
 // An absolute mouse report (a tablet, a remote session) is emitted as an
 // empty Input.

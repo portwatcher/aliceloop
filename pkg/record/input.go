@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"sort"
 	"time"
 )
 
@@ -14,11 +15,21 @@ import (
 // moving by a relative amount (the camera's turn in a game that hides the
 // cursor).
 type Input struct {
-	At     time.Time
-	Key    string // a key or a mouse button ("W", "SPACE", "LMB"); empty for a move or a wheel
-	Down   bool
-	DX, DY int
-	Wheel  int
+	At time.Time
+	// Key names a key or a mouse button as recipes do ("W", "SPACE",
+	// "SHIFT", "LMB"); empty for a move or a wheel. Code is the physical
+	// key when two share a name ("LSHIFT", "RSHIFT"); empty means Key.
+	Key, Code string
+	Down      bool
+	DX, DY    int
+	Wheel     int
+}
+
+func (in Input) code() string {
+	if in.Code != "" {
+		return in.Code
+	}
+	return in.Key
 }
 
 // Event is one line of inputs.jsonl, on the recording's clock: T is
@@ -30,7 +41,19 @@ type Event struct {
 	Move  *[2]int `json:"move,omitempty"` // relative mouse movement summed over MoveWindow
 	Wheel int     `json:"wheel,omitempty"`
 	Focus *bool   `json:"focus,omitempty"` // the game window gained (true) or lost the foreground
+	// Synth marks a key event the recorder wrote rather than saw happen:
+	// "start" a key already down when the recording began, "focus" a key
+	// down when the window gained the foreground or released when it lost
+	// it, "end" a key still down when the recording ended.
+	Synth string `json:"synth,omitempty"`
 }
+
+// Synthesized key events (Event.Synth).
+const (
+	SynthStart = "start"
+	SynthFocus = "focus"
+	SynthEnd   = "end"
+)
 
 // MoveWindow is how long mouse movement is summed into one event: a mouse
 // reports up to a thousand moves a second.
@@ -38,18 +61,23 @@ const MoveWindow = 10 * time.Millisecond
 
 // inputLog writes events: a key held down is written once (not its
 // repeats), and mouse movement is summed over MoveWindow, the sum written
-// at the time of its first move, before any key that follows it.
+// at the time of its first move, before any key that follows it. Keys are
+// held per physical key: with both Shifts down, the first release writes
+// nothing and the second writes SHIFT up, so the log never says a name is
+// up while one of its keys is still held.
 type inputLog struct {
-	w      *bufio.Writer
-	start  time.Time
-	held   map[string]bool
-	moveAt time.Time // the first move of the sum being kept
-	dx, dy int
-	n      int
+	w         *bufio.Writer
+	start     time.Time
+	held      map[string]string // physical key → its name
+	names     map[string]int    // name → physical keys holding it
+	moveAt    time.Time         // the first move of the sum being kept
+	dx, dy    int
+	n         int
+	unmatched int // releases of a key never seen down
 }
 
 func newInputLog(w io.Writer, start time.Time) *inputLog {
-	return &inputLog{w: bufio.NewWriter(w), start: start, held: map[string]bool{}}
+	return &inputLog{w: bufio.NewWriter(w), start: start, held: map[string]string{}, names: map[string]int{}}
 }
 
 func (l *inputLog) t(at time.Time) float64 {
@@ -99,12 +127,37 @@ func (l *inputLog) add(in Input) error {
 	if in.Wheel != 0 {
 		return l.write(Event{T: l.t(in.At), Wheel: in.Wheel})
 	}
-	if l.held[in.Key] == in.Down {
-		return nil // a key's auto-repeat, or a release never pressed here
+	return l.key(in, "")
+}
+
+// key writes a key's change of its name's state: down when the first of
+// its physical keys goes down, up when the last comes up.
+func (l *inputLog) key(in Input, synth string) error {
+	code := in.code()
+	_, down := l.held[code]
+	if down == in.Down {
+		if !in.Down {
+			l.unmatched++ // a release never seen pressed (pressed before a focus gain the snapshot missed)
+		}
+		return nil // a key's auto-repeat
 	}
-	l.held[in.Key] = in.Down
-	down := in.Down
-	return l.write(Event{T: l.t(in.At), Key: in.Key, Down: &down})
+	if in.Down {
+		l.held[code] = in.Key
+		l.names[in.Key]++
+		if l.names[in.Key] > 1 {
+			return nil
+		}
+	} else {
+		name := l.held[code]
+		delete(l.held, code)
+		if l.names[name]--; l.names[name] > 0 {
+			return nil
+		}
+		delete(l.names, name)
+		in.Key = name
+	}
+	d := in.Down
+	return l.write(Event{T: l.t(in.At), Key: in.Key, Down: &d, Synth: synth})
 }
 
 func (l *inputLog) focus(at time.Time, on bool) error {
@@ -114,19 +167,29 @@ func (l *inputLog) focus(at time.Time, on bool) error {
 	return l.write(Event{T: l.t(at), Focus: &on})
 }
 
-// close writes the keys still held as released at at, so the log ends
-// with nothing down, and flushes.
-func (l *inputLog) close(at time.Time) error {
+// releaseAll writes every held key as released at at, marked synth.
+func (l *inputLog) releaseAll(at time.Time, synth string) error {
 	if err := l.flushMove(); err != nil {
 		return err
 	}
-	for k, down := range l.held {
-		if down {
-			up := false
-			if err := l.write(Event{T: l.t(at), Key: k, Down: &up}); err != nil {
-				return err
-			}
+	codes := make([]string, 0, len(l.held))
+	for c := range l.held {
+		codes = append(codes, c)
+	}
+	sort.Strings(codes)
+	for _, c := range codes {
+		if err := l.key(Input{At: at, Key: l.held[c], Code: c}, synth); err != nil {
+			return err
 		}
+	}
+	return nil
+}
+
+// close writes the keys still held as released at at, so the log ends
+// with nothing down, and flushes.
+func (l *inputLog) close(at time.Time) error {
+	if err := l.releaseAll(at, SynthEnd); err != nil {
+		return err
 	}
 	return l.w.Flush()
 }
@@ -138,6 +201,7 @@ const (
 	rimTypeKbd  = 1
 	rimTypeMse  = 0
 	riKeyBreak  = 0x01
+	riKeyE0     = 0x02
 	mouseMoveAb = 0x01 // MOUSE_MOVE_ABSOLUTE: a tablet or a remote session
 	riMouseWhl  = 0x0400
 )
@@ -161,11 +225,11 @@ func parseRaw(b []byte, at time.Time) (ins []Input, absolute bool, err error) {
 			return nil, false, fmt.Errorf("raw keyboard: %d bytes", len(b))
 		}
 		k := b[rawHeader:]
-		flags, vk := le.Uint16(k[2:4]), le.Uint16(k[6:8])
+		makeCode, flags, vk := le.Uint16(k[0:2]), le.Uint16(k[2:4]), le.Uint16(k[6:8])
 		if vk == 0 || vk == 0xFF { // part of an escape sequence, no key
 			return nil, false, nil
 		}
-		return []Input{{At: at, Key: KeyName(vk), Down: flags&riKeyBreak == 0}}, false, nil
+		return []Input{{At: at, Key: KeyName(vk), Code: physicalKey(vk, makeCode, flags&riKeyE0 != 0), Down: flags&riKeyBreak == 0}}, false, nil
 	case rimTypeMse:
 		if len(b) < rawHeader+24 {
 			return nil, false, fmt.Errorf("raw mouse: %d bytes", len(b))
@@ -210,6 +274,29 @@ func KeyName(vk uint16) string {
 		return n
 	}
 	return fmt.Sprintf("VK_0x%02X", vk)
+}
+
+// physicalKey tells apart the keys that share a name: the left and right
+// Shift (make codes 2A and 36), Ctrl and Alt (the right ones E0). Raw
+// input reports them by the generic virtual key; the side-specific ones
+// (as GetAsyncKeyState reads them) map the same way. Others are their name.
+func physicalKey(vk, makeCode uint16, e0 bool) string {
+	switch vk {
+	case 0x10:
+		if makeCode == 0x36 {
+			return "RSHIFT"
+		}
+		return "LSHIFT"
+	case 0x11, 0x12:
+		side := "L"
+		if e0 {
+			side = "R"
+		}
+		return side + KeyName(vk)
+	case 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5:
+		return [...]string{"LSHIFT", "RSHIFT", "LCTRL", "RCTRL", "LALT", "RALT"}[vk-0xA0]
+	}
+	return ""
 }
 
 var keyNames = map[uint16]string{0x08: "BACKSPACE", 0x09: "TAB", 0x0D: "ENTER", 0x10: "SHIFT", 0x11: "CTRL", 0x12: "ALT",

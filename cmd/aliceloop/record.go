@@ -27,7 +27,7 @@ func recordCommand(ctx context.Context, args []string, c config.Config, stdout i
 	out := fs.String("out", "", "recording directory (default ~/.aliceloop/recordings/TIME)")
 	fps := fs.Int("fps", 20, "video frames a second")
 	seconds := fs.Float64("seconds", 0, "stop after this long (0: at the stop hotkey or Ctrl+C)")
-	encoder := fs.String("encoder", "", "ffmpeg video codec (default h264_nvenc when ffmpeg has it, else libx264)")
+	encoder := fs.String("encoder", "", "ffmpeg video codec (default h264_nvenc when it encodes on this machine, else libx264)")
 	countdown := fs.Int("countdown", 3, "seconds of short beeps before the recording starts (0: none), to switch to the game")
 	pos, err := parseInterspersed(fs, args)
 	if err != nil {
@@ -85,12 +85,36 @@ func recordCommand(ctx context.Context, args []string, c config.Config, stdout i
 	win32.Beep(440, 200)
 	time.Sleep(80 * time.Millisecond)
 	win32.Beep(440, 200)
-	if meta.Frames > 0 {
-		fmt.Fprintf(stdout, "%.1f s: %d frames (%dx%d, %s), the window captured %.1f times a second, %d inputs; %s\n",
-			meta.Seconds, meta.Frames, meta.Size[0], meta.Size[1], meta.Encoder, meta.CaptureFPS, meta.Inputs, dir)
-		if meta.CaptureFPS < float64(meta.FPS)*0.8 {
-			fmt.Fprintf(stdout, "the capture was slower than %d fps: frames repeat; a lower --fps wastes less\n", meta.FPS)
-		}
+	for _, line := range recordSummary(meta, dir) {
+		fmt.Fprintln(stdout, line)
 	}
 	return err
+}
+
+// recordSummary is what the command says about a finished recording.
+func recordSummary(meta record.Meta, dir string) []string {
+	if meta.Frames == 0 {
+		return nil
+	}
+	out := []string{fmt.Sprintf("%.1f s: %d frames (%.1f s of video, %dx%d, %s), the window captured %.1f times a second (%.0f ms each), %d inputs; %s",
+		meta.Seconds, meta.Frames, meta.VideoSeconds, meta.Size[0], meta.Size[1], meta.Encoder, meta.CaptureFPS, meta.CaptureMS, meta.Inputs, dir)}
+	if meta.CaptureFPS < float64(meta.FPS)*0.8 {
+		out = append(out, fmt.Sprintf("the capture was slower than %d fps: frames repeat; a lower --fps wastes less", meta.FPS))
+	}
+	if meta.FramesBehind > 0 || meta.FramesCut > 0 {
+		out = append(out, fmt.Sprintf("the encoder (%s) could not keep up: %d frames repeat an older capture, %d were cut at the stop; "+
+			"a lower --fps or another --encoder helps", meta.Encoder, meta.FramesBehind, meta.FramesCut))
+	}
+	stalled := 0.0
+	for _, s := range meta.Stalls {
+		stalled += s.Seconds
+	}
+	if len(meta.Stalls) > 0 {
+		out = append(out, fmt.Sprintf("%d stretches (%.1f s) without a new capture, the window minimised or not drawing: see stalls in meta.json",
+			len(meta.Stalls), stalled))
+	}
+	if meta.Unfocused > 0 {
+		out = append(out, fmt.Sprintf("%d inputs while the game was not in the foreground were not recorded", meta.Unfocused))
+	}
+	return out
 }
