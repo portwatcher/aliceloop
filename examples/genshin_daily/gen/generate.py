@@ -89,7 +89,9 @@ entries = [
     # closed, and the stages inside the domain are skipped outside it (no
     # 自动退出 countdown on the HUD); the loop then ends on the world.
     {"name": "CloseEntrance", "description": "Leave a domain entrance that had nothing to spend", "timeout": "1m", "optional": True, "skip_when": "Sig.World"},
-    {"name": "FindReward", "description": "Walk to the petrified tree", "timeout": "3m", "skip_when": "Dm.Outside"},
+    # 3 min ended inside the second approach, before FR.Sweep3 could look
+    # again (2026-11-13 05:47, the tree lost at the arena's edge).
+    {"name": "FindReward", "description": "Walk to the petrified tree", "timeout": "5m", "skip_when": "Dm.Outside"},
     {"name": "ClaimOpen", "description": "Open the reward dialog", "timeout": "1m", "skip_when": "Dm.Outside"},
     {"name": "Claim", "description": "Claim with condensed resin, verified -1", "timeout": "1m", "optional": True, "skip_when": "CLM.Skip"},
     {"name": "ClaimResin", "description": "Claim with 40 original resin, verified -40", "timeout": "1m", "optional": True, "skip_when": "CLR.Skip",

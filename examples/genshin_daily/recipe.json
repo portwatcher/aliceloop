@@ -24897,7 +24897,7 @@
     {
       "name": "FindReward",
       "description": "Walk to the petrified tree",
-      "timeout": "3m",
+      "timeout": "5m",
       "skip_when": "Dm.Outside"
     },
     {
