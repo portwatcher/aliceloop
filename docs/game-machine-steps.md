@@ -188,6 +188,17 @@ aliceloop follow clione-light --window AION2 --game aion2 --from 1883 --swim 192
   宝箱、NPC 和无目标都应明显低于 300（[rehearse.md §7](rehearse.md#7-五轮之后的评估和改进方案2026-11-12)）
 - [ ] 主线运行时记下调度循环一轮的耗时（证据里相邻两次调度的时间差）：循环现在有 59 个识别节点，其中 48 个是 OCR
 
+## 9a. 影子录制（2026-11-12，开游戏，不发输入）
+
+[state-design.md](state-design.md) 阶段 2。先拉到最新的 `dev`，`go build ./cmd/aliceloop`。按 [shadow.md §3](shadow.md#3-第一次影子录制要回答的问题)
+的表玩一段，约 15 分钟：
+
+- [ ] 一个管理员 PowerShell：`aliceloop record --window AION2`
+- [ ] 另一个 PowerShell：`aliceloop shadow examples/aion2_main_quest --window AION2 --seconds 1200`
+- [ ] 按表做：选中敌人、宝箱、NPC、路边的非任务敌人；取消选中、镜头朝下；打开技能窗口、背包、大地图；进一段对话；
+  打一场普通战斗（用到 E、R、T，让护盾掉下来）；原地转一圈
+- [ ] F8 结束影子模式，Pause 结束录制；把 `~/.aliceloop/runs/shadow/<时间>/` 和 `~/.aliceloop/recordings/<时间>/` 带回来
+
 ## 10. 飞行教学关卡
 
 - [ ] 用新流程建它的地图：照 `clione-v2.toml` 写描述文件（HUD 框、角色框、分段；飞行段写 `move = "fly"`，
