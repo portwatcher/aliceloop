@@ -1096,3 +1096,13 @@ allowed, run `20261110T175527Z-7012957c` passed every stage from the title
 on RW.Done while the 400 tier still showed its claim badge, since a claimable
 node is green as well. With the claims ordered before Done, a Rewards rerun
 clicked the 400 tier and confirmed the 获得 receipt.
+
+## 2026-11-13: both dailies on a fresh day
+
+Genshin 7.2 (resource R49411577 after a hot update at the title) crafted 3
+(condensed 1 → 4, resin 200 → 20) and won four challenges. The second win's
+FindReward ran out of 3 min before its last sweep; with 5 min a rerun reached
+the tree in 3 min 19 s. All four rewards were claimed, the artifact bag having
+been cleared, and the commission went 0 → 4. ZZZ passed every stage from the
+title in one run (Coffee 240 → 320, Combat 320 → 2 with 16/16 verified), and
+Rewards clicked the 400 tier before judging done, as fixed on 11-11.
