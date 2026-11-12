@@ -32,6 +32,8 @@ What that line rests on today:
 [direction decided on 2026-10-28](docs/design.md#9-direction-2026-10-28):
 `aliceloop run GAME RECIPE` with a GUI launcher, and an agent harness
 (`aliceloop cook`) that constructs recipes until they are verified live.
+A [state-centred redesign](docs/state-design.md) (2026-11-12) proposes an
+estimated game state under the recipes' decisions; it is a design, not built.
 
 **Planned product direction (2026-11-02):** the
 [voice companion, active learning and delegated play requirements](docs/companion-requirements.md)
