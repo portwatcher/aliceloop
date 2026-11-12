@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"slices"
 	"time"
 )
 
@@ -47,12 +48,17 @@ const (
 	KindStartScreen = "start_screen"
 	// KindCaptcha is an explicitly recognized verification challenge.
 	KindCaptcha = "captcha"
+	// KindStalled is a task that made no progress for the state's stall
+	// period (docs/state-design.md §8): the engine's stall candidate
+	// raises it, a rung of the recovery ladder at a time (Blocker.Skip).
+	KindStalled = "stalled"
 )
 
 // DefaultKinds are the kinds the model-backed resolvers handle unless told
-// otherwise: both are a screen that is in the way, which a recovery or the
-// operator can change. A resource-delta blocker is a fact a model cannot.
-var DefaultKinds = []string{KindUnknownScreen, KindStartScreen}
+// otherwise: a screen that is in the way or a task that stalled, which a
+// recovery or the operator can change. A resource-delta blocker is a fact
+// a model cannot.
+var DefaultKinds = []string{KindUnknownScreen, KindStartScreen, KindStalled}
 
 // Blocker describes what stopped the pipeline.
 type Blocker struct {
@@ -80,6 +86,10 @@ type Blocker struct {
 	// Tried collects the recoveries the chain ran on this blocker, so a
 	// later resolver knows what did not help. The session sets it.
 	Tried *[]string `json:"-"`
+	// Skip are the resolvers the chain passes over: on a stall, the rungs
+	// that resolved it before without the task progressing since, so the
+	// ladder climbs. The last resolver is never skipped.
+	Skip []string `json:"skip,omitempty"`
 }
 
 // Recovery is one recipe node a model may choose to run on a blocker, with
@@ -132,6 +142,10 @@ func (c Chain) Resolve(ctx context.Context, b Blocker) ([]Step, error) {
 	for _, r := range append(append([]Resolver(nil), c.Resolvers...), last) {
 		if err := ctx.Err(); err != nil {
 			return steps, err
+		}
+		if r != last && slices.Contains(b.Skip, r.Name()) {
+			steps = append(steps, Step{Resolver: r.Name(), Outcome: NotMine.String(), Detail: "skipped: it resolved this stall before and the task did not progress"})
+			continue
 		}
 		outcome, detail, err := r.Resolve(ctx, b)
 		step := Step{Resolver: r.Name(), Outcome: outcome.String(), Detail: detail}

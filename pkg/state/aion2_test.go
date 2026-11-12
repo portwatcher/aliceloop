@@ -214,3 +214,35 @@ func TestAionDungeonHoldsOnAnEmptyPlaceName(t *testing.T) {
 		t.Fatalf("place.kind %q", v)
 	}
 }
+
+// Auto-move against a wall: the tracker's objective varies with OCR and the
+// distance stays; after the stall period the task is stalled, which a
+// higher kill count then ends.
+func TestAionAutoMoveAgainstAWallStalls(t *testing.T) {
+	sc := loadAion(t)
+	noisy := []string{"Defeat the group of Drakan (3/11)", "! .. Defeat the group of Drakan (3/11)", "Defeat the group ofDrakan (3/11)", "Defeat tlie group of Drakan (3/11)"}
+	walk := func(i int) map[string]string {
+		return map[string]string{"tbar": "", "track": noisy[i%len(noisy)], "trackdist": "the... 40m", "place": "Lacrima Cliff"}
+	}
+	stalled := func(want bool) {
+		t.Helper()
+		if got := sc.s.Values(sc.at)["agent.stalled"]; got != map[bool]string{true: "true", false: "false"}[want] {
+			t.Fatalf("agent.stalled %s at +%v, want %v; state %v", got, sc.at.Sub(time.Unix(5000, 0)), want, sc.s.Values(sc.at))
+		}
+	}
+	for i := range 60 {
+		sc.world(3*time.Second, walk(i))
+	}
+	stalled(false)
+	if v := sc.s.Values(sc.at)["task.count"]; v != "3/11" {
+		t.Fatalf("task.count %q", v)
+	}
+	sc.world(3*time.Second, walk(0))
+	stalled(true)
+	// a kill: the count rises, read twice
+	kill := walk(0)
+	kill["track"] = "Defeat the group of Drakan (4/11)"
+	sc.world(500*ms, kill)
+	sc.world(500*ms, kill)
+	stalled(false)
+}

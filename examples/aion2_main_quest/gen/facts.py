@@ -131,6 +131,11 @@ STATE = {
         {"name": "target.distance", "type": "number", "from": "tdist", "pattern": r"([0-9Oo]+)\s*[mM]", "ocr_digits": True,
          "estimate": {"median": 3, "max_rate_per_s": 15, "hold_ms": 1500}, "invalidate_on": ["target.present", "target.kind"]},
         {"name": "task.objective", "type": "text", "from": "track", "estimate": {"hold_ms": 3000}},
+        # the step's count, "Defeat the group of Drakan (3/11)" (taskbook:
+        # a count that rises is progress); read twice the same, so one
+        # misread digit is no kill
+        {"name": "task.count", "type": "gauge", "from": "track", "ocr_digits": True,
+         "pattern": r"[(（\[]\s*([0-9OolI|]{1,3})\s*/\s*([0-9OolI|]{1,3})\s*[)）\]]", "estimate": {"hold_ms": 3000, "confirm": 2}},
         # an objective read without a known verb is "none"; the tracker
         # read empty keeps the last verb for its hold
         {"name": "task.verb", "type": "enum", "from": "track", "default": "none", "earliest": True, "map": VERBS, "estimate": {"hold_ms": 3000}},
@@ -140,4 +145,8 @@ STATE = {
     ],
     "effects": EFFECTS,
     "progress": PROGRESS,
+    # no progress for the engine's default 3 minutes is a stall
+    # (docs/state-design.md §8), except while dead: the resurrection and the
+    # walk back are no stall of the quest
+    "stall": {"unless": {"field": "ui.screen", "eq": "dead"}},
 }

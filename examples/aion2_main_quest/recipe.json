@@ -9275,6 +9275,17 @@
         }
       },
       {
+        "name": "task.count",
+        "type": "gauge",
+        "from": "track",
+        "pattern": "[(（\\[]\\s*([0-9OolI|]{1,3})\\s*/\\s*([0-9OolI|]{1,3})\\s*[)）\\]]",
+        "ocr_digits": true,
+        "estimate": {
+          "hold_ms": 3000,
+          "confirm": 2
+        }
+      },
+      {
         "name": "task.verb",
         "type": "enum",
         "from": "track",
@@ -9435,6 +9446,70 @@
           "field": "target.name",
           "changed_within_ms": 1500
         }
+      },
+      {
+        "node": "MQ.Fight",
+        "within_ms": 3000,
+        "expect": {
+          "any": [
+            {
+              "field": "target.kind",
+              "eq": "none"
+            },
+            {
+              "field": "target.hurt",
+              "is": true
+            }
+          ]
+        }
+      },
+      {
+        "node": "MQ.DgFight",
+        "within_ms": 3000,
+        "expect": {
+          "any": [
+            {
+              "field": "target.kind",
+              "eq": "none"
+            },
+            {
+              "field": "target.hurt",
+              "is": true
+            }
+          ]
+        }
+      },
+      {
+        "node": "MQ.Defend",
+        "within_ms": 3000,
+        "expect": {
+          "any": [
+            {
+              "field": "target.kind",
+              "eq": "none"
+            },
+            {
+              "field": "target.hurt",
+              "is": true
+            }
+          ]
+        }
+      },
+      {
+        "node": "MQ.DgBoss",
+        "within_ms": 3000,
+        "expect": {
+          "any": [
+            {
+              "field": "target.kind",
+              "eq": "none"
+            },
+            {
+              "field": "target.hurt",
+              "is": true
+            }
+          ]
+        }
       }
     ],
     "progress": [
@@ -9445,7 +9520,20 @@
       {
         "field": "task.distance",
         "on": "decrease"
+      },
+      {
+        "field": "task.count",
+        "on": "increase"
+      },
+      {
+        "node": "MQ.DgBoss"
       }
-    ]
+    ],
+    "stall": {
+      "unless": {
+        "field": "ui.screen",
+        "eq": "dead"
+      }
+    }
   }
 }

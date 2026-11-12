@@ -249,6 +249,7 @@ func (s *Store) Update(now time.Time, key uint64, o node.Observer) Frame {
 	}
 	s.progressed(fr, now)
 	s.settle(now)
+	s.excuse(now)
 	s.last = fr
 	return fr
 }

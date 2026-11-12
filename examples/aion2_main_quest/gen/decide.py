@@ -194,5 +194,14 @@ EFFECTS = [
     {"node": "MQ.Target", "within_ms": 1500, "expect": not_(f("target.kind", eq="none"))},
     {"node": "MQ.DgTarget", "within_ms": 1500, "expect": not_(f("target.kind", eq="none"))},
     {"node": "MQ.Cycle", "within_ms": 1500, "expect": f("target.name", changed_within_ms=1500)},
+] + [
+    # a fight ends with its target gone or hurt
+    {"node": n, "within_ms": 3000, "expect": any_(f("target.kind", eq="none"), f("target.hurt", **{"is": True}))}
+    for n in ("MQ.Fight", "MQ.DgFight", "MQ.Defend", "MQ.DgBoss")
 ]
-PROGRESS = [{"field": "task.objective", "on": "change"}, {"field": "task.distance", "on": "decrease"}]
+# What moves the quest on (docs/state-design.md §8): another objective (read
+# OCR-tolerant by the engine), a shorter distance, a higher count, and the
+# boss fight that ends with the boss gone or hurt, where the dungeon's
+# tracker shows neither distance nor count.
+PROGRESS = [{"field": "task.objective", "on": "change"}, {"field": "task.distance", "on": "decrease"},
+            {"field": "task.count", "on": "increase"}, {"node": "MQ.DgBoss"}]

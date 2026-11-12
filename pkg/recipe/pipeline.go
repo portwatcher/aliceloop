@@ -9,14 +9,16 @@ import (
 
 // MaaPipeline converts a validated recipe to Maa pipeline v2 JSON: one
 // object per node with recognition/action {type, param}. Custom node
-// parameters become custom_recognition_param / custom_action_param, and
-// recipe-level avoid labels are merged into every AliceRequire.
+// parameters become custom_recognition_param / custom_action_param,
+// recipe-level avoid labels are merged into every AliceRequire, and a
+// state that declares progress adds the engine's stall candidate
+// (StallNode).
 func (b Recipe) MaaPipeline() ([]byte, error) {
 	if err := b.Validate(); err != nil {
 		return nil, err
 	}
-	out := make(map[string]any, len(b.Nodes))
-	for _, n := range b.Nodes {
+	out := make(map[string]any, len(b.Nodes)+1)
+	for _, n := range b.withStall() {
 		obj := map[string]any{"recognition": b.recognition(n.Recognition), "action": b.action(n.Action)}
 		if len(n.Next) > 0 {
 			obj["next"] = refs(n.Next)

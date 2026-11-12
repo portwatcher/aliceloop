@@ -1,4 +1,29 @@
 {
+  "Alice.Stalled": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "stalled",
+          "reason": "no progress on the task for 180 s (progress: task.objective change, task.distance decrease, task.count increase, MQ.DgBoss effect)"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "agent.stalled",
+            "is": true
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "AutoMove": {
     "action": {
       "param": {},
@@ -155,6 +180,7 @@
     },
     "max_hit": 400,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "Dg.Then"
     ],
     "on_error": [
@@ -226,6 +252,7 @@
     },
     "max_hit": 400,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -336,6 +363,7 @@
     },
     "max_hit": 400,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -441,6 +469,7 @@
     },
     "max_hit": 400,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "Dg.Then"
     ],
     "on_error": [
@@ -510,6 +539,7 @@
     },
     "max_hit": 400,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "Dg.Then"
     ],
     "on_error": [
@@ -577,6 +607,7 @@
     },
     "max_hit": 400,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -674,6 +705,7 @@
     },
     "max_hit": 400,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "Dg.Then"
     ],
     "on_error": [
@@ -995,6 +1027,7 @@
     },
     "max_hit": 2000,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -1088,6 +1121,7 @@
     },
     "max_hit": 20,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -1174,6 +1208,7 @@
     },
     "max_hit": 400,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -1453,6 +1488,7 @@
     },
     "max_hit": 300,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -1683,6 +1719,7 @@
     },
     "max_hit": 50,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -1945,6 +1982,7 @@
     },
     "max_hit": 10,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -2191,6 +2229,7 @@
     },
     "max_hit": 10,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -2426,6 +2465,7 @@
     },
     "max_hit": 500,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -2613,6 +2653,7 @@
     },
     "max_hit": 10,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -2720,6 +2761,7 @@
     },
     "max_hit": 300,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -2792,6 +2834,7 @@
     },
     "max_hit": 400,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "Dg.Forward",
       "Dg.Left",
       "Dg.Right",
@@ -2873,6 +2916,7 @@
     },
     "max_hit": 400,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -3107,6 +3151,7 @@
     },
     "max_hit": 10,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -3337,6 +3382,7 @@
     },
     "max_hit": 10,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -3574,6 +3620,7 @@
     },
     "max_hit": 10,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -3815,6 +3862,7 @@
     },
     "max_hit": 10,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -4052,6 +4100,7 @@
     },
     "max_hit": 10,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -4288,6 +4337,7 @@
     },
     "max_hit": 10,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -4406,6 +4456,7 @@
     },
     "max_hit": 2000,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -4678,6 +4729,7 @@
     },
     "max_hit": 500,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -4846,6 +4898,7 @@
     },
     "max_hit": 20,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -4954,6 +5007,7 @@
     },
     "max_hit": 20,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -5078,6 +5132,7 @@
     },
     "max_hit": 60,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -5201,6 +5256,7 @@
     },
     "max_hit": 300,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -5309,6 +5365,7 @@
     },
     "max_hit": 20,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -5369,6 +5426,7 @@
     },
     "max_hit": 5000,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -5462,6 +5520,7 @@
     },
     "max_hit": 20,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -5522,6 +5581,7 @@
     },
     "max_hit": 300,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -5612,6 +5672,7 @@
     },
     "max_hit": 3,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -5698,6 +5759,7 @@
     },
     "max_hit": 20,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -5763,6 +5825,7 @@
       "type": "Custom"
     },
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -5836,6 +5899,7 @@
     },
     "max_hit": 400,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -5922,6 +5986,7 @@
     },
     "max_hit": 900,
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",
@@ -5980,6 +6045,7 @@
       "type": "DoNothing"
     },
     "next": [
+      "[JumpBack]Alice.Stalled",
       "MQ.Revive",
       "MQ.Dead",
       "MQ.Popup",

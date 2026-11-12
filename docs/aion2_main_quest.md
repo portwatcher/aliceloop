@@ -65,8 +65,12 @@ recognition is a condition on the state, and an unknown field never makes one ho
 **Effects.** The state block says what each input should achieve within a few seconds (Alt+1: auto-move, a
 dialogue or the objective changing; F at a prompt: a cast, a dialogue or the prompt gone; Esc: the window gone;
 Tab: a target), and counts the inputs that did nothing (`agent.misses`): `MQ.Go` stops after three in a row,
-and the loop falls through to the blocker, whose recovery tries something else. Progress is the objective
-changing or its distance falling (`agent.stalled_ms`).
+and the loop falls through to the blocker, whose recovery tries something else. Fights count as effective when
+their target is gone or hurt. Progress is another objective (compared OCR-tolerant), its distance falling, its
+count rising ("(3/11)", `task.count`) or the Clione boss fight ending with the boss gone or hurt
+(`agent.stalled_ms`). Three minutes without progress, a death screen excepted, is a stall: the engine's
+`Alice.Stalled` candidate raises a `stalled` blocker and the resolver chain runs one rung of the recovery
+ladder (docs/state-design.md §8).
 
 Before the loop, `run` calibrates the camera ([selfcal.md](selfcal.md)) on `Calib.Calm`: the world screen,
 nothing selected; the HUD, the chat, the minimap and the character are masked.

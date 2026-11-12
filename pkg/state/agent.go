@@ -19,35 +19,44 @@ type EffectSpec struct {
 	Expect   Cond   `json:"expect"`
 }
 
-// ProgressSpec names a field whose change is progress on the task: any
-// change of an objective's text, a distance's decrease, a count's
-// increase. agent.stalled_ms is the time since the last progress.
+// ProgressSpec is one kind of progress on the task: a field's change (an
+// objective's text, OCR-tolerant: textMoved), decrease (a distance) or
+// increase (a count), or a node that acted with its declared effect (a
+// boss fight that ended with the boss gone, where the tracker shows no
+// distance or count). agent.stalled_ms is the time since the last
+// progress; StallSpec says when that is a stall.
 type ProgressSpec struct {
-	Field string `json:"field"`
-	On    string `json:"on"` // change, decrease or increase
+	Field string `json:"field,omitempty"`
+	On    string `json:"on,omitempty"` // change, decrease or increase
+	Node  string `json:"node,omitempty"`
 }
 
 // The built-in fields every state has beside the declared ones, about the
 // run's own actions: the last action node, its effect ("ok", "none",
 // "pending", or "" when the node declares none), how many times in a row
 // it acted without effect and in a row at all, the time since it acted and
-// the time since the task last progressed.
+// the time since the task last progressed; whether the task is stalled
+// (StallSpec) and how many rungs of the recovery ladder ran on the stall.
 const (
-	AgentAction    = "agent.action"
-	AgentEffect    = "agent.effect"
-	AgentMisses    = "agent.misses"
-	AgentRepeats   = "agent.repeats"
-	AgentActionMS  = "agent.action_ms"
-	AgentStalledMS = "agent.stalled_ms"
+	AgentAction     = "agent.action"
+	AgentEffect     = "agent.effect"
+	AgentMisses     = "agent.misses"
+	AgentRepeats    = "agent.repeats"
+	AgentActionMS   = "agent.action_ms"
+	AgentStalledMS  = "agent.stalled_ms"
+	AgentStalled    = "agent.stalled"
+	AgentStallLevel = "agent.stall_level"
 )
 
 var builtins = map[string]FieldSpec{
-	AgentAction:    {Name: AgentAction, Type: TypeText},
-	AgentEffect:    {Name: AgentEffect, Type: TypeEnum, Map: []TextMatch{{Value: "ok"}, {Value: "none"}, {Value: "pending"}}},
-	AgentMisses:    {Name: AgentMisses, Type: TypeNumber},
-	AgentRepeats:   {Name: AgentRepeats, Type: TypeNumber},
-	AgentActionMS:  {Name: AgentActionMS, Type: TypeNumber},
-	AgentStalledMS: {Name: AgentStalledMS, Type: TypeNumber},
+	AgentAction:     {Name: AgentAction, Type: TypeText},
+	AgentEffect:     {Name: AgentEffect, Type: TypeEnum, Map: []TextMatch{{Value: "ok"}, {Value: "none"}, {Value: "pending"}}},
+	AgentMisses:     {Name: AgentMisses, Type: TypeNumber},
+	AgentRepeats:    {Name: AgentRepeats, Type: TypeNumber},
+	AgentActionMS:   {Name: AgentActionMS, Type: TypeNumber},
+	AgentStalledMS:  {Name: AgentStalledMS, Type: TypeNumber},
+	AgentStalled:    {Name: AgentStalled, Type: TypeBool},
+	AgentStallLevel: {Name: AgentStallLevel, Type: TypeNumber},
 }
 
 // withBuiltins is the declared fields and the built-in ones, for
@@ -79,6 +88,12 @@ func (s Spec) validateAgent(fields map[string]FieldSpec) error {
 		}
 	}
 	for _, p := range s.Progress {
+		if p.Node != "" {
+			if p.Field != "" || p.On != "" || !nodes[p.Node] {
+				return fmt.Errorf("state progress of node %s: a node alone, one with a declared effect", p.Node)
+			}
+			continue
+		}
 		f, ok := fields[p.Field]
 		if !ok {
 			return fmt.Errorf("state progress names %q, which is no declared field", p.Field)
@@ -88,7 +103,7 @@ func (s Spec) validateAgent(fields map[string]FieldSpec) error {
 			return fmt.Errorf("state progress of %s: on is change, or decrease or increase for a number", p.Field)
 		}
 	}
-	return nil
+	return s.validateStall(fields)
 }
 
 // agentState is the record of the run's own actions.
@@ -101,6 +116,15 @@ type agentState struct {
 	deadline time.Time
 	misses   map[string]int
 	progress time.Time
+	// anchors are the text progress fields' values at their last
+	// progress; excused is the last frame the stall block excused, rung
+	// the last rung of the ladder, level the rungs since progress and
+	// rungs the resolvers that ran them.
+	anchors map[string]string
+	excused time.Time
+	rung    time.Time
+	level   int
+	rungs   []string
 }
 
 // RecordAction notes that node acted at now: the last action, its repeat
@@ -139,6 +163,11 @@ func (s *Store) settle(now time.Time) {
 	}
 	if a.expect.Expect.eval(frameView{s: s, at: now}) == True {
 		a.effect, a.misses[a.action] = "ok", 0
+		for _, p := range s.spec.Progress {
+			if p.Node != "" && p.Node == a.action {
+				s.progress(now)
+			}
+		}
 		return
 	}
 	if now.After(a.deadline) {
@@ -155,7 +184,14 @@ func (s *Store) progressed(fr Frame, now time.Time) {
 	}
 	for _, p := range s.spec.Progress {
 		c, ok := fr.Changes[p.Field]
-		if !ok || c.To == "" || c.From == "" {
+		if p.Node != "" || !ok || c.To == "" {
+			continue
+		}
+		if f := s.fields[p.Field]; p.On == "change" && f.spec.Type == TypeText {
+			s.textProgress(p.Field, c.To, now)
+			continue
+		}
+		if c.From == "" {
 			continue
 		}
 		var from, to float64
@@ -167,9 +203,31 @@ func (s *Store) progressed(fr Frame, now time.Time) {
 			}
 		}
 		if p.On == "change" || p.On == "decrease" && to < from || p.On == "increase" && to > from {
-			s.agent.progress = now
+			s.progress(now)
 		}
 	}
+}
+
+// textProgress is progress when a text field reads another text than at
+// its last progress; its first text only sets the anchor.
+func (s *Store) textProgress(field, text string, now time.Time) {
+	a := &s.agent
+	if a.anchors == nil {
+		a.anchors = map[string]string{}
+	}
+	anchor, ok := a.anchors[field]
+	if ocrLetters(text) == "" || ok && !textMoved(anchor, text) {
+		return
+	}
+	a.anchors[field] = text
+	if ok {
+		s.progress(now)
+	}
+}
+
+// progress notes progress at now: the stall's ladder starts over.
+func (s *Store) progress(now time.Time) {
+	s.agent.progress, s.agent.level, s.agent.rungs = now, 0, nil
 }
 
 // numberPart is a formatted value's number: a gauge's current value.
@@ -206,6 +264,10 @@ func (s *Store) builtin(name string, now time.Time) (*fieldState, bool) {
 		f.Value.Num, f.has = float64(now.Sub(a.actedAt).Milliseconds()), a.action != ""
 	case AgentStalledMS:
 		f.Value.Num, f.has = float64(now.Sub(a.progress).Milliseconds()), !a.progress.IsZero()
+	case AgentStalled:
+		f.Value.Bool = s.stalled(now)
+	case AgentStallLevel:
+		f.Value.Num = float64(a.level)
 	}
 	f.Changed = a.actedAt
 	return f, true

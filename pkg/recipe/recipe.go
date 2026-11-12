@@ -291,6 +291,9 @@ func (b Recipe) Validate() error {
 		return err
 	}
 	if b.State != nil {
+		if idx[StallNode] != nil {
+			return fmt.Errorf("node %s is the engine's stall candidate; name yours otherwise", StallNode)
+		}
 		if err := b.State.Validate(func(name string) bool { return idx[name] != nil }); err != nil {
 			return err
 		}

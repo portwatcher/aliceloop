@@ -45,6 +45,7 @@ type Spec struct {
 	Fields   []FieldSpec    `json:"fields"`
 	Effects  []EffectSpec   `json:"effects,omitempty"`
 	Progress []ProgressSpec `json:"progress,omitempty"`
+	Stall    *StallSpec     `json:"stall,omitempty"`
 }
 
 // ReadingSpec is one observation of the frame: a recognition node of the
