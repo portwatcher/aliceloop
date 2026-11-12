@@ -33,6 +33,7 @@ type combatDetail struct {
 // Target nodes on a frame a few times a second and its Exit nodes on every
 // frame.
 func (c *Components) combat(ctx *maa.Context, arg *maa.CustomActionArg) bool {
+	defer c.noteAction(arg.CurrentTaskName)
 	var p node.CombatParams
 	err := decode(arg.CustomActionParam, &p)
 	if err == nil {
@@ -85,6 +86,12 @@ func (c *Components) combat(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 				return ch, err
 			}
 			if ch.Danger, err = io.hits(img, p.Danger); err != nil {
+				return ch, err
+			}
+			if ch.Forbidden, err = io.hits(img, p.Forbid); err != nil {
+				return ch, err
+			}
+			if ch.Hit, err = io.hits(img, p.Hit); err != nil {
 				return ch, err
 			}
 			if p.Target != "" {

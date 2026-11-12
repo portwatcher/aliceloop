@@ -75,6 +75,11 @@ AION 2 主线配方（[aion2_main_quest.md](aion2_main_quest.md)）的打怪是�
 ```
 
 - 框都是 `client_size` 下的像素，画面大小不同时按比例换算。
+- `forbid`、`hit`（2026-11-12，[rehearse-review.md](rehearse-review.md) §2.2、§2.3）：和 `far` 一样每秒读几次的配方节点。
+  `forbid` 命中时这个目标**永远不打**，挨打也不打（陷阱、正在搜查的任务物体），而是找下一个；`unwanted` 是偏好，
+  挨打时会被覆盖，`forbid` 不会。`hit` 命中时算作刚挨过一次打（配方的状态在战斗开始前就看到血量或护盾掉了），
+  防守模式立刻还手，不再等下一次掉血。配方有状态块时，这几个节点通常都是 `AliceState`，入口和战斗读的是同一份状态
+  （[state-design.md](state-design.md)）。
 - `ignore` 里的框不参与找头顶血条：角色自己的血条颜色一样，就在画面中央（2026-11-07 第一场 Boss 战镜头一直对着它，
   Boss 的血条在 y 258–275，高于原来的搜索范围）。
 - `hp` 是横跨血条的细框，宽度等于满血时的血条；血量 = 框内从第一列到最后一列有血条颜色的跨度占框宽的比例
@@ -113,6 +118,8 @@ aliceloop combat --window AION2 --spec spec.json --fight --yaw-px 7.2 --hfov 74.
 
 主线配方（[aion2_main_quest.md](aion2_main_quest.md)）的调度循环里，选中了任务怪且在追击距离内时由 `MQ.Fight` 打完整场；
 血量不满时由 `MQ.Defend`（`wait_for_hit_ms` 1500 的防守）等着看是否真的在挨打，挨打才 Tab 并还手，只是战后回血就立即结束。
+2026-11-12 重做后（[aion2_main_quest.md](aion2_main_quest.md)），`MQ.Defend` 只在状态里 3 秒内血量或护盾掉过时进入，
+并把这个证据交给战斗（`hit`），所以立刻还手；战斗的目标、远近、不想打和禁止打都读同一份状态。
 原来的 `MQ.Attack`、`MQ.Approach` 宏被 `MQ.Fight` 完全覆盖、永远轮不到，已删除。
 
 - 位置是 2026-11-03 实跑截图（2560×1440）上量的：血条在 774/919 时红色占 984–1226 像素，读数 85%（实际 84%）。

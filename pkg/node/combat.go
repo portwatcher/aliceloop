@@ -35,6 +35,15 @@ type CombatParams struct {
 	Far      string   `json:"far,omitempty"`
 	Unwanted string   `json:"unwanted,omitempty"`
 	Exit     []string `json:"exit,omitempty"`
+	// Forbid is the node that says the target must not be attacked at all,
+	// a hit or not (a trap, the quest object being searched): unwanted is
+	// a preference a hit overrides, forbid a rule it does not. Hit is the
+	// node that says something hit the character lately, from evidence the
+	// fight did not see itself (the recipe's state saw the health or the
+	// shield fall before the fight began): a defence starts answering at
+	// once instead of waiting for another hit. Both are read with Far.
+	Forbid string `json:"forbid,omitempty"`
+	Hit    string `json:"hit,omitempty"`
 	// Target, when set, is the node that says the target is selected, in
 	// place of the spec's name colour (a boss named in another colour).
 	// WalkBlind walks in on a far target that shows no overhead bar.
@@ -106,7 +115,7 @@ func (p CombatParams) Validate() error {
 // Nodes are the recipe nodes the fight reads.
 func (p CombatParams) Nodes() []string {
 	var out []string
-	for _, n := range append([]string{p.Far, p.Unwanted, p.Target, p.Close, p.Danger}, p.Exit...) {
+	for _, n := range append([]string{p.Far, p.Unwanted, p.Target, p.Close, p.Danger, p.Forbid, p.Hit}, p.Exit...) {
 		if n != "" {
 			out = append(out, n)
 		}

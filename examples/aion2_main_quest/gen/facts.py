@@ -1,32 +1,9 @@
 """The main quest's state block (docs/state-design.md §4): the readings the
-run's state is estimated from and its fields. Facts and their sources are
-docs/aion2_facts.md. The reading nodes read raw text (OCR without
-`expected`): the fields interpret it, so a misread is recorded as what it
-was instead of a miss."""
+run's state is estimated from, its fields, what each input should achieve
+and what counts as progress. Facts and their sources: docs/aion2_facts.md;
+the reading nodes: readings.py; the effects: decide.py."""
 
-from aion2 import (R_HUD, R_HP, R_MODE, R_PLACE, R_TARGET, R_TARGET_DIST, R_TRACK, R_TRACK_DIST, add)
-
-
-def raw_ocr(name, roi, **kw):
-    o = dict(kw)
-    add({"name": name, "recognition": {"type": "OCR", "roi": roi, "ocr": o}, "action": {"type": "DoNothing"}})
-
-
-def nodes():
-    """The reading nodes the state needs beside the recipe's own."""
-    # the HP and MP numbers ("767/767 (+425)"), anchored: a mail window's
-    # "Time Sent 07/30/2026" in the same box is no HUD (2026-11-12)
-    raw_ocr("St.Hud", R_HUD, expected=[r"^[0-9,]+/[0-9,]+"])
-    raw_ocr("St.Hp", R_HP)
-    raw_ocr("St.TgtText", R_TARGET)
-    raw_ocr("St.TgtDist", R_TARGET_DIST)
-    # the current objective only: white, where the steps done are struck
-    # through in grey (Track.White, the generator's colour filter)
-    raw_ocr("St.Track", R_TRACK, color_filter="Track.White")
-    raw_ocr("St.TrackDist", R_TRACK_DIST)
-    raw_ocr("St.Place", R_PLACE)
-    raw_ocr("St.Mode", R_MODE)
-
+from decide import EFFECTS, PROGRESS
 
 HUD = {"field": "ui.hud", "is": True}
 
@@ -40,66 +17,109 @@ def reading(name, node, kind="presence", every=0, hud=False):
     return r
 
 
-def case(value, reading_, is_=True):
-    return {"value": value, "when": {"reading": reading_, "is": is_}}
+def is_(reading_, value=True):
+    return {"reading": reading_, "is": value}
 
 
-# The verbs of the tracker's current objective (docs/state-design.md §6),
-# from the objectives of both walkthroughs (docs/aion2_facts.md §4).
+def case(value, when):
+    return {"value": value, "when": when}
+
+
+# The tracker's verbs (docs/state-design.md §6), from the objectives of both
+# walkthroughs; the earliest in the text wins, the current objective's
+# before a later line's description ("Enter Clione Lake Cave / Investigate
+# the cave").
 VERBS = [
     {"value": "talk", "match": r"(?i)talk ?to|speak ?(to|with)|report ?to"},
     {"value": "defeat", "match": r"(?i)defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge"},
-    {"value": "interact", "match": r"(?i)investigate|examine|check|collect|gather|find|search|obtain|use|open|approach the treasure"},
+    {"value": "interact", "match": r"(?i)investigate|examine|check|collect|gather|find|search|obtain|open|approach ?the ?treasure"},
     {"value": "go", "match": r"(?i)go ?to|enter|dive|move|approach|head|follow|return|reach|updraft|fly|cross|climb"},
 ]
+DUNGEONS = r"(?i)clione|chilly ?hideout|coastal ?cave|mushroom ?cave|ugaros"
+# a target's name without its level before it and its distance after it
+NAME = r"([A-Za-z]{2}[A-Za-z' .-]*?)(?:\s*[0-9Oo]+\s*m)?\s*$"
 
 STATE = {
     "readings": [
-        reading("hud", "St.Hud"),
+        reading("hud", "Hud"),
         reading("hp", "St.Hp", "text", hud=True),
         reading("dialogue", "Dlg.Icon"),
-        reading("menu", "Menu.Open"),
+        reading("menux", "Menu.Close"),
+        reading("wtitle", "St.WinTitle", "text", every=300),
         reading("popup", "Popup.Close", every=300),
         reading("complete", "Quest.Complete", every=300),
         reading("rewards", "Rewards.Title", every=300),
         reading("dead", "Dead", every=600),
+        reading("prompt", "St.Prompt", "text", every=300, hud=True),
+        reading("castbar", "Cast.Bar", hud=True),
+        reading("castlabel", "Cast.Label", every=300, hud=True),
+        reading("automove", "AutoMove", every=300, hud=True),
         reading("tbar", "Tgt.Bar", hud=True),
         reading("tyellow", "Tgt.Yellow", hud=True),
-        reading("tname", "St.TgtText", "text", hud=True),
-        reading("tdist", "St.TgtDist", "text", hud=True),
+        reading("tquest", "Tgt.Quest", hud=True),
+        reading("thurt", "Tgt.Hurt", hud=True),
+        reading("tname", "St.TgtText", "text", every=300, hud=True),
+        reading("tdist", "St.TgtDist", "text", every=300, hud=True),
         reading("track", "St.Track", "text", every=500, hud=True),
         reading("trackdist", "St.TrackDist", "text", every=500, hud=True),
         reading("place", "St.Place", "text", every=1000, hud=True),
         reading("mode", "St.Mode", "text", every=500, hud=True),
-        reading("castbar", "Cast.Bar", hud=True),
     ],
     "fields": [
         {"name": "ui.hud", "type": "bool", "from": "hud"},
+        # a menu's X counts with the HUD (the Cube, the main menu) or a
+        # window title (the skill window, the map); a dialogue shows the
+        # same X with neither, and Esc there would leave the conversation
         {"name": "ui.screen", "type": "enum", "default": "other", "cases": [
-            case("dead", "dead"), case("popup", "popup"), case("complete", "complete"), case("rewards", "rewards"),
-            case("dialogue", "dialogue"), case("menu", "menu"), case("world", "hud")]},
+            case("dead", is_("dead")), case("popup", is_("popup")), case("complete", is_("complete")), case("rewards", is_("rewards")),
+            case("menu", {"reading": "wtitle", "matches": r"^Settings$"}),
+            case("dialogue", is_("dialogue")),
+            case("menu", {"all": [is_("menux"), {"any": [is_("hud"), {"reading": "wtitle", "matches": r"^[A-Z][a-z]+([:;]? ?[A-Z][a-z]+)*$"}]}]}),
+            case("world", is_("hud"))]},
+        {"name": "ui.prompt", "type": "text", "from": "prompt", "estimate": {"hold_ms": 1000}},
+        {"name": "ui.prompt_kind", "type": "enum", "from": "prompt", "default": "none", "map": [
+            {"value": "talk", "match": r"^F ?Talk"}, {"value": "interact", "match": r"^F ?[A-Z][a-z]+"}], "estimate": {"hold_ms": 1000}},
         {"name": "self.hp", "type": "gauge", "from": "hp", "estimate": {"hold_ms": 3000}},
-        # the shield in parentheses after the HP ("767/767 (+425)"): a hit
-        # takes it before the HP
+        # the shield in parentheses after the HP: a hit takes it first
         {"name": "self.shield", "type": "number", "from": "hp", "pattern": r"\(\+?([0-9,]+)\)", "estimate": {"hold_ms": 3000}},
         {"name": "self.mode", "type": "enum", "from": "mode", "map": [
             {"value": "swim", "match": "Swim"}, {"value": "flight", "match": "Flight"}, {"value": "ground", "match": "Ground"}],
          "estimate": {"hold_ms": 3000}},
-        {"name": "place", "type": "text", "from": "place", "estimate": {"hold_ms": 5000}},
+        # a cast: its bar, or its label when a subtitle hides the bar
+        {"name": "self.cast", "type": "enum", "default": "none", "cases": [
+            case("casting", is_("castbar")), case("casting", is_("castlabel"))], "estimate": {"hold_ms": 1000}},
+        {"name": "self.automove", "type": "bool", "from": "automove", "estimate": {"hold_ms": 1000}},
+        {"name": "place.name", "type": "text", "from": "place", "estimate": {"hold_ms": 5000}},
+        {"name": "place.kind", "type": "enum", "from": "place", "default": "world", "map": [
+            {"value": "dungeon", "match": DUNGEONS}, {"value": "subspace", "match": r"(?i)subspace"}], "estimate": {"hold_ms": 5000}},
         {"name": "target.present", "type": "bool", "from": "tbar"},
-        {"name": "target.name", "type": "text", "from": "tname"},
+        # a name read twice the same: OCR varies a letter ("LakeGuardlan")
+        {"name": "target.name", "type": "text", "from": "tname", "pattern": NAME, "estimate": {"hold_ms": 1500, "confirm": 2}},
         # an enemy's bar shows its level before the name ("5 Lake Guardian
-        # 13m", the boss's name white); an object's has none ("Clione Lake
-        # Cave Entrance 0m"). An enemy's name is yellow too.
+        # 13m"; the boss's name is white), an object's none ("Clione Lake
+        # Cave Entrance 0m"); an enemy's name is yellow too
         {"name": "target.kind", "type": "enum", "default": "object", "cases": [
-            case("none", "tbar", False),
-            {"value": "enemy", "when": {"reading": "tname", "matches": r"^\W{0,3}[0-9]{1,2} ?[A-Za-z]"}},
-            case("enemy", "tyellow")]},
-        {"name": "target.distance", "type": "number", "from": "tdist", "pattern": r"(\d+)\s*[mM]",
-         "estimate": {"max_rate_per_s": 15, "hold_ms": 1500}, "invalidate_on": ["target.present"]},
+            case("none", is_("tbar", False)),
+            case("enemy", {"reading": "tname", "matches": r"^\W{0,3}[0-9]{1,2} ?[A-Za-z]"}),
+            case("enemy", is_("tyellow"))]},
+        # never fought (docs/aion2_facts.md §3): a trap, a quest object
+        {"name": "target.class", "type": "enum", "from": "tname", "default": "creature", "map": [
+            {"value": "trap", "match": r"(?i)self.?destruct|trap"},
+            {"value": "object", "match": r"(?i)chest|coll?ect|odyl|suppl(y|ies)|corpse|crate|remnant|tablet|device|entrance"},
+            {"value": "boss", "match": r"(?i)lake ?guard"}], "estimate": {"hold_ms": 1500}},
+        {"name": "target.quest", "type": "bool", "from": "tquest", "estimate": {"hold_ms": 1500}},
+        {"name": "target.hurt", "type": "bool", "from": "thurt", "estimate": {"hold_ms": 1500}},
+        # OCR loses single digits and misreads ("1m" read "me", "10m" "0m"):
+        # the median of three, no faster than 15 m/s, forgotten when the
+        # target goes or changes kind (its name's OCR varies too much)
+        {"name": "target.distance", "type": "number", "from": "tdist", "pattern": r"([0-9Oo]+)\s*[mM]", "ocr_digits": True,
+         "estimate": {"median": 3, "max_rate_per_s": 15, "hold_ms": 1500}, "invalidate_on": ["target.present", "target.kind"]},
         {"name": "task.objective", "type": "text", "from": "track", "estimate": {"hold_ms": 3000}},
         {"name": "task.verb", "type": "enum", "from": "track", "default": "none", "earliest": True, "map": VERBS, "estimate": {"hold_ms": 3000}},
-        {"name": "task.distance", "type": "number", "from": "trackdist", "pattern": r"(\d+)\s*[mM]", "estimate": {"hold_ms": 3000}},
-        {"name": "self.casting", "type": "bool", "from": "castbar"},
+        # "0m" is read "Om" (2026-11-03): ocr_digits
+        {"name": "task.distance", "type": "number", "from": "trackdist", "pattern": r"([0-9Oo]+)\s*[mM]\b", "ocr_digits": True,
+         "estimate": {"hold_ms": 3000}},
     ],
+    "effects": EFFECTS,
+    "progress": PROGRESS,
 }

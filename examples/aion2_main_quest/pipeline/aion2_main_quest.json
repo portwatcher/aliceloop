@@ -26,33 +26,23 @@
     },
     "recognition": {
       "param": {
-        "all_of": [
-          "Hud",
-          "Tgt.None",
-          "Menu.None"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "target.kind",
+                "eq": "none"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
-    }
-  },
-  "Cast": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "[a-z]ing\\b"
-        ],
-        "roi": [
-          900,
-          1080,
-          760,
-          70
-        ]
-      },
-      "type": "OCR"
+      "type": "Custom"
     }
   },
   "Cast.Bar": {
@@ -109,36 +99,6 @@
       "type": "OCR"
     }
   },
-  "Cast.Seen": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Cast",
-          "Cast.Bar"
-        ]
-      },
-      "type": "Or"
-    }
-  },
-  "Cast.Sure": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Cast.Bar",
-          "Cast.Label"
-        ]
-      },
-      "type": "Or"
-    }
-  },
   "Dead": {
     "action": {
       "param": {},
@@ -159,46 +119,6 @@
       "type": "OCR"
     }
   },
-  "Dg.Clione": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "Clione ?Lake ?Cave"
-        ],
-        "roi": [
-          2200,
-          100,
-          330,
-          36
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Dg.Coastal": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "Coastal ?Cave"
-        ],
-        "roi": [
-          2200,
-          100,
-          330,
-          36
-        ]
-      },
-      "type": "OCR"
-    }
-  },
   "Dg.Down": {
     "action": {
       "param": {
@@ -208,25 +128,12 @@
             {
               "name": "hud",
               "node": "Hud",
-              "kind": "text"
-            },
-            {
-              "name": "dungeon",
-              "node": "Dg.Mode",
               "kind": "presence"
             }
           ],
           "when": {
-            "all": [
-              {
-                "roi": "hud",
-                "not_empty": true
-              },
-              {
-                "roi": "dungeon",
-                "not_empty": true
-              }
-            ]
+            "roi": "hud",
+            "not_empty": true
           },
           "move": {
             "dx": 0,
@@ -258,27 +165,31 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Mode.Swim"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "self.mode",
+                "eq": "swim"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
-    }
-  },
-  "Dg.Foe": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Tgt.Enemy",
-          "Track.Combat"
-        ]
-      },
-      "type": "Or"
+      "type": "Custom"
     }
   },
   "Dg.Forward": {
@@ -290,25 +201,12 @@
             {
               "name": "hud",
               "node": "Hud",
-              "kind": "text"
-            },
-            {
-              "name": "dungeon",
-              "node": "Dg.Mode",
               "kind": "presence"
             }
           ],
           "when": {
-            "all": [
-              {
-                "roi": "hud",
-                "not_empty": true
-              },
-              {
-                "roi": "dungeon",
-                "not_empty": true
-              }
-            ]
+            "roi": "hud",
+            "not_empty": true
           },
           "key": 87,
           "hold_ms": 1500,
@@ -337,16 +235,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -357,7 +256,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -370,11 +268,27 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "Dg.Jump": {
@@ -386,25 +300,12 @@
             {
               "name": "hud",
               "node": "Hud",
-              "kind": "text"
-            },
-            {
-              "name": "dungeon",
-              "node": "Dg.Mode",
               "kind": "presence"
             }
           ],
           "when": {
-            "all": [
-              {
-                "roi": "hud",
-                "not_empty": true
-              },
-              {
-                "roi": "dungeon",
-                "not_empty": true
-              }
-            ]
+            "roi": "hud",
+            "not_empty": true
           },
           "macro": [
             {
@@ -444,16 +345,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -464,7 +366,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -477,12 +378,31 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Mode.Ground"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "self.mode",
+                "eq": "ground"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "Dg.Left": {
@@ -494,25 +414,12 @@
             {
               "name": "hud",
               "node": "Hud",
-              "kind": "text"
-            },
-            {
-              "name": "dungeon",
-              "node": "Dg.Mode",
               "kind": "presence"
             }
           ],
           "when": {
-            "all": [
-              {
-                "roi": "hud",
-                "not_empty": true
-              },
-              {
-                "roi": "dungeon",
-                "not_empty": true
-              }
-            ]
+            "roi": "hud",
+            "not_empty": true
           },
           "move": {
             "dx": -300,
@@ -544,47 +451,27 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
-    }
-  },
-  "Dg.Mode": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Hud",
-          "Track.Tracked",
-          "Track.NoLevel"
-        ]
-      },
-      "type": "And"
-    }
-  },
-  "Dg.Named": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "Clione ?Lake ?Cave|Chilly ?Hideout|Coastal ?Cave|Mysterious ?Mushroom ?Cave|Ugaros ?Thieves ?Camp"
-        ],
-        "roi": [
-          2200,
-          100,
-          330,
-          36
-        ]
-      },
-      "type": "OCR"
+      "type": "Custom"
     }
   },
   "Dg.Right": {
@@ -596,25 +483,12 @@
             {
               "name": "hud",
               "node": "Hud",
-              "kind": "text"
-            },
-            {
-              "name": "dungeon",
-              "node": "Dg.Mode",
               "kind": "presence"
             }
           ],
           "when": {
-            "all": [
-              {
-                "roi": "hud",
-                "not_empty": true
-              },
-              {
-                "roi": "dungeon",
-                "not_empty": true
-              }
-            ]
+            "roi": "hud",
+            "not_empty": true
           },
           "move": {
             "dx": 300,
@@ -646,11 +520,27 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "Dg.Then": {
@@ -662,25 +552,12 @@
             {
               "name": "hud",
               "node": "Hud",
-              "kind": "text"
-            },
-            {
-              "name": "dungeon",
-              "node": "Dg.Mode",
               "kind": "presence"
             }
           ],
           "when": {
-            "all": [
-              {
-                "roi": "hud",
-                "not_empty": true
-              },
-              {
-                "roi": "dungeon",
-                "not_empty": true
-              }
-            ]
+            "roi": "hud",
+            "not_empty": true
           },
           "key": 87,
           "hold_ms": 1200,
@@ -709,16 +586,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -729,7 +607,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -742,31 +619,23 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "place.kind",
+                "eq": "dungeon"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
-    }
-  },
-  "Dg.Ugaros": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "Ugaros ?Thieves"
-        ],
-        "roi": [
-          2200,
-          100,
-          330,
-          36
-        ]
-      },
-      "type": "OCR"
+      "type": "Custom"
     }
   },
   "Dg.Up": {
@@ -778,25 +647,12 @@
             {
               "name": "hud",
               "node": "Hud",
-              "kind": "text"
-            },
-            {
-              "name": "dungeon",
-              "node": "Dg.Mode",
               "kind": "presence"
             }
           ],
           "when": {
-            "all": [
-              {
-                "roi": "hud",
-                "not_empty": true
-              },
-              {
-                "roi": "dungeon",
-                "not_empty": true
-              }
-            ]
+            "roi": "hud",
+            "not_empty": true
           },
           "move": {
             "dx": 0,
@@ -828,12 +684,31 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Mode.Swim"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "self.mode",
+                "eq": "swim"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "Dlg.Icon": {
@@ -869,22 +744,6 @@
       "param": {
         "any_of": [
           "Hud"
-        ]
-      },
-      "type": "Or"
-    }
-  },
-  "Fight.Reach": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Tgt.NearText",
-          "Tgt.Chase",
-          "Tgt.NotFar"
         ]
       },
       "type": "Or"
@@ -928,49 +787,166 @@
       "type": "And"
     }
   },
-  "Hp.Cur": {
+  "Fs.Boss": {
     "action": {
       "param": {},
       "type": "DoNothing"
     },
     "recognition": {
       "param": {
-        "expected": [
-          "^\\d+$"
-        ],
-        "replace": [
-          [
-            "^(\\d+)/(\\d+)$",
-            "$1"
-          ]
-        ],
-        "roi": [
-          1100,
-          1265,
-          180,
-          40
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "target.class",
+            "eq": "boss"
+          }
+        }
       },
-      "type": "OCR"
+      "type": "Custom"
     }
   },
-  "Hp.Falling": {
+  "Fs.BossFar": {
     "action": {
       "param": {},
       "type": "DoNothing"
     },
     "recognition": {
       "param": {
-        "custom_recognition": "AliceCompare",
+        "custom_recognition": "AliceState",
         "custom_recognition_param": {
-          "left": {
-            "name": "hp",
-            "node": "Hp.Cur",
-            "kind": "number"
-          },
-          "op": "lt",
-          "previous": {
-            "within_ms": 5000
+          "when": {
+            "field": "target.distance",
+            "min": 5
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Fs.Enemy": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "target.kind",
+                "eq": "enemy"
+              },
+              {
+                "not": {
+                  "field": "target.class",
+                  "in": [
+                    "trap",
+                    "object"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Fs.Far": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "target.distance",
+            "min": 5
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Fs.Forbidden": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "target.class",
+            "in": [
+              "trap",
+              "object"
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Fs.Hit": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "any": [
+              {
+                "field": "self.hp",
+                "falling_ms": 3000
+              },
+              {
+                "field": "self.shield",
+                "falling_ms": 3000
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Fs.Unwanted": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "any": [
+              {
+                "field": "target.distance",
+                "min": 26
+              },
+              {
+                "all": [
+                  {
+                    "field": "target.distance",
+                    "min": 21
+                  },
+                  {
+                    "field": "target.quest",
+                    "is": false
+                  }
+                ]
+              }
+            ]
           }
         }
       },
@@ -985,7 +961,7 @@
     "recognition": {
       "param": {
         "expected": [
-          "[0-9]+/[0-9]+"
+          "^[0-9,]+/[0-9,]+"
         ],
         "roi": [
           900,
@@ -1012,23 +988,6 @@
       "type": "Custom"
     }
   },
-  "Is.Unknown": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceScreen",
-        "custom_recognition_param": {
-          "expect": [
-            "unknown"
-          ]
-        }
-      },
-      "type": "Custom"
-    }
-  },
   "MQ.Cast": {
     "action": {
       "param": {},
@@ -1045,16 +1004,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -1065,7 +1025,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -1077,13 +1036,23 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Hud",
-          "Cast.Seen",
-          "Cast.Sure"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "self.cast",
+                "eq": "casting"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Complete": {
@@ -1093,13 +1062,13 @@
         "custom_action_param": {
           "readings": [
             {
-              "name": "button",
+              "name": "w",
               "node": "Quest.Complete",
-              "kind": "text"
+              "kind": "presence"
             }
           ],
           "when": {
-            "roi": "button",
+            "roi": "w",
             "not_empty": true
           },
           "key": 70,
@@ -1128,16 +1097,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -1148,7 +1118,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -1161,11 +1130,15 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Quest.Complete"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "complete"
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Cycle": {
@@ -1175,27 +1148,14 @@
         "custom_action_param": {
           "readings": [
             {
-              "name": "objective",
-              "node": "Track.Combat",
-              "kind": "text"
-            },
-            {
-              "name": "target",
-              "node": "Tgt.Name",
-              "kind": "text"
+              "name": "hud",
+              "node": "Hud",
+              "kind": "presence"
             }
           ],
           "when": {
-            "all": [
-              {
-                "roi": "objective",
-                "not_empty": true
-              },
-              {
-                "roi": "target",
-                "not_empty": true
-              }
-            ]
+            "roi": "hud",
+            "not_empty": true
           },
           "key": 9,
           "avoid": [
@@ -1223,16 +1183,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -1243,7 +1204,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -1256,15 +1216,54 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Hud",
-          "Track.Combat",
-          "Tgt.Enemy",
-          "Tgt.Name",
-          "Tgt.Drop"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "task.verb",
+                "eq": "defeat"
+              },
+              {
+                "field": "target.kind",
+                "eq": "enemy"
+              },
+              {
+                "any": [
+                  {
+                    "field": "target.class",
+                    "in": [
+                      "trap",
+                      "object"
+                    ]
+                  },
+                  {
+                    "field": "target.distance",
+                    "min": 26
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "target.distance",
+                        "min": 21
+                      },
+                      {
+                        "field": "target.quest",
+                        "is": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Dead": {
@@ -1281,11 +1280,15 @@
     "post_delay": 0,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dead"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "dead"
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Defend": {
@@ -1428,12 +1431,13 @@
           },
           "hfov_deg": 74.8,
           "yaw_px_per_degree": 7.2,
-          "far": "Tgt.Far",
-          "unwanted": "Tgt.Drop",
           "exit": [
             "Dlg.Icon",
             "Dead"
           ],
+          "forbid": "Fs.Forbidden",
+          "hit": "Fs.Hit",
+          "target": "Fs.Enemy",
           "strafe_ms": 2500,
           "strafe": [
             "",
@@ -1458,16 +1462,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -1478,7 +1483,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -1491,12 +1495,31 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Hud",
-          "Hp.Falling"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "any": [
+                  {
+                    "field": "self.hp",
+                    "falling_ms": 3000
+                  },
+                  {
+                    "field": "self.shield",
+                    "falling_ms": 3000
+                  }
+                ]
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.DgBoss": {
@@ -1639,12 +1662,12 @@
           },
           "hfov_deg": 74.8,
           "yaw_px_per_degree": 7.2,
-          "far": "Tgt.FarSure",
+          "far": "Fs.BossFar",
           "exit": [
             "Dlg.Icon",
             "Dead"
           ],
-          "target": "Tgt.Boss",
+          "target": "Fs.Boss",
           "walk_blind": true,
           "strafe_ms": 2500,
           "strafe": [
@@ -1669,16 +1692,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -1689,7 +1713,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -1702,13 +1725,31 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Stage.Boss",
-          "Tgt.Boss"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)clione"
+              },
+              {
+                "field": "task.verb",
+                "eq": "defeat"
+              },
+              {
+                "field": "target.class",
+                "eq": "boss"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.DgCoastal": {
@@ -1913,16 +1954,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -1933,7 +1975,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -1945,13 +1986,37 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Dg.Coastal",
-          "Track.NoRocks"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)coastal ?cave"
+              },
+              {
+                "not": {
+                  "field": "task.objective",
+                  "matches": "(?i)falling ?rocks"
+                }
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.DgCoastalDeep": {
@@ -2135,16 +2200,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -2155,7 +2221,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -2167,13 +2232,35 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Dg.Coastal",
-          "Track.Rocks"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)coastal ?cave"
+              },
+              {
+                "field": "task.objective",
+                "matches": "(?i)falling ?rocks"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.DgFight": {
@@ -2316,12 +2403,15 @@
           },
           "hfov_deg": 74.8,
           "yaw_px_per_degree": 7.2,
-          "far": "Tgt.Far",
-          "unwanted": "Tgt.TooFar",
+          "far": "Fs.Far",
+          "unwanted": "Fs.Unwanted",
           "exit": [
             "Dlg.Icon",
             "Dead"
           ],
+          "forbid": "Fs.Forbidden",
+          "hit": "Fs.Hit",
+          "target": "Fs.Enemy",
           "strafe_ms": 2500,
           "strafe": [
             "",
@@ -2345,16 +2435,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -2365,7 +2456,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -2378,14 +2468,40 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Tgt.Named",
-          "Dg.Foe",
-          "Fight.Reach"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "place.kind",
+                "eq": "dungeon"
+              },
+              {
+                "field": "target.kind",
+                "eq": "enemy"
+              },
+              {
+                "not": {
+                  "field": "target.class",
+                  "in": [
+                    "trap",
+                    "object"
+                  ]
+                }
+              },
+              {
+                "field": "target.distance",
+                "max": 25
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.DgFollow": {
@@ -2506,16 +2622,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -2526,7 +2643,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -2538,13 +2654,37 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Dg.Clione",
-          "Stage.NotBoss"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)clione"
+              },
+              {
+                "not": {
+                  "field": "task.objective",
+                  "matches": "(?i)subdue"
+                }
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.DgInteract": {
@@ -2555,26 +2695,13 @@
           "readings": [
             {
               "name": "prompt",
-              "node": "Prompt",
+              "node": "St.Prompt",
               "kind": "text"
-            },
-            {
-              "name": "dungeon",
-              "node": "Dg.Mode",
-              "kind": "presence"
             }
           ],
           "when": {
-            "all": [
-              {
-                "roi": "prompt",
-                "not_empty": true
-              },
-              {
-                "roi": "dungeon",
-                "not_empty": true
-              }
-            ]
+            "roi": "prompt",
+            "matches": "^F ?[A-Z][a-z]+"
           },
           "key": 70,
           "avoid": [
@@ -2602,16 +2729,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -2622,7 +2750,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -2635,12 +2762,27 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Prompt"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "place.kind",
+                "eq": "dungeon"
+              },
+              {
+                "field": "ui.prompt_kind",
+                "eq": "interact"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.DgNav": {
@@ -2705,27 +2847,14 @@
         "custom_action_param": {
           "readings": [
             {
-              "name": "objective",
-              "node": "Track.Combat",
-              "kind": "text"
-            },
-            {
-              "name": "dungeon",
-              "node": "Dg.Mode",
+              "name": "hud",
+              "node": "Hud",
               "kind": "presence"
             }
           ],
           "when": {
-            "all": [
-              {
-                "roi": "objective",
-                "not_empty": true
-              },
-              {
-                "roi": "dungeon",
-                "not_empty": true
-              }
-            ]
+            "roi": "hud",
+            "not_empty": true
           },
           "key": 9,
           "avoid": [
@@ -2753,16 +2882,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -2773,7 +2903,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -2786,13 +2915,31 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Track.Combat",
-          "Tgt.None"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "place.kind",
+                "eq": "dungeon"
+              },
+              {
+                "field": "task.verb",
+                "eq": "defeat"
+              },
+              {
+                "field": "target.kind",
+                "eq": "none"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.DgUgaros0": {
@@ -2969,16 +3116,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -2989,7 +3137,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -3001,13 +3148,35 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Dg.Ugaros",
-          "Track.Supplies0"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)ugaros"
+              },
+              {
+                "field": "task.objective",
+                "matches": "(?i)supplies ?\\(0/5\\)"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.DgUgaros1": {
@@ -3177,16 +3346,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -3197,7 +3367,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -3209,13 +3378,35 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Dg.Ugaros",
-          "Track.Supplies1"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)ugaros"
+              },
+              {
+                "field": "task.objective",
+                "matches": "(?i)supplies ?\\(1/5\\)"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.DgUgaros2": {
@@ -3392,16 +3583,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -3412,7 +3604,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -3424,13 +3615,35 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Dg.Ugaros",
-          "Track.Supplies2"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)ugaros"
+              },
+              {
+                "field": "task.objective",
+                "matches": "(?i)supplies ?\\(2/5\\)"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.DgUgaros3": {
@@ -3611,16 +3824,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -3631,7 +3845,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -3643,13 +3856,35 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Dg.Ugaros",
-          "Track.Supplies3"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)ugaros"
+              },
+              {
+                "field": "task.objective",
+                "matches": "(?i)supplies ?\\(3/5\\)"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.DgUgaros4": {
@@ -3826,16 +4061,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -3846,7 +4082,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -3858,13 +4093,35 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Dg.Ugaros",
-          "Track.Supplies4"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)ugaros"
+              },
+              {
+                "field": "task.objective",
+                "matches": "(?i)supplies ?\\(4/5\\)"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.DgUgaros5": {
@@ -4040,16 +4297,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -4060,7 +4318,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -4072,13 +4329,35 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dg.Mode",
-          "Dg.Ugaros",
-          "Track.Chest"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)ugaros"
+              },
+              {
+                "field": "task.objective",
+                "matches": "(?i)approach ?the ?treasure"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Dialogue": {
@@ -4136,16 +4415,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -4156,7 +4436,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -4169,11 +4448,15 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dlg.Icon"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "dialogue"
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.End": {
@@ -4184,12 +4467,33 @@
     "post_delay": 0,
     "recognition": {
       "param": {
-        "all_of": [
-          "Hud",
-          "Track.Main"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "not": {
+                      "field": "place.kind",
+                      "eq": "dungeon"
+                    }
+                  }
+                ]
+              },
+              {
+                "field": "task.objective",
+                "known": true
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Fight": {
@@ -4332,12 +4636,15 @@
           },
           "hfov_deg": 74.8,
           "yaw_px_per_degree": 7.2,
-          "far": "Tgt.Far",
-          "unwanted": "Tgt.Drop",
+          "far": "Fs.Far",
+          "unwanted": "Fs.Unwanted",
           "exit": [
             "Dlg.Icon",
             "Dead"
           ],
+          "forbid": "Fs.Forbidden",
+          "hit": "Fs.Hit",
+          "target": "Fs.Enemy",
           "strafe_ms": 2500,
           "strafe": [
             "",
@@ -4361,16 +4668,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -4381,7 +4689,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -4394,17 +4701,90 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Hud",
-          "Tgt.Enemy",
-          "Tgt.Named",
-          "Tgt.Engaged",
-          "Tgt.Keep",
-          "Fight.Reach",
-          "Prompt.NoTalk"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "not": {
+                      "field": "place.kind",
+                      "eq": "dungeon"
+                    }
+                  }
+                ]
+              },
+              {
+                "field": "target.kind",
+                "eq": "enemy"
+              },
+              {
+                "not": {
+                  "field": "target.class",
+                  "in": [
+                    "trap",
+                    "object"
+                  ]
+                }
+              },
+              {
+                "any": [
+                  {
+                    "all": [
+                      {
+                        "field": "target.quest",
+                        "is": true
+                      },
+                      {
+                        "field": "target.distance",
+                        "max": 25
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "target.distance",
+                        "max": 20
+                      },
+                      {
+                        "not": {
+                          "field": "task.verb",
+                          "eq": "go"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "target.distance",
+                        "max": 10
+                      },
+                      {
+                        "field": "target.hurt",
+                        "is": true
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "not": {
+                  "field": "ui.prompt_kind",
+                  "eq": "talk"
+                }
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Fly": {
@@ -4453,16 +4833,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -4473,7 +4854,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -4485,14 +4865,33 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Hud",
-          "Sub.Named",
-          "Track.NotTalk",
-          "Mode.Flight"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "place.kind",
+                "eq": "subspace"
+              },
+              {
+                "not": {
+                  "field": "task.verb",
+                  "eq": "talk"
+                }
+              },
+              {
+                "field": "self.mode",
+                "eq": "flight"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.FlyUp": {
@@ -4542,16 +4941,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -4562,7 +4962,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -4574,14 +4973,33 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Hud",
-          "Sub.Named",
-          "Track.NotTalk",
-          "Mode.Ground"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "place.kind",
+                "eq": "subspace"
+              },
+              {
+                "not": {
+                  "field": "task.verb",
+                  "eq": "talk"
+                }
+              },
+              {
+                "field": "self.mode",
+                "eq": "ground"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Go": {
@@ -4592,13 +5010,13 @@
           "readings": [
             {
               "name": "quest",
-              "node": "Track.Main",
+              "node": "St.Track",
               "kind": "text"
             },
             {
               "name": "hud",
               "node": "Hud",
-              "kind": "text"
+              "kind": "presence"
             }
           ],
           "when": {
@@ -4647,16 +5065,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -4667,7 +5086,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -4680,12 +5098,52 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Hud",
-          "Track.Main"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "not": {
+                      "field": "place.kind",
+                      "eq": "dungeon"
+                    }
+                  }
+                ]
+              },
+              {
+                "field": "task.verb",
+                "in": [
+                  "go",
+                  "talk",
+                  "interact",
+                  "defeat"
+                ]
+              },
+              {
+                "not": {
+                  "all": [
+                    {
+                      "field": "agent.action",
+                      "eq": "MQ.Go"
+                    },
+                    {
+                      "field": "agent.misses",
+                      "min": 3
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Interact": {
@@ -4696,26 +5154,13 @@
           "readings": [
             {
               "name": "prompt",
-              "node": "Prompt",
+              "node": "St.Prompt",
               "kind": "text"
-            },
-            {
-              "name": "dist",
-              "node": "Track.Near",
-              "kind": "presence"
             }
           ],
           "when": {
-            "all": [
-              {
-                "roi": "prompt",
-                "not_empty": true
-              },
-              {
-                "roi": "dist",
-                "not_empty": true
-              }
-            ]
+            "roi": "prompt",
+            "matches": "^F ?[A-Z][a-z]+"
           },
           "key": 70,
           "avoid": [
@@ -4743,16 +5188,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -4763,7 +5209,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -4776,13 +5221,37 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Hud",
-          "Track.Near",
-          "Prompt"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "not": {
+                      "field": "place.kind",
+                      "eq": "dungeon"
+                    }
+                  }
+                ]
+              },
+              {
+                "field": "ui.prompt_kind",
+                "eq": "interact"
+              },
+              {
+                "field": "task.distance",
+                "max": 5
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Menu": {
@@ -4792,13 +5261,13 @@
         "custom_action_param": {
           "readings": [
             {
-              "name": "menu",
-              "node": "Menu.Open",
+              "name": "w",
+              "node": "Menu.Close",
               "kind": "presence"
             }
           ],
           "when": {
-            "roi": "menu",
+            "roi": "w",
             "not_empty": true
           },
           "key": 27,
@@ -4827,16 +5296,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -4847,7 +5317,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -4860,11 +5329,15 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Menu.Open"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "menu"
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Moving": {
@@ -4883,16 +5356,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -4903,7 +5377,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -4915,12 +5388,23 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Hud",
-          "AutoMove"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "self.automove",
+                "is": true
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Popup": {
@@ -4930,13 +5414,13 @@
         "custom_action_param": {
           "readings": [
             {
-              "name": "close",
+              "name": "w",
               "node": "Popup.Close",
-              "kind": "text"
+              "kind": "presence"
             }
           ],
           "when": {
-            "roi": "close",
+            "roi": "w",
             "not_empty": true
           },
           "key": 27,
@@ -4965,16 +5449,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -4985,7 +5470,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -4998,11 +5482,15 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Popup.Close"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "popup"
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Retry": {
@@ -5021,16 +5509,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -5041,7 +5530,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -5111,16 +5599,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -5131,7 +5620,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -5144,12 +5632,15 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Dead",
-          "Revive"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "dead"
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Rewards": {
@@ -5159,13 +5650,13 @@
         "custom_action_param": {
           "readings": [
             {
-              "name": "button",
+              "name": "w",
               "node": "Rewards.Confirm",
-              "kind": "text"
+              "kind": "presence"
             }
           ],
           "when": {
-            "roi": "button",
+            "roi": "w",
             "not_empty": true
           },
           "key": 70,
@@ -5194,16 +5685,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -5214,7 +5706,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -5227,12 +5718,15 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Rewards.Title",
-          "Rewards.Confirm"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "rewards"
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Stuck": {
@@ -5241,7 +5735,7 @@
         "custom_action": "AliceResolve",
         "custom_action_param": {
           "kind": "unknown_screen",
-          "reason": "main quest: no calibrated state matched (see the last frame)"
+          "reason": "main quest: no state matched (see the last frame)"
         }
       },
       "type": "Custom"
@@ -5256,16 +5750,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -5276,7 +5771,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -5294,27 +5788,14 @@
         "custom_action_param": {
           "readings": [
             {
-              "name": "objective",
-              "node": "Track.Combat",
-              "kind": "text"
-            },
-            {
-              "name": "dist",
-              "node": "Track.Near",
+              "name": "hud",
+              "node": "Hud",
               "kind": "presence"
             }
           ],
           "when": {
-            "all": [
-              {
-                "roi": "objective",
-                "not_empty": true
-              },
-              {
-                "roi": "dist",
-                "not_empty": true
-              }
-            ]
+            "roi": "hud",
+            "not_empty": true
           },
           "key": 9,
           "avoid": [
@@ -5342,16 +5823,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -5362,7 +5844,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -5375,15 +5856,41 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Hud",
-          "Track.Main",
-          "Track.Combat",
-          "Track.Near",
-          "Tgt.None"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "not": {
+                      "field": "place.kind",
+                      "eq": "dungeon"
+                    }
+                  }
+                ]
+              },
+              {
+                "field": "task.verb",
+                "eq": "defeat"
+              },
+              {
+                "field": "task.distance",
+                "max": 5
+              },
+              {
+                "field": "target.kind",
+                "eq": "none"
+              }
+            ]
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MQ.Wait": {
@@ -5402,16 +5909,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -5422,7 +5930,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -5434,11 +5941,15 @@
     "rate_limit": 300,
     "recognition": {
       "param": {
-        "all_of": [
-          "Is.Unknown"
-        ]
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "other"
+          }
+        }
       },
-      "type": "And"
+      "type": "Custom"
     }
   },
   "MainQuest": {
@@ -5456,16 +5967,17 @@
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
-      "MQ.Interact",
-      "MQ.DgInteract",
-      "MQ.FlyUp",
-      "MQ.Fly",
       "MQ.Fight",
       "MQ.DgFight",
       "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
       "MQ.Cycle",
       "MQ.Target",
       "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
       "MQ.DgFollow",
       "MQ.DgCoastal",
       "MQ.DgCoastalDeep",
@@ -5476,7 +5988,6 @@
       "MQ.DgUgaros4",
       "MQ.DgUgaros5",
       "MQ.DgNav",
-      "MQ.Moving",
       "MQ.Go",
       "MQ.End",
       "MQ.Wait"
@@ -5515,166 +6026,6 @@
       "type": "TemplateMatch"
     }
   },
-  "Menu.Framed": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Menu.Close",
-          "Menu.Window"
-        ]
-      },
-      "type": "And"
-    }
-  },
-  "Menu.None": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceAbsent",
-        "custom_recognition_param": {
-          "node": "Menu.Close"
-        }
-      },
-      "type": "Custom"
-    }
-  },
-  "Menu.Open": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Menu.Framed",
-          "Menu.Settings"
-        ]
-      },
-      "type": "Or"
-    }
-  },
-  "Menu.Settings": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "^Settings$"
-        ],
-        "roi": [
-          70,
-          20,
-          330,
-          75
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Menu.Title": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "^[A-Z][a-z]+([:;]? ?[A-Z][a-z]+)*$"
-        ],
-        "roi": [
-          70,
-          20,
-          330,
-          75
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Menu.Window": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Hud",
-          "Menu.Title"
-        ]
-      },
-      "type": "Or"
-    }
-  },
-  "Mode.Flight": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "Flight"
-        ],
-        "roi": [
-          2290,
-          1365,
-          250,
-          45
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Mode.Ground": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "Ground"
-        ],
-        "roi": [
-          2290,
-          1365,
-          250,
-          45
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Mode.Swim": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "Swim"
-        ],
-        "roi": [
-          2290,
-          1365,
-          250,
-          45
-        ]
-      },
-      "type": "OCR"
-    }
-  },
   "Popup.Close": {
     "action": {
       "param": {},
@@ -5704,41 +6055,6 @@
       "param": {
         "expected": [
           "^F ?[A-Z][a-z]+$"
-        ],
-        "roi": [
-          760,
-          520,
-          1040,
-          560
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Prompt.NoTalk": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceAbsent",
-        "custom_recognition_param": {
-          "node": "Prompt.Talk"
-        }
-      },
-      "type": "Custom"
-    }
-  },
-  "Prompt.Talk": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "^F ?Talk$"
         ],
         "roi": [
           760,
@@ -5862,26 +6178,6 @@
       "type": "OCR"
     }
   },
-  "St.Hud": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "^[0-9,]+/[0-9,]+"
-        ],
-        "roi": [
-          900,
-          1255,
-          760,
-          60
-        ]
-      },
-      "type": "OCR"
-    }
-  },
   "St.Mode": {
     "action": {
       "param": {},
@@ -5911,6 +6207,23 @@
           100,
           330,
           36
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.Prompt": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          760,
+          520,
+          1040,
+          560
         ]
       },
       "type": "OCR"
@@ -5979,45 +6292,27 @@
           2440,
           368,
           120,
-          64
+          108
         ]
       },
       "type": "OCR"
     }
   },
-  "Stage.Boss": {
+  "St.WinTitle": {
     "action": {
       "param": {},
       "type": "DoNothing"
     },
     "recognition": {
       "param": {
-        "expected": [
-          "Subdue ?Lake ?Guardian"
-        ],
         "roi": [
-          2190,
-          380,
-          370,
-          160
+          70,
+          20,
+          330,
+          75
         ]
       },
       "type": "OCR"
-    }
-  },
-  "Stage.NotBoss": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceAbsent",
-        "custom_recognition_param": {
-          "node": "Stage.Boss"
-        }
-      },
-      "type": "Custom"
     }
   },
   "Sub.Marker": {
@@ -6050,26 +6345,6 @@
       "type": "TemplateMatch"
     }
   },
-  "Sub.Named": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "Subspace ?of ?Ascension"
-        ],
-        "roi": [
-          2200,
-          100,
-          330,
-          36
-        ]
-      },
-      "type": "OCR"
-    }
-  },
   "Tgt.Bar": {
     "action": {
       "param": {},
@@ -6092,199 +6367,6 @@
         ]
       },
       "type": "TemplateMatch"
-    }
-  },
-  "Tgt.Boss": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "Lake ?Guard"
-        ],
-        "roi": [
-          1000,
-          30,
-          600,
-          50
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Tgt.Brawl": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Tgt.Melee",
-          "Tgt.Hurt"
-        ]
-      },
-      "type": "And"
-    }
-  },
-  "Tgt.Chase": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(^|[^0-9])([5-9]|1[0-9]|2[0-5])m"
-        ],
-        "roi": [
-          1420,
-          38,
-          90,
-          32
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Tgt.Close": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(^|[^0-9])([0-9Oo]|1[0-9]|20)m"
-        ],
-        "roi": [
-          1420,
-          38,
-          90,
-          32
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Tgt.CloseFight": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Tgt.InReach",
-          "Track.Fightable"
-        ]
-      },
-      "type": "And"
-    }
-  },
-  "Tgt.Drop": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Tgt.Stray",
-          "Tgt.TooFar",
-          "Tgt.Trap",
-          "Tgt.Object"
-        ]
-      },
-      "type": "Or"
-    }
-  },
-  "Tgt.Enemy": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Tgt.Yellow",
-          "Tgt.Bar"
-        ]
-      },
-      "type": "And"
-    }
-  },
-  "Tgt.Engaged": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Tgt.Quest",
-          "Tgt.CloseFight",
-          "Tgt.Brawl"
-        ]
-      },
-      "type": "Or"
-    }
-  },
-  "Tgt.Far": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(^|[^0-9])([5-9]|[1-9][0-9]+)m"
-        ],
-        "roi": [
-          1420,
-          38,
-          90,
-          32
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Tgt.Far2": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(^|[^0-9])([5-9]|[1-9][0-9]+)m"
-        ],
-        "roi": [
-          1425,
-          36,
-          85,
-          36
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Tgt.FarSure": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Tgt.Far",
-          "Tgt.Far2"
-        ]
-      },
-      "type": "And"
     }
   },
   "Tgt.Hurt": {
@@ -6320,218 +6402,6 @@
       "type": "ColorMatch"
     }
   },
-  "Tgt.InReach": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Tgt.NearText",
-          "Tgt.Close",
-          "Tgt.NotFar"
-        ]
-      },
-      "type": "Or"
-    }
-  },
-  "Tgt.Keep": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceAbsent",
-        "custom_recognition_param": {
-          "node": "Tgt.Drop"
-        }
-      },
-      "type": "Custom"
-    }
-  },
-  "Tgt.Melee": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(^|[^0-9])([0-9Oo]|10)m"
-        ],
-        "roi": [
-          1420,
-          38,
-          90,
-          32
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Tgt.Mid": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(^|[^0-9])(2[1-5])m"
-        ],
-        "roi": [
-          1420,
-          38,
-          90,
-          32
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Tgt.Name": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "[A-Za-z]{3,}"
-        ],
-        "roi": [
-          1000,
-          30,
-          600,
-          50
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Tgt.NameY": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "color_filter": "Tgt.Yellow",
-        "expected": [
-          "[A-Za-z]{3,}"
-        ],
-        "roi": [
-          1000,
-          30,
-          600,
-          50
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Tgt.Named": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Tgt.Name",
-          "Tgt.NameY"
-        ]
-      },
-      "type": "Or"
-    }
-  },
-  "Tgt.NearText": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(^|[^0-9])[0-4Oo]m"
-        ],
-        "roi": [
-          1420,
-          38,
-          90,
-          32
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Tgt.None": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceAbsent",
-        "custom_recognition_param": {
-          "node": "Tgt.Name"
-        }
-      },
-      "type": "Custom"
-    }
-  },
-  "Tgt.NotFar": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceAbsent",
-        "custom_recognition_param": {
-          "node": "Tgt.Far"
-        }
-      },
-      "type": "Custom"
-    }
-  },
-  "Tgt.NotQuest": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceAbsent",
-        "custom_recognition_param": {
-          "node": "Tgt.Quest"
-        }
-      },
-      "type": "Custom"
-    }
-  },
-  "Tgt.Object": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(?i)(chest|coll?ect|odyl|suppl(y|ies)|corpse|crate|remnant|tablet|device)"
-        ],
-        "roi": [
-          1000,
-          30,
-          600,
-          50
-        ]
-      },
-      "type": "OCR"
-    }
-  },
   "Tgt.Quest": {
     "action": {
       "param": {},
@@ -6554,61 +6424,6 @@
         ]
       },
       "type": "TemplateMatch"
-    }
-  },
-  "Tgt.Stray": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "all_of": [
-          "Tgt.NotQuest",
-          "Tgt.Mid"
-        ]
-      },
-      "type": "And"
-    }
-  },
-  "Tgt.TooFar": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(^|[^0-9])(2[6-9]|[3-9][0-9]|[1-9][0-9]{2,})m"
-        ],
-        "roi": [
-          1420,
-          38,
-          90,
-          32
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Tgt.Trap": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(?i)self.?destruct|trap"
-        ],
-        "roi": [
-          1000,
-          30,
-          600,
-          50
-        ]
-      },
-      "type": "OCR"
     }
   },
   "Tgt.Yellow": {
@@ -6644,103 +6459,6 @@
       "type": "ColorMatch"
     }
   },
-  "Track.Chest": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(?i)approach ?the ?treasure"
-        ],
-        "roi": [
-          2190,
-          380,
-          370,
-          160
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Track.Combat": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "color_filter": "Track.White",
-        "expected": [
-          "(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge)"
-        ],
-        "roi": [
-          2190,
-          380,
-          370,
-          160
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Track.CombatAny": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(?i)(defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge)"
-        ],
-        "roi": [
-          2190,
-          380,
-          370,
-          160
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Track.Fightable": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Track.Combat",
-          "Track.CombatAny",
-          "Track.NotGo"
-        ]
-      },
-      "type": "Or"
-    }
-  },
-  "Track.Go": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(?i)(go ?to|updraft|enter ?the)"
-        ],
-        "roi": [
-          2190,
-          380,
-          370,
-          160
-        ]
-      },
-      "type": "OCR"
-    }
-  },
   "Track.Icon": {
     "action": {
       "param": {},
@@ -6772,296 +6490,6 @@
         ]
       },
       "type": "ColorMatch"
-    }
-  },
-  "Track.Main": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "\\[L[vy]\\.? ?\\d+\\]"
-        ],
-        "roi": [
-          2190,
-          380,
-          370,
-          160
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Track.Near": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Track.NearHi",
-          "Track.NearLo"
-        ]
-      },
-      "type": "Or"
-    }
-  },
-  "Track.NearHi": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(^|[^0-9])[0-5Oo]m$"
-        ],
-        "roi": [
-          2440,
-          368,
-          120,
-          64
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Track.NearLo": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(^|[^0-9])[0-5Oo]m$"
-        ],
-        "roi": [
-          2440,
-          412,
-          120,
-          64
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Track.NoLevel": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceAbsent",
-        "custom_recognition_param": {
-          "node": "Track.Main"
-        }
-      },
-      "type": "Custom"
-    }
-  },
-  "Track.NoRocks": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceAbsent",
-        "custom_recognition_param": {
-          "node": "Track.Rocks"
-        }
-      },
-      "type": "Custom"
-    }
-  },
-  "Track.NotGo": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceAbsent",
-        "custom_recognition_param": {
-          "node": "Track.Go"
-        }
-      },
-      "type": "Custom"
-    }
-  },
-  "Track.NotTalk": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceAbsent",
-        "custom_recognition_param": {
-          "node": "Track.Talk"
-        }
-      },
-      "type": "Custom"
-    }
-  },
-  "Track.Rocks": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(?i)falling ?rocks"
-        ],
-        "roi": [
-          2190,
-          380,
-          370,
-          160
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Track.Supplies0": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "supplies ?\\(0/5\\)"
-        ],
-        "roi": [
-          2190,
-          380,
-          370,
-          160
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Track.Supplies1": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "supplies ?\\(1/5\\)"
-        ],
-        "roi": [
-          2190,
-          380,
-          370,
-          160
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Track.Supplies2": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "supplies ?\\(2/5\\)"
-        ],
-        "roi": [
-          2190,
-          380,
-          370,
-          160
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Track.Supplies3": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "supplies ?\\(3/5\\)"
-        ],
-        "roi": [
-          2190,
-          380,
-          370,
-          160
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Track.Supplies4": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "supplies ?\\(4/5\\)"
-        ],
-        "roi": [
-          2190,
-          380,
-          370,
-          160
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Track.Talk": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "(?i)talk ?to"
-        ],
-        "roi": [
-          2190,
-          380,
-          370,
-          160
-        ]
-      },
-      "type": "OCR"
-    }
-  },
-  "Track.Tracked": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "any_of": [
-          "Track.Icon",
-          "Dg.Named"
-        ]
-      },
-      "type": "Or"
     }
   },
   "Track.White": {

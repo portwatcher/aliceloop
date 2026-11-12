@@ -321,3 +321,36 @@ func TestRunReadsTheExitOnEveryFrame(t *testing.T) {
 		t.Fatalf("%v %+v: exit read on %d frames, checks on %d", err, res, frames, checks)
 	}
 }
+
+// A forbidden target (a trap, the quest object being searched) is never
+// attacked, even while something else hits the character: the fighter
+// looks for another target instead (rehearse-review.md §2.2).
+func TestAForbiddenTargetIsNotFoughtEvenWhenHit(t *testing.T) {
+	f, _ := New(slottedSpec(), Params{YawPxPerDeg: 7.2})
+	n, fwd, last := feed(f, 5*time.Second, func(ms int) (Features, Checks) {
+		ft := enemyAhead(46, 46, 46)
+		ft.HP = 0.9 - float64(ms)/15000 // falling: something hits
+		return ft, Checks{Forbidden: true}
+	})
+	for _, k := range []string{"E", "R", "T", "LMB", "RMB"} {
+		if n[k] > 0 {
+			t.Errorf("pressed %s %d times at a forbidden target", k, n[k])
+		}
+	}
+	if fwd > 0 || n["TAB"] == 0 || !last.Status.Forbidden {
+		t.Fatalf("forward %d ticks, presses %v, end %+v", fwd, n, last)
+	}
+}
+
+// A defence entered on a hit the recipe's state saw answers at once,
+// without waiting for another hit (rehearse-review.md §2.3).
+func TestADefenceTakesTheRecipesHit(t *testing.T) {
+	f, _ := New(slottedSpec(), Params{YawPxPerDeg: 7.2, WaitHitMS: 1500})
+	n, _, last := feed(f, 2*time.Second, func(int) (Features, Checks) {
+		// health steady (between an enemy's slow attacks), nothing selected
+		return Features{HP: 0.7, Bright: make([]float64, 6), Width: 400, Height: 300}, Checks{Hit: true}
+	})
+	if n["TAB"] == 0 || last.Status.Waiting {
+		t.Fatalf("the recipe's hit was not answered: presses %v, end %+v", n, last)
+	}
+}

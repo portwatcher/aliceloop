@@ -111,6 +111,11 @@ type Checks struct {
 	// too far to chase); Danger: an attack is coming (a cast bar's name, a
 	// warning); Exit: the fight is over for the recipe (a dialogue).
 	Far, Close, Unwanted, Danger, Exit bool
+	// Forbidden: the target must not be attacked even when something hits
+	// the character (a trap, an object being searched). Hit: the recipe
+	// saw the character hit lately (its state), which counts as a hit the
+	// fight saw itself.
+	Forbidden, Hit bool
 	// Target, when TargetRead, says the target is selected in place of the
 	// name's colour (a boss whose name is not an enemy's colour).
 	Target, TargetRead bool
@@ -119,8 +124,9 @@ type Checks struct {
 // Status is the fighter's state at a tick, for the log.
 type Status struct {
 	Target      bool    `json:"target"`
-	Unwanted    bool    `json:"unwanted,omitempty"` // the target is not one to fight, and it does not hit
-	Waiting     bool    `json:"waiting,omitempty"`  // a defence waiting for a hit
+	Unwanted    bool    `json:"unwanted,omitempty"`  // the target is not one to fight, and it does not hit
+	Forbidden   bool    `json:"forbidden,omitempty"` // the target is never one to fight
+	Waiting     bool    `json:"waiting,omitempty"`   // a defence waiting for a hit
 	Marker      bool    `json:"marker"`
 	AimDeg      float64 `json:"aim_deg"`
 	HP          float64 `json:"hp"`
@@ -222,7 +228,10 @@ func (f *Fighter) OnFrame(ft Features, c Checks, captured time.Time) {
 	f.pickMark(&ft, captured)
 	f.f, f.c, f.frameAt = ft, c, captured
 	f.watchHealth(ft.HP, captured)
-	if f.selected() && (!c.Unwanted || f.hurt(captured)) {
+	if c.Hit {
+		f.lastHurt = captured
+	}
+	if f.selected() && !c.Forbidden && (!c.Unwanted || f.hurt(captured)) {
 		f.lastTarget = captured
 	}
 	f.watchSlots(ft, captured)
@@ -315,8 +324,10 @@ func (f *Fighter) Tick(now time.Time) Decision {
 	}
 	st := Status{Target: target, Marker: f.f.Marker, HP: f.f.HP, Selects: f.selects,
 		UnderAttack: f.hurt(now), Far: f.c.Far && target, Unconfirmed: f.unconfirmed()}
-	// an unwanted target is fought only while something hits the character
-	wanted := target && (!f.c.Unwanted || st.UnderAttack)
+	// an unwanted target is fought only while something hits the
+	// character; a forbidden one never
+	st.Forbidden = target && f.c.Forbidden
+	wanted := target && !f.c.Forbidden && (!f.c.Unwanted || st.UnderAttack)
 	st.Unwanted = target && !wanted
 	if !wanted {
 		st.IdleS = now.Sub(idleFrom).Seconds()

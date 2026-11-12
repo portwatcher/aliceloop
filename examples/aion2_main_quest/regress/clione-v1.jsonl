@@ -1,0 +1,24 @@
+{"frame": "000001.jpg", "t": 0, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000002.jpg", "t": 10, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000003.jpg", "t": 20, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000004.jpg", "t": 30, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000005.jpg", "t": 40, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000006.jpg", "t": 50, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000007.jpg", "t": 60, "decisions": ["MQ.Go", "MQ.Moving"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000008.jpg", "t": 70, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000009.jpg", "t": 80, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000010.jpg", "t": 90, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000011.jpg", "t": 100, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000012.jpg", "t": 110, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000013.jpg", "t": 120, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000014.jpg", "t": 130, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000015.jpg", "t": 140, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000016.jpg", "t": 150, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000017.jpg", "t": 160, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000018.jpg", "t": 170, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000019.jpg", "t": 180, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000020.jpg", "t": 190, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000021.jpg", "t": 200, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000022.jpg", "t": 210, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000023.jpg", "t": 220, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000024.jpg", "t": 230, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}

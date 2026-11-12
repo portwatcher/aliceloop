@@ -1,0 +1,193 @@
+package state_test
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/state"
+)
+
+// The boundary clips of docs/state-design.md §10.3, played as readings
+// through the Aion 2 recipe's own state block and its decisions'
+// conditions: what the dispatch would do at each step.
+
+type aionRecipe struct {
+	Nodes []struct {
+		Name        string `json:"name"`
+		Recognition struct {
+			Type  string        `json:"type"`
+			State *state.Params `json:"state"`
+		} `json:"recognition"`
+	} `json:"nodes"`
+	State state.Spec `json:"state"`
+}
+
+type scene struct {
+	t       *testing.T
+	r       aionRecipe
+	s       *state.Store
+	at      time.Time
+	key     uint64
+	byRead  map[string]string // reading name -> node
+	readNow map[string]node.Observation
+}
+
+func loadAion(t *testing.T) *scene {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "examples", "aion2_main_quest", "recipe.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var r aionRecipe
+	if err := json.Unmarshal(raw, &r); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.State.Validate(nil); err != nil {
+		t.Fatal(err)
+	}
+	sc := &scene{t: t, r: r, s: state.NewStore(r.State), at: time.Unix(5000, 0), byRead: map[string]string{}}
+	for _, rd := range r.State.Readings {
+		sc.byRead[rd.Name] = rd.Node
+	}
+	return sc
+}
+
+// world is a frame of the world: the HUD up, with the given readings (by
+// the state's reading names: "tname" is the target bar's text).
+func (sc *scene) world(dt time.Duration, readings map[string]string) {
+	sc.t.Helper()
+	obs := map[string]node.Observation{sc.byRead["hud"]: {Hit: true, Boxes: []node.Box{{Text: "767/767"}}}}
+	if _, ok := readings["hp"]; !ok {
+		readings["hp"] = "767/767"
+	}
+	for name, text := range readings {
+		n, ok := sc.byRead[name]
+		if !ok {
+			sc.t.Fatalf("no reading %s", name)
+		}
+		switch text {
+		case "hit":
+			obs[n] = node.Observation{Hit: true, Count: 900}
+		case "":
+			obs[n] = node.Observation{}
+		default:
+			obs[n] = node.Observation{Hit: true, Boxes: []node.Box{{Text: text}}}
+		}
+	}
+	sc.at = sc.at.Add(dt)
+	sc.key++
+	sc.s.Update(sc.at, sc.key, fake(obs))
+}
+
+type fake map[string]node.Observation
+
+func (f fake) Observe(name string) (node.Observation, error) { return f[name], nil }
+
+// holds says what the node's AliceState condition is now.
+func (sc *scene) holds(name string) state.Tri {
+	sc.t.Helper()
+	for _, n := range sc.r.Nodes {
+		if n.Name == name && n.Recognition.State != nil {
+			return sc.s.Eval(n.Recognition.State.When, sc.at)
+		}
+	}
+	sc.t.Fatalf("no AliceState node %s", name)
+	return state.Unknown
+}
+
+func (sc *scene) want(name string, want state.Tri) {
+	sc.t.Helper()
+	if got := sc.holds(name); got != want {
+		sc.t.Fatalf("%s at +%v: %s, want %s; state %v", name, sc.at.Sub(time.Unix(5000, 0)), got, want, sc.s.Values(sc.at))
+	}
+}
+
+const ms = time.Millisecond
+
+func enemy(name, dist string) map[string]string {
+	return map[string]string{"tbar": "hit", "tyellow": "hit", "tname": "5" + name + " " + dist, "tdist": dist,
+		"track": "Defeat the group of Drakan (3/11)", "trackdist": "the... 12m", "place": "Lacrima Cliff"}
+}
+
+// The target changes from an enemy to an object (Tab, or the enemy died
+// beside a chest): the old distance is forgotten and the object is never
+// fought.
+func TestAionTargetTurnsIntoAnObject(t *testing.T) {
+	sc := loadAion(t)
+	for range 3 {
+		sc.world(300*ms, enemy("Drakan Tracker", "8m"))
+	}
+	sc.want("MQ.Fight", state.True)
+	chest := map[string]string{"tbar": "hit", "tname": "Rohin's Supply Chest 3m", "tdist": "3m", "track": "Defeat the group of Drakan (3/11)", "trackdist": "the... 12m"}
+	sc.world(300*ms, chest)
+	sc.want("Fs.Forbidden", state.True)
+	sc.want("MQ.Fight", state.False)
+	sc.want("Fs.Enemy", state.False)
+}
+
+// Something hits the character while the quest object is selected: the
+// defence starts, and the object stays forbidden.
+func TestAionHitWhileAnObjectIsSelected(t *testing.T) {
+	sc := loadAion(t)
+	chest := func(hp string) map[string]string {
+		return map[string]string{"tbar": "hit", "tname": "Rohin's Supply Chest 3m", "tdist": "3m", "hp": hp,
+			"track": "Find Rohin's supplies (2/5)", "place": "Ugaros Thieves Campsite"}
+	}
+	sc.world(300*ms, chest("767/767"))
+	sc.world(300*ms, chest("700/767"))
+	sc.want("MQ.Defend", state.True)
+	sc.want("Fs.Forbidden", state.True)
+	sc.want("Fs.Hit", state.True)
+}
+
+// One hit, then two seconds without another (a slow enemy): the evidence
+// of the hit still stands, so the defence answers at once.
+func TestAionOneHitThenQuiet(t *testing.T) {
+	sc := loadAion(t)
+	sc.world(300*ms, map[string]string{"hp": "767/767(+425)", "track": "Go to Lacrima Cliff", "trackdist": "the... 40m"})
+	sc.world(300*ms, map[string]string{"hp": "767/767(+300)", "track": "Go to Lacrima Cliff", "trackdist": "the... 40m"})
+	for range 6 {
+		sc.world(300*ms, map[string]string{"hp": "767/767(+300)", "track": "Go to Lacrima Cliff", "trackdist": "the... 40m"})
+	}
+	sc.want("Fs.Hit", state.True)
+	sc.want("MQ.Defend", state.True)
+	sc.world(1500*ms, map[string]string{"hp": "767/767(+300)", "track": "Go to Lacrima Cliff", "trackdist": "the... 40m"})
+	sc.want("MQ.Defend", state.False)
+}
+
+// The distance reads nothing: a short loss keeps the last reading, a long
+// one leaves it unknown, and an unknown distance starts no fight.
+func TestAionDistanceReadsNothing(t *testing.T) {
+	sc := loadAion(t)
+	for range 3 {
+		sc.world(300*ms, enemy("Drakan Tracker", "14m"))
+	}
+	sc.want("MQ.Fight", state.True)
+	lost := enemy("Drakan Tracker", "")
+	lost["tname"] = "5Drakan Tracker"
+	sc.world(400*ms, lost)
+	sc.want("MQ.Fight", state.True)
+	for range 6 {
+		sc.world(400*ms, lost)
+	}
+	sc.want("MQ.Fight", state.Unknown)
+}
+
+// The fight is over and the objective is a walk: the loop goes back to
+// Alt+1.
+func TestAionWalkOnAfterTheFight(t *testing.T) {
+	sc := loadAion(t)
+	for range 3 {
+		sc.world(300*ms, enemy("Drakan Tracker", "4m"))
+	}
+	sc.want("MQ.Fight", state.True)
+	for range 3 {
+		sc.world(300*ms, map[string]string{"tbar": "", "track": "Go to Lacrima Cliff", "trackdist": "the... 120m", "place": "Lacrima Cliff"})
+	}
+	sc.want("MQ.Fight", state.False)
+	sc.want("MQ.Go", state.True)
+}
