@@ -22,6 +22,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/node"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/state"
 )
 
 // Backend implements harness.Backend. Every operation runs on its own
@@ -291,6 +292,25 @@ func (b *Backend) testNodes(img image.Image, names []string, recognize func(*maa
 		}
 	}
 	return out, nil
+}
+
+// UpdateState updates the loaded recipe's state from img and returns the
+// update's record and every field after it; ok is false without a state
+// declaration (maaext.Workbench.UpdateState).
+func (b *Backend) UpdateState(ctx context.Context, img image.Image) (state.Frame, map[string]state.FieldView, bool, error) {
+	type out struct {
+		fr   state.Frame
+		snap map[string]state.FieldView
+		ok   bool
+	}
+	got, err := native(ctx, b, "update_state", b.callTimeout(), func() (out, error) {
+		if err := b.live(); err != nil {
+			return out{}, err
+		}
+		fr, snap, ok, err := b.w.UpdateState(img)
+		return out{fr, snap, ok}, err
+	})
+	return got.fr, got.snap, got.ok, err
 }
 
 func (b *Backend) Classify(ctx context.Context, img image.Image) (string, error) {

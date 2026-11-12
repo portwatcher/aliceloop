@@ -100,6 +100,10 @@ func (b Recipe) recognition(r Recognition) map[string]any {
 		param["all_of"] = r.AllOf
 	case Or:
 		param["any_of"] = r.AnyOf
+	case node.State:
+		typ = "Custom"
+		param["custom_recognition"] = r.Type
+		param["custom_recognition_param"] = r.State
 	case node.Screen, node.Compare, node.Decide, node.Heading, node.Bearing, node.Absent:
 		typ = "Custom"
 		param["custom_recognition"] = r.Type

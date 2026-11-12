@@ -47,7 +47,7 @@ ALICELOOP_LLM_PROVIDER=claude_code aliceloop rehearse examples/aion2_main_quest 
 | 文件 | 内容 |
 | --- | --- |
 | `frames/` | 抽出的帧 |
-| `decisions.jsonl` | 每帧一行：视频秒、帧、进入的状态（没有命中为空）、它的动作摘要（按键写成键名）、之前没命中的状态 `missed`、之后也命中的状态 `also`、识别出错的节点、耗时 |
+| `decisions.jsonl` | 每帧一行：视频秒、帧、进入的状态（没有命中为空）、它的动作摘要（按键写成键名）、之前没命中的状态 `missed`、之后也命中的状态 `also`、识别出错的节点、耗时；配方有 `state` 块时还有这一帧更新后已知的状态字段 `facts`、这一帧读了的读数和原始结果 `readings`（OCR 文字、像素数、耗时）、被估计方式拒绝的观测 `rejected`（2026-11-12，[state-design.md](state-design.md)） |
 | `scores.jsonl` | 每个被打分的帧：状态、模型认为该做什么（`should`）、对应的状态（`expected_state`）、0–10 分、理由、是否复用 |
 | `summary.json` | 汇总：帧数、打分数、复用数、均分、低分数、中位耗时、状态时间线、按「进入 → 应进入」分组的发现、与基线的对比 |
 | `report.md` | 给人看的报告：结论、发现（最低分在前，附帧路径）、各状态统计、时间线 |

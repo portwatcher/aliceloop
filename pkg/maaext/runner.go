@@ -16,6 +16,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
+	"github.com/portwatcher/aliceloop/pkg/state"
 )
 
 // Runner runs a verified recipe through Maa's Tasker for the agent loop:
@@ -142,6 +143,9 @@ func (r *Runner) open(ctx context.Context, b *recipe.Loaded, run *evidence.Run) 
 	rt.LogDir, rt.SaveDraw = run.MaaLogDir(), r.SaveDraw
 	components := &Components{Catalog: b.Catalog(), Decider: r.Decider, Resolvers: r.Resolvers, Notify: r.Notify, Navigation: b, Recoveries: recoveries(b.Recoveries),
 		Android: b.Game.Platform == recipe.PlatformAndroid, Map3D: r.Map3D, Calibration: prof}
+	if b.State != nil {
+		components.State = state.NewStore(*b.State)
+	}
 	if dc, ok := custom.(*DriverController); ok {
 		// The driver's own input keeps Maa's controller queue out of every
 		// step; a Maa controller sends through its own key and move posts.

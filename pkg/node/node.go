@@ -25,6 +25,10 @@ const (
 	Decide  = "AliceDecide"  // recognition: pick one eligible next candidate
 	Heading = "AliceHeading" // recognition: the facing a HUD marker shows, in degrees
 	Bearing = "AliceBearing" // recognition: direction, distance or turn between two boxes
+	// State is AliceState: a condition on the run's estimated state
+	// (pkg/state); its parameters live there, as pkg/state reads frames
+	// through this package.
+	State = "AliceState"
 	// Absent is declared in absent.go: a recognition that hits when a node misses.
 
 	Require     = "AliceRequire"     // action: input authorized on one fresh frame
@@ -37,7 +41,7 @@ const (
 
 // Recognitions and Actions list the component names by kind.
 var (
-	Recognitions = []string{Screen, Compare, Decide, Heading, Bearing, Absent}
+	Recognitions = []string{Screen, Compare, Decide, Heading, Bearing, Absent, State}
 	Actions      = []string{Require, Snapshot, VerifyDelta, Navigate, Combat, Resolve}
 )
 

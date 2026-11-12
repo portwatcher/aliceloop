@@ -36,6 +36,7 @@ type navigateDetail struct {
 // navigate is AliceNavigate. The pipeline is blocked for the whole leg;
 // every observation is a fresh controller capture.
 func (c *Components) navigate(ctx *maa.Context, arg *maa.CustomActionArg) bool {
+	defer c.noteAction(arg.CurrentTaskName)
 	var p node.NavigateParams
 	err := decode(arg.CustomActionParam, &p)
 	if err == nil {

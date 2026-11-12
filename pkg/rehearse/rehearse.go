@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/recipe"
+	"github.com/portwatcher/aliceloop/pkg/state"
 )
 
 // Frame is one sampled frame: its time in the video (seconds) and file.
@@ -57,6 +58,13 @@ type Decision struct {
 	Also   []string          `json:"also,omitempty"`
 	Errors map[string]string `json:"errors,omitempty"`
 	MS     float64           `json:"ms"`
+	// Facts are the recipe's state fields known after this frame updated
+	// the state (docs/state-design.md), Readings what the state's readings
+	// returned on it (only those read on this frame) and Rejected the
+	// observations an estimator refused; empty without a state block.
+	Facts    map[string]string    `json:"facts,omitempty"`
+	Readings map[string]state.Raw `json:"readings,omitempty"`
+	Rejected map[string]string    `json:"rejected,omitempty"`
 }
 
 // Key identifies a decision for a frame time: a later rehearsal that

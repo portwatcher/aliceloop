@@ -9013,6 +9013,140 @@
       "action": {
         "type": "DoNothing"
       }
+    },
+    {
+      "name": "St.Hud",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          900,
+          1255,
+          760,
+          60
+        ],
+        "ocr": {
+          "expected": [
+            "^[0-9,]+/[0-9,]+"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "St.Hp",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          1265,
+          180,
+          40
+        ],
+        "ocr": {}
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "St.TgtText",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ],
+        "ocr": {}
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "St.TgtDist",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ],
+        "ocr": {}
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "St.Track",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "ocr": {
+          "color_filter": "Track.White"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "St.TrackDist",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2440,
+          368,
+          120,
+          64
+        ],
+        "ocr": {}
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "St.Place",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2200,
+          100,
+          330,
+          36
+        ],
+        "ocr": {}
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "St.Mode",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          2290,
+          1365,
+          250,
+          45
+        ],
+        "ocr": {}
+      },
+      "action": {
+        "type": "DoNothing"
+      }
     }
   ],
   "screens": [
@@ -9142,5 +9276,359 @@
     "yaw_px_per_degree": 7.2,
     "pitch_px_per_degree": 13.6,
     "hfov_deg": 74.8
+  },
+  "state": {
+    "readings": [
+      {
+        "name": "hud",
+        "node": "St.Hud",
+        "kind": "presence"
+      },
+      {
+        "name": "hp",
+        "node": "St.Hp",
+        "kind": "text",
+        "valid_when": {
+          "field": "ui.hud",
+          "is": true
+        }
+      },
+      {
+        "name": "dialogue",
+        "node": "Dlg.Icon",
+        "kind": "presence"
+      },
+      {
+        "name": "menu",
+        "node": "Menu.Open",
+        "kind": "presence"
+      },
+      {
+        "name": "popup",
+        "node": "Popup.Close",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "complete",
+        "node": "Quest.Complete",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "rewards",
+        "node": "Rewards.Title",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "dead",
+        "node": "Dead",
+        "kind": "presence",
+        "every_ms": 600
+      },
+      {
+        "name": "tbar",
+        "node": "Tgt.Bar",
+        "kind": "presence",
+        "valid_when": {
+          "field": "ui.hud",
+          "is": true
+        }
+      },
+      {
+        "name": "tyellow",
+        "node": "Tgt.Yellow",
+        "kind": "presence",
+        "valid_when": {
+          "field": "ui.hud",
+          "is": true
+        }
+      },
+      {
+        "name": "tname",
+        "node": "St.TgtText",
+        "kind": "text",
+        "valid_when": {
+          "field": "ui.hud",
+          "is": true
+        }
+      },
+      {
+        "name": "tdist",
+        "node": "St.TgtDist",
+        "kind": "text",
+        "valid_when": {
+          "field": "ui.hud",
+          "is": true
+        }
+      },
+      {
+        "name": "track",
+        "node": "St.Track",
+        "kind": "text",
+        "every_ms": 500,
+        "valid_when": {
+          "field": "ui.hud",
+          "is": true
+        }
+      },
+      {
+        "name": "trackdist",
+        "node": "St.TrackDist",
+        "kind": "text",
+        "every_ms": 500,
+        "valid_when": {
+          "field": "ui.hud",
+          "is": true
+        }
+      },
+      {
+        "name": "place",
+        "node": "St.Place",
+        "kind": "text",
+        "every_ms": 1000,
+        "valid_when": {
+          "field": "ui.hud",
+          "is": true
+        }
+      },
+      {
+        "name": "mode",
+        "node": "St.Mode",
+        "kind": "text",
+        "every_ms": 500,
+        "valid_when": {
+          "field": "ui.hud",
+          "is": true
+        }
+      },
+      {
+        "name": "castbar",
+        "node": "Cast.Bar",
+        "kind": "presence",
+        "valid_when": {
+          "field": "ui.hud",
+          "is": true
+        }
+      }
+    ],
+    "fields": [
+      {
+        "name": "ui.hud",
+        "type": "bool",
+        "from": "hud",
+        "estimate": {}
+      },
+      {
+        "name": "ui.screen",
+        "type": "enum",
+        "cases": [
+          {
+            "value": "dead",
+            "when": {
+              "reading": "dead",
+              "is": true
+            }
+          },
+          {
+            "value": "popup",
+            "when": {
+              "reading": "popup",
+              "is": true
+            }
+          },
+          {
+            "value": "complete",
+            "when": {
+              "reading": "complete",
+              "is": true
+            }
+          },
+          {
+            "value": "rewards",
+            "when": {
+              "reading": "rewards",
+              "is": true
+            }
+          },
+          {
+            "value": "dialogue",
+            "when": {
+              "reading": "dialogue",
+              "is": true
+            }
+          },
+          {
+            "value": "menu",
+            "when": {
+              "reading": "menu",
+              "is": true
+            }
+          },
+          {
+            "value": "world",
+            "when": {
+              "reading": "hud",
+              "is": true
+            }
+          }
+        ],
+        "default": "other",
+        "estimate": {}
+      },
+      {
+        "name": "self.hp",
+        "type": "gauge",
+        "from": "hp",
+        "estimate": {
+          "hold_ms": 3000
+        }
+      },
+      {
+        "name": "self.shield",
+        "type": "number",
+        "from": "hp",
+        "pattern": "\\(\\+?([0-9,]+)\\)",
+        "estimate": {
+          "hold_ms": 3000
+        }
+      },
+      {
+        "name": "self.mode",
+        "type": "enum",
+        "from": "mode",
+        "map": [
+          {
+            "value": "swim",
+            "match": "Swim"
+          },
+          {
+            "value": "flight",
+            "match": "Flight"
+          },
+          {
+            "value": "ground",
+            "match": "Ground"
+          }
+        ],
+        "estimate": {
+          "hold_ms": 3000
+        }
+      },
+      {
+        "name": "place",
+        "type": "text",
+        "from": "place",
+        "estimate": {
+          "hold_ms": 5000
+        }
+      },
+      {
+        "name": "target.present",
+        "type": "bool",
+        "from": "tbar",
+        "estimate": {}
+      },
+      {
+        "name": "target.name",
+        "type": "text",
+        "from": "tname",
+        "estimate": {}
+      },
+      {
+        "name": "target.kind",
+        "type": "enum",
+        "cases": [
+          {
+            "value": "none",
+            "when": {
+              "reading": "tbar",
+              "is": false
+            }
+          },
+          {
+            "value": "enemy",
+            "when": {
+              "reading": "tname",
+              "matches": "^\\W{0,3}[0-9]{1,2} ?[A-Za-z]"
+            }
+          },
+          {
+            "value": "enemy",
+            "when": {
+              "reading": "tyellow",
+              "is": true
+            }
+          }
+        ],
+        "default": "object",
+        "estimate": {}
+      },
+      {
+        "name": "target.distance",
+        "type": "number",
+        "from": "tdist",
+        "pattern": "(\\d+)\\s*[mM]",
+        "estimate": {
+          "hold_ms": 1500,
+          "max_rate_per_s": 15
+        },
+        "invalidate_on": [
+          "target.present"
+        ]
+      },
+      {
+        "name": "task.objective",
+        "type": "text",
+        "from": "track",
+        "estimate": {
+          "hold_ms": 3000
+        }
+      },
+      {
+        "name": "task.verb",
+        "type": "enum",
+        "from": "track",
+        "map": [
+          {
+            "value": "talk",
+            "match": "(?i)talk ?to|speak ?(to|with)|report ?to"
+          },
+          {
+            "value": "defeat",
+            "match": "(?i)defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge"
+          },
+          {
+            "value": "interact",
+            "match": "(?i)investigate|examine|check|collect|gather|find|search|obtain|use|open|approach the treasure"
+          },
+          {
+            "value": "go",
+            "match": "(?i)go ?to|enter|dive|move|approach|head|follow|return|reach|updraft|fly|cross|climb"
+          }
+        ],
+        "default": "none",
+        "earliest": true,
+        "estimate": {
+          "hold_ms": 3000
+        }
+      },
+      {
+        "name": "task.distance",
+        "type": "number",
+        "from": "trackdist",
+        "pattern": "(\\d+)\\s*[mM]",
+        "estimate": {
+          "hold_ms": 3000
+        }
+      },
+      {
+        "name": "self.casting",
+        "type": "bool",
+        "from": "castbar",
+        "estimate": {}
+      }
+    ]
   }
 }

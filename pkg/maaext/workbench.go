@@ -16,6 +16,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/node"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
+	"github.com/portwatcher/aliceloop/pkg/state"
 )
 
 // Workbench is the session a recipe build works in: one controller
@@ -137,6 +138,9 @@ func (w *Workbench) Load(dir string, catalog node.Catalog, nav NavigationData, c
 		}
 	}
 	s.components = &Components{Catalog: catalog, Navigation: nav, Clock: w.clock}
+	if d, ok := nav.(interface{ StateSpec() *state.Spec }); ok && d.StateSpec() != nil {
+		s.components.State = state.NewStore(*d.StateSpec())
+	}
 	if w.driver != nil {
 		s.components.Hold, s.components.Move, s.components.Macro = w.driver.HoldKey, w.driver.Move, w.driver.Macro
 		s.components.Live = w.driver.Live()
@@ -288,6 +292,23 @@ func (w *Workbench) RecognizeDispatch(names []string, img image.Image) ([]ProbeR
 		return nil
 	})
 	return out, err
+}
+
+// UpdateState updates the loaded recipe's state from img, as a run's
+// dispatch does on every frame it judges, and returns what the update read
+// and changed with every field's value after it. ok is false when the
+// recipe declares no state.
+func (w *Workbench) UpdateState(img image.Image) (fr state.Frame, snap map[string]state.FieldView, ok bool, err error) {
+	err = w.probe(func(ctx *maa.Context) error {
+		c := w.s.components
+		if c.State == nil {
+			return nil
+		}
+		fr, ok = c.UpdateState(ctx, img)
+		snap = c.State.Snapshot(c.now())
+		return nil
+	})
+	return fr, snap, ok, err
 }
 
 // Classify names img's screen in the loaded catalog.

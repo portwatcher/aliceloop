@@ -172,6 +172,11 @@ func rehearseCommand(ctx context.Context, args []string, c config.Config, stdout
 		fmt.Fprintf(stdout, "  %-28s %4d frames\n", name, st.Frames)
 	}
 	fmt.Fprintf(stdout, "report: %s\n", filepath.Join(*out, "report.md"))
+	if path, err := writeStateReport(*out, decisions); err != nil {
+		return err
+	} else if path != "" {
+		fmt.Fprintf(stdout, "state: %s\n", path)
+	}
 	if !*judge {
 		fmt.Fprintln(stdout, "not judged: add --judge to have the configured model score these decisions")
 		return nil
@@ -214,12 +219,16 @@ func decideFrames(ctx context.Context, c config.Config, dir string, loaded *reci
 		size = image.Pt(loaded.ClientSize[0], loaded.ClientSize[1])
 	}
 	clock := &videoClock{}
-	test, closeBackend, err := rehearsalBackend(ctx, c, dir, frames[0], size, clock.Now)
+	first, err := loadFrame(frames[0].Path, size)
+	if err != nil {
+		return nil, err
+	}
+	test, observe, closeBackend, err := rehearsalBackend(ctx, c, dir, first, clock.Now)
 	if err != nil {
 		return nil, err
 	}
 	defer closeBackend()
-	return decideAll(ctx, plan, frames, size, test, clock, filepath.Join(out, "decisions.jsonl"), stdout)
+	return decideAll(ctx, plan, frames, size, test, observe, clock, filepath.Join(out, "decisions.jsonl"), stdout)
 }
 
 func rehearsalSource(video, frames, decided string) string {
@@ -301,12 +310,18 @@ func loadFrame(path string, size image.Point) (image.Image, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+	return fitFrame(img, size, path)
+}
+
+// fitFrame scales img to the recipe's client size; name says which frame
+// in an error.
+func fitFrame(img image.Image, size image.Point, name string) (image.Image, error) {
 	b := img.Bounds()
 	if size == (image.Point{}) || b.Size() == size {
 		return img, nil
 	}
 	if math.Abs(float64(b.Dx())/float64(b.Dy())-float64(size.X)/float64(size.Y)) > 0.01 {
-		return nil, fmt.Errorf("%s is %dx%d, not the shape of the recipe's %dx%d client", path, b.Dx(), b.Dy(), size.X, size.Y)
+		return nil, fmt.Errorf("%s is %dx%d, not the shape of the recipe's %dx%d client", name, b.Dx(), b.Dy(), size.X, size.Y)
 	}
 	dst := image.NewRGBA(image.Rect(0, 0, size.X, size.Y))
 	draw.CatmullRom.Scale(dst, dst.Bounds(), img, b, draw.Src, nil)
@@ -349,26 +364,27 @@ func (d *stillDriver) Close() error                                         { re
 
 var errRehearsalInput = errors.New("a rehearsal sends no input")
 
+// stateObserver updates the recipe's state from a frame and tells the
+// decision what it read and knows (nothing without a state block).
+type stateObserver func(ctx context.Context, img image.Image, d *rehearse.Decision) error
+
 // rehearsalBackend loads the recipe into Maa on a controller that shows
-// the first frame, and returns the tester of its nodes.
-func rehearsalBackend(ctx context.Context, c config.Config, dir string, first rehearse.Frame, size image.Point, now func() time.Time) (rehearse.Tester, func(), error) {
-	img, err := loadFrame(first.Path, size)
-	if err != nil {
-		return nil, nil, err
-	}
+// the first frame, and returns the tester of its nodes and the observer of
+// its state.
+func rehearsalBackend(ctx context.Context, c config.Config, dir string, img image.Image, now func() time.Time) (rehearse.Tester, stateObserver, func(), error) {
 	rt := maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}
 	if err := rt.Load(); err != nil {
-		return nil, nil, fmt.Errorf("a rehearsal reads the frames with the recipe's own Maa pipeline: %w (aliceloop runtime install)", err)
+		return nil, nil, nil, fmt.Errorf("a rehearsal reads the frames with the recipe's own Maa pipeline: %w (aliceloop runtime install)", err)
 	}
 	backend := &maabackend.Backend{Runtime: rt, Clock: now, NewController: func(ctx context.Context, _ string) (maa.CustomController, *maa.Controller, error) {
 		return &maaext.DriverController{Driver: &stillDriver{img: img}, Ctx: ctx}, nil, nil
 	}}
 	if _, err := backend.Connect(ctx, "rehearsal"); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if err := backend.Reload(ctx, dir); err != nil {
 		backend.Close()
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	test := func(ctx context.Context, img image.Image, names []string) ([]rehearse.Result, error) {
 		rs, err := backend.TestDispatch(ctx, img, names)
@@ -381,12 +397,26 @@ func rehearsalBackend(ctx context.Context, c config.Config, dir string, first re
 		}
 		return out, nil
 	}
-	return test, func() { backend.Close() }, nil
+	observe := func(ctx context.Context, img image.Image, d *rehearse.Decision) error {
+		fr, snap, ok, err := backend.UpdateState(ctx, img)
+		if err != nil || !ok {
+			return err
+		}
+		d.Facts = map[string]string{}
+		for name, fv := range snap {
+			if fv.Known {
+				d.Facts[name] = fv.Value
+			}
+		}
+		d.Readings, d.Rejected = fr.Readings, fr.Rejected
+		return nil
+	}
+	return test, observe, func() { backend.Close() }, nil
 }
 
 // decideAll gives every frame to the dispatch and writes the decisions as
 // they come.
-func decideAll(ctx context.Context, plan rehearse.Plan, frames []rehearse.Frame, size image.Point, test rehearse.Tester, clock *videoClock, path string, stdout io.Writer) ([]rehearse.Decision, error) {
+func decideAll(ctx context.Context, plan rehearse.Plan, frames []rehearse.Frame, size image.Point, test rehearse.Tester, observe stateObserver, clock *videoClock, path string, stdout io.Writer) ([]rehearse.Decision, error) {
 	f, err := os.Create(path)
 	if err != nil {
 		return nil, err
@@ -406,10 +436,19 @@ func decideAll(ctx context.Context, plan rehearse.Plan, frames []rehearse.Frame,
 			return out, err
 		}
 		clock.Set(fr.T)
+		// the state first, as a run's dispatch updates it on the frame
+		// before its candidates judge it
+		var st rehearse.Decision
+		if observe != nil {
+			if err := observe(ctx, img, &st); err != nil {
+				return out, err
+			}
+		}
 		d, err := plan.Decide(ctx, fr, img, test)
 		if err != nil {
 			return out, err
 		}
+		d.Facts, d.Readings, d.Rejected = st.Facts, st.Readings, st.Rejected
 		out = append(out, d)
 		if err := enc.Encode(d); err != nil {
 			return out, err

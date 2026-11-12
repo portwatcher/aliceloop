@@ -58,6 +58,7 @@ func rescan(ctx context.Context, further int, attempt func() error) (rescanDetai
 // rescanning (RequireParams.Rescans) while the frame does not authorize.
 // The authorization frame is always saved as evidence.
 func (c *Components) require(ctx *maa.Context, arg *maa.CustomActionArg) bool {
+	defer c.noteAction(arg.CurrentTaskName)
 	var p node.RequireParams
 	if err := decode(arg.CustomActionParam, &p); err != nil {
 		c.record(node.Require, arg.CurrentTaskName, false, nil, err, nil)

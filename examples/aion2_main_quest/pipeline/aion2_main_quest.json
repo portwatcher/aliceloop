@@ -5845,6 +5845,146 @@
       "type": "OCR"
     }
   },
+  "St.Hp": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          1100,
+          1265,
+          180,
+          40
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.Hud": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^[0-9,]+/[0-9,]+"
+        ],
+        "roi": [
+          900,
+          1255,
+          760,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.Mode": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          2290,
+          1365,
+          250,
+          45
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.Place": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          2200,
+          100,
+          330,
+          36
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.TgtDist": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.TgtText": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.Track": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "color_filter": "Track.White",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.TrackDist": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          2440,
+          368,
+          120,
+          64
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Stage.Boss": {
     "action": {
       "param": {},

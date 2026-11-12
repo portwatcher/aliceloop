@@ -37,6 +37,7 @@ The lists between `<!-- sync:… -->` markers and the two passages between `<!--
 | `entries` | the sequence a run executes, at most 64 (R8, N5) |
 | `recoveries` | at most 25 `{node, description}` (1–200 characters), the nodes the model resolver may run on a blocker (D4) |
 | `self_calibrate` | optional: `when` (a condition node), up to 32 `mask` boxes `[x, y, w, h]` within `client_size`, `yaw_px_per_degree`, `pitch_px_per_degree`, `hfov_deg` (yaw gain or field of view required); `run` measures the camera's mouse gain before the first entry ([selfcal.md](selfcal.md)) |
+| `state` | optional: the run's estimated state, 1–64 `readings` `{name, node, kind, every_ms, valid_when}` and 1–96 `fields` `{name, type (bool, number, gauge, enum, text), from, pattern, full, cases, map, default, estimate, invalidate_on}`; `AliceState` judges it ([state-design.md](state-design.md)) |
 
 <!-- /sync -->
 
@@ -86,6 +87,7 @@ The lists between `<!-- sync:… -->` markers and the two passages between `<!--
 | `AliceHeading` | AliceLoop | `heading` | the facing a HUD marker shows, in degrees clockwise from up, as the hit's text |
 | `AliceBearing` | AliceLoop | `bearing` | the bearing, distance or turn between two nodes' boxes, as the hit's text |
 | `AliceAbsent` | AliceLoop | `absent` | hits when the named node misses: a negation inside And/Or and in conditions |
+| `AliceState` | AliceLoop | `state` | updates the run's estimated state from the frame (the recipe's `state` block, [state-design.md](state-design.md)), then hits when `when` is true on it; a field unknown or stale makes a condition unknown, which never hits |
 
 <!-- /sync -->
 

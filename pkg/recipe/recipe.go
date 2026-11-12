@@ -19,6 +19,7 @@ import (
 	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/state"
 )
 
 // Version identifies this format.
@@ -56,7 +57,13 @@ type Recipe struct {
 	// SelfCalibrate, when set, makes `run` measure the camera's mouse gain
 	// before the first entry; see SelfCalibrate.
 	SelfCalibrate *SelfCalibrate `json:"self_calibrate,omitempty"`
+	// State declares the run's estimated state: its readings and fields
+	// (pkg/state, docs/state-design.md). AliceState nodes judge it.
+	State *state.Spec `json:"state,omitempty"`
 }
+
+// StateSpec is the recipe's state declaration, nil without one.
+func (b Recipe) StateSpec() *state.Spec { return b.State }
 
 // Node is one Maa pipeline node.
 type Node struct {
@@ -118,6 +125,7 @@ type Recognition struct {
 	Heading  *node.HeadingParams `json:"heading,omitempty"`
 	Bearing  *node.BearingParams `json:"bearing,omitempty"`
 	Absent   *node.AbsentParams  `json:"absent,omitempty"`
+	State    *state.Params       `json:"state,omitempty"`
 }
 
 // OCRParams mirror Maa's OCR fields. Expected entries are regular
@@ -281,6 +289,16 @@ func (b Recipe) Validate() error {
 	}
 	if err := b.validateSelfCalibrate(idx); err != nil {
 		return err
+	}
+	if b.State != nil {
+		if err := b.State.Validate(func(name string) bool { return idx[name] != nil }); err != nil {
+			return err
+		}
+		for _, e := range b.State.Effects {
+			if idx[e.Node] == nil {
+				return fmt.Errorf("state effect of undefined node %q", e.Node)
+			}
+		}
 	}
 	for _, a := range b.Avoid {
 		if strings.TrimSpace(a) == "" {

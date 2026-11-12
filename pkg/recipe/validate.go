@@ -96,7 +96,7 @@ func only(want string, blocks map[string]bool) error {
 // parameter block each needs ("" for none).
 var (
 	recognitionBlocks = map[string]string{DirectHit: "", OCR: "ocr", TemplateMatch: "image", FeatureMatch: "image", ColorMatch: "color", NeuralNetworkClassify: "classify", And: "all_of", Or: "any_of",
-		node.Screen: "screen", node.Compare: "compare", node.Decide: "decide", node.Heading: "heading", node.Bearing: "bearing", node.Absent: "absent"}
+		node.Screen: "screen", node.Compare: "compare", node.Decide: "decide", node.Heading: "heading", node.Bearing: "bearing", node.Absent: "absent", node.State: "state"}
 	actionBlocks = map[string]string{DoNothing: "", Click: "", LongPress: "", Swipe: "", Scroll: "", ClickKey: "", LongPressKey: "", KeyDown: "", KeyUp: "", InputText: "", StopTask: "",
 		node.Require: "require", node.Snapshot: "snapshot", node.VerifyDelta: "verify_delta", node.Navigate: "navigate", node.Combat: "combat", node.Resolve: "resolve"}
 )
@@ -109,7 +109,7 @@ func ActionTypes() []string { return slices.Sorted(maps.Keys(actionBlocks)) }
 
 func (b Recipe) validateRecognition(r Recognition, ref func(string, string) error) error {
 	blocks := map[string]bool{"ocr": r.OCR != nil, "image": r.Image != nil, "color": r.Color != nil, "classify": r.Classify != nil, "all_of": len(r.AllOf) > 0, "any_of": len(r.AnyOf) > 0,
-		"screen": r.Screen != nil, "compare": r.Compare != nil, "decide": r.Decide != nil, "heading": r.Heading != nil, "bearing": r.Bearing != nil, "absent": r.Absent != nil}
+		"screen": r.Screen != nil, "compare": r.Compare != nil, "decide": r.Decide != nil, "heading": r.Heading != nil, "bearing": r.Bearing != nil, "absent": r.Absent != nil, "state": r.State != nil}
 	block, ok := recognitionBlocks[r.Type]
 	if !ok {
 		return fmt.Errorf("unknown recognition type %q", r.Type)
@@ -147,6 +147,11 @@ func (b Recipe) validateRecognition(r Recognition, ref func(string, string) erro
 		}
 	case node.Screen:
 		return r.Screen.Validate(b.Catalog())
+	case node.State:
+		if b.State == nil {
+			return fmt.Errorf("%s needs the recipe's state block", node.State)
+		}
+		return r.State.When.Validate(*b.State)
 	case node.Absent:
 		if err := r.Absent.Validate(); err != nil {
 			return err

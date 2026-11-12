@@ -699,9 +699,12 @@ self_calibrate = {"when": "Calib.Calm",
                            [2290, 1100, 270, 340], [1140, 440, 280, 660]],
                   "yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6, "hfov_deg": 74.8}
 
+import facts  # noqa: E402  (its nodes use the readings defined above)
+
+facts.nodes()
 recipe = {"version": "aliceloop.recipe/1", "name": "aion2_main_quest", "game": game,
           "client_size": [2560, 1440], "entry": "MainQuest", "nodes": nodes, "screens": screens,
           "avoid": avoid, "attachments": attachments(), "entries": entries, "recoveries": recoveries,
-          "self_calibrate": self_calibrate}
+          "self_calibrate": self_calibrate, "state": facts.STATE}
 with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
     json.dump(recipe, f, ensure_ascii=False, indent=2)

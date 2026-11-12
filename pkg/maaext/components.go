@@ -19,6 +19,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/node"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
+	"github.com/portwatcher/aliceloop/pkg/state"
 )
 
 // Components are the dependencies of AliceLoop's custom nodes for one
@@ -83,6 +84,11 @@ type Components struct {
 
 	probes probeSlot
 
+	// State is the run's estimated state (pkg/state), nil when the recipe
+	// declares none; stateEv keeps its evidence to one record a frame.
+	State   *state.Store
+	stateEv stateEvidence
+
 	screenMemo struct {
 		sync.Mutex
 		key uint64
@@ -111,7 +117,7 @@ func (c *Components) Register(res *maa.Resource) error {
 			return err
 		}
 	}
-	recognitions := map[string]maa.CustomRecognitionFunc{node.Screen: c.screen, node.Compare: c.compare, node.Decide: c.decide, node.Heading: c.heading, node.Bearing: c.bearing, node.Absent: c.absent}
+	recognitions := map[string]maa.CustomRecognitionFunc{node.Screen: c.screen, node.Compare: c.compare, node.Decide: c.decide, node.Heading: c.heading, node.Bearing: c.bearing, node.Absent: c.absent, node.State: c.stateRecognition}
 	actions := map[string]maa.CustomActionFunc{node.Require: c.require, node.Snapshot: c.snapshot, node.VerifyDelta: c.verifyDelta, node.Navigate: c.navigate, node.Combat: c.combat, node.Resolve: c.resolve, probeAction: c.probe}
 	for name, f := range recognitions {
 		if err := res.RegisterCustomRecognition(name, f); err != nil {
