@@ -45,6 +45,10 @@ R_CAST = [1050, 1080, 460, 70]
 R_AUTOMOVE = [1050, 1040, 460, 90]
 # The selected target's bar at the top centre: name and distance.
 R_TARGET = [1000, 30, 600, 50]
+# The name's row alone, above the bar (y 74-87 live), as the game draws it
+# on the owner's machine at 2560x1440 (own recording, 2026-11-12): the
+# videos' bar sits higher, at the height of this row.
+R_TARGET_NAME = [1040, 46, 400, 22]
 # The distance needs a tight crop: wider ones lost "7m" to the icon right of
 # it or read "m" alone, and one starting at x 1435 read "14m" as "4m"
 # (2026-11-03).

@@ -462,3 +462,18 @@ func TestKeepTakesTheFirstAndResistsOneMisread(t *testing.T) {
 	r.frame(300*time.Millisecond, screen{"Name": text("Supply Chest")})
 	r.is(`{"field": "target.boss", "eq": "no"}`, True)
 }
+
+// OCR reads the HUD's thousands comma as a period as often as not: a gauge
+// counts whole units, so "1.445/1,445" is 1445 of 1445, not 445.
+func TestGaugeReadsAPeriodAsThousands(t *testing.T) {
+	r := newRun(t, hudHP)
+	for in, want := range map[string]string{"1.445/1,445": "1445/1445", "1.473/1.473 (+300)": "1473/1473", "767/919": "767/919", "1,324/1.445.": "1324/1445"} {
+		r.frame(time.Second, screen{"Hud": hit, "Hp": text(in)})
+		if got := r.value("self.hp"); got != want {
+			t.Errorf("%q: %s, want %s", in, got, want)
+		}
+	}
+	if thousands("12.5") != "12.5" || thousands("1.2345") != "1.2345" {
+		t.Error("a decimal point taken for a separator")
+	}
+}

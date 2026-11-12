@@ -993,7 +993,7 @@
     "recognition": {
       "param": {
         "expected": [
-          "^[0-9,]+/[0-9,]+"
+          "^[0-9][0-9,.]*/[0-9]"
         ],
         "roi": [
           900,
@@ -6512,6 +6512,39 @@
         ]
       },
       "type": "TemplateMatch"
+    }
+  },
+  "Tgt.Warm": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 350,
+        "lower": [
+          [
+            15,
+            45,
+            130
+          ]
+        ],
+        "method": 40,
+        "roi": [
+          1040,
+          46,
+          400,
+          22
+        ],
+        "upper": [
+          [
+            40,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
     }
   },
   "Tgt.Yellow": {

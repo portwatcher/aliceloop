@@ -193,6 +193,9 @@ aliceloop follow clione-light --window AION2 --game aion2 --from 1883 --swim 192
 [state-design.md](state-design.md) 阶段 2。先拉到最新的 `dev`，`go build ./cmd/aliceloop`。按 [shadow.md §3](shadow.md#3-第一次影子录制要回答的问题)
 的表玩一段，约 15 分钟：
 
+2026-11-12 第一次做了：owner 用英伟达录屏代替下面两个命令（没有按键记录），录像离线抽帧跑配方，
+结果见 [aion2_facts.md §8](aion2_facts.md#8-待实机确认的清单)。还要补录的：选中任务敌人和宝箱、死亡一次，说明 E、R、T。
+
 - [ ] 一个管理员 PowerShell：`aliceloop record --window AION2`
 - [ ] 另一个 PowerShell：`aliceloop shadow examples/aion2_main_quest --window AION2 --seconds 1200`
 - [ ] 按表做：选中敌人、宝箱、NPC、路边的非任务敌人；取消选中、镜头朝下；打开技能窗口、背包、大地图；进一段对话；

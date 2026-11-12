@@ -56,6 +56,7 @@ STATE = {
         reading("automove", "AutoMove", every=300, hud=True),
         reading("tbar", "Tgt.Bar", hud=True),
         reading("tyellow", "Tgt.Yellow", hud=True),
+        reading("twarm", "Tgt.Warm", hud=True),
         reading("tquest", "Tgt.Quest", hud=True),
         reading("thurt", "Tgt.Hurt", hud=True),
         reading("tname", "St.TgtText", "text", every=300, hud=True),
@@ -106,7 +107,8 @@ STATE = {
         {"name": "target.kind", "type": "enum", "default": "object", "cases": [
             case("none", is_("tbar", False)),
             case("enemy", {"reading": "tname", "matches": r"^\W{0,3}[0-9]{1,2} ?[A-Za-z]"}),
-            case("enemy", is_("tyellow"))]},
+            case("enemy", is_("tyellow")),
+            case("enemy", is_("twarm"))]},
         # never fought (docs/aion2_facts.md §3): a trap, a quest object
         # a name not read this time gives nothing: no default, the last
         # class holds (the boss's name lost for a frame became a creature,

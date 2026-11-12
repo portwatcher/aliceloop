@@ -84,7 +84,9 @@ GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或�
 - [x] 阶段 1：状态核心（`pkg/state`、`AliceState`、配方的 `state` 块、排练逐帧记录状态），本机 Clione 片段上核心字段全部正确，
   延迟一帧以内（[state-design.md §14.1](state-design.md#141-阶段-1-的结果2026-11-12)）；实机调度耗时留到阶段 2 量。
   Maa 自带动作的效果检查：这一版只记 AliceLoop 自己的动作（`AliceRequire`、`AliceNavigate`、`AliceCombat`），Go 绑定的动作事件没有接
-- [ ] 阶段 2：工具 `aliceloop shadow` 已完成（[shadow.md](shadow.md)）。**等 owner**：在 Aion 2 上影子录制一次
+- [ ] 阶段 2：工具 `aliceloop shadow` 已完成（[shadow.md](shadow.md)）。2026-11-12 第一次实机录制（英伟达录屏 3 分钟，离线跑）：
+  HUD 和量表的千位句点、敌人名字的颜色已修（[aion2_facts.md §8](aion2_facts.md#8-待实机确认的清单)）；还缺任务敌人、宝箱、死亡、
+  E、R、T。原计划：在 Aion 2 上影子录制一次
   （[game-machine-steps.md §9a](game-machine-steps.md)），量每个读数的实机准确率，按实机分布重定为视频放宽的阈值，
   查清野外位置的来源（小地图是否固定朝北、大地图有没有坐标），确认 E、R、T 的作用
 - [x] 阶段 3（离线）：Aion 2 主线在状态上重做，效果检查，战斗的 `forbid`、`hit`；两个标注集全对，五个边界片段的测试通过

@@ -4,7 +4,7 @@ where the state interprets it, so a misread is recorded as what it was;
 templates and colour matches keep the thresholds measured on the frames
 named beside them."""
 
-from aion2 import (R_DEATH, R_DLG_ICON, R_HP, R_HUD, R_MODE, R_PLACE, R_POPUP, R_PROMPT, R_REVIVE, R_TARGET, R_TARGET_DIST, R_TRACK,
+from aion2 import (R_DEATH, R_DLG_ICON, R_HP, R_HUD, R_MODE, R_PLACE, R_POPUP, R_PROMPT, R_REVIVE, R_TARGET, R_TARGET_DIST, R_TARGET_NAME, R_TRACK,
                    R_TRACK_ICON, add, color, ocr, screen, template)
 
 
@@ -16,8 +16,10 @@ def raw(name, roi, **kw):
 def define():
     # The HP and MP numbers on the bottom bar ("767/767 (+425)"): the world
     # HUD. Anchored: a mail window's "Time Sent 07/30/2026" in the same box
-    # is no HUD (2026-11-12, video 2 30:50+66 s).
-    ocr("Hud", r"^[0-9,]+/[0-9,]+", R_HUD)
+    # is no HUD (2026-11-12, video 2 30:50+66 s). OCR reads the thousands
+    # comma as a period as often as not ("1.473/1.473"): with only commas
+    # four world frames in five were no HUD (own recording, 2026-11-12).
+    ocr("Hud", r"^[0-9][0-9,.]*/[0-9]", R_HUD)
     screen("world", "Hud")
     raw("St.Hp", R_HP)
     # The cinematic dialogue's F icon. 0.69: 0.94-0.97 over the dark forest,
@@ -55,6 +57,13 @@ def define():
     # the supply chest), the empty grey end of a hurt enemy's bar.
     template("Tgt.Bar", "target_flag.png", [1460, 45, 90, 75], threshold=0.7)
     color("Tgt.Yellow", R_TARGET, [165, 135, 0], [255, 235, 115], 300)
+    # A monster's name is warm, yellow or the pale khaki of the Daminu
+    # Forest Kerubar (about 192,192,150), an NPC's and an object's teal:
+    # HSV hue 15-40 on the name's row. Live: 400-850 pixels with a Kerubar
+    # selected, at most 237 with Nania (her quest star), 0 without a target
+    # (own recording, 2026-11-12). The level badge's digit, the other
+    # enemy sign, OCR drops on half the frames.
+    color("Tgt.Warm", R_TARGET_NAME, [15, 45, 130], [40, 255, 255], 350, method=40)
     template("Tgt.Quest", "target_quest.png", R_TARGET, threshold=0.7)
     color("Tgt.Hurt", [1440, 77, 40, 9], [35, 33, 28], [62, 60, 58], 200)
     raw("St.TgtText", R_TARGET)

@@ -147,7 +147,7 @@
         ],
         "ocr": {
           "expected": [
-            "^[0-9,]+/[0-9,]+"
+            "^[0-9][0-9,.]*/[0-9]"
           ]
         }
       },
@@ -496,6 +496,39 @@
             ]
           ],
           "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tgt.Warm",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1040,
+          46,
+          400,
+          22
+        ],
+        "color": {
+          "method": 40,
+          "lower": [
+            [
+              15,
+              45,
+              130
+            ]
+          ],
+          "upper": [
+            [
+              40,
+              255,
+              255
+            ]
+          ],
+          "count": 350
         }
       },
       "action": {
@@ -8857,6 +8890,15 @@
         }
       },
       {
+        "name": "twarm",
+        "node": "Tgt.Warm",
+        "kind": "presence",
+        "valid_when": {
+          "field": "ui.hud",
+          "is": true
+        }
+      },
+      {
         "name": "tquest",
         "node": "Tgt.Quest",
         "kind": "presence",
@@ -9186,6 +9228,13 @@
             "value": "enemy",
             "when": {
               "reading": "tyellow",
+              "is": true
+            }
+          },
+          {
+            "value": "enemy",
+            "when": {
+              "reading": "twarm",
               "is": true
             }
           }

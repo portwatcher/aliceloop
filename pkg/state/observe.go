@@ -8,7 +8,7 @@ import (
 
 var (
 	defaultNumber = `(-?\d[\d,]*(?:\.\d+)?)`
-	defaultGauge  = `(\d[\d,]*)\s*/\s*(\d[\d,]*)`
+	defaultGauge  = `(\d[\d,.]*)\s*/\s*(\d[\d,.]*)`
 )
 
 // observe derives one observation of f from the frame's readings. ok is
@@ -91,8 +91,8 @@ func observe(f FieldSpec, v frameView) (Value, bool, string) {
 		if len(m) < 3 {
 			return Value{}, false, fmt.Sprintf("%q is no gauge", raw.Text)
 		}
-		cur, err1 := parseNumber(digits(f, m[1]))
-		top, err2 := parseNumber(digits(f, m[2]))
+		cur, err1 := parseNumber(thousands(digits(f, m[1])))
+		top, err2 := parseNumber(thousands(digits(f, m[2])))
 		if err1 != nil || err2 != nil || top <= 0 || cur > top {
 			return Value{}, false, fmt.Sprintf("%q is no gauge", raw.Text)
 		}
@@ -157,6 +157,31 @@ func digits(f FieldSpec, s string) string {
 		return s
 	}
 	return ocrDigits.Replace(s)
+}
+
+// thousands drops the periods that separate thousands in a gauge's count:
+// OCR reads "1,473/1,473" as "1.473/1.473" as often as not, and a gauge
+// counts in whole units, so a period before exactly three digits is a
+// separator ("12.5" keeps its point). A trailing separator goes too.
+func thousands(s string) string {
+	s = strings.TrimRight(strings.TrimSpace(s), ".,")
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		if s[i] == '.' && i+4 <= len(s) && allDigits(s[i+1:i+4]) && (i+4 == len(s) || !allDigits(s[i+4:i+5])) {
+			continue
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
+}
+
+func allDigits(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return s != ""
 }
 
 // parseNumber reads a decimal with thousands separators ("1,500").
