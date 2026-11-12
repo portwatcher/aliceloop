@@ -58,8 +58,11 @@ entries = [
     {"name": "Combat", "description": "Run the bounty simulation until the battery is below 20, each spend verified", "timeout": "50m"},  # 91 s a fight at the slowest (2026-11-02), for combat.MAX_FIGHTS
 ]
 
+import state_block  # noqa: E402  (reads the catalog defined above)
+
 recipe = {"version": "aliceloop.recipe/1", "name": "zzz_daily", "game": game,
           "client_size": [1280, 720], "entry": "Observe", "nodes": nodes, "screens": screens,
-          "avoid": ["菲林", "以太电池", "储备电量", "调频", "分享", "自动战斗"], "entries": entries, "recoveries": recoveries}
+          "avoid": ["菲林", "以太电池", "储备电量", "调频", "分享", "自动战斗"], "entries": entries, "recoveries": recoveries,
+          "state": state_block.state()}
 with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
     json.dump(recipe, f, ensure_ascii=False, indent=2)

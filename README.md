@@ -33,7 +33,9 @@ What that line rests on today:
 `aliceloop run GAME RECIPE` with a GUI launcher, and an agent harness
 (`aliceloop cook`) that constructs recipes until they are verified live.
 A [state-centred redesign](docs/state-design.md) (2026-11-12) proposes an
-estimated game state under the recipes' decisions; it is a design, not built.
+estimated game state under the recipes' decisions; the state, the shadow mode, the
+regression gate and the Aion 2 rebuild are built, none yet run live ([adding a game](docs/new-game.md),
+[the iteration](docs/iteration.md)).
 
 **Planned product direction (2026-11-02):** the
 [voice companion, active learning and delegated play requirements](docs/companion-requirements.md)
