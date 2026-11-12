@@ -35,7 +35,7 @@ What that line rests on today:
 A [state-centred redesign](docs/state-design.md) (2026-11-12) proposes an
 estimated game state under the recipes' decisions; the state, the shadow mode, the
 regression gate and the Aion 2 rebuild are built, none yet run live ([adding a game](docs/new-game.md),
-[the iteration](docs/iteration.md)).
+[the iteration](docs/iteration.md)); a [review](docs/state-review.md) lists what to improve next.
 
 **Planned product direction (2026-11-02):** the
 [voice companion, active learning and delegated play requirements](docs/companion-requirements.md)
