@@ -12,9 +12,16 @@ var (
 )
 
 // observe derives one observation of f from the frame's readings. ok is
-// false when the frame gives the field nothing: a reading not read, a
-// number that does not parse, an enum whose cases cannot be decided; why
-// says so when it is worth recording (a reading read but unparsable).
+// false when the frame gives the field nothing: a reading not read, a text
+// read empty, a number that does not parse, an enum whose cases cannot be
+// decided; why says so when it is worth recording (a reading read but
+// unparsable).
+//
+// An empty reading (no hit, or no text) is not a negative: a text or a
+// mapped enum takes no observation from it and keeps its value until its
+// hold runs out (docs/state-review.md §5). A mapped enum's Default is for
+// a text read that no entry matches; one whose empty reading is a value of
+// its own (no prompt shown) declares it as Empty.
 func observe(f FieldSpec, v frameView) (Value, bool, string) {
 	if f.Type == TypeEnum && len(f.Cases) > 0 {
 		return observeCases(f, v)
@@ -27,8 +34,8 @@ func observe(f FieldSpec, v frameView) (Value, bool, string) {
 	case TypeBool:
 		return Value{Bool: raw.Hit}, true, ""
 	case TypeText:
-		if !raw.Hit {
-			return Value{}, true, ""
+		if raw.empty() {
+			return Value{}, false, ""
 		}
 		if f.Pattern == "" {
 			return Value{Text: raw.Text}, true, ""
@@ -42,10 +49,13 @@ func observe(f FieldSpec, v frameView) (Value, bool, string) {
 		}
 		return Value{Text: m[0]}, true, ""
 	case TypeEnum:
-		text := ""
-		if raw.Hit {
-			text = raw.Text
+		if raw.empty() {
+			if f.Empty != "" {
+				return Value{Text: f.Empty}, true, ""
+			}
+			return Value{}, false, ""
 		}
+		text := raw.Text
 		best, at := "", -1
 		for _, m := range f.Map {
 			loc := compiled(m.Match).FindStringIndex(text)
@@ -134,6 +144,9 @@ func observeCases(f FieldSpec, v frameView) (Value, bool, string) {
 	}
 	return Value{}, false, ""
 }
+
+// empty is a reading that gave no text: not hit, or hit with nothing read.
+func (r Raw) empty() bool { return !r.Hit || strings.TrimSpace(r.Text) == "" }
 
 var ocrDigits = strings.NewReplacer("O", "0", "o", "0", "l", "1", "I", "1", "|", "1")
 

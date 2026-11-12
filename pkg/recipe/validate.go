@@ -40,6 +40,13 @@ func (b Recipe) validateNode(n *Node, idx map[string]*Node, attachments map[stri
 	if err := b.validateRecognition(n.Recognition, ref); err != nil {
 		return err
 	}
+	// an input on nothing read: a value only an empty reading gives
+	// authorizes no action (docs/state-review.md §5)
+	if n.Recognition.Type == node.State && n.Recognition.State != nil && b.State != nil && n.Action.Type != DoNothing {
+		if err := n.Recognition.State.When.CheckEmptyOnly(*b.State); err != nil {
+			return err
+		}
+	}
 	if err := b.validateAction(n, ref, attachments); err != nil {
 		return err
 	}

@@ -52,3 +52,29 @@ func TestStateBlockAndAliceStateValidate(t *testing.T) {
 		}
 	}
 }
+
+// A node that presses a key on a value only an empty reading gives acts on
+// nothing read; the same condition on a node without input is allowed.
+func TestAliceStateRefusesAnInputOnAnEmptyReading(t *testing.T) {
+	r := MenuChain()
+	r.Nodes = append(r.Nodes, Node{Name: "St.Prompt", Recognition: Recognition{Type: OCR, OCR: &OCRParams{}}, Action: Action{Type: DoNothing}})
+	var spec state.Spec
+	if err := json.Unmarshal([]byte(`{
+	  "readings": [{"name": "prompt", "node": "St.Prompt", "kind": "text"}],
+	  "fields": [{"name": "ui.prompt_kind", "type": "enum", "from": "prompt", "default": "other", "empty": "none",
+	              "map": [{"value": "talk", "match": "^F ?Talk"}]}]}`), &spec); err != nil {
+		t.Fatal(err)
+	}
+	r.State = &spec
+	none := "none"
+	when := state.Cond{Field: "ui.prompt_kind", Eq: &none}
+	r.Nodes = append(r.Nodes, Node{Name: "Walk", Recognition: Recognition{Type: node.State, State: &state.Params{When: when}},
+		Action: Action{Type: ClickKey, Keys: []int{87}}})
+	if err := r.Validate(); err == nil || !strings.Contains(err.Error(), "empty reading") {
+		t.Fatalf("an input on an empty reading: %v", err)
+	}
+	r.Nodes[len(r.Nodes)-1].Action = Action{Type: DoNothing}
+	if err := r.Validate(); err != nil {
+		t.Fatal(err)
+	}
+}

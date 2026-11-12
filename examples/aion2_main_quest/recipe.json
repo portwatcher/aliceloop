@@ -9045,6 +9045,7 @@
           }
         ],
         "default": "none",
+        "empty": "none",
         "estimate": {
           "hold_ms": 1000
         }

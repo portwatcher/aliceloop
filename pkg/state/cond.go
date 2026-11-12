@@ -233,8 +233,10 @@ func enumValues(f FieldSpec) []string {
 	for _, m := range f.Map {
 		out = append(out, m.Value)
 	}
-	if f.Default != "" {
-		out = append(out, f.Default)
+	for _, v := range []string{f.Default, f.Empty} {
+		if v != "" && !slices.Contains(out, v) {
+			out = append(out, v)
+		}
 	}
 	return out
 }

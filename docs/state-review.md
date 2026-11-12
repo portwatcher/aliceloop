@@ -1,6 +1,6 @@
 # 以状态为中心的方案：复查和改进建议
 
-日期：2026-11-12。状态：**建议，尚未实现**。
+日期：2026-11-12。状态：**建议**；第 5 节已实现（2026-11-12），其余尚未实现。
 
 本文复查[以状态为中心的通用方案](state-design.md)和它在 `dev` 的 `ac23ab9` 上的实现
 （`pkg/state`、`pkg/maaext/state.go`、`aliceloop regress`、`aliceloop shadow`、Aion 2 主线的 `gen/`）。
@@ -94,6 +94,17 @@
 - 确实要把“空”当成一个取值的字段（没有按键提示、没有施法），在声明里明确写出来，例如 `empty: "none"`。
 
 再加一条配方检查：授权输入的条件里引用的字段取值如果只能来自“空”，生成配方时提示。
+
+**已实现**（2026-11-12）：[observe.go](../pkg/state/observe.go) 按上面三条区分；字段声明加了 `empty`，只用于按文字映射的枚举；
+发输入的 `AliceState` 节点的条件如果在一个只来自 `empty` 的取值上成立，配方校验报错（[empty.go](../pkg/state/empty.go)）。
+文本字段同样处理：读空不产生观测，`task.objective` 不会因为一帧读空被算成“任务变了”。Aion 2 主线只有 `ui.prompt_kind`
+声明了 `"empty": "none"`。在 Windows 机器上验证：
+
+- 视频 2 的 5 fps 回放（前 426 帧）只有一帧决定不同：72.0 秒菜单刚关、地名读空，旧引擎取 `world` 在副本里按了 Alt+1，
+  新引擎这一帧不决定，72.4 秒读到地名后走副本跟随。
+- `clione-v2` 和 `clione-v1` 上新旧引擎得分相同，`broken` 为空。这台机器上 `clione-v2` 两者都只有 99/127（`clione-v1` 24/24），
+  比 §14.2 记的全对低，失分都在 OCR 原文上（例如“Entet Clione Lake Cave lhivestigate tlie cave”）；
+  标注集当时可能是在 Mac 上跑的，两台机器的 OCR 结果不同，待查。
 
 ## 6. “无进展”没有接上
 

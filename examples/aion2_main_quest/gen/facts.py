@@ -77,7 +77,9 @@ STATE = {
             case("menu", {"all": [is_("menux"), {"any": [is_("hud"), {"reading": "wtitle", "matches": r"^[A-Z][a-z]+([:;]? ?[A-Z][a-z]+)*$"}]}]}),
             case("world", is_("hud"))]},
         {"name": "ui.prompt", "type": "text", "from": "prompt", "estimate": {"hold_ms": 1000}},
-        {"name": "ui.prompt_kind", "type": "enum", "from": "prompt", "default": "none", "map": [
+        # no prompt read is "none" (empty), a prompt read that no entry
+        # matches is "none" too (default)
+        {"name": "ui.prompt_kind", "type": "enum", "from": "prompt", "default": "none", "empty": "none", "map": [
             {"value": "talk", "match": r"^F ?Talk"}, {"value": "interact", "match": r"^F ?[A-Z][a-z]+"}], "estimate": {"hold_ms": 1000}},
         {"name": "self.hp", "type": "gauge", "from": "hp", "estimate": {"hold_ms": 3000}},
         # the shield in parentheses after the HP: a hit takes it first
@@ -90,6 +92,9 @@ STATE = {
             case("casting", is_("castbar")), case("casting", is_("castlabel"))], "estimate": {"hold_ms": 1000}},
         {"name": "self.automove", "type": "bool", "from": "automove", "estimate": {"hold_ms": 1000}},
         {"name": "place.name", "type": "text", "from": "place", "estimate": {"hold_ms": 5000}},
+        # a place name read and not a dungeon's is the world; one read empty
+        # gives nothing, so a frame without the name in a dungeon does not
+        # make it the world (Alt+1 there, video 2 63.0 s at 5 fps)
         {"name": "place.kind", "type": "enum", "from": "place", "default": "world", "map": [
             {"value": "dungeon", "match": DUNGEONS}, {"value": "subspace", "match": r"(?i)subspace"}], "estimate": {"hold_ms": 5000}},
         {"name": "target.present", "type": "bool", "from": "tbar"},
@@ -126,6 +131,8 @@ STATE = {
         {"name": "target.distance", "type": "number", "from": "tdist", "pattern": r"([0-9Oo]+)\s*[mM]", "ocr_digits": True,
          "estimate": {"median": 3, "max_rate_per_s": 15, "hold_ms": 1500}, "invalidate_on": ["target.present", "target.kind"]},
         {"name": "task.objective", "type": "text", "from": "track", "estimate": {"hold_ms": 3000}},
+        # an objective read without a known verb is "none"; the tracker
+        # read empty keeps the last verb for its hold
         {"name": "task.verb", "type": "enum", "from": "track", "default": "none", "earliest": True, "map": VERBS, "estimate": {"hold_ms": 3000}},
         # "0m" is read "Om" (2026-11-03): ocr_digits
         {"name": "task.distance", "type": "number", "from": "trackdist", "pattern": r"([0-9Oo]+)\s*[mM]\b", "ocr_digits": True,

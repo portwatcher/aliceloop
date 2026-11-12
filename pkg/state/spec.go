@@ -73,7 +73,11 @@ type ReadingSpec struct {
 // count at full, so the value is a percentage of 100. Cases (enum) are
 // tried in order on the frame's readings; Map (enum) matches From's text;
 // Default is the enum's value when the readings it needs were all read and
-// nothing matched (absent: no observation).
+// nothing matched (absent: no observation); for a Map, when From's text
+// was read and no entry matches it. A reading read empty is not a text
+// that matches nothing: a text or a mapped enum takes no observation from
+// it and holds its value, unless the enum declares Empty, the value an
+// empty reading means (a prompt not shown: "none").
 type FieldSpec struct {
 	Name    string      `json:"name"`
 	Type    string      `json:"type"`
@@ -83,6 +87,7 @@ type FieldSpec struct {
 	Cases   []EnumCase  `json:"cases,omitempty"`
 	Map     []TextMatch `json:"map,omitempty"`
 	Default string      `json:"default,omitempty"`
+	Empty   string      `json:"empty,omitempty"`
 	// Earliest makes a Map take the entry whose match starts first in the
 	// text instead of the first entry that matches: the objective's verb
 	// before a later line's.
@@ -282,6 +287,9 @@ func (f FieldSpec) validate(readings map[string]ReadingSpec, earlier map[string]
 				return err
 			}
 		}
+		if f.Empty != "" && len(f.Map) == 0 {
+			return fmt.Errorf("empty is the value of a mapped enum's empty reading; cases name their readings")
+		}
 		for _, m := range f.Map {
 			if m.Value == "" {
 				return fmt.Errorf("a map entry needs a value")
@@ -292,6 +300,9 @@ func (f FieldSpec) validate(readings map[string]ReadingSpec, earlier map[string]
 		}
 	default:
 		return fmt.Errorf("unknown type %q", f.Type)
+	}
+	if f.Empty != "" && f.Type != TypeEnum {
+		return fmt.Errorf("empty is for a mapped enum")
 	}
 	e := f.Estimate
 	numeric := f.Type == TypeNumber || f.Type == TypeGauge

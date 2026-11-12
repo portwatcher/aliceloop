@@ -191,3 +191,26 @@ func TestAionWalkOnAfterTheFight(t *testing.T) {
 	sc.want("MQ.Fight", state.False)
 	sc.want("MQ.Go", state.True)
 }
+
+// In the dungeon a frame reads the place name empty (the skill window just
+// closed, video 2 63.0 s at 5 fps): the dungeon holds, and the world's
+// Alt+1 is not pressed.
+func TestAionDungeonHoldsOnAnEmptyPlaceName(t *testing.T) {
+	sc := loadAion(t)
+	dungeon := func() map[string]string {
+		return map[string]string{"tbar": "", "track": "Investigate the cave", "trackdist": "the... 40m", "place": "Clione Lake Cave"}
+	}
+	for range 3 {
+		sc.world(400*ms, dungeon())
+	}
+	sc.want("MQ.Go", state.False)
+	blank := dungeon()
+	blank["place"] = ""
+	for range 2 {
+		sc.world(400*ms, blank)
+		sc.want("MQ.Go", state.False)
+	}
+	if v := sc.s.Values(sc.at)["place.kind"]; v != "dungeon" {
+		t.Fatalf("place.kind %q", v)
+	}
+}
