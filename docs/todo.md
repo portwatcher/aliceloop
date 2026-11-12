@@ -92,7 +92,9 @@ GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或�
 - [ ] 阶段 3（实机）：重做后的主线达到 2026-11-03 实机的水平；三个战斗问题在实机上不再出现
 - [x] 阶段 4（数据）：绝区零日常加了只有数据的状态块，引擎不改（[new-game.md](new-game.md)）；
   [ ] 在绝区零上影子录制一次，再把它的决策改写到状态上
-- [ ] 阶段 5：归因自动化、回归门槛、修复记录；把修复移植给 cook
+- [x] 阶段 5：`aliceloop regress`（回归门槛、按层归因、基线对比）、修复记录（[iteration.md](iteration.md)）
+- [ ] 把修复移植给 cook（owner 2026-11-12：先由会话做，成熟后再移植；规格在 [iteration.md §5](iteration.md#5-移植给-cook以后)）
+- [ ] owner 抽查两个标注集（`examples/aion2_main_quest/regress`，会话标注）
 
 ### 路线地图和 follow（2026-11-10 改动后待实机验证，见 [routemap.md](routemap.md)、[follow.md](follow.md)）
 

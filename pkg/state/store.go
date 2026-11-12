@@ -331,7 +331,14 @@ func (s *Store) accept(f *fieldState, obs Value, now time.Time) string {
 		p := obs
 		f.pending, f.pendingN = &p, 1
 	}
-	if f.pendingN < max(e.Confirm, 1) {
+	need := max(e.Confirm, 1)
+	if e.Keep > 0 {
+		need = 1
+		if f.known(now) {
+			need = e.Keep
+		}
+	}
+	if f.pendingN < need {
 		return ""
 	}
 	f.pending, f.pendingN = nil, 0

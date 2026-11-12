@@ -103,10 +103,21 @@ STATE = {
             case("enemy", {"reading": "tname", "matches": r"^\W{0,3}[0-9]{1,2} ?[A-Za-z]"}),
             case("enemy", is_("tyellow"))]},
         # never fought (docs/aion2_facts.md §3): a trap, a quest object
-        {"name": "target.class", "type": "enum", "from": "tname", "default": "creature", "map": [
+        # a name not read this time gives nothing: no default, the last
+        # class holds (the boss's name lost for a frame became a creature,
+        # video 2 158 s at 5 fps)
+        {"name": "target.class", "type": "enum", "from": "tname", "map": [
             {"value": "trap", "match": r"(?i)self.?destruct|trap"},
             {"value": "object", "match": r"(?i)chest|coll?ect|odyl|suppl(y|ies)|corpse|crate|remnant|tablet|device|entrance"},
-            {"value": "boss", "match": r"(?i)lake ?guard"}], "estimate": {"hold_ms": 1500}},
+            {"value": "creature", "match": r"[A-Za-z]{3}"}], "estimate": {"hold_ms": 1500}},
+        # Clione's boss by its distinctive word (OCR read "5xeakelGuardian",
+        # "Lake.Guardian"): taken at its first reading, kept until two read
+        # otherwise, so one misread ("Guafdian") does not end the boss fight
+        # and the fight starts as the boss's. Apart from the class, which
+        # must forbid a chest at its first reading.
+        {"name": "target.boss", "type": "enum", "from": "tname", "map": [
+            {"value": "yes", "match": r"(?i)guard[il1]an"}, {"value": "no", "match": r"[A-Za-z]{3}"}],
+         "estimate": {"hold_ms": 1500, "keep": 2}},
         {"name": "target.quest", "type": "bool", "from": "tquest", "estimate": {"hold_ms": 1500}},
         {"name": "target.hurt", "type": "bool", "from": "thurt", "estimate": {"hold_ms": 1500}},
         # OCR loses single digits and misreads ("1m" read "me", "10m" "0m"):

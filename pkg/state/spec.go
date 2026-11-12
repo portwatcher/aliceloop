@@ -121,6 +121,10 @@ type TextMatch struct {
 //   - Monotonic "up" or "down": an observation against it is rejected.
 //   - Confirm: a new value replaces the current one only after N
 //     observations in a row read it (hysteresis, exact readings).
+//   - Keep: a known value is replaced only after N observations in a row
+//     read another, but a field not known takes its first observation at
+//     once: a boss is recognized on its first reading, and one misread
+//     does not end it.
 //   - TrendMS: how long the accepted values are kept for the falling and
 //     rising predicates (default 5000).
 type Estimate struct {
@@ -130,6 +134,7 @@ type Estimate struct {
 	AcceptAfter int     `json:"accept_after,omitempty"`
 	Monotonic   string  `json:"monotonic,omitempty"`
 	Confirm     int     `json:"confirm,omitempty"`
+	Keep        int     `json:"keep,omitempty"`
 	TrendMS     int     `json:"trend_ms,omitempty"`
 }
 
@@ -297,8 +302,10 @@ func (f FieldSpec) validate(readings map[string]ReadingSpec, earlier map[string]
 		return fmt.Errorf("median, max_rate_per_s and monotonic are for numbers and gauges")
 	case e.HoldMS < 0 || e.HoldMS > 3600000, e.TrendMS < 0 || e.TrendMS > 600000:
 		return fmt.Errorf("hold_ms and trend_ms are out of range")
-	case e.MaxRatePerS < 0, e.AcceptAfter < 0 || e.AcceptAfter > 20, e.Confirm < 0 || e.Confirm > 20:
-		return fmt.Errorf("max_rate_per_s, accept_after or confirm is out of range")
+	case e.MaxRatePerS < 0, e.AcceptAfter < 0 || e.AcceptAfter > 20, e.Confirm < 0 || e.Confirm > 20, e.Keep < 0 || e.Keep > 20:
+		return fmt.Errorf("max_rate_per_s, accept_after, confirm or keep is out of range")
+	case e.Keep > 0 && e.Confirm > 0:
+		return fmt.Errorf("confirm and keep are two ways of one thing: give one")
 	case e.Monotonic != "" && e.Monotonic != "up" && e.Monotonic != "down":
 		return fmt.Errorf("monotonic is up or down")
 	}

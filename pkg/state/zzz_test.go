@@ -21,7 +21,7 @@ func TestZZZDeclaresItsStateAsData(t *testing.T) {
 	}
 	var r struct {
 		Screens []struct{ Name, Signature string } `json:"screens"`
-		State   state.Spec                           `json:"state"`
+		State   state.Spec                         `json:"state"`
 	}
 	if err := json.Unmarshal(raw, &r); err != nil {
 		t.Fatal(err)

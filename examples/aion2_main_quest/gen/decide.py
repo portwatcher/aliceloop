@@ -66,8 +66,10 @@ state_node("Fs.Hit", HIT)
 ENGAGED = any_(
     # a quest enemy within the chase
     all_(f("target.quest", **{"is": True}), NEAR(25)),
-    # any enemy within 20 m unless the objective is a walk
-    all_(NEAR(20), not_(f("task.verb", eq="go"))),
+    # any enemy within 20 m unless the objective is a walk or a talk (an
+    # NPC to talk to can show an enemy's yellow: Asahr in the Subspace,
+    # video 2 206.6 s at 5 fps)
+    all_(NEAR(20), not_(f("task.verb", **{"in": ["go", "talk"]}))),
     # a fight going on nearby: an enemy already hurt within 10 m
     all_(NEAR(10), f("target.hurt", **{"is": True})),
 )
@@ -158,13 +160,17 @@ def define(combat):
     # on arrival. Not in a dungeon, where the game refuses it; not again
     # after it did nothing three times in a row (agent.misses): the loop
     # then falls through to the blocker, whose recovery tries another way.
-    gated("MQ.Go", cond(all_(OUT_THERE, f("task.verb", **{"in": ["go", "talk", "interact", "defeat"]}),
-                             not_(all_(f("agent.action", eq="MQ.Go"), f("agent.misses", min=3))))),
+    # MQ.End holds exactly when MQ.Go would but Maa skips it, its presses
+    # spent: an empty tracker just after a cut-in (video 2 20.4 s) must not
+    # end the run
+    go_when = all_(OUT_THERE, f("task.verb", **{"in": ["go", "talk", "interact", "defeat"]}),
+                   not_(all_(f("agent.action", eq="MQ.Go"), f("agent.misses", min=3))))
+    gated("MQ.Go", cond(go_when),
           {"readings": [text("quest", "St.Track"), presence("hud", "Hud")],
            "when": {"all": [{"roi": "quest", "not_empty": True}, {"roi": "hud", "not_empty": True}]},
            "macro": [{"chord": [ALT, KEY_1], "hold_ms": 80}]},
           L, retry, post=1500, max_hit=GO_MAX)
-    done("MQ.End", cond(all_(OUT_THERE, f("task.objective", known=True))))
+    done("MQ.End", cond(go_when))
     # Loading screens, cut-ins: wait without input.
     idle("MQ.Wait", cond(f("ui.screen", eq="other")), L, retry, post=1000, max_hit=900)
     blocked("MQ.Stuck", "unknown_screen", "main quest: no state matched (see the last frame)", L)

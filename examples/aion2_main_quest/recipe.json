@@ -2465,7 +2465,10 @@
                       {
                         "not": {
                           "field": "task.verb",
-                          "eq": "go"
+                          "in": [
+                            "go",
+                            "talk"
+                          ]
                         }
                       }
                     ]
@@ -3934,8 +3937,8 @@
         "type": "AliceState",
         "state": {
           "when": {
-            "field": "target.class",
-            "eq": "boss"
+            "field": "target.boss",
+            "eq": "yes"
           }
         }
       },
@@ -3978,8 +3981,8 @@
                 "eq": "defeat"
               },
               {
-                "field": "target.class",
-                "eq": "boss"
+                "field": "target.boss",
+                "eq": "yes"
               }
             ]
           }
@@ -8305,8 +8308,27 @@
                 ]
               },
               {
-                "field": "task.objective",
-                "known": true
+                "field": "task.verb",
+                "in": [
+                  "go",
+                  "talk",
+                  "interact",
+                  "defeat"
+                ]
+              },
+              {
+                "not": {
+                  "all": [
+                    {
+                      "field": "agent.action",
+                      "eq": "MQ.Go"
+                    },
+                    {
+                      "field": "agent.misses",
+                      "min": 3
+                    }
+                  ]
+                }
               }
             ]
           }
@@ -9184,13 +9206,31 @@
             "match": "(?i)chest|coll?ect|odyl|suppl(y|ies)|corpse|crate|remnant|tablet|device|entrance"
           },
           {
-            "value": "boss",
-            "match": "(?i)lake ?guard"
+            "value": "creature",
+            "match": "[A-Za-z]{3}"
           }
         ],
-        "default": "creature",
         "estimate": {
           "hold_ms": 1500
+        }
+      },
+      {
+        "name": "target.boss",
+        "type": "enum",
+        "from": "tname",
+        "map": [
+          {
+            "value": "yes",
+            "match": "(?i)guard[il1]an"
+          },
+          {
+            "value": "no",
+            "match": "[A-Za-z]{3}"
+          }
+        ],
+        "estimate": {
+          "hold_ms": 1500,
+          "keep": 2
         }
       },
       {

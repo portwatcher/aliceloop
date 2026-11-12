@@ -449,3 +449,16 @@ func TestOCRDigitsReadsOAsZero(t *testing.T) {
 		t.Fatalf("%q", r.value("d"))
 	}
 }
+
+func TestKeepTakesTheFirstAndResistsOneMisread(t *testing.T) {
+	r := newRun(t, `{
+	  "readings": [{"name": "n", "node": "Name", "kind": "text"}],
+	  "fields": [{"name": "target.boss", "type": "enum", "from": "n", "map": [{"value": "yes", "match": "Guardian"}, {"value": "no", "match": "[A-Za-z]{3}"}], "estimate": {"keep": 2}}]}`)
+	r.frame(0, screen{"Name": text("5LakeGuardian 9m")})
+	r.is(`{"field": "target.boss", "eq": "yes"}`, True)
+	r.frame(300*time.Millisecond, screen{"Name": text("5Lake Guafdian 9m")})
+	r.is(`{"field": "target.boss", "eq": "yes"}`, True)
+	r.frame(300*time.Millisecond, screen{"Name": text("Supply Chest")})
+	r.frame(300*time.Millisecond, screen{"Name": text("Supply Chest")})
+	r.is(`{"field": "target.boss", "eq": "no"}`, True)
+}
