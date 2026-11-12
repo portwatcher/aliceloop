@@ -148,6 +148,14 @@ character toward look-ahead subgoals, Jev only on the recovery ladder) is
   darkens is only tried every 5 s and listed as `unconfirmed` in the
   fight's `AliceCombat.step` evidence: read it after a fight, or check the
   keys with `aliceloop combat`.
+- The enemy name's yellow (`Tgt.Yellow`, and the fight's `name_color` and
+  `name_min`) was widened for the walkthroughs' compression, to
+  [165, 135, 0]–[255, 235, 115] and 300 pixels. Live, the range before it
+  ([200, 150, 0]–[255, 230, 110], 500 pixels) gave 860 and 854 on two
+  enemies and 277 on the supply chest; the widened one has not been measured
+  live, so whether it still tells an enemy from a chest there is unknown.
+  The rehearsals' assessment and the plan that follows from it are in
+  [rehearse.md §7](rehearse.md#7-五轮之后的评估和改进方案2026-11-12).
 - `Tgt.Quest`'s 0.7 lies between the quest enemies' 0.79–1.00 and the
   supply chest's 0.50 live; on the walkthroughs it cannot tell them apart,
   so within 20 m the diamond is not needed and a bystander there is fought.
