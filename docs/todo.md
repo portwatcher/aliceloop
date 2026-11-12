@@ -80,7 +80,7 @@ GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或�
 
 ### 以状态为中心的通用方案（2026-11-12，[state-design.md](state-design.md)，设计，尚未实现）
 
-- [ ] 阶段 0：给老的 Aion 2 主线配方打 git 标签备份；owner 确认设计和门槛；整理 Aion 2 的事实清单（每条标明实机、视频还是猜的）和任务书
+- [x] 阶段 0：老配方打标签 `aion2-main-quest-v1`；owner 让按设计直接实施；事实清单 [aion2_facts.md](aion2_facts.md)、任务书 [taskbook.md](../examples/aion2_main_quest/taskbook.md)
 - [ ] 阶段 1：最小的状态核心（类型、存储、估计方式、`AliceState`、原始读数和状态的证据），在模拟器和本机 Clione 片段上回放；
   实测调度一轮的耗时；确认 Go 绑定是否暴露 Tasker 的动作事件
 - [ ] 阶段 2：影子模式（攻略视频、实机只读），在 Aion 2 上录一次：量每个读数的实机准确率，按实机分布重定为视频放宽的阈值，
