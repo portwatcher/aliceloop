@@ -81,7 +81,7 @@ def define(combat):
     from dungeons import dungeon_candidates, define as define_dungeons
 
     loop = ["MQ.Revive", "MQ.Dead",
-            "MQ.Popup", "MQ.Complete", "MQ.Rewards", "MQ.Dialogue", "MQ.Menu",
+            "MQ.Popup", "MQ.Complete", "MQ.Rewards", "MQ.Dialogue", "MQ.Choice", "MQ.Menu",
             "MQ.DgBoss", "MQ.Cast", "MQ.Fight", "MQ.DgFight", "MQ.Defend", "MQ.Moving",
             "MQ.Interact", "MQ.DgInteract", "MQ.Cycle", "MQ.Target", "MQ.DgTarget"] + \
         dungeon_candidates() + ["MQ.Go", "MQ.End", "MQ.Wait"]
@@ -116,6 +116,8 @@ def define(combat):
           {"readings": [presence("icon", "Dlg.Icon")], "when": {"roi": "icon", "not_empty": True},
            "macro": [{"key": KEY_F}, {"wait_ms": 180}], "repeat": 50, "watch": [{"node": "Dlg.Over"}]},
           L, retry, post=300, max_hit=2000)
+    # a quest topic in a conversation: F takes the one highlighted
+    key_on("MQ.Choice", "choice", "Dlg.Choice", KEY_F, post=1500, max_hit=200)
     key_on("MQ.Menu", "menu", "Menu.Close", ESC)
 
     # 3. The activity under way, then the quest's step. A fight already
@@ -192,6 +194,7 @@ EFFECTS = [
                                                                 f("ui.prompt_kind", eq="none"))},
     {"node": "MQ.Popup", "within_ms": 2000, "expect": not_(f("ui.screen", eq="popup"))},
     {"node": "MQ.Menu", "within_ms": 2000, "expect": not_(f("ui.screen", eq="menu"))},
+    {"node": "MQ.Choice", "within_ms": 3000, "expect": not_(f("ui.screen", eq="choice"))},
     {"node": "MQ.Complete", "within_ms": 3000, "expect": not_(f("ui.screen", eq="complete"))},
     {"node": "MQ.Target", "within_ms": 1500, "expect": not_(f("target.kind", eq="none"))},
     {"node": "MQ.DgTarget", "within_ms": 1500, "expect": not_(f("target.kind", eq="none"))},

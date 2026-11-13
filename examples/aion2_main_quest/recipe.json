@@ -196,6 +196,30 @@
       }
     },
     {
+      "name": "Dlg.Choice",
+      "recognition": {
+        "type": "TemplateMatch",
+        "roi": [
+          1440,
+          500,
+          440,
+          700
+        ],
+        "image": {
+          "templates": [
+            "dialogue_choice.png"
+          ],
+          "threshold": [
+            0.75
+          ],
+          "method": 5
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Menu.Close",
       "recognition": {
         "type": "TemplateMatch",
@@ -784,6 +808,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -899,6 +926,9 @@
         },
         {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Choice"
         },
         {
           "node": "MQ.Menu"
@@ -1050,6 +1080,9 @@
         },
         {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Choice"
         },
         {
           "node": "MQ.Menu"
@@ -1211,6 +1244,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -1350,6 +1386,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -1487,6 +1526,9 @@
         },
         {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Choice"
         },
         {
           "node": "MQ.Menu"
@@ -1653,6 +1695,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -1745,6 +1790,148 @@
       "max_hit": 2000
     },
     {
+      "name": "MQ.Choice",
+      "recognition": {
+        "type": "AliceState",
+        "state": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "choice"
+          }
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "w",
+              "node": "Dlg.Choice",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "w",
+            "not_empty": true
+          },
+          "key": 70
+        }
+      },
+      "next": [
+        {
+          "node": "MQ.Revive"
+        },
+        {
+          "node": "MQ.Dead"
+        },
+        {
+          "node": "MQ.Popup"
+        },
+        {
+          "node": "MQ.Complete"
+        },
+        {
+          "node": "MQ.Rewards"
+        },
+        {
+          "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Choice"
+        },
+        {
+          "node": "MQ.Menu"
+        },
+        {
+          "node": "MQ.DgBoss"
+        },
+        {
+          "node": "MQ.Cast"
+        },
+        {
+          "node": "MQ.Fight"
+        },
+        {
+          "node": "MQ.DgFight"
+        },
+        {
+          "node": "MQ.Defend"
+        },
+        {
+          "node": "MQ.Moving"
+        },
+        {
+          "node": "MQ.Interact"
+        },
+        {
+          "node": "MQ.DgInteract"
+        },
+        {
+          "node": "MQ.Cycle"
+        },
+        {
+          "node": "MQ.Target"
+        },
+        {
+          "node": "MQ.DgTarget"
+        },
+        {
+          "node": "MQ.FlyUp"
+        },
+        {
+          "node": "MQ.Fly"
+        },
+        {
+          "node": "MQ.DgFollow"
+        },
+        {
+          "node": "MQ.DgCoastal"
+        },
+        {
+          "node": "MQ.DgCoastalDeep"
+        },
+        {
+          "node": "MQ.DgUgaros0"
+        },
+        {
+          "node": "MQ.DgUgaros1"
+        },
+        {
+          "node": "MQ.DgUgaros2"
+        },
+        {
+          "node": "MQ.DgUgaros3"
+        },
+        {
+          "node": "MQ.DgUgaros4"
+        },
+        {
+          "node": "MQ.DgUgaros5"
+        },
+        {
+          "node": "MQ.DgNav"
+        },
+        {
+          "node": "MQ.Go"
+        },
+        {
+          "node": "MQ.End"
+        },
+        {
+          "node": "MQ.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "MQ.Retry"
+        }
+      ],
+      "rate_limit_ms": 300,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 1500,
+      "max_hit": 200
+    },
+    {
       "name": "MQ.Menu",
       "recognition": {
         "type": "AliceState",
@@ -1790,6 +1977,9 @@
         },
         {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Choice"
         },
         {
           "node": "MQ.Menu"
@@ -2086,6 +2276,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -2219,6 +2412,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -2349,6 +2545,9 @@
         },
         {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Choice"
         },
         {
           "node": "MQ.Menu"
@@ -2707,6 +2906,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -3011,6 +3213,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -3172,6 +3377,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -3321,6 +3529,9 @@
         },
         {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Choice"
         },
         {
           "node": "MQ.Menu"
@@ -3501,6 +3712,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -3666,6 +3880,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -3819,6 +4036,9 @@
         },
         {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Choice"
         },
         {
           "node": "MQ.Menu"
@@ -4196,6 +4416,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -4441,6 +4664,9 @@
         },
         {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Choice"
         },
         {
           "node": "MQ.Menu"
@@ -4773,6 +4999,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -5080,6 +5309,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -5380,6 +5612,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -5671,6 +5906,9 @@
         },
         {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Choice"
         },
         {
           "node": "MQ.Menu"
@@ -5971,6 +6209,9 @@
         },
         {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Choice"
         },
         {
           "node": "MQ.Menu"
@@ -6277,6 +6518,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -6575,6 +6819,9 @@
         },
         {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Choice"
         },
         {
           "node": "MQ.Menu"
@@ -6876,6 +7123,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -7089,6 +7339,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -7259,6 +7512,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -7408,6 +7664,9 @@
         },
         {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Choice"
         },
         {
           "node": "MQ.Menu"
@@ -7693,6 +7952,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -7965,6 +8227,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -8228,6 +8493,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -8406,6 +8674,9 @@
           "node": "MQ.Dialogue"
         },
         {
+          "node": "MQ.Choice"
+        },
+        {
           "node": "MQ.Menu"
         },
         {
@@ -8526,6 +8797,9 @@
         },
         {
           "node": "MQ.Dialogue"
+        },
+        {
+          "node": "MQ.Choice"
         },
         {
           "node": "MQ.Menu"
@@ -8670,6 +8944,13 @@
   ],
   "attachments": [
     {
+      "id": "image.dialogue_choice",
+      "kind": "image",
+      "path": "image/dialogue_choice.png",
+      "sha256": "59a29af7aad7d8a27cafa0c8af65d97d4ed0218c0bd84cc4e0a7107257d927d3",
+      "source": "crop [1540 930 64 52] of a live 2560x1440 frame, a new character choosing Arisel's topic Lost Supplies (2026-11-14 00:41)"
+    },
+    {
       "id": "image.dialogue_f",
       "kind": "image",
       "path": "image/dialogue_f.png",
@@ -8795,6 +9076,11 @@
       {
         "name": "dialogue",
         "node": "Dlg.Icon",
+        "kind": "presence"
+      },
+      {
+        "name": "choice",
+        "node": "Dlg.Choice",
         "kind": "presence"
       },
       {
@@ -9027,6 +9313,13 @@
             "value": "dialogue",
             "when": {
               "reading": "dialogue",
+              "is": true
+            }
+          },
+          {
+            "value": "choice",
+            "when": {
+              "reading": "choice",
               "is": true
             }
           },
@@ -9455,6 +9748,16 @@
           "not": {
             "field": "ui.screen",
             "eq": "menu"
+          }
+        }
+      },
+      {
+        "node": "MQ.Choice",
+        "within_ms": 3000,
+        "expect": {
+          "not": {
+            "field": "ui.screen",
+            "eq": "choice"
           }
         }
       },

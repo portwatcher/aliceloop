@@ -4,7 +4,7 @@ where the state interprets it, so a misread is recorded as what it was;
 templates and colour matches keep the thresholds measured on the frames
 named beside them."""
 
-from aion2 import (R_DEATH, R_DLG_ICON, R_HP, R_HUD, R_MODE, R_PLACE, R_POPUP, R_PROMPT, R_REVIVE, R_TARGET, R_TARGET_DIST, R_TARGET_NAME, R_TRACK,
+from aion2 import (R_DEATH, R_DLG_CHOICE, R_DLG_ICON, R_HP, R_HUD, R_MODE, R_PLACE, R_POPUP, R_PROMPT, R_REVIVE, R_TARGET, R_TARGET_DIST, R_TARGET_NAME, R_TRACK,
                    R_TRACK_ICON, add, color, ocr, screen, template)
 
 
@@ -25,6 +25,10 @@ def define():
     # The cinematic dialogue's F icon. 0.69: 0.94-0.97 over the dark forest,
     # 0.74-0.83 over the bright Subspace, at most 0.63 without it (video 2).
     template("Dlg.Icon", "dialogue_f.png", R_DLG_ICON, threshold=0.69)
+    # A topic to choose: the F key and a quest's gold diamond before it.
+    # The conversation waits there with no continue icon and no HUD, only
+    # the X (live, new character, 2026-11-14).
+    template("Dlg.Choice", "dialogue_choice.png", R_DLG_CHOICE, threshold=0.75)
     screen("dialogue", "Dlg.Icon")
     # A game menu's large X at the top right (0.998-1.000 with it, 0.70 and
     # 0.77 under the cursor, at most 0.47 without; video 2), and the window

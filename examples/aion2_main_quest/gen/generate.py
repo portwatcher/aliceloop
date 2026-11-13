@@ -69,7 +69,8 @@ entries = [{"name": "MainQuest", "description": f"Advance the main quest: up to 
 avoid = ["Purchase", "Recharge", "Shop", "Auction", "Delete Character", "Buy", "Sell", "Spiritstone"]
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOURCES = {"dialogue_f.png": "crop [1238 1367 60 34] of the live 2560x1440 Nania dialogue frame (cook 20261103T062424Z-a99fea49 img-0015)",
+SOURCES = {"dialogue_choice.png": "crop [1540 930 64 52] of a live 2560x1440 frame, a new character choosing Arisel's topic Lost Supplies (2026-11-14 00:41)",
+           "dialogue_f.png": "crop [1238 1367 60 34] of the live 2560x1440 Nania dialogue frame (cook 20261103T062424Z-a99fea49 img-0015)",
            "menu_close.png": "crop [2491 36 37 37] of ep2 (YouTube AmupLryK21M) 30:50+38 s (the skill window), 1080p scaled to 2560x1440",
            "target_quest.png": "crop [1116 46 24 22] of a live 2560x1440 frame with a Daminu Forest Kerubar selected (2026-11-03 16:12)",
            "marker_red_18.png": "the red goal diamond at ep2 (YouTube AmupLryK21M) 35:35.9 [944 716 16 20] of 1080p, scaled to 2560x1440 at 18 px, outside it green",

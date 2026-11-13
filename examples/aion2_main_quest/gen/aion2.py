@@ -35,6 +35,9 @@ R_DEATH = [1100, 500, 360, 70]
 R_REVIVE = [990, 700, 300, 45]
 # The F-and-arrow continue icon under a cinematic dialogue's text.
 R_DLG_ICON = [1200, 1340, 140, 80]
+# An NPC's topics right of the speaker ("F ◆ Lost Supplies" at 1540,930,
+# live 2026-11-14), stacked when there are several.
+R_DLG_CHOICE = [1440, 500, 440, 700]
 # The speaker line and text of a cinematic dialogue.
 R_DLG_TEXT = [700, 1130, 1200, 200]
 # The world's interaction prompt ("F Talk", "F Interact") near the player.

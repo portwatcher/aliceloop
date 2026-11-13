@@ -259,6 +259,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -370,6 +371,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -614,6 +616,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -741,6 +744,30 @@
         }
       },
       "type": "Custom"
+    }
+  },
+  "Dlg.Choice": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "method": 5,
+        "roi": [
+          1440,
+          500,
+          440,
+          700
+        ],
+        "template": [
+          "dialogue_choice.png"
+        ],
+        "threshold": [
+          0.75
+        ]
+      },
+      "type": "TemplateMatch"
     }
   },
   "Dlg.Icon": {
@@ -1034,6 +1061,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -1088,6 +1116,94 @@
       "type": "Custom"
     }
   },
+  "MQ.Choice": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "w",
+              "node": "Dlg.Choice",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "w",
+            "not_empty": true
+          },
+          "key": 70,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 200,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "choice"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "MQ.Complete": {
     "action": {
       "param": {
@@ -1128,6 +1244,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -1215,6 +1332,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -1495,6 +1613,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -1726,6 +1845,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -1989,6 +2109,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -2236,6 +2357,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -2472,6 +2594,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -2660,6 +2783,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -2768,6 +2892,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -2923,6 +3048,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -3158,6 +3284,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -3389,6 +3516,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -3627,6 +3755,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -3869,6 +3998,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -4107,6 +4237,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -4344,6 +4475,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -4463,6 +4595,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -4736,6 +4869,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -4905,6 +5039,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -5014,6 +5149,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -5139,6 +5275,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -5263,6 +5400,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -5372,6 +5510,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -5433,6 +5572,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -5527,6 +5667,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -5588,6 +5729,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -5679,6 +5821,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -5766,6 +5909,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -5832,6 +5976,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -5906,6 +6051,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -5993,6 +6139,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
@@ -6052,6 +6199,7 @@
       "MQ.Complete",
       "MQ.Rewards",
       "MQ.Dialogue",
+      "MQ.Choice",
       "MQ.Menu",
       "MQ.DgBoss",
       "MQ.Cast",
