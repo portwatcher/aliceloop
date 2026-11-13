@@ -78,6 +78,9 @@ type Components struct {
 	// while peeking is set it is read without recording (RecognizeDispatch).
 	trend   node.Trend
 	peeking atomic.Bool
+	// fight is set while AliceCombat runs: its state checks update only
+	// the fields they judge.
+	fight fightFields
 	// Ctx bounds model calls, navigation legs and resolver waits; Maa's
 	// callbacks carry no context. Session sets it to the run's context.
 	Ctx context.Context

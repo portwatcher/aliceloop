@@ -66,6 +66,8 @@ func (c *Components) combat(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 			return false
 		}
 	}
+	c.fight.start()
+	defer c.fight.stop()
 	start := time.Now()
 	var mu sync.Mutex // last and presses, between the two loops
 	var last combat.Status

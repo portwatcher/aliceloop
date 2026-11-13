@@ -3,6 +3,7 @@ package maaext
 import (
 	"errors"
 	"image"
+	"slices"
 	"sync"
 	"time"
 
@@ -43,6 +44,56 @@ func (c *Components) UpdateState(ctx *maa.Context, img image.Image) (state.Frame
 	fr := c.State.Update(now, frameKey(img), frameObserver{ctx, img})
 	c.recordState(fr, now)
 	return fr, true
+}
+
+// fightFields are the fields a running fight's state checks judged so far:
+// while a fight runs, a check updates only those (state.Store.UpdateFor),
+// a fraction of a whole update, so the fight gets frames a few times a
+// second instead of one in 1.5 s (live, 2026-11-14). The set grows with
+// each check, so the checks of one frame, sharing one update, all find
+// their fields fresh from the second frame on.
+type fightFields struct {
+	sync.Mutex
+	on    bool
+	names []string
+}
+
+func (f *fightFields) start() {
+	f.Lock()
+	defer f.Unlock()
+	f.on, f.names = true, nil
+}
+
+func (f *fightFields) stop() {
+	f.Lock()
+	defer f.Unlock()
+	f.on, f.names = false, nil
+}
+
+// add notes a check's fields and returns the fields to update, or false
+// when no fight runs.
+func (f *fightFields) add(names []string) ([]string, bool) {
+	f.Lock()
+	defer f.Unlock()
+	if !f.on {
+		return nil, false
+	}
+	for _, n := range names {
+		if !slices.Contains(f.names, n) {
+			f.names = append(f.names, n)
+		}
+	}
+	return slices.Clone(f.names), true
+}
+
+// updateStateFor is UpdateState limited to fields (state.Store.UpdateFor).
+func (c *Components) updateStateFor(ctx *maa.Context, img image.Image, fields []string) {
+	if c.State == nil || img == nil {
+		return
+	}
+	now := c.now()
+	fr := c.State.UpdateFor(now, frameKey(img), frameObserver{ctx, img}, fields)
+	c.recordState(fr, now)
 }
 
 func (c *Components) recordState(fr state.Frame, now time.Time) {
@@ -88,7 +139,11 @@ func (c *Components) stateRecognition(ctx *maa.Context, arg *maa.CustomRecogniti
 		return missResult(stateDetail{Error: err.Error()})
 	}
 	if !c.peeking.Load() {
-		c.UpdateState(ctx, arg.Img)
+		if fields, fighting := c.fight.add(p.When.Fields()); fighting {
+			c.updateStateFor(ctx, arg.Img, fields)
+		} else {
+			c.UpdateState(ctx, arg.Img)
+		}
 	}
 	now := c.now()
 	got := c.State.Eval(p.When, now)

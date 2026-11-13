@@ -168,6 +168,12 @@ func (v frameView) now() time.Time { return v.at }
 // ask for the update. A reading whose node errs is recorded with the error
 // and gives no observation.
 func (s *Store) Update(now time.Time, key uint64, o node.Observer) Frame {
+	return s.update(now, key, o, nil)
+}
+
+// update is Update; only, when not nil, names the fields to update, the
+// others keeping their values and reading nothing (UpdateFor).
+func (s *Store) update(now time.Time, key uint64, o node.Observer, only map[string]bool) Frame {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	replay := false
@@ -221,6 +227,9 @@ func (s *Store) Update(now time.Time, key uint64, o node.Observer) Frame {
 		v.raw[name], fr.Readings[name] = raw, raw
 	}
 	for _, name := range s.order {
+		if only != nil && !only[name] {
+			continue
+		}
 		f := s.fields[name]
 		for _, r := range f.spec.readings() {
 			read(r)
