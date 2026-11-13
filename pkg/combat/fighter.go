@@ -63,6 +63,12 @@ type Params struct {
 	// this far and selects again, up to a whole turn. CamDegPerS is how
 	// fast both turn. Zero LevelDeg or LookDeg does neither.
 	PitchPxPerDeg, LevelDeg, LookDeg, CamDegPerS float64
+	// AimY holds the target's marker at this share of the screen's height
+	// with the camera's pitch, as the yaw holds it at the centre (0: the
+	// pitch is left alone). Walking in on a target slid its marker off the
+	// bottom of a camera aimed by yaw alone, and the fight lost it (live,
+	// 2026-11-14).
+	AimY float64
 	// WaitHitMS makes the fight a defence: nothing is pressed until the
 	// character's health falls, and with no hit within this long after
 	// the first frame the fight ends at once, successfully. 0 fights at
@@ -215,6 +221,11 @@ type Fighter struct {
 	// far the camera has turned looking for the marker since
 	markSeen, lookEnd time.Time
 	sought            float64
+	// the pitch's aim: degrees below where the marker should be at
+	// markAt, the pitch turns since and the pitch's turn rate
+	aimY  float64
+	pcmds []command
+	wy    float64
 
 	hps                          []hpAt // the last second's health
 	prevHP                       float64
@@ -291,6 +302,16 @@ func (f *Fighter) pickMark(ft *Features, captured time.Time) {
 		}
 	}
 	f.aim, f.markAt, f.cmds = deg(ft.MarkerX), captured, kept
+	if f.p.AimY > 0 && ft.Height > 0 {
+		f.aimY = math.Atan((ft.MarkerY-f.p.AimY*float64(ft.Height))/focal) * 180 / math.Pi
+		pkept := f.pcmds[:0]
+		for _, c := range f.pcmds {
+			if c.at.After(captured) {
+				pkept = append(pkept, c)
+			}
+		}
+		f.pcmds = pkept
+	}
 }
 
 // markJumpDeg is how far a bar may move between two frames, beyond the

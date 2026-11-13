@@ -53,9 +53,13 @@ COMBAT_SPEC = {
 # turns 60 degrees and selects again, all round
 COMBAT = {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6,
           "level_deg": 55, "look_deg": 60,
-          # no strafing: a melee character circled its target (live,
-          # 2026-11-14)
-          "strafe_ms": 0, "evade": "SHIFT", "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 3000}
+          # the pitch holds the target's overhead bar at 40% of the screen's
+          # height: walking in slid it off the bottom (live, 2026-11-14)
+          "aim_y": 0.4,
+          # A and D in turn while in reach, as a player moves in a fight
+          # (the owner wants it kept, 2026-11-14); the camera must hold
+          # the target meanwhile
+          "strafe_ms": 2500, "evade": "SHIFT", "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 3000}
 
 decide.define(COMBAT)
 

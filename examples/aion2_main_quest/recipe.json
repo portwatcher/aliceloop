@@ -2245,6 +2245,7 @@
           "forbid": "Fs.Forbidden",
           "hit": "Fs.Hit",
           "target": "Fs.Enemy",
+          "strafe_ms": 2500,
           "strafe": [
             "",
             ""
@@ -2255,6 +2256,7 @@
           "pitch_px_per_degree": 13.6,
           "level_deg": 55,
           "look_deg": 60,
+          "aim_y": 0.4,
           "timeout_ms": 120000
         }
       },
@@ -2878,6 +2880,7 @@
           "forbid": "Fs.Forbidden",
           "hit": "Fs.Hit",
           "target": "Fs.Enemy",
+          "strafe_ms": 2500,
           "strafe": [
             "",
             ""
@@ -2887,6 +2890,7 @@
           "pitch_px_per_degree": 13.6,
           "level_deg": 55,
           "look_deg": 60,
+          "aim_y": 0.4,
           "timeout_ms": 180000
         }
       },
@@ -3187,6 +3191,7 @@
           "forbid": "Fs.Forbidden",
           "hit": "Fs.Hit",
           "target": "Fs.Enemy",
+          "strafe_ms": 2500,
           "strafe": [
             "",
             ""
@@ -3196,6 +3201,7 @@
           "pitch_px_per_degree": 13.6,
           "level_deg": 55,
           "look_deg": 60,
+          "aim_y": 0.4,
           "timeout_ms": 180000
         }
       },
@@ -4010,6 +4016,7 @@
           "forbid": "Fs.Forbidden",
           "hit": "Fs.Hit",
           "target": "Fs.Enemy",
+          "strafe_ms": 2500,
           "strafe": [
             "",
             ""
@@ -4019,6 +4026,7 @@
           "pitch_px_per_degree": 13.6,
           "level_deg": 55,
           "look_deg": 60,
+          "aim_y": 0.4,
           "timeout_ms": 120000
         }
       },
@@ -4548,6 +4556,7 @@
           ],
           "target": "Fs.Boss",
           "walk_blind": true,
+          "strafe_ms": 2500,
           "strafe": [
             "",
             ""
@@ -4557,6 +4566,7 @@
           "pitch_px_per_degree": 13.6,
           "level_deg": 55,
           "look_deg": 60,
+          "aim_y": 0.4,
           "timeout_ms": 600000
         }
       },

@@ -1,6 +1,7 @@
 package combat
 
 import (
+	"math"
 	"testing"
 	"time"
 )
@@ -117,5 +118,39 @@ func TestTheFightTurnsToFindTheSelectedTarget(t *testing.T) {
 	}
 	if f2.sought != 0 || f2.lookLeft != 0 {
 		t.Fatalf("still looking with the target in sight: sought %v, left %v", f2.sought, f2.lookLeft)
+	}
+}
+
+// The pitch holds the target's marker at AimY of the screen: a marker low
+// on the screen (a target walked up to) is followed down until it sits
+// there, in a turn, not a jump.
+func TestThePitchHoldsTheTargetOnTheScreen(t *testing.T) {
+	const w, h, hfov, gain = 1280, 720, 75.0, 10.0
+	f, err := New(testSpec(), Params{YawPxPerDeg: 5, PitchPxPerDeg: gain, HFOVDeg: hfov, AimY: 0.4, EndAfterMS: 60000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	focal := float64(w) / 2 / math.Tan(hfov*math.Pi/360)
+	below := 20.0 // the marker's angle below the screen's centre
+	y := func() float64 { return float64(h)/2 + focal*math.Tan(below*math.Pi/180) }
+	start := time.Unix(100, 0)
+	selected := Checks{TargetRead: true, Target: true}
+	biggest := 0
+	for ms := 0; ms <= 4000; ms += 10 {
+		now := start.Add(time.Duration(ms) * time.Millisecond)
+		if ms%100 == 0 {
+			f.OnFrame(Features{Width: w, Height: h, Marker: true, MarkerX: w / 2, MarkerY: y()}, selected, now)
+		}
+		d := f.Tick(now)
+		below -= float64(d.DY) / gain // looking down raises the marker
+		biggest = max(biggest, d.DY, -d.DY)
+	}
+	// within the turn's dead band (3 degrees) of AimY: the camera stops
+	// there rather than hunt
+	if got, want := y(), 0.4*h; math.Abs(got-want) > focal*math.Tan(3.5*math.Pi/180) {
+		t.Fatalf("the marker sits at y %.0f, want about %.0f", got, want)
+	}
+	if biggest > 60 {
+		t.Fatalf("a pitch step of %d px: a jump", biggest)
 	}
 }

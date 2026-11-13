@@ -89,6 +89,9 @@ type CombatParams struct {
 	InvertPitch      bool    `json:"invert_pitch,omitempty"`
 	LevelDeg         float64 `json:"level_deg,omitempty"`
 	LookDeg          float64 `json:"look_deg,omitempty"`
+	// AimY holds the target's marker at this share of the screen's height
+	// with the pitch (0: the pitch is left alone).
+	AimY float64 `json:"aim_y,omitempty"`
 	// TimeoutMS caps the fight (1-3600000).
 	TimeoutMS int `json:"timeout_ms"`
 }
@@ -103,8 +106,8 @@ func (p CombatParams) Validate() error {
 		return fmt.Errorf("%s needs the measured yaw_px_per_degree (or 0: the machine's calibration profile) and hfov_deg 20-150", Combat)
 	}
 	if p.PitchPxPerDegree < 0 || math.IsNaN(p.PitchPxPerDegree) || p.LevelDeg < 0 || p.LevelDeg > 170 || p.LookDeg < 0 || p.LookDeg > 180 ||
-		p.LevelDeg > 0 && p.PitchPxPerDegree == 0 {
-		return fmt.Errorf("%s needs level_deg 0-170 with pitch_px_per_degree, and look_deg 0-180", Combat)
+		p.LevelDeg > 0 && p.PitchPxPerDegree == 0 || p.AimY < 0 || p.AimY >= 1 || p.AimY > 0 && p.PitchPxPerDegree == 0 {
+		return fmt.Errorf("%s needs level_deg 0-170 and aim_y 0-1 with pitch_px_per_degree, and look_deg 0-180", Combat)
 	}
 	if p.StrafeMS < 0 || p.StrafeMS > 60000 {
 		return fmt.Errorf("%s strafe_ms must be 0-60000", Combat)
@@ -143,7 +146,7 @@ func (p CombatParams) Params() combat.Params {
 		GapMS: p.GapMS, EndAfterMS: p.EndAfterMS, MaxSelects: p.MaxSelects, WalkBlind: p.WalkBlind,
 		StrafeLeft: or(p.Strafe[0], "A"), StrafeRight: or(p.Strafe[1], "D"), StrafeMS: p.StrafeMS,
 		Evade: p.Evade, EvadeEveryMS: p.EvadeEveryMS, HeavyHit: p.HeavyHit, Back: p.Back, Jump: p.Jump, ApproachMS: p.ApproachMS,
-		WaitHitMS: p.WaitForHitMS, PitchPxPerDeg: p.pitchGain(), LevelDeg: p.LevelDeg, LookDeg: p.LookDeg}
+		WaitHitMS: p.WaitForHitMS, PitchPxPerDeg: p.pitchGain(), LevelDeg: p.LevelDeg, LookDeg: p.LookDeg, AimY: p.AimY}
 }
 
 // pitchGain is the vertical gain signed so that a positive one looks down.

@@ -13,9 +13,10 @@ import (
 func (f *Fighter) face(now time.Time, dt float64, target bool, age time.Duration, d *Decision, st *Status) bool {
 	p := f.p
 	if !target || !f.f.Marker || age >= time.Second {
-		f.w = 0
+		f.w, f.wy = 0, 0
 		return target && !f.f.Marker && p.WalkBlind
 	}
+	f.pitchAim(now, dt, d)
 	err := f.aim
 	for _, c := range f.cmds {
 		err -= c.yaw
@@ -116,5 +117,26 @@ func (f *Fighter) unstick(now time.Time, d *Decision) {
 	if f.fresh && now.Sub(f.jumpAt) >= 2*time.Second && now.Sub(f.lastPress) >= ms(p.GapMS) {
 		f.jumpAt, f.lastPress = now, now
 		d.Press, d.HoldMS = p.Jump, 80
+	}
+}
+
+// pitchAim turns the camera's pitch to hold the target's marker at AimY of
+// the screen's height: a positive dy looks down, so a marker low on the
+// screen is followed down. It turns as the yaw does (pkg/turn), less what
+// it turned since the frame it measured on.
+func (f *Fighter) pitchAim(now time.Time, dt float64, d *Decision) {
+	p := f.p
+	if p.AimY <= 0 || p.PitchPxPerDeg == 0 {
+		return
+	}
+	err := f.aimY
+	for _, c := range f.pcmds {
+		err -= c.yaw
+	}
+	var deg float64
+	f.wy, deg = turn.Step(f.wy, err, dt, p.Turn)
+	if dy := f.pitch.Of(deg, p.PitchPxPerDeg); dy != 0 {
+		d.DY = dy
+		f.pcmds = append(f.pcmds, command{at: now, yaw: float64(dy) / p.PitchPxPerDeg})
 	}
 }
