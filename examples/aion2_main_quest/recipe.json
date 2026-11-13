@@ -2257,6 +2257,7 @@
           "level_deg": 55,
           "look_deg": 60,
           "aim_y": 0.4,
+          "check_every_ms": 1000,
           "timeout_ms": 120000
         }
       },
@@ -2891,6 +2892,7 @@
           "level_deg": 55,
           "look_deg": 60,
           "aim_y": 0.4,
+          "check_every_ms": 1000,
           "timeout_ms": 180000
         }
       },
@@ -3202,6 +3204,7 @@
           "level_deg": 55,
           "look_deg": 60,
           "aim_y": 0.4,
+          "check_every_ms": 1000,
           "timeout_ms": 180000
         }
       },
@@ -4027,6 +4030,7 @@
           "level_deg": 55,
           "look_deg": 60,
           "aim_y": 0.4,
+          "check_every_ms": 1000,
           "timeout_ms": 120000
         }
       },
@@ -4567,6 +4571,7 @@
           "level_deg": 55,
           "look_deg": 60,
           "aim_y": 0.4,
+          "check_every_ms": 1000,
           "timeout_ms": 600000
         }
       },

@@ -106,3 +106,30 @@ func TestASlowCheckLeavesTheFramesFresh(t *testing.T) {
 		t.Fatalf("the fighter saw a frame %v old", oldest)
 	}
 }
+
+// Checks once a CheckEveryMS leave the frames between to the fighter's
+// aim: a slow check does not slow every frame.
+func TestChecksSpacedLeaveFramesBetween(t *testing.T) {
+	lw := &liveWorld{w: &world{bearing: 15, selected: true, enemyHP: 1, hp: 1}, held: map[string]time.Time{}, holds: map[string][]time.Duration{}}
+	f, err := New(testSpec(), Params{YawPxPerDeg: 5, EndAfterMS: 1000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	var mu sync.Mutex
+	checks := 0
+	res, _ := Run(ctx, f, lw, RunOptions{CheckEveryMS: 1000,
+		Check: func(context.Context, image.Image) (Checks, error) {
+			mu.Lock()
+			checks++
+			mu.Unlock()
+			time.Sleep(300 * time.Millisecond)
+			return Checks{}, nil
+		}})
+	mu.Lock()
+	defer mu.Unlock()
+	if res.Frames < 4*checks {
+		t.Fatalf("%d frames for %d checks: the checks set the pace", res.Frames, checks)
+	}
+}

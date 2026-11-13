@@ -74,7 +74,8 @@ func (c *Components) combat(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	var lastStep, lastFrame time.Time
 	presses := map[string]int{}
 	opts := combat.RunOptions{
-		Serial: live.Serial(),
+		Serial:       live.Serial(),
+		CheckEveryMS: p.CheckEveryMS,
 		Check: func(_ context.Context, img image.Image) (combat.Checks, error) {
 			var ch combat.Checks
 			var err error

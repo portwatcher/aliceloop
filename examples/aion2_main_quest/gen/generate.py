@@ -56,6 +56,9 @@ COMBAT = {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "pitc
           # the pitch holds the target's overhead bar at 40% of the screen's
           # height: walking in slid it off the bottom (live, 2026-11-14)
           "aim_y": 0.4,
+          # the checks (far, unwanted, forbidden, hit, the target) once a
+          # second; the frames between aim: a check costs half a second
+          "check_every_ms": 1000,
           # A and D in turn while in reach, as a player moves in a fight
           # (the owner wants it kept, 2026-11-14); the camera must hold
           # the target meanwhile

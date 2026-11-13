@@ -92,6 +92,12 @@ type CombatParams struct {
 	// AimY holds the target's marker at this share of the screen's height
 	// with the pitch (0: the pitch is left alone).
 	AimY float64 `json:"aim_y,omitempty"`
+	// CheckEveryMS is how often the nodes above are read (default 300);
+	// the frames between are measured for aim alone. A check that updates
+	// a recipe's state takes half a second and more live, so a fight
+	// checked every 300 ms got about one frame a second to aim by
+	// (2026-11-14).
+	CheckEveryMS int `json:"check_every_ms,omitempty"`
 	// TimeoutMS caps the fight (1-3600000).
 	TimeoutMS int `json:"timeout_ms"`
 }
@@ -108,6 +114,9 @@ func (p CombatParams) Validate() error {
 	if p.PitchPxPerDegree < 0 || math.IsNaN(p.PitchPxPerDegree) || p.LevelDeg < 0 || p.LevelDeg > 170 || p.LookDeg < 0 || p.LookDeg > 180 ||
 		p.LevelDeg > 0 && p.PitchPxPerDegree == 0 || p.AimY < 0 || p.AimY >= 1 || p.AimY > 0 && p.PitchPxPerDegree == 0 {
 		return fmt.Errorf("%s needs level_deg 0-170 and aim_y 0-1 with pitch_px_per_degree, and look_deg 0-180", Combat)
+	}
+	if p.CheckEveryMS < 0 || p.CheckEveryMS > 10000 {
+		return fmt.Errorf("%s check_every_ms must be 0-10000", Combat)
 	}
 	if p.StrafeMS < 0 || p.StrafeMS > 60000 {
 		return fmt.Errorf("%s strafe_ms must be 0-60000", Combat)
