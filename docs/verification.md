@@ -1106,3 +1106,14 @@ the tree in 3 min 19 s. All four rewards were claimed, the artifact bag having
 been cleared, and the commission went 0 → 4. ZZZ passed every stage from the
 title in one run (Coffee 240 → 320, Combat 320 → 2 with 16/16 verified), and
 Rewards clicked the 400 tier before judging done, as fixed on 11-11.
+
+## 2026-11-14: the ZZZ daily with every daily reward checked
+
+Run `20261113T200813Z-b66468c9` (main 4257a03) passed every stage from the
+title in one run: Coffee 229 → 309, Combat 309 → 11 in 15 fights with every
+delta verified, and Rewards clicked the 400 tier. A Handbook entry afterwards
+showed all four activity tiers checked. The badges left were weekly or
+periodic (丽都周纪 at 0/2100, 式舆防卫战 on the 作战 tab), not daily
+rewards. Genshin's 每日委托奖励 is still not claimed by the recipe: it is
+given by Katheryne at the guild, and the walk to her is not built
+(`Guild` stops in the city), so the owner claimed it by hand on 11-13.
