@@ -499,3 +499,22 @@ func TestLatestMapEntry(t *testing.T) {
 		t.Fatalf("earliest and latest together accepted: %v", err)
 	}
 }
+
+// One capture judged for a second (a dispatch round where nothing
+// matches) does not postpone the readings with every_ms: the next capture
+// reads the ones due since the last real read.
+func TestReplaysDoNotPostponeTheSchedule(t *testing.T) {
+	r := newRun(t, `{"readings": [{"name": "track", "node": "Track", "kind": "text", "every_ms": 500}],
+	  "fields": [{"name": "task.objective", "type": "text", "from": "track"}]}`)
+	o := &counting{screen: screen{"Track": text("Talk to Nania")}, calls: map[string]int{}}
+	r.s.Update(r.at, 1, o)
+	for range 5 {
+		r.at = r.at.Add(200 * time.Millisecond)
+		r.s.Update(r.at, 1, o)
+	}
+	r.at = r.at.Add(100 * time.Millisecond)
+	r.s.Update(r.at, 2, o)
+	if o.calls["Track"] != 2 {
+		t.Fatalf("the next capture read the tracker %d times in all, want 2", o.calls["Track"])
+	}
+}

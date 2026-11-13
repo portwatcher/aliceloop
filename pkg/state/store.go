@@ -205,8 +205,13 @@ func (s *Store) update(now time.Time, key uint64, o node.Observer, only map[stri
 			return
 		}
 		if raw, ok := s.lastRaw[name]; ok && replay {
+			// the picture read before confirms its fields again; the
+			// schedule keeps the time it was read. One dispatch round
+			// judges one capture for a second and more when nothing
+			// matches, and a read time moved on each replay starved the
+			// readings with every_ms: the tracker went unread (live,
+			// 2026-11-14)
 			raw.fresh = true
-			s.lastRead[name] = now
 			v.raw[name] = raw
 			return
 		}
