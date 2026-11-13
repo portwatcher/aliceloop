@@ -2253,6 +2253,9 @@
           "evade": "SHIFT",
           "end_after_ms": 3000,
           "wait_for_hit_ms": 1500,
+          "pitch_px_per_degree": 13.6,
+          "level_deg": 55,
+          "look_deg": 60,
           "timeout_ms": 120000
         }
       },
@@ -2883,6 +2886,9 @@
           ],
           "evade": "SHIFT",
           "end_after_ms": 3000,
+          "pitch_px_per_degree": 13.6,
+          "level_deg": 55,
+          "look_deg": 60,
           "timeout_ms": 180000
         }
       },
@@ -3190,6 +3196,9 @@
           ],
           "evade": "SHIFT",
           "end_after_ms": 3000,
+          "pitch_px_per_degree": 13.6,
+          "level_deg": 55,
+          "look_deg": 60,
           "timeout_ms": 180000
         }
       },
@@ -3838,26 +3847,183 @@
               {
                 "field": "target.kind",
                 "eq": "none"
+              },
+              {
+                "not": {
+                  "all": [
+                    {
+                      "field": "agent.action",
+                      "eq": "MQ.Target"
+                    },
+                    {
+                      "field": "agent.misses",
+                      "min": 3
+                    }
+                  ]
+                }
               }
             ]
           }
         }
       },
       "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "hud",
-              "node": "Hud",
-              "kind": "presence"
-            }
-          ],
-          "when": {
-            "roi": "hud",
-            "not_empty": true
+        "type": "AliceCombat",
+        "combat": {
+          "spec": {
+            "client_size": [
+              2560,
+              1440
+            ],
+            "name": [
+              1000,
+              30,
+              600,
+              50
+            ],
+            "name_color": {
+              "lo": [
+                165,
+                135,
+                0
+              ],
+              "hi": [
+                255,
+                235,
+                115
+              ]
+            },
+            "name_min": 300,
+            "marker": [
+              [
+                150,
+                120,
+                2040,
+                440
+              ],
+              [
+                150,
+                560,
+                2260,
+                640
+              ]
+            ],
+            "marker_color": {
+              "lo": [
+                210,
+                35,
+                60
+              ],
+              "hi": [
+                255,
+                72,
+                165
+              ]
+            },
+            "marker_min": 30,
+            "ignore": [
+              [
+                1180,
+                520,
+                200,
+                230
+              ]
+            ],
+            "hp": [
+              939,
+              1284,
+              288,
+              3
+            ],
+            "hp_color": {
+              "lo": [
+                170,
+                0,
+                20
+              ],
+              "hi": [
+                255,
+                90,
+                160
+              ]
+            },
+            "skills": [
+              {
+                "name": "potion",
+                "key": "X",
+                "slot": [
+                  932,
+                  1312,
+                  36,
+                  36
+                ],
+                "interval_ms": 3000,
+                "hp_below": 0.4,
+                "no_target": true
+              },
+              {
+                "name": "skill_e",
+                "key": "E",
+                "slot": [
+                  1488,
+                  1378,
+                  42,
+                  40
+                ]
+              },
+              {
+                "name": "skill_2",
+                "key": "R",
+                "slot": [
+                  1550,
+                  1378,
+                  42,
+                  40
+                ]
+              },
+              {
+                "name": "skill_3",
+                "key": "T",
+                "slot": [
+                  1613,
+                  1378,
+                  42,
+                  40
+                ]
+              },
+              {
+                "name": "left",
+                "key": "LMB",
+                "interval_ms": 500
+              },
+              {
+                "name": "right",
+                "key": "RMB",
+                "interval_ms": 500
+              }
+            ]
           },
-          "key": 9
+          "hfov_deg": 74.8,
+          "yaw_px_per_degree": 7.2,
+          "far": "Fs.Far",
+          "unwanted": "Fs.Unwanted",
+          "exit": [
+            "Dlg.Icon",
+            "Dead"
+          ],
+          "forbid": "Fs.Forbidden",
+          "hit": "Fs.Hit",
+          "target": "Fs.Enemy",
+          "strafe_ms": 2500,
+          "strafe": [
+            "",
+            ""
+          ],
+          "evade": "SHIFT",
+          "end_after_ms": 3000,
+          "pitch_px_per_degree": 13.6,
+          "level_deg": 55,
+          "look_deg": 60,
+          "timeout_ms": 120000
         }
       },
       "next": [
@@ -3971,7 +4137,7 @@
       ],
       "rate_limit_ms": 300,
       "pre_delay_ms": 0,
-      "post_delay_ms": 500,
+      "post_delay_ms": 300,
       "max_hit": 400
     },
     {
@@ -4393,6 +4559,9 @@
           ],
           "evade": "SHIFT",
           "end_after_ms": 5000,
+          "pitch_px_per_degree": 13.6,
+          "level_deg": 55,
+          "look_deg": 60,
           "timeout_ms": 600000
         }
       },
@@ -9773,12 +9942,18 @@
       },
       {
         "node": "MQ.Target",
-        "within_ms": 1500,
+        "within_ms": 5000,
         "expect": {
-          "not": {
-            "field": "target.kind",
-            "eq": "none"
-          }
+          "any": [
+            {
+              "field": "task.count",
+              "changed_within_ms": 5000
+            },
+            {
+              "field": "task.objective",
+              "changed_within_ms": 5000
+            }
+          ]
         }
       },
       {

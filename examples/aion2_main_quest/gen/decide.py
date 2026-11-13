@@ -153,8 +153,15 @@ def define(combat):
     gated("MQ.Cycle", cond(all_(WORLD, f("task.verb", eq="defeat"), ENEMY,
                                 any_(FORBIDDEN, f("target.distance", min=26), all_(f("target.distance", min=21), f("target.quest", **{"is": False}))))),
           tab, L, retry, post=500, max_hit=TARGET_MAX)
-    gated("MQ.Target", cond(all_(OUT_THERE, f("task.verb", eq="defeat"), f("task.distance", max=5), f("target.kind", eq="none"))),
-          tab, L, retry, post=500, max_hit=TARGET_MAX)
+    # At a combat objective with nothing selected, a fight that finds its
+    # own target: it levels the camera, selects, and looks around when the
+    # selection finds nothing (a camera left facing the sky, live
+    # 2026-11-14, pressed Tab 60 times on no enemy); not again after it
+    # found nothing three times in a row.
+    fight("MQ.Target", cond(all_(OUT_THERE, f("task.verb", eq="defeat"), f("task.distance", max=5), f("target.kind", eq="none"),
+                                 not_(all_(f("agent.action", eq="MQ.Target"), f("agent.misses", min=3))))),
+          dict(combat, target="Fs.Enemy", far="Fs.Far", unwanted="Fs.Unwanted", forbid="Fs.Forbidden", hit="Fs.Hit", timeout_ms=120000),
+          L, retry, max_hit=TARGET_MAX)
     gated("MQ.DgTarget", cond(all_(WORLD, IN_DUNGEON, f("task.verb", eq="defeat"), f("target.kind", eq="none"))),
           tab, L, retry, post=500, max_hit=TARGET_MAX)
 
@@ -196,7 +203,8 @@ EFFECTS = [
     {"node": "MQ.Menu", "within_ms": 2000, "expect": not_(f("ui.screen", eq="menu"))},
     {"node": "MQ.Choice", "within_ms": 3000, "expect": not_(f("ui.screen", eq="choice"))},
     {"node": "MQ.Complete", "within_ms": 3000, "expect": not_(f("ui.screen", eq="complete"))},
-    {"node": "MQ.Target", "within_ms": 1500, "expect": not_(f("target.kind", eq="none"))},
+    # a kill moves the count or the step on
+    {"node": "MQ.Target", "within_ms": 5000, "expect": any_(f("task.count", changed_within_ms=5000), f("task.objective", changed_within_ms=5000))},
     {"node": "MQ.DgTarget", "within_ms": 1500, "expect": not_(f("target.kind", eq="none"))},
     {"node": "MQ.Cycle", "within_ms": 1500, "expect": f("target.name", changed_within_ms=1500)},
 ] + [

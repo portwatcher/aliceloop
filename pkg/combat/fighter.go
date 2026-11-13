@@ -54,6 +54,15 @@ type Params struct {
 	// jumps (an obstacle); twice as long selects another enemy, unless the
 	// target is walked at blind (a boss, there is no other).
 	ApproachMS int
+	// PitchPxPerDeg is the mouse's vertical gain, positive when a positive
+	// dy looks down (calib.Profile). LevelDeg levels the camera at the
+	// fight's start: pushed down past the pitch's lower limit, then raised
+	// this many degrees, a player's view ahead (55 on Aion 2, live test of
+	// 2026-11-14); a camera left facing the sky saw no enemy and selected
+	// none. LookDeg: with no target LookDeg after a Select, the camera turns
+	// this far and selects again, up to a whole turn. CamDegPerS is how
+	// fast both turn. Zero LevelDeg or LookDeg does neither.
+	PitchPxPerDeg, LevelDeg, LookDeg, CamDegPerS float64
 	// WaitHitMS makes the fight a defence: nothing is pressed until the
 	// character's health falls, and with no hit within this long after
 	// the first frame the fight ends at once, successfully. 0 fights at
@@ -64,7 +73,7 @@ type Params struct {
 // Defaults are the parameters a zero field takes.
 var Defaults = Params{HFOVDeg: 75, Turn: turn.Params{Response: 4, MaxRateDeg: 240, MaxAccelDeg: 720, DeadbandDeg: 3},
 	Forward: "W", Back: "S", Select: "TAB", Jump: "SPACE", FaceDeg: 30, GapMS: 250, SelectEveryMS: 1500, MaxSelects: 30,
-	EndAfterMS: 4000, HurtMS: 3000, EvadeEveryMS: 3000, HeavyHit: 0.15, ApproachMS: 8000}
+	EndAfterMS: 4000, HurtMS: 3000, EvadeEveryMS: 3000, HeavyHit: 0.15, ApproachMS: 8000, CamDegPerS: 120}
 
 func (p Params) withDefaults() Params {
 	d := Defaults
@@ -98,6 +107,7 @@ func (p Params) withDefaults() Params {
 	seti(&p.EndAfterMS, d.EndAfterMS)
 	seti(&p.HurtMS, d.HurtMS)
 	seti(&p.EvadeEveryMS, d.EvadeEveryMS)
+	set(&p.CamDegPerS, d.CamDegPerS)
 	set(&p.HeavyHit, d.HeavyHit)
 	seti(&p.ApproachMS, d.ApproachMS)
 	return p
@@ -149,7 +159,7 @@ type Status struct {
 
 // Decision is what to do at a tick.
 type Decision struct {
-	DX int
+	DX, DY int
 	// Forward, Back and Strafe are the movement keys to hold now.
 	Forward, Back bool
 	Strafe        string
@@ -195,6 +205,12 @@ type Fighter struct {
 	cmds            []command
 	w               float64 // turn rate
 	px              turn.Pixels
+	// the camera's own script (camera.go): the level's push and raise
+	// left, the look's turn left and done, a Select owed after a look
+	pitch                turn.Pixels
+	levelPush, levelRise float64
+	lookLeft, looked     float64
+	leveled, afterLook   bool
 
 	hps                          []hpAt // the last second's health
 	prevHP                       float64
@@ -336,6 +352,11 @@ func (f *Fighter) Tick(now time.Time) Decision {
 		st.Done = true
 		return Decision{Done: true, Status: st}
 	}
+	f.startLevel()
+	if cam := (Decision{}); f.camera(now, dt, &cam) {
+		cam.Status = st
+		return cam
+	}
 	if p.WaitHitMS > 0 && f.lastHurt.IsZero() {
 		// a defence: nothing until something hits the character
 		st.Waiting = true
@@ -359,10 +380,7 @@ func (f *Fighter) Tick(now time.Time) Decision {
 	switch {
 	case d.Press != "":
 	case !target:
-		if st.UnderAttack || !idle && f.selects == 0 {
-			f.selectIfDue(now, &d)
-		}
-		if idle {
+		if searching := f.search(now, st, idle, &d); idle && !searching {
 			f.end(&d)
 		}
 	case !wanted:

@@ -212,8 +212,8 @@ func (r *runner) control(ctx context.Context, errc <-chan error) error {
 }
 
 func (r *runner) send(ctx context.Context, now time.Time, d Decision) error {
-	if d.DX != 0 {
-		if err := r.device(func() error { return r.io.Move(ctx, d.DX, 0) }); err != nil {
+	if d.DX != 0 || d.DY != 0 {
+		if err := r.device(func() error { return r.io.Move(ctx, d.DX, d.DY) }); err != nil {
 			return err
 		}
 	}

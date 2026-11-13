@@ -25,7 +25,7 @@ func TestMarkerAndFightTakeTheCalibration(t *testing.T) {
 		t.Fatalf("calibrated: %v", err)
 	}
 	f := CombatParams{YawPxPerDegree: 0}
-	if changed := f.Calibrate(prof); len(changed) != 2 || f.YawPxPerDegree != 7 || f.HFOVDeg != 70 {
+	if changed := f.Calibrate(prof); len(changed) != 3 || f.YawPxPerDegree != 7 || f.HFOVDeg != 70 || f.PitchPxPerDegree != 13 {
 		t.Fatalf("fight changed %v", changed)
 	}
 }

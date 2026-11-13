@@ -47,7 +47,12 @@ COMBAT_SPEC = {
         {"name": "right", "key": "RMB", "interval_ms": 500},
     ],
 }
-COMBAT = {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2,
+# level_deg: every fight first pushes the camera down to its limit and
+# raises it 55 degrees, the view ahead (live test, 2026-11-14: a camera
+# left facing the sky saw no enemy); look_deg: with nothing to select it
+# turns 60 degrees and selects again, all round
+COMBAT = {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6,
+          "level_deg": 55, "look_deg": 60,
           "strafe_ms": 2500, "evade": "SHIFT", "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 3000}
 
 decide.define(COMBAT)

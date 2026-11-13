@@ -58,5 +58,12 @@ func (p *CombatParams) Calibrate(c calib.Profile) []string {
 	}
 	set("yaw_px_per_degree", &p.YawPxPerDegree, c.YawPxPerDegree)
 	set("hfov_deg", &p.HFOVDeg, c.HFOVDeg)
+	if c.PitchPxPerDegree > 0 {
+		set("pitch_px_per_degree", &p.PitchPxPerDegree, c.PitchPxPerDegree)
+		if p.InvertPitch != c.InvertPitch {
+			out = append(out, fmt.Sprintf("invert_pitch %t (recipe %t)", c.InvertPitch, p.InvertPitch))
+			p.InvertPitch = c.InvertPitch
+		}
+	}
 	return out
 }
