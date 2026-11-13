@@ -63,7 +63,10 @@ STATE = {
         reading("tquest", "Tgt.Quest", hud=True),
         reading("thurt", "Tgt.Hurt", hud=True),
         reading("tname", "St.TgtText", "text", every=300, hud=True),
-        reading("tdist", "St.TgtDist", "text", every=300, hud=True),
+        # every frame: a fight walks in until the distance says it is in
+        # reach, and a distance a second late ran past the target (live,
+        # 2026-11-14)
+        reading("tdist", "St.TgtDist", "text", hud=True),
         reading("track", "St.Track", "text", every=500, hud=True),
         reading("trackdist", "St.TrackDist", "text", every=500, hud=True),
         reading("place", "St.Place", "text", every=1000, hud=True),
@@ -132,10 +135,12 @@ STATE = {
         {"name": "target.quest", "type": "bool", "from": "tquest", "estimate": {"hold_ms": 1500}},
         {"name": "target.hurt", "type": "bool", "from": "thurt", "estimate": {"hold_ms": 1500}},
         # OCR loses single digits and misreads ("1m" read "me", "10m" "0m"):
-        # the median of three, no faster than 15 m/s, forgotten when the
-        # target goes or changes kind (its name's OCR varies too much)
+        # no faster than 15 m/s, forgotten when the target goes or changes
+        # kind (its name's OCR varies too much). No median: the median of
+        # three lagged a running approach by a second and it overshot
+        # (live, 2026-11-14); the rate limit rejects the misreads it caught
         {"name": "target.distance", "type": "number", "from": "tdist", "pattern": r"([0-9Oo]+)\s*[mM]", "ocr_digits": True,
-         "estimate": {"median": 3, "max_rate_per_s": 15, "hold_ms": 1500}, "invalidate_on": ["target.present", "target.kind"]},
+         "estimate": {"max_rate_per_s": 15, "hold_ms": 1500}, "invalidate_on": ["target.present", "target.kind"]},
         {"name": "task.objective", "type": "text", "from": "track", "estimate": {"hold_ms": 3000}},
         # the step's count, "Defeat the group of Drakan (3/11)" (taskbook:
         # a count that rises is progress); read twice the same, so one

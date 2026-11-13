@@ -2245,7 +2245,6 @@
           "forbid": "Fs.Forbidden",
           "hit": "Fs.Hit",
           "target": "Fs.Enemy",
-          "strafe_ms": 2500,
           "strafe": [
             "",
             ""
@@ -2879,7 +2878,6 @@
           "forbid": "Fs.Forbidden",
           "hit": "Fs.Hit",
           "target": "Fs.Enemy",
-          "strafe_ms": 2500,
           "strafe": [
             "",
             ""
@@ -3189,7 +3187,6 @@
           "forbid": "Fs.Forbidden",
           "hit": "Fs.Hit",
           "target": "Fs.Enemy",
-          "strafe_ms": 2500,
           "strafe": [
             "",
             ""
@@ -4013,7 +4010,6 @@
           "forbid": "Fs.Forbidden",
           "hit": "Fs.Hit",
           "target": "Fs.Enemy",
-          "strafe_ms": 2500,
           "strafe": [
             "",
             ""
@@ -4552,7 +4548,6 @@
           ],
           "target": "Fs.Boss",
           "walk_blind": true,
-          "strafe_ms": 2500,
           "strafe": [
             "",
             ""
@@ -9385,7 +9380,6 @@
         "name": "tdist",
         "node": "St.TgtDist",
         "kind": "text",
-        "every_ms": 300,
         "valid_when": {
           "field": "ui.hud",
           "is": true
@@ -9768,7 +9762,6 @@
         "pattern": "([0-9Oo]+)\\s*[mM]",
         "ocr_digits": true,
         "estimate": {
-          "median": 3,
           "hold_ms": 1500,
           "max_rate_per_s": 15
         },
