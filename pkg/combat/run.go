@@ -23,7 +23,8 @@ type Foregrounder interface {
 // RunOptions configure a fight.
 type RunOptions struct {
 	// Check reads a frame's slower signs (the recipe's nodes), at most once
-	// every CheckEveryMS (default 300); nil reads none.
+	// every CheckEveryMS (default 300), after the fighter saw that frame:
+	// its result counts from the next frame on; nil reads none.
 	Check        func(ctx context.Context, img image.Image) (Checks, error)
 	CheckEveryMS int
 	// Exit reads on every frame whether the fight is over for the recipe
@@ -121,14 +122,18 @@ func (r *runner) perceive(ctx context.Context) error {
 			return err
 		}
 		at := time.Now()
-		ft := r.f.s.Measure(img)
-		if r.o.Check != nil && at.Sub(lastCheck) >= ms(r.o.CheckEveryMS) {
+		if r.o.Check != nil && lastCheck.IsZero() {
+			// the first frame is checked before the fighter acts on any
+			// (a chest selected is never struck), then dropped: the check
+			// made it old
 			c, err := r.o.Check(ctx, img)
 			if err != nil {
 				return err
 			}
 			checks, lastCheck = c, at
+			continue
 		}
+		ft := r.f.s.Measure(img)
 		if r.o.Exit != nil {
 			exit, err := r.o.Exit(ctx, img)
 			if err != nil {
@@ -144,6 +149,18 @@ func (r *runner) perceive(ctx context.Context) error {
 		r.mu.Unlock()
 		if r.o.OnFrame != nil {
 			r.o.OnFrame(img, ft, checks, at)
+		}
+		// the slower checks after the fighter has the frame, for the
+		// frames that follow: a recipe's check updates its whole state and
+		// takes a second and more live, and the frame it delayed was too
+		// old to press a key on or to aim by (live, 2026-11-14: one fight
+		// stood still for 50 s, the others struck at old bearings)
+		if r.o.Check != nil && time.Since(lastCheck) >= ms(r.o.CheckEveryMS) {
+			c, err := r.o.Check(ctx, img)
+			if err != nil {
+				return err
+			}
+			checks, lastCheck = c, at
 		}
 	}
 	return ctx.Err()

@@ -75,3 +75,34 @@ func TestRunFightsAndLetsGoOfEveryKey(t *testing.T) {
 		}
 	}
 }
+
+// A slow check (a recipe's whole state, a second live) does not age the
+// frames the fighter acts on: it runs after the fighter saw the frame.
+func TestASlowCheckLeavesTheFramesFresh(t *testing.T) {
+	lw := &liveWorld{w: &world{bearing: 15, selected: true, enemyHP: 1, hp: 1}, held: map[string]time.Time{}, holds: map[string][]time.Duration{}}
+	f, err := New(testSpec(), Params{YawPxPerDeg: 5, EndAfterMS: 1000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	var mu sync.Mutex
+	var oldest time.Duration
+	res, err := Run(ctx, f, lw, RunOptions{
+		Check: func(context.Context, image.Image) (Checks, error) {
+			time.Sleep(300 * time.Millisecond)
+			return Checks{}, nil
+		},
+		OnFrame: func(_ image.Image, _ Features, _ Checks, at time.Time) {
+			mu.Lock()
+			oldest = max(oldest, time.Since(at))
+			mu.Unlock()
+		},
+	})
+	if err != nil || !res.Last.Done || res.Presses["E"] == 0 {
+		t.Fatalf("%+v %v", res, err)
+	}
+	if oldest > 150*time.Millisecond {
+		t.Fatalf("the fighter saw a frame %v old", oldest)
+	}
+}
