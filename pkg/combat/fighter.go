@@ -211,6 +211,10 @@ type Fighter struct {
 	levelPush, levelRise float64
 	lookLeft, looked     float64
 	leveled, afterLook   bool
+	// the selected target's marker last seen, the last look's end, and how
+	// far the camera has turned looking for the marker since
+	markSeen, lookEnd time.Time
+	sought            float64
 
 	hps                          []hpAt // the last second's health
 	prevHP                       float64
@@ -242,6 +246,9 @@ func (f *Fighter) OnFrame(ft Features, c Checks, captured time.Time) {
 		f.start = captured
 	}
 	f.pickMark(&ft, captured)
+	if ft.Marker {
+		f.markSeen, f.sought = captured, 0
+	}
 	f.f, f.c, f.frameAt = ft, c, captured
 	f.watchHealth(ft.HP, captured)
 	if c.Hit {
@@ -367,6 +374,7 @@ func (f *Fighter) Tick(now time.Time) Decision {
 		return Decision{Status: st}
 	}
 	d := Decision{}
+	f.seekMark(now, target)
 	facing := f.face(now, dt, target, age, &d, &st)
 	f.move(now, wanted, facing, &d, &st)
 	if f.dodge(now, &d, &st) {
@@ -399,7 +407,10 @@ func (f *Fighter) Tick(now time.Time) Decision {
 		f.unstick(now, &d)
 	}
 	if d.Press == "" && !d.Done {
-		f.useSkill(now, wanted && !st.Far, &d, false)
+		// a skill only at a target in front: one selected but not on the
+		// screen is looked for first (seekMark), not struck at the air
+		// (live, 2026-11-14)
+		f.useSkill(now, wanted && !st.Far && (facing || p.WalkBlind), &d, false)
 	}
 	st.Pressed, st.Selects, st.Done = d.Press, f.selects, d.Done
 	d.Status = st

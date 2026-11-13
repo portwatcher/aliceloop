@@ -79,3 +79,43 @@ func TestTheFightLooksAroundForATarget(t *testing.T) {
 		t.Fatal("the search did not end")
 	}
 }
+
+// A target selected but not on the screen (behind the character) is
+// looked for, LookDeg at a time up to a whole turn, and not struck at; the
+// marker in sight ends the search.
+func TestTheFightTurnsToFindTheSelectedTarget(t *testing.T) {
+	f, err := New(testSpec(), Params{YawPxPerDeg: 5, LookDeg: 90, CamDegPerS: 180, EndAfterMS: 60000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Unix(100, 0)
+	selected := Checks{TargetRead: true, Target: true}
+	yaw := 0
+	for ms := 0; ms <= 15000; ms += 10 {
+		now := start.Add(time.Duration(ms) * time.Millisecond)
+		if ms%100 == 0 {
+			f.OnFrame(Features{}, selected, now)
+		}
+		d := f.Tick(now)
+		yaw += d.DX
+		if d.Press != "" {
+			t.Fatalf("pressed %s at a target not on the screen", d.Press)
+		}
+	}
+	if yaw != 360*5 {
+		t.Fatalf("turned %d px looking, want a whole turn (%d)", yaw, 360*5)
+	}
+	// in sight: the search is over, and no new one starts
+	f2, _ := New(testSpec(), Params{YawPxPerDeg: 5, LookDeg: 90, CamDegPerS: 180, EndAfterMS: 60000})
+	for ms := 0; ms <= 5000; ms += 10 {
+		now := start.Add(time.Duration(ms) * time.Millisecond)
+		if ms%100 == 0 {
+			f2.OnFrame(Features{Marker: ms >= 1500}, selected, now)
+		}
+		f2.seekMark(now, true)
+		f2.camera(now, 0.01, &Decision{})
+	}
+	if f2.sought != 0 || f2.lookLeft != 0 {
+		t.Fatalf("still looking with the target in sight: sought %v, left %v", f2.sought, f2.lookLeft)
+	}
+}

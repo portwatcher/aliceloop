@@ -35,6 +35,9 @@ func (f *Fighter) camera(now time.Time, dt float64, d *Decision) bool {
 	case f.lookLeft > 0:
 		s := math.Min(step, f.lookLeft)
 		f.lookLeft -= s
+		if f.lookLeft <= 0 {
+			f.lookEnd = now
+		}
 		if d.DX = f.px.Of(s, p.YawPxPerDeg); d.DX != 0 {
 			f.cmds = append(f.cmds, command{at: now, yaw: float64(d.DX) / p.YawPxPerDeg})
 		}
@@ -75,4 +78,30 @@ func (f *Fighter) search(now time.Time, st Status, idle bool, d *Decision) bool 
 		f.looked += p.LookDeg
 	}
 	return looking || f.afterLook
+}
+
+// seekMarkAfter is how long a selected target may stay off the screen
+// before the camera turns to look for it.
+const seekMarkAfter = time.Second
+
+// seekMark turns the camera LookDeg at a time, up to a whole turn, while a
+// target is selected but its marker is not on the screen (behind the
+// character, or the camera facing elsewhere): a player turns to find what
+// they selected. A marker seen ends the search (OnFrame).
+func (f *Fighter) seekMark(now time.Time, target bool) {
+	p := f.p
+	if !target || f.f.Marker || p.LookDeg <= 0 || f.lookLeft > 0 || f.sought >= 360 {
+		return
+	}
+	since := f.start
+	for _, t := range []time.Time{f.markSeen, f.lookEnd} {
+		if t.After(since) {
+			since = t
+		}
+	}
+	if now.Sub(since) < seekMarkAfter {
+		return
+	}
+	f.lookLeft = p.LookDeg
+	f.sought += p.LookDeg
 }
