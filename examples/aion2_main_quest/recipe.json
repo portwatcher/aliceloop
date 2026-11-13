@@ -3147,7 +3147,7 @@
           ],
           "when": {
             "roi": "prompt",
-            "matches": "^F ?[A-Z][a-z]+"
+            "matches": "(^|\\s)F ?[A-Z][a-z]+"
           },
           "key": 70
         }
@@ -3298,7 +3298,7 @@
           ],
           "when": {
             "roi": "prompt",
-            "matches": "^F ?[A-Z][a-z]+"
+            "matches": "(^|\\s)F ?[A-Z][a-z]+"
           },
           "key": 70
         }
@@ -9079,11 +9079,11 @@
         "map": [
           {
             "value": "talk",
-            "match": "^F ?Talk"
+            "match": "(^|\\s)F ?Talk"
           },
           {
             "value": "interact",
-            "match": "^F ?[A-Z][a-z]+"
+            "match": "(^|\\s)F ?[A-Z][a-z]+"
           }
         ],
         "default": "none",
@@ -9349,7 +9349,7 @@
           },
           {
             "value": "interact",
-            "match": "(?i)investigate|examine|check|collect|gather|find|search|obtain|open|approach ?the ?treasure"
+            "match": "(?i)investigate|examine|check|collect|gather|find|search|obtain|open|approach ?the ?treasure|bind|remember|register|attune|activate"
           },
           {
             "value": "go",

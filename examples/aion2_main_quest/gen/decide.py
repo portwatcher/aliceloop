@@ -140,7 +140,9 @@ def define(combat):
           L, retry, max_hit=500)
     # An F prompt to interact: at the tracked objective (5 m or less) in the
     # world, at once in a dungeon, where the tracker has no distance.
-    interact = {"readings": [text("prompt", "St.Prompt")], "when": {"roi": "prompt", "matches": "^F ?[A-Z][a-z]+"}, "key": KEY_F}
+    # OCR reads the character's own name plate and the prompt as one line
+    # ("YukiGuard F Talk", own recording 2026-11-12): the F need not lead
+    interact = {"readings": [text("prompt", "St.Prompt")], "when": {"roi": "prompt", "matches": r"(^|\s)F ?[A-Z][a-z]+"}, "key": KEY_F}
     gated("MQ.Interact", cond(all_(OUT_THERE, f("ui.prompt_kind", eq="interact"), f("task.distance", max=5))), interact, L, retry, post=1500, max_hit=300)
     gated("MQ.DgInteract", cond(all_(WORLD, IN_DUNGEON, f("ui.prompt_kind", eq="interact"))), interact, L, retry, post=1500, max_hit=300)
     # Tab: on at a combat objective when the selected one is not to fight,

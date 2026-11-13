@@ -32,7 +32,9 @@ def case(value, when):
 VERBS = [
     {"value": "talk", "match": r"(?i)talk ?to|speak ?(to|with)|report ?to"},
     {"value": "defeat", "match": r"(?i)defeat|kill|slay|hunt|eliminate|subdue|destroy|repel|exterminate|purge"},
-    {"value": "interact", "match": r"(?i)investigate|examine|check|collect|gather|find|search|obtain|open|approach ?the ?treasure"},
+    # "Remember the Dawn Legion Forward Base / Bind with the Kibelisk": a
+    # new character's third step (live, 2026-11-14), an F at the Kibelisk
+    {"value": "interact", "match": r"(?i)investigate|examine|check|collect|gather|find|search|obtain|open|approach ?the ?treasure|bind|remember|register|attune|activate"},
     {"value": "go", "match": r"(?i)go ?to|enter|dive|move|approach|head|follow|return|reach|updraft|fly|cross|climb"},
 ]
 DUNGEONS = r"(?i)clione|chilly ?hideout|coastal ?cave|mushroom ?cave|ugaros"
@@ -81,7 +83,7 @@ STATE = {
         # no prompt read is "none" (empty), a prompt read that no entry
         # matches is "none" too (default)
         {"name": "ui.prompt_kind", "type": "enum", "from": "prompt", "default": "none", "empty": "none", "map": [
-            {"value": "talk", "match": r"^F ?Talk"}, {"value": "interact", "match": r"^F ?[A-Z][a-z]+"}], "estimate": {"hold_ms": 1000}},
+            {"value": "talk", "match": r"(^|\s)F ?Talk"}, {"value": "interact", "match": r"(^|\s)F ?[A-Z][a-z]+"}], "estimate": {"hold_ms": 1000}},
         {"name": "self.hp", "type": "gauge", "from": "hp", "estimate": {"hold_ms": 3000}},
         # the shield in parentheses after the HP: a hit takes it first
         {"name": "self.shield", "type": "number", "from": "hp", "pattern": r"\(\+?([0-9,]+)\)", "estimate": {"hold_ms": 3000}},

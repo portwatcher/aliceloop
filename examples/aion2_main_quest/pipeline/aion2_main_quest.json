@@ -2742,7 +2742,7 @@
           ],
           "when": {
             "roi": "prompt",
-            "matches": "^F ?[A-Z][a-z]+"
+            "matches": "(^|\\s)F ?[A-Z][a-z]+"
           },
           "key": 70,
           "avoid": [
@@ -5237,7 +5237,7 @@
           ],
           "when": {
             "roi": "prompt",
-            "matches": "^F ?[A-Z][a-z]+"
+            "matches": "(^|\\s)F ?[A-Z][a-z]+"
           },
           "key": 70,
           "avoid": [
