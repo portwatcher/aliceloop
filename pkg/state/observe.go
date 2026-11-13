@@ -58,15 +58,21 @@ func observe(f FieldSpec, v frameView) (Value, bool, string) {
 		text := raw.Text
 		best, at := "", -1
 		for _, m := range f.Map {
-			loc := compiled(m.Match).FindStringIndex(text)
-			if loc == nil {
+			locs := compiled(m.Match).FindAllStringIndex(text, -1)
+			if locs == nil {
 				continue
 			}
-			if !f.Earliest {
+			switch {
+			case f.Latest:
+				if last := locs[len(locs)-1][0]; last > at {
+					best, at = m.Value, last
+				}
+			case f.Earliest:
+				if at < 0 || locs[0][0] < at {
+					best, at = m.Value, locs[0][0]
+				}
+			default:
 				return Value{Text: m.Value}, true, ""
-			}
-			if at < 0 || loc[0] < at {
-				best, at = m.Value, loc[0]
 			}
 		}
 		if at >= 0 {

@@ -9650,7 +9650,7 @@
           }
         ],
         "default": "none",
-        "earliest": true,
+        "latest": true,
         "estimate": {
           "hold_ms": 3000
         }

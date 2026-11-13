@@ -477,3 +477,25 @@ func TestGaugeReadsAPeriodAsThousands(t *testing.T) {
 		t.Error("a decimal point taken for a separator")
 	}
 }
+
+// A quest tracker's step is its last line, under the quest's title: the
+// latest match decides.
+func TestLatestMapEntry(t *testing.T) {
+	r := newRun(t, `{"readings": [{"name": "obj", "node": "Obj", "kind": "text"}],
+	  "fields": [{"name": "task.verb", "type": "enum", "from": "obj", "latest": true, "map": [
+	    {"value": "talk", "match": "(?i)talk ?to"}, {"value": "defeat", "match": "(?i)defeat"}, {"value": "interact", "match": "(?i)search|find"}]}]}`)
+	for in, want := range map[string]string{
+		"Search Daminu Forest with Robin Defeat the Kerubar attacking the members (0/3)": "defeat",
+		"Find somebody to help Talk to Robin":                                            "talk",
+		"Talk to Nania then search the camp":                                             "interact",
+	} {
+		r.frame(time.Second, screen{"Obj": text(in)})
+		if got := r.value("task.verb"); got != want {
+			t.Errorf("%q: %s, want %s", in, got, want)
+		}
+	}
+	var s Spec
+	if err := json.Unmarshal([]byte(`{"readings": [{"name": "o", "node": "O", "kind": "text"}], "fields": [{"name": "v", "type": "enum", "from": "o", "earliest": true, "latest": true, "map": [{"value": "a", "match": "a"}]}]}`), &s); err != nil || s.Validate(nil) == nil {
+		t.Fatalf("earliest and latest together accepted: %v", err)
+	}
+}

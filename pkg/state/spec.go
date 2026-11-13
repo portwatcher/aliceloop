@@ -90,9 +90,11 @@ type FieldSpec struct {
 	Default string      `json:"default,omitempty"`
 	Empty   string      `json:"empty,omitempty"`
 	// Earliest makes a Map take the entry whose match starts first in the
-	// text instead of the first entry that matches: the objective's verb
-	// before a later line's.
+	// text instead of the first entry that matches; Latest the one whose
+	// last match starts last: a quest tracker's step under its title
+	// ("Search Daminu Forest with Robin / Defeat the Kerubar ...").
 	Earliest bool `json:"earliest,omitempty"`
+	Latest   bool `json:"latest,omitempty"`
 	// OCRDigits reads the letters OCR mistakes for digits in a number's
 	// match as those digits (O and o as 0, l, I and | as 1): "Om" is 0 m.
 	// The pattern's group must admit them.
@@ -287,6 +289,9 @@ func (f FieldSpec) validate(readings map[string]ReadingSpec, earlier map[string]
 			if err := needFrom(); err != nil {
 				return err
 			}
+		}
+		if (f.Earliest || f.Latest) && len(f.Map) == 0 || f.Earliest && f.Latest {
+			return fmt.Errorf("earliest or latest orders a map's matches, one of them")
 		}
 		if f.Empty != "" && len(f.Map) == 0 {
 			return fmt.Errorf("empty is the value of a mapped enum's empty reading; cases name their readings")

@@ -4,7 +4,7 @@
 {"frame": "000004.jpg", "t": 30, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
 {"frame": "000005.jpg", "t": 40, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
 {"frame": "000006.jpg", "t": 50, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
-{"frame": "000007.jpg", "t": 60, "decisions": ["MQ.Go", "MQ.Moving"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000007.jpg", "t": 60, "decisions": ["MQ.Go", "MQ.Moving"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go", "interact"]}}
 {"frame": "000008.jpg", "t": 70, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
 {"frame": "000009.jpg", "t": 80, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
 {"frame": "000010.jpg", "t": 90, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}

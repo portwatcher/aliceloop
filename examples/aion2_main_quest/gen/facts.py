@@ -144,7 +144,10 @@ STATE = {
          "pattern": r"[(（\[]\s*([0-9OolI|]{1,3})\s*/\s*([0-9OolI|]{1,3})\s*[)）\]]", "estimate": {"hold_ms": 3000, "confirm": 2}},
         # an objective read without a known verb is "none"; the tracker
         # read empty keeps the last verb for its hold
-        {"name": "task.verb", "type": "enum", "from": "track", "default": "none", "earliest": True, "map": VERBS, "estimate": {"hold_ms": 3000}},
+        # the step is the tracker's last line, under the quest's title
+        # ("Search Daminu Forest with Robin / Defeat the Kerubar attacking
+        # the members (0/3)", live 2026-11-14): its verb is the last one
+        {"name": "task.verb", "type": "enum", "from": "track", "default": "none", "latest": True, "map": VERBS, "estimate": {"hold_ms": 3000}},
         # "0m" is read "Om" (2026-11-03): ocr_digits
         {"name": "task.distance", "type": "number", "from": "trackdist", "pattern": r"([0-9Oo]+)\s*[mM]\b", "ocr_digits": True,
          "estimate": {"hold_ms": 3000}},
