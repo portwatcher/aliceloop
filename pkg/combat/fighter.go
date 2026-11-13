@@ -63,6 +63,12 @@ type Params struct {
 	// this far and selects again, up to a whole turn. CamDegPerS is how
 	// fast both turn. Zero LevelDeg or LookDeg does neither.
 	PitchPxPerDeg, LevelDeg, LookDeg, CamDegPerS float64
+	// CameraLagMS is how long a turn takes to show in a captured frame (the
+	// game smooths the mouse, a capture shows a frame already rendered):
+	// turns sent within it before a frame are still owed after it. With
+	// none, every turn counted at once and the camera stopped short of
+	// its target frame after frame (live, 2026-11-14).
+	CameraLagMS int
 	// AimY holds the target's marker at this share of the screen's height
 	// with the camera's pitch, as the yaw holds it at the centre (0: the
 	// pitch is left alone). Walking in on a target slid its marker off the
@@ -283,8 +289,9 @@ func (f *Fighter) pickMark(ft *Features, captured time.Time) {
 	deg := func(x float64) float64 { return math.Atan((x-float64(ft.Width)/2)/focal) * 180 / math.Pi }
 	var turned float64
 	kept := f.cmds[:0]
+	shown := captured.Add(-ms(f.p.CameraLagMS))
 	for _, c := range f.cmds {
-		if c.at.After(captured) {
+		if c.at.After(shown) {
 			kept = append(kept, c)
 		} else {
 			turned += c.yaw // since the last bar, which f.aim is
@@ -306,7 +313,7 @@ func (f *Fighter) pickMark(ft *Features, captured time.Time) {
 		f.aimY = math.Atan((ft.MarkerY-f.p.AimY*float64(ft.Height))/focal) * 180 / math.Pi
 		pkept := f.pcmds[:0]
 		for _, c := range f.pcmds {
-			if c.at.After(captured) {
+			if c.at.After(shown) {
 				pkept = append(pkept, c)
 			}
 		}

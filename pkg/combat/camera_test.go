@@ -4,6 +4,8 @@ import (
 	"math"
 	"testing"
 	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/turn"
 )
 
 // tickFor feeds a frame with nothing selected every 100 ms and ticks every
@@ -152,5 +154,57 @@ func TestThePitchHoldsTheTargetOnTheScreen(t *testing.T) {
 	}
 	if biggest > 60 {
 		t.Fatalf("a pitch step of %d px: a jump", biggest)
+	}
+}
+
+// A camera that shows a turn 150 ms after it is sent (the game's
+// smoothing, the capture): the fight counts the turns sent within the lag
+// as still owed and centres the target, without hunting about it.
+func TestTheAimAllowsForTheCamerasLag(t *testing.T) {
+	const w, h, hfov, gain, lag = 1280, 720, 75.0, 8.0, 150 * time.Millisecond
+	focal := float64(w) / 2 / math.Tan(hfov*math.Pi/360)
+	type sent struct {
+		at  time.Time
+		deg float64
+	}
+	run := func(lagMS int) (final float64, crossings int) {
+		f, err := New(testSpec(), Params{YawPxPerDeg: gain, HFOVDeg: hfov, CameraLagMS: lagMS, EndAfterMS: 60000,
+			Turn: turn.Params{Response: 8, MaxRateDeg: 240, MaxAccelDeg: 720, DeadbandDeg: 1.5}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var moves []sent
+		shown := func(at time.Time) float64 {
+			yaw := 0.0
+			for _, m := range moves {
+				if !m.at.After(at.Add(-lag)) {
+					yaw += m.deg
+				}
+			}
+			return yaw
+		}
+		start := time.Unix(100, 0)
+		selected := Checks{TargetRead: true, Target: true}
+		prev := 0.0
+		for ms := 0; ms <= 4000; ms += 10 {
+			now := start.Add(time.Duration(ms) * time.Millisecond)
+			right := 20 - shown(now) // the target's bearing on the screen
+			if ms%300 == 0 {
+				x := float64(w)/2 + focal*math.Tan(right*math.Pi/180)
+				f.OnFrame(Features{Width: w, Height: h, Marker: true, MarkerX: x, MarkerY: 0.4 * h}, selected, now)
+			}
+			if d := f.Tick(now); d.DX != 0 {
+				moves = append(moves, sent{now, float64(d.DX) / gain})
+			}
+			if ms > 500 && right*prev < 0 {
+				crossings++
+			}
+			prev = right
+		}
+		return 20 - shown(start.Add(4*time.Second)), crossings
+	}
+	final, crossings := run(150)
+	if math.Abs(final) > 2 || crossings > 1 {
+		t.Fatalf("with the lag allowed for: %.1f degrees off, crossed the target %d times", final, crossings)
 	}
 }

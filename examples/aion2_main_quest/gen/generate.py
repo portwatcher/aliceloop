@@ -59,6 +59,11 @@ COMBAT = {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "pitc
           # the checks (far, unwanted, forbidden, hit, the target) once a
           # second; the frames between aim: a check costs half a second
           "check_every_ms": 1000,
+          # the camera holds the target tight and the character walks in
+          # only when nearly facing it: a 3 degree dead band and walking
+          # within 30 degrees left the target off to one side, sliding
+          # off the screen as the character closed in (live, 2026-11-14)
+          "face_deg": 12, "aim_deadband_deg": 1.5, "aim_response": 8, "camera_lag_ms": 150,
           # A and D in turn while in reach, as a player moves in a fight
           # (the owner wants it kept, 2026-11-14); the camera must hold
           # the target meanwhile

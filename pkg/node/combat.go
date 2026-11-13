@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/portwatcher/aliceloop/pkg/combat"
+	"github.com/portwatcher/aliceloop/pkg/turn"
 )
 
 // CombatParams is AliceCombat: one fight inside a single custom action,
@@ -98,6 +99,14 @@ type CombatParams struct {
 	// checked every 300 ms got about one frame a second to aim by
 	// (2026-11-14).
 	CheckEveryMS int `json:"check_every_ms,omitempty"`
+	// FaceDeg walks in only within this many degrees of the target
+	// (default 30); AimDeadbandDeg and AimResponse tune the camera's turn
+	// at it (pkg/turn: default 3 and 4); CameraLagMS counts the turns sent
+	// that long before a frame as not yet in it (default 0).
+	FaceDeg        float64 `json:"face_deg,omitempty"`
+	AimDeadbandDeg float64 `json:"aim_deadband_deg,omitempty"`
+	AimResponse    float64 `json:"aim_response,omitempty"`
+	CameraLagMS    int     `json:"camera_lag_ms,omitempty"`
 	// TimeoutMS caps the fight (1-3600000).
 	TimeoutMS int `json:"timeout_ms"`
 }
@@ -114,6 +123,9 @@ func (p CombatParams) Validate() error {
 	if p.PitchPxPerDegree < 0 || math.IsNaN(p.PitchPxPerDegree) || p.LevelDeg < 0 || p.LevelDeg > 170 || p.LookDeg < 0 || p.LookDeg > 180 ||
 		p.LevelDeg > 0 && p.PitchPxPerDegree == 0 || p.AimY < 0 || p.AimY >= 1 || p.AimY > 0 && p.PitchPxPerDegree == 0 {
 		return fmt.Errorf("%s needs level_deg 0-170 and aim_y 0-1 with pitch_px_per_degree, and look_deg 0-180", Combat)
+	}
+	if p.FaceDeg < 0 || p.FaceDeg > 90 || p.AimDeadbandDeg < 0 || p.AimDeadbandDeg > 20 || p.AimResponse < 0 || p.AimResponse > 50 || p.CameraLagMS < 0 || p.CameraLagMS > 1000 {
+		return fmt.Errorf("%s needs face_deg 0-90, aim_deadband_deg 0-20, aim_response 0-50 and camera_lag_ms 0-1000", Combat)
 	}
 	if p.CheckEveryMS < 0 || p.CheckEveryMS > 10000 {
 		return fmt.Errorf("%s check_every_ms must be 0-10000", Combat)
@@ -155,7 +167,25 @@ func (p CombatParams) Params() combat.Params {
 		GapMS: p.GapMS, EndAfterMS: p.EndAfterMS, MaxSelects: p.MaxSelects, WalkBlind: p.WalkBlind,
 		StrafeLeft: or(p.Strafe[0], "A"), StrafeRight: or(p.Strafe[1], "D"), StrafeMS: p.StrafeMS,
 		Evade: p.Evade, EvadeEveryMS: p.EvadeEveryMS, HeavyHit: p.HeavyHit, Back: p.Back, Jump: p.Jump, ApproachMS: p.ApproachMS,
-		WaitHitMS: p.WaitForHitMS, PitchPxPerDeg: p.pitchGain(), LevelDeg: p.LevelDeg, LookDeg: p.LookDeg, AimY: p.AimY}
+		WaitHitMS: p.WaitForHitMS, PitchPxPerDeg: p.pitchGain(), LevelDeg: p.LevelDeg, LookDeg: p.LookDeg, AimY: p.AimY,
+		FaceDeg: p.FaceDeg, CameraLagMS: p.CameraLagMS, Turn: p.turn()}
+}
+
+// turn is the fight's camera turn: the fighter's default with the
+// recipe's dead band and response, or zero (the default) when it sets
+// neither.
+func (p CombatParams) turn() turn.Params {
+	if p.AimDeadbandDeg == 0 && p.AimResponse == 0 {
+		return turn.Params{}
+	}
+	t := combat.Defaults.Turn
+	if p.AimDeadbandDeg > 0 {
+		t.DeadbandDeg = p.AimDeadbandDeg
+	}
+	if p.AimResponse > 0 {
+		t.Response = p.AimResponse
+	}
+	return t
 }
 
 // pitchGain is the vertical gain signed so that a positive one looks down.
