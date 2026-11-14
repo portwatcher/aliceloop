@@ -7,14 +7,18 @@ natural-language task book, written in Chinese because the target is the
 Chinese PC client and every observation is a Chinese UI label. No command
 compiles the task book today; it is the input of the `aliceloop cook`
 harness (attach it, or pass it as `--task`), and the recipe was written by hand from it. Every entry of the recipe
-has run against the game and the level IV challenge has been won; no run has
-covered the whole daily as one sequence, and the walk to Katheryne is not
-built. The dated records below state what each run established.
+has run against the game and the level IV challenge has been won. The walk
+to Katheryne and her rewards (the daily-commission bonus, the expeditions
+claimed and re-dispatched) passed live on 2026-11-15 as `--entry` stages
+after that day's daily; no single run has yet gone from login to her. The
+dated records below and [verification.md](verification.md) state what each
+run established.
 
 The routine: dismiss login popups, craft Condensed Resin at a crafting bench,
 farm the artifact domain the game itself recommends for 桑多涅, spend all
 Condensed Resin there, claim the remaining daily-commission rewards with 长效历练点,
-then collect the four-commission bonus from Katheryne in Mondstadt.
+then collect the four-commission bonus from Katheryne in Mondstadt and
+claim and re-dispatch the expeditions there.
 
 ## The recipe
 
@@ -76,7 +80,14 @@ Configuration); evidence goes under
 | `ClaimOpen` / `Claim` / `ClaimResin` | F on the prompt; 使用 on the 浓缩树脂 row, verified −1 on the result page (the last one cannot be verified: the result page hides the condensed entry at 0, so it ends on the page and records the resin); or 使用 on the 40 原粹树脂 row, verified −40 (with no condensed resin the dialog's second row offers 须臾树脂, an avoided label). With a full artifact inventory the game refuses the claim: the toast 圣遗物背包空间不足 and the dialog closes to the world (2026-10-31, three identical misses); the use steps poll 800 ms after the click so the toast is still on the frame, and it is the blocker `inventory_full`, which only the owner can clear. In 7.2 the toast comes on the F itself and no dialog opens (2026-11-08, the fourth win): `ClaimOpen` still passes on the world and `Claim` then fails optionally with "dialog not reached", so read that failure after the toast's frame as a full bag | the result page |
 | `Continue` / `ContinueResin` / `Leave` / `LeaveResin` / `LeaveAny` / `ExitDomain` / `CloseEntrance` | 继续挑战 while condensed (or 40 resin) remains, 退出秘境 otherwise; `LeaveAny` 退出秘境 whatever remains (to heal before the next challenge); ESC → 确认 to leave a won challenge unclaimed; ESC on an entrance left open | the world |
 | `Commission` | F1 → 委托: 每日委托奖励 x/4 and 原粹树脂消耗 a/b; below 4/4 with a = b and the red gift: one tap on the gift (长效历练点), close the 获得 receipt by its text | an observed 4/4 |
-| `Guild` | 领取奖励 → 冒险家协会 detail → 传送至蒙德城 | the city |
+| `Guild` | 领取奖励 → 冒险家协会 detail → 传送至蒙德城 (not in the manifest: since 7.2 the detail can name another region's city) | the city |
+| `ToGuild` | ESC on the commission page `Commission` left open, then `ToMondstadt`'s region route | the city waypoint |
+| `GuildWalk` | `BenchWalk`'s dead reckoning along BetterGI's own route to her (`GameTask/Common/Element/Assets/Json/冒险家协会_蒙德.json`, used by its `GoToAdventurersGuildTask`; an external reference, never vendored), measured from the real landing point (BenchWalk's route start, 8 m from the file's teleport point): 16 m at 144°, 36 m at 127°, 8 m at 164°; once her name tag 凯瑟琳 is in view an observed macro aims at it and strides until her prompt | the F 凯瑟琳 prompt at her counter |
+| `GuildTalk` | F on her prompt, SPACE through her greeting (向着星辰与深渊！…) | her menu: 领取「每日委托」奖励, 领取「冒险等阶」奖励, 探索派遣, 查看「豪斗旅纪」信息, 你是？, 再见。 |
+| `GuildDaily` | While 领取「每日委托」奖励 is orange (a claimable option's text is orange, BetterGI's `IsOrangeOption`; each of 16 row slots pairs the option's words with an orange-pixel count, on the measured row grid and half a row off): click it, SPACE through her line (感谢你完成了今天的委托…), close the 获得 receipt by its text | the world (the talk closes after the receipt), or her menu with the option white |
+| `GuildExpedition` | F again from the world; while 探索派遣 is orange: click it, 全部领取 once on the expedition screen (探索派遣结果 lists each region's rewards, 探索派遣限制 0/5), 再次派遣, ESC, F again | her menu with the option white |
+| `GuildLeave` | 再见。, SPACE through her farewell | the world |
+| `GuildCheck` | F1 → 委托; the page must read 今日奖励已领取 where its 领取奖励 button was (task book 10.4), recorded with the day's count | the commission page |
 
 ### Manifest
 
@@ -102,6 +113,7 @@ neither changes the generated pipeline.
 | 16 | `ClaimResin` | 1m | yes | `skip_when: Sig.Result`; `repeat: {until: Rs.Spent, max: 10, from: LeaveAny}` |
 | 17 | `LeaveAny` | 2m | | |
 | 18 | `Commission` | 3m | | |
+| 19–25 | `ToGuild`, `GuildWalk`, `GuildTalk`, `GuildDaily`, `GuildExpedition`, `GuildLeave`, `GuildCheck` | 3m, 4m, 1m, 2m, 2m, 1m, 1m | | `skip_when: Gd.Nothing` |
 
 The conditions are recognition nodes of the generator ([craft.py](../examples/genshin_daily/gen/craft.py),
 [claim.py](../examples/genshin_daily/gen/claim.py)), judged on a fresh frame
@@ -123,20 +135,29 @@ between entries:
   fights again; `Claim` is skipped when the tree dialog offers 须臾树脂 (no
   condensed), `ClaimResin` once a condensed claim reached the result page.
   The final `LeaveAny` leaves the last domain.
+- `Gd.Nothing` (on the commission page `Commission` leaves open): the page
+  reads 今日奖励已领取, so the day's bonus was collected at the guild, and
+  the expeditions with it; every guild entry is skipped and the page stays
+  open. After `ToGuild` ran, the frame is no commission page, so the later
+  guild entries run.
 
 What the manifest cannot do yet: a rerun after the resin is spent stops at
 `DomainDoor`'s entrance (0 condensed, under 40 resin) and never reaches
 `Commission`, since the world frame before the challenge shows no resin; run
-`--entry Commission` then. The walk to Katheryne is not built and has no
-entry; `Guild`, the teleport to the city for her, is a node but not an entry.
-None of the conditions has run against the game.
+`--entry Commission` then. Below 4/4 her 每日委托 option stays white, so
+`GuildDaily` takes nothing and `GuildCheck` stops the run without
+今日奖励已领取: a day whose commissions are not done fails visibly.
 
 ### Findings that change the task book
 
 - The handbook (F1) has no 探索派遣 tab: its tabs are 见闻, 委托, 秘境, 讨伐,
   向导 and 备战. The guild detail lists both 每日委托奖励 and 探索派遣奖励 as
   rewards to collect at the Adventurers' Guild, so expeditions are claimed and
-  re-dispatched through Katheryne, after the walk to her.
+  re-dispatched through Katheryne (`GuildExpedition`), after the walk to her.
+- The 历练点 reward is the 历练点阶段奖励 row on the commission page: its gift
+  completes the four commissions with 长效历练点 (730.2 → 726.2 on
+  2026-11-15), which `Commission` claims. Katheryne's bonus is separate and
+  needs that 4/4 first.
 - In a fight the party column turns translucent: a standing member's HP bar
   read as empty on 2026-10-26 frames, so "leave when a member falls" cannot be
   judged there. The fight leaves on red health after two heals instead.
@@ -224,7 +245,7 @@ label proves that a reward has been claimed; only the page's 4/4 does.
 
 | ID | Task-book step | On the recipe path | What is missing | Kind |
 | --- | --- | --- | --- | --- |
-| G1 | 3.3–3.4 walk to the bench; 6.1 to the door; 8.1 to the reward; 10.2 walk to Katheryne | `ToMondstadt` teleports to the city; `BenchWalk` follows BetterGI's route and reached Timaeus's bench on its first try (2026-10-27 21:27); `DomainDoor` steps to the door's prompt; `FindReward` reached the tree in 2 of 3 runs on 2026-10-27 | The walk to Katheryne: no node and no entry (`Guild` only teleports to the city). BetterGI's route `蒙德合成台-凯瑟琳` is the next external reference | phase 2 |
+| G1 | 3.3–3.4 walk to the bench; 6.1 to the door; 8.1 to the reward; 10.2 walk to Katheryne | `ToMondstadt` teleports to the city; `BenchWalk` follows BetterGI's route and reached Timaeus's bench on its first try (2026-10-27 21:27); `DomainDoor` steps to the door's prompt; `FindReward` reached the tree in 2 of 3 runs on 2026-10-27; `GuildWalk` reached Katheryne's prompt on 2026-11-15 once its legs started from the real landing point | The walks are dead reckoning: no node localizes the player on the map, so a changed landing point or an NPC in the way ends a walk short of its prompt | phase 2 |
 | G2 | 3.3 feedback-driven movement and unsticking | Each `BenchWalk` leg turns until the arrow is within 10° of its bearing; an unreadable heading turns the camera a little; observed macros stop on the prompt; node timeouts bound every walk; `DropWall` lets go of a wall the character climbed | No node of this recipe notices a blocked walk. pkg/node's navigation leg has stuck detection and `unstuck_*` choices, but the recipe's walks do not use it | data |
 | G3 | 3.2 bounded map zoom; 4.1 scroll the interaction wheel to 合成; 7 hold the charged attack until its bar fills | `Heal` searches the map for a statue icon one tile at a time; `CraftOpen` clicks the 合成 row and presses F on it, without the wheel; `Fight` holds LMB for a fixed 4.2 s | Charge completion is unverified: frames inside a macro are not saved, so no screenshot proves the third beam | observation |
 | G4 | 7 domain combat | `Fight` won IV in 54–58 s four times on 2026-10-28 (02:37, 02:48, 03:06, 03:52), with every switch verified and watches on the revive dialog, the won state and red health | A challenge begun hurt ends on the red-health exit (hence `LeaveAny` and a statue before every challenge); switch verification once failed eleven times in a row (03:43); burst availability is not read; the translucent party column hides a fallen member during a fight | perception reliability and live verification |

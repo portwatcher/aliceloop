@@ -1117,3 +1117,41 @@ periodic (丽都周纪 at 0/2100, 式舆防卫战 on the 作战 tab), not daily
 rewards. Genshin's 每日委托奖励 is still not claimed by the recipe: it is
 given by Katheryne at the guild, and the walk to her is not built
 (`Guild` stops in the city), so the owner claimed it by hand on 11-13.
+
+## 2026-11-15: Katheryne's rewards at the guild, live
+
+The Genshin daily (run `20261114T201559Z-3528039e`, main 3f25e9d's recipe)
+passed in one run from the welkin page: seven challenges, the condensed and
+resin claims verified (200 → 160 → 120 → 81 → …), `Commission` 0 → 4/4 with
+the 历练点 gift (长效历练点 730.2 → 726.2). The guild stages, new that
+morning, then ran as `--entry` stages on the same day:
+
+- `ToGuild` failed once: with the day's commissions done the map's region
+  list drops its 每日委托 line and 蒙德 moves up to y≈150, above
+  `Read.RegionMond`'s crop (data fix: the crop spans both positions).
+- `GuildWalk` failed twice. One unreadable arrow after the first stride
+  fell through to the next leg's start, so two legs were skipped and the
+  walk ended at the 猎鹿人's counter (generator fix in `reckon`, shared with
+  `BenchWalk`: the jiggle comes first and only without a heading). Then the
+  legs, measured from BetterGI's teleport point, ran onto the 猎鹿人's
+  terrace 6 m south of the street (data fix: measure from the real landing
+  point, `BenchWalk`'s route start). The third try reached her prompt.
+- `GuildTalk` and `GuildDaily`: her line 感谢你完成了今天的委托，这是给你的
+  奖励。 and the 获得 receipt (原石 20, 好感经验 100, 摩拉 18175, 茶会序曲·拉花
+  咖啡, 最胜紫晶碎屑). The talk then closed to the world, which `GuildDaily`
+  did not yet accept as its end (fixed: `GDy.Out`).
+- `GuildExpedition`, `GuildLeave`, `GuildCheck`: 全部领取 listed five
+  finished expeditions (探索派遣限制 0/5), 再次派遣 sent them out again (5/5,
+  19h59m), and the commission page read 今日奖励已领取, its red dot gone.
+- With nothing left, `GuildTalk` → `GuildLeave` ran again: both options
+  read white, so `GuildDaily` and `GuildExpedition` ended on her menu.
+- The whole manifest on the finished day (run `20261114T211804Z-d4e2d5f4`)
+  passed: no craft, no resin to spend (`DomainDoor` stopped at the
+  entrance), `Commission` on 4/4, and all seven guild entries skipped on
+  `Gd.Nothing`. A first try stopped in `Heal`: the map had been zoomed in by
+  hand to measure the guild's position, the game keeps the zoom, and no
+  statue was in view; with the zoom restored `Heal` passed.
+
+No engine code changed. The bonus can be claimed once a day, so the guild
+chain inside one unbroken daily, from login to `GuildCheck`, is still to be
+seen on the next fresh day.

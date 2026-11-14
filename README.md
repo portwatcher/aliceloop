@@ -589,13 +589,15 @@ That run went through a console connection removed on 2026-10-28; `run GAME
 RECIPE` has not been run against ZZZ yet.
 
 [examples/genshin_daily](examples/genshin_daily) covers the Genshin Impact menus,
-healing, crafting, domain entry, rotation, reward claims and the commission
-check; on 2026-10-28 each of those entries passed live through `--entry`
-sequences of the native driver started from an elevated process, though never as
-one unbroken daily, and the walk to Katheryne is not built. Its manifest now
-describes the whole daily (the conditional crafting chain, the challenge repeated
-until the resin is spent), which has not run live; see
-[genshin_daily.md](docs/genshin_daily.md). The task book it implements,
+healing, crafting, domain entry, rotation, reward claims, the commission
+check and Katheryne's rewards at the Adventurers' Guild (the daily-commission
+bonus, the expeditions claimed and re-dispatched). Its manifest describes the
+whole daily (the conditional crafting chain, the challenge repeated until the
+resin is spent, the guild skipped once its bonus is collected); the daily has
+run unbroken through the native driver from an elevated process, and the guild
+stages passed live on 2026-11-15 as `--entry` stages after that day's daily
+(see [genshin_daily.md](docs/genshin_daily.md) and
+[verification.md](docs/verification.md)). The task book it implements,
 [examples/genshin_daily.txt](examples/genshin_daily.txt), is the input of the
 cook harness.
 

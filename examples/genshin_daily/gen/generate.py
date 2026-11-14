@@ -16,6 +16,7 @@ import commission
 import craft
 import domain
 import expedition
+import guild
 import heal
 import hud
 from genshin import add, nodes, refs, screens
@@ -23,9 +24,11 @@ from genshin import add, nodes, refs, screens
 hud.build()
 catalog.define()
 commission.screens()
+guild.screens()
 heal.build()
 craft.build()
 bench.build()
+guild.build()
 commission.build()
 combat.build()
 domain.build(refs(*combat.FIGHT))
@@ -56,12 +59,14 @@ def attachments():
 # left to claim with (Rs.Spent): leave a won domain (skipped on the world),
 # heal (HP carries over), teleport, fight, claim with condensed resin (skipped
 # when the dialog offers 须臾树脂 instead) or with 40 original resin (skipped
-# once a condensed claim reached the result page). The walk to Katheryne
-# (expeditions, the commission bonus) is not built, so it has no entry.
+# once a condensed claim reached the result page). The guild chain after
+# Commission (guild.py) walks to Katheryne for the commission bonus and the
+# expeditions, skipped once the commission page reads 今日奖励已领取.
 game = {"id": "genshin_impact", "title": "Genshin Impact (CN PC client, 1600x900 client area)",
         "window_title": "原神", "process_name": "GenshinImpact.exe", "language": "zh-CN",
         "platform": "windows", "start_screen": "world", "other_start_screens": ["receipt", "welkin", "map", "craft_panel", "handbook_commission", "domain_entrance"], "elevated": True}
 NO_CRAFT = "Cr.NoCraft"
+GUILD_NOTHING = "Gd.Nothing"
 # Recoveries: what the run's model fallback may do on a blocker (design
 # §8.6). It picks one by description from the screen, or none; each is a
 # node of this recipe, run as a sub-task.
@@ -98,6 +103,15 @@ entries = [
      "repeat": {"until": "Rs.Spent", "max": 10, "from": "LeaveAny"}},
     {"name": "LeaveAny", "description": "Leave the domain", "timeout": "2m", "skip_when": "Sig.World"},
     {"name": "Commission", "description": "Claim the daily commission reward once 4/4 and the resin are done", "timeout": "3m"},
+    # The guild (docs/genshin_daily.md, stage 10): skipped, all of it, while
+    # the commission page Commission leaves open shows nothing to collect.
+    {"name": "ToGuild", "description": "Teleport to the Mondstadt waypoint for Katheryne", "timeout": "3m", "skip_when": GUILD_NOTHING},
+    {"name": "GuildWalk", "description": "Walk to Katheryne along BetterGI's route", "timeout": "4m", "skip_when": GUILD_NOTHING},
+    {"name": "GuildTalk", "description": "Talk to Katheryne", "timeout": "1m", "skip_when": GUILD_NOTHING},
+    {"name": "GuildDaily", "description": "Claim the daily commission bonus while its option is orange", "timeout": "2m", "skip_when": GUILD_NOTHING},
+    {"name": "GuildExpedition", "description": "Claim and re-dispatch the expeditions while their option is orange", "timeout": "2m", "skip_when": GUILD_NOTHING},
+    {"name": "GuildLeave", "description": "Say goodbye to Katheryne", "timeout": "1m", "skip_when": GUILD_NOTHING},
+    {"name": "GuildCheck", "description": "The commission page reads 今日奖励已领取", "timeout": "1m", "skip_when": GUILD_NOTHING},
 ]
 
 recipe = {"version": "aliceloop.recipe/1", "name": "genshin_daily", "game": game,

@@ -60,14 +60,63 @@ ROUTE = [(-872.75, 2275.5), (-886.0, 2267.0), (-889.8, 2267.5)]
 STRIDE_MS, METRES_PER_SECOND = 1500, 4.5
 
 
-def legs():
+def legs(route=ROUTE):
+    """A BetterGI route as (bearing, metres) legs: x grows west, y north."""
     out = []
-    for (x0, y0), (x1, y1) in zip(ROUTE, ROUTE[1:]):
+    for (x0, y0), (x1, y1) in zip(route, route[1:]):
         east, north = -(x1 - x0), y1 - y0
         bearing = round(math.degrees(math.atan2(east, north))) % 360
         metres = math.hypot(east, north)
         out.append((bearing, metres))
     return out
+
+
+def reckon(p, bd, route, ends, err):
+    """Dead reckoning along a route's legs, one leg after another: legs
+    named {p}1…, heading bands {bd}1…; every leg's list tries the walk's end
+    nodes first (the prompt seen, the name-tag approach). Returns the first
+    leg's start node."""
+    guard = {"readings": [text("party", "Read.Party")], "when": WORLD}
+    head = [text("party", "Read.Party"), number("heading", "Read.HeadingCity")]
+    route = legs(route)
+    first = None
+    for i, (bearing, metres) in enumerate(route):
+        leg = f"{p}{i + 1}"
+        last = i == len(route) - 1
+        facing, right, left = band(f"{bd}{i + 1}", bearing - 10, bearing + 10)
+        strides = max(1, round(metres / (METRES_PER_SECOND * STRIDE_MS / 1000)))
+        nxt = [f"{p}{i + 2}.Start"] if not last else []
+        # A stride can leave the arrow outside the band (2026-10-28 03:28:
+        # 109 after the first of leg 1's two strides): the leg turns back
+        # and finishes its strides; the next leg starts only once they are
+        # spent (Maa skips a node past its max_hit) and the arrow faces.
+        # The arrow's shape is ambiguous at some facings (03:32: 192 pixels,
+        # a 20x17 box, no heading for 30 s): with no heading, a small turn
+        # and a nudge change the facing. The jiggle comes before the next
+        # leg and only without a heading: one unreadable frame after the
+        # first stride otherwise fell through to the next leg's start, and
+        # on to the last leg (2026-11-15 05:54, two legs of the guild walk
+        # skipped and the walk ended at the 猎鹿人's counter).
+        lst = refs(*ends, f"{leg}.Walk", f"{leg}.TurnRight", f"{leg}.TurnLeft", f"{leg}.Jiggle", *nxt, f"{leg}.Wait")
+        add({"name": f"{leg}.Start", "recognition": {"type": "DirectHit"}, "action": {"type": "DoNothing"},
+             "next": lst, "on_error": err, "timeout_ms": 30000, "post_delay_ms": 0})
+        if first is None:
+            first = f"{leg}.Start"
+        gated(f"{leg}.TurnRight", {"type": "And", "all_of": ["Sig.World", f"{bd}{i + 1}.Right"]},
+              {"readings": head, "when": {"all": [WORLD, right]}, "move": {"dx": TURN, "dy": 0}},
+              refs(f"{leg}.Nudge"), lst, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
+        gated(f"{leg}.TurnLeft", {"type": "And", "all_of": ["Sig.World", f"{bd}{i + 1}.Left"]},
+              {"readings": head, "when": {"all": [WORLD, left]}, "move": {"dx": -TURN, "dy": 0}},
+              refs(f"{leg}.Nudge"), lst, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
+        gated(f"{leg}.Nudge", scr("world"), dict(guard, key=KEY_W, hold_ms=NUDGE_MS), lst, lst, post=150, max_hit=80, timeout=20000, pre=0, rate=0)
+        gated(f"{leg}.Jiggle", {"type": "And", "all_of": ["Sig.World", "Head.None"]}, dict(guard, move={"dx": 25, "dy": 0}),
+              refs(f"{leg}.Nudge"), lst, post=150, max_hit=20, timeout=20000, pre=0, rate=0)
+        # Facing the leg: its strides; the last leg strides until the prompt.
+        gated(f"{leg}.Walk", {"type": "And", "all_of": ["Sig.World", f"{bd}{i + 1}.Facing"]},
+              {"readings": head, "when": {"all": [WORLD, facing]}, "key": KEY_W, "hold_ms": STRIDE_MS},
+              lst, lst, post=150, max_hit=strides if not last else strides + 3, pre=0, rate=0)
+        wait(f"{leg}.Wait", lst, err, 20)
+    return first
 
 
 def walk():
@@ -88,7 +137,6 @@ def walk():
     ocr("Read.BenchLower", "合成", [960, 455, 330, 55])
     combo("Bw.Seen", "And", ["Sig.World", "Read.BenchPrompt"])
     guard = {"readings": [text("party", "Read.Party")], "when": WORLD}
-    head = [text("party", "Read.Party"), number("heading", "Read.HeadingCity")]
     err = refs("BW.Blocked")
     add({"name": "BW.Seen", "recognition": {"type": "And", "all_of": ["Bw.Seen"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "bench_prompt", "readings": [number("hp", "Read.HpCur")]}}, "post_delay_ms": 0})
@@ -104,40 +152,7 @@ def walk():
           dict(guard, macro=[approach, {"key": KEY_W, "hold_ms": 700}], watch=[{"node": "Read.BenchPrompt"}], repeat=12),
           refs("BW.Seen", "BW.Approach", "BW.A.Wait"), refs("BW.Seen", "BW.Approach", "BW.A.Wait"), post=150, max_hit=6, timeout=60000, pre=0, rate=0)
     wait("BW.A.Wait", refs("BW.Seen", "BW.Approach", "BW.A.Wait"), err, 10, expect="world")
-    route = legs()
-    first = None
-    for i, (bearing, metres) in enumerate(route):
-        p = f"BW{i + 1}"
-        last = i == len(route) - 1
-        facing, right, left = band(f"Bd{i + 1}", bearing - 10, bearing + 10)
-        strides = max(1, round(metres / (METRES_PER_SECOND * STRIDE_MS / 1000)))
-        nxt = f"BW{i + 2}.Start" if not last else None
-        # A stride can leave the arrow outside the band (2026-10-28 03:28:
-        # 109 after the first of leg 1's two strides): the leg turns back
-        # and finishes its strides; the next leg starts only once they are
-        # spent (Maa skips a node past its max_hit) and the arrow faces.
-        # The arrow's shape is ambiguous at some facings (03:32: 192 pixels,
-        # a 20x17 box, no heading for 30 s): with no heading, a small turn
-        # and a nudge change the facing; a readable heading never gets here.
-        lst = refs("BW.Seen", "BW.Approach", f"{p}.Walk", f"{p}.TurnRight", f"{p}.TurnLeft", f"{p}.Jiggle", f"{p}.Wait") if last else             refs("BW.Seen", "BW.Approach", f"{p}.Walk", f"{p}.TurnRight", f"{p}.TurnLeft", nxt, f"{p}.Jiggle", f"{p}.Wait")
-        walk_next = lst
-        add({"name": f"{p}.Start", "recognition": {"type": "DirectHit"}, "action": {"type": "DoNothing"},
-             "next": lst, "on_error": err, "timeout_ms": 30000, "post_delay_ms": 0})
-        if first is None:
-            first = f"{p}.Start"
-        gated(f"{p}.TurnRight", {"type": "And", "all_of": ["Sig.World", f"Bd{i + 1}.Right"]},
-              {"readings": head, "when": {"all": [WORLD, right]}, "move": {"dx": TURN, "dy": 0}},
-              refs(f"{p}.Nudge"), lst, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
-        gated(f"{p}.TurnLeft", {"type": "And", "all_of": ["Sig.World", f"Bd{i + 1}.Left"]},
-              {"readings": head, "when": {"all": [WORLD, left]}, "move": {"dx": -TURN, "dy": 0}},
-              refs(f"{p}.Nudge"), lst, post=150, max_hit=40, timeout=20000, pre=0, rate=0)
-        gated(f"{p}.Nudge", scr("world"), dict(guard, key=KEY_W, hold_ms=NUDGE_MS), lst, lst, post=150, max_hit=80, timeout=20000, pre=0, rate=0)
-        gated(f"{p}.Jiggle", scr("world"), dict(guard, move={"dx": 25, "dy": 0}), refs(f"{p}.Nudge"), lst, post=150, max_hit=20, timeout=20000, pre=0, rate=0)
-        # Facing the leg: its strides; the last leg strides until the prompt.
-        gated(f"{p}.Walk", {"type": "And", "all_of": ["Sig.World", f"Bd{i + 1}.Facing"]},
-              {"readings": head, "when": {"all": [WORLD, facing]}, "key": KEY_W, "hold_ms": STRIDE_MS},
-              walk_next, lst, post=150, max_hit=strides if not last else strides + 3, pre=0, rate=0)
-        wait(f"{p}.Wait", lst, err, 20)
+    first = reckon("BW", "Bd", ROUTE, ("BW.Seen", "BW.Approach"), err)
     entry("BenchWalk", refs("BW.Seen", "BW.Reset"), err)
     gated("BW.Reset", scr("world"), dict(guard, key=MMB), refs(first), err, post=1200, max_hit=1)
     blocked("BW.Blocked", "unknown_screen", "bench: no 合成 prompt at the end of BetterGI's route from the city waypoint", [])

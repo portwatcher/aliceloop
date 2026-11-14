@@ -85,9 +85,11 @@ def build():
           "when": {"roi": "resin", "contains": "/"}, "click": "region"}, refs("RP.Mond", "RP.Seen"), err, post=2500, max_hit=1)
     # The region list (地图 panel at the right): 蒙德 first. Since 7.2 two
     # lines (每日委托, 游逸旅闻) sit above the grid and push 蒙德 down to y≈181
-    # (2026-11-07 03:12 frame).
+    # (2026-11-07 03:12 frame); once the day's commissions are done the
+    # 每日委托 line goes and 蒙德 sits at y≈150 (2026-11-15 05:53, after
+    # Commission), so the crop spans both.
     ocr("Lbl.RegionPanel", "^地图$", [1080, 10, 120, 44])
-    ocr("Read.RegionMond", "^蒙德$", [1090, 150, 240, 60])
+    ocr("Read.RegionMond", "^蒙德$", [1090, 105, 240, 115])
     gated("RP.Mond", {"type": "And", "all_of": ["Lbl.RegionPanel", "Read.RegionMond"]},
           {"readings": [text("panel", "Lbl.RegionPanel"), text("mond", "Read.RegionMond")],
            "when": {"all": [{"roi": "panel", "equals": "地图"}, {"roi": "mond", "equals": "蒙德"}]}, "click": "mond"},

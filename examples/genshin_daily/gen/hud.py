@@ -114,6 +114,9 @@ def build():
     add({"name": "Read.HeadingCity", "recognition": {"type": "AliceHeading", "heading": {
         "roi": R_MINIMAP, "lower": [0, 160, 200], "upper": [110, 255, 255], "min_pixels": 120, "max_pixels": 230}},
         "action": {"type": "DoNothing"}})
+    # No readable heading in the city (an ambiguous arrow shape): the walks
+    # turn a little instead of starting the next leg.
+    add({"name": "Head.None", "recognition": {"type": "AliceAbsent", "absent": {"node": "Read.HeadingCity"}}, "action": {"type": "DoNothing"}})
 
 
 def num(name, node):

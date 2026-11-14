@@ -1328,6 +1328,18 @@
       }
     },
     {
+      "name": "Head.None",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Read.HeadingCity"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Lbl.Enter",
       "recognition": {
         "type": "OCR",
@@ -2335,6 +2347,2356 @@
             "^委托$"
           ]
         }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.TodayClaimed",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          320,
+          560,
+          300,
+          200
+        ],
+        "ocr": {
+          "expected": [
+            "今日奖励已领取"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Gd.Nothing",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Commission",
+          "Lbl.TodayClaimed"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.TalkAuto",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          60,
+          20,
+          110,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "自动"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.TalkKath",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          700,
+          700,
+          200,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "^凯瑟琳$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.TalkKath",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.TalkAuto",
+          "Lbl.TalkKath"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.OptBye",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1090,
+          180,
+          500,
+          560
+        ],
+        "ocr": {
+          "expected": [
+            "再见"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.TalkMenu",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.TalkKath",
+          "Read.OptBye"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Tk.NoMenu",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Read.OptBye"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.TalkLine",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.TalkKath",
+          "Tk.NoMenu"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.OptDaily",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1090,
+          180,
+          500,
+          560
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At204",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          178,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange204",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          178,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim204",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At204",
+          "OptDaily.Orange204"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At235",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          209,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange235",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          209,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim235",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At235",
+          "OptDaily.Orange235"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At266",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          240,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange266",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          240,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim266",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At266",
+          "OptDaily.Orange266"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At297",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          271,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange297",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          271,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim297",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At297",
+          "OptDaily.Orange297"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At328",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          302,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange328",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          302,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim328",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At328",
+          "OptDaily.Orange328"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At359",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          333,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange359",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          333,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim359",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At359",
+          "OptDaily.Orange359"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At390",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          364,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange390",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          364,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim390",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At390",
+          "OptDaily.Orange390"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At421",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          395,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange421",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          395,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim421",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At421",
+          "OptDaily.Orange421"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At452",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          426,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange452",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          426,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim452",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At452",
+          "OptDaily.Orange452"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At483",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          457,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange483",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          457,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim483",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At483",
+          "OptDaily.Orange483"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At514",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          488,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange514",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          488,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim514",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At514",
+          "OptDaily.Orange514"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At545",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          519,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange545",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          519,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim545",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At545",
+          "OptDaily.Orange545"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At576",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          550,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange576",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          550,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim576",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At576",
+          "OptDaily.Orange576"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At607",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          581,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange607",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          581,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim607",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At607",
+          "OptDaily.Orange607"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At638",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          612,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange638",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          612,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim638",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At638",
+          "OptDaily.Orange638"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.At669",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          643,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "每日委托"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Orange669",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          643,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claim669",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptDaily.At669",
+          "OptDaily.Orange669"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptDaily.Claimable",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "OptDaily.Claim204",
+          "OptDaily.Claim235",
+          "OptDaily.Claim266",
+          "OptDaily.Claim297",
+          "OptDaily.Claim328",
+          "OptDaily.Claim359",
+          "OptDaily.Claim390",
+          "OptDaily.Claim421",
+          "OptDaily.Claim452",
+          "OptDaily.Claim483",
+          "OptDaily.Claim514",
+          "OptDaily.Claim545",
+          "OptDaily.Claim576",
+          "OptDaily.Claim607",
+          "OptDaily.Claim638",
+          "OptDaily.Claim669"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.OptExpedition",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1090,
+          180,
+          500,
+          560
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At204",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          178,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange204",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          178,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim204",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At204",
+          "OptExpedition.Orange204"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At235",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          209,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange235",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          209,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim235",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At235",
+          "OptExpedition.Orange235"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At266",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          240,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange266",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          240,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim266",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At266",
+          "OptExpedition.Orange266"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At297",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          271,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange297",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          271,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim297",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At297",
+          "OptExpedition.Orange297"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At328",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          302,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange328",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          302,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim328",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At328",
+          "OptExpedition.Orange328"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At359",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          333,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange359",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          333,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim359",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At359",
+          "OptExpedition.Orange359"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At390",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          364,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange390",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          364,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim390",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At390",
+          "OptExpedition.Orange390"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At421",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          395,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange421",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          395,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim421",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At421",
+          "OptExpedition.Orange421"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At452",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          426,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange452",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          426,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim452",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At452",
+          "OptExpedition.Orange452"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At483",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          457,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange483",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          457,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim483",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At483",
+          "OptExpedition.Orange483"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At514",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          488,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange514",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          488,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim514",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At514",
+          "OptExpedition.Orange514"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At545",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          519,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange545",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          519,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim545",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At545",
+          "OptExpedition.Orange545"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At576",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          550,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange576",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          550,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim576",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At576",
+          "OptExpedition.Orange576"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At607",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          581,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange607",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          581,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim607",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At607",
+          "OptExpedition.Orange607"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At638",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          612,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange638",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          612,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim638",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At638",
+          "OptExpedition.Orange638"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.At669",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1100,
+          643,
+          240,
+          52
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Orange669",
+      "recognition": {
+        "type": "ColorMatch",
+        "roi": [
+          1100,
+          643,
+          240,
+          52
+        ],
+        "color": {
+          "method": 4,
+          "lower": [
+            [
+              200,
+              120,
+              0
+            ]
+          ],
+          "upper": [
+            [
+              255,
+              215,
+              120
+            ]
+          ],
+          "count": 300
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claim669",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "OptExpedition.At669",
+          "OptExpedition.Orange669"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "OptExpedition.Claimable",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "OptExpedition.Claim204",
+          "OptExpedition.Claim235",
+          "OptExpedition.Claim266",
+          "OptExpedition.Claim297",
+          "OptExpedition.Claim328",
+          "OptExpedition.Claim359",
+          "OptExpedition.Claim390",
+          "OptExpedition.Claim421",
+          "OptExpedition.Claim452",
+          "OptExpedition.Claim483",
+          "OptExpedition.Claim514",
+          "OptExpedition.Claim545",
+          "OptExpedition.Claim576",
+          "OptExpedition.Claim607",
+          "OptExpedition.Claim638",
+          "OptExpedition.Claim669"
+        ]
       },
       "action": {
         "type": "DoNothing"
@@ -9589,10 +11951,10 @@
           "node": "BW1.TurnLeft"
         },
         {
-          "node": "BW2.Start"
+          "node": "BW1.Jiggle"
         },
         {
-          "node": "BW1.Jiggle"
+          "node": "BW2.Start"
         },
         {
           "node": "BW1.Wait"
@@ -9678,10 +12040,10 @@
           "node": "BW1.TurnLeft"
         },
         {
-          "node": "BW2.Start"
+          "node": "BW1.Jiggle"
         },
         {
-          "node": "BW1.Jiggle"
+          "node": "BW2.Start"
         },
         {
           "node": "BW1.Wait"
@@ -9765,10 +12127,10 @@
           "node": "BW1.TurnLeft"
         },
         {
-          "node": "BW2.Start"
+          "node": "BW1.Jiggle"
         },
         {
-          "node": "BW1.Jiggle"
+          "node": "BW2.Start"
         },
         {
           "node": "BW1.Wait"
@@ -9825,10 +12187,10 @@
           "node": "BW1.TurnLeft"
         },
         {
-          "node": "BW2.Start"
+          "node": "BW1.Jiggle"
         },
         {
-          "node": "BW1.Jiggle"
+          "node": "BW2.Start"
         },
         {
           "node": "BW1.Wait"
@@ -9851,10 +12213,10 @@
           "node": "BW1.TurnLeft"
         },
         {
-          "node": "BW2.Start"
+          "node": "BW1.Jiggle"
         },
         {
-          "node": "BW1.Jiggle"
+          "node": "BW2.Start"
         },
         {
           "node": "BW1.Wait"
@@ -9869,12 +12231,11 @@
     {
       "name": "BW1.Jiggle",
       "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "world"
-          ]
-        }
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Head.None"
+        ]
       },
       "action": {
         "type": "AliceRequire",
@@ -9918,10 +12279,10 @@
           "node": "BW1.TurnLeft"
         },
         {
-          "node": "BW2.Start"
+          "node": "BW1.Jiggle"
         },
         {
-          "node": "BW1.Jiggle"
+          "node": "BW2.Start"
         },
         {
           "node": "BW1.Wait"
@@ -9998,10 +12359,10 @@
           "node": "BW1.TurnLeft"
         },
         {
-          "node": "BW2.Start"
+          "node": "BW1.Jiggle"
         },
         {
-          "node": "BW1.Jiggle"
+          "node": "BW2.Start"
         },
         {
           "node": "BW1.Wait"
@@ -10024,10 +12385,10 @@
           "node": "BW1.TurnLeft"
         },
         {
-          "node": "BW2.Start"
+          "node": "BW1.Jiggle"
         },
         {
-          "node": "BW1.Jiggle"
+          "node": "BW2.Start"
         },
         {
           "node": "BW1.Wait"
@@ -10069,10 +12430,10 @@
           "node": "BW1.TurnLeft"
         },
         {
-          "node": "BW2.Start"
+          "node": "BW1.Jiggle"
         },
         {
-          "node": "BW1.Jiggle"
+          "node": "BW2.Start"
         },
         {
           "node": "BW1.Wait"
@@ -10525,12 +12886,11 @@
     {
       "name": "BW2.Jiggle",
       "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "world"
-          ]
-        }
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Head.None"
+        ]
       },
       "action": {
         "type": "AliceRequire",
@@ -12552,6 +14912,4039 @@
       "rate_limit_ms": 1500,
       "post_delay_ms": 0,
       "max_hit": 20
+    },
+    {
+      "name": "ToGuild",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "TG.Book"
+        },
+        {
+          "node": "GD.ToCity"
+        },
+        {
+          "node": "TM.Teleport"
+        },
+        {
+          "node": "TM.Choose"
+        },
+        {
+          "node": "TM.Mond"
+        },
+        {
+          "node": "TM.Region"
+        },
+        {
+          "node": "TM.OpenMap"
+        },
+        {
+          "node": "TM.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "TG.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "TG.Book",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "handbook_commission"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.DailyReward",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "page",
+            "contains": "每日委托奖励"
+          },
+          "key": 27
+        }
+      },
+      "next": [
+        {
+          "node": "GD.ToCity"
+        },
+        {
+          "node": "TM.Teleport"
+        },
+        {
+          "node": "TM.Choose"
+        },
+        {
+          "node": "TM.Mond"
+        },
+        {
+          "node": "TM.Region"
+        },
+        {
+          "node": "TM.OpenMap"
+        },
+        {
+          "node": "TM.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "TG.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 1
+    },
+    {
+      "name": "TG.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "guild: neither the commission page nor the way to the Mondstadt waypoint"
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Read.KathPrompt",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          960,
+          400,
+          330,
+          110
+        ],
+        "ocr": {
+          "expected": [
+            "凯瑟琳"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.KathTag",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          0,
+          120,
+          1340,
+          420
+        ],
+        "ocr": {
+          "expected": [
+            "凯瑟琳"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kw.Seen",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.KathPrompt"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "KW.Seen",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Kw.Seen"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "katheryne_prompt",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "KW.Approach",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.KathTag"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "macro": [
+            {
+              "aim": "Read.KathTag",
+              "aim_ms": 3000,
+              "gain": 0.25,
+              "aim_tolerance": 60,
+              "aim_sweep": 1
+            },
+            {
+              "key": 87,
+              "hold_ms": 700
+            }
+          ],
+          "watch": [
+            {
+              "node": "Read.KathPrompt"
+            }
+          ],
+          "repeat": 12
+        }
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW.A.Wait"
+        }
+      ],
+      "timeout_ms": 60000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 6
+    },
+    {
+      "name": "KW.A.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 10
+    },
+    {
+      "name": "Kd1.Ge134",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "134"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd1.Le154",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "154"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd1.Lt134",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "133"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd1.GeOpp",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "324"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd1.Gt154",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "155"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd1.LeOpp",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "323"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd1.Facing",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Kd1.Ge134",
+          "Kd1.Le154"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd1.Right",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Kd1.Lt134",
+          "Kd1.GeOpp"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd1.Left",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Kd1.Gt154",
+          "Kd1.LeOpp"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "KW1.Start",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW1.Walk"
+        },
+        {
+          "node": "KW1.TurnRight"
+        },
+        {
+          "node": "KW1.TurnLeft"
+        },
+        {
+          "node": "KW1.Jiggle"
+        },
+        {
+          "node": "KW2.Start"
+        },
+        {
+          "node": "KW1.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "KW1.TurnRight",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Kd1.Right"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "any": [
+                  {
+                    "roi": "heading",
+                    "max": 133
+                  },
+                  {
+                    "roi": "heading",
+                    "min": 324
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": 60,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "KW1.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW1.Walk"
+        },
+        {
+          "node": "KW1.TurnRight"
+        },
+        {
+          "node": "KW1.TurnLeft"
+        },
+        {
+          "node": "KW1.Jiggle"
+        },
+        {
+          "node": "KW2.Start"
+        },
+        {
+          "node": "KW1.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 40
+    },
+    {
+      "name": "KW1.TurnLeft",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Kd1.Left"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 155
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 323
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": -60,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "KW1.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW1.Walk"
+        },
+        {
+          "node": "KW1.TurnRight"
+        },
+        {
+          "node": "KW1.TurnLeft"
+        },
+        {
+          "node": "KW1.Jiggle"
+        },
+        {
+          "node": "KW2.Start"
+        },
+        {
+          "node": "KW1.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 40
+    },
+    {
+      "name": "KW1.Nudge",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 150
+        }
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW1.Walk"
+        },
+        {
+          "node": "KW1.TurnRight"
+        },
+        {
+          "node": "KW1.TurnLeft"
+        },
+        {
+          "node": "KW1.Jiggle"
+        },
+        {
+          "node": "KW2.Start"
+        },
+        {
+          "node": "KW1.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW1.Walk"
+        },
+        {
+          "node": "KW1.TurnRight"
+        },
+        {
+          "node": "KW1.TurnLeft"
+        },
+        {
+          "node": "KW1.Jiggle"
+        },
+        {
+          "node": "KW2.Start"
+        },
+        {
+          "node": "KW1.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 80
+    },
+    {
+      "name": "KW1.Jiggle",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Head.None"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "move": {
+            "dx": 25,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "KW1.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW1.Walk"
+        },
+        {
+          "node": "KW1.TurnRight"
+        },
+        {
+          "node": "KW1.TurnLeft"
+        },
+        {
+          "node": "KW1.Jiggle"
+        },
+        {
+          "node": "KW2.Start"
+        },
+        {
+          "node": "KW1.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 20
+    },
+    {
+      "name": "KW1.Walk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Kd1.Facing"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 134
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 154
+                  }
+                ]
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 1500
+        }
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW1.Walk"
+        },
+        {
+          "node": "KW1.TurnRight"
+        },
+        {
+          "node": "KW1.TurnLeft"
+        },
+        {
+          "node": "KW1.Jiggle"
+        },
+        {
+          "node": "KW2.Start"
+        },
+        {
+          "node": "KW1.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW1.Walk"
+        },
+        {
+          "node": "KW1.TurnRight"
+        },
+        {
+          "node": "KW1.TurnLeft"
+        },
+        {
+          "node": "KW1.Jiggle"
+        },
+        {
+          "node": "KW2.Start"
+        },
+        {
+          "node": "KW1.Wait"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 2
+    },
+    {
+      "name": "KW1.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW1.Walk"
+        },
+        {
+          "node": "KW1.TurnRight"
+        },
+        {
+          "node": "KW1.TurnLeft"
+        },
+        {
+          "node": "KW1.Jiggle"
+        },
+        {
+          "node": "KW2.Start"
+        },
+        {
+          "node": "KW1.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "Kd2.Ge117",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "117"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd2.Le137",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "137"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd2.Lt117",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "116"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd2.GeOpp",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "307"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd2.Gt137",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "138"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd2.LeOpp",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "306"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd2.Facing",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Kd2.Ge117",
+          "Kd2.Le137"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd2.Right",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Kd2.Lt117",
+          "Kd2.GeOpp"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd2.Left",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Kd2.Gt137",
+          "Kd2.LeOpp"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "KW2.Start",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW2.Walk"
+        },
+        {
+          "node": "KW2.TurnRight"
+        },
+        {
+          "node": "KW2.TurnLeft"
+        },
+        {
+          "node": "KW2.Jiggle"
+        },
+        {
+          "node": "KW3.Start"
+        },
+        {
+          "node": "KW2.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "KW2.TurnRight",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Kd2.Right"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "any": [
+                  {
+                    "roi": "heading",
+                    "max": 116
+                  },
+                  {
+                    "roi": "heading",
+                    "min": 307
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": 60,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "KW2.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW2.Walk"
+        },
+        {
+          "node": "KW2.TurnRight"
+        },
+        {
+          "node": "KW2.TurnLeft"
+        },
+        {
+          "node": "KW2.Jiggle"
+        },
+        {
+          "node": "KW3.Start"
+        },
+        {
+          "node": "KW2.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 40
+    },
+    {
+      "name": "KW2.TurnLeft",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Kd2.Left"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 138
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 306
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": -60,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "KW2.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW2.Walk"
+        },
+        {
+          "node": "KW2.TurnRight"
+        },
+        {
+          "node": "KW2.TurnLeft"
+        },
+        {
+          "node": "KW2.Jiggle"
+        },
+        {
+          "node": "KW3.Start"
+        },
+        {
+          "node": "KW2.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 40
+    },
+    {
+      "name": "KW2.Nudge",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 150
+        }
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW2.Walk"
+        },
+        {
+          "node": "KW2.TurnRight"
+        },
+        {
+          "node": "KW2.TurnLeft"
+        },
+        {
+          "node": "KW2.Jiggle"
+        },
+        {
+          "node": "KW3.Start"
+        },
+        {
+          "node": "KW2.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW2.Walk"
+        },
+        {
+          "node": "KW2.TurnRight"
+        },
+        {
+          "node": "KW2.TurnLeft"
+        },
+        {
+          "node": "KW2.Jiggle"
+        },
+        {
+          "node": "KW3.Start"
+        },
+        {
+          "node": "KW2.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 80
+    },
+    {
+      "name": "KW2.Jiggle",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Head.None"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "move": {
+            "dx": 25,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "KW2.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW2.Walk"
+        },
+        {
+          "node": "KW2.TurnRight"
+        },
+        {
+          "node": "KW2.TurnLeft"
+        },
+        {
+          "node": "KW2.Jiggle"
+        },
+        {
+          "node": "KW3.Start"
+        },
+        {
+          "node": "KW2.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 20
+    },
+    {
+      "name": "KW2.Walk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Kd2.Facing"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 117
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 137
+                  }
+                ]
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 1500
+        }
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW2.Walk"
+        },
+        {
+          "node": "KW2.TurnRight"
+        },
+        {
+          "node": "KW2.TurnLeft"
+        },
+        {
+          "node": "KW2.Jiggle"
+        },
+        {
+          "node": "KW3.Start"
+        },
+        {
+          "node": "KW2.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW2.Walk"
+        },
+        {
+          "node": "KW2.TurnRight"
+        },
+        {
+          "node": "KW2.TurnLeft"
+        },
+        {
+          "node": "KW2.Jiggle"
+        },
+        {
+          "node": "KW3.Start"
+        },
+        {
+          "node": "KW2.Wait"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 5
+    },
+    {
+      "name": "KW2.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW2.Walk"
+        },
+        {
+          "node": "KW2.TurnRight"
+        },
+        {
+          "node": "KW2.TurnLeft"
+        },
+        {
+          "node": "KW2.Jiggle"
+        },
+        {
+          "node": "KW3.Start"
+        },
+        {
+          "node": "KW2.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "Kd3.Ge154",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "154"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd3.Le174",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "174"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd3.Lt154",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "153"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd3.GeOpp",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "344"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd3.Gt174",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "175"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd3.LeOpp",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "343"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd3.Facing",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Kd3.Ge154",
+          "Kd3.Le174"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd3.Right",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Kd3.Lt154",
+          "Kd3.GeOpp"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd3.Left",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Kd3.Gt174",
+          "Kd3.LeOpp"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "KW3.Start",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW3.Walk"
+        },
+        {
+          "node": "KW3.TurnRight"
+        },
+        {
+          "node": "KW3.TurnLeft"
+        },
+        {
+          "node": "KW3.Jiggle"
+        },
+        {
+          "node": "KW3.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "KW3.TurnRight",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Kd3.Right"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "any": [
+                  {
+                    "roi": "heading",
+                    "max": 153
+                  },
+                  {
+                    "roi": "heading",
+                    "min": 344
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": 60,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "KW3.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW3.Walk"
+        },
+        {
+          "node": "KW3.TurnRight"
+        },
+        {
+          "node": "KW3.TurnLeft"
+        },
+        {
+          "node": "KW3.Jiggle"
+        },
+        {
+          "node": "KW3.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 40
+    },
+    {
+      "name": "KW3.TurnLeft",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Kd3.Left"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 175
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 343
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": -60,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "KW3.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW3.Walk"
+        },
+        {
+          "node": "KW3.TurnRight"
+        },
+        {
+          "node": "KW3.TurnLeft"
+        },
+        {
+          "node": "KW3.Jiggle"
+        },
+        {
+          "node": "KW3.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 40
+    },
+    {
+      "name": "KW3.Nudge",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 150
+        }
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW3.Walk"
+        },
+        {
+          "node": "KW3.TurnRight"
+        },
+        {
+          "node": "KW3.TurnLeft"
+        },
+        {
+          "node": "KW3.Jiggle"
+        },
+        {
+          "node": "KW3.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW3.Walk"
+        },
+        {
+          "node": "KW3.TurnRight"
+        },
+        {
+          "node": "KW3.TurnLeft"
+        },
+        {
+          "node": "KW3.Jiggle"
+        },
+        {
+          "node": "KW3.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 80
+    },
+    {
+      "name": "KW3.Jiggle",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Head.None"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "move": {
+            "dx": 25,
+            "dy": 0
+          }
+        }
+      },
+      "next": [
+        {
+          "node": "KW3.Nudge"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW3.Walk"
+        },
+        {
+          "node": "KW3.TurnRight"
+        },
+        {
+          "node": "KW3.TurnLeft"
+        },
+        {
+          "node": "KW3.Jiggle"
+        },
+        {
+          "node": "KW3.Wait"
+        }
+      ],
+      "timeout_ms": 20000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 20
+    },
+    {
+      "name": "KW3.Walk",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Kd3.Facing"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 154
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 174
+                  }
+                ]
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 1500
+        }
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW3.Walk"
+        },
+        {
+          "node": "KW3.TurnRight"
+        },
+        {
+          "node": "KW3.TurnLeft"
+        },
+        {
+          "node": "KW3.Jiggle"
+        },
+        {
+          "node": "KW3.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW3.Walk"
+        },
+        {
+          "node": "KW3.TurnRight"
+        },
+        {
+          "node": "KW3.TurnLeft"
+        },
+        {
+          "node": "KW3.Jiggle"
+        },
+        {
+          "node": "KW3.Wait"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 0,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 150,
+      "max_hit": 4
+    },
+    {
+      "name": "KW3.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Approach"
+        },
+        {
+          "node": "KW3.Walk"
+        },
+        {
+          "node": "KW3.TurnRight"
+        },
+        {
+          "node": "KW3.TurnLeft"
+        },
+        {
+          "node": "KW3.Jiggle"
+        },
+        {
+          "node": "KW3.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "GuildWalk",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "KW.Seen"
+        },
+        {
+          "node": "KW.Reset"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "KW.Reset",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 4
+        }
+      },
+      "next": [
+        {
+          "node": "KW1.Start"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 1
+    },
+    {
+      "name": "KW.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "guild: no 凯瑟琳 prompt at the end of BetterGI's route from the city waypoint"
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "GuildTalk",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "KT.Menu"
+        },
+        {
+          "node": "KT.Line"
+        },
+        {
+          "node": "KT.F"
+        },
+        {
+          "node": "KT.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "KT.Menu",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.TalkMenu"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "KT.Line",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.TalkLine"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "name",
+              "node": "Lbl.TalkKath",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "name",
+            "equals": "凯瑟琳"
+          },
+          "key": 32
+        }
+      },
+      "next": [
+        {
+          "node": "KT.Menu"
+        },
+        {
+          "node": "KT.Line"
+        },
+        {
+          "node": "KT.F"
+        },
+        {
+          "node": "KT.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 4
+    },
+    {
+      "name": "KT.F",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Kw.Seen"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "prompt",
+              "node": "Read.KathPrompt",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "prompt",
+                "contains": "凯瑟琳"
+              }
+            ]
+          },
+          "key": 70
+        }
+      },
+      "next": [
+        {
+          "node": "KT.Menu"
+        },
+        {
+          "node": "KT.Line"
+        },
+        {
+          "node": "KT.F"
+        },
+        {
+          "node": "KT.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 2
+    },
+    {
+      "name": "KT.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "KT.Menu"
+        },
+        {
+          "node": "KT.Line"
+        },
+        {
+          "node": "KT.F"
+        },
+        {
+          "node": "KT.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "GuildDaily",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "GDy.Receipt"
+        },
+        {
+          "node": "GDy.Out"
+        },
+        {
+          "node": "GDy.Pick"
+        },
+        {
+          "node": "GDy.Done"
+        },
+        {
+          "node": "GDy.Line"
+        },
+        {
+          "node": "GDy.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "GDy.Pick",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.TalkMenu",
+          "OptDaily.Claimable"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "name",
+              "node": "Lbl.TalkKath",
+              "kind": "text"
+            },
+            {
+              "name": "option",
+              "node": "Read.OptDaily",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "name",
+                "equals": "凯瑟琳"
+              },
+              {
+                "roi": "option",
+                "contains": "每日委托"
+              }
+            ]
+          },
+          "click": "option"
+        }
+      },
+      "next": [
+        {
+          "node": "GDy.Receipt"
+        },
+        {
+          "node": "GDy.Out"
+        },
+        {
+          "node": "GDy.Pick"
+        },
+        {
+          "node": "GDy.Done"
+        },
+        {
+          "node": "GDy.Line"
+        },
+        {
+          "node": "GDy.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "OptDaily.Spent",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "OptDaily.Claimable"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "GDy.Done",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.TalkMenu",
+          "OptDaily.Spent"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "GDy.Line",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.TalkLine"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "name",
+              "node": "Lbl.TalkKath",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "name",
+            "equals": "凯瑟琳"
+          },
+          "key": 32
+        }
+      },
+      "next": [
+        {
+          "node": "GDy.Receipt"
+        },
+        {
+          "node": "GDy.Out"
+        },
+        {
+          "node": "GDy.Pick"
+        },
+        {
+          "node": "GDy.Done"
+        },
+        {
+          "node": "GDy.Line"
+        },
+        {
+          "node": "GDy.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 8
+    },
+    {
+      "name": "GDy.Receipt",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "receipt"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "blank",
+              "node": "Lbl.ClickBlank",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "blank",
+                "contains": "点击空白区域继续"
+              }
+            ]
+          },
+          "click": "blank"
+        }
+      },
+      "next": [
+        {
+          "node": "GDy.Receipt"
+        },
+        {
+          "node": "GDy.Out"
+        },
+        {
+          "node": "GDy.Pick"
+        },
+        {
+          "node": "GDy.Done"
+        },
+        {
+          "node": "GDy.Line"
+        },
+        {
+          "node": "GDy.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 2
+    },
+    {
+      "name": "GDy.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "GDy.Receipt"
+        },
+        {
+          "node": "GDy.Out"
+        },
+        {
+          "node": "GDy.Pick"
+        },
+        {
+          "node": "GDy.Done"
+        },
+        {
+          "node": "GDy.Line"
+        },
+        {
+          "node": "GDy.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "GDy.Out",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "GuildExpedition",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "GEx.Receipt"
+        },
+        {
+          "node": "GEx.Again"
+        },
+        {
+          "node": "GEx.All"
+        },
+        {
+          "node": "GEx.Close"
+        },
+        {
+          "node": "GEx.F"
+        },
+        {
+          "node": "GEx.Pick"
+        },
+        {
+          "node": "GEx.Done"
+        },
+        {
+          "node": "GEx.Line"
+        },
+        {
+          "node": "GEx.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "GEx.Pick",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.TalkMenu",
+          "OptExpedition.Claimable"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "name",
+              "node": "Lbl.TalkKath",
+              "kind": "text"
+            },
+            {
+              "name": "option",
+              "node": "Read.OptExpedition",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "name",
+                "equals": "凯瑟琳"
+              },
+              {
+                "roi": "option",
+                "contains": "探索派遣"
+              }
+            ]
+          },
+          "click": "option"
+        }
+      },
+      "next": [
+        {
+          "node": "GEx.Receipt"
+        },
+        {
+          "node": "GEx.Again"
+        },
+        {
+          "node": "GEx.All"
+        },
+        {
+          "node": "GEx.Close"
+        },
+        {
+          "node": "GEx.F"
+        },
+        {
+          "node": "GEx.Pick"
+        },
+        {
+          "node": "GEx.Done"
+        },
+        {
+          "node": "GEx.Line"
+        },
+        {
+          "node": "GEx.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "OptExpedition.Spent",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "OptExpedition.Claimable"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "GEx.Done",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.TalkMenu",
+          "OptExpedition.Spent"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "GEx.Line",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.TalkLine"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "name",
+              "node": "Lbl.TalkKath",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "name",
+            "equals": "凯瑟琳"
+          },
+          "key": 32
+        }
+      },
+      "next": [
+        {
+          "node": "GEx.Receipt"
+        },
+        {
+          "node": "GEx.Again"
+        },
+        {
+          "node": "GEx.All"
+        },
+        {
+          "node": "GEx.Close"
+        },
+        {
+          "node": "GEx.F"
+        },
+        {
+          "node": "GEx.Pick"
+        },
+        {
+          "node": "GEx.Done"
+        },
+        {
+          "node": "GEx.Line"
+        },
+        {
+          "node": "GEx.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 8
+    },
+    {
+      "name": "GEx.Receipt",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "receipt"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "blank",
+              "node": "Lbl.ClickBlank",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "blank",
+                "contains": "点击空白区域继续"
+              }
+            ]
+          },
+          "click": "blank"
+        }
+      },
+      "next": [
+        {
+          "node": "GEx.Receipt"
+        },
+        {
+          "node": "GEx.Again"
+        },
+        {
+          "node": "GEx.All"
+        },
+        {
+          "node": "GEx.Close"
+        },
+        {
+          "node": "GEx.F"
+        },
+        {
+          "node": "GEx.Pick"
+        },
+        {
+          "node": "GEx.Done"
+        },
+        {
+          "node": "GEx.Line"
+        },
+        {
+          "node": "GEx.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 2
+    },
+    {
+      "name": "GEx.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "GEx.Receipt"
+        },
+        {
+          "node": "GEx.Again"
+        },
+        {
+          "node": "GEx.All"
+        },
+        {
+          "node": "GEx.Close"
+        },
+        {
+          "node": "GEx.F"
+        },
+        {
+          "node": "GEx.Pick"
+        },
+        {
+          "node": "GEx.Done"
+        },
+        {
+          "node": "GEx.Line"
+        },
+        {
+          "node": "GEx.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "Lbl.ExpTitle",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          100,
+          20,
+          140,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "^探索派遣$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.ExpLimit",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1290,
+          20,
+          230,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "探索派遣限制"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Expedition",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.ExpTitle",
+          "Lbl.ExpLimit"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.ExpAll",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          100,
+          825,
+          200,
+          50
+        ],
+        "ocr": {
+          "expected": [
+            "^全部领取$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.ExpAgain",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          0,
+          250,
+          1600,
+          650
+        ],
+        "ocr": {
+          "expected": [
+            "^再次派遣$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "GEx.All",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Expedition",
+          "Read.ExpAll"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.ExpTitle",
+              "kind": "text"
+            },
+            {
+              "name": "all",
+              "node": "Read.ExpAll",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "equals": "探索派遣"
+              },
+              {
+                "roi": "all",
+                "equals": "全部领取"
+              }
+            ]
+          },
+          "click": "all"
+        }
+      },
+      "next": [
+        {
+          "node": "GEx.Receipt"
+        },
+        {
+          "node": "GEx.Again"
+        },
+        {
+          "node": "GEx.All"
+        },
+        {
+          "node": "GEx.Close"
+        },
+        {
+          "node": "GEx.F"
+        },
+        {
+          "node": "GEx.Pick"
+        },
+        {
+          "node": "GEx.Done"
+        },
+        {
+          "node": "GEx.Line"
+        },
+        {
+          "node": "GEx.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "GEx.Again",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Read.ExpAgain"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "again",
+              "node": "Read.ExpAgain",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "again",
+            "equals": "再次派遣"
+          },
+          "click": "again"
+        }
+      },
+      "next": [
+        {
+          "node": "GEx.Receipt"
+        },
+        {
+          "node": "GEx.Again"
+        },
+        {
+          "node": "GEx.All"
+        },
+        {
+          "node": "GEx.Close"
+        },
+        {
+          "node": "GEx.F"
+        },
+        {
+          "node": "GEx.Pick"
+        },
+        {
+          "node": "GEx.Done"
+        },
+        {
+          "node": "GEx.Line"
+        },
+        {
+          "node": "GEx.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 2
+    },
+    {
+      "name": "GEx.F",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Kw.Seen"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "prompt",
+              "node": "Read.KathPrompt",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "prompt",
+                "contains": "凯瑟琳"
+              }
+            ]
+          },
+          "key": 70
+        }
+      },
+      "next": [
+        {
+          "node": "GEx.Receipt"
+        },
+        {
+          "node": "GEx.Again"
+        },
+        {
+          "node": "GEx.All"
+        },
+        {
+          "node": "GEx.Close"
+        },
+        {
+          "node": "GEx.F"
+        },
+        {
+          "node": "GEx.Pick"
+        },
+        {
+          "node": "GEx.Done"
+        },
+        {
+          "node": "GEx.Line"
+        },
+        {
+          "node": "GEx.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 2
+    },
+    {
+      "name": "GEx.Close",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "expedition"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.ExpTitle",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "title",
+            "equals": "探索派遣"
+          },
+          "key": 27
+        }
+      },
+      "next": [
+        {
+          "node": "GEx.Receipt"
+        },
+        {
+          "node": "GEx.Again"
+        },
+        {
+          "node": "GEx.All"
+        },
+        {
+          "node": "GEx.Close"
+        },
+        {
+          "node": "GEx.F"
+        },
+        {
+          "node": "GEx.Pick"
+        },
+        {
+          "node": "GEx.Done"
+        },
+        {
+          "node": "GEx.Line"
+        },
+        {
+          "node": "GEx.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 2
+    },
+    {
+      "name": "GuildLeave",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "KL.Done"
+        },
+        {
+          "node": "KL.Bye"
+        },
+        {
+          "node": "KL.Line"
+        },
+        {
+          "node": "KL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "KL.Done",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "KL.Bye",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.TalkMenu"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "name",
+              "node": "Lbl.TalkKath",
+              "kind": "text"
+            },
+            {
+              "name": "bye",
+              "node": "Read.OptBye",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "name",
+                "equals": "凯瑟琳"
+              },
+              {
+                "roi": "bye",
+                "contains": "再见"
+              }
+            ]
+          },
+          "click": "bye"
+        }
+      },
+      "next": [
+        {
+          "node": "KL.Done"
+        },
+        {
+          "node": "KL.Bye"
+        },
+        {
+          "node": "KL.Line"
+        },
+        {
+          "node": "KL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 2
+    },
+    {
+      "name": "KL.Line",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.TalkLine"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "name",
+              "node": "Lbl.TalkKath",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "name",
+            "equals": "凯瑟琳"
+          },
+          "key": 32
+        }
+      },
+      "next": [
+        {
+          "node": "KL.Done"
+        },
+        {
+          "node": "KL.Bye"
+        },
+        {
+          "node": "KL.Line"
+        },
+        {
+          "node": "KL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1200,
+      "max_hit": 4
+    },
+    {
+      "name": "KL.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "KL.Done"
+        },
+        {
+          "node": "KL.Bye"
+        },
+        {
+          "node": "KL.Line"
+        },
+        {
+          "node": "KL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KT.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "KT.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "guild: neither Katheryne's talk screen nor a page that follows one of her options"
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "GuildCheck",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "GC.Done"
+        },
+        {
+          "node": "GC.Tab"
+        },
+        {
+          "node": "GC.Open"
+        },
+        {
+          "node": "GC.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "GC.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "GC.Done",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Gd.Nothing",
+          "Cm.DailyAgree"
+        ]
+      },
+      "action": {
+        "type": "AliceSnapshot",
+        "snapshot": {
+          "id": "guild_claimed",
+          "readings": [
+            {
+              "name": "daily",
+              "node": "Read.Daily",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "GC.Open",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 112
+        }
+      },
+      "next": [
+        {
+          "node": "GC.Done"
+        },
+        {
+          "node": "GC.Tab"
+        },
+        {
+          "node": "GC.Open"
+        },
+        {
+          "node": "GC.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "GC.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2500,
+      "max_hit": 1
+    },
+    {
+      "name": "GC.Tab",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.BookSeen",
+          "Lbl.BookDomains",
+          "Lbl.BookCommissionTab"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "seen",
+              "node": "Lbl.BookSeen",
+              "kind": "text"
+            },
+            {
+              "name": "tab",
+              "node": "Lbl.BookCommissionTab",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "seen",
+                "equals": "见闻"
+              },
+              {
+                "roi": "tab",
+                "equals": "委托"
+              }
+            ]
+          },
+          "click": "tab"
+        }
+      },
+      "next": [
+        {
+          "node": "GC.Done"
+        },
+        {
+          "node": "GC.Tab"
+        },
+        {
+          "node": "GC.Open"
+        },
+        {
+          "node": "GC.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "GC.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 2
+    },
+    {
+      "name": "GC.Wait",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "GC.Done"
+        },
+        {
+          "node": "GC.Tab"
+        },
+        {
+          "node": "GC.Open"
+        },
+        {
+          "node": "GC.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "GC.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 1500,
+      "post_delay_ms": 0,
+      "max_hit": 20
+    },
+    {
+      "name": "GC.Blocked",
+      "recognition": {
+        "type": "DirectHit"
+      },
+      "action": {
+        "type": "AliceResolve",
+        "resolve": {
+          "kind": "unknown_screen",
+          "reason": "guild: the commission page does not read 今日奖励已领取"
+        }
+      },
+      "post_delay_ms": 0
     },
     {
       "name": "Read.Daily",
@@ -22465,9 +28858,9 @@
         "type": "OCR",
         "roi": [
           1090,
-          150,
+          105,
           240,
-          60
+          115
         ],
         "ocr": {
           "expected": [
@@ -22651,6 +29044,12 @@
           "node": "Seen.guild_map"
         },
         {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
           "node": "Seen.domain_result"
         },
         {
@@ -22729,6 +29128,12 @@
         },
         {
           "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
         },
         {
           "node": "Seen.domain_result"
@@ -22813,6 +29218,12 @@
           "node": "Seen.guild_map"
         },
         {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
           "node": "Seen.domain_result"
         },
         {
@@ -22893,6 +29304,12 @@
         },
         {
           "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
         },
         {
           "node": "Seen.domain_result"
@@ -22977,6 +29394,12 @@
           "node": "Seen.guild_map"
         },
         {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
           "node": "Seen.domain_result"
         },
         {
@@ -23057,6 +29480,12 @@
         },
         {
           "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
         },
         {
           "node": "Seen.domain_result"
@@ -23141,6 +29570,12 @@
           "node": "Seen.guild_map"
         },
         {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
           "node": "Seen.domain_result"
         },
         {
@@ -23221,6 +29656,12 @@
         },
         {
           "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
         },
         {
           "node": "Seen.domain_result"
@@ -23305,6 +29746,12 @@
           "node": "Seen.guild_map"
         },
         {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
           "node": "Seen.domain_result"
         },
         {
@@ -23385,6 +29832,12 @@
         },
         {
           "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
         },
         {
           "node": "Seen.domain_result"
@@ -23469,6 +29922,12 @@
           "node": "Seen.guild_map"
         },
         {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
           "node": "Seen.domain_result"
         },
         {
@@ -23549,6 +30008,12 @@
         },
         {
           "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
         },
         {
           "node": "Seen.domain_result"
@@ -23633,6 +30098,12 @@
           "node": "Seen.guild_map"
         },
         {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
           "node": "Seen.domain_result"
         },
         {
@@ -23713,6 +30184,12 @@
         },
         {
           "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
         },
         {
           "node": "Seen.domain_result"
@@ -23797,6 +30274,12 @@
           "node": "Seen.guild_map"
         },
         {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
           "node": "Seen.domain_result"
         },
         {
@@ -23877,6 +30360,12 @@
         },
         {
           "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
         },
         {
           "node": "Seen.domain_result"
@@ -23961,6 +30450,12 @@
           "node": "Seen.guild_map"
         },
         {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
           "node": "Seen.domain_result"
         },
         {
@@ -24041,6 +30536,188 @@
         },
         {
           "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
+          "node": "Seen.domain_result"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.talk_katheryne",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "talk_katheryne"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.craft_panel"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
+          "node": "Seen.domain_result"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.expedition",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "expedition"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.craft_panel"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
         },
         {
           "node": "Seen.domain_result"
@@ -24125,6 +30802,12 @@
           "node": "Seen.guild_map"
         },
         {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
           "node": "Seen.domain_result"
         },
         {
@@ -24205,6 +30888,12 @@
         },
         {
           "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
         },
         {
           "node": "Seen.domain_result"
@@ -24288,6 +30977,12 @@
           "node": "Seen.guild_map"
         },
         {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
           "node": "Seen.domain_result"
         },
         {
@@ -24355,6 +31050,12 @@
         },
         {
           "node": "Glance.guild_map"
+        },
+        {
+          "node": "Glance.talk_katheryne"
+        },
+        {
+          "node": "Glance.expedition"
         },
         {
           "node": "Glance.domain_result"
@@ -24627,6 +31328,36 @@
       "post_delay_ms": 0
     },
     {
+      "name": "Glance.talk_katheryne",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "talk_katheryne"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.expedition",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "expedition"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
       "name": "Glance.domain_result",
       "recognition": {
         "type": "AliceScreen",
@@ -24738,6 +31469,14 @@
     {
       "name": "guild_map",
       "signature": "Sig.GuildMap"
+    },
+    {
+      "name": "talk_katheryne",
+      "signature": "Sig.TalkKath"
+    },
+    {
+      "name": "expedition",
+      "signature": "Sig.Expedition"
     },
     {
       "name": "domain_result",
@@ -24935,6 +31674,48 @@
       "name": "Commission",
       "description": "Claim the daily commission reward once 4/4 and the resin are done",
       "timeout": "3m"
+    },
+    {
+      "name": "ToGuild",
+      "description": "Teleport to the Mondstadt waypoint for Katheryne",
+      "timeout": "3m",
+      "skip_when": "Gd.Nothing"
+    },
+    {
+      "name": "GuildWalk",
+      "description": "Walk to Katheryne along BetterGI's route",
+      "timeout": "4m",
+      "skip_when": "Gd.Nothing"
+    },
+    {
+      "name": "GuildTalk",
+      "description": "Talk to Katheryne",
+      "timeout": "1m",
+      "skip_when": "Gd.Nothing"
+    },
+    {
+      "name": "GuildDaily",
+      "description": "Claim the daily commission bonus while its option is orange",
+      "timeout": "2m",
+      "skip_when": "Gd.Nothing"
+    },
+    {
+      "name": "GuildExpedition",
+      "description": "Claim and re-dispatch the expeditions while their option is orange",
+      "timeout": "2m",
+      "skip_when": "Gd.Nothing"
+    },
+    {
+      "name": "GuildLeave",
+      "description": "Say goodbye to Katheryne",
+      "timeout": "1m",
+      "skip_when": "Gd.Nothing"
+    },
+    {
+      "name": "GuildCheck",
+      "description": "The commission page reads 今日奖励已领取",
+      "timeout": "1m",
+      "skip_when": "Gd.Nothing"
     }
   ],
   "recoveries": [

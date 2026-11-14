@@ -391,8 +391,8 @@
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
-      "BW2.Start",
       "BW1.Jiggle",
+      "BW2.Start",
       "BW1.Wait"
     ],
     "post_delay": 150,
@@ -400,14 +400,12 @@
     "rate_limit": 0,
     "recognition": {
       "param": {
-        "custom_recognition": "AliceScreen",
-        "custom_recognition_param": {
-          "expect": [
-            "world"
-          ]
-        }
+        "all_of": [
+          "Sig.World",
+          "Head.None"
+        ]
       },
-      "type": "Custom"
+      "type": "And"
     },
     "timeout": 20000
   },
@@ -451,8 +449,8 @@
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
-      "BW2.Start",
       "BW1.Jiggle",
+      "BW2.Start",
       "BW1.Wait"
     ],
     "on_error": [
@@ -461,8 +459,8 @@
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
-      "BW2.Start",
       "BW1.Jiggle",
+      "BW2.Start",
       "BW1.Wait"
     ],
     "post_delay": 150,
@@ -492,8 +490,8 @@
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
-      "BW2.Start",
       "BW1.Jiggle",
+      "BW2.Start",
       "BW1.Wait"
     ],
     "on_error": [
@@ -572,8 +570,8 @@
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
-      "BW2.Start",
       "BW1.Jiggle",
+      "BW2.Start",
       "BW1.Wait"
     ],
     "post_delay": 150,
@@ -656,8 +654,8 @@
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
-      "BW2.Start",
       "BW1.Jiggle",
+      "BW2.Start",
       "BW1.Wait"
     ],
     "post_delay": 150,
@@ -686,8 +684,8 @@
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
-      "BW2.Start",
       "BW1.Jiggle",
+      "BW2.Start",
       "BW1.Wait"
     ],
     "on_error": [
@@ -769,8 +767,8 @@
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
-      "BW2.Start",
       "BW1.Jiggle",
+      "BW2.Start",
       "BW1.Wait"
     ],
     "on_error": [
@@ -779,8 +777,8 @@
       "BW1.Walk",
       "BW1.TurnRight",
       "BW1.TurnLeft",
-      "BW2.Start",
       "BW1.Jiggle",
+      "BW2.Start",
       "BW1.Wait"
     ],
     "post_delay": 150,
@@ -850,14 +848,12 @@
     "rate_limit": 0,
     "recognition": {
       "param": {
-        "custom_recognition": "AliceScreen",
-        "custom_recognition_param": {
-          "expect": [
-            "world"
-          ]
-        }
+        "all_of": [
+          "Sig.World",
+          "Head.None"
+        ]
       },
-      "type": "Custom"
+      "type": "And"
     },
     "timeout": 20000
   },
@@ -10056,6 +10052,209 @@
     },
     "timeout": 30000
   },
+  "GC.Blocked": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "guild: the commission page does not read 今日奖励已领取"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "GC.Done": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "guild_claimed",
+          "readings": [
+            {
+              "name": "daily",
+              "node": "Read.Daily",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Gd.Nothing",
+          "Cm.DailyAgree"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "GC.Open": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 112,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "GC.Done",
+      "GC.Tab",
+      "GC.Open",
+      "GC.Wait"
+    ],
+    "on_error": [
+      "GC.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "GC.Tab": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "seen",
+              "node": "Lbl.BookSeen",
+              "kind": "text"
+            },
+            {
+              "name": "tab",
+              "node": "Lbl.BookCommissionTab",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "seen",
+                "equals": "见闻"
+              },
+              {
+                "roi": "tab",
+                "equals": "委托"
+              }
+            ]
+          },
+          "click": "tab",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "GC.Done",
+      "GC.Tab",
+      "GC.Open",
+      "GC.Wait"
+    ],
+    "on_error": [
+      "GC.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.BookSeen",
+          "Lbl.BookDomains",
+          "Lbl.BookCommissionTab"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "GC.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "GC.Done",
+      "GC.Tab",
+      "GC.Open",
+      "GC.Wait"
+    ],
+    "on_error": [
+      "GC.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
   "GD.A.Wait": {
     "action": {
       "param": {},
@@ -10290,6 +10489,819 @@
     },
     "timeout": 30000
   },
+  "GDy.Done": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.TalkMenu",
+          "OptDaily.Spent"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "GDy.Line": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "name",
+              "node": "Lbl.TalkKath",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "name",
+            "equals": "凯瑟琳"
+          },
+          "key": 32,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 8,
+    "next": [
+      "GDy.Receipt",
+      "GDy.Out",
+      "GDy.Pick",
+      "GDy.Done",
+      "GDy.Line",
+      "GDy.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 1200,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.TalkLine"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "GDy.Out": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "GDy.Pick": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "name",
+              "node": "Lbl.TalkKath",
+              "kind": "text"
+            },
+            {
+              "name": "option",
+              "node": "Read.OptDaily",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "name",
+                "equals": "凯瑟琳"
+              },
+              {
+                "roi": "option",
+                "contains": "每日委托"
+              }
+            ]
+          },
+          "click": "option",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "GDy.Receipt",
+      "GDy.Out",
+      "GDy.Pick",
+      "GDy.Done",
+      "GDy.Line",
+      "GDy.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.TalkMenu",
+          "OptDaily.Claimable"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "GDy.Receipt": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "blank",
+              "node": "Lbl.ClickBlank",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "blank",
+                "contains": "点击空白区域继续"
+              }
+            ]
+          },
+          "click": "blank",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "GDy.Receipt",
+      "GDy.Out",
+      "GDy.Pick",
+      "GDy.Done",
+      "GDy.Line",
+      "GDy.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "receipt"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "GDy.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "GDy.Receipt",
+      "GDy.Out",
+      "GDy.Pick",
+      "GDy.Done",
+      "GDy.Line",
+      "GDy.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "GEx.Again": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "again",
+              "node": "Read.ExpAgain",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "again",
+            "equals": "再次派遣"
+          },
+          "click": "again",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "GEx.Receipt",
+      "GEx.Again",
+      "GEx.All",
+      "GEx.Close",
+      "GEx.F",
+      "GEx.Pick",
+      "GEx.Done",
+      "GEx.Line",
+      "GEx.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Read.ExpAgain"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "GEx.All": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.ExpTitle",
+              "kind": "text"
+            },
+            {
+              "name": "all",
+              "node": "Read.ExpAll",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "equals": "探索派遣"
+              },
+              {
+                "roi": "all",
+                "equals": "全部领取"
+              }
+            ]
+          },
+          "click": "all",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "GEx.Receipt",
+      "GEx.Again",
+      "GEx.All",
+      "GEx.Close",
+      "GEx.F",
+      "GEx.Pick",
+      "GEx.Done",
+      "GEx.Line",
+      "GEx.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Expedition",
+          "Read.ExpAll"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "GEx.Close": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.ExpTitle",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "title",
+            "equals": "探索派遣"
+          },
+          "key": 27,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "GEx.Receipt",
+      "GEx.Again",
+      "GEx.All",
+      "GEx.Close",
+      "GEx.F",
+      "GEx.Pick",
+      "GEx.Done",
+      "GEx.Line",
+      "GEx.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "expedition"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "GEx.Done": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.TalkMenu",
+          "OptExpedition.Spent"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "GEx.F": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "prompt",
+              "node": "Read.KathPrompt",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "prompt",
+                "contains": "凯瑟琳"
+              }
+            ]
+          },
+          "key": 70,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "GEx.Receipt",
+      "GEx.Again",
+      "GEx.All",
+      "GEx.Close",
+      "GEx.F",
+      "GEx.Pick",
+      "GEx.Done",
+      "GEx.Line",
+      "GEx.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Kw.Seen"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "GEx.Line": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "name",
+              "node": "Lbl.TalkKath",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "name",
+            "equals": "凯瑟琳"
+          },
+          "key": 32,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 8,
+    "next": [
+      "GEx.Receipt",
+      "GEx.Again",
+      "GEx.All",
+      "GEx.Close",
+      "GEx.F",
+      "GEx.Pick",
+      "GEx.Done",
+      "GEx.Line",
+      "GEx.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 1200,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.TalkLine"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "GEx.Pick": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "name",
+              "node": "Lbl.TalkKath",
+              "kind": "text"
+            },
+            {
+              "name": "option",
+              "node": "Read.OptExpedition",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "name",
+                "equals": "凯瑟琳"
+              },
+              {
+                "roi": "option",
+                "contains": "探索派遣"
+              }
+            ]
+          },
+          "click": "option",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "GEx.Receipt",
+      "GEx.Again",
+      "GEx.All",
+      "GEx.Close",
+      "GEx.F",
+      "GEx.Pick",
+      "GEx.Done",
+      "GEx.Line",
+      "GEx.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 2500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.TalkMenu",
+          "OptExpedition.Claimable"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "GEx.Receipt": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Lbl.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "blank",
+              "node": "Lbl.ClickBlank",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "blank",
+                "contains": "点击空白区域继续"
+              }
+            ]
+          },
+          "click": "blank",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "GEx.Receipt",
+      "GEx.Again",
+      "GEx.All",
+      "GEx.Close",
+      "GEx.F",
+      "GEx.Pick",
+      "GEx.Done",
+      "GEx.Line",
+      "GEx.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "receipt"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "GEx.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "GEx.Receipt",
+      "GEx.Again",
+      "GEx.All",
+      "GEx.Close",
+      "GEx.F",
+      "GEx.Pick",
+      "GEx.Done",
+      "GEx.Line",
+      "GEx.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "Gd.Nothing": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Commission",
+          "Lbl.TodayClaimed"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Gift.Claimable": {
     "action": {
       "param": {},
@@ -10346,6 +11358,8 @@
       "Glance.handbook_commission",
       "Glance.receipt",
       "Glance.guild_map",
+      "Glance.talk_katheryne",
+      "Glance.expedition",
       "Glance.domain_result",
       "Glance.unknown"
     ],
@@ -10479,6 +11493,24 @@
         "custom_recognition_param": {
           "expect": [
             "domain_result"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Glance.expedition": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "expedition"
           ]
         }
       },
@@ -10647,6 +11679,24 @@
       "type": "Custom"
     }
   },
+  "Glance.talk_katheryne": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "talk_katheryne"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Glance.unknown": {
     "action": {
       "param": {},
@@ -10715,6 +11765,137 @@
     ],
     "on_error": [
       "GD.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "GuildCheck": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "GC.Done",
+      "GC.Tab",
+      "GC.Open",
+      "GC.Wait"
+    ],
+    "on_error": [
+      "GC.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "GuildDaily": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "GDy.Receipt",
+      "GDy.Out",
+      "GDy.Pick",
+      "GDy.Done",
+      "GDy.Line",
+      "GDy.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "GuildExpedition": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "GEx.Receipt",
+      "GEx.Again",
+      "GEx.All",
+      "GEx.Close",
+      "GEx.F",
+      "GEx.Pick",
+      "GEx.Done",
+      "GEx.Line",
+      "GEx.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "GuildLeave": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "KL.Done",
+      "KL.Bye",
+      "KL.Line",
+      "KL.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "GuildTalk": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "KT.Menu",
+      "KT.Line",
+      "KT.F",
+      "KT.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "GuildWalk": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "KW.Seen",
+      "KW.Reset"
+    ],
+    "on_error": [
+      "KW.Blocked"
     ],
     "post_delay": 0,
     "recognition": {
@@ -14133,6 +15314,21 @@
     },
     "timeout": 30000
   },
+  "Head.None": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Read.HeadingCity"
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Heal": {
     "action": {
       "param": {},
@@ -14412,6 +15608,2431 @@
         ]
       },
       "type": "TemplateMatch"
+    }
+  },
+  "KL.Bye": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "name",
+              "node": "Lbl.TalkKath",
+              "kind": "text"
+            },
+            {
+              "name": "bye",
+              "node": "Read.OptBye",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "name",
+                "equals": "凯瑟琳"
+              },
+              {
+                "roi": "bye",
+                "contains": "再见"
+              }
+            ]
+          },
+          "click": "bye",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "KL.Done",
+      "KL.Bye",
+      "KL.Line",
+      "KL.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.TalkMenu"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "KL.Done": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "KL.Line": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "name",
+              "node": "Lbl.TalkKath",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "name",
+            "equals": "凯瑟琳"
+          },
+          "key": 32,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 4,
+    "next": [
+      "KL.Done",
+      "KL.Bye",
+      "KL.Line",
+      "KL.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 1200,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.TalkLine"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "KL.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "KL.Done",
+      "KL.Bye",
+      "KL.Line",
+      "KL.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "KT.Blocked": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "guild: neither Katheryne's talk screen nor a page that follows one of her options"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "KT.F": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "prompt",
+              "node": "Read.KathPrompt",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "prompt",
+                "contains": "凯瑟琳"
+              }
+            ]
+          },
+          "key": 70,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "KT.Menu",
+      "KT.Line",
+      "KT.F",
+      "KT.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Kw.Seen"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "KT.Line": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "name",
+              "node": "Lbl.TalkKath",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "name",
+            "equals": "凯瑟琳"
+          },
+          "key": 32,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 4,
+    "next": [
+      "KT.Menu",
+      "KT.Line",
+      "KT.F",
+      "KT.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 1200,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.TalkLine"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "KT.Menu": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.TalkMenu"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "KT.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "KT.Menu",
+      "KT.Line",
+      "KT.F",
+      "KT.Wait"
+    ],
+    "on_error": [
+      "KT.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "KW.A.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 10,
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW.A.Wait"
+    ],
+    "on_error": [
+      "KW.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "KW.Approach": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "macro": [
+            {
+              "aim": "Read.KathTag",
+              "aim_ms": 3000,
+              "gain": 0.25,
+              "aim_tolerance": 60,
+              "aim_sweep": 1
+            },
+            {
+              "key": 87,
+              "hold_ms": 700
+            }
+          ],
+          "watch": [
+            {
+              "node": "Read.KathPrompt"
+            }
+          ],
+          "repeat": 12,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 6,
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW.A.Wait"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW.A.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Read.KathTag"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 60000
+  },
+  "KW.Blocked": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "guild: no 凯瑟琳 prompt at the end of BetterGI's route from the city waypoint"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "KW.Reset": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 4,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "KW1.Start"
+    ],
+    "on_error": [
+      "KW.Blocked"
+    ],
+    "post_delay": 1200,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "KW.Seen": {
+    "action": {
+      "param": {
+        "custom_action": "AliceSnapshot",
+        "custom_action_param": {
+          "id": "katheryne_prompt",
+          "readings": [
+            {
+              "name": "hp",
+              "node": "Read.HpCur",
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Kw.Seen"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "KW1.Jiggle": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "move": {
+            "dx": 25,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "KW1.Nudge"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW1.Walk",
+      "KW1.TurnRight",
+      "KW1.TurnLeft",
+      "KW1.Jiggle",
+      "KW2.Start",
+      "KW1.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Head.None"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
+  },
+  "KW1.Nudge": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 150,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 80,
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW1.Walk",
+      "KW1.TurnRight",
+      "KW1.TurnLeft",
+      "KW1.Jiggle",
+      "KW2.Start",
+      "KW1.Wait"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW1.Walk",
+      "KW1.TurnRight",
+      "KW1.TurnLeft",
+      "KW1.Jiggle",
+      "KW2.Start",
+      "KW1.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 20000
+  },
+  "KW1.Start": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW1.Walk",
+      "KW1.TurnRight",
+      "KW1.TurnLeft",
+      "KW1.Jiggle",
+      "KW2.Start",
+      "KW1.Wait"
+    ],
+    "on_error": [
+      "KW.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "KW1.TurnLeft": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 155
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 323
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": -60,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 40,
+    "next": [
+      "KW1.Nudge"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW1.Walk",
+      "KW1.TurnRight",
+      "KW1.TurnLeft",
+      "KW1.Jiggle",
+      "KW2.Start",
+      "KW1.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Kd1.Left"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
+  },
+  "KW1.TurnRight": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "any": [
+                  {
+                    "roi": "heading",
+                    "max": 133
+                  },
+                  {
+                    "roi": "heading",
+                    "min": 324
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": 60,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 40,
+    "next": [
+      "KW1.Nudge"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW1.Walk",
+      "KW1.TurnRight",
+      "KW1.TurnLeft",
+      "KW1.Jiggle",
+      "KW2.Start",
+      "KW1.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Kd1.Right"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
+  },
+  "KW1.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW1.Walk",
+      "KW1.TurnRight",
+      "KW1.TurnLeft",
+      "KW1.Jiggle",
+      "KW2.Start",
+      "KW1.Wait"
+    ],
+    "on_error": [
+      "KW.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "KW1.Walk": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 134
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 154
+                  }
+                ]
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 1500,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2,
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW1.Walk",
+      "KW1.TurnRight",
+      "KW1.TurnLeft",
+      "KW1.Jiggle",
+      "KW2.Start",
+      "KW1.Wait"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW1.Walk",
+      "KW1.TurnRight",
+      "KW1.TurnLeft",
+      "KW1.Jiggle",
+      "KW2.Start",
+      "KW1.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Kd1.Facing"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "KW2.Jiggle": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "move": {
+            "dx": 25,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "KW2.Nudge"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW2.Walk",
+      "KW2.TurnRight",
+      "KW2.TurnLeft",
+      "KW2.Jiggle",
+      "KW3.Start",
+      "KW2.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Head.None"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
+  },
+  "KW2.Nudge": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 150,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 80,
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW2.Walk",
+      "KW2.TurnRight",
+      "KW2.TurnLeft",
+      "KW2.Jiggle",
+      "KW3.Start",
+      "KW2.Wait"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW2.Walk",
+      "KW2.TurnRight",
+      "KW2.TurnLeft",
+      "KW2.Jiggle",
+      "KW3.Start",
+      "KW2.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 20000
+  },
+  "KW2.Start": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW2.Walk",
+      "KW2.TurnRight",
+      "KW2.TurnLeft",
+      "KW2.Jiggle",
+      "KW3.Start",
+      "KW2.Wait"
+    ],
+    "on_error": [
+      "KW.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "KW2.TurnLeft": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 138
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 306
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": -60,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 40,
+    "next": [
+      "KW2.Nudge"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW2.Walk",
+      "KW2.TurnRight",
+      "KW2.TurnLeft",
+      "KW2.Jiggle",
+      "KW3.Start",
+      "KW2.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Kd2.Left"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
+  },
+  "KW2.TurnRight": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "any": [
+                  {
+                    "roi": "heading",
+                    "max": 116
+                  },
+                  {
+                    "roi": "heading",
+                    "min": 307
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": 60,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 40,
+    "next": [
+      "KW2.Nudge"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW2.Walk",
+      "KW2.TurnRight",
+      "KW2.TurnLeft",
+      "KW2.Jiggle",
+      "KW3.Start",
+      "KW2.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Kd2.Right"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
+  },
+  "KW2.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW2.Walk",
+      "KW2.TurnRight",
+      "KW2.TurnLeft",
+      "KW2.Jiggle",
+      "KW3.Start",
+      "KW2.Wait"
+    ],
+    "on_error": [
+      "KW.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "KW2.Walk": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 117
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 137
+                  }
+                ]
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 1500,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 5,
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW2.Walk",
+      "KW2.TurnRight",
+      "KW2.TurnLeft",
+      "KW2.Jiggle",
+      "KW3.Start",
+      "KW2.Wait"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW2.Walk",
+      "KW2.TurnRight",
+      "KW2.TurnLeft",
+      "KW2.Jiggle",
+      "KW3.Start",
+      "KW2.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Kd2.Facing"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "KW3.Jiggle": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "move": {
+            "dx": 25,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "KW3.Nudge"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW3.Walk",
+      "KW3.TurnRight",
+      "KW3.TurnLeft",
+      "KW3.Jiggle",
+      "KW3.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Head.None"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
+  },
+  "KW3.Nudge": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 150,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 80,
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW3.Walk",
+      "KW3.TurnRight",
+      "KW3.TurnLeft",
+      "KW3.Jiggle",
+      "KW3.Wait"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW3.Walk",
+      "KW3.TurnRight",
+      "KW3.TurnLeft",
+      "KW3.Jiggle",
+      "KW3.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 20000
+  },
+  "KW3.Start": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW3.Walk",
+      "KW3.TurnRight",
+      "KW3.TurnLeft",
+      "KW3.Jiggle",
+      "KW3.Wait"
+    ],
+    "on_error": [
+      "KW.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "KW3.TurnLeft": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 175
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 343
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": -60,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 40,
+    "next": [
+      "KW3.Nudge"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW3.Walk",
+      "KW3.TurnRight",
+      "KW3.TurnLeft",
+      "KW3.Jiggle",
+      "KW3.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Kd3.Left"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
+  },
+  "KW3.TurnRight": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "any": [
+                  {
+                    "roi": "heading",
+                    "max": 153
+                  },
+                  {
+                    "roi": "heading",
+                    "min": 344
+                  }
+                ]
+              }
+            ]
+          },
+          "move": {
+            "dx": 60,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 40,
+    "next": [
+      "KW3.Nudge"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW3.Walk",
+      "KW3.TurnRight",
+      "KW3.TurnLeft",
+      "KW3.Jiggle",
+      "KW3.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Kd3.Right"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 20000
+  },
+  "KW3.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 20,
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW3.Walk",
+      "KW3.TurnRight",
+      "KW3.TurnLeft",
+      "KW3.Jiggle",
+      "KW3.Wait"
+    ],
+    "on_error": [
+      "KW.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "unknown"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "KW3.Walk": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "heading",
+              "node": "Read.HeadingCity",
+              "kind": "number"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "all": [
+                  {
+                    "roi": "heading",
+                    "min": 154
+                  },
+                  {
+                    "roi": "heading",
+                    "max": 174
+                  }
+                ]
+              }
+            ]
+          },
+          "key": 87,
+          "hold_ms": 1500,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 4,
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW3.Walk",
+      "KW3.TurnRight",
+      "KW3.TurnLeft",
+      "KW3.Jiggle",
+      "KW3.Wait"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW3.Walk",
+      "KW3.TurnRight",
+      "KW3.TurnLeft",
+      "KW3.Jiggle",
+      "KW3.Wait"
+    ],
+    "post_delay": 150,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Kd3.Facing"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "Kd1.Facing": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Kd1.Ge134",
+          "Kd1.Le154"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Kd1.Ge134": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "134"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd1.GeOpp": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "324"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd1.Gt154": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "155"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd1.Le154": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "154"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd1.LeOpp": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "323"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd1.Left": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Kd1.Gt154",
+          "Kd1.LeOpp"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Kd1.Lt134": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "133"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd1.Right": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Kd1.Lt134",
+          "Kd1.GeOpp"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Kd2.Facing": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Kd2.Ge117",
+          "Kd2.Le137"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Kd2.Ge117": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "117"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd2.GeOpp": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "307"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd2.Gt137": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "138"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd2.Le137": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "137"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd2.LeOpp": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "306"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd2.Left": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Kd2.Gt137",
+          "Kd2.LeOpp"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Kd2.Lt117": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "116"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd2.Right": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Kd2.Lt117",
+          "Kd2.GeOpp"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Kd3.Facing": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Kd3.Ge154",
+          "Kd3.Le174"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Kd3.Ge154": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "154"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd3.GeOpp": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "344"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd3.Gt174": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "175"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd3.Le174": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "174"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd3.LeOpp": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "343"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd3.Left": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Kd3.Gt174",
+          "Kd3.LeOpp"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Kd3.Lt154": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
+          "value": "153"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Kd3.Right": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Kd3.Lt154",
+          "Kd3.GeOpp"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Kw.Seen": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Read.KathPrompt"
+        ]
+      },
+      "type": "And"
     }
   },
   "Lbl.ArtifactReplace": {
@@ -14788,6 +18409,46 @@
           20,
           838,
           130,
+          44
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Lbl.ExpLimit": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣限制"
+        ],
+        "roi": [
+          1290,
+          20,
+          230,
+          44
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Lbl.ExpTitle": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^探索派遣$"
+        ],
+        "roi": [
+          100,
+          20,
+          140,
           44
         ]
       },
@@ -15287,6 +18948,46 @@
       "type": "OCR"
     }
   },
+  "Lbl.TalkAuto": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "自动"
+        ],
+        "roi": [
+          60,
+          20,
+          110,
+          44
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Lbl.TalkKath": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^凯瑟琳$"
+        ],
+        "roi": [
+          700,
+          700,
+          200,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Lbl.Teleport": {
     "action": {
       "param": {},
@@ -15342,6 +19043,26 @@
           812,
           220,
           50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Lbl.TodayClaimed": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "今日奖励已领取"
+        ],
+        "roi": [
+          320,
+          560,
+          300,
+          200
         ]
       },
       "type": "OCR"
@@ -16210,6 +19931,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -16252,6 +19975,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -16259,6 +19984,2270 @@
     "recognition": {
       "param": {},
       "type": "DirectHit"
+    }
+  },
+  "OptDaily.At204": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          178,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At235": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          209,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At266": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          240,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At297": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          271,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At328": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          302,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At359": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          333,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At390": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          364,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At421": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          395,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At452": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          426,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At483": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          457,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At514": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          488,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At545": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          519,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At576": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          550,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At607": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          581,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At638": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          612,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.At669": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1100,
+          643,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptDaily.Claim204": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At204",
+          "OptDaily.Orange204"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim235": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At235",
+          "OptDaily.Orange235"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim266": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At266",
+          "OptDaily.Orange266"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim297": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At297",
+          "OptDaily.Orange297"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim328": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At328",
+          "OptDaily.Orange328"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim359": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At359",
+          "OptDaily.Orange359"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim390": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At390",
+          "OptDaily.Orange390"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim421": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At421",
+          "OptDaily.Orange421"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim452": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At452",
+          "OptDaily.Orange452"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim483": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At483",
+          "OptDaily.Orange483"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim514": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At514",
+          "OptDaily.Orange514"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim545": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At545",
+          "OptDaily.Orange545"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim576": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At576",
+          "OptDaily.Orange576"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim607": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At607",
+          "OptDaily.Orange607"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim638": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At638",
+          "OptDaily.Orange638"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claim669": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptDaily.At669",
+          "OptDaily.Orange669"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptDaily.Claimable": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "OptDaily.Claim204",
+          "OptDaily.Claim235",
+          "OptDaily.Claim266",
+          "OptDaily.Claim297",
+          "OptDaily.Claim328",
+          "OptDaily.Claim359",
+          "OptDaily.Claim390",
+          "OptDaily.Claim421",
+          "OptDaily.Claim452",
+          "OptDaily.Claim483",
+          "OptDaily.Claim514",
+          "OptDaily.Claim545",
+          "OptDaily.Claim576",
+          "OptDaily.Claim607",
+          "OptDaily.Claim638",
+          "OptDaily.Claim669"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "OptDaily.Orange204": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          178,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange235": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          209,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange266": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          240,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange297": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          271,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange328": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          302,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange359": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          333,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange390": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          364,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange421": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          395,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange452": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          426,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange483": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          457,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange514": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          488,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange545": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          519,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange576": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          550,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange607": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          581,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange638": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          612,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Orange669": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          643,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptDaily.Spent": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "OptDaily.Claimable"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "OptExpedition.At204": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          178,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At235": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          209,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At266": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          240,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At297": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          271,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At328": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          302,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At359": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          333,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At390": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          364,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At421": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          395,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At452": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          426,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At483": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          457,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At514": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          488,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At545": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          519,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At576": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          550,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At607": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          581,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At638": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          612,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.At669": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1100,
+          643,
+          240,
+          52
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "OptExpedition.Claim204": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At204",
+          "OptExpedition.Orange204"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim235": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At235",
+          "OptExpedition.Orange235"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim266": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At266",
+          "OptExpedition.Orange266"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim297": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At297",
+          "OptExpedition.Orange297"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim328": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At328",
+          "OptExpedition.Orange328"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim359": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At359",
+          "OptExpedition.Orange359"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim390": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At390",
+          "OptExpedition.Orange390"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim421": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At421",
+          "OptExpedition.Orange421"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim452": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At452",
+          "OptExpedition.Orange452"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim483": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At483",
+          "OptExpedition.Orange483"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim514": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At514",
+          "OptExpedition.Orange514"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim545": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At545",
+          "OptExpedition.Orange545"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim576": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At576",
+          "OptExpedition.Orange576"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim607": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At607",
+          "OptExpedition.Orange607"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim638": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At638",
+          "OptExpedition.Orange638"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claim669": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "OptExpedition.At669",
+          "OptExpedition.Orange669"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "OptExpedition.Claimable": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "OptExpedition.Claim204",
+          "OptExpedition.Claim235",
+          "OptExpedition.Claim266",
+          "OptExpedition.Claim297",
+          "OptExpedition.Claim328",
+          "OptExpedition.Claim359",
+          "OptExpedition.Claim390",
+          "OptExpedition.Claim421",
+          "OptExpedition.Claim452",
+          "OptExpedition.Claim483",
+          "OptExpedition.Claim514",
+          "OptExpedition.Claim545",
+          "OptExpedition.Claim576",
+          "OptExpedition.Claim607",
+          "OptExpedition.Claim638",
+          "OptExpedition.Claim669"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "OptExpedition.Orange204": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          178,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange235": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          209,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange266": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          240,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange297": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          271,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange328": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          302,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange359": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          333,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange390": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          364,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange421": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          395,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange452": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          426,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange483": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          457,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange514": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          488,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange545": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          519,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange576": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          550,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange607": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          581,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange638": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          612,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Orange669": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            200,
+            120,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1100,
+          643,
+          240,
+          52
+        ],
+        "upper": [
+          [
+            255,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "OptExpedition.Spent": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "OptExpedition.Claimable"
+        }
+      },
+      "type": "Custom"
     }
   },
   "Party.Alive": {
@@ -17956,6 +23945,46 @@
       "type": "OCR"
     }
   },
+  "Read.ExpAgain": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^再次派遣$"
+        ],
+        "roi": [
+          0,
+          250,
+          1600,
+          650
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.ExpAll": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^全部领取$"
+        ],
+        "roi": [
+          100,
+          825,
+          200,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Read.ExpeditionEntry": {
     "action": {
       "param": {},
@@ -18205,6 +24234,46 @@
           826,
           250,
           32
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.KathPrompt": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "凯瑟琳"
+        ],
+        "roi": [
+          960,
+          400,
+          330,
+          110
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.KathTag": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "凯瑟琳"
+        ],
+        "roi": [
+          0,
+          120,
+          1340,
+          420
         ]
       },
       "type": "OCR"
@@ -18561,6 +24630,66 @@
       "type": "OCR"
     }
   },
+  "Read.OptBye": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "再见"
+        ],
+        "roi": [
+          1090,
+          180,
+          500,
+          560
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.OptDaily": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "每日委托"
+        ],
+        "roi": [
+          1090,
+          180,
+          500,
+          560
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.OptExpedition": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "探索派遣"
+        ],
+        "roi": [
+          1090,
+          180,
+          500,
+          560
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Read.Party": {
     "action": {
       "param": {},
@@ -18659,9 +24788,9 @@
         ],
         "roi": [
           1090,
-          150,
+          105,
           240,
-          60
+          115
         ]
       },
       "type": "OCR"
@@ -19284,6 +25413,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19329,6 +25460,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19374,6 +25507,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19419,6 +25554,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19464,6 +25601,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19509,6 +25648,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19554,6 +25695,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19569,6 +25712,53 @@
         "custom_recognition_param": {
           "expect": [
             "domain_result"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
+  "Seen.expedition": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.world",
+      "Seen.confirm_dialog",
+      "Seen.welkin",
+      "Seen.craft_panel",
+      "Seen.map",
+      "Seen.map_statue",
+      "Seen.map_domain",
+      "Seen.character",
+      "Seen.artifact_inventory",
+      "Seen.artifact_recommend",
+      "Seen.set_detail",
+      "Seen.domain_entrance",
+      "Seen.party_setup",
+      "Seen.ley_notice",
+      "Seen.handbook_commission",
+      "Seen.receipt",
+      "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
+      "Seen.domain_result",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "expedition"
           ]
         }
       },
@@ -19599,6 +25789,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19644,6 +25836,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19689,6 +25883,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19734,6 +25930,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19779,6 +25977,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19824,6 +26024,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19869,6 +26071,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19914,6 +26118,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19959,6 +26165,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -19974,6 +26182,53 @@
         "custom_recognition_param": {
           "expect": [
             "set_detail"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
+  "Seen.talk_katheryne": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.world",
+      "Seen.confirm_dialog",
+      "Seen.welkin",
+      "Seen.craft_panel",
+      "Seen.map",
+      "Seen.map_statue",
+      "Seen.map_domain",
+      "Seen.character",
+      "Seen.artifact_inventory",
+      "Seen.artifact_recommend",
+      "Seen.set_detail",
+      "Seen.domain_entrance",
+      "Seen.party_setup",
+      "Seen.ley_notice",
+      "Seen.handbook_commission",
+      "Seen.receipt",
+      "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
+      "Seen.domain_result",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "talk_katheryne"
           ]
         }
       },
@@ -20004,6 +26259,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -20049,6 +26306,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -20094,6 +26353,8 @@
       "Seen.handbook_commission",
       "Seen.receipt",
       "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
       "Seen.domain_result",
       "Seen.unknown"
     ],
@@ -20204,6 +26465,21 @@
         "all_of": [
           "Lbl.DomainEntrance",
           "Lbl.Solo"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Sig.Expedition": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.ExpTitle",
+          "Lbl.ExpLimit"
         ]
       },
       "type": "And"
@@ -20383,6 +26659,51 @@
         "all_of": [
           "Lbl.SetTitle",
           "Lbl.Source"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Sig.TalkKath": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.TalkAuto",
+          "Lbl.TalkKath"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Sig.TalkLine": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.TalkKath",
+          "Tk.NoMenu"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Sig.TalkMenu": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.TalkKath",
+          "Read.OptBye"
         ]
       },
       "type": "And"
@@ -21475,6 +27796,84 @@
     },
     "timeout": 20000
   },
+  "TG.Blocked": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "guild: neither the commission page nor the way to the Mondstadt waypoint"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "TG.Book": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.DailyReward",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "page",
+            "contains": "每日委托奖励"
+          },
+          "key": 27,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "GD.ToCity",
+      "TM.Teleport",
+      "TM.Choose",
+      "TM.Mond",
+      "TM.Region",
+      "TM.OpenMap",
+      "TM.Wait"
+    ],
+    "on_error": [
+      "TG.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "handbook_commission"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
   "TM.Choose": {
     "action": {
       "param": {
@@ -21967,6 +28366,46 @@
         }
       },
       "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "Tk.NoMenu": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Read.OptBye"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "ToGuild": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "TG.Book",
+      "GD.ToCity",
+      "TM.Teleport",
+      "TM.Choose",
+      "TM.Mond",
+      "TM.Region",
+      "TM.OpenMap",
+      "TM.Wait"
+    ],
+    "on_error": [
+      "TG.Blocked"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
     },
     "timeout": 30000
   },
