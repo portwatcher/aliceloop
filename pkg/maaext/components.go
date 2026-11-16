@@ -16,6 +16,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/calib"
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/fight"
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/node"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
@@ -91,6 +92,10 @@ type Components struct {
 	// declares none; stateEv keeps its evidence to one record a frame.
 	State   *state.Store
 	stateEv stateEvidence
+	// Fight is the recipe's combat block (pkg/fight), nil when it has none;
+	// FightClient is the client size its marker's boxes are measured in.
+	Fight       *fight.Spec
+	FightClient []int
 
 	screenMemo struct {
 		sync.Mutex

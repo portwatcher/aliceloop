@@ -2,6 +2,7 @@ package maaext
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"image"
@@ -11,6 +12,7 @@ import (
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 
 	"github.com/portwatcher/aliceloop/pkg/combat"
+	"github.com/portwatcher/aliceloop/pkg/fight"
 	"github.com/portwatcher/aliceloop/pkg/node"
 )
 
@@ -34,6 +36,12 @@ type combatDetail struct {
 // frame.
 func (c *Components) combat(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	defer c.noteAction(arg.CurrentTaskName)
+	var byBlock struct {
+		Fight *fight.Params `json:"fight"`
+	}
+	if json.Unmarshal([]byte(arg.CustomActionParam), &byBlock) == nil && byBlock.Fight != nil {
+		return c.fightAction(ctx, arg, *byBlock.Fight)
+	}
 	var p node.CombatParams
 	err := decode(arg.CustomActionParam, &p)
 	if err == nil {

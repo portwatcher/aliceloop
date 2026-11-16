@@ -1,0 +1,73 @@
+package maaext
+
+import (
+	"image"
+	"image/color"
+	"math"
+	"strings"
+	"testing"
+
+	"github.com/portwatcher/aliceloop/pkg/calib"
+	"github.com/portwatcher/aliceloop/pkg/fight"
+)
+
+func marker() *fight.Marker {
+	return &fight.Marker{Boxes: [][4]int{{0, 0, 1280, 600}}, Min: 20, HFOVDeg: 90, AimY: 0.4,
+		Color: fight.Color{Lo: [3]uint8{200, 0, 0}, Hi: [3]uint8{255, 60, 60}}}
+}
+
+// bar paints a mark of the marker's colour centred at x, y.
+func bar(img *image.RGBA, x, y int) {
+	for dy := -2; dy <= 2; dy++ {
+		for dx := -20; dx <= 20; dx++ {
+			img.Set(x+dx, y+dy, color.RGBA{230, 20, 20, 255})
+		}
+	}
+}
+
+// The target's mark becomes degrees off the screen's centre: at a
+// quarter of a 90 degree view's width it is 26.6 degrees aside; above
+// the line it is held at, the pitch is negative.
+func TestMarkerBearing(t *testing.T) {
+	eye := newMarkerEye(marker(), []int{1280, 720})
+	img := image.NewRGBA(image.Rect(0, 0, 1280, 720))
+	if _, _, ok := eye.bearing(img); ok {
+		t.Fatal("a bearing on a frame without a mark")
+	}
+	bar(img, 960, 144)
+	yaw, pitch, ok := eye.bearing(img)
+	if !ok || math.Abs(yaw-26.57) > 0.3 || pitch >= 0 || math.Abs(pitch+12.7) > 0.5 {
+		t.Fatalf("bearing %.2f %.2f %v, want about 26.6 right and 12.7 above the line", yaw, pitch, ok)
+	}
+	// another enemy's mark nearer the centre does not take the eye off
+	// the one it follows
+	bar(img, 700, 300)
+	if yaw, _, ok := eye.bearing(img); !ok || math.Abs(yaw-26.57) > 0.3 {
+		t.Fatalf("with a second mark the bearing is %.2f, want the followed mark's", yaw)
+	}
+	// a fresh eye takes the one nearest the centre
+	if yaw, _, _ := newMarkerEye(marker(), []int{1280, 720}).bearing(img); yaw > 10 {
+		t.Fatalf("a fresh eye looks %.2f aside, want the mark nearest the centre", yaw)
+	}
+	// a frame of another size scales the boxes
+	small := image.NewRGBA(image.Rect(0, 0, 640, 360))
+	bar(small, 480, 72)
+	if yaw, _, ok := newMarkerEye(marker(), []int{1280, 720}).bearing(small); !ok || math.Abs(yaw-26.57) > 0.5 {
+		t.Fatalf("on a half-size frame the bearing is %.2f %v", yaw, ok)
+	}
+}
+
+// The machine's calibration replaces the block's camera gains.
+func TestCalibrateFight(t *testing.T) {
+	s := fight.Spec{Marker: marker(), Camera: fight.Camera{YawPxPerDeg: 5}}
+	changed := calibrateFight(&s, calib.Profile{YawPxPerDegree: 7.2, PitchPxPerDegree: 13.6, InvertPitch: true, HFOVDeg: 74.8})
+	if s.Camera.YawPxPerDeg != 7.2 || s.Camera.PitchPxPerDeg != -13.6 || s.Marker.HFOVDeg != 74.8 {
+		t.Fatalf("camera %+v marker %+v", s.Camera, s.Marker)
+	}
+	if got := strings.Join(changed, "; "); !strings.Contains(got, "yaw_px_per_degree 7.2") || !strings.Contains(got, "hfov_deg 74.8") || len(changed) != 3 {
+		t.Fatalf("changed %q", got)
+	}
+	if marker().HFOVDeg != 90 || len(calibrateFight(&s, calib.Profile{})) != 0 {
+		t.Fatal("an empty profile changed the block")
+	}
+}

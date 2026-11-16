@@ -259,10 +259,13 @@ func (b Recipe) ClassifierModels() []string {
 
 func (b Recipe) validateAction(n *Node, ref func(string, string) error, attachments map[string]Attachment) error {
 	a := n.Action
-	blocks := map[string]bool{"require": a.Require != nil, "snapshot": a.Snapshot != nil, "verify_delta": a.VerifyDelta != nil, "navigate": a.Navigate != nil, "combat": a.Combat != nil, "resolve": a.Resolve != nil}
+	blocks := map[string]bool{"require": a.Require != nil, "snapshot": a.Snapshot != nil, "verify_delta": a.VerifyDelta != nil, "navigate": a.Navigate != nil, "combat": a.Combat != nil, "fight": a.Fight != nil, "resolve": a.Resolve != nil}
 	block, ok := actionBlocks[a.Type]
 	if !ok {
 		return fmt.Errorf("unknown action type %q", a.Type)
+	}
+	if a.Type == node.Combat && a.Fight != nil {
+		block = "fight" // the fight by the recipe's combat block
 	}
 	if err := only(block, blocks); err != nil {
 		return fmt.Errorf("action %s: %w", a.Type, err)
@@ -317,6 +320,12 @@ func (b Recipe) validateAction(n *Node, ref func(string, string) error, attachme
 	case node.Navigate:
 		return b.validateNavigate(*a.Navigate, ref, attachments)
 	case node.Combat:
+		if a.Fight != nil {
+			if b.Combat == nil || b.State == nil {
+				return fmt.Errorf("%s with a fight block needs the recipe's combat and state blocks", node.Combat)
+			}
+			return b.Combat.Validate(*b.State, *a.Fight)
+		}
 		if err := a.Combat.Validate(); err != nil {
 			return err
 		}

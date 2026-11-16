@@ -146,6 +146,7 @@ func (r *Runner) open(ctx context.Context, b *recipe.Loaded, run *evidence.Run) 
 	if b.State != nil {
 		components.State = state.NewStore(*b.State)
 	}
+	components.Fight, components.FightClient = b.Combat, b.ClientSize
 	if dc, ok := custom.(*DriverController); ok {
 		// The driver's own input keeps Maa's controller queue out of every
 		// step; a Maa controller sends through its own key and move posts.

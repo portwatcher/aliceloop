@@ -1,7 +1,7 @@
 # 打怪：`AliceCombat`
 
-2026-11-16 重新设计。**状态：引擎核心（`pkg/fight`）和运动学仿真已实现，闭环测试通过；还没有接进配方，
-`AliceCombat` 动作跑的仍是旧实现。** 第 1–16 节是新设计；配方现在用的代码在
+2026-11-16 重新设计。**状态：引擎（`pkg/fight`）、运动学仿真、配方格式和 `AliceCombat` 的接线已实现，离线测试通过；
+没有在游戏里跑过，Aion 2 主线配方还用旧实现（等录像后迁移）。** 第 1–16 节是新设计；配方现在用的代码在
 [附录 A](#附录-a现有实现2026-11-08-起将被替换)，新引擎替换它之后附录删除。
 
 目标：一个和游戏无关的战斗引擎，换游戏时只换数据。Aion 2 是第一个验证对象，不是设计的边界
@@ -294,55 +294,66 @@
 - MMO 的 Boss 靠读条和文字预警，比看动作容易。看动作才能躲的游戏，`threat.danger` 可以接一个小分类器
   （整帧闪光分类加提示音互相关，第 15 节）；接口现在留好，实现在 Boss 阶段再做。
 
-## 9. 配方写法（示意，非最终格式）
+## 9. 配方写法
 
-配方顶层加一块 `combat`，声明一次；节点只写这场战斗和别的战斗不同的地方。现在五个 `AliceCombat` 节点
-各自重复二十来个参数。
+配方顶层加一块 `combat`，声明一次；节点的 `fight` 块只写这场战斗和别的战斗不同的地方。2026-11-16 已实现
+（`pkg/fight` 的 `Spec` 和 `Params`，`pkg/recipe` 校验，`AliceCombat` 带 `fight` 块时走新引擎）。旧写法
+（节点上的 `combat` 块，附录 A）暂时并存，Aion 2 主线迁移后删除。
 
 ```json
 "combat": {
   "roles": {
-    "target.present": {"field": "target.present"},
+    "target.present": {"field": "target.present", "is": true},
     "target.wanted": {"all": [{"field": "target.kind", "eq": "enemy"}, {"field": "target.distance", "max": 25}]},
     "target.forbidden": {"field": "target.class", "in": ["trap", "object"]},
-    "target.hp": {"field": "target.hp"},
-    "target.distance": {"field": "target.distance"},
-    "target.bearing": {"reading": "tplate"},
-    "self.hp": {"field": "self.hp"},
     "self.hit": {"any": [{"field": "self.hp", "falling_ms": 3000}, {"field": "self.shield", "falling_ms": 3000}]},
-    "ui.reject": {"field": "ui.reject"},
-    "log.kill": {"field": "log.kill"},
-    "fight.exit": {"field": "ui.screen", "in": ["dialogue", "dead"]}
+    "fight.exit": {"field": "ui.screen", "in": ["dialogue", "dead"]},
+    "fight.frozen": {"field": "ui.hud", "is": false}
   },
-  "assists": {
-    "acquire": {"kind": "on_attack"},
-    "face": "manual",
-    "approach": "manual",
-    "rotation": {"kind": "hold", "key": "F10"},
-    "evade": {"key": "SHIFT", "release": ["rotation"], "min_interval_ms": 3000}
-  },
-  "reach_m": 3, "lead_m": 2,
+  "numbers": {"target.hp": "target.hp", "target.distance": "target.distance", "self.hp": "self.hp"},
+  "marker": {"boxes": [[200, 420, 1005, 830]], "color": {"lo": [210, 35, 60], "hi": [255, 72, 165]}, "min": 30,
+             "ignore": [[1180, 600, 200, 60]], "hfov_deg": 74.8, "aim_y": 0.4},
+  "acquire": {"kind": "on_attack"},
+  "face": "manual",
+  "approach": {"kind": "manual"},
+  "rotation": {"kind": "hold", "key": "F10"},
+  "evade": {"key": "SHIFT", "release": true, "min_interval_ms": 3000},
+  "deselect": "ESC", "loot": "F", "reach": 3, "lead": 2,
   "keys": [
-    {"name": "potion", "key": "X", "slot": "slot.potion", "when": {"field": "self.hp", "max_ratio": 0.4}, "phase": "any"},
-    {"name": "buff1", "key": "1", "slot": "slot.b1", "when": {"field": "target.boss", "eq": "yes"}, "phase": "prepare"}
+    {"name": "potion", "key": "X", "phase": "any", "min_interval_ms": 3000,
+     "when": {"field": "self.hp", "max_ratio": 0.4}},
+    {"name": "buff1", "key": "1", "phase": "prepare", "when": {"field": "target.boss", "eq": "yes"}}
   ],
-  "move": {"forward": "W", "back": "S", "left": "A", "right": "D", "jump": "SPACE"}
+  "move": {"forward": "W", "back": "S", "left": "A", "right": "D", "jump": "SPACE"},
+  "camera": {"yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6}
 }
 ```
 
 节点：
 
 ```json
-{"name": "MQ.Fight", "action": {"type": "AliceCombat", "combat": {"timeout_ms": 180000}}}
-{"name": "MQ.Defend", "action": {"type": "AliceCombat", "combat": {"mode": "defend", "timeout_ms": 120000}}}
-{"name": "MQ.DgBoss", "action": {"type": "AliceCombat", "combat": {"mechanics": "lake_guardian", "timeout_ms": 600000}}}
+{"name": "MQ.Fight", "action": {"type": "AliceCombat", "fight": {"timeout_ms": 180000}}}
+{"name": "MQ.Defend", "action": {"type": "AliceCombat", "fight": {"mode": "defend", "wait_for_hit_ms": 1500, "timeout_ms": 120000}}}
+{"name": "MQ.DgBoss", "action": {"type": "AliceCombat", "fight": {"timeout_ms": 600000,
+  "roles": {"target.wanted": {"field": "target.boss", "eq": "yes"}}}}}
 ```
 
-- 镜头的像素每度、视场角继续来自本机的校准档案（`aliceloop calibrate --save 游戏`）。
-- `recipe check` 检查：角色引用的字段都声明了；键名在平台的键表里；`rotation: hold` 的键不出现在按键表里；
-  发输入的条件不建立在只能来自"没读到"的值上（沿用状态块的规则）。
-- 没有顶层 `combat` 块的配方不能用 `AliceCombat`。旧的参数写法随旧实现一起删除，不保留两套
-  （只有 Aion 2 主线在用）。
+- `roles`：引擎判断的每个角色，对应状态上的一个条件（`state.Cond`）。没写的角色就是这个游戏没有这个事实。
+- `numbers`：引擎要算的三个数（`target.hp`、`target.distance`、`self.hp`）各取哪个状态字段；量表按占比算。
+- `marker`：目标在画面上的标记（名牌或头顶血条）的颜色和搜索框，像素按配方的 `client_size`；给出 `target.bearing`。
+  画面上有几块时，一直跟着已经在跟的那一块。`aim_y` 是俯仰把标记保持在画面高度的哪个位置，不写就不动俯仰。
+- `keys` 里的 `slot`（就绪时成立）和 `when`（该按时成立）也是状态上的条件。`phase` 是 `prepare`（开打前按一次）、
+  `engage`（引擎自己出招时用）、`any`（条件成立就按，比如药水）。`release` 表示按它之前先松开宏键。
+- 节点的 `roles` 替换顶层同名的条件，只对这一场战斗有效。
+- 镜头的像素每度、视场角由本机的校准档案覆盖（`aliceloop calibrate --save 游戏`），替换记录在证据
+  `AliceCombat.calibration` 里。
+- `recipe check` 检查：`roles` 的名字是引擎认识的；条件引用的字段都在状态块里声明了；`numbers` 指向数值或量表；
+  键名在平台的键表里；`rotation: hold` 的键不出现在 `keys` 里；发输入的条件不建立在只能来自"没读到"的值上
+  （沿用状态块的规则）；带 `fight` 块的节点要求配方有 `combat` 和 `state` 两块。
+- 动作成功：击杀、未验证、配方的退出条件、防守模式下没挨打。其余（`no_fight`、`failed`）是失败，
+  证据里有结果和失败码。
+- 每一帧先量标记（像素，快），再更新战斗读的那些状态字段（各读数按自己的 `every_ms`）。读数的间隔是配方的数据：
+  战斗里每帧都读的 OCR 越多，帧率越低。
 
 ## 10. 证据、调试页和测试
 
@@ -434,7 +445,7 @@
 | --- | --- | --- |
 | 1 | 读数层：像素读数进状态块；Aion 2 的目标框、目标的目标、名牌位置、拒绝提示、聊天日志 | 录像回放上每个角色的正确率过回归门；快读数一帧 20 毫秒以内 |
 | 2 | 阶段机、通道、打断、按键表、战斗锁存、结果；运动学仿真；调试页 | 三层测试都过；11-14 的四个问题在仿真里复现并消失；旧的 `Fighter` 删除 |
-| | **2026-11-16 已完成**：`pkg/fight` 的引擎核心和仿真世界，21 个闭环测试（屏幕外的目标、读数延迟、打不中、墙、禁止目标、防守、闪避、过场、药水、选怪键、游戏自己接近、引擎出招） | **还没做**：接状态表的适配层、输入循环、配方格式、帧序列回放、调试页、删旧实现 |
+| | **2026-11-16 已完成**：`pkg/fight` 的引擎核心和仿真世界，21 个闭环测试（屏幕外的目标、读数延迟、打不中、墙、禁止目标、防守、闪避、过场、药水、选怪键、游戏自己接近、引擎出招） | 适配层（`StateFacts`）、输入循环（`fight.Run`）、配方的 `combat` 和 `fight` 块及校验、`AliceCombat` 接线也已完成。**还没做**：帧序列回放、调试页、Aion 2 迁移、删旧实现 |
 | 3 | Aion 2 小怪实机 | 按第 11 节：连续 3 组、每组 3 场，全部 `killed`，没有 `unreachable` 和 `no_damage` |
 | 4 | 第二个游戏（绝区零日常里的战斗），验证档案的其他取值：`rotation: keys`、`acquire: key` | 引擎代码不为它加分支 |
 | 5 | Boss：机制表、闪避识别、冻结时间；Clione 的湖泊守护者 | 按第 11 节，3 场里至少 2 场击杀 |

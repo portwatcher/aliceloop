@@ -149,6 +149,9 @@ func (b Recipe) action(a Action) map[string]any {
 	case node.Snapshot, node.VerifyDelta, node.Navigate, node.Combat, node.Resolve:
 		typ, param["custom_action"] = "Custom", a.Type
 		param["custom_action_param"] = firstNonNil(a.Snapshot, a.VerifyDelta, a.Navigate, a.Combat, a.Resolve)
+		if a.Type == node.Combat && a.Fight != nil {
+			param["custom_action_param"] = map[string]any{"fight": a.Fight}
+		}
 	}
 	return map[string]any{"type": typ, "param": param}
 }
