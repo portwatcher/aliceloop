@@ -444,3 +444,18 @@ func (s *Store) LastFrame() Frame {
 	f.Readings, f.Changes, f.Rejected = maps.Clone(f.Readings), maps.Clone(f.Changes), maps.Clone(f.Rejected)
 	return f
 }
+
+// Number is a number's or a gauge's value at now, for a skill that
+// computes with it rather than judging a condition: the value, a gauge's
+// maximum (0 for a number), when a reading last confirmed it, and whether
+// it is known (read and not gone stale). Another type of field is never
+// known here.
+func (s *Store) Number(name string, now time.Time) (v, max float64, at time.Time, known bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f, ok := s.fields[name]
+	if !ok || f.spec.Type != TypeNumber && f.spec.Type != TypeGauge || !f.known(now) {
+		return 0, 0, time.Time{}, false
+	}
+	return f.Value.Num, f.Value.Max, f.Confirmed, true
+}

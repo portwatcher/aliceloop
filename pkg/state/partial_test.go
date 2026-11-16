@@ -39,3 +39,35 @@ func TestUpdateForReadsOnlyWhatTheFieldsNeed(t *testing.T) {
 		t.Fatalf("a whole update after: %q", got)
 	}
 }
+
+// A skill reads a number with the time it was confirmed; a stale one, a
+// field never read and a field of another type are not known.
+func TestNumberIsAValueWithItsTime(t *testing.T) {
+	r := newRun(t, `{
+	  "readings": [
+	    {"name": "hp", "node": "Hp", "kind": "text"},
+	    {"name": "tdist", "node": "Dist", "kind": "text"},
+	    {"name": "tname", "node": "Name", "kind": "text"}],
+	  "fields": [
+	    {"name": "self.hp", "type": "gauge", "from": "hp", "estimate": {"hold_ms": 2000}},
+	    {"name": "target.distance", "type": "number", "from": "tdist", "estimate": {"hold_ms": 1500}},
+	    {"name": "target.name", "type": "text", "from": "tname"}]}`)
+	r.frame(time.Second, screen{"Hp": text("767/919"), "Dist": text("12m"), "Name": text("Kerubar")})
+	read := r.at
+	v, max, at, ok := r.s.Number("self.hp", r.at)
+	if !ok || v != 767 || max != 919 || !at.Equal(read) {
+		t.Fatalf("health %v/%v at %v known %v", v, max, at, ok)
+	}
+	if v, max, _, ok := r.s.Number("target.distance", r.at.Add(time.Second)); !ok || v != 12 || max != 0 {
+		t.Fatalf("distance %v/%v known %v", v, max, ok)
+	}
+	if _, _, _, ok := r.s.Number("target.distance", r.at.Add(2*time.Second)); ok {
+		t.Fatal("a distance past its hold is known")
+	}
+	if _, _, _, ok := r.s.Number("target.name", r.at); ok {
+		t.Fatal("a text is a number")
+	}
+	if _, _, _, ok := r.s.Number("target.hp", r.at); ok {
+		t.Fatal("an undeclared field is known")
+	}
+}

@@ -1,0 +1,105 @@
+package fight
+
+import (
+	"sync"
+	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/state"
+)
+
+// Store is what a fight reads of the recipe's state (state.Store).
+type Store interface {
+	Eval(c state.Cond, now time.Time) state.Tri
+	Number(name string, now time.Time) (v, max float64, at time.Time, known bool)
+}
+
+// StaleFrame is how old the last frame may be: past it nothing is known,
+// so that no key lands on what the screen showed a while ago (a dialogue
+// opened since, a death's choices).
+const StaleFrame = 500 * time.Millisecond
+
+// StateFacts are a fight's facts read from the recipe's state: a role's
+// condition judged on the store, a number taken from its field. The
+// target's bearing comes from whoever measures the frame (SetBearing).
+// One goroutine captures frames and updates the state, another judges:
+// it is safe for both.
+type StateFacts struct {
+	store   Store
+	conds   map[string]state.Cond
+	numbers map[string]string
+
+	mu        sync.Mutex
+	now       time.Time
+	frameAt   time.Time
+	yaw       float64
+	pitch     float64
+	bearingAt time.Time
+	bearingOK bool
+}
+
+// NewStateFacts reads the roles' conditions (Spec.Compile) and the
+// numbers' fields (Spec.Numbers) from store.
+func NewStateFacts(store Store, conds map[string]state.Cond, numbers map[string]string) *StateFacts {
+	return &StateFacts{store: store, conds: conds, numbers: numbers}
+}
+
+// At sets the moment the facts are judged at, before a tick.
+func (f *StateFacts) At(now time.Time) Facts {
+	f.mu.Lock()
+	f.now = now
+	f.mu.Unlock()
+	return f
+}
+
+// Frame says the state was updated from a frame captured at at.
+func (f *StateFacts) Frame(at time.Time) {
+	f.mu.Lock()
+	f.frameAt = at
+	f.mu.Unlock()
+}
+
+// SetBearing is the target's place on the frame captured at at; ok false
+// when the frame does not show it.
+func (f *StateFacts) SetBearing(yaw, pitch float64, at time.Time, ok bool) {
+	f.mu.Lock()
+	f.yaw, f.pitch, f.bearingAt, f.bearingOK = yaw, pitch, at, ok
+	f.mu.Unlock()
+}
+
+// fresh gives the moment of judging, and whether a recent frame backs it.
+func (f *StateFacts) fresh() (time.Time, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.now, !f.frameAt.IsZero() && f.now.Sub(f.frameAt) <= StaleFrame
+}
+
+func (f *StateFacts) Holds(role string) state.Tri {
+	now, ok := f.fresh()
+	c, has := f.conds[role]
+	if !ok || !has {
+		return state.Unknown
+	}
+	return f.store.Eval(c, now)
+}
+
+func (f *StateFacts) Number(role string) (float64, time.Time, bool) {
+	now, ok := f.fresh()
+	field, has := f.numbers[role]
+	if !ok || !has {
+		return 0, time.Time{}, false
+	}
+	v, max, at, known := f.store.Number(field, now)
+	if !known {
+		return 0, time.Time{}, false
+	}
+	if max > 0 {
+		v /= max
+	}
+	return v, at, true
+}
+
+func (f *StateFacts) Bearing() (float64, float64, time.Time, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.yaw, f.pitch, f.bearingAt, f.bearingOK && !f.frameAt.IsZero() && f.now.Sub(f.frameAt) <= StaleFrame
+}
