@@ -284,7 +284,9 @@ func (e *Engine) Tick(now time.Time, f Facts) Output {
 	case e.holds(f, RoleExit, state.False) == state.True:
 		e.end(OutcomeExit, "")
 	case now.Sub(e.start) >= ms(e.p.TimeoutMS):
-		e.end(OutcomeFailed, CodeTimeout)
+		// a fight that kept finding enemies until its limit fought: a farm
+		// ended on 15 kills in 120 s counted as a failure (live, 2026-11-17)
+		e.endBy(CodeTimeout)
 	case frozen:
 		e.setPhase(PhaseFrozen, "the HUD is gone")
 	default:

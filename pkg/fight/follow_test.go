@@ -182,6 +182,37 @@ func TestTurnsRoundPastAFarEnemyAhead(t *testing.T) {
 	}
 }
 
+// A fight that keeps finding enemies until its time limit fought (live,
+// 2026-11-17: 15 kills in 120 s ended as a failure, and the farm stopped):
+// its kills stand, the limit is the reason beside them. One that killed
+// nothing by its limit failed.
+func TestATimeLimitAfterKillsIsNoFailure(t *testing.T) {
+	var mobs []*mob
+	for i := range 12 {
+		mobs = append(mobs, polar(4+float64(i%4), float64(i*30)))
+	}
+	w := newWorld(mobs...)
+	w.autoLock, w.arc, w.tabInView = false, 360, true
+	p := gameDriven(true)
+	p.Approach = Approach{Kind: Manual, Key: "F10"}
+	p.Acquire = Acquire{Kind: AcquireKey, Key: "TAB", Tries: 1, LookDeg: 90}
+	p.Reach, p.Lead = 3, 2
+	p.TimeoutMS = 12000
+	// as Aion 2's block: no fact of enemies still in sight
+	p.Roles = slices.DeleteFunc(slices.Clone(p.Roles), func(r string) bool { return r == RoleFoes })
+	r := w.fight(engine(t, p), time.Minute)
+	if r.Kills == 0 || len(w.mobs) == 0 {
+		t.Fatalf("kills %d, %d left: the test wants the limit reached mid-farm", r.Kills, len(w.mobs))
+	}
+	want(t, r, OutcomeKilled, CodeTimeout)
+
+	w = newWorld(polar(6, 0))
+	w.autoLock, w.arc = false, 360
+	w.mobs[0].invulnerable = true
+	p.TimeoutMS = 2500
+	want(t, w.fight(engine(t, p), time.Minute), OutcomeFailed, CodeTimeout)
+}
+
 // A target whose mark the engine cannot find (live, 2026-11-17: a
 // watchstone's plate has no health bar, and the approach looked for it in
 // circles until it gave the target up): the approach's key is held and
