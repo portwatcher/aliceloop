@@ -71,11 +71,12 @@ def legs(route=ROUTE):
     return out
 
 
-def reckon(p, bd, route, ends, err):
+def reckon(p, bd, route, ends, err, after=(), extra=3):
     """Dead reckoning along a route's legs, one leg after another: legs
     named {p}1…, heading bands {bd}1…; every leg's list tries the walk's end
-    nodes first (the prompt seen, the name-tag approach). Returns the first
-    leg's start node."""
+    nodes first (the prompt seen, the name-tag approach). The last leg walks
+    `extra` strides past its length, then goes on to `after`. Returns the
+    first leg's start node."""
     guard = {"readings": [text("party", "Read.Party")], "when": WORLD}
     head = [text("party", "Read.Party"), number("heading", "Read.HeadingCity")]
     route = legs(route)
@@ -85,7 +86,7 @@ def reckon(p, bd, route, ends, err):
         last = i == len(route) - 1
         facing, right, left = band(f"{bd}{i + 1}", bearing - 10, bearing + 10)
         strides = max(1, round(metres / (METRES_PER_SECOND * STRIDE_MS / 1000)))
-        nxt = [f"{p}{i + 2}.Start"] if not last else []
+        nxt = [f"{p}{i + 2}.Start"] if not last else list(after)
         # A stride can leave the arrow outside the band (2026-10-28 03:28:
         # 109 after the first of leg 1's two strides): the leg turns back
         # and finishes its strides; the next leg starts only once they are
@@ -114,7 +115,7 @@ def reckon(p, bd, route, ends, err):
         # Facing the leg: its strides; the last leg strides until the prompt.
         gated(f"{leg}.Walk", {"type": "And", "all_of": ["Sig.World", f"{bd}{i + 1}.Facing"]},
               {"readings": head, "when": {"all": [WORLD, facing]}, "key": KEY_W, "hold_ms": STRIDE_MS},
-              lst, lst, post=150, max_hit=strides if not last else strides + 3, pre=0, rate=0)
+              lst, lst, post=150, max_hit=strides if not last else strides + extra, pre=0, rate=0)
         wait(f"{leg}.Wait", lst, err, 20)
     return first
 

@@ -16,7 +16,7 @@ Katheryne at the 冒险家协会, then her rewards. All of it passed live on
 """
 
 from bench import reckon
-from genshin import ESC, F1, F_KEY, KEY_W, MMB, SPACE, add, blocked, color, combo, done, entry, gated, number, ocr, refs, scr, screen, text, wait
+from genshin import ESC, F1, F_KEY, KEY_S, KEY_W, MMB, SPACE, add, blocked, color, combo, done, entry, gated, number, ocr, refs, scr, screen, text, wait
 
 WORLD = {"roi": "party", "not_empty": True}
 
@@ -32,6 +32,7 @@ WORLD = {"roi": "party", "not_empty": True}
 # the guild file's own teleport point the walk ran onto the 猎鹿人's terrace,
 # 6 m south of the street (2026-11-15 05:59, the guild's sign behind its
 # railing). From the landing: 16 m at 144°, 36 m at 127°, then 8 m at 164°.
+KEY_X = 88  # let go of a wall
 LANDING = (-872.75, 2275.5)
 ROUTE = [LANDING, (-882.1455078125, 2262.399658203125), (-911.3125, 2240.5625), (-913.51, 2232.67)]
 
@@ -198,7 +199,11 @@ def walk():
     naming her ends the walk."""
     # The prompt's two-row crop, as the bench's: she may be the second row.
     ocr("Read.KathPrompt", "凯瑟琳", [960, 400, 330, 110])
-    ocr("Read.KathTag", "凯瑟琳", [0, 120, 1340, 420])
+    # Her tag is two lines, 凯瑟琳 over <冒险家协会接待员>; the awning hid the
+    # name and left the title (2026-11-17 20:54, heading 154 at the booth),
+    # the walk went on into the door and climbed it, so either line counts
+    # (OCR also split them as "会接待员" and "琳", 21:10).
+    ocr("Read.KathTag", "凯瑟琳|瑟琳|接待员", [0, 120, 1340, 420])
     combo("Kw.Seen", "And", ["Sig.World", "Read.KathPrompt"])
     guard = {"readings": [text("party", "Read.Party")], "when": WORLD}
     err = refs("KW.Blocked")
@@ -206,12 +211,28 @@ def walk():
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "katheryne_prompt", "readings": [number("hp", "Read.HpCur")]}},
          "post_delay_ms": 0})
     approach = {"aim": "Read.KathTag", "aim_ms": 3000, "gain": 0.25, "aim_tolerance": 60, "aim_sweep": 1}
-    ends = refs("KW.Seen", "KW.Approach", "KW.A.Wait")
+    ends = refs("KW.Seen", "KW.Approach", "KW.Drop", "KW.A.Wait")
     gated("KW.Approach", {"type": "And", "all_of": ["Sig.World", "Read.KathTag"]},
           dict(guard, macro=[approach, {"key": KEY_W, "hold_ms": 700}], watch=[{"node": "Read.KathPrompt"}], repeat=12),
           ends, ends, post=150, max_hit=6, timeout=60000, pre=0, rate=0)
     wait("KW.A.Wait", ends, err, 10, expect="world")
-    first = reckon("KW", "Kd", ROUTE, ("KW.Seen", "KW.Approach"), err)
-    entry("GuildWalk", refs("KW.Seen", "KW.Reset"), err)
+    # A walk that drifted runs into a building and climbs it (2026-11-17
+    # 20:54 on the guild's door, 20:59 on the wall by 玛乔丽's shop next to
+    # the booth): the HUD's bottom right reads X / Space instead of E / Q and
+    # the arrow stops following the camera. Let go (X), step back, and sweep
+    # the camera for her tag, which shows from there.
+    ocr("Read.Climbing", "^Space$", [1380, 845, 110, 40])
+    sweep = refs("KW.Seen", "KW.Approach", "KW.Drop", "KW.Sweep", "KW.S.Wait")
+    gated("KW.Drop", {"type": "And", "all_of": ["Read.Climbing"]},
+          {"readings": [text("climb", "Read.Climbing")], "when": {"roi": "climb", "equals": "Space"}, "key": KEY_X},
+          refs("KW.Back", "KW.Drop", "KW.S.Wait"), err, post=1500, max_hit=3)
+    gated("KW.Back", scr("world"), dict(guard, key=KEY_S, hold_ms=600), sweep, err, post=500, max_hit=3)
+    gated("KW.Sweep", scr("world"), dict(guard, move={"dx": 120, "dy": 0}), sweep, sweep, post=300, max_hit=13,
+          timeout=20000, pre=0, rate=0)
+    wait("KW.S.Wait", sweep, err, 10, expect="world")
+    # The last leg's three extra strides carried the walk past the booth and
+    # onto its roof (21:11); one extra, then the camera sweep for her tag.
+    first = reckon("KW", "Kd", ROUTE, ("KW.Seen", "KW.Approach", "KW.Drop"), err, after=("KW.Sweep",), extra=1)
+    entry("GuildWalk", refs("KW.Seen", "KW.Drop", "KW.Reset"), err)
     gated("KW.Reset", scr("world"), dict(guard, key=MMB), refs(first), err, post=1200, max_hit=1)
     blocked("KW.Blocked", "unknown_screen", "guild: no 凯瑟琳 prompt at the end of BetterGI's route from the city waypoint", [])

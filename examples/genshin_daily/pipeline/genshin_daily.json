@@ -11892,6 +11892,7 @@
     },
     "next": [
       "KW.Seen",
+      "KW.Drop",
       "KW.Reset"
     ],
     "on_error": [
@@ -15975,6 +15976,7 @@
     "next": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW.A.Wait"
     ],
     "on_error": [
@@ -16049,11 +16051,13 @@
     "next": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW.A.Wait"
     ],
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW.A.Wait"
     ],
     "post_delay": 150,
@@ -16069,6 +16073,66 @@
       "type": "And"
     },
     "timeout": 60000
+  },
+  "KW.Back": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 83,
+          "hold_ms": 600,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW.Drop",
+      "KW.Sweep",
+      "KW.S.Wait"
+    ],
+    "on_error": [
+      "KW.Blocked"
+    ],
+    "post_delay": 500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
   },
   "KW.Blocked": {
     "action": {
@@ -16086,6 +16150,60 @@
       "param": {},
       "type": "DirectHit"
     }
+  },
+  "KW.Drop": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "climb",
+              "node": "Read.Climbing",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "climb",
+            "equals": "Space"
+          },
+          "key": 88,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "KW.Back",
+      "KW.Drop",
+      "KW.S.Wait"
+    ],
+    "on_error": [
+      "KW.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Read.Climbing"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
   },
   "KW.Reset": {
     "action": {
@@ -16142,6 +16260,37 @@
     },
     "timeout": 30000
   },
+  "KW.S.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 10,
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW.Drop",
+      "KW.Sweep",
+      "KW.S.Wait"
+    ],
+    "on_error": [
+      "KW.Blocked"
+    ],
+    "post_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
   "KW.Seen": {
     "action": {
       "param": {
@@ -16168,6 +16317,72 @@
       },
       "type": "And"
     }
+  },
+  "KW.Sweep": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "move": {
+            "dx": 120,
+            "dy": 0
+          },
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 13,
+    "next": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW.Drop",
+      "KW.Sweep",
+      "KW.S.Wait"
+    ],
+    "on_error": [
+      "KW.Seen",
+      "KW.Approach",
+      "KW.Drop",
+      "KW.Sweep",
+      "KW.S.Wait"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 20000
   },
   "KW1.Jiggle": {
     "action": {
@@ -16211,6 +16426,7 @@
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW1.Walk",
       "KW1.TurnRight",
       "KW1.TurnLeft",
@@ -16269,6 +16485,7 @@
     "next": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW1.Walk",
       "KW1.TurnRight",
       "KW1.TurnLeft",
@@ -16279,6 +16496,7 @@
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW1.Walk",
       "KW1.TurnRight",
       "KW1.TurnLeft",
@@ -16310,6 +16528,7 @@
     "next": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW1.Walk",
       "KW1.TurnRight",
       "KW1.TurnLeft",
@@ -16390,6 +16609,7 @@
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW1.Walk",
       "KW1.TurnRight",
       "KW1.TurnLeft",
@@ -16474,6 +16694,7 @@
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW1.Walk",
       "KW1.TurnRight",
       "KW1.TurnLeft",
@@ -16504,6 +16725,7 @@
     "next": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW1.Walk",
       "KW1.TurnRight",
       "KW1.TurnLeft",
@@ -16587,6 +16809,7 @@
     "next": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW1.Walk",
       "KW1.TurnRight",
       "KW1.TurnLeft",
@@ -16597,6 +16820,7 @@
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW1.Walk",
       "KW1.TurnRight",
       "KW1.TurnLeft",
@@ -16660,6 +16884,7 @@
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW2.Walk",
       "KW2.TurnRight",
       "KW2.TurnLeft",
@@ -16718,6 +16943,7 @@
     "next": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW2.Walk",
       "KW2.TurnRight",
       "KW2.TurnLeft",
@@ -16728,6 +16954,7 @@
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW2.Walk",
       "KW2.TurnRight",
       "KW2.TurnLeft",
@@ -16759,6 +16986,7 @@
     "next": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW2.Walk",
       "KW2.TurnRight",
       "KW2.TurnLeft",
@@ -16839,6 +17067,7 @@
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW2.Walk",
       "KW2.TurnRight",
       "KW2.TurnLeft",
@@ -16923,6 +17152,7 @@
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW2.Walk",
       "KW2.TurnRight",
       "KW2.TurnLeft",
@@ -16953,6 +17183,7 @@
     "next": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW2.Walk",
       "KW2.TurnRight",
       "KW2.TurnLeft",
@@ -17036,6 +17267,7 @@
     "next": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW2.Walk",
       "KW2.TurnRight",
       "KW2.TurnLeft",
@@ -17046,6 +17278,7 @@
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW2.Walk",
       "KW2.TurnRight",
       "KW2.TurnLeft",
@@ -17109,10 +17342,12 @@
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW3.Walk",
       "KW3.TurnRight",
       "KW3.TurnLeft",
       "KW3.Jiggle",
+      "KW.Sweep",
       "KW3.Wait"
     ],
     "post_delay": 150,
@@ -17166,19 +17401,23 @@
     "next": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW3.Walk",
       "KW3.TurnRight",
       "KW3.TurnLeft",
       "KW3.Jiggle",
+      "KW.Sweep",
       "KW3.Wait"
     ],
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW3.Walk",
       "KW3.TurnRight",
       "KW3.TurnLeft",
       "KW3.Jiggle",
+      "KW.Sweep",
       "KW3.Wait"
     ],
     "post_delay": 150,
@@ -17205,10 +17444,12 @@
     "next": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW3.Walk",
       "KW3.TurnRight",
       "KW3.TurnLeft",
       "KW3.Jiggle",
+      "KW.Sweep",
       "KW3.Wait"
     ],
     "on_error": [
@@ -17284,10 +17525,12 @@
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW3.Walk",
       "KW3.TurnRight",
       "KW3.TurnLeft",
       "KW3.Jiggle",
+      "KW.Sweep",
       "KW3.Wait"
     ],
     "post_delay": 150,
@@ -17367,10 +17610,12 @@
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW3.Walk",
       "KW3.TurnRight",
       "KW3.TurnLeft",
       "KW3.Jiggle",
+      "KW.Sweep",
       "KW3.Wait"
     ],
     "post_delay": 150,
@@ -17396,10 +17641,12 @@
     "next": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW3.Walk",
       "KW3.TurnRight",
       "KW3.TurnLeft",
       "KW3.Jiggle",
+      "KW.Sweep",
       "KW3.Wait"
     ],
     "on_error": [
@@ -17474,23 +17721,27 @@
       },
       "type": "Custom"
     },
-    "max_hit": 4,
+    "max_hit": 2,
     "next": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW3.Walk",
       "KW3.TurnRight",
       "KW3.TurnLeft",
       "KW3.Jiggle",
+      "KW.Sweep",
       "KW3.Wait"
     ],
     "on_error": [
       "KW.Seen",
       "KW.Approach",
+      "KW.Drop",
       "KW3.Walk",
       "KW3.TurnRight",
       "KW3.TurnLeft",
       "KW3.Jiggle",
+      "KW.Sweep",
       "KW3.Wait"
     ],
     "post_delay": 150,
@@ -18539,10 +18790,10 @@
           "\\d+/\\d+"
         ],
         "roi": [
-          1030,
-          18,
-          140,
-          44
+          1040,
+          22,
+          130,
+          36
         ]
       },
       "type": "OCR"
@@ -23635,6 +23886,26 @@
       "type": "OCR"
     }
   },
+  "Read.Climbing": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^Space$"
+        ],
+        "roi": [
+          1380,
+          845,
+          110,
+          40
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Read.Condensed": {
     "action": {
       "param": {},
@@ -24267,7 +24538,7 @@
     "recognition": {
       "param": {
         "expected": [
-          "凯瑟琳"
+          "凯瑟琳|瑟琳|接待员"
         ],
         "roi": [
           0,

@@ -36,7 +36,10 @@ def define():
     ocr("Lbl.CraftTitle", "^合成$", [100, 22, 80, 36]); screen("craft_panel", "Lbl.CraftTitle")
     # Map: original resin "92/200" in the top bar (the domain entrance shows
     # its own further right); a detail panel hides the bar.
-    ocr("Lbl.MapResin", r"\d+/\d+", [1030, 18, 140, 44])  # a region label can sit behind the bar ("200/200 地", 2026-10-27)
+    # A region label can sit behind the bar ("200/200 地", 2026-10-27);
+    # [1030,18,140,44] read 24/200 as "17200" on a still map (2026-11-17
+    # 21:06, the map never recognized), this crop reads all 14 saved maps.
+    ocr("Lbl.MapResin", r"\d+/\d+", [1040, 22, 130, 36])
     ocr("Lbl.MapZoomPlus", ".", [20, 350, 40, 40])
     combo("Sig.Map", "And", ["Lbl.MapResin"]); screen("map", "Sig.Map")
     ocr("Lbl.Teleport", "^传送$", [1340, 810, 140, 55])
