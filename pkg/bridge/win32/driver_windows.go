@@ -10,6 +10,7 @@ import (
 	"image/png"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
@@ -121,32 +122,47 @@ func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
 // elevated helper this process still reads the window itself, as a viewer
 // does: a 2560x1440 frame across the helper's pipe held every mouse move
 // back behind it, and a fight's camera turned in jerks (live, 2026-11-17).
-// A capture that fails here (a minimized window, which only the helper may
-// restore) goes through the helper; one that comes back black is taken
-// through the helper too, and when the helper's is not black (this process
-// cannot read the window back) the later ones go through it as well. A
-// game's own black screen is black both ways and keeps the local capture.
+// A local capture is trusted only while it matches the helper's: the first
+// one and one every verifyEvery are taken both ways and compared (a live
+// run read a frozen picture of the elevated game here, neither black nor
+// the game, and stood still, 2026-11-17); one that does not match, or a
+// local capture that fails (a minimized window, which only the helper may
+// restore), sends this and every later capture through the helper.
 func (d *Driver) CaptureRaw(ctx context.Context) (*image.RGBA, error) {
-	if d.remote != nil {
-		if d.CapturesLocally() {
-			img, err := d.captureClient(ctx, nil, false)
-			if err == nil && !black(img) {
-				return img, nil
-			}
-			if err == nil {
-				remote, rerr := d.remoteRaw(ctx)
-				if rerr == nil && !black(remote) {
-					d.mu.Lock()
-					d.remoteCapture = true
-					d.mu.Unlock()
-				}
-				return remote, rerr
-			}
-		}
+	if d.remote == nil {
+		return d.captureRaw(ctx)
+	}
+	if !d.CapturesLocally() {
 		return d.remoteRaw(ctx)
 	}
-	return d.captureRaw(ctx)
+	img, err := d.captureClient(ctx, nil, false)
+	if err != nil {
+		d.useRemote()
+		return d.remoteRaw(ctx)
+	}
+	d.mu.Lock()
+	due := d.verifiedAt.IsZero() || time.Since(d.verifiedAt) >= verifyEvery
+	d.mu.Unlock()
+	if !due {
+		return img, nil
+	}
+	remote, err := d.remoteRaw(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !sameFrame(img, remote) {
+		d.useRemote()
+		return remote, nil
+	}
+	d.mu.Lock()
+	d.verifiedAt = time.Now()
+	d.mu.Unlock()
+	return remote, nil
 }
+
+// verifyEvery is how often a local capture is checked against the
+// helper's.
+const verifyEvery = 5 * time.Second
 
 // remoteRaw is a raw capture through the elevated helper.
 func (d *Driver) remoteRaw(ctx context.Context) (*image.RGBA, error) {

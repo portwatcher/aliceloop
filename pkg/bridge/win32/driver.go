@@ -6,6 +6,7 @@ import (
 	"image"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 
@@ -32,30 +33,50 @@ type Driver struct {
 	remote     bridge.TargetDriver
 	mu         sync.Mutex
 	held       map[string]int
-	// remoteCapture: a raw capture in this process failed or came back
-	// black beside the elevated helper, so raw captures go through it.
+	// remoteCapture: a raw capture in this process failed or did not match
+	// the elevated helper's, so raw captures go through the helper;
+	// verifiedAt is when a local one last matched.
 	remoteCapture bool
+	verifiedAt    time.Time
 }
 
 // Elevated reports whether capture and input use the permission-scoped helper.
 func (d *Driver) Elevated() bool { return d.remote != nil }
 
-// black says a frame is black at a grid of points across it: a window this
-// process may not read back renders nothing.
-func black(img *image.RGBA) bool {
-	b := img.Bounds()
-	if b.Dx() == 0 || b.Dy() == 0 {
-		return true
+// sameFrame says two captures taken a moment apart show the same picture:
+// the same size, and a grid of 32x18 points across them differing by at
+// most 24 per channel on average (the game moved a little between them).
+// A capture of an elevated window that this process cannot read back is a
+// frozen or empty picture, far from the helper's.
+func sameFrame(a, b *image.RGBA) bool {
+	ra, rb := a.Bounds(), b.Bounds()
+	if ra.Dx() != rb.Dx() || ra.Dy() != rb.Dy() || ra.Dx() == 0 || ra.Dy() == 0 {
+		return false
 	}
-	for gy := 1; gy < 8; gy++ {
-		for gx := 1; gx < 8; gx++ {
-			c := img.RGBAAt(b.Min.X+b.Dx()*gx/8, b.Min.Y+b.Dy()*gy/8)
-			if c.R|c.G|c.B != 0 {
-				return false
-			}
+	var diff, n int
+	for gy := range 18 {
+		for gx := range 32 {
+			x, y := ra.Dx()*(2*gx+1)/64, ra.Dy()*(2*gy+1)/36
+			ca, cb := a.RGBAAt(ra.Min.X+x, ra.Min.Y+y), b.RGBAAt(rb.Min.X+x, rb.Min.Y+y)
+			diff += absDiff(ca.R, cb.R) + absDiff(ca.G, cb.G) + absDiff(ca.B, cb.B)
+			n += 3
 		}
 	}
-	return true
+	return diff <= 24*n
+}
+
+// useRemote sends this and every later raw capture through the helper.
+func (d *Driver) useRemote() {
+	d.mu.Lock()
+	d.remoteCapture = true
+	d.mu.Unlock()
+}
+
+func absDiff(a, b uint8) int {
+	if a > b {
+		return int(a - b)
+	}
+	return int(b - a)
 }
 
 // CapturesLocally says raw captures do not cross the elevated helper's pipe:
