@@ -188,7 +188,7 @@ func (e *Engine) sweep(dt time.Duration, left float64, out *Output) float64 {
 // at a time, and at last the target is given up as unreachable.
 func (e *Engine) approach(now time.Time, dt time.Duration, f Facts, out *Output) {
 	p, t := e.p, e.p.Timing
-	walking := false
+	walking, forward := false, p.Approach.Kind == Manual
 	if p.Approach.Kind == Auto {
 		key := p.Approach.Key
 		if key == "" {
@@ -205,6 +205,11 @@ func (e *Engine) approach(now time.Time, dt time.Duration, f Facts, out *Output)
 			e.side = math.Copysign(1, yaw)
 		}
 		walking = math.Abs(yaw) <= p.Camera.FaceDeg
+	} else if e.t-e.bearingSeen > ms(t.LostMS) && p.Approach.Key != "" {
+		// the target is selected and not on the screen: the game walks
+		// there on its key, the camera stays
+		out.hold(p.Approach.Key)
+		walking, forward = true, false
 	} else if e.t-e.bearingSeen > ms(t.LostMS) {
 		// the target is selected and not on the screen: look for it on
 		// the side it left by, a whole turn at most
@@ -232,7 +237,7 @@ func (e *Engine) approach(now time.Time, dt time.Duration, f Facts, out *Output)
 	if !walking {
 		return
 	}
-	if p.Approach.Kind == Manual {
+	if forward {
 		out.hold(p.Move.Forward)
 	}
 	if stuck > ms(t.StuckMS) {

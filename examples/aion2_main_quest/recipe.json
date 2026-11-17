@@ -9569,7 +9569,7 @@
           },
           {
             "value": "object",
-            "match": "(?i)chest|coll?ect|odyl|suppl(y|ies)|corpse|crate|remnant|tablet|device|entrance"
+            "match": "(?i)chest|coll?ect|odyl|suppl(y|ies)|corpse|crate|remnant|tablet|device|entrance|watch ?stone"
           },
           {
             "value": "creature",
@@ -10110,7 +10110,8 @@
     },
     "face": "auto",
     "approach": {
-      "kind": "manual"
+      "kind": "manual",
+      "key": "F10"
     },
     "rotation": {
       "kind": "hold",

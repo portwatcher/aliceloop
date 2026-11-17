@@ -61,6 +61,7 @@ type mob struct {
 	unwanted     bool
 	invulnerable bool
 	chase        bool
+	noMark       bool // the screen shows no mark the engine finds on it
 	dps          float64
 }
 
@@ -85,6 +86,7 @@ type snap struct {
 	danger    bool
 	unread    bool
 	frozen    bool
+	noMark    bool
 	potion    state.Tri
 	strike    bool // the tapped attack's slot is ready
 	on        bool
@@ -161,7 +163,7 @@ func (w *world) capture() {
 		}
 	}
 	if m := w.target; m != nil {
-		s.target, s.forbidden, s.unwanted, s.hp = true, m.forbidden, m.unwanted, m.hp
+		s.target, s.forbidden, s.unwanted, s.hp, s.noMark = true, m.forbidden, m.unwanted, m.hp, m.noMark
 		s.yaw = w.bearing(m)
 		s.inSight = math.Abs(s.yaw) <= w.hfov/2
 		if w.lastDist.IsZero() || w.now.Sub(w.lastDist) >= w.distEvery || !w.distRead {
@@ -379,7 +381,7 @@ func (w *world) Number(role string) (float64, time.Time, bool) {
 
 func (w *world) Bearing() (float64, float64, time.Time, bool) {
 	s := w.shown
-	return s.yaw, 0, s.at, s.target && s.inSight && !s.unread && !s.frozen
+	return s.yaw, 0, s.at, s.target && s.inSight && !s.unread && !s.frozen && !s.noMark
 }
 
 // helpers over a fight's log

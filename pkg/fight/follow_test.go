@@ -160,6 +160,34 @@ func TestWalksInWithTheCameraOnTheTarget(t *testing.T) {
 	}
 }
 
+// A target whose mark the engine cannot find (live, 2026-11-17: a
+// watchstone's plate has no health bar, and the approach looked for it in
+// circles until it gave the target up): the approach's key is held and
+// the game walks there; the camera does not go round.
+func TestAMarklessTargetIsWalkedToByTheGame(t *testing.T) {
+	m := polar(14, 20)
+	m.noMark = true
+	w := newWorld(m)
+	w.autoLock, w.autoApproach, w.arc, w.tabInView = false, true, 360, true
+	p := gameDriven(true)
+	p.Approach = Approach{Kind: Manual, Key: "F10"}
+	p.Acquire = Acquire{Kind: AcquireKey, Key: "TAB", Tries: 1, LookDeg: 90}
+	p.Reach, p.Lead = 3, 2
+	p.Timing.LostMS = 1000
+	r := w.fight(engine(t, p), time.Minute)
+	want(t, r, OutcomeKilled, "")
+	turned := 0
+	for _, tk := range w.log {
+		turned += abs(tk.out.DX)
+		if slices.Contains(tk.out.Hold, "W") {
+			t.Fatalf("W held at %v with no mark to walk at", tk.at)
+		}
+	}
+	if turned > 0 {
+		t.Fatalf("the camera turned %d px looking for a target it was walked to", turned)
+	}
+}
+
 // A target the screen does not show (behind the character, or hidden
 // where the character's own bar is ignored) is not looked for: the game
 // turns the character, and the camera stays where it is.

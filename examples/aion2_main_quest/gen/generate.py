@@ -55,7 +55,11 @@ COMBAT = {
     # turns smoothly at the selected enemy's plate and W is held while it
     # is nearly ahead; within 2 m of the reach the macro starts (lead), and
     # there the game turns the character.
-    "approach": {"kind": "manual"},
+    # A target whose plate is not on the screen (off it, or a plate without
+    # a health bar) is walked to by the game on the held macro, in place of
+    # a look round: a watchstone's barless plate was looked for in circles
+    # (live, 2026-11-17).
+    "approach": {"kind": "manual", "key": "F10"},
     "rotation": {"kind": "hold", "key": "F10"},
     # Shift is the evasion on foot; the macro's key is let go first
     "evade": {"key": "SHIFT", "release": True, "min_interval_ms": 3000},

@@ -86,7 +86,11 @@ type Acquire struct {
 }
 
 // Approach is how the character gets into reach; Key is held for Auto
-// (the rotation's key when empty).
+// (the rotation's key when empty). For Manual, Key, when set, is held
+// while the target is selected and not on the screen, so that the game
+// walks the character there, in place of a look round for it: a target
+// whose mark the engine cannot see (Aion 2's watchstone, a boss without
+// a bar) was looked for in circles (live, 2026-11-17).
 type Approach struct {
 	Kind string `json:"kind"`
 	Key  string `json:"key,omitempty"`
