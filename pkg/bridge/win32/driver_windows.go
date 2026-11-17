@@ -117,20 +117,47 @@ func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
 	return img, b.Bytes(), err
 }
 
-// CaptureRaw captures the client area without encoding it; through the
-// elevated helper the frame crosses the pipe as raw pixels.
+// CaptureRaw captures the client area without encoding it. Beside the
+// elevated helper this process still reads the window itself, as a viewer
+// does: a 2560x1440 frame across the helper's pipe held every mouse move
+// back behind it, and a fight's camera turned in jerks (live, 2026-11-17).
+// A capture that fails here (a minimized window, which only the helper may
+// restore) goes through the helper; one that comes back black is taken
+// through the helper too, and when the helper's is not black (this process
+// cannot read the window back) the later ones go through it as well. A
+// game's own black screen is black both ways and keeps the local capture.
 func (d *Driver) CaptureRaw(ctx context.Context) (*image.RGBA, error) {
 	if d.remote != nil {
-		if rc, ok := d.remote.(bridge.RawCapturer); ok {
-			return rc.CaptureRaw(ctx)
+		if d.CapturesLocally() {
+			img, err := d.captureClient(ctx, nil, false)
+			if err == nil && !black(img) {
+				return img, nil
+			}
+			if err == nil {
+				remote, rerr := d.remoteRaw(ctx)
+				if rerr == nil && !black(remote) {
+					d.mu.Lock()
+					d.remoteCapture = true
+					d.mu.Unlock()
+				}
+				return remote, rerr
+			}
 		}
-		img, _, err := d.remote.Screencap(ctx)
-		if err != nil {
-			return nil, err
-		}
-		return packRGBA(img), nil
+		return d.remoteRaw(ctx)
 	}
 	return d.captureRaw(ctx)
+}
+
+// remoteRaw is a raw capture through the elevated helper.
+func (d *Driver) remoteRaw(ctx context.Context) (*image.RGBA, error) {
+	if rc, ok := d.remote.(bridge.RawCapturer); ok {
+		return rc.CaptureRaw(ctx)
+	}
+	img, _, err := d.remote.Screencap(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return packRGBA(img), nil
 }
 
 func (d *Driver) captureRaw(ctx context.Context) (*image.RGBA, error) {

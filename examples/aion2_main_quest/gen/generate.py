@@ -51,14 +51,18 @@ COMBAT = {
     # were too slow to watch (live, the same day).
     "acquire": {"kind": "key", "key": "TAB", "tries": 1, "look_deg": 90},
     "face": "auto",
-    "approach": {"kind": "auto"},
+    # The engine walks in as a player does (owner, 2026-11-17): the camera
+    # turns smoothly at the selected enemy's plate and W is held while it
+    # is nearly ahead; within 2 m of the reach the macro starts (lead), and
+    # there the game turns the character.
+    "approach": {"kind": "manual"},
     "rotation": {"kind": "hold", "key": "F10"},
     # Shift is the evasion on foot; the macro's key is let go first
     "evade": {"key": "SHIFT", "release": True, "min_interval_ms": 3000},
     "deselect": "ESC",
     # blows land from 2-5 m on the distance's reading; one dash struck from
     # 11 m (own recording, 2026-11-17)
-    "reach": 5,
+    "reach": 5, "lead": 2,
     # a potion while the macro is held, the macro kept (owner, 2026-11-17)
     "keys": [{"name": "potion", "key": "X", "phase": "any", "min_interval_ms": 3000,
               "when": decide.f("self.hp", max_ratio=0.4)}],
@@ -74,7 +78,10 @@ COMBAT = {
     # 2026-11-03, stopped at 72 green and lost the plate on many frames.
     "marker": {"boxes": [[150, 120, 2040, 440], [150, 560, 2260, 640]],
                "color": {"lo": [225, 35, 55], "hi": [255, 100, 115]}, "min": 60,
-               "ignore": [[1180, 520, 200, 230], [1150, 320, 260, 50]], "hfov_deg": 74.8, "aim_y": 0.4},
+               # the pitch holds the plate at 32% of the height (y 461), above
+               # the box left out for the character's own bar (from y 520):
+               # held at 40% (y 576) a plate straight ahead vanished into it
+               "ignore": [[1180, 520, 200, 230], [1150, 320, 260, 50]], "hfov_deg": 74.8, "aim_y": 0.32},
     # the camera follows the target while the game walks in and turns the
     # character, as a player watches what they fight (owner, 2026-11-17)
     # a look turns at up to 240 degrees a second, easing in and out
@@ -86,7 +93,9 @@ COMBAT = {
     # second old still hold the macro, where 0.5 s let it go between frames
     # and the macro fired its first skill alone (live, 2026-11-17)
     # a Tab's target shows on the next frame or two: 0.7 s, not 1.5
-    "timing": {"kill_hp": 0.95, "stale_ms": 1000, "select_every_ms": 700},
+    # lost_ms: a frame is read every 0.3 s or so, and a plate that blinks
+    # out for one must not start a look for the target (half a second did)
+    "timing": {"kill_hp": 0.95, "stale_ms": 1000, "select_every_ms": 700, "lost_ms": 1000},
 }
 
 decide.define()

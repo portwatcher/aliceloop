@@ -66,6 +66,12 @@ func (l driverLive) Foreground() bool {
 }
 
 func (l driverLive) Serial() bool {
+	// a driver that captures in this process beside its elevated helper
+	// sends only input through the helper's pipe, which takes one call at
+	// a time by itself: input need not wait for a capture
+	if c, ok := l.c.Driver.(interface{ CapturesLocally() bool }); ok && c.CapturesLocally() {
+		return false
+	}
 	e, ok := l.c.Driver.(interface{ Elevated() bool })
 	return !ok || e.Elevated()
 }

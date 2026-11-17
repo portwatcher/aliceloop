@@ -2,6 +2,7 @@ package fight
 
 import (
 	"math"
+	"slices"
 	"testing"
 	"time"
 )
@@ -127,6 +128,36 @@ func abs(n int) int {
 		return -n
 	}
 	return n
+}
+
+// Aion 2 since the owner's wish of 2026-11-17: Tab selects, the camera
+// turns at the target and W walks the character in while it is ahead, the
+// macro starts near the reach and the game turns the character there.
+func TestWalksInWithTheCameraOnTheTarget(t *testing.T) {
+	w := newWorld(polar(14, 35))
+	w.autoLock, w.arc, w.tabInView = false, 360, true
+	p := gameDriven(true)
+	p.Approach = Approach{Kind: Manual}
+	p.Acquire = Acquire{Kind: AcquireKey, Key: "TAB", Tries: 1, LookDeg: 90}
+	p.Reach, p.Lead = 3, 2
+	r := w.fight(engine(t, p), time.Minute)
+	want(t, r, OutcomeKilled, "")
+	walked := false
+	for _, tk := range w.log {
+		held := func(k string) bool { return slices.Contains(tk.out.Hold, k) }
+		if held("W") {
+			walked = true
+			if math.Abs(tk.yaw) > 25 {
+				t.Fatalf("walked with the target %.0f degrees aside at %v", tk.yaw, tk.at)
+			}
+		}
+		if held("F10") && tk.dist > p.Reach+p.Lead+1.5 {
+			t.Fatalf("the macro held %.1f from the target at %v", tk.dist, tk.at)
+		}
+	}
+	if !walked {
+		t.Fatal("never walked: the game was left to walk")
+	}
 }
 
 // A target the screen does not show (behind the character, or hidden

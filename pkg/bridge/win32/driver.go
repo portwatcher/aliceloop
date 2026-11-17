@@ -32,10 +32,40 @@ type Driver struct {
 	remote     bridge.TargetDriver
 	mu         sync.Mutex
 	held       map[string]int
+	// remoteCapture: a raw capture in this process failed or came back
+	// black beside the elevated helper, so raw captures go through it.
+	remoteCapture bool
 }
 
 // Elevated reports whether capture and input use the permission-scoped helper.
 func (d *Driver) Elevated() bool { return d.remote != nil }
+
+// black says a frame is black at a grid of points across it: a window this
+// process may not read back renders nothing.
+func black(img *image.RGBA) bool {
+	b := img.Bounds()
+	if b.Dx() == 0 || b.Dy() == 0 {
+		return true
+	}
+	for gy := 1; gy < 8; gy++ {
+		for gx := 1; gx < 8; gx++ {
+			c := img.RGBAAt(b.Min.X+b.Dx()*gx/8, b.Min.Y+b.Dy()*gy/8)
+			if c.R|c.G|c.B != 0 {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// CapturesLocally says raw captures do not cross the elevated helper's pipe:
+// this process reads the window itself (as a viewer does) and only input
+// goes through the helper, so a capture does not hold input back.
+func (d *Driver) CapturesLocally() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.remote == nil || !d.remoteCapture
+}
 
 func (d *Driver) Name() string {
 	if d.remote != nil {

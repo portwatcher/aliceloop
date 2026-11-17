@@ -10100,7 +10100,7 @@
         ]
       ],
       "hfov_deg": 74.8,
-      "aim_y": 0.4
+      "aim_y": 0.32
     },
     "acquire": {
       "kind": "key",
@@ -10110,7 +10110,7 @@
     },
     "face": "auto",
     "approach": {
-      "kind": "auto"
+      "kind": "manual"
     },
     "rotation": {
       "kind": "hold",
@@ -10123,6 +10123,7 @@
     },
     "deselect": "ESC",
     "reach": 5,
+    "lead": 2,
     "keys": [
       {
         "name": "potion",
@@ -10155,6 +10156,7 @@
       }
     },
     "timing": {
+      "lost_ms": 1000,
       "select_every_ms": 700,
       "kill_hp": 0.95,
       "stale_ms": 1000
