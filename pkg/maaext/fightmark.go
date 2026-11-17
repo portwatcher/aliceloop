@@ -1,4 +1,4 @@
-package maaext
+﻿package maaext
 
 import (
 	"image"
@@ -40,7 +40,7 @@ func (e *markerEye) bearing(img image.Image) (yaw, pitch float64, ok bool) {
 		e.client = [2]int{w, h}
 	}
 	marks := e.marks(rgba)
-	i := nearestX(marks, float64(w)/2)
+	i := largest(marks, float64(w)/2)
 	if i < 0 {
 		e.has = false
 		return 0, 0, false
@@ -86,7 +86,35 @@ func (e *markerEye) marks(img *image.RGBA) []mark {
 	for _, box := range e.m.Boxes {
 		runs = appendRuns(runs, img, e.scale(box, w, h), e.m.Color, ignored)
 	}
-	return blobs(runs, e.m.Min)
+	all := blobs(runs, e.m.Min)
+	maxH := float64(e.m.MaxHeight) * float64(h) / float64(e.client[1])
+	out := all[:0]
+	for _, m := range all {
+		if e.m.MaxHeight > 0 && float64(m.H) > maxH {
+			continue
+		}
+		if e.m.MinFill > 0 && float64(m.Pixels) < e.m.MinFill*float64(m.W*m.H) {
+			continue
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// largest is the index of the mark of the most pixels, the nearest column x
+// among equals, -1 for none: the selected target's whole plate outweighs a
+// hurt enemy's short bar beside it.
+func largest(marks []mark, x float64) int {
+	best := -1
+	for i, m := range marks {
+		switch {
+		case best < 0, m.Pixels > marks[best].Pixels:
+			best = i
+		case m.Pixels == marks[best].Pixels && math.Abs(m.X-x) < math.Abs(marks[best].X-x):
+			best = i
+		}
+	}
+	return best
 }
 
 // scale maps a box in the client's pixels to a frame of size w x h.
@@ -106,10 +134,12 @@ func asRGBA(img image.Image) *image.RGBA {
 	return r
 }
 
-// mark is one patch of the marker's colour: its centre in frame pixels.
+// mark is one patch of the marker's colour: its centre in frame pixels,
+// and its bounding box's width and height.
 type mark struct {
 	X, Y   float64
 	Pixels int
+	W, H   int
 }
 
 // A bar is a few rows of the colour; the numbers or a buff icon over it
@@ -158,7 +188,7 @@ func appendRuns(out []run, img *image.RGBA, r image.Rectangle, c fight.Color, ig
 // blobs joins runs that touch, within the gaps, into marks of at least min
 // pixels: one per bar, so two enemies' bars are two marks, not one aim
 // between them. Cheap: a frame holds a few dozen runs.
-func blobs(runs []run, min int) []mark {
+func blobs(runs []run, least int) []mark {
 	sort.Slice(runs, func(i, j int) bool {
 		if runs[i].y != runs[j].y {
 			return runs[i].y < runs[j].y
@@ -188,14 +218,17 @@ func blobs(runs []run, min int) []mark {
 			}
 		}
 	}
-	type acc struct{ sx, sy, n float64 }
+	type acc struct {
+		sx, sy, n              float64
+		x0, x1, y0, y1         int
+	}
 	sums := map[int]*acc{}
 	var roots []int
 	for i, r := range runs {
 		k := find(i)
 		a := sums[k]
 		if a == nil {
-			a = &acc{}
+			a = &acc{x0: r.x0, x1: r.x1, y0: r.y, y1: r.y}
 			sums[k] = a
 			roots = append(roots, k)
 		}
@@ -203,23 +236,14 @@ func blobs(runs []run, min int) []mark {
 		a.sx += n * float64(r.x0+r.x1-1) / 2
 		a.sy += n * float64(r.y)
 		a.n += n
+		a.x0, a.x1 = min(a.x0, r.x0), max(a.x1, r.x1)
+		a.y0, a.y1 = min(a.y0, r.y), max(a.y1, r.y)
 	}
 	var out []mark
 	for _, k := range roots {
-		if a := sums[k]; int(a.n) >= min {
-			out = append(out, mark{X: a.sx / a.n, Y: a.sy / a.n, Pixels: int(a.n)})
+		if a := sums[k]; int(a.n) >= least {
+			out = append(out, mark{X: a.sx / a.n, Y: a.sy / a.n, Pixels: int(a.n), W: a.x1 - a.x0, H: a.y1 - a.y0 + 1})
 		}
 	}
 	return out
-}
-
-// nearestX is the index of the mark nearest column x, -1 for none.
-func nearestX(marks []mark, x float64) int {
-	best, bd := -1, math.Inf(1)
-	for i, m := range marks {
-		if d := math.Abs(m.X - x); d < bd {
-			best, bd = i, d
-		}
-	}
-	return best
 }

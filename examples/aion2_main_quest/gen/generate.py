@@ -80,8 +80,13 @@ COMBAT = {
     # character's own bar the same red at the screen's centre (ignored, with
     # the red "Select target." over it). The old range, measured on
     # 2026-11-03, stopped at 72 green and lost the plate on many frames.
-    "marker": {"boxes": [[150, 120, 2040, 440], [150, 560, 2260, 640]],
-               "color": {"lo": [225, 35, 55], "hi": [255, 100, 115]}, "min": 60,
+    # Searched over the middle of the screen, y 120-900: the chat's red lines
+    # at the bottom left and the key hints at the right were taken for plates
+    # (live, 2026-11-17). A plate's bar is solid and 7-11 px tall at full or
+    # hurt; red text, a chat line, a flash or red ground is taller and sparse
+    # (fill 0.23-0.37): max_height 14, min_fill 0.7.
+    "marker": {"boxes": [[150, 120, 2040, 780]],
+               "color": {"lo": [225, 35, 55], "hi": [255, 100, 115]}, "min": 60, "max_height": 14, "min_fill": 0.7,
                # The crosshair, the white dot between the character's name
                # and its bar, is at (1280, 618) live; the owner wants it kept
                # on the monster (2026-11-17). The plate is over the monster's
@@ -89,9 +94,11 @@ COMBAT = {
                # crosshair, y 558 (aim_y 0.3875): the dot lands on the body.
                # Held at y 461 instead, the camera looked down from above.
                # Left out: the character's own name and bar under the dot
-               # (x 1220-1340, y 599-632 live; lower with the camera pulled
-               # out), and the red "Select target." over the screen.
-               "ignore": [[1210, 595, 140, 140], [1150, 320, 260, 50]], "hfov_deg": 74.8, "aim_y": 0.3875},
+               # (x 1220-1340, y 599-632 live; it drifts as the character
+               # runs, read at x 1100-1190 and down to y 690). The red
+               # "Select target." is no bar by its shape: a box over it hid
+               # a target's plate.
+               "ignore": [[1060, 595, 440, 140]], "hfov_deg": 74.8, "aim_y": 0.3875},
     # the camera follows the target while the game walks in and turns the
     # character, as a player watches what they fight (owner, 2026-11-17)
     # a look turns at up to 240 degrees a second, easing in and out

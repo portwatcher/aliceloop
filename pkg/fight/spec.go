@@ -56,13 +56,21 @@ type Key struct {
 // of the recipe's client size. The camera's horizontal field of view
 // turns the mark's place into degrees; AimY is the share of the screen's
 // height the pitch holds the mark at (0 leaves the pitch alone).
+//
+// MaxHeight and MinFill keep marks of a bar's shape: at most MaxHeight
+// pixels tall (client pixels; 0 any) and filling at least MinFill of their
+// bounding box (0 any). Red text, a chat line, a skill's flash or the
+// ground in the colour are taller and sparse (live, 2026-11-17: the
+// camera followed them down to a view from above).
 type Marker struct {
-	Boxes   [][4]int `json:"boxes"`
-	Color   Color    `json:"color"`
-	Min     int      `json:"min"`
-	Ignore  [][4]int `json:"ignore,omitempty"`
-	HFOVDeg float64  `json:"hfov_deg"`
-	AimY    float64  `json:"aim_y,omitempty"`
+	Boxes     [][4]int `json:"boxes"`
+	Color     Color    `json:"color"`
+	Min       int      `json:"min"`
+	Ignore    [][4]int `json:"ignore,omitempty"`
+	HFOVDeg   float64  `json:"hfov_deg"`
+	AimY      float64  `json:"aim_y,omitempty"`
+	MaxHeight int      `json:"max_height,omitempty"`
+	MinFill   float64  `json:"min_fill,omitempty"`
 }
 
 // Color is an inclusive RGB range.
@@ -168,6 +176,8 @@ func (s Spec) Validate(st state.Spec, p Params) error {
 			bad("the marker's aim_y is a share of the screen's height, 0-1")
 		case m.Color.Hi == [3]uint8{}:
 			bad("the marker's colour is not set")
+		case m.MaxHeight < 0 || m.MinFill < 0 || m.MinFill > 1:
+			bad("the marker's max_height is pixels, its min_fill a share 0-1")
 		}
 		for i := range 3 {
 			if m.Color.Lo[i] > m.Color.Hi[i] {

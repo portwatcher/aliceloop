@@ -88,6 +88,37 @@ func TestAionMarkerTakesTheLivePlateColour(t *testing.T) {
 	}
 }
 
+// Only a bar's shape is a mark: red text and red ground below the screen's
+// middle drew the camera down to a view from above (live, 2026-11-17). The
+// selected target's whole plate outweighs a hurt enemy's short bar.
+func TestMarkerTakesOnlyABarsShape(t *testing.T) {
+	m := marker()
+	m.MaxHeight, m.MinFill = 14, 0.7
+	img := image.NewRGBA(image.Rect(0, 0, 1280, 720))
+	red := color.RGBA{230, 20, 20, 255}
+	// ground and text, each of more pixels than the plate: tall, sparse
+	for y := 400; y < 440; y += 2 {
+		for x := 300; x < 420; x += 2 {
+			img.Set(x, y, red)
+		}
+	}
+	for y := 150; y < 168; y++ {
+		for x := 700; x < 760; x += 3 {
+			img.Set(x, y, red)
+		}
+	}
+	for x := 900; x < 912; x++ { // a hurt enemy's short bar
+		for y := 200; y < 205; y++ {
+			img.Set(x, y, red)
+		}
+	}
+	bar(img, 960, 144) // the target's plate, 41x5
+	yaw, _, ok := newMarkerEye(m, []int{1280, 720}).bearing(img)
+	if !ok || math.Abs(yaw-26.57) > 0.3 {
+		t.Fatalf("bearing %.2f %v, want the plate's 26.6", yaw, ok)
+	}
+}
+
 // The machine's calibration replaces the block's camera gains.
 func TestCalibrateFight(t *testing.T) {
 	s := fight.Spec{Marker: marker(), Camera: fight.Camera{YawPxPerDeg: 5}}
