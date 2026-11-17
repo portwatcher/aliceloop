@@ -29,6 +29,61 @@ type fightStep struct {
 	Rounds  int               `json:"rounds,omitempty"`
 	Tries   int               `json:"tries,omitempty"`
 	State   map[string]string `json:"state,omitempty"`
+	// Since the last step: the frames captured and their mean capture
+	// time, the frames the target's mark was found on, and the mouse's
+	// move sent, in pixels (how fast the camera can follow, measured)
+	Frames    int     `json:"frames"`
+	CaptureMS float64 `json:"capture_ms,omitempty"`
+	Marks     int     `json:"marks"`
+	MovedPx   int     `json:"moved_px"`
+}
+
+// fightMeter counts what the fight's loops did between two steps.
+type fightMeter struct {
+	mu                   sync.Mutex
+	frames, marks, moved int
+	capture              time.Duration
+}
+
+func (m *fightMeter) take() (frames int, captureMS float64, marks, moved int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	frames, marks, moved = m.frames, m.marks, m.moved
+	if m.frames > 0 {
+		captureMS = float64(m.capture.Microseconds()) / 1000 / float64(m.frames)
+	}
+	m.frames, m.marks, m.moved, m.capture = 0, 0, 0, 0
+	return
+}
+
+// meteredLive times the captures and adds up the moves.
+type meteredLive struct {
+	fight.IO
+	m *fightMeter
+}
+
+func (l meteredLive) Capture(ctx context.Context) (image.Image, error) {
+	start := time.Now()
+	img, err := l.IO.Capture(ctx)
+	l.m.mu.Lock()
+	l.m.frames++
+	l.m.capture += time.Since(start)
+	l.m.mu.Unlock()
+	return img, err
+}
+
+func (l meteredLive) Move(ctx context.Context, dx, dy int) error {
+	l.m.mu.Lock()
+	l.m.moved += max(dx, -dx) + max(dy, -dy)
+	l.m.mu.Unlock()
+	return l.IO.Move(ctx, dx, dy)
+}
+
+func (l meteredLive) Foreground() bool {
+	if f, ok := l.IO.(fight.Foregrounder); ok {
+		return f.Foreground()
+	}
+	return true
 }
 
 type fightDetail struct {
@@ -95,6 +150,22 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 	var reading sync.WaitGroup
 	busy := make(chan struct{}, 1)
 	defer reading.Wait() // the Maa context is the action's: no reading outlives it
+	meter := &fightMeter{}
+	// The evidence is written on a goroutine of its own: a frame a second
+	// encoded as PNG in the control loop stopped the camera for a moment
+	// every second (2026-11-17). A record that finds the writer behind is
+	// dropped, never waited for.
+	records := make(chan func(), 16)
+	var writing sync.WaitGroup
+	writing.Add(1)
+	go func() {
+		defer writing.Done()
+		for rec := range records {
+			rec()
+		}
+	}()
+	defer writing.Wait()
+	defer close(records)
 	opts := fight.RunOptions{
 		Serial: live.Serial(),
 		Facts:  facts.At,
@@ -102,6 +173,11 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 			if eye != nil {
 				yaw, pitch, ok := eye.bearing(img)
 				facts.SetBearing(yaw, pitch, at, ok)
+				if ok {
+					meter.mu.Lock()
+					meter.marks++
+					meter.mu.Unlock()
+				}
 			}
 			select {
 			case busy <- struct{}{}:
@@ -144,16 +220,20 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 				frame, lastFrame = lastImg, now
 			}
 			mu.Unlock()
+			step.Frames, step.CaptureMS, step.Marks, step.MovedPx = meter.take()
 			values := c.State.Values(c.now())
 			for _, f := range fields {
 				if v, ok := values[f]; ok {
 					step.State[f] = v
 				}
 			}
-			c.record(node.Combat+".step", task, true, step, nil, frame)
+			select {
+			case records <- func() { c.record(node.Combat+".step", task, true, step, nil, frame) }:
+			default:
+			}
 		},
 	}
-	res, err := fight.Run(rctx, e, fightLive{live}, opts)
+	res, err := fight.Run(rctx, e, meteredLive{IO: fightLive{live}, m: meter}, opts)
 	ok := err == nil && (res.Fought() || res.Outcome == fight.OutcomeExit || res.Outcome == fight.OutcomeStopped ||
 		res.Outcome == fight.OutcomeNoFight && p.Mode == fight.ModeDefend)
 	if err == nil && !ok {
