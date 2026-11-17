@@ -106,8 +106,15 @@ COMBAT = {
                "ignore": [[1060, 595, 440, 140]], "hfov_deg": 74.8, "aim_y": 0.3875},
     # the camera follows the target while the game walks in and turns the
     # character, as a player watches what they fight (owner, 2026-11-17)
-    # a look turns at up to 240 degrees a second, easing in and out
-    "camera": {"yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6, "follow": True, "look_deg_per_s": 240},
+    # a look turns at up to 240 degrees a second, easing in and out.
+    # lag_ms: how long a mouse move takes to show on a frame. A fight's
+    # frame comes 20 times a second (43 ms a capture, live 2026-11-18);
+    # guessed at the default 150 ms the engine took moves already on the
+    # screen for moves to come, stopped short of the target and crept the
+    # rest in jerks. 40 ms settles in one motion for a real lag of 40-300 ms
+    # in the simulated world.
+    "camera": {"yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6, "follow": True, "look_deg_per_s": 240,
+               "lag_ms": 40},
     # a level 4 monster dies to one or two blows: its bar goes full, half,
     # gone within half a second and the chat names no kill, so a target
     # that went after its health fell at all was killed

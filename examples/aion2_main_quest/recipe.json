@@ -10145,6 +10145,7 @@
     "camera": {
       "yaw_px_per_degree": 7.2,
       "pitch_px_per_degree": 13.6,
+      "lag_ms": 40,
       "look_deg_per_s": 240,
       "follow": true,
       "turn": {

@@ -213,6 +213,41 @@ func TestATimeLimitAfterKillsIsNoFailure(t *testing.T) {
 	want(t, w.fight(engine(t, p), time.Minute), OutcomeFailed, CodeTimeout)
 }
 
+// The camera turns at a target in one smooth motion when the engine's lag
+// guess is short of the real lag: frames 20 a second, shown 100 ms late.
+// The default 150 ms, longer than a fight's frames came live (2026-11-18),
+// took commands already on the screen for ones still to come: the turn
+// stopped 10 degrees short and crept the rest a pixel at a time.
+func TestTheCameraSettlesWithoutStalling(t *testing.T) {
+	m := polar(25, 25)
+	m.invulnerable = true
+	w := newWorld(m)
+	w.target = m
+	w.autoLock, w.arc = false, 360
+	w.frameEvery, w.frameLag = 50*time.Millisecond, 100*time.Millisecond
+	p := gameDriven(true)
+	p.Approach = Approach{Kind: Manual, Key: "F10"}
+	p.Acquire = Acquire{Kind: AcquireKey, Key: "TAB", Tries: 1, LookDeg: 90}
+	p.Reach, p.Lead = 1, 0
+	p.Camera.LagMS = 40
+	w.fight(engine(t, p), 2*time.Second)
+	settle, stalls, started := time.Duration(-1), 0, false
+	for _, tk := range w.log {
+		started = started || tk.out.DX != 0
+		if !started || settle >= 0 {
+			continue
+		}
+		if math.Abs(tk.yaw) <= 3 {
+			settle = tk.at
+		} else if tk.out.DX == 0 {
+			stalls++
+		}
+	}
+	if settle < 0 || settle > time.Second || stalls > 2 {
+		t.Fatalf("settled within 3 degrees at %v with %d ticks of no turn: want within 1 s, no stall", settle, stalls)
+	}
+}
+
 // A target whose mark the engine cannot find (live, 2026-11-17: a
 // watchstone's plate has no health bar, and the approach looked for it in
 // circles until it gave the target up): the approach's key is held and
