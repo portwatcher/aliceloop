@@ -83,9 +83,18 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 	start := time.Now()
 	var mu sync.Mutex // the log, between the two loops
 	var lastImg image.Image
-	var lastStep, lastFrame time.Time
+	var lastStep, lastFrame, lastCapture time.Time
 	var lastPhase string
 	taps := map[string]int{}
+	// Two rates (docs/combat.md §3): the target's mark is measured on every
+	// frame, a few milliseconds of pixels; the state's readings, OCR mostly,
+	// take a frame of their own on a goroutine of their own and the newest
+	// frame when they are done. Read one after the other, the mark came
+	// three times a second and the camera turned in jerks (live,
+	// 2026-11-17).
+	var reading sync.WaitGroup
+	busy := make(chan struct{}, 1)
+	defer reading.Wait() // the Maa context is the action's: no reading outlives it
 	opts := fight.RunOptions{
 		Serial: live.Serial(),
 		Facts:  facts.At,
@@ -94,11 +103,25 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 				yaw, pitch, ok := eye.bearing(img)
 				facts.SetBearing(yaw, pitch, at, ok)
 			}
-			c.updateStateFor(ctx, img, fields)
-			facts.Frame(at)
+			select {
+			case busy <- struct{}{}:
+				reading.Add(1)
+				go func() {
+					defer func() { <-busy; reading.Done() }()
+					c.updateStateFor(ctx, img, fields)
+					facts.Frame(at)
+				}()
+			default:
+			}
 			mu.Lock()
 			lastImg = img
 			mu.Unlock()
+			// a frame every markEvery at most: the captures share the
+			// elevated helper's pipe with the input
+			if wait := markEvery - time.Since(lastCapture); wait > 0 {
+				time.Sleep(wait)
+			}
+			lastCapture = time.Now()
 			return nil
 		},
 		OnTick: func(now time.Time, out fight.Output) {
@@ -142,6 +165,10 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 	c.record(node.Combat, task, ok, fightDetail{Result: res, Unconfirmed: e.Unconfirmed()}, err, frame)
 	return ok
 }
+
+// markEvery is the least time between two of a fight's captures: the
+// target's mark at up to 20 frames a second.
+const markEvery = 50 * time.Millisecond
 
 // fightLive is the session's driver as pkg/fight's IO (Foreground included).
 type fightLive struct{ LiveInput }
