@@ -42,7 +42,12 @@ COMBAT = {
         "fight.frozen": decide.f("ui.hud", **{"is": False}),
     },
     "numbers": {"target.hp": "target.hp", "target.distance": "target.distance", "self.hp": "self.hp"},
-    "acquire": {"kind": "on_attack"},
+    # Tab selects the nearest enemy; the game's own selection on attack
+    # reaches only the monsters beside the character, and with those dead
+    # the held macro swung at the air while others stood 10 m off (live,
+    # 2026-11-17). Nothing selected after three Tabs: the camera turns 90
+    # degrees and Tab again, a whole turn at most, as a player looks round.
+    "acquire": {"kind": "key", "key": "TAB", "look_deg": 90},
     "face": "auto",
     "approach": {"kind": "auto"},
     "rotation": {"kind": "hold", "key": "F10"},

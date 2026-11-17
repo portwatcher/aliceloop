@@ -5,8 +5,8 @@ the combat block without the main quest (the owner's wish, 2026-11-17).
 
 Not one of the manifest's entries: a run of the main quest never farms.
 The loop fights a selected enemy within the chase, answers a hit, and with
-nothing selected holds the macro so that the game selects an enemy nearby;
-when that finds none the farm ends. A selected object or a far enemy is let
+nothing selected starts a fight that selects the nearest enemy with Tab
+(looking round 90 degrees at a time); when that finds none the farm ends. A selected object or a far enemy is let
 go with Esc, a tutorial window or a menu closed with Esc; a death stops it.
 """
 
@@ -53,8 +53,8 @@ def define():
                                any_(FORBIDDEN, f("target.kind", eq="object"), f("target.distance", min=26)))),
           {"readings": [presence("hud", "Hud")], "when": {"roi": "hud", "not_empty": True}, "key": ESC},
           L, retry, post=500, max_hit=100)
-    # nothing selected: the fight holds the macro and the game selects an
-    # enemy nearby; a fight that finds none fails, and the farm ends there
+    # nothing selected: the fight selects the nearest enemy with Tab; a
+    # fight that finds none fails, and the farm ends there
     fight("FM.Seek", cond(all_(WORLD, f("target.kind", eq="none"))), {"timeout_ms": 120000},
           L, refs("FM.Done"), max_hit=FARM_MAX)
     # loading screens, cut-ins, a dialogue: wait without input

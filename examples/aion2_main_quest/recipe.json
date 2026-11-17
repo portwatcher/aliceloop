@@ -10103,7 +10103,9 @@
       "aim_y": 0.4
     },
     "acquire": {
-      "kind": "on_attack"
+      "kind": "key",
+      "key": "TAB",
+      "look_deg": 90
     },
     "face": "auto",
     "approach": {

@@ -13,7 +13,9 @@ import (
 // aion2 is the Aion 2 main quest's profile since the owner's settings of
 // 2026-11-17: an attack selects an enemy nearby and the game walks the
 // character to it and turns it; the macro on F10 runs every attack. The
-// recipe's combat block (examples/aion2_main_quest/gen/generate.py).
+// recipe's combat block (examples/aion2_main_quest/gen/generate.py) as the
+// owner played the recording, selecting by attacking; the recipe since
+// selects with Tab, the attack's selection reaching too short.
 func aion2() Profile {
 	return Profile{
 		Roles: []string{RoleTarget, RoleWanted, RoleForbidden, RoleTargetHP, RoleDistance, RoleSelfHP, RoleHit,

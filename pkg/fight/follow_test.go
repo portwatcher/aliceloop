@@ -52,6 +52,31 @@ func TestTheCameraFollowsATargetTheGameWalksTo(t *testing.T) {
 	}
 }
 
+// An enemy beyond the reach of the game's selection on attack (live,
+// 2026-11-17: the macro swung at the air with monsters 10 m off): Tab
+// selects it, the macro held walks the character there, the camera
+// follows. Nothing is swung before a target is selected.
+func TestTabSelectsAnEnemyTheAttackDoesNotReach(t *testing.T) {
+	w := newWorld(polar(12, 25))
+	w.autoLock, w.autoApproach, w.arc = false, true, 360
+	p := gameDriven(true)
+	p.Acquire = Acquire{Kind: AcquireKey, Key: "TAB", LookDeg: 90}
+	r := w.fight(engine(t, p), time.Minute)
+	want(t, r, OutcomeKilled, "")
+	tabbed := false
+	for _, tk := range w.log {
+		for _, tap := range tk.out.Taps {
+			tabbed = tabbed || tap.Key == "TAB"
+		}
+		if !tabbed && len(tk.out.Hold) > 0 {
+			t.Fatalf("held %v at %v before any Tab", tk.out.Hold, tk.at)
+		}
+	}
+	if !tabbed {
+		t.Fatal("no Tab")
+	}
+}
+
 // A target the screen does not show (behind the character, or hidden
 // where the character's own bar is ignored) is not looked for: the game
 // turns the character, and the camera stays where it is.

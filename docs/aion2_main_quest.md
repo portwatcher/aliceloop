@@ -54,7 +54,7 @@ recognition is a condition on the state, and an unknown field never makes one ho
 | `MQ.Defend` | hit within the last 3 s (the HP or the shield fell) with no fight engaged | the fight as a defence (`mode: defend`): it starts at once on the state's evidence of the hit, never on a forbidden target |
 | `MQ.Moving` | auto-move walking | none |
 | `MQ.Interact`, `MQ.DgInteract` | an interaction prompt at the objective (5 m or less), or any in a dungeon | F |
-| `MQ.Target` | a defeat objective, at it (5 m or less), nothing selected | the fight, whose held F10 selects an enemy nearby |
+| `MQ.Target` | a defeat objective, at it (5 m or less), nothing selected | the fight, which selects the nearest enemy with Tab |
 | `MQ.Cycle`, `MQ.DgTarget` | a defeat objective: the selected enemy forbidden or beyond the chase; nothing selected in a dungeon | Tab |
 | `MQ.FlyUp`, `MQ.Fly` | the Subspace, an objective that is not a talk, on the ground or flying | the flight at the red diamond ([design §5](design.md)) |
 | `MQ.DgFollow`, `MQ.DgCoastal`, `MQ.DgCoastalDeep`, `MQ.DgUgaros0`–`5` | the dungeon by its name over the minimap and the objective | the follow leg on its 3D map ([follow.md](follow.md)) |
@@ -66,8 +66,9 @@ recognition is a condition on the state, and an unknown field never makes one ho
 **Farm: the fight alone** (2026-11-17, `gen/farm.py`). For testing the fight without the quest,
 `aliceloop run - examples/aion2_main_quest --entry Farm:10m` runs only the `Farm` loop on the monsters around the
 character; it is not a manifest entry, so a run of the main quest never farms. `FM.Fight` fights a selected enemy
-within 25 m (not a trap or a quest object), `FM.Defend` answers a hit, `FM.Seek` holds F10 with nothing selected
-so that the game selects an enemy nearby, and the farm ends when that finds none; `FM.Drop` lets go of a
+within 25 m (not a trap or a quest object), `FM.Defend` answers a hit, `FM.Seek` with nothing selected
+starts a fight that selects the nearest enemy with Tab, turning 90° at a time to look round, and the farm ends
+when that finds none; `FM.Drop` lets go of a
 selected object or an enemy beyond 25 m with Esc, `FM.Popup` and `FM.Menu` close windows with Esc, a death
 stops the run. Each fight that ends with its target gone or hurt counts as progress, so the three-minute stall
 does not stop a farm whose quest tracker stands still. On the owner's recording of 2026-11-17 the loop's
