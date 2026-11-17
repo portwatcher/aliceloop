@@ -64,14 +64,16 @@ COMBAT = {
               "when": decide.f("self.hp", max_ratio=0.4)}],
     "move": {"forward": "W", "back": "S", "left": "A", "right": "D", "jump": "SPACE"},
     # The selected enemy's name plate: its health bar under the name,
-    # (248-255, 66-82, 72-95) on the owner's recording of 2026-11-17, 1000-
+    # exactly (240, 49, 76) on a live capture (2026-11-17: a range from 50
+    # green up missed it, and the camera followed nothing), (248-255, 66-82,
+    # 72-95) on the owner's compressed recording of the same day, 1000-
     # 1420 pixels at full health and some 160 at an eighth, followed on
     # every frame with a target; an enemy fighting nearby shows one too, the
     # character's own bar the same red at the screen's centre (ignored, with
     # the red "Select target." over it). The old range, measured on
     # 2026-11-03, stopped at 72 green and lost the plate on many frames.
     "marker": {"boxes": [[150, 120, 2040, 440], [150, 560, 2260, 640]],
-               "color": {"lo": [235, 50, 55], "hi": [255, 100, 115]}, "min": 60,
+               "color": {"lo": [225, 35, 55], "hi": [255, 100, 115]}, "min": 60,
                "ignore": [[1180, 520, 200, 230], [1150, 320, 260, 50]], "hfov_deg": 74.8, "aim_y": 0.4},
     # the camera follows the target while the game walks in and turns the
     # character, as a player watches what they fight (owner, 2026-11-17)

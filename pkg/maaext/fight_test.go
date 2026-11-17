@@ -1,9 +1,12 @@
 package maaext
 
 import (
+	"encoding/json"
 	"image"
 	"image/color"
 	"math"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -54,6 +57,34 @@ func TestMarkerBearing(t *testing.T) {
 	bar(small, 480, 72)
 	if yaw, _, ok := newMarkerEye(marker(), []int{1280, 720}).bearing(small); !ok || math.Abs(yaw-26.57) > 0.5 {
 		t.Fatalf("on a half-size frame the bearing is %.2f %v", yaw, ok)
+	}
+}
+
+// The Aion 2 recipe's marker holds the plate's bar as a live capture shows
+// it, (240, 49, 76), and as the owner's compressed recording does,
+// (253, 74, 82): a range from 50 green up missed every live frame and the
+// camera followed nothing (2026-11-17).
+func TestAionMarkerTakesTheLivePlateColour(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "examples", "aion2_main_quest", "recipe.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var r struct {
+		Combat fight.Spec `json:"combat"`
+	}
+	if err := json.Unmarshal(raw, &r); err != nil || r.Combat.Marker == nil {
+		t.Fatalf("no marker in the recipe's combat block: %v", err)
+	}
+	for _, c := range [][3]uint8{{240, 49, 76}, {253, 74, 82}} {
+		img := image.NewRGBA(image.Rect(0, 0, 2560, 1440))
+		for dy := range 10 {
+			for dx := range 142 {
+				img.Set(900+dx, 610+dy, color.RGBA{c[0], c[1], c[2], 255})
+			}
+		}
+		if _, _, ok := newMarkerEye(r.Combat.Marker, []int{2560, 1440}).bearing(img); !ok {
+			t.Errorf("a plate's bar of %v is not found", c)
+		}
 	}
 }
 
