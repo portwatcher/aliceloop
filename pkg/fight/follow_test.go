@@ -160,6 +160,28 @@ func TestWalksInWithTheCameraOnTheTarget(t *testing.T) {
 	}
 }
 
+// Only a far enemy in front, one not to fight, and a near one behind (live,
+// 2026-11-17: the fight let the far one go and ended, the next took it
+// again, and the camera never turned): the far one is let go, the camera
+// turns, Tab finds the one behind.
+func TestTurnsRoundPastAFarEnemyAhead(t *testing.T) {
+	far := polar(28, 5)
+	far.unwanted = true
+	w := newWorld(far, polar(8, 100))
+	w.autoLock, w.arc, w.tabInView, w.lockRange = false, 360, true, 40
+	p := gameDriven(true)
+	p.Approach = Approach{Kind: Manual, Key: "F10"}
+	p.Acquire = Acquire{Kind: AcquireKey, Key: "TAB", Tries: 1, LookDeg: 90}
+	p.Camera.LookDegPerS = 240
+	p.Reach, p.Lead = 3, 2
+	p.Timing.SelectEveryMS = 700
+	r := w.fight(engine(t, p), time.Minute)
+	want(t, r, OutcomeKilled, "")
+	if r.Kills != 1 || !slices.Contains(w.mobs, far) {
+		t.Fatalf("kills %d, the far one still there %v: want the one behind killed", r.Kills, slices.Contains(w.mobs, far))
+	}
+}
+
 // A target whose mark the engine cannot find (live, 2026-11-17: a
 // watchstone's plate has no health bar, and the approach looked for it in
 // circles until it gave the target up): the approach's key is held and

@@ -82,10 +82,11 @@ COMBAT = {
     # 2026-11-03, stopped at 72 green and lost the plate on many frames.
     "marker": {"boxes": [[150, 120, 2040, 440], [150, 560, 2260, 640]],
                "color": {"lo": [225, 35, 55], "hi": [255, 100, 115]}, "min": 60,
-               # the pitch holds the plate at 32% of the height (y 461), above
-               # the box left out for the character's own bar (from y 520):
-               # held at 40% (y 576) a plate straight ahead vanished into it
-               "ignore": [[1180, 520, 200, 230], [1150, 320, 260, 50]], "hfov_deg": 74.8, "aim_y": 0.32},
+               # no aim_y: the camera follows the target sideways only. Held
+               # at a height of the screen, a near target's low plate pitched
+               # the camera down to a view from above (live, 2026-11-17), as
+               # no player looks at what they fight
+               "ignore": [[1180, 520, 200, 230], [1150, 320, 260, 50]], "hfov_deg": 74.8},
     # the camera follows the target while the game walks in and turns the
     # character, as a player watches what they fight (owner, 2026-11-17)
     # a look turns at up to 240 degrees a second, easing in and out

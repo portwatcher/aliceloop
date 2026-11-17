@@ -10099,8 +10099,7 @@
           50
         ]
       ],
-      "hfov_deg": 74.8,
-      "aim_y": 0.32
+      "hfov_deg": 74.8
     },
     "acquire": {
       "kind": "key",

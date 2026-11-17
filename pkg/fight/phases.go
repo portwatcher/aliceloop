@@ -65,13 +65,29 @@ func (e *Engine) acquire(dt time.Duration, f Facts, out *Output) {
 // drop lets go of a target not to fight. A select key passes on to the
 // next enemy, a few times; a game that selects by attacking would take
 // the same target again, so the fight ends and the recipe moves on.
-func (e *Engine) drop(out *Output) {
+func (e *Engine) drop(dt time.Duration, out *Output) {
+	if e.lookLeft > 0 {
+		e.lookLeft -= e.sweep(dt, e.lookLeft, out)
+		return
+	}
 	if e.p.Acquire.Kind == AcquireKey && e.drops < maxDrops {
 		if e.dropAt == never || e.t-e.dropAt >= ms(e.p.Timing.SelectEveryMS) {
 			out.Taps = append(out.Taps, Tap{Key: e.p.Acquire.Key, HoldMS: tapMS})
 			e.dropAt = e.t
 			e.drops++
 		}
+		return
+	}
+	if e.p.Acquire.Kind == AcquireKey && e.p.Acquire.LookDeg > 0 && e.dropLooked < 360 {
+		// every enemy the key passes to here is one not to fight (beyond
+		// the chase): let it go and look elsewhere, as a player turns round
+		// when nothing near is in front (live, 2026-11-17: the fight ended
+		// on the far one ahead, and the next took it again, never turning)
+		e.release(out)
+		e.dropping = false
+		e.lookLeft = e.p.Acquire.LookDeg
+		e.dropLooked += e.p.Acquire.LookDeg
+		e.drops, e.dropAt = 0, never
 		return
 	}
 	e.release(out)

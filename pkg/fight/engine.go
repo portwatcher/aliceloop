@@ -181,7 +181,10 @@ type Engine struct {
 	tries    int
 	looked   float64
 	lookLeft float64
-	sweepV   float64       // the look's rate now, degrees a second
+	// dropLooked: how far the fight turned to look past targets not to
+	// fight, a whole turn at most
+	dropLooked float64
+	sweepV     float64 // the look's rate now, degrees a second
 	sweepAt  time.Duration // the fight's clock at the look's last tick
 	gaveUp   bool
 	dropAt   time.Duration
@@ -499,7 +502,7 @@ func (e *Engine) act(now time.Time, dt time.Duration, f Facts, out *Output) {
 	case PhaseAcquire:
 		e.acquire(dt, f, out)
 	case PhaseDrop:
-		e.drop(out)
+		e.drop(dt, out)
 	case PhasePrepare:
 		e.pressFirst(KeyPrepare, f, out)
 	case PhaseApproach:
