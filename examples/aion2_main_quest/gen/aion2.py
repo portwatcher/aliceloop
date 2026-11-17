@@ -131,9 +131,10 @@ def gated(name, recognition, require, nxt, err, post=500, max_hit=None, pre=0, r
     add(n)
 
 
-def fight(name, recognition, combat, nxt, err, post=300, max_hit=None):
-    """A whole fight in one AliceCombat action (pkg/combat)."""
-    n = {"name": name, "recognition": recognition, "action": {"type": "AliceCombat", "combat": combat},
+def fight(name, recognition, params, nxt, err, post=300, max_hit=None):
+    """A whole fight in one AliceCombat action by the recipe's combat block
+    (pkg/fight); params are this fight's own (a defence, its time limit)."""
+    n = {"name": name, "recognition": recognition, "action": {"type": "AliceCombat", "fight": params},
          "next": nxt, "on_error": err, "rate_limit_ms": 300, "pre_delay_ms": 0, "post_delay_ms": post}
     if max_hit is not None:
         n["max_hit"] = max_hit

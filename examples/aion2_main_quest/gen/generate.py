@@ -22,54 +22,46 @@ from aion2 import nodes, screens
 
 readings.define()
 
-# A fight (docs/combat.md): the fields every fight shares. Boxes are client
-# pixels of the 2560x1440 client, measured on live frames on 2026-11-03
-# unless said otherwise; the name colour is widened for the walkthroughs and
-# not yet measured live (docs/aion2_facts.md §8).
-COMBAT_SPEC = {
-    "client_size": [2560, 1440],
-    "name": [1000, 30, 600, 50], "name_color": {"lo": [165, 135, 0], "hi": [255, 235, 115]}, "name_min": 300,
-    # the field above the HUD, the minimap and the tracker; the character's
-    # own bar, the same red at the screen's centre, is ignored
-    "marker": [[150, 120, 2040, 440], [150, 560, 2260, 640]],
-    "marker_color": {"lo": [210, 35, 60], "hi": [255, 72, 165]}, "marker_min": 30,
-    "ignore": [[1180, 520, 200, 230]],
-    # 984-1226 red at 774/919 HP: full is 288 px from 939
-    "hp": [939, 1284, 288, 3], "hp_color": {"lo": [170, 0, 20], "hi": [255, 90, 160]},
-    "skills": [
-        # each slot's ready level is learned from its icon; R and T are
-        # guesses for the two slots after E (docs/aion2_facts.md §2)
-        {"name": "potion", "key": "X", "slot": [932, 1312, 36, 36], "hp_below": 0.4, "no_target": True, "interval_ms": 3000},
-        {"name": "skill_e", "key": "E", "slot": [1488, 1378, 42, 40]},
-        {"name": "skill_2", "key": "R", "slot": [1550, 1378, 42, 40]},
-        {"name": "skill_3", "key": "T", "slot": [1613, 1378, 42, 40]},
-        {"name": "left", "key": "LMB", "interval_ms": 500},
-        {"name": "right", "key": "RMB", "interval_ms": 500},
-    ],
+# The game's fight (docs/combat.md §9, §13), declared once; each fight's
+# node adds its own limits. The owner's settings (2026-11-17): the game's
+# macro on F10 runs every attack skill, an attack selects an enemy nearby
+# and walks the character to it, turning it; the camera is the player's.
+# The engine holds F10 and watches the target's health fall.
+COMBAT = {
+    "roles": {
+        "target.present": decide.f("target.present", **{"is": True}),
+        # an enemy within the chase, never a trap or a quest object
+        "target.wanted": decide.all_(decide.ENEMY, decide.not_(decide.FORBIDDEN), decide.NEAR(25)),
+        "target.forbidden": decide.FORBIDDEN,
+        "self.hit": decide.HIT,
+        # a conversation or a death ends a fight at once
+        "fight.exit": decide.f("ui.screen", **{"in": ["dialogue", "choice", "dead"]}),
+        # a cut-in hides the HUD: no input, the fight's clock stops
+        "fight.frozen": decide.f("ui.hud", **{"is": False}),
+    },
+    "numbers": {"target.hp": "target.hp", "target.distance": "target.distance", "self.hp": "self.hp"},
+    "acquire": {"kind": "on_attack"},
+    "face": "auto",
+    "approach": {"kind": "auto"},
+    "rotation": {"kind": "hold", "key": "F10"},
+    # Shift is the evasion on foot; the macro's key is let go first
+    "evade": {"key": "SHIFT", "release": True, "min_interval_ms": 3000},
+    "deselect": "ESC",
+    # blows land from 2-5 m on the distance's reading; one dash struck from
+    # 11 m (own recording, 2026-11-17)
+    "reach": 5,
+    # a potion while the macro is held, the macro kept (owner, 2026-11-17)
+    "keys": [{"name": "potion", "key": "X", "phase": "any", "min_interval_ms": 3000,
+              "when": decide.f("self.hp", max_ratio=0.4)}],
+    "move": {"forward": "W", "back": "S", "left": "A", "right": "D", "jump": "SPACE"},
+    "camera": {"yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6},
+    # a level 4 monster dies to one or two blows: its bar goes full, half,
+    # gone within half a second and the chat names no kill, so a target
+    # that went after its health fell at all was killed
+    "timing": {"kill_hp": 0.95},
 }
-# level_deg: every fight first pushes the camera down to its limit and
-# raises it 55 degrees, the view ahead (live test, 2026-11-14: a camera
-# left facing the sky saw no enemy); look_deg: with nothing to select it
-# turns 60 degrees and selects again, all round
-COMBAT = {"spec": COMBAT_SPEC, "hfov_deg": 74.8, "yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6,
-          "level_deg": 55, "look_deg": 60,
-          # the pitch holds the target's overhead bar at 40% of the screen's
-          # height: walking in slid it off the bottom (live, 2026-11-14)
-          "aim_y": 0.4,
-          # the checks (far, unwanted, forbidden, hit, the target) once a
-          # second; the frames between aim: a check costs half a second
-          "check_every_ms": 1000,
-          # the camera holds the target tight and the character walks in
-          # only when nearly facing it: a 3 degree dead band and walking
-          # within 30 degrees left the target off to one side, sliding
-          # off the screen as the character closed in (live, 2026-11-14)
-          "face_deg": 12, "aim_deadband_deg": 1.5, "aim_response": 8, "camera_lag_ms": 150,
-          # A and D in turn while in reach, as a player moves in a fight
-          # (the owner wants it kept, 2026-11-14); the camera must hold
-          # the target meanwhile
-          "strafe_ms": 2500, "evade": "SHIFT", "exit": ["Dlg.Icon", "Dead"], "end_after_ms": 3000}
 
-decide.define(COMBAT)
+decide.define()
 
 # The camera's calibration at the start of a run (docs/selfcal.md) on a calm
 # view of the world: the HUD up, nothing selected, no menu.
@@ -111,6 +103,6 @@ def attachments():
 recipe = {"version": "aliceloop.recipe/1", "name": "aion2_main_quest", "game": game,
           "client_size": [2560, 1440], "entry": "MainQuest", "nodes": nodes, "screens": screens,
           "avoid": avoid, "attachments": attachments(), "entries": entries, "recoveries": decide.RECOVERIES,
-          "self_calibrate": self_calibrate, "state": facts.STATE}
+          "self_calibrate": self_calibrate, "state": facts.STATE, "combat": COMBAT}
 with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
     json.dump(recipe, f, ensure_ascii=False, indent=2)

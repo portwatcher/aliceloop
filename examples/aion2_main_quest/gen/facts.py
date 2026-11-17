@@ -62,6 +62,10 @@ STATE = {
         reading("twarm", "Tgt.Warm", hud=True),
         reading("tquest", "Tgt.Quest", hud=True),
         reading("thurt", "Tgt.Hurt", hud=True),
+        # a fight's numbers on every frame: only with a target, so that no
+        # bar is no health of 0
+        {"name": "thp", "node": "Tgt.Hp", "kind": "presence", "valid_when": {"field": "target.present", "is": True}},
+        reading("ttot", "Tgt.ToT", hud=True),
         reading("tname", "St.TgtText", "text", every=300, hud=True),
         # every frame: a fight walks in until the distance says it is in
         # reach, and a distance a second late ran past the target (live,
@@ -134,6 +138,12 @@ STATE = {
          "estimate": {"hold_ms": 1500, "keep": 2}},
         {"name": "target.quest", "type": "bool", "from": "tquest", "estimate": {"hold_ms": 1500}},
         {"name": "target.hurt", "type": "bool", "from": "thurt", "estimate": {"hold_ms": 1500}},
+        # the target's health from its bar's red (5300 pixels full), a
+        # percentage; forgotten when the target goes
+        {"name": "target.hp", "type": "gauge", "from": "thp", "full": 5300, "estimate": {"hold_ms": 1500},
+         "invalidate_on": ["target.present"]},
+        # the target attacks the character: the target of the target is shown
+        {"name": "target.aggro", "type": "bool", "from": "ttot", "estimate": {"hold_ms": 1500}},
         # OCR loses single digits and misreads ("1m" read "me", "10m" "0m"):
         # no faster than 15 m/s, forgotten when the target goes or changes
         # kind (its name's OCR varies too much). No median: the median of

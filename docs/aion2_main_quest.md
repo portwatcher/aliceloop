@@ -47,14 +47,15 @@ recognition is a condition on the state, and an unknown field never makes one ho
 | --- | --- | --- |
 | `MQ.Revive`, `MQ.Dead` | the death screen | the free "Default Resurrection", at most 3 a run; a fourth death raises a `death` blocker |
 | `MQ.Popup`, `MQ.Complete`, `MQ.Rewards`, `MQ.Dialogue`, `MQ.Menu` | the screen is a tutorial window, a quest's completion window, a dungeon's rewards, a cinematic dialogue, a game menu | Esc, F, F, F every 180 ms until the HUD is back, Esc; each key authorized again on a fresh frame |
-| `MQ.DgBoss` | Clione, a defeat objective, the Lake Guardian selected | the boss fight (walks at it on the camera's heading while far: it has no overhead bar) |
+| `MQ.DgBoss` | Clione, a defeat objective, the Lake Guardian selected | the boss fight: the recipe's fight, wanting the boss by its name |
 | `MQ.Cast` | a cast (its bar, or its label when a subtitle hides the bar) | none: not broken off |
-| `MQ.Fight` | the world or the Subspace, an enemy selected that is not forbidden and is engaged: a quest enemy within 25 m, any enemy within 20 m unless the objective is a walk, or a hurt one within 10 m; no "F Talk" prompt | one `AliceCombat` ([combat.md](combat.md)) that reads its target, far, unwanted, forbidden and hit from the same state |
+| `MQ.Fight` | the world or the Subspace, an enemy selected that is not forbidden and is engaged: a quest enemy within 25 m, any enemy within 20 m unless the objective is a walk, a hurt one within 10 m, or one attacking the character within 25 m; no "F Talk" prompt | one `AliceCombat` by the recipe's `combat` block ([combat.md §9, §13](combat.md)): F10 held, the game selecting, walking in and turning |
 | `MQ.DgFight` | a story dungeon, an enemy selected within 25 m, not forbidden | the same fight |
-| `MQ.Defend` | hit within the last 3 s (the HP or the shield fell) with no fight engaged | a defence that starts at once on the state's evidence of the hit, never on a forbidden target |
+| `MQ.Defend` | hit within the last 3 s (the HP or the shield fell) with no fight engaged | the fight as a defence (`mode: defend`): it starts at once on the state's evidence of the hit, never on a forbidden target |
 | `MQ.Moving` | auto-move walking | none |
 | `MQ.Interact`, `MQ.DgInteract` | an interaction prompt at the objective (5 m or less), or any in a dungeon | F |
-| `MQ.Cycle`, `MQ.Target`, `MQ.DgTarget` | a defeat objective: the selected enemy forbidden or beyond the chase; nothing selected at the objective or in a dungeon | Tab |
+| `MQ.Target` | a defeat objective, at it (5 m or less), nothing selected | the fight, whose held F10 selects an enemy nearby |
+| `MQ.Cycle`, `MQ.DgTarget` | a defeat objective: the selected enemy forbidden or beyond the chase; nothing selected in a dungeon | Tab |
 | `MQ.FlyUp`, `MQ.Fly` | the Subspace, an objective that is not a talk, on the ground or flying | the flight at the red diamond ([design §5](design.md)) |
 | `MQ.DgFollow`, `MQ.DgCoastal`, `MQ.DgCoastalDeep`, `MQ.DgUgaros0`–`5` | the dungeon by its name over the minimap and the objective | the follow leg on its 3D map ([follow.md](follow.md)) |
 | `MQ.DgNav` | elsewhere in a story dungeon | the run's model chooses one move from the screen; at most 400 a run |

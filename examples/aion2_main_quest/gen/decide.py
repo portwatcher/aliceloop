@@ -33,12 +33,6 @@ def not_(c):
     return {"not": c}
 
 
-def state_node(name, c):
-    """A recognition-only AliceState node, for a fight's far, target,
-    unwanted, forbid and hit."""
-    add({"name": name, "recognition": cond(c), "action": {"type": "DoNothing"}})
-
-
 WORLD = f("ui.screen", eq="world")
 IN_DUNGEON = f("place.kind", eq="dungeon")
 # where the game's own auto-move works: the world and the Subspace, not a
@@ -52,17 +46,6 @@ FORBIDDEN = f("target.class", **{"in": ["trap", "object"]})
 HIT = any_(f("self.hp", falling_ms=3000), f("self.shield", falling_ms=3000))
 NEAR = lambda m: f("target.distance", max=m)  # noqa: E731
 
-# What a fight reads from the shared state (pkg/combat via its nodes): the
-# target it fights is the dispatch's enemy, far is 5 m or more read (an
-# unread distance is fought where it stands), unwanted is a target that is
-# no quest enemy at 21-25 m or beyond the 25 m chase, forbidden one it
-# never attacks, hit the state's hit.
-state_node("Fs.Enemy", all_(ENEMY, not_(FORBIDDEN)))
-state_node("Fs.Far", f("target.distance", min=5))
-state_node("Fs.Unwanted", any_(f("target.distance", min=26), all_(f("target.distance", min=21), f("target.quest", **{"is": False}))))
-state_node("Fs.Forbidden", FORBIDDEN)
-state_node("Fs.Hit", HIT)
-
 ENGAGED = any_(
     # a quest enemy within the chase
     all_(f("target.quest", **{"is": True}), NEAR(25)),
@@ -72,12 +55,14 @@ ENGAGED = any_(
     all_(NEAR(20), not_(f("task.verb", **{"in": ["go", "talk"]}))),
     # a fight going on nearby: an enemy already hurt within 10 m
     all_(NEAR(10), f("target.hurt", **{"is": True})),
+    # an enemy attacking the character (the target of the target)
+    all_(NEAR(25), f("target.aggro", **{"is": True})),
 )
 
 
-def define(combat):
-    """The dispatch loop; combat is the fight's parameters (the spec, keys,
-    gains) shared by every fight."""
+def define():
+    """The dispatch loop. Every fight fights by the recipe's combat block
+    (generate.py); a node gives only its own limits."""
     from dungeons import dungeon_candidates, define as define_dungeons
 
     loop = ["MQ.Revive", "MQ.Dead",
@@ -125,21 +110,19 @@ def define(combat):
     # not broken off; a hit with no fight engaged is answered by a defence
     # that starts at once on the state's evidence of the hit; an
     # auto-move walks on by itself.
-    fight("MQ.Defend", cond(all_(WORLD, HIT)),
-          dict(combat, target="Fs.Enemy", forbid="Fs.Forbidden", hit="Fs.Hit", wait_for_hit_ms=1500, timeout_ms=120000), L, retry, max_hit=300)
+    fight("MQ.Defend", cond(all_(WORLD, HIT)), {"mode": "defend", "wait_for_hit_ms": 1500, "timeout_ms": 120000},
+          L, retry, max_hit=300)
     idle("MQ.Cast", cond(all_(WORLD, f("self.cast", eq="casting"))), L, retry, post=800, max_hit=2000)
     idle("MQ.Moving", cond(all_(WORLD, f("self.automove", **{"is": True}))), L, retry, post=1000, max_hit=5000)
 
     # A fight: an enemy selected that is engaged (above) and not forbidden,
     # read the way the fight reads it.
     fight("MQ.Fight", cond(all_(OUT_THERE, ENEMY, not_(FORBIDDEN), ENGAGED, not_(f("ui.prompt_kind", eq="talk")))),
-          dict(combat, target="Fs.Enemy", far="Fs.Far", unwanted="Fs.Unwanted", forbid="Fs.Forbidden", hit="Fs.Hit", timeout_ms=180000),
-          L, retry, max_hit=500)
+          {"timeout_ms": 180000}, L, retry, max_hit=500)
     # In a story dungeon every enemy stands in the way and most carry no
     # diamond: a selected enemy within the chase is fought.
     fight("MQ.DgFight", cond(all_(WORLD, IN_DUNGEON, ENEMY, not_(FORBIDDEN), NEAR(25))),
-          dict(combat, target="Fs.Enemy", far="Fs.Far", unwanted="Fs.Unwanted", forbid="Fs.Forbidden", hit="Fs.Hit", timeout_ms=180000),
-          L, retry, max_hit=500)
+          {"timeout_ms": 180000}, L, retry, max_hit=500)
     # An F prompt to interact: at the tracked objective (5 m or less) in the
     # world, at once in a dungeon, where the tracker has no distance.
     # OCR reads the character's own name plate and the prompt as one line
@@ -154,18 +137,16 @@ def define(combat):
                                 any_(FORBIDDEN, f("target.distance", min=26), all_(f("target.distance", min=21), f("target.quest", **{"is": False}))))),
           tab, L, retry, post=500, max_hit=TARGET_MAX)
     # At a combat objective with nothing selected, a fight that finds its
-    # own target: it levels the camera, selects, and looks around when the
-    # selection finds nothing (a camera left facing the sky, live
-    # 2026-11-14, pressed Tab 60 times on no enemy); not again after it
-    # found nothing three times in a row.
+    # own target: holding the macro selects an enemy nearby and walks to it
+    # (the game's setting, 2026-11-17); not again after it found nothing
+    # three times in a row.
     fight("MQ.Target", cond(all_(OUT_THERE, f("task.verb", eq="defeat"), f("task.distance", max=5), f("target.kind", eq="none"),
                                  not_(all_(f("agent.action", eq="MQ.Target"), f("agent.misses", min=3))))),
-          dict(combat, target="Fs.Enemy", far="Fs.Far", unwanted="Fs.Unwanted", forbid="Fs.Forbidden", hit="Fs.Hit", timeout_ms=120000),
-          L, retry, max_hit=TARGET_MAX)
+          {"timeout_ms": 120000}, L, retry, max_hit=TARGET_MAX)
     gated("MQ.DgTarget", cond(all_(WORLD, IN_DUNGEON, f("task.verb", eq="defeat"), f("target.kind", eq="none"))),
           tab, L, retry, post=500, max_hit=TARGET_MAX)
 
-    define_dungeons(combat, L, retry, cond, f, all_, any_, not_)
+    define_dungeons(L, retry, cond, f, all_, any_, not_)
 
     # Alt+1 (one chord) walks to the objective and opens an NPC's dialogue
     # on arrival. Not in a dungeon, where the game refuses it; not again

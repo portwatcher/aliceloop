@@ -57,7 +57,7 @@ def dungeon_candidates():
             [f"MQ.DgUgaros{k}" for k in range(6)] + ["MQ.DgNav"])
 
 
-def define(combat, L, retry, cond, f, all_, any_, not_):
+def define(L, retry, cond, f, all_, any_, not_):
     world = f("ui.screen", eq="world")
     place = lambda pattern: f("place.name", matches=pattern)  # noqa: E731
     objective = lambda pattern: f("task.objective", matches=pattern)  # noqa: E731
@@ -72,12 +72,10 @@ def define(combat, L, retry, cond, f, all_, any_, not_):
 
     # Clione's boss: its name is white, not an enemy's yellow, and it has no
     # overhead bar. The objective is read by its verb only: the tracker's
-    # white text read "SubdueLakeGliardlan" on video 1.
-    # overhead bar, so the fight walks at it on the camera's heading while far.
-    add({"name": "Fs.Boss", "recognition": cond(f("target.boss", eq="yes")), "action": {"type": "DoNothing"}})
-    add({"name": "Fs.BossFar", "recognition": cond(f("target.distance", min=5)), "action": {"type": "DoNothing"}})
+    # white text read "SubdueLakeGliardlan" on video 1. The fight wants the
+    # boss by its name; the game walks to it as to any target.
     fight("MQ.DgBoss", cond(all_(world, place(r"(?i)clione"), f("task.verb", eq="defeat"), f("target.boss", eq="yes"))),
-          dict(combat, target="Fs.Boss", far="Fs.BossFar", walk_blind=True, end_after_ms=5000, timeout_ms=600000), L, retry, max_hit=50)
+          {"timeout_ms": 600000, "roles": {"target.wanted": f("target.boss", eq="yes")}}, L, retry, max_hit=50)
 
     def leg(name, when, localizer, target, follow, reflexes):
         add({"name": name, "recognition": cond(all_(dungeon, *when)),

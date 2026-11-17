@@ -70,6 +70,13 @@ def define():
     color("Tgt.Warm", R_TARGET_NAME, [15, 45, 130], [40, 255, 255], 350, method=40)
     template("Tgt.Quest", "target_quest.png", R_TARGET, threshold=0.7)
     color("Tgt.Hurt", [1440, 77, 40, 9], [35, 33, 28], [62, 60, 58], 200)
+    # The target bar's red, counted: 5150-5340 pixels at full health, about
+    # half after a blow, 0-40 as it empties; the health just lost is pink
+    # and not counted. The target of the target, right of it: the same red
+    # bar, 1895-1970 pixels while the target attacks the character, none
+    # otherwise (own recording, 2026-11-17, 10 fps; docs/combat.md §13).
+    color("Tgt.Hp", [1060, 70, 440, 22], [170, 0, 0], [255, 70, 70], 1)
+    color("Tgt.ToT", [1610, 72, 190, 18], [170, 0, 0], [255, 70, 70], 300)
     raw("St.TgtText", R_TARGET)
     raw("St.TgtDist", R_TARGET_DIST)
     # The tracker: the current objective in white (the steps done are

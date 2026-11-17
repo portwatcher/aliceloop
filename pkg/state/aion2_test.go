@@ -24,6 +24,10 @@ type aionRecipe struct {
 		} `json:"recognition"`
 	} `json:"nodes"`
 	State state.Spec `json:"state"`
+	// the fights' roles (pkg/fight.Spec), conditions on the same state
+	Combat struct {
+		Roles map[string]state.Cond `json:"roles"`
+	} `json:"combat"`
 }
 
 type scene struct {
@@ -87,7 +91,8 @@ type fake map[string]node.Observation
 
 func (f fake) Observe(name string) (node.Observation, error) { return f[name], nil }
 
-// holds says what the node's AliceState condition is now.
+// holds says what the node's AliceState condition is now, or the combat
+// block's role of that name (target.forbidden, self.hit).
 func (sc *scene) holds(name string) state.Tri {
 	sc.t.Helper()
 	for _, n := range sc.r.Nodes {
@@ -95,7 +100,10 @@ func (sc *scene) holds(name string) state.Tri {
 			return sc.s.Eval(n.Recognition.State.When, sc.at)
 		}
 	}
-	sc.t.Fatalf("no AliceState node %s", name)
+	if c, ok := sc.r.Combat.Roles[name]; ok {
+		return sc.s.Eval(c, sc.at)
+	}
+	sc.t.Fatalf("no AliceState node or combat role %s", name)
 	return state.Unknown
 }
 
@@ -124,9 +132,9 @@ func TestAionTargetTurnsIntoAnObject(t *testing.T) {
 	sc.want("MQ.Fight", state.True)
 	chest := map[string]string{"tbar": "hit", "tname": "Rohin's Supply Chest 3m", "tdist": "3m", "track": "Defeat the group of Drakan (3/11)", "trackdist": "the... 12m"}
 	sc.world(300*ms, chest)
-	sc.want("Fs.Forbidden", state.True)
+	sc.want("target.forbidden", state.True)
 	sc.want("MQ.Fight", state.False)
-	sc.want("Fs.Enemy", state.False)
+	sc.want("target.wanted", state.False)
 }
 
 // Something hits the character while the quest object is selected: the
@@ -140,8 +148,8 @@ func TestAionHitWhileAnObjectIsSelected(t *testing.T) {
 	sc.world(300*ms, chest("767/767"))
 	sc.world(300*ms, chest("700/767"))
 	sc.want("MQ.Defend", state.True)
-	sc.want("Fs.Forbidden", state.True)
-	sc.want("Fs.Hit", state.True)
+	sc.want("target.forbidden", state.True)
+	sc.want("self.hit", state.True)
 }
 
 // One hit, then two seconds without another (a slow enemy): the evidence
@@ -153,7 +161,7 @@ func TestAionOneHitThenQuiet(t *testing.T) {
 	for range 6 {
 		sc.world(300*ms, map[string]string{"hp": "767/767(+300)", "track": "Go to Lacrima Cliff", "trackdist": "the... 40m"})
 	}
-	sc.want("Fs.Hit", state.True)
+	sc.want("self.hit", state.True)
 	sc.want("MQ.Defend", state.True)
 	sc.world(1500*ms, map[string]string{"hp": "767/767(+300)", "track": "Go to Lacrima Cliff", "trackdist": "the... 40m"})
 	sc.want("MQ.Defend", state.False)
