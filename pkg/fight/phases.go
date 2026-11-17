@@ -157,10 +157,26 @@ func (e *Engine) turned(now time.Time, dx, dy int, out *Output) {
 	e.cmds = append(e.cmds, cmd)
 }
 
+// sweepRampS is how long a look takes to reach its rate, and to slow from
+// it to a stop: a player's flick of the mouse eases in and out, where a
+// turn at a constant rate starts and stops with a jolt (live, 2026-11-17).
+const sweepRampS = 0.15
+
 // sweep turns the camera toward the side the target was last seen on, at
-// the look's rate, by at most left degrees; it gives the degrees turned.
+// most at the look's rate, by at most left degrees; it gives the degrees
+// turned. It speeds up from a stop and slows to land on left: a look not
+// continued from the last tick starts again from a stop.
 func (e *Engine) sweep(dt time.Duration, left float64, out *Output) float64 {
-	deg := math.Min(e.p.Camera.LookDegPerS*dt.Seconds(), left)
+	top := e.p.Camera.LookDegPerS
+	accel := top / sweepRampS
+	if e.sweepAt == never || e.t-e.sweepAt > 3*maxTick/2 {
+		e.sweepV = 0
+	}
+	e.sweepAt = e.t
+	s := dt.Seconds()
+	v := math.Min(math.Min(e.sweepV+accel*s, top), math.Sqrt(2*accel*left))
+	e.sweepV = v
+	deg := math.Min(v*s, left)
 	e.turned(e.last, e.pxYaw.Of(e.side*deg, e.p.Camera.YawPxPerDeg), 0, out)
 	return deg
 }

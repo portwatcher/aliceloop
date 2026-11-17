@@ -45,9 +45,11 @@ COMBAT = {
     # Tab selects the nearest enemy; the game's own selection on attack
     # reaches only the monsters beside the character, and with those dead
     # the held macro swung at the air while others stood 10 m off (live,
-    # 2026-11-17). Nothing selected after three Tabs: the camera turns 90
-    # degrees and Tab again, a whole turn at most, as a player looks round.
-    "acquire": {"kind": "key", "key": "TAB", "look_deg": 90},
+    # 2026-11-17). A Tab that selects nothing: the camera turns 90 degrees
+    # and Tab again, a whole turn at most, as a player looks round. Three
+    # Tabs 1.5 s apart before a look, and a look at 120 degrees a second,
+    # were too slow to watch (live, the same day).
+    "acquire": {"kind": "key", "key": "TAB", "tries": 1, "look_deg": 90},
     "face": "auto",
     "approach": {"kind": "auto"},
     "rotation": {"kind": "hold", "key": "F10"},
@@ -73,14 +75,16 @@ COMBAT = {
                "ignore": [[1180, 520, 200, 230], [1150, 320, 260, 50]], "hfov_deg": 74.8, "aim_y": 0.4},
     # the camera follows the target while the game walks in and turns the
     # character, as a player watches what they fight (owner, 2026-11-17)
-    "camera": {"yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6, "follow": True},
+    # a look turns at up to 240 degrees a second, easing in and out
+    "camera": {"yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6, "follow": True, "look_deg_per_s": 240},
     # a level 4 monster dies to one or two blows: its bar goes full, half,
     # gone within half a second and the chat names no kill, so a target
     # that went after its health fell at all was killed
     # a fight's frame takes 0.2-0.4 s to read here (the OCR): facts up to a
     # second old still hold the macro, where 0.5 s let it go between frames
     # and the macro fired its first skill alone (live, 2026-11-17)
-    "timing": {"kill_hp": 0.95, "stale_ms": 1000},
+    # a Tab's target shows on the next frame or two: 0.7 s, not 1.5
+    "timing": {"kill_hp": 0.95, "stale_ms": 1000, "select_every_ms": 700},
 }
 
 decide.define()

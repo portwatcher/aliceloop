@@ -181,6 +181,8 @@ type Engine struct {
 	tries    int
 	looked   float64
 	lookLeft float64
+	sweepV   float64       // the look's rate now, degrees a second
+	sweepAt  time.Duration // the fight's clock at the look's last tick
 	gaveUp   bool
 	dropAt   time.Duration
 	drops    int
@@ -225,7 +227,7 @@ func New(p Profile) (*Engine, error) {
 	p = p.withDefaults()
 	e := &Engine{p: p, phases: map[string]time.Duration{}, absentFrom: never, hpMin: 1,
 		noDamageFrom: never, closeUntil: never, damageAt: never, evadeAt: never, lastTap: never,
-		suppressUntil: never, toggledAt: never, lootTap: never, dropAt: never, hitAt: never, side: 1}
+		suppressUntil: never, toggledAt: never, lootTap: never, dropAt: never, hitAt: never, sweepAt: never, side: 1}
 	for _, k := range p.Keys {
 		e.keys = append(e.keys, keyState{spec: k, lastTap: never})
 	}

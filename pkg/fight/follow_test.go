@@ -77,6 +77,58 @@ func TestTabSelectsAnEnemyTheAttackDoesNotReach(t *testing.T) {
 	}
 }
 
+// Nothing in front (live, 2026-11-17: the look waited for three Tabs, then
+// turned slowly at an even rate, with a jolt at each end). One Tab that
+// selects nothing, then the camera eases into a quick turn and out of it,
+// and the next Tab finds the enemy that was behind.
+func TestLooksRoundQuicklyAndSmoothly(t *testing.T) {
+	w := newWorld(polar(10, 100))
+	w.autoLock, w.autoApproach, w.arc, w.tabInView = false, true, 360, true
+	p := gameDriven(true)
+	p.Acquire = Acquire{Kind: AcquireKey, Key: "TAB", Tries: 1, LookDeg: 90}
+	p.Camera.LookDegPerS = 240
+	p.Timing.SelectEveryMS = 700
+	r := w.fight(engine(t, p), time.Minute)
+	want(t, r, OutcomeKilled, "")
+	var turns []int // DX of each tick of the first look
+	first := time.Duration(-1)
+	for _, tk := range w.log {
+		if tk.out.DX == 0 {
+			if len(turns) > 0 {
+				break
+			}
+			continue
+		}
+		if first < 0 {
+			first = tk.at
+		}
+		turns = append(turns, tk.out.DX)
+	}
+	if first < 0 || first > 1500*time.Millisecond {
+		t.Fatalf("the first look began at %v, want within 1.5 s", first)
+	}
+	if len(turns) < 10 {
+		t.Fatalf("the look took %d ticks: %v", len(turns), turns)
+	}
+	top := 0
+	for _, dx := range turns {
+		top = max(top, abs(dx))
+	}
+	if abs(turns[0]) > top/3 || abs(turns[len(turns)-1]) > top/3 {
+		t.Fatalf("the look starts at %d and ends at %d px a tick, its top %d: no easing in and out", turns[0], turns[len(turns)-1], top)
+	}
+	if took := time.Duration(len(turns)) * 10 * time.Millisecond; took > 700*time.Millisecond {
+		t.Fatalf("a 90 degree look took %v, want within 0.7 s", took)
+	}
+}
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
+}
+
 // A target the screen does not show (behind the character, or hidden
 // where the character's own bar is ignored) is not looked for: the game
 // turns the character, and the camera stays where it is.

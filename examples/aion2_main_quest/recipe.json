@@ -10105,6 +10105,7 @@
     "acquire": {
       "kind": "key",
       "key": "TAB",
+      "tries": 1,
       "look_deg": 90
     },
     "face": "auto",
@@ -10144,6 +10145,7 @@
     "camera": {
       "yaw_px_per_degree": 7.2,
       "pitch_px_per_degree": 13.6,
+      "look_deg_per_s": 240,
       "follow": true,
       "turn": {
         "Response": 0,
@@ -10153,6 +10155,7 @@
       }
     },
     "timing": {
+      "select_every_ms": 700,
       "kill_hp": 0.95,
       "stale_ms": 1000
     }

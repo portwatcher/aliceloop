@@ -28,6 +28,7 @@ type world struct {
 	// the game's rules
 	speed, reach, dps, arc, lockRange float64
 	autoLock, autoApproach            bool
+	tabInView                         bool // Tab selects only an enemy on the screen
 	smooth                            time.Duration
 	blocked                           func(x, y float64) bool
 	despawnAt                         float64 // a target at this health vanishes (it ran home)
@@ -259,7 +260,16 @@ func (w *world) apply(out Output) {
 	for _, t := range out.Taps {
 		switch t.Key {
 		case "TAB":
-			w.lockNearest(w.target)
+			if !w.tabInView {
+				w.lockNearest(w.target)
+				break
+			}
+			for _, m := range w.mobs {
+				if m != w.target && math.Abs(w.bearing(m)) <= w.hfov/2 && w.distTo(m) <= w.lockRange {
+					w.target = m
+					break
+				}
+			}
 		case "ESC":
 			w.target = nil
 		case "T":
