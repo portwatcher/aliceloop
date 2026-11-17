@@ -1155,3 +1155,37 @@ morning, then ran as `--entry` stages on the same day:
 No engine code changed. The bonus can be claimed once a day, so the guild
 chain inside one unbroken daily, from login to `GuildCheck`, is still to be
 seen on the next fresh day.
+
+## 2026-11-17: both dailies, the guild chain on a fresh day
+
+The Genshin daily (run `20261117T112911Z-c484d2fb`, main b2044e1's recipe)
+crafted, won four challenges and claimed three condensed rewards; the fourth
+reward's F went unanswered with the prompt still up, most likely the full
+artifact bag of 11-08 (its toast was not captured) and no resin was spent.
+`Commission` reached 4/4. The guild chain then failed four times, each fixed
+in the recipe data:
+
+- `GuildWalk`: the booth's awning hid 凯瑟琳 and left only her title line
+  <冒险家协会接待员>, so the walk went on into the door and climbed it. Her
+  tag now matches either line (OCR also split it as 会接待员 / 琳).
+- `GuildWalk`: an overshoot climbed the wall by the next shop. A climb
+  (the Space label at the bottom right) is now dropped with X, backed off
+  with S, and followed by a camera sweep for her tag.
+- `ToGuild`: the map's resin `24/200` read as `17200` in the old crop and
+  the map was never recognized; `[1040,22,130,36]` reads all 14 saved maps.
+- `GuildWalk`: the last leg's three extra strides carried the walk onto the
+  booth roof; it now takes one, then the sweep.
+
+Run `20261117T121307Z-c9c35bbe` then passed `ToGuild` through `GuildCheck`:
+the daily bonus was claimed, the expeditions were re-dispatched, and the
+commission page read 今日奖励已领取.
+
+ZZZ (run `20261117T121717Z-8c675068`) stopped in `Video` on a new 7-day
+login event, 「嗯呢」从天降 (累计登录7天, the day's card reading 领取×01),
+which the catalog did not know. The shared popups now claim that day's
+reward, close its 获得 receipt (邦布券 ×1) and leave by the back arrow.
+Run `20261117T122806Z-4bb02b4d` then passed every stage from that page:
+Coffee 240 → 320, Combat 320 → 2 in 16 fights with battery deltas, and
+Rewards claimed the 400 tier. A `Handbook` entry afterwards showed all four
+activity tiers checked; only the weekly 丽都周纪 badge was left. No engine
+code changed.
