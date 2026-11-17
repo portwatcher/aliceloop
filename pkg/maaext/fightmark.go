@@ -1,4 +1,4 @@
-﻿package maaext
+package maaext
 
 import (
 	"image"
@@ -219,8 +219,8 @@ func blobs(runs []run, least int) []mark {
 		}
 	}
 	type acc struct {
-		sx, sy, n              float64
-		x0, x1, y0, y1         int
+		sx, sy, n      float64
+		x0, x1, y0, y1 int
 	}
 	sums := map[int]*acc{}
 	var roots []int
