@@ -94,6 +94,7 @@ type tick struct {
 	at   time.Duration
 	out  Output
 	dist float64 // to the target, the truth
+	yaw  float64 // how far right of the camera's view the target stands, the truth
 	seen bool    // a target is selected and on the screen
 }
 
@@ -289,7 +290,8 @@ func (w *world) fight(e *Engine, max time.Duration) Result {
 		w.apply(out)
 		t := tick{at: w.since(), out: out}
 		if m := w.target; m != nil {
-			t.dist, t.seen = w.distTo(m), math.Abs(w.bearing(m)) <= w.hfov/2
+			t.dist, t.yaw = w.distTo(m), w.bearing(m)
+			t.seen = math.Abs(t.yaw) <= w.hfov/2
 		}
 		w.log = append(w.log, t)
 		if out.Done {

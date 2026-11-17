@@ -9337,6 +9337,51 @@
       "target.distance": "target.distance",
       "target.hp": "target.hp"
     },
+    "marker": {
+      "boxes": [
+        [
+          150,
+          120,
+          2040,
+          440
+        ],
+        [
+          150,
+          560,
+          2260,
+          640
+        ]
+      ],
+      "color": {
+        "lo": [
+          235,
+          50,
+          55
+        ],
+        "hi": [
+          255,
+          100,
+          115
+        ]
+      },
+      "min": 60,
+      "ignore": [
+        [
+          1180,
+          520,
+          200,
+          230
+        ],
+        [
+          1150,
+          320,
+          260,
+          50
+        ]
+      ],
+      "hfov_deg": 74.8,
+      "aim_y": 0.4
+    },
     "acquire": {
       "kind": "on_attack"
     },
@@ -9377,6 +9422,7 @@
     "camera": {
       "yaw_px_per_degree": 7.2,
       "pitch_px_per_degree": 13.6,
+      "follow": true,
       "turn": {
         "Response": 0,
         "MaxRateDeg": 0,

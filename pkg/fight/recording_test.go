@@ -17,7 +17,7 @@ import (
 func aion2() Profile {
 	return Profile{
 		Roles: []string{RoleTarget, RoleWanted, RoleForbidden, RoleTargetHP, RoleDistance, RoleSelfHP, RoleHit,
-			RoleExit, RoleFrozen, WhenRole("potion")},
+			RoleExit, RoleFrozen, RoleBearing, WhenRole("potion")},
 		Acquire:   Acquire{Kind: AcquireOnAttack},
 		Face:      Auto,
 		Approach:  Approach{Kind: Auto},
@@ -27,7 +27,7 @@ func aion2() Profile {
 		Reach:     5,
 		Keys:      []KeySpec{{Name: "potion", Key: "X", Phase: KeyAny, When: true, MinIntervalMS: 3000}},
 		Move:      Move{Forward: "W", Back: "S", Left: "A", Right: "D", Jump: "SPACE"},
-		Camera:    Camera{YawPxPerDeg: 7.2, PitchPxPerDeg: 13.6},
+		Camera:    Camera{YawPxPerDeg: 7.2, PitchPxPerDeg: 13.6, Follow: true},
 		Timing:    Timing{KillHP: 0.95},
 		TimeoutMS: 180000,
 	}
@@ -174,7 +174,9 @@ func fightFrom(t *testing.T, from time.Duration) (Result, []time.Duration, []Out
 // keeps the macro held, which takes the next target.
 //
 // The game selects, walks and turns: the macro is held while a target is
-// selected, nothing else is pressed, the camera is the player's.
+// selected and nothing else is pressed. The replay gives no bearing (a
+// recording cannot answer the camera's turns), so the camera stays: its
+// following is follow_test.go's, in the closed loop.
 func TestRecordingKillsTheTargetsTheGameSelects(t *testing.T) {
 	samples := parseRecording(t)
 	res, ats, outs := fightFrom(t, 5*time.Second)
@@ -199,7 +201,7 @@ func TestRecordingKillsTheTargetsTheGameSelects(t *testing.T) {
 			t.Errorf("tapped %s at %v: the game selects, walks and turns", tap.Key, ats[i])
 		}
 		if out.DX != 0 || out.DY != 0 {
-			t.Fatalf("turned the camera at %v: the camera is the player's", ats[i])
+			t.Fatalf("turned the camera at %v with no bearing shown", ats[i])
 		}
 		for _, k := range out.Hold {
 			if k != "F10" {

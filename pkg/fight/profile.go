@@ -136,12 +136,19 @@ type Move struct {
 // Camera is the mouse's gain (a calibration profile's), the camera's lag
 // and how it turns. PitchPxPerDeg is positive when a positive dy looks
 // down; 0 leaves the pitch alone.
+//
+// Follow keeps the target in view while the game faces it and walks to
+// it (face and approach auto), as a player watches what they fight: the
+// camera turns smoothly at the target whenever it shows, and stays where
+// it is when it does not (no looking around: the game turns the
+// character, and a target hidden at the screen's centre is in front).
 type Camera struct {
 	YawPxPerDeg   float64     `json:"yaw_px_per_degree"`
 	PitchPxPerDeg float64     `json:"pitch_px_per_degree,omitempty"`
 	LagMS         int         `json:"lag_ms,omitempty"`
 	FaceDeg       float64     `json:"face_deg,omitempty"`
 	LookDegPerS   float64     `json:"look_deg_per_s,omitempty"`
+	Follow        bool        `json:"follow,omitempty"`
 	Turn          turn.Params `json:"turn"`
 }
 
@@ -284,8 +291,8 @@ func (p Profile) Validate() error {
 	default:
 		bad("approach: %q is neither auto nor manual", p.Approach.Kind)
 	}
-	if (p.Face == Manual || p.Approach.Kind == Manual) && (!p.has(RoleBearing) || p.Camera.YawPxPerDeg <= 0) {
-		bad("facing or approaching by the engine needs %s and the camera's yaw gain", RoleBearing)
+	if (p.Face == Manual || p.Approach.Kind == Manual || p.Camera.Follow) && (!p.has(RoleBearing) || p.Camera.YawPxPerDeg <= 0) {
+		bad("facing, approaching or following by the engine needs %s and the camera's yaw gain", RoleBearing)
 	}
 	switch p.Rotation.Kind {
 	case RotationHold:

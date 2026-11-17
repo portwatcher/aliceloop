@@ -180,6 +180,9 @@ func (e *Engine) approach(now time.Time, dt time.Duration, f Facts, out *Output)
 		}
 		out.hold(key)
 		walking = true
+		if p.Camera.Follow {
+			e.aim(now, dt, f, out) // the game walks; the camera watches
+		}
 	} else if yaw, seen := e.aim(now, dt, f, out); seen {
 		e.bearingSeen, e.swept = e.t, 0
 		if math.Abs(yaw) > 1 {
@@ -255,6 +258,9 @@ func (e *Engine) unreachable(out *Output) {
 func (e *Engine) engage(now time.Time, dt time.Duration, f Facts, out *Output) {
 	p, t := e.p, e.p.Timing
 	facing := true
+	if p.Face == Auto && p.Camera.Follow {
+		e.aim(now, dt, f, out) // the game turns the character; the camera watches
+	}
 	if p.Face == Manual {
 		yaw, seen := e.aim(now, dt, f, out)
 		facing = seen && math.Abs(yaw) <= p.Camera.FaceDeg

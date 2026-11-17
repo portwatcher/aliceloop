@@ -5,14 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"image"
-	"math"
 	"sync"
 	"time"
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 
 	"github.com/portwatcher/aliceloop/pkg/calib"
-	"github.com/portwatcher/aliceloop/pkg/combat"
 	"github.com/portwatcher/aliceloop/pkg/fight"
 	"github.com/portwatcher/aliceloop/pkg/node"
 )
@@ -174,66 +172,4 @@ func calibrateFight(s *fight.Spec, c calib.Profile) []string {
 		s.Marker = &m
 	}
 	return out
-}
-
-// markerEye finds the selected target's mark on a frame and gives its
-// bearing. With several marks in sight it stays on the one it followed.
-type markerEye struct {
-	spec combat.Spec
-	hfov float64
-	aimY float64
-	x, y float64
-	has  bool
-}
-
-func newMarkerEye(m *fight.Marker, client []int) *markerEye {
-	if m == nil {
-		return nil
-	}
-	e := &markerEye{hfov: m.HFOVDeg, aimY: m.AimY}
-	e.spec.MarkerColor = combat.Color{Lo: m.Color.Lo, Hi: m.Color.Hi}
-	e.spec.MarkerMin = m.Min
-	for _, b := range m.Boxes {
-		e.spec.Marker = append(e.spec.Marker, combat.Box(b))
-	}
-	for _, b := range m.Ignore {
-		e.spec.Ignore = append(e.spec.Ignore, combat.Box(b))
-	}
-	if len(client) == 2 {
-		e.spec.ClientSize = [2]int{client[0], client[1]}
-	}
-	return e
-}
-
-// bearing is the mark's place on img as degrees off the screen's centre
-// (yaw to the right) and below the line the mark is held at (pitch).
-func (e *markerEye) bearing(img image.Image) (yaw, pitch float64, ok bool) {
-	if e.spec.ClientSize == [2]int{} {
-		b := img.Bounds()
-		e.spec.ClientSize = [2]int{b.Dx(), b.Dy()}
-	}
-	ft := e.spec.Measure(img)
-	if !ft.Marker || ft.Width == 0 {
-		e.has = false
-		return 0, 0, false
-	}
-	x, y := ft.MarkerX, ft.MarkerY
-	if e.has {
-		// the mark nearest the one followed, unless that one is gone: the
-		// nearest the centre is another enemy's when two stand close
-		best := math.Inf(1)
-		for _, m := range ft.Marks {
-			if d := math.Hypot(m.X-e.x, m.Y-e.y); d < best && d <= 0.15*float64(ft.Width) {
-				best, x, y = d, m.X, m.Y
-			}
-		}
-	}
-	e.x, e.y, e.has = x, y, true
-	w, h := float64(ft.Width), float64(ft.Height)
-	focal := w / 2 / math.Tan(e.hfov*math.Pi/360)
-	yaw = math.Atan((x-w/2)/focal) * 180 / math.Pi
-	if e.aimY > 0 {
-		pitch = math.Atan((y-e.aimY*h)/focal) * 180 / math.Pi
-	}
-	return yaw, pitch, true
 }
