@@ -31,8 +31,13 @@ readings.define()
 COMBAT = {
     "roles": {
         "target.present": decide.f("target.present", **{"is": True}),
-        # an enemy within the chase, never a trap or a quest object
-        "target.wanted": decide.all_(decide.ENEMY, decide.not_(decide.FORBIDDEN), decide.NEAR(25)),
+        # an enemy within the chase, never a trap or a quest object. A
+        # distance OCR does not read (a Baby Forest Slink's read "m" or
+        # nothing for seconds, and the fight gave its Tab target up as
+        # unknown, live 2026-11-17) does not hold the fight back: only one
+        # read beyond 25 m does
+        "target.wanted": decide.all_(decide.ENEMY, decide.not_(decide.FORBIDDEN),
+                                     decide.any_(decide.NEAR(25), decide.f("target.distance", known=False))),
         "target.forbidden": decide.FORBIDDEN,
         "self.hit": decide.HIT,
         # a conversation or a death ends a fight at once (ui.halt: three

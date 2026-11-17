@@ -10046,8 +10046,16 @@
             }
           },
           {
-            "field": "target.distance",
-            "max": 25
+            "any": [
+              {
+                "field": "target.distance",
+                "max": 25
+              },
+              {
+                "field": "target.distance",
+                "known": false
+              }
+            ]
           }
         ]
       }

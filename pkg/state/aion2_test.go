@@ -168,6 +168,23 @@ func TestAionOneHitThenQuiet(t *testing.T) {
 	sc.want("MQ.Defend", state.False)
 }
 
+// A Tab target whose distance OCR reads "m" or nothing (a Baby Forest
+// Slink, live 2026-11-17: the fight gave it up as unknown after 2 s) is
+// wanted all the same; one read beyond the 25 m chase is not.
+func TestAionWantsAnEnemyWhoseDistanceGoesUnread(t *testing.T) {
+	sc := loadAion(t)
+	slink := enemy("Baby Forest Slink", "m")
+	for range 3 {
+		sc.world(300*ms, slink)
+	}
+	sc.want("target.wanted", state.True)
+	far := enemy("Baby Forest Slink", "30m")
+	for range 3 {
+		sc.world(300*ms, far)
+	}
+	sc.want("target.wanted", state.False)
+}
+
 // The distance reads nothing: a short loss keeps the last reading, a long
 // one leaves it unknown, and an unknown distance starts no fight.
 func TestAionDistanceReadsNothing(t *testing.T) {
