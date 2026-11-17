@@ -35,8 +35,9 @@ COMBAT = {
         "target.wanted": decide.all_(decide.ENEMY, decide.not_(decide.FORBIDDEN), decide.NEAR(25)),
         "target.forbidden": decide.FORBIDDEN,
         "self.hit": decide.HIT,
-        # a conversation or a death ends a fight at once
-        "fight.exit": decide.f("ui.screen", **{"in": ["dialogue", "choice", "dead"]}),
+        # a conversation or a death ends a fight at once (ui.halt: three
+        # readings, not every window's OCR)
+        "fight.exit": decide.f("ui.halt", **{"in": ["dialogue", "choice", "dead"]}),
         # a cut-in hides the HUD: no input, the fight's clock stops
         "fight.frozen": decide.f("ui.hud", **{"is": False}),
     },
@@ -71,7 +72,10 @@ COMBAT = {
     # a level 4 monster dies to one or two blows: its bar goes full, half,
     # gone within half a second and the chat names no kill, so a target
     # that went after its health fell at all was killed
-    "timing": {"kill_hp": 0.95},
+    # a fight's frame takes 0.2-0.4 s to read here (the OCR): facts up to a
+    # second old still hold the macro, where 0.5 s let it go between frames
+    # and the macro fired its first skill alone (live, 2026-11-17)
+    "timing": {"kill_hp": 0.95, "stale_ms": 1000},
 }
 
 decide.define()

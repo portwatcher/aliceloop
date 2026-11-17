@@ -195,6 +195,10 @@ type Timing struct {
 	// KillHP: a target that went with its health at or below this share
 	// was killed.
 	KillHP float64 `json:"kill_hp,omitempty"`
+	// StaleMS: the facts of a frame older than this are not known, and no
+	// key is held on them (default StaleFrame, 500); a game whose frame
+	// takes long to read needs more.
+	StaleMS int `json:"stale_ms,omitempty"`
 }
 
 // Defaults are the values a zero field takes.
@@ -324,6 +328,9 @@ func (p Profile) Validate() error {
 	}
 	if p.TimeoutMS <= 0 {
 		bad("timeout_ms is required")
+	}
+	if p.Timing.StaleMS < 0 || p.Timing.StaleMS > 5000 {
+		bad("timing.stale_ms is 0-5000: no key is held on facts older than that")
 	}
 	names := map[string]bool{}
 	for _, k := range p.Keys {

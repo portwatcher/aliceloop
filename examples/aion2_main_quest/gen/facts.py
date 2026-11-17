@@ -44,9 +44,12 @@ NAME = r"([A-Za-z]{2}[A-Za-z' .-]*?)(?:\s*[0-9Oo]+\s*m)?\s*$"
 STATE = {
     "readings": [
         reading("hud", "Hud"),
-        reading("hp", "St.Hp", "text", hud=True),
+        # The OCR readings cost some 60 ms each; read every frame, a fight's
+        # frame took 0.65 s and its facts went stale between frames, the
+        # macro let go (live, 2026-11-17): the slow ones have their period.
+        reading("hp", "St.Hp", "text", every=500, hud=True),
         reading("dialogue", "Dlg.Icon"),
-        reading("choice", "Dlg.Choice"),
+        reading("choice", "Dlg.Choice", every=300),
         reading("menux", "Menu.Close"),
         reading("wtitle", "St.WinTitle", "text", every=300),
         reading("popup", "Popup.Close", every=300),
@@ -67,10 +70,9 @@ STATE = {
         {"name": "thp", "node": "Tgt.Hp", "kind": "presence", "valid_when": {"field": "target.present", "is": True}},
         reading("ttot", "Tgt.ToT", hud=True),
         reading("tname", "St.TgtText", "text", every=300, hud=True),
-        # every frame: a fight walks in until the distance says it is in
-        # reach, and a distance a second late ran past the target (live,
-        # 2026-11-14)
-        reading("tdist", "St.TgtDist", "text", hud=True),
+        # the game walks the character in now (2026-11-17): the distance
+        # only says whether a target is within the chase
+        reading("tdist", "St.TgtDist", "text", every=500, hud=True),
         reading("track", "St.Track", "text", every=500, hud=True),
         reading("trackdist", "St.TrackDist", "text", every=500, hud=True),
         reading("place", "St.Place", "text", every=1000, hud=True),
@@ -88,6 +90,10 @@ STATE = {
             case("choice", is_("choice")),
             case("menu", {"all": [is_("menux"), {"any": [is_("hud"), {"reading": "wtitle", "matches": r"^[A-Z][a-z]+([:;]? ?[A-Z][a-z]+)*$"}]}]}),
             case("world", is_("hud"))]},
+        # what ends a fight at once, from the three readings that show it:
+        # ui.screen needs every window's OCR, half a fight's frame
+        {"name": "ui.halt", "type": "enum", "default": "none", "cases": [
+            case("dead", is_("dead")), case("dialogue", is_("dialogue")), case("choice", is_("choice"))]},
         {"name": "ui.prompt", "type": "text", "from": "prompt", "estimate": {"hold_ms": 1000}},
         # no prompt read is "none" (empty), a prompt read that no entry
         # matches is "none" too (default)

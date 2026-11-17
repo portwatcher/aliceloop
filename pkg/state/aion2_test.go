@@ -146,7 +146,8 @@ func TestAionHitWhileAnObjectIsSelected(t *testing.T) {
 			"track": "Find Rohin's supplies (2/5)", "place": "Ugaros Thieves Campsite"}
 	}
 	sc.world(300*ms, chest("767/767"))
-	sc.world(300*ms, chest("700/767"))
+	// the HP is read every 500 ms (a frame's OCR cost, 2026-11-17)
+	sc.world(600*ms, chest("700/767"))
 	sc.want("MQ.Defend", state.True)
 	sc.want("target.forbidden", state.True)
 	sc.want("self.hit", state.True)

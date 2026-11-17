@@ -217,4 +217,13 @@ func TestStateFactsGoUnknownWithoutAFrame(t *testing.T) {
 	if _, _, _, ok := f.Bearing(); ok {
 		t.Fatal("a bearing without a recent frame is known")
 	}
+	// a game whose frame takes long to read keeps its facts longer
+	// (timing.stale_ms), and no longer than that
+	facts.SetStale(time.Second)
+	if got := facts.At(now.Add(900 * time.Millisecond)).Holds(RoleTarget); got != state.True {
+		t.Fatalf("0.9 s after a frame with stale_ms 1000: %v", got)
+	}
+	if got := facts.At(now.Add(1100 * time.Millisecond)).Holds(RoleTarget); got != state.Unknown {
+		t.Fatalf("1.1 s after a frame with stale_ms 1000: %v", got)
+	}
 }

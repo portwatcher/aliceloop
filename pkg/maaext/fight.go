@@ -64,6 +64,7 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 		return fail(err)
 	}
 	facts := fight.NewStateFacts(c.State, conds, spec.Numbers)
+	facts.SetStale(time.Duration(prof.Timing.StaleMS) * time.Millisecond)
 	fields := spec.Fields(p)
 	io := &maaLeg{ctx: ctx, android: c.Android}
 	// the engine ends the fight at its own limit; the context is the net

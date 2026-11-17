@@ -13,9 +13,10 @@ type Store interface {
 	Number(name string, now time.Time) (v, max float64, at time.Time, known bool)
 }
 
-// StaleFrame is how old the last frame may be: past it nothing is known,
-// so that no key lands on what the screen showed a while ago (a dialogue
-// opened since, a death's choices).
+// StaleFrame is how old the last frame may be by default (SetStale, from
+// the profile's Timing.StaleMS): past it nothing is known, so that no key
+// lands on what the screen showed a while ago (a dialogue opened since, a
+// death's choices).
 const StaleFrame = 500 * time.Millisecond
 
 // StateFacts are a fight's facts read from the recipe's state: a role's
@@ -27,6 +28,7 @@ type StateFacts struct {
 	store   Store
 	conds   map[string]state.Cond
 	numbers map[string]string
+	stale   time.Duration
 
 	mu        sync.Mutex
 	now       time.Time
@@ -40,7 +42,18 @@ type StateFacts struct {
 // NewStateFacts reads the roles' conditions (Spec.Compile) and the
 // numbers' fields (Spec.Numbers) from store.
 func NewStateFacts(store Store, conds map[string]state.Cond, numbers map[string]string) *StateFacts {
-	return &StateFacts{store: store, conds: conds, numbers: numbers}
+	return &StateFacts{store: store, conds: conds, numbers: numbers, stale: StaleFrame}
+}
+
+// SetStale sets how old the last frame may be before nothing is known: a
+// game whose frame takes long to read (its OCR) needs more than the
+// default; 0 keeps it.
+func (f *StateFacts) SetStale(d time.Duration) {
+	if d > 0 {
+		f.mu.Lock()
+		f.stale = d
+		f.mu.Unlock()
+	}
 }
 
 // At sets the moment the facts are judged at, before a tick.
@@ -70,7 +83,7 @@ func (f *StateFacts) SetBearing(yaw, pitch float64, at time.Time, ok bool) {
 func (f *StateFacts) fresh() (time.Time, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.now, !f.frameAt.IsZero() && f.now.Sub(f.frameAt) <= StaleFrame
+	return f.now, !f.frameAt.IsZero() && f.now.Sub(f.frameAt) <= f.stale
 }
 
 func (f *StateFacts) Holds(role string) state.Tri {
@@ -101,5 +114,5 @@ func (f *StateFacts) Number(role string) (float64, time.Time, bool) {
 func (f *StateFacts) Bearing() (float64, float64, time.Time, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.yaw, f.pitch, f.bearingAt, f.bearingOK && !f.frameAt.IsZero() && f.now.Sub(f.frameAt) <= StaleFrame
+	return f.yaw, f.pitch, f.bearingAt, f.bearingOK && !f.frameAt.IsZero() && f.now.Sub(f.frameAt) <= f.stale
 }

@@ -9042,6 +9042,7 @@
         "name": "hp",
         "node": "St.Hp",
         "kind": "text",
+        "every_ms": 500,
         "valid_when": {
           "field": "ui.hud",
           "is": true
@@ -9055,7 +9056,8 @@
       {
         "name": "choice",
         "node": "Dlg.Choice",
-        "kind": "presence"
+        "kind": "presence",
+        "every_ms": 300
       },
       {
         "name": "menux",
@@ -9208,6 +9210,7 @@
         "name": "tdist",
         "node": "St.TgtDist",
         "kind": "text",
+        "every_ms": 500,
         "valid_when": {
           "field": "ui.hud",
           "is": true
@@ -9346,6 +9349,35 @@
           }
         ],
         "default": "other",
+        "estimate": {}
+      },
+      {
+        "name": "ui.halt",
+        "type": "enum",
+        "cases": [
+          {
+            "value": "dead",
+            "when": {
+              "reading": "dead",
+              "is": true
+            }
+          },
+          {
+            "value": "dialogue",
+            "when": {
+              "reading": "dialogue",
+              "is": true
+            }
+          },
+          {
+            "value": "choice",
+            "when": {
+              "reading": "choice",
+              "is": true
+            }
+          }
+        ],
+        "default": "none",
         "estimate": {}
       },
       {
@@ -9964,7 +9996,7 @@
   "combat": {
     "roles": {
       "fight.exit": {
-        "field": "ui.screen",
+        "field": "ui.halt",
         "in": [
           "dialogue",
           "choice",
@@ -10119,7 +10151,8 @@
       }
     },
     "timing": {
-      "kill_hp": 0.95
+      "kill_hp": 0.95,
+      "stale_ms": 1000
     }
   }
 }
