@@ -43,6 +43,14 @@ func (l driverLive) Capture(ctx context.Context) (image.Image, error) {
 
 func (l driverLive) Move(ctx context.Context, dx, dy int) error {
 	l.c.markSent()
+	// through an elevated helper a move that waited for the pipe stopped
+	// the camera behind every capture: a driver that glides sends it on
+	// without waiting (win32.Driver.MoveSmooth)
+	if s, ok := l.c.Driver.(interface {
+		MoveSmooth(context.Context, int, int) error
+	}); ok {
+		return s.MoveSmooth(ctx, dx, dy)
+	}
 	return l.c.Driver.MouseMoveRel(ctx, dx, dy)
 }
 
@@ -70,6 +78,11 @@ func (l driverLive) Serial() bool {
 	// sends only input through the helper's pipe, which takes one call at
 	// a time by itself: input need not wait for a capture
 	if c, ok := l.c.Driver.(interface{ CapturesLocally() bool }); ok && c.CapturesLocally() {
+		return false
+	}
+	// nor does one whose moves glide: a move does not wait for a capture
+	// (the pipe's own gate keeps the keys and captures in turn)
+	if s, ok := l.c.Driver.(interface{ SmoothMoves() bool }); ok && s.SmoothMoves() {
 		return false
 	}
 	e, ok := l.c.Driver.(interface{ Elevated() bool })

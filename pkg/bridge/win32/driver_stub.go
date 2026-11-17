@@ -28,6 +28,9 @@ func (d *Driver) KeyDown(context.Context, string) error                { return 
 func (d *Driver) KeyUp(context.Context, string) error                  { return unavailable() }
 func (d *Driver) InputText(context.Context, string) error              { return unavailable() }
 func (d *Driver) MouseMoveRel(context.Context, int, int) error         { return unavailable() }
+func (d *Driver) MouseGlide(context.Context, int, int, int) error      { return unavailable() }
+func (d *Driver) MoveSmooth(context.Context, int, int) error           { return unavailable() }
+func (d *Driver) SmoothMoves() bool                                    { return false }
 func (d *Driver) Wheel(context.Context, *image.Point, int) error       { return unavailable() }
 func (d *Driver) Close() error                                         { return nil }
 

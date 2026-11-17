@@ -38,6 +38,31 @@ type Driver struct {
 	// verifiedAt is when a local one last matched.
 	remoteCapture bool
 	verifiedAt    time.Time
+	// glide spreads this process's own glides (the helper's side); move
+	// sends the run's moves to the helper as glides (glide.go)
+	glide *glider
+	move  *mover
+}
+
+// mouseGlider moves the mouse by dx, dy spread over ms milliseconds,
+// returning at once.
+type mouseGlider interface {
+	MouseGlide(ctx context.Context, dx, dy, ms int) error
+}
+
+// stopGlide drops the glide left and refuses later ones (the helper's stop
+// key, its session's end).
+func (d *Driver) stopGlide() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.glide != nil {
+		d.glide.stop()
+		d.glide = nil
+	}
+	if d.move != nil {
+		d.move.close()
+		d.move = nil
+	}
 }
 
 // Elevated reports whether capture and input use the permission-scoped helper.

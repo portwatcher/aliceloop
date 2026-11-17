@@ -206,6 +206,13 @@ func (d *elevatedController) MouseMoveRel(ctx context.Context, x, y int) error {
 	return err
 }
 
+// MouseGlide has the helper move the mouse by x, y spread over ms
+// milliseconds on its own, the call returning at once (glide.go).
+func (d *elevatedController) MouseGlide(ctx context.Context, x, y, ms int) error {
+	_, err := d.call(ctx, controllerRequest{Operation: "glide", X: x, Y: y, Milliseconds: ms})
+	return err
+}
+
 // StopApp has the helper terminate the target process, which the elevated
 // game lets only an elevated process do.
 func (d *elevatedController) StopApp(ctx context.Context) error {
@@ -291,6 +298,12 @@ func controllerOperation(ctx context.Context, driver bridge.TargetDriver, r cont
 		}
 	case "mouse":
 		err = driver.MouseMoveRel(ctx, r.X, r.Y)
+	case "glide":
+		if g, ok := driver.(mouseGlider); ok {
+			err = g.MouseGlide(ctx, r.X, r.Y, r.Milliseconds)
+		} else {
+			err = driver.MouseMoveRel(ctx, r.X, r.Y)
+		}
 	case "stop_app":
 		s, ok := driver.(bridge.AppStopper)
 		if !ok {

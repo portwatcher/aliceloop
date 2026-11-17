@@ -48,6 +48,14 @@ func serveControllerSession(parent context.Context, connection net.Conn, driver 
 		stopSignal = d.stopKeySignal()
 	}
 	stopped := false
+	// a glide moves the mouse on its own goroutine: the stop key and the
+	// session's end drop what is left of it
+	stopGlide := func() {
+		if g, ok := driver.(interface{ stopGlide() }); ok {
+			g.stopGlide()
+		}
+	}
+	defer stopGlide()
 	var emergency controllerEmergencyRelease
 	if d, ok := driver.(interface {
 		controllerEmergencyRelease() controllerEmergencyRelease
@@ -118,6 +126,7 @@ func serveControllerSession(parent context.Context, connection net.Conn, driver 
 			return ctx.Err()
 		case <-stopSignal:
 			stopSignal, stopped = nil, true
+			stopGlide()
 			if active != nil {
 				active()
 			} else if err := held.release(driver, timeout); err != nil {
@@ -214,7 +223,7 @@ func recoveredOperation(ctx context.Context, driver bridge.TargetDriver, r contr
 // the target; releases (key_up) and observation stay allowed after a stop.
 func controllerInputOperation(op string) bool {
 	switch op {
-	case "text", "tap", "swipe", "key", "key_down", "mouse", "wheel", "stop_app":
+	case "text", "tap", "swipe", "key", "key_down", "mouse", "glide", "wheel", "stop_app":
 		return true
 	}
 	return false

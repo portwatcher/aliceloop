@@ -82,11 +82,16 @@ COMBAT = {
     # 2026-11-03, stopped at 72 green and lost the plate on many frames.
     "marker": {"boxes": [[150, 120, 2040, 440], [150, 560, 2260, 640]],
                "color": {"lo": [225, 35, 55], "hi": [255, 100, 115]}, "min": 60,
-               # no aim_y: the camera follows the target sideways only. Held
-               # at a height of the screen, a near target's low plate pitched
-               # the camera down to a view from above (live, 2026-11-17), as
-               # no player looks at what they fight
-               "ignore": [[1180, 520, 200, 230], [1150, 320, 260, 50]], "hfov_deg": 74.8},
+               # The crosshair, the white dot between the character's name
+               # and its bar, is at (1280, 618) live; the owner wants it kept
+               # on the monster (2026-11-17). The plate is over the monster's
+               # head, so the camera holds the plate's bar 60 px above the
+               # crosshair, y 558 (aim_y 0.3875): the dot lands on the body.
+               # Held at y 461 instead, the camera looked down from above.
+               # Left out: the character's own name and bar under the dot
+               # (x 1220-1340, y 599-632 live; lower with the camera pulled
+               # out), and the red "Select target." over the screen.
+               "ignore": [[1210, 595, 140, 140], [1150, 320, 260, 50]], "hfov_deg": 74.8, "aim_y": 0.3875},
     # the camera follows the target while the game walks in and turns the
     # character, as a player watches what they fight (owner, 2026-11-17)
     # a look turns at up to 240 degrees a second, easing in and out
