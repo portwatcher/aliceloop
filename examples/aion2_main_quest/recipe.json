@@ -9569,7 +9569,7 @@
           },
           {
             "value": "object",
-            "match": "(?i)chest|coll?ect|odyl|suppl(y|ies)|corpse|crate|remnant|tablet|device|entrance|watch ?stone"
+            "match": "(?i)chest|coll?ect|odyl|suppl(y|ies)|corpse|crate|remnant|tablet|device|entrance"
           },
           {
             "value": "creature",

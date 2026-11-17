@@ -132,10 +132,10 @@ STATE = {
         # video 2 158 s at 5 fps)
         {"name": "target.class", "type": "enum", "from": "tname", "map": [
             {"value": "trap", "match": r"(?i)self.?destruct|trap"},
-            # a Balaur Watchstone shows a level like an enemy, has no health
-            # bar on its plate and is no quest enemy: Tab took one 22 m off
-            # and the fight chased it (live, 2026-11-17)
-            {"value": "object", "match": r"(?i)chest|coll?ect|odyl|suppl(y|ies)|corpse|crate|remnant|tablet|device|entrance|watch ?stone"},
+            # a Balaur Watchstone is fought (owner, 2026-11-17): its plate
+            # has no health bar, so the game walks the character to it
+            # (the combat block's approach key)
+            {"value": "object", "match": r"(?i)chest|coll?ect|odyl|suppl(y|ies)|corpse|crate|remnant|tablet|device|entrance"},
             {"value": "creature", "match": r"[A-Za-z]{3}"}], "estimate": {"hold_ms": 1500}},
         # Clione's boss by its distinctive word (OCR read "5xeakelGuardian",
         # "Lake.Guardian"): taken at its first reading, kept until two read
