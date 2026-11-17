@@ -4,7 +4,7 @@ former YAML fixed combo gated on the agent HP text containing "/", the result
 screen, and again until the observed battery is below 20. Each enemy card
 costs 20 battery."""
 
-from handbook import chain, popups
+from handbook import POPUPS, chain, popups
 from zzz import KEY_E, LMB, R_MENU, RMB, SPACE, add, blocked, classify, color, combo, done, entry, gated, number, ocr, point, presence, refs, scr, screen, text, wait
 
 # A full battery plus the coffee is 320, sixteen fights of 20 (2026-11-02: 240,
@@ -18,7 +18,7 @@ def build():
     ocr("Read.TrainingTab", "^训练$", [461, 86, 640, 72])  # former YAML handbook_tabs ROI
     # A result left over from an earlier process has no snapshot: leave it
     # with 完成 (no verification claimed); after a fight, f_list verifies.
-    g_names = ["CB.CloseRename", "CB.FinishSetup", "CB.Complete", "CB.Fight", "CB.Snap", "CB.Ed.Save", "CB.Ed.Remove5", "CB.Ed.Remove4", "CB.Ed.Remove3", "CB.Ed.Remove2", "CB.Edit", "CB.Next", "CB.Bounty", "CB.ConfirmTeleport", "CB.Basic", "CB.Sim", "CB.Training", "CB.G.ClaimMonthly", "CB.G.CloseLogin", "CB.G.Wait"]
+    g_names = ["CB.CloseRename", "CB.FinishSetup", "CB.Complete", "CB.Fight", "CB.Snap", "CB.Ed.Save", "CB.Ed.Remove5", "CB.Ed.Remove4", "CB.Ed.Remove3", "CB.Ed.Remove2", "CB.Edit", "CB.Next", "CB.Bounty", "CB.ConfirmTeleport", "CB.Basic", "CB.Sim", "CB.Training", *[f"CB.G{s}" for s in POPUPS], "CB.G.Wait"]
     # A guard reading can miss once on a fresh frame (2026-10-30 03:19: 下一步
     # read empty on the setup page while the screen itself matched it); an
     # error first rescans the list a few times before it is a blocker.

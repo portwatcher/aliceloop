@@ -18,6 +18,11 @@ def readings():
     ocr("Read.LoginEvent", "全新放送", R_MENU)
     ocr("Read.MonthlyCard", "今日到账", R_MENU)
     point("Pt.LoginEventClose", 114, 53)
+    # A 7-day login event (「嗯呢」从天降, 2026-11-17 21:18: days in a row of
+    # cards, the claimable one's button reads 领取×01, claimed ones 已领取×02,
+    # the round back arrow top left); the run stopped on it as unknown.
+    ocr("Read.LoginDays", "累计登录", R_MENU)
+    ocr("Read.LoginDayClaim", "^领取", [430, 505, 830, 48])
     ocr("Read.CoffeeSpeaker", "曼大师", [540, 525, 200, 32])
     ocr("Read.CloseHint", "点击.{0,4}(关闭|继续)", R_MENU)
     point("Pt.MonthlyCardClaim", 1377, 829)
@@ -74,21 +79,38 @@ def close_hint(name, nxt, err):
           nxt, err, post=1500)
 
 
+# Popup steps every chain and stage list tries late, in this order.
+POPUPS = (".Obtained", ".ClaimMonthly", ".CloseLogin", ".ClaimLoginDay", ".CloseLoginDays")
+
+
 def popups(prefix, lst, err):
-    """Popups that can appear after any login or teleport: the monthly-card
-    delivery (claimed) and the login event (closed). Returns their names."""
+    """Popups that can appear after any login or teleport: a 获得 receipt,
+    the monthly-card delivery (claimed), the login event (closed) and the
+    7-day login event (the day's reward claimed, then closed). Defines
+    prefix + each of POPUPS."""
+    # A 获得 receipt left by an interrupted stage (2026-10-29 02:35: the
+    # coffee's 80 电量 receipt) or a claim: 确认 closes it.
+    gated(prefix + ".Obtained", scr("obtained"),
+          {"readings": [text("title", "Read.Obtained"), text("confirm", "Read.Confirm")],
+           "when": {"all": [{"roi": "title", "contains": "获得"}, {"roi": "confirm", "equals": "确认"}]}, "click": "confirm"},
+          lst, err, post=1500)
     gated(prefix + ".ClaimMonthly", scr("monthly_card"), {"readings": [text("page", "Read.MonthlyCard"), presence("claim", "Pt.MonthlyCardClaim")],
           "when": {"all": [{"roi": "page", "contains": "今日到账"}, {"roi": "claim", "not_empty": True}]}, "click": "claim"}, lst, err)
     gated(prefix + ".CloseLogin", scr("login_event"), {"readings": [text("page", "Read.LoginEvent"), presence("close", "Pt.LoginEventClose")],
           "when": {"all": [{"roi": "page", "contains": "全新放送"}, {"roi": "close", "not_empty": True}]}, "click": "close"}, lst, err)
-    return [prefix + ".ClaimMonthly", prefix + ".CloseLogin"]
+    gated(prefix + ".ClaimLoginDay", {"type": "And", "all_of": ["Sig.LoginDays", "Read.LoginDayClaim"]},
+          {"readings": [text("page", "Read.LoginDays"), text("claim", "Read.LoginDayClaim")],
+           "when": {"all": [{"roi": "page", "contains": "累计登录"}, {"roi": "claim", "contains": "领取"}]}, "click": "claim"}, lst, err, post=2000)
+    gated(prefix + ".CloseLoginDays", scr("login_days"), {"readings": [text("page", "Read.LoginDays"), presence("close", "Pt.LoginEventClose")],
+          "when": {"all": [{"roi": "page", "contains": "累计登录"}, {"roi": "close", "not_empty": True}]}, "click": "close"}, lst, err)
+    return [prefix + s for s in POPUPS]
 
 
 def chain(prefix, done_node, reason, extra=(), scan=False):
     """From the title or the city (or a leftover dialogue) to the handbook's
     daily page; `done_node` (a name or a list) is tried first. `extra` are leave handlers the
     caller defines as prefix + suffix, tried after OpenHandbook."""
-    steps = [".OpenHandbook", *extra, ".LeaveSimResult", ".LeaveEditor", ".LeaveSim", ".LeaveVideo", ".LeaveVideoTalk", ".LeaveLottery", ".LeaveCoffee", ".CoffeeTalk", ".CloseHint", ".Obtained", ".ClaimMonthly", ".CloseLogin", ".Enter", ".Wait"]
+    steps = [".OpenHandbook", *extra, ".LeaveSimResult", ".LeaveEditor", ".LeaveSim", ".LeaveVideo", ".LeaveVideoTalk", ".LeaveLottery", ".LeaveCoffee", ".CoffeeTalk", ".CloseHint", *POPUPS, ".Enter", ".Wait"]
     dones = [done_node] if isinstance(done_node, str) else list(done_node)
     if scan:
         # Neither the stage's open nor its complete card is in view: three
@@ -132,12 +154,6 @@ def chain(prefix, done_node, reason, extra=(), scan=False):
           {"readings": [text("view", "Read.VideoView"), text("later", "Read.VideoLater")],
            "when": {"all": [{"roi": "view", "equals": "查看经营状况"}, {"roi": "later", "equals": "暂时不用"}]}, "click": "later"}, lst, err)
     close_hint(prefix + ".CloseHint", lst, err)
-    # A 获得 receipt left by an interrupted stage (2026-10-29 02:35: the
-    # coffee's 80 电量 receipt): 确认 closes it.
-    gated(prefix + ".Obtained", scr("obtained"),
-          {"readings": [text("title", "Read.Obtained"), text("confirm", "Read.Confirm")],
-           "when": {"all": [{"roi": "title", "contains": "获得"}, {"roi": "confirm", "equals": "确认"}]}, "click": "confirm"},
-          lst, err, post=1500)
     gated(prefix + ".OpenHandbook", scr("city"), {"readings": [text("hud", "Read.Hud")], "when": {"roi": "hud", "contains": "快捷轮盘"}, "key": F2},
           lst, err, post=1500, max_hit=4)
     popups(prefix, lst, err)

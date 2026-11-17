@@ -322,6 +322,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -330,6 +332,86 @@
       "param": {},
       "type": "DirectHit"
     }
+  },
+  "CB.A.ClaimLoginDay": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveEditor",
+      "CB.A.LeaveSim",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.Obtained",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
   },
   "CB.A.ClaimMonthly": {
     "action": {
@@ -389,6 +471,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -456,6 +540,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -533,6 +619,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -548,6 +636,88 @@
         "custom_recognition_param": {
           "expect": [
             "login_event"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.A.CloseLoginDays": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveEditor",
+      "CB.A.LeaveSim",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.Obtained",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "login_days"
           ]
         }
       },
@@ -613,6 +783,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -678,6 +850,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -745,6 +919,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -823,6 +999,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -903,6 +1081,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -967,6 +1147,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1034,6 +1216,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1114,6 +1298,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1192,6 +1378,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1270,6 +1458,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1337,6 +1527,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1380,6 +1572,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1462,8 +1656,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -1555,8 +1752,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -1637,8 +1837,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -1718,8 +1921,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -1802,8 +2008,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -2040,8 +2249,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -2062,8 +2274,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "post_delay": 800,
@@ -2162,8 +2377,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -2184,8 +2402,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "post_delay": 800,
@@ -2284,8 +2505,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -2306,8 +2530,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "post_delay": 800,
@@ -2406,8 +2633,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -2428,8 +2658,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "post_delay": 800,
@@ -2578,8 +2811,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -2600,8 +2836,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "post_delay": 1500,
@@ -2746,8 +2985,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -3008,8 +3250,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "post_delay": 0,
@@ -3017,6 +3262,91 @@
       "param": {},
       "type": "DirectHit"
     }
+  },
+  "CB.G.ClaimLoginDay": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Ed.Save",
+      "CB.Ed.Remove5",
+      "CB.Ed.Remove4",
+      "CB.Ed.Remove3",
+      "CB.Ed.Remove2",
+      "CB.Edit",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.Obtained",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
+      "CB.G.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
   },
   "CB.G.ClaimMonthly": {
     "action": {
@@ -3079,8 +3409,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -3163,8 +3496,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -3179,6 +3515,180 @@
         "custom_recognition_param": {
           "expect": [
             "login_event"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.G.CloseLoginDays": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Ed.Save",
+      "CB.Ed.Remove5",
+      "CB.Ed.Remove4",
+      "CB.Ed.Remove3",
+      "CB.Ed.Remove2",
+      "CB.Edit",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.Obtained",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
+      "CB.G.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "login_days"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.G.Obtained": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.CloseRename",
+      "CB.FinishSetup",
+      "CB.Complete",
+      "CB.Fight",
+      "CB.Snap",
+      "CB.Ed.Save",
+      "CB.Ed.Remove5",
+      "CB.Ed.Remove4",
+      "CB.Ed.Remove3",
+      "CB.Ed.Remove2",
+      "CB.Edit",
+      "CB.Next",
+      "CB.Bounty",
+      "CB.ConfirmTeleport",
+      "CB.Basic",
+      "CB.Sim",
+      "CB.Training",
+      "CB.G.Obtained",
+      "CB.G.ClaimMonthly",
+      "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
+      "CB.G.Wait"
+    ],
+    "on_error": [
+      "CB.G.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "obtained"
           ]
         }
       },
@@ -3210,8 +3720,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -3381,8 +3894,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -3527,8 +4043,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -3651,8 +4170,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait"
     ],
     "on_error": [
@@ -3964,6 +4486,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -3972,6 +4496,89 @@
       "param": {},
       "type": "DirectHit"
     }
+  },
+  "CF.A.ClaimLoginDay": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CF.Snapshot",
+      "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
+      "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveEditor",
+      "CF.A.LeaveSim",
+      "CF.A.LeaveVideo",
+      "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
+      "CF.A.LeaveCoffee",
+      "CF.A.CoffeeTalk",
+      "CF.A.CloseHint",
+      "CF.A.Obtained",
+      "CF.A.ClaimMonthly",
+      "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
+      "CF.A.Enter",
+      "CF.A.Wait"
+    ],
+    "on_error": [
+      "CF.A.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
   },
   "CF.A.ClaimMonthly": {
     "action": {
@@ -4034,6 +4641,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4104,6 +4713,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4184,6 +4795,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4199,6 +4812,91 @@
         "custom_recognition_param": {
           "expect": [
             "login_event"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CF.A.CloseLoginDays": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CF.Snapshot",
+      "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
+      "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveEditor",
+      "CF.A.LeaveSim",
+      "CF.A.LeaveVideo",
+      "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
+      "CF.A.LeaveCoffee",
+      "CF.A.CoffeeTalk",
+      "CF.A.CloseHint",
+      "CF.A.Obtained",
+      "CF.A.ClaimMonthly",
+      "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
+      "CF.A.Enter",
+      "CF.A.Wait"
+    ],
+    "on_error": [
+      "CF.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "login_days"
           ]
         }
       },
@@ -4267,6 +4965,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4335,6 +5035,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4405,6 +5107,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4486,6 +5190,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4569,6 +5275,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4636,6 +5344,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4706,6 +5416,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4789,6 +5501,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4870,6 +5584,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4951,6 +5667,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5021,6 +5739,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5075,6 +5795,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5127,6 +5849,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5171,6 +5895,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -6329,6 +7055,8 @@
       "CF.A.Obtained",
       "CF.A.ClaimMonthly",
       "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -7069,8 +7797,11 @@
       "CB.Basic",
       "CB.Sim",
       "CB.Training",
+      "CB.G.Obtained",
       "CB.G.ClaimMonthly",
       "CB.G.CloseLogin",
+      "CB.G.ClaimLoginDay",
+      "CB.G.CloseLoginDays",
       "CB.G.Wait",
       "CB.Training",
       "CB.A.OpenHandbook",
@@ -7086,6 +7817,8 @@
       "CB.A.Obtained",
       "CB.A.ClaimMonthly",
       "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -7200,6 +7933,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -7208,6 +7943,86 @@
       "param": {},
       "type": "DirectHit"
     }
+  },
+  "HB.ClaimLoginDay": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "HB.Done",
+      "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveEditor",
+      "HB.LeaveSim",
+      "HB.LeaveVideo",
+      "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
+      "HB.LeaveCoffee",
+      "HB.CoffeeTalk",
+      "HB.CloseHint",
+      "HB.Obtained",
+      "HB.ClaimMonthly",
+      "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
+      "HB.Enter",
+      "HB.Wait"
+    ],
+    "on_error": [
+      "HB.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
   },
   "HB.ClaimMonthly": {
     "action": {
@@ -7267,6 +8082,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -7334,6 +8151,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -7411,6 +8230,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -7426,6 +8247,88 @@
         "custom_recognition_param": {
           "expect": [
             "login_event"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "HB.CloseLoginDays": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "HB.Done",
+      "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveEditor",
+      "HB.LeaveSim",
+      "HB.LeaveVideo",
+      "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
+      "HB.LeaveCoffee",
+      "HB.CoffeeTalk",
+      "HB.CloseHint",
+      "HB.Obtained",
+      "HB.ClaimMonthly",
+      "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
+      "HB.Enter",
+      "HB.Wait"
+    ],
+    "on_error": [
+      "HB.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "login_days"
           ]
         }
       },
@@ -7491,6 +8394,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -7574,6 +8479,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -7641,6 +8548,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -7719,6 +8628,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -7799,6 +8710,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -7863,6 +8776,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -7930,6 +8845,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8010,6 +8927,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8088,6 +9007,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8166,6 +9087,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8233,6 +9156,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8276,6 +9201,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8317,6 +9244,8 @@
       "HB.Obtained",
       "HB.ClaimMonthly",
       "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8495,6 +9424,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -8503,6 +9434,89 @@
       "param": {},
       "type": "DirectHit"
     }
+  },
+  "LT.A.ClaimLoginDay": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveEditor",
+      "LT.A.LeaveSim",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.Obtained",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
   },
   "LT.A.ClaimMonthly": {
     "action": {
@@ -8565,6 +9579,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -8635,6 +9651,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -8715,6 +9733,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -8730,6 +9750,91 @@
         "custom_recognition_param": {
           "expect": [
             "login_event"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.A.CloseLoginDays": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveEditor",
+      "LT.A.LeaveSim",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.Obtained",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "login_days"
           ]
         }
       },
@@ -8798,6 +9903,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -8866,6 +9973,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -8936,6 +10045,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9017,6 +10128,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9100,6 +10213,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9167,6 +10282,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9237,6 +10354,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9320,6 +10439,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9401,6 +10522,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9482,6 +10605,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9552,6 +10677,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9606,6 +10733,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9658,6 +10787,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9702,6 +10833,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9745,8 +10878,11 @@
       "LT.Go.Col2",
       "LT.Go.Col3",
       "LT.Go.Col4",
+      "LT.B.Obtained",
       "LT.B.ClaimMonthly",
       "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
       "LT.B.Wait"
     ],
     "post_delay": 0,
@@ -9754,6 +10890,84 @@
       "param": {},
       "type": "DirectHit"
     }
+  },
+  "LT.B.ClaimLoginDay": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.Obtained",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
+      "LT.B.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
   },
   "LT.B.ClaimMonthly": {
     "action": {
@@ -9809,8 +11023,11 @@
       "LT.Go.Col2",
       "LT.Go.Col3",
       "LT.Go.Col4",
+      "LT.B.Obtained",
       "LT.B.ClaimMonthly",
       "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
       "LT.B.Wait"
     ],
     "on_error": [
@@ -9886,8 +11103,11 @@
       "LT.Go.Col2",
       "LT.Go.Col3",
       "LT.Go.Col4",
+      "LT.B.Obtained",
       "LT.B.ClaimMonthly",
       "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
       "LT.B.Wait"
     ],
     "on_error": [
@@ -9902,6 +11122,166 @@
         "custom_recognition_param": {
           "expect": [
             "login_event"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.B.CloseLoginDays": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.Obtained",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
+      "LT.B.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "login_days"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.B.Obtained": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Claimed",
+      "LT.CardOK",
+      "LT.Result",
+      "LT.OpenBox",
+      "LT.Choose",
+      "LT.Interact",
+      "LT.ConfirmTeleport",
+      "LT.Go.Col2",
+      "LT.Go.Col3",
+      "LT.Go.Col4",
+      "LT.B.Obtained",
+      "LT.B.ClaimMonthly",
+      "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
+      "LT.B.Wait"
+    ],
+    "on_error": [
+      "LT.B.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "obtained"
           ]
         }
       },
@@ -9926,8 +11306,11 @@
       "LT.Go.Col2",
       "LT.Go.Col3",
       "LT.Go.Col4",
+      "LT.B.Obtained",
       "LT.B.ClaimMonthly",
       "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
       "LT.B.Wait"
     ],
     "on_error": [
@@ -10097,8 +11480,11 @@
       "LT.Go.Col2",
       "LT.Go.Col3",
       "LT.Go.Col4",
+      "LT.B.Obtained",
       "LT.B.ClaimMonthly",
       "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
       "LT.B.Wait"
     ],
     "on_error": [
@@ -10188,8 +11574,11 @@
       "LT.Go.Col2",
       "LT.Go.Col3",
       "LT.Go.Col4",
+      "LT.B.Obtained",
       "LT.B.ClaimMonthly",
       "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
       "LT.B.Wait"
     ],
     "on_error": [
@@ -10274,8 +11663,11 @@
       "LT.Go.Col2",
       "LT.Go.Col3",
       "LT.Go.Col4",
+      "LT.B.Obtained",
       "LT.B.ClaimMonthly",
       "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
       "LT.B.Wait"
     ],
     "on_error": [
@@ -10357,8 +11749,11 @@
       "LT.Go.Col2",
       "LT.Go.Col3",
       "LT.Go.Col4",
+      "LT.B.Obtained",
       "LT.B.ClaimMonthly",
       "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
       "LT.B.Wait"
     ],
     "on_error": [
@@ -10440,8 +11835,11 @@
       "LT.Go.Col2",
       "LT.Go.Col3",
       "LT.Go.Col4",
+      "LT.B.Obtained",
       "LT.B.ClaimMonthly",
       "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
       "LT.B.Wait"
     ],
     "on_error": [
@@ -10514,8 +11912,11 @@
       "LT.Go.Col2",
       "LT.Go.Col3",
       "LT.Go.Col4",
+      "LT.B.Obtained",
       "LT.B.ClaimMonthly",
       "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
       "LT.B.Wait"
     ],
     "on_error": [
@@ -10588,8 +11989,11 @@
       "LT.Go.Col2",
       "LT.Go.Col3",
       "LT.Go.Col4",
+      "LT.B.Obtained",
       "LT.B.ClaimMonthly",
       "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
       "LT.B.Wait"
     ],
     "on_error": [
@@ -10736,8 +12140,11 @@
       "LT.Go.Col2",
       "LT.Go.Col3",
       "LT.Go.Col4",
+      "LT.B.Obtained",
       "LT.B.ClaimMonthly",
       "LT.B.CloseLogin",
+      "LT.B.ClaimLoginDay",
+      "LT.B.CloseLoginDays",
       "LT.B.Wait"
     ],
     "on_error": [
@@ -11163,6 +12570,8 @@
       "LT.A.Obtained",
       "LT.A.ClaimMonthly",
       "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -11344,6 +12753,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -11393,6 +12803,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -11854,6 +13265,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -11862,6 +13275,90 @@
       "param": {},
       "type": "DirectHit"
     }
+  },
+  "RW.A.ClaimLoginDay": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "RW.Claim100",
+      "RW.Claim200",
+      "RW.Claim300",
+      "RW.Claim400",
+      "RW.Done",
+      "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveEditor",
+      "RW.A.LeaveSim",
+      "RW.A.LeaveVideo",
+      "RW.A.LeaveVideoTalk",
+      "RW.A.LeaveLottery",
+      "RW.A.LeaveCoffee",
+      "RW.A.CoffeeTalk",
+      "RW.A.CloseHint",
+      "RW.A.Obtained",
+      "RW.A.ClaimMonthly",
+      "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
+      "RW.A.Enter",
+      "RW.A.Wait"
+    ],
+    "on_error": [
+      "RW.A.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
   },
   "RW.A.ClaimMonthly": {
     "action": {
@@ -11925,6 +13422,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -11996,6 +13495,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -12077,6 +13578,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -12092,6 +13595,92 @@
         "custom_recognition_param": {
           "expect": [
             "login_event"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "RW.A.CloseLoginDays": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "RW.Claim100",
+      "RW.Claim200",
+      "RW.Claim300",
+      "RW.Claim400",
+      "RW.Done",
+      "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveEditor",
+      "RW.A.LeaveSim",
+      "RW.A.LeaveVideo",
+      "RW.A.LeaveVideoTalk",
+      "RW.A.LeaveLottery",
+      "RW.A.LeaveCoffee",
+      "RW.A.CoffeeTalk",
+      "RW.A.CloseHint",
+      "RW.A.Obtained",
+      "RW.A.ClaimMonthly",
+      "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
+      "RW.A.Enter",
+      "RW.A.Wait"
+    ],
+    "on_error": [
+      "RW.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "login_days"
           ]
         }
       },
@@ -12161,6 +13750,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -12230,6 +13821,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -12301,6 +13894,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -12383,6 +13978,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -12467,6 +14064,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -12535,6 +14134,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -12606,6 +14207,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -12690,6 +14293,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -12772,6 +14377,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -12854,6 +14461,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -12925,6 +14534,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -12972,6 +14583,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -13997,6 +15610,46 @@
       "type": "OCR"
     }
   },
+  "Read.LoginDayClaim": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^领取"
+        ],
+        "roi": [
+          430,
+          505,
+          830,
+          48
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.LoginDays": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "累计登录"
+        ],
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Read.LoginEvent": {
     "action": {
       "param": {},
@@ -14724,6 +16377,8 @@
       "RW.A.Obtained",
       "RW.A.ClaimMonthly",
       "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -14872,6 +16527,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -14924,6 +16580,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -14976,6 +16633,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15028,6 +16686,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15080,6 +16739,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15132,6 +16792,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15149,6 +16810,59 @@
         "custom_recognition_param": {
           "expect": [
             "handbook_training"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
+  "Seen.login_days": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.title",
+      "Seen.city",
+      "Seen.handbook_daily",
+      "Seen.teleport_confirm",
+      "Seen.coffee_shop",
+      "Seen.video_store",
+      "Seen.video_ledger",
+      "Seen.video_promoter",
+      "Seen.video_catalog",
+      "Seen.video_confirm",
+      "Seen.video_opened",
+      "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
+      "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
+      "Seen.login_event",
+      "Seen.login_days",
+      "Seen.monthly_card",
+      "Seen.battery_refill",
+      "Seen.sim_editor",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "login_days"
           ]
         }
       },
@@ -15184,6 +16898,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15236,6 +16951,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15288,6 +17004,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15340,6 +17057,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15392,6 +17110,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15444,6 +17163,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15496,6 +17216,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15548,6 +17269,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15600,6 +17322,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15652,6 +17375,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15704,6 +17428,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15756,6 +17481,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15808,6 +17534,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15860,6 +17587,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15912,6 +17640,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -15964,6 +17693,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -16016,6 +17746,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -16068,6 +17799,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -16120,6 +17852,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -16172,6 +17905,7 @@
       "Seen.combat",
       "Seen.sim_result",
       "Seen.login_event",
+      "Seen.login_days",
       "Seen.monthly_card",
       "Seen.battery_refill",
       "Seen.sim_editor",
@@ -16262,6 +17996,26 @@
       "param": {
         "expected": [
           "今日最大活跃度"
+        ],
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Sig.LoginDays": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "累计登录"
         ],
         "roi": [
           102,
@@ -16763,6 +18517,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -16771,6 +18527,89 @@
       "param": {},
       "type": "DirectHit"
     }
+  },
+  "VD.A.ClaimLoginDay": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "VD.Start",
+      "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
+      "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveEditor",
+      "VD.A.LeaveSim",
+      "VD.A.LeaveVideo",
+      "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
+      "VD.A.LeaveCoffee",
+      "VD.A.CoffeeTalk",
+      "VD.A.CloseHint",
+      "VD.A.Obtained",
+      "VD.A.ClaimMonthly",
+      "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
+      "VD.A.Enter",
+      "VD.A.Wait"
+    ],
+    "on_error": [
+      "VD.A.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
   },
   "VD.A.ClaimMonthly": {
     "action": {
@@ -16833,6 +18672,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -16903,6 +18744,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -16983,6 +18826,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -16998,6 +18843,91 @@
         "custom_recognition_param": {
           "expect": [
             "login_event"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "VD.A.CloseLoginDays": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "VD.Start",
+      "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
+      "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveEditor",
+      "VD.A.LeaveSim",
+      "VD.A.LeaveVideo",
+      "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
+      "VD.A.LeaveCoffee",
+      "VD.A.CoffeeTalk",
+      "VD.A.CloseHint",
+      "VD.A.Obtained",
+      "VD.A.ClaimMonthly",
+      "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
+      "VD.A.Enter",
+      "VD.A.Wait"
+    ],
+    "on_error": [
+      "VD.A.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "login_days"
           ]
         }
       },
@@ -17066,6 +18996,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -17134,6 +19066,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -17204,6 +19138,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -17285,6 +19221,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -17368,6 +19306,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -17435,6 +19375,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -17505,6 +19447,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -17588,6 +19532,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -17669,6 +19615,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -17750,6 +19698,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -17820,6 +19770,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -17874,6 +19826,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -17926,6 +19880,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -17970,6 +19926,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -18019,8 +19977,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "post_delay": 0,
@@ -18028,6 +19989,90 @@
       "param": {},
       "type": "DirectHit"
     }
+  },
+  "VD.B.ClaimLoginDay": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "VD.Finished",
+      "VD.Opened",
+      "VD.ConfirmBiz",
+      "VD.Begin",
+      "VD.Recommend",
+      "VD.Catalog",
+      "VD.ConfirmPromoter",
+      "VD.Promoter",
+      "VD.Ledger",
+      "VD.View",
+      "VD.Talk",
+      "VD.Interact",
+      "VD.ConfirmTeleport",
+      "VD.Go.Col2",
+      "VD.Go.Col3",
+      "VD.Go.Col4",
+      "VD.B.Obtained",
+      "VD.B.ClaimMonthly",
+      "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
+      "VD.B.Wait"
+    ],
+    "on_error": [
+      "VD.B.Blocked"
+    ],
+    "post_delay": 2000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
   },
   "VD.B.ClaimMonthly": {
     "action": {
@@ -18089,8 +20134,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -18172,8 +20220,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -18188,6 +20239,178 @@
         "custom_recognition_param": {
           "expect": [
             "login_event"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "VD.B.CloseLoginDays": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "VD.Finished",
+      "VD.Opened",
+      "VD.ConfirmBiz",
+      "VD.Begin",
+      "VD.Recommend",
+      "VD.Catalog",
+      "VD.ConfirmPromoter",
+      "VD.Promoter",
+      "VD.Ledger",
+      "VD.View",
+      "VD.Talk",
+      "VD.Interact",
+      "VD.ConfirmTeleport",
+      "VD.Go.Col2",
+      "VD.Go.Col3",
+      "VD.Go.Col4",
+      "VD.B.Obtained",
+      "VD.B.ClaimMonthly",
+      "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
+      "VD.B.Wait"
+    ],
+    "on_error": [
+      "VD.B.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "login_days"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "VD.B.Obtained": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "VD.Finished",
+      "VD.Opened",
+      "VD.ConfirmBiz",
+      "VD.Begin",
+      "VD.Recommend",
+      "VD.Catalog",
+      "VD.ConfirmPromoter",
+      "VD.Promoter",
+      "VD.Ledger",
+      "VD.View",
+      "VD.Talk",
+      "VD.Interact",
+      "VD.ConfirmTeleport",
+      "VD.Go.Col2",
+      "VD.Go.Col3",
+      "VD.Go.Col4",
+      "VD.B.Obtained",
+      "VD.B.ClaimMonthly",
+      "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
+      "VD.B.Wait"
+    ],
+    "on_error": [
+      "VD.B.Blocked"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "obtained"
           ]
         }
       },
@@ -18218,8 +20441,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -18327,8 +20553,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -18430,8 +20659,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -18513,8 +20745,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -18596,8 +20831,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -18679,8 +20917,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -18787,8 +21028,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -18876,8 +21120,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -18965,8 +21212,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -19045,8 +21295,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -19125,8 +21378,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -19208,8 +21464,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -19300,8 +21559,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -19369,8 +21631,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -19441,8 +21706,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -19519,8 +21787,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -19586,8 +21857,11 @@
       "VD.Go.Col2",
       "VD.Go.Col3",
       "VD.Go.Col4",
+      "VD.B.Obtained",
       "VD.B.ClaimMonthly",
       "VD.B.CloseLogin",
+      "VD.B.ClaimLoginDay",
+      "VD.B.CloseLoginDays",
       "VD.B.Wait"
     ],
     "on_error": [
@@ -19641,6 +21915,8 @@
       "VD.A.Obtained",
       "VD.A.ClaimMonthly",
       "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
       "VD.A.Enter",
       "VD.A.Wait"
     ],

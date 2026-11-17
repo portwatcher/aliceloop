@@ -38,7 +38,7 @@ game = {"id": "zenless_zone_zero", "title": "Zenless Zone Zero (CN PC client, 12
         "window_title": "ZenlessZoneZero", "process_name": "ZenlessZoneZero.exe", "language": "zh-CN",
         "platform": "windows", "start_screen": "city",
         # video_opened: a run stopped on the store's opening slogan resumes at VD.Opened (2026-11-07).
-        "other_start_screens": ["title", "login_event", "monthly_card", "obtained", "handbook_daily", "coffee_shop", "video_store", "video_opened",
+        "other_start_screens": ["title", "login_event", "login_days", "monthly_card", "obtained", "handbook_daily", "coffee_shop", "video_store", "video_opened",
                                 "lottery", "sim_editor", "sim_setup", "sim_result"],
         "elevated": True}
 # Recoveries: what the run's model fallback may do on a blocker (design

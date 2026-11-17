@@ -12,6 +12,7 @@
     "other_start_screens": [
       "title",
       "login_event",
+      "login_days",
       "monthly_card",
       "obtained",
       "handbook_daily",
@@ -897,6 +898,26 @@
       }
     },
     {
+      "name": "Sig.LoginDays",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "累计登录"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Sig.MonthlyCard",
       "recognition": {
         "type": "OCR",
@@ -1026,6 +1047,46 @@
           12,
           12
         ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.LoginDays",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "累计登录"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.LoginDayClaim",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          430,
+          505,
+          830,
+          48
+        ],
+        "ocr": {
+          "expected": [
+            "^领取"
+          ]
+        }
       },
       "action": {
         "type": "DoNothing"
@@ -1630,6 +1691,12 @@
           "node": "HB.CloseLogin"
         },
         {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -1728,6 +1795,12 @@
         },
         {
           "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
         },
         {
           "node": "HB.Enter"
@@ -1830,6 +1903,12 @@
           "node": "HB.CloseLogin"
         },
         {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -1916,6 +1995,12 @@
         },
         {
           "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
         },
         {
           "node": "HB.Enter"
@@ -2019,6 +2104,12 @@
           "node": "HB.CloseLogin"
         },
         {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -2105,6 +2196,12 @@
         },
         {
           "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
         },
         {
           "node": "HB.Enter"
@@ -2204,6 +2301,12 @@
         },
         {
           "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
         },
         {
           "node": "HB.Enter"
@@ -2306,6 +2409,12 @@
           "node": "HB.CloseLogin"
         },
         {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -2392,105 +2501,10 @@
           "node": "HB.CloseLogin"
         },
         {
-          "node": "HB.Enter"
+          "node": "HB.ClaimLoginDay"
         },
         {
-          "node": "HB.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "HB.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 1500,
-      "max_hit": 3
-    },
-    {
-      "name": "HB.Obtained",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "obtained"
-          ]
-        }
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "title",
-              "node": "Read.Obtained",
-              "kind": "text"
-            },
-            {
-              "name": "confirm",
-              "node": "Read.Confirm",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "title",
-                "contains": "获得"
-              },
-              {
-                "roi": "confirm",
-                "equals": "确认"
-              }
-            ]
-          },
-          "click": "confirm"
-        }
-      },
-      "next": [
-        {
-          "node": "HB.Done"
-        },
-        {
-          "node": "HB.OpenHandbook"
-        },
-        {
-          "node": "HB.LeaveSimResult"
-        },
-        {
-          "node": "HB.LeaveEditor"
-        },
-        {
-          "node": "HB.LeaveSim"
-        },
-        {
-          "node": "HB.LeaveVideo"
-        },
-        {
-          "node": "HB.LeaveVideoTalk"
-        },
-        {
-          "node": "HB.LeaveLottery"
-        },
-        {
-          "node": "HB.LeaveCoffee"
-        },
-        {
-          "node": "HB.CoffeeTalk"
-        },
-        {
-          "node": "HB.CloseHint"
-        },
-        {
-          "node": "HB.Obtained"
-        },
-        {
-          "node": "HB.ClaimMonthly"
-        },
-        {
-          "node": "HB.CloseLogin"
+          "node": "HB.CloseLoginDays"
         },
         {
           "node": "HB.Enter"
@@ -2581,6 +2595,12 @@
           "node": "HB.CloseLogin"
         },
         {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -2597,6 +2617,113 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
       "max_hit": 4
+    },
+    {
+      "name": "HB.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveEditor"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
+          "node": "HB.LeaveLottery"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.Obtained"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
     },
     {
       "name": "HB.ClaimMonthly",
@@ -2680,6 +2807,12 @@
         },
         {
           "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
         },
         {
           "node": "HB.Enter"
@@ -2783,6 +2916,225 @@
           "node": "HB.CloseLogin"
         },
         {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "HB.ClaimLoginDay",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveEditor"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
+          "node": "HB.LeaveLottery"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.Obtained"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 3
+    },
+    {
+      "name": "HB.CloseLoginDays",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_days"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveEditor"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
+          "node": "HB.LeaveLottery"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.Obtained"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -2871,6 +3223,12 @@
           "node": "HB.CloseLogin"
         },
         {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -2945,6 +3303,12 @@
           "node": "HB.CloseLogin"
         },
         {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -3017,6 +3381,12 @@
           "node": "HB.CloseLogin"
         },
         {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -3075,6 +3445,12 @@
         },
         {
           "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
         },
         {
           "node": "HB.Enter"
@@ -3556,6 +3932,12 @@
           "node": "CF.A.CloseLogin"
         },
         {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -3644,6 +4026,12 @@
         },
         {
           "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
         },
         {
           "node": "CF.A.Enter"
@@ -3738,6 +4126,12 @@
         },
         {
           "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
         },
         {
           "node": "CF.A.Enter"
@@ -3849,6 +4243,12 @@
           "node": "CF.A.CloseLogin"
         },
         {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -3958,6 +4358,12 @@
           "node": "CF.A.CloseLogin"
         },
         {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -4053,6 +4459,12 @@
         },
         {
           "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
         },
         {
           "node": "CF.A.Enter"
@@ -4165,6 +4577,12 @@
           "node": "CF.A.CloseLogin"
         },
         {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -4260,6 +4678,12 @@
         },
         {
           "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
         },
         {
           "node": "CF.A.Enter"
@@ -4368,6 +4792,12 @@
         },
         {
           "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
         },
         {
           "node": "CF.A.Enter"
@@ -4479,6 +4909,12 @@
           "node": "CF.A.CloseLogin"
         },
         {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -4574,114 +5010,10 @@
           "node": "CF.A.CloseLogin"
         },
         {
-          "node": "CF.A.Enter"
+          "node": "CF.A.ClaimLoginDay"
         },
         {
-          "node": "CF.A.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "CF.A.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 1500,
-      "max_hit": 3
-    },
-    {
-      "name": "CF.A.Obtained",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "obtained"
-          ]
-        }
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "title",
-              "node": "Read.Obtained",
-              "kind": "text"
-            },
-            {
-              "name": "confirm",
-              "node": "Read.Confirm",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "title",
-                "contains": "获得"
-              },
-              {
-                "roi": "confirm",
-                "equals": "确认"
-              }
-            ]
-          },
-          "click": "confirm"
-        }
-      },
-      "next": [
-        {
-          "node": "CF.Snapshot"
-        },
-        {
-          "node": "CF.Skip"
-        },
-        {
-          "node": "CF.A.Scan"
-        },
-        {
-          "node": "CF.A.ScanBack"
-        },
-        {
-          "node": "CF.A.OpenHandbook"
-        },
-        {
-          "node": "CF.A.LeaveSimResult"
-        },
-        {
-          "node": "CF.A.LeaveEditor"
-        },
-        {
-          "node": "CF.A.LeaveSim"
-        },
-        {
-          "node": "CF.A.LeaveVideo"
-        },
-        {
-          "node": "CF.A.LeaveVideoTalk"
-        },
-        {
-          "node": "CF.A.LeaveLottery"
-        },
-        {
-          "node": "CF.A.LeaveCoffee"
-        },
-        {
-          "node": "CF.A.CoffeeTalk"
-        },
-        {
-          "node": "CF.A.CloseHint"
-        },
-        {
-          "node": "CF.A.Obtained"
-        },
-        {
-          "node": "CF.A.ClaimMonthly"
-        },
-        {
-          "node": "CF.A.CloseLogin"
+          "node": "CF.A.CloseLoginDays"
         },
         {
           "node": "CF.A.Enter"
@@ -4781,6 +5113,12 @@
           "node": "CF.A.CloseLogin"
         },
         {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -4797,6 +5135,122 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
       "max_hit": 4
+    },
+    {
+      "name": "CF.A.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.Skip"
+        },
+        {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveEditor"
+        },
+        {
+          "node": "CF.A.LeaveSim"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CF.A.LeaveLottery"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
     },
     {
       "name": "CF.A.ClaimMonthly",
@@ -4889,6 +5343,12 @@
         },
         {
           "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
         },
         {
           "node": "CF.A.Enter"
@@ -5001,6 +5461,243 @@
           "node": "CF.A.CloseLogin"
         },
         {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.A.ClaimLoginDay",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.Skip"
+        },
+        {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveEditor"
+        },
+        {
+          "node": "CF.A.LeaveSim"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CF.A.LeaveLottery"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.A.CloseLoginDays",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_days"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.Skip"
+        },
+        {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveEditor"
+        },
+        {
+          "node": "CF.A.LeaveSim"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CF.A.LeaveLottery"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -5098,6 +5795,12 @@
           "node": "CF.A.CloseLogin"
         },
         {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -5181,6 +5884,12 @@
           "node": "CF.A.CloseLogin"
         },
         {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -5260,6 +5969,12 @@
         },
         {
           "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
         },
         {
           "node": "CF.A.Enter"
@@ -5352,6 +6067,12 @@
         },
         {
           "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
         },
         {
           "node": "CF.A.Enter"
@@ -6853,6 +7574,12 @@
           "node": "VD.A.CloseLogin"
         },
         {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -6941,6 +7668,12 @@
         },
         {
           "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
         },
         {
           "node": "VD.A.Enter"
@@ -7035,6 +7768,12 @@
         },
         {
           "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
         },
         {
           "node": "VD.A.Enter"
@@ -7146,6 +7885,12 @@
           "node": "VD.A.CloseLogin"
         },
         {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -7255,6 +8000,12 @@
           "node": "VD.A.CloseLogin"
         },
         {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -7350,6 +8101,12 @@
         },
         {
           "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
         },
         {
           "node": "VD.A.Enter"
@@ -7462,6 +8219,12 @@
           "node": "VD.A.CloseLogin"
         },
         {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -7557,6 +8320,12 @@
         },
         {
           "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
         },
         {
           "node": "VD.A.Enter"
@@ -7665,6 +8434,12 @@
         },
         {
           "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
         },
         {
           "node": "VD.A.Enter"
@@ -7776,6 +8551,12 @@
           "node": "VD.A.CloseLogin"
         },
         {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -7871,114 +8652,10 @@
           "node": "VD.A.CloseLogin"
         },
         {
-          "node": "VD.A.Enter"
+          "node": "VD.A.ClaimLoginDay"
         },
         {
-          "node": "VD.A.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "VD.A.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 1500,
-      "max_hit": 3
-    },
-    {
-      "name": "VD.A.Obtained",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "obtained"
-          ]
-        }
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "title",
-              "node": "Read.Obtained",
-              "kind": "text"
-            },
-            {
-              "name": "confirm",
-              "node": "Read.Confirm",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "title",
-                "contains": "获得"
-              },
-              {
-                "roi": "confirm",
-                "equals": "确认"
-              }
-            ]
-          },
-          "click": "confirm"
-        }
-      },
-      "next": [
-        {
-          "node": "VD.Start"
-        },
-        {
-          "node": "VD.Skip"
-        },
-        {
-          "node": "VD.A.Scan"
-        },
-        {
-          "node": "VD.A.ScanBack"
-        },
-        {
-          "node": "VD.A.OpenHandbook"
-        },
-        {
-          "node": "VD.A.LeaveSimResult"
-        },
-        {
-          "node": "VD.A.LeaveEditor"
-        },
-        {
-          "node": "VD.A.LeaveSim"
-        },
-        {
-          "node": "VD.A.LeaveVideo"
-        },
-        {
-          "node": "VD.A.LeaveVideoTalk"
-        },
-        {
-          "node": "VD.A.LeaveLottery"
-        },
-        {
-          "node": "VD.A.LeaveCoffee"
-        },
-        {
-          "node": "VD.A.CoffeeTalk"
-        },
-        {
-          "node": "VD.A.CloseHint"
-        },
-        {
-          "node": "VD.A.Obtained"
-        },
-        {
-          "node": "VD.A.ClaimMonthly"
-        },
-        {
-          "node": "VD.A.CloseLogin"
+          "node": "VD.A.CloseLoginDays"
         },
         {
           "node": "VD.A.Enter"
@@ -8078,6 +8755,12 @@
           "node": "VD.A.CloseLogin"
         },
         {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -8094,6 +8777,122 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
       "max_hit": 4
+    },
+    {
+      "name": "VD.A.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveEditor"
+        },
+        {
+          "node": "VD.A.LeaveSim"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveLottery"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
     },
     {
       "name": "VD.A.ClaimMonthly",
@@ -8186,6 +8985,12 @@
         },
         {
           "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
         },
         {
           "node": "VD.A.Enter"
@@ -8298,6 +9103,243 @@
           "node": "VD.A.CloseLogin"
         },
         {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.A.ClaimLoginDay",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveEditor"
+        },
+        {
+          "node": "VD.A.LeaveSim"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveLottery"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.A.CloseLoginDays",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_days"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveEditor"
+        },
+        {
+          "node": "VD.A.LeaveSim"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveLottery"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -8395,6 +9437,12 @@
           "node": "VD.A.CloseLogin"
         },
         {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -8478,6 +9526,12 @@
           "node": "VD.A.CloseLogin"
         },
         {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -8557,6 +9611,12 @@
         },
         {
           "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
         },
         {
           "node": "VD.A.Enter"
@@ -8664,6 +9724,12 @@
           "node": "VD.A.CloseLogin"
         },
         {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -8762,10 +9828,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -8876,10 +9951,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -8993,10 +10077,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -9110,10 +10203,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -9220,10 +10322,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -9389,10 +10500,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -9517,10 +10637,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -9612,10 +10741,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -9737,10 +10875,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -9911,10 +11058,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -10021,10 +11177,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -10417,10 +11582,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -10557,10 +11731,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -10654,10 +11837,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -10764,10 +11956,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -10874,10 +12075,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -10893,6 +12103,125 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
       "max_hit": 1
+    },
+    {
+      "name": "VD.B.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.Obtained"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
     },
     {
       "name": "VD.B.ClaimMonthly",
@@ -10984,10 +12313,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -11094,10 +12432,256 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.B.ClaimLoginDay",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.Obtained"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.B.CloseLoginDays",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_days"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.Obtained"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -11177,10 +12761,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -11258,10 +12851,19 @@
           "node": "VD.Go.Col4"
         },
         {
+          "node": "VD.B.Obtained"
+        },
+        {
           "node": "VD.B.ClaimMonthly"
         },
         {
           "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
         },
         {
           "node": "VD.B.Wait"
@@ -11519,6 +13121,12 @@
           "node": "LT.A.CloseLogin"
         },
         {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -11607,6 +13215,12 @@
         },
         {
           "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
         },
         {
           "node": "LT.A.Enter"
@@ -11701,6 +13315,12 @@
         },
         {
           "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
         },
         {
           "node": "LT.A.Enter"
@@ -11812,6 +13432,12 @@
           "node": "LT.A.CloseLogin"
         },
         {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -11921,6 +13547,12 @@
           "node": "LT.A.CloseLogin"
         },
         {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -12016,6 +13648,12 @@
         },
         {
           "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
         },
         {
           "node": "LT.A.Enter"
@@ -12128,6 +13766,12 @@
           "node": "LT.A.CloseLogin"
         },
         {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -12223,6 +13867,12 @@
         },
         {
           "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
         },
         {
           "node": "LT.A.Enter"
@@ -12331,6 +13981,12 @@
         },
         {
           "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
         },
         {
           "node": "LT.A.Enter"
@@ -12442,6 +14098,12 @@
           "node": "LT.A.CloseLogin"
         },
         {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -12537,114 +14199,10 @@
           "node": "LT.A.CloseLogin"
         },
         {
-          "node": "LT.A.Enter"
+          "node": "LT.A.ClaimLoginDay"
         },
         {
-          "node": "LT.A.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "LT.A.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 1500,
-      "max_hit": 3
-    },
-    {
-      "name": "LT.A.Obtained",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "obtained"
-          ]
-        }
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "title",
-              "node": "Read.Obtained",
-              "kind": "text"
-            },
-            {
-              "name": "confirm",
-              "node": "Read.Confirm",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "title",
-                "contains": "获得"
-              },
-              {
-                "roi": "confirm",
-                "equals": "确认"
-              }
-            ]
-          },
-          "click": "confirm"
-        }
-      },
-      "next": [
-        {
-          "node": "LT.Start"
-        },
-        {
-          "node": "LT.Skip"
-        },
-        {
-          "node": "LT.A.Scan"
-        },
-        {
-          "node": "LT.A.ScanBack"
-        },
-        {
-          "node": "LT.A.OpenHandbook"
-        },
-        {
-          "node": "LT.A.LeaveSimResult"
-        },
-        {
-          "node": "LT.A.LeaveEditor"
-        },
-        {
-          "node": "LT.A.LeaveSim"
-        },
-        {
-          "node": "LT.A.LeaveVideo"
-        },
-        {
-          "node": "LT.A.LeaveVideoTalk"
-        },
-        {
-          "node": "LT.A.LeaveLottery"
-        },
-        {
-          "node": "LT.A.LeaveCoffee"
-        },
-        {
-          "node": "LT.A.CoffeeTalk"
-        },
-        {
-          "node": "LT.A.CloseHint"
-        },
-        {
-          "node": "LT.A.Obtained"
-        },
-        {
-          "node": "LT.A.ClaimMonthly"
-        },
-        {
-          "node": "LT.A.CloseLogin"
+          "node": "LT.A.CloseLoginDays"
         },
         {
           "node": "LT.A.Enter"
@@ -12744,6 +14302,12 @@
           "node": "LT.A.CloseLogin"
         },
         {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -12760,6 +14324,122 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
       "max_hit": 4
+    },
+    {
+      "name": "LT.A.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "LT.Start"
+        },
+        {
+          "node": "LT.Skip"
+        },
+        {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
+          "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveEditor"
+        },
+        {
+          "node": "LT.A.LeaveSim"
+        },
+        {
+          "node": "LT.A.LeaveVideo"
+        },
+        {
+          "node": "LT.A.LeaveVideoTalk"
+        },
+        {
+          "node": "LT.A.LeaveLottery"
+        },
+        {
+          "node": "LT.A.LeaveCoffee"
+        },
+        {
+          "node": "LT.A.CoffeeTalk"
+        },
+        {
+          "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
+        },
+        {
+          "node": "LT.A.ClaimMonthly"
+        },
+        {
+          "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Enter"
+        },
+        {
+          "node": "LT.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
     },
     {
       "name": "LT.A.ClaimMonthly",
@@ -12852,6 +14532,12 @@
         },
         {
           "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
         },
         {
           "node": "LT.A.Enter"
@@ -12964,6 +14650,243 @@
           "node": "LT.A.CloseLogin"
         },
         {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Enter"
+        },
+        {
+          "node": "LT.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "LT.A.ClaimLoginDay",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "LT.Start"
+        },
+        {
+          "node": "LT.Skip"
+        },
+        {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
+          "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveEditor"
+        },
+        {
+          "node": "LT.A.LeaveSim"
+        },
+        {
+          "node": "LT.A.LeaveVideo"
+        },
+        {
+          "node": "LT.A.LeaveVideoTalk"
+        },
+        {
+          "node": "LT.A.LeaveLottery"
+        },
+        {
+          "node": "LT.A.LeaveCoffee"
+        },
+        {
+          "node": "LT.A.CoffeeTalk"
+        },
+        {
+          "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
+        },
+        {
+          "node": "LT.A.ClaimMonthly"
+        },
+        {
+          "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Enter"
+        },
+        {
+          "node": "LT.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 3
+    },
+    {
+      "name": "LT.A.CloseLoginDays",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_days"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "LT.Start"
+        },
+        {
+          "node": "LT.Skip"
+        },
+        {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
+          "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveEditor"
+        },
+        {
+          "node": "LT.A.LeaveSim"
+        },
+        {
+          "node": "LT.A.LeaveVideo"
+        },
+        {
+          "node": "LT.A.LeaveVideoTalk"
+        },
+        {
+          "node": "LT.A.LeaveLottery"
+        },
+        {
+          "node": "LT.A.LeaveCoffee"
+        },
+        {
+          "node": "LT.A.CoffeeTalk"
+        },
+        {
+          "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
+        },
+        {
+          "node": "LT.A.ClaimMonthly"
+        },
+        {
+          "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -13061,6 +14984,12 @@
           "node": "LT.A.CloseLogin"
         },
         {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -13144,6 +15073,12 @@
           "node": "LT.A.CloseLogin"
         },
         {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -13223,6 +15158,12 @@
         },
         {
           "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
         },
         {
           "node": "LT.A.Enter"
@@ -13312,6 +15253,12 @@
           "node": "LT.A.CloseLogin"
         },
         {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -13392,10 +15339,19 @@
           "node": "LT.Go.Col4"
         },
         {
+          "node": "LT.B.Obtained"
+        },
+        {
           "node": "LT.B.ClaimMonthly"
         },
         {
           "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
         },
         {
           "node": "LT.B.Wait"
@@ -13488,10 +15444,19 @@
           "node": "LT.Go.Col4"
         },
         {
+          "node": "LT.B.Obtained"
+        },
+        {
           "node": "LT.B.ClaimMonthly"
         },
         {
           "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
         },
         {
           "node": "LT.B.Wait"
@@ -13587,10 +15552,19 @@
           "node": "LT.Go.Col4"
         },
         {
+          "node": "LT.B.Obtained"
+        },
+        {
           "node": "LT.B.ClaimMonthly"
         },
         {
           "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
         },
         {
           "node": "LT.B.Wait"
@@ -13686,10 +15660,19 @@
           "node": "LT.Go.Col4"
         },
         {
+          "node": "LT.B.Obtained"
+        },
+        {
           "node": "LT.B.ClaimMonthly"
         },
         {
           "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
         },
         {
           "node": "LT.B.Wait"
@@ -13778,10 +15761,19 @@
           "node": "LT.Go.Col4"
         },
         {
+          "node": "LT.B.Obtained"
+        },
+        {
           "node": "LT.B.ClaimMonthly"
         },
         {
           "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
         },
         {
           "node": "LT.B.Wait"
@@ -13901,10 +15893,19 @@
           "node": "LT.Go.Col4"
         },
         {
+          "node": "LT.B.Obtained"
+        },
+        {
           "node": "LT.B.ClaimMonthly"
         },
         {
           "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
         },
         {
           "node": "LT.B.Wait"
@@ -14027,10 +16028,19 @@
           "node": "LT.Go.Col4"
         },
         {
+          "node": "LT.B.Obtained"
+        },
+        {
           "node": "LT.B.ClaimMonthly"
         },
         {
           "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
         },
         {
           "node": "LT.B.Wait"
@@ -14134,10 +16144,19 @@
           "node": "LT.Go.Col4"
         },
         {
+          "node": "LT.B.Obtained"
+        },
+        {
           "node": "LT.B.ClaimMonthly"
         },
         {
           "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
         },
         {
           "node": "LT.B.Wait"
@@ -14395,6 +16414,107 @@
       "max_hit": 10
     },
     {
+      "name": "LT.B.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "LT.Claimed"
+        },
+        {
+          "node": "LT.CardOK"
+        },
+        {
+          "node": "LT.Result"
+        },
+        {
+          "node": "LT.OpenBox"
+        },
+        {
+          "node": "LT.Choose"
+        },
+        {
+          "node": "LT.Interact"
+        },
+        {
+          "node": "LT.ConfirmTeleport"
+        },
+        {
+          "node": "LT.Go.Col2"
+        },
+        {
+          "node": "LT.Go.Col3"
+        },
+        {
+          "node": "LT.Go.Col4"
+        },
+        {
+          "node": "LT.B.Obtained"
+        },
+        {
+          "node": "LT.B.ClaimMonthly"
+        },
+        {
+          "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
+        },
+        {
+          "node": "LT.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
       "name": "LT.B.ClaimMonthly",
       "recognition": {
         "type": "AliceScreen",
@@ -14466,10 +16586,19 @@
           "node": "LT.Go.Col4"
         },
         {
+          "node": "LT.B.Obtained"
+        },
+        {
           "node": "LT.B.ClaimMonthly"
         },
         {
           "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
         },
         {
           "node": "LT.B.Wait"
@@ -14558,10 +16687,220 @@
           "node": "LT.Go.Col4"
         },
         {
+          "node": "LT.B.Obtained"
+        },
+        {
           "node": "LT.B.ClaimMonthly"
         },
         {
           "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
+        },
+        {
+          "node": "LT.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "LT.B.ClaimLoginDay",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "LT.Claimed"
+        },
+        {
+          "node": "LT.CardOK"
+        },
+        {
+          "node": "LT.Result"
+        },
+        {
+          "node": "LT.OpenBox"
+        },
+        {
+          "node": "LT.Choose"
+        },
+        {
+          "node": "LT.Interact"
+        },
+        {
+          "node": "LT.ConfirmTeleport"
+        },
+        {
+          "node": "LT.Go.Col2"
+        },
+        {
+          "node": "LT.Go.Col3"
+        },
+        {
+          "node": "LT.Go.Col4"
+        },
+        {
+          "node": "LT.B.Obtained"
+        },
+        {
+          "node": "LT.B.ClaimMonthly"
+        },
+        {
+          "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
+        },
+        {
+          "node": "LT.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 3
+    },
+    {
+      "name": "LT.B.CloseLoginDays",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_days"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "LT.Claimed"
+        },
+        {
+          "node": "LT.CardOK"
+        },
+        {
+          "node": "LT.Result"
+        },
+        {
+          "node": "LT.OpenBox"
+        },
+        {
+          "node": "LT.Choose"
+        },
+        {
+          "node": "LT.Interact"
+        },
+        {
+          "node": "LT.ConfirmTeleport"
+        },
+        {
+          "node": "LT.Go.Col2"
+        },
+        {
+          "node": "LT.Go.Col3"
+        },
+        {
+          "node": "LT.Go.Col4"
+        },
+        {
+          "node": "LT.B.Obtained"
+        },
+        {
+          "node": "LT.B.ClaimMonthly"
+        },
+        {
+          "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
         },
         {
           "node": "LT.B.Wait"
@@ -14623,10 +16962,19 @@
           "node": "LT.Go.Col4"
         },
         {
+          "node": "LT.B.Obtained"
+        },
+        {
           "node": "LT.B.ClaimMonthly"
         },
         {
           "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
         },
         {
           "node": "LT.B.Wait"
@@ -14686,10 +17034,19 @@
           "node": "LT.Go.Col4"
         },
         {
+          "node": "LT.B.Obtained"
+        },
+        {
           "node": "LT.B.ClaimMonthly"
         },
         {
           "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
         },
         {
           "node": "LT.B.Wait"
@@ -15120,6 +17477,12 @@
           "node": "RW.A.CloseLogin"
         },
         {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -15230,6 +17593,12 @@
         },
         {
           "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
         },
         {
           "node": "RW.A.Enter"
@@ -15344,6 +17713,12 @@
           "node": "RW.A.CloseLogin"
         },
         {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -15442,6 +17817,12 @@
         },
         {
           "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
         },
         {
           "node": "RW.A.Enter"
@@ -15557,6 +17938,12 @@
           "node": "RW.A.CloseLogin"
         },
         {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -15655,6 +18042,12 @@
         },
         {
           "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
         },
         {
           "node": "RW.A.Enter"
@@ -15766,6 +18159,12 @@
         },
         {
           "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
         },
         {
           "node": "RW.A.Enter"
@@ -15880,6 +18279,12 @@
           "node": "RW.A.CloseLogin"
         },
         {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -15978,117 +18383,10 @@
           "node": "RW.A.CloseLogin"
         },
         {
-          "node": "RW.A.Enter"
+          "node": "RW.A.ClaimLoginDay"
         },
         {
-          "node": "RW.A.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "RW.A.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 1500,
-      "max_hit": 3
-    },
-    {
-      "name": "RW.A.Obtained",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "obtained"
-          ]
-        }
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "title",
-              "node": "Read.Obtained",
-              "kind": "text"
-            },
-            {
-              "name": "confirm",
-              "node": "Read.Confirm",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "title",
-                "contains": "获得"
-              },
-              {
-                "roi": "confirm",
-                "equals": "确认"
-              }
-            ]
-          },
-          "click": "confirm"
-        }
-      },
-      "next": [
-        {
-          "node": "RW.Claim100"
-        },
-        {
-          "node": "RW.Claim200"
-        },
-        {
-          "node": "RW.Claim300"
-        },
-        {
-          "node": "RW.Claim400"
-        },
-        {
-          "node": "RW.Done"
-        },
-        {
-          "node": "RW.A.OpenHandbook"
-        },
-        {
-          "node": "RW.A.LeaveSimResult"
-        },
-        {
-          "node": "RW.A.LeaveEditor"
-        },
-        {
-          "node": "RW.A.LeaveSim"
-        },
-        {
-          "node": "RW.A.LeaveVideo"
-        },
-        {
-          "node": "RW.A.LeaveVideoTalk"
-        },
-        {
-          "node": "RW.A.LeaveLottery"
-        },
-        {
-          "node": "RW.A.LeaveCoffee"
-        },
-        {
-          "node": "RW.A.CoffeeTalk"
-        },
-        {
-          "node": "RW.A.CloseHint"
-        },
-        {
-          "node": "RW.A.Obtained"
-        },
-        {
-          "node": "RW.A.ClaimMonthly"
-        },
-        {
-          "node": "RW.A.CloseLogin"
+          "node": "RW.A.CloseLoginDays"
         },
         {
           "node": "RW.A.Enter"
@@ -16191,6 +18489,12 @@
           "node": "RW.A.CloseLogin"
         },
         {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -16207,6 +18511,125 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
       "max_hit": 4
+    },
+    {
+      "name": "RW.A.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveEditor"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.Obtained"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
     },
     {
       "name": "RW.A.ClaimMonthly",
@@ -16302,6 +18725,12 @@
         },
         {
           "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
         },
         {
           "node": "RW.A.Enter"
@@ -16417,6 +18846,249 @@
           "node": "RW.A.CloseLogin"
         },
         {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.ClaimLoginDay",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveEditor"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.Obtained"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.CloseLoginDays",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_days"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveEditor"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.Obtained"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -16517,6 +19189,12 @@
           "node": "RW.A.CloseLogin"
         },
         {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -16603,6 +19281,12 @@
           "node": "RW.A.CloseLogin"
         },
         {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -16687,6 +19371,12 @@
           "node": "RW.A.CloseLogin"
         },
         {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -16760,6 +19450,12 @@
         },
         {
           "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
         },
         {
           "node": "RW.A.Enter"
@@ -17365,6 +20061,12 @@
           "node": "CB.A.CloseLogin"
         },
         {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -17463,6 +20165,12 @@
         },
         {
           "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
         },
         {
           "node": "CB.A.Enter"
@@ -17565,6 +20273,12 @@
           "node": "CB.A.CloseLogin"
         },
         {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -17651,6 +20365,12 @@
         },
         {
           "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
         },
         {
           "node": "CB.A.Enter"
@@ -17754,6 +20474,12 @@
           "node": "CB.A.CloseLogin"
         },
         {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -17840,6 +20566,12 @@
         },
         {
           "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
         },
         {
           "node": "CB.A.Enter"
@@ -17939,6 +20671,12 @@
         },
         {
           "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
         },
         {
           "node": "CB.A.Enter"
@@ -18041,6 +20779,12 @@
           "node": "CB.A.CloseLogin"
         },
         {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -18127,105 +20871,10 @@
           "node": "CB.A.CloseLogin"
         },
         {
-          "node": "CB.A.Enter"
+          "node": "CB.A.ClaimLoginDay"
         },
         {
-          "node": "CB.A.Wait"
-        }
-      ],
-      "on_error": [
-        {
-          "node": "CB.A.Blocked"
-        }
-      ],
-      "timeout_ms": 30000,
-      "rate_limit_ms": 800,
-      "pre_delay_ms": 300,
-      "post_delay_ms": 1500,
-      "max_hit": 3
-    },
-    {
-      "name": "CB.A.Obtained",
-      "recognition": {
-        "type": "AliceScreen",
-        "screen": {
-          "expect": [
-            "obtained"
-          ]
-        }
-      },
-      "action": {
-        "type": "AliceRequire",
-        "require": {
-          "readings": [
-            {
-              "name": "title",
-              "node": "Read.Obtained",
-              "kind": "text"
-            },
-            {
-              "name": "confirm",
-              "node": "Read.Confirm",
-              "kind": "text"
-            }
-          ],
-          "when": {
-            "all": [
-              {
-                "roi": "title",
-                "contains": "获得"
-              },
-              {
-                "roi": "confirm",
-                "equals": "确认"
-              }
-            ]
-          },
-          "click": "confirm"
-        }
-      },
-      "next": [
-        {
-          "node": "CB.Training"
-        },
-        {
-          "node": "CB.A.OpenHandbook"
-        },
-        {
-          "node": "CB.A.LeaveSimResult"
-        },
-        {
-          "node": "CB.A.LeaveEditor"
-        },
-        {
-          "node": "CB.A.LeaveSim"
-        },
-        {
-          "node": "CB.A.LeaveVideo"
-        },
-        {
-          "node": "CB.A.LeaveVideoTalk"
-        },
-        {
-          "node": "CB.A.LeaveLottery"
-        },
-        {
-          "node": "CB.A.LeaveCoffee"
-        },
-        {
-          "node": "CB.A.CoffeeTalk"
-        },
-        {
-          "node": "CB.A.CloseHint"
-        },
-        {
-          "node": "CB.A.Obtained"
-        },
-        {
-          "node": "CB.A.ClaimMonthly"
-        },
-        {
-          "node": "CB.A.CloseLogin"
+          "node": "CB.A.CloseLoginDays"
         },
         {
           "node": "CB.A.Enter"
@@ -18316,6 +20965,12 @@
           "node": "CB.A.CloseLogin"
         },
         {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -18332,6 +20987,113 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
       "max_hit": 4
+    },
+    {
+      "name": "CB.A.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveEditor"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
     },
     {
       "name": "CB.A.ClaimMonthly",
@@ -18415,6 +21177,12 @@
         },
         {
           "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
         },
         {
           "node": "CB.A.Enter"
@@ -18518,6 +21286,225 @@
           "node": "CB.A.CloseLogin"
         },
         {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.ClaimLoginDay",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveEditor"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.CloseLoginDays",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_days"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveEditor"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -18606,6 +21593,12 @@
           "node": "CB.A.CloseLogin"
         },
         {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -18680,6 +21673,12 @@
           "node": "CB.A.CloseLogin"
         },
         {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -18752,6 +21751,12 @@
           "node": "CB.A.CloseLogin"
         },
         {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -18821,10 +21826,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -18870,6 +21884,12 @@
         },
         {
           "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
         },
         {
           "node": "CB.A.Enter"
@@ -18979,10 +21999,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -19112,10 +22141,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -19265,10 +22303,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -19378,10 +22425,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -19666,10 +22722,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -19812,10 +22877,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -20146,10 +23220,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -20539,10 +23622,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -20687,10 +23779,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -20749,10 +23850,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -20892,10 +24002,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -20954,10 +24073,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -21097,10 +24225,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -21159,10 +24296,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -21302,10 +24448,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -21364,10 +24519,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -21542,10 +24706,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -21604,10 +24777,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -22470,10 +25652,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -22738,6 +25929,128 @@
       "post_delay_ms": 0
     },
     {
+      "name": "CB.G.Obtained",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "obtained"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "title",
+              "node": "Read.Obtained",
+              "kind": "text"
+            },
+            {
+              "name": "confirm",
+              "node": "Read.Confirm",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "title",
+                "contains": "获得"
+              },
+              {
+                "roi": "confirm",
+                "equals": "确认"
+              }
+            ]
+          },
+          "click": "confirm"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.Obtained"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
       "name": "CB.G.ClaimMonthly",
       "recognition": {
         "type": "AliceScreen",
@@ -22830,10 +26143,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -22943,10 +26265,262 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.G.ClaimLoginDay",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginDays",
+          "Read.LoginDayClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.LoginDayClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "claim",
+                "contains": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.Obtained"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.G.CloseLoginDays",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_days"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.LoginDays",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "累计登录"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.Obtained"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -23029,10 +26603,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -23113,10 +26696,19 @@
           "node": "CB.Training"
         },
         {
+          "node": "CB.G.Obtained"
+        },
+        {
           "node": "CB.G.ClaimMonthly"
         },
         {
           "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
         },
         {
           "node": "CB.G.Wait"
@@ -23198,6 +26790,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -23299,6 +26894,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -23404,6 +27002,9 @@
           "node": "Seen.login_event"
         },
         {
+          "node": "Seen.login_days"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -23505,6 +27106,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -23610,6 +27214,9 @@
           "node": "Seen.login_event"
         },
         {
+          "node": "Seen.login_days"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -23711,6 +27318,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -23816,6 +27426,9 @@
           "node": "Seen.login_event"
         },
         {
+          "node": "Seen.login_days"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -23917,6 +27530,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -24022,6 +27638,9 @@
           "node": "Seen.login_event"
         },
         {
+          "node": "Seen.login_days"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -24123,6 +27742,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -24228,6 +27850,9 @@
           "node": "Seen.login_event"
         },
         {
+          "node": "Seen.login_days"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -24329,6 +27954,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -24434,6 +28062,9 @@
           "node": "Seen.login_event"
         },
         {
+          "node": "Seen.login_days"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -24535,6 +28166,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -24640,6 +28274,9 @@
           "node": "Seen.login_event"
         },
         {
+          "node": "Seen.login_days"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -24741,6 +28378,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -24846,6 +28486,9 @@
           "node": "Seen.login_event"
         },
         {
+          "node": "Seen.login_days"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -24947,6 +28590,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -25052,6 +28698,9 @@
           "node": "Seen.login_event"
         },
         {
+          "node": "Seen.login_days"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -25153,6 +28802,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -25258,6 +28910,9 @@
           "node": "Seen.login_event"
         },
         {
+          "node": "Seen.login_days"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -25359,6 +29014,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -25464,6 +29122,115 @@
           "node": "Seen.login_event"
         },
         {
+          "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.login_days",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_days"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.lottery_box"
+        },
+        {
+          "node": "Seen.lottery_card"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -25565,6 +29332,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -25670,6 +29440,9 @@
           "node": "Seen.login_event"
         },
         {
+          "node": "Seen.login_days"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -25771,6 +29544,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -25876,6 +29652,9 @@
           "node": "Seen.login_event"
         },
         {
+          "node": "Seen.login_days"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -25976,6 +29755,9 @@
         },
         {
           "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
         },
         {
           "node": "Seen.monthly_card"
@@ -26094,6 +29876,10 @@
     {
       "name": "login_event",
       "signature": "Sig.LoginEvent"
+    },
+    {
+      "name": "login_days",
+      "signature": "Sig.LoginDays"
     },
     {
       "name": "monthly_card",
