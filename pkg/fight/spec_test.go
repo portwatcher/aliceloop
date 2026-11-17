@@ -226,4 +226,17 @@ func TestStateFactsGoUnknownWithoutAFrame(t *testing.T) {
 	if got := facts.At(now.Add(1100 * time.Millisecond)).Holds(RoleTarget); got != state.Unknown {
 		t.Fatalf("1.1 s after a frame with stale_ms 1000: %v", got)
 	}
+	// a frame that misses the mark keeps the last place seen for a moment,
+	// and no longer (live, 2026-11-18: every miss stopped the camera)
+	facts.Frame(now.Add(2 * time.Second))
+	facts.SetBearing(6, 0, now.Add(2*time.Second), true)
+	facts.SetBearing(0, 0, now.Add(2100*time.Millisecond), false)
+	if yaw, _, at, ok := facts.At(now.Add(2150 * time.Millisecond)).Bearing(); !ok || yaw != 6 || !at.Equal(now.Add(2*time.Second)) {
+		t.Fatalf("after one missed frame: bearing %v at %v ok %v, want the last seen", yaw, at, ok)
+	}
+	facts.Frame(now.Add(2500 * time.Millisecond))
+	facts.SetBearing(0, 0, now.Add(2500*time.Millisecond), false)
+	if _, _, _, ok := facts.At(now.Add(2550 * time.Millisecond)).Bearing(); ok {
+		t.Fatal("half a second of missed frames still gives a bearing")
+	}
 }

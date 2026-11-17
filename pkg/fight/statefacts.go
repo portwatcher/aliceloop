@@ -71,12 +71,27 @@ func (f *StateFacts) Frame(at time.Time) {
 	f.mu.Unlock()
 }
 
+// BearingHold is how long the last place the target's mark was seen at
+// stands when the frames after it miss the mark (a flash over the plate, a
+// frame the colour fell short on): the engine turns on from it, less what
+// it turned since. Wiped by each miss, the camera's turn started again from
+// rest every few frames and crept at the target in jerks (live,
+// 2026-11-18: the mark on four frames in five).
+const BearingHold = 400 * time.Millisecond
+
 // SetBearing is the target's place on the frame captured at at; ok false
-// when the frame does not show it.
+// when the frame does not show it, which keeps the last place seen for
+// BearingHold.
 func (f *StateFacts) SetBearing(yaw, pitch float64, at time.Time, ok bool) {
 	f.mu.Lock()
-	f.yaw, f.pitch, f.bearingAt, f.bearingOK = yaw, pitch, at, ok
-	f.mu.Unlock()
+	defer f.mu.Unlock()
+	if !ok {
+		if f.bearingOK && at.Sub(f.bearingAt) > BearingHold {
+			f.bearingOK = false
+		}
+		return
+	}
+	f.yaw, f.pitch, f.bearingAt, f.bearingOK = yaw, pitch, at, true
 }
 
 // fresh gives the moment of judging, and whether a recent frame backs it.
@@ -114,5 +129,6 @@ func (f *StateFacts) Number(role string) (float64, time.Time, bool) {
 func (f *StateFacts) Bearing() (float64, float64, time.Time, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.yaw, f.pitch, f.bearingAt, f.bearingOK && !f.frameAt.IsZero() && f.now.Sub(f.frameAt) <= f.stale
+	held := f.now.Sub(f.bearingAt) <= BearingHold+StaleFrame
+	return f.yaw, f.pitch, f.bearingAt, f.bearingOK && held && !f.frameAt.IsZero() && f.now.Sub(f.frameAt) <= f.stale
 }
