@@ -129,7 +129,8 @@ GitHub 仓库未开启 issue，也没有开放的 PR。完成一项后勾选或�
   - [x] Aion 2 主线配方迁到新引擎（2026-11-17）：顶层 `combat` 块、目标血量和"目标的目标"读数；主人录像的读数
     回放过引擎（`pkg/fight/recording_test.go`），没有实机
   - [ ] 帧序列回放接回归门；控制台的战斗页；删除旧的 `Fighter`
-- [ ] 阶段 3：Aion 2 小怪实机，按 [combat.md §11](combat.md#11-实机评测规则) 的规则
+- [ ] 阶段 3：Aion 2 小怪实机，按 [combat.md §11](combat.md#11-实机评测规则) 的规则；用主线配方的刷怪入口
+  `--entry Farm:10m` 单独跑（[game-machine-steps.md §8a](game-machine-steps.md)），镜头跟随（`camera.follow`）一起看
 - [ ] 阶段 4：第二个游戏（绝区零日常的战斗），验证引擎出招和选怪键
 - [ ] 阶段 5：Boss。机制表、闪避识别、冻结时间；Clione 的湖泊守护者
 - [x] 实机确认 Aion 2 的六项事实（[combat.md §13](combat.md#13-aion-2)，2026-11-17 的录像和主人的补充）：名字颜色分不出选中、

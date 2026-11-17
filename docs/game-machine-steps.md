@@ -171,6 +171,25 @@ aliceloop follow clione-light --window AION2 --game aion2 --from 1883 --swim 192
 - [ ] `--fix-ms 500`，再 `--fix-ms 1000`：定位变少后走线是否保持
 - [ ] 上一条没问题的话，游戏不限帧再跑一次：这是状态滤波最大的潜在好处
 
+## 8a. AION 2 单独测战斗（2026-11-17，开游戏）
+
+新战斗引擎（[combat.md §13](combat.md#13-aion-2)）只在录像回放和仿真里跑过。先拉到最新的 `dev`，`go build ./cmd/aliceloop`。
+游戏里确认：宏绑在 F10，"出招时自动锁定"和"自动走向目标"都开着，药水在 X。把角色带到一群小怪旁边（比如 Daminu Forest
+的 Forest Dratona），在管理员 PowerShell 里只跑刷怪入口，不走主线：
+
+```
+.\aliceloop.exe run - examples/aion2_main_quest --entry Farm:10m
+```
+
+`-` 用上次记下的游戏路径；没记过就换成 AION2.exe 的完整路径。Pause 随时停下。附近一只都锁不到时它自己结束。
+
+- [ ] 镜头跟着选中的怪转，平滑、不来回甩；怪在正前方时镜头不动
+- [ ] 按住 F10 后游戏锁怪、走过去、出招；没有对着空气长时间按 F10
+- [ ] 一只死后接着打下一只；附近没有怪时结束（证据里 `AliceCombat` 的 `result`：`killed` 的个数、`unverified` 的个数）
+- [ ] 选中宝箱、陷阱或 25 m 外的怪时按 Esc 放掉；被打时反击
+- [ ] 血量 40% 以下时按 X 喝药
+- [ ] 带回运行目录 `%USERPROFILE%\.aliceloop\runs\aion2_main_quest\<运行 id>\`
+
 ## 9. AION 2 主线配方（开游戏）
 
 配方 2026-11-11 改了不少（[aion2_main_quest.md](aion2_main_quest.md)、[combat.md](combat.md)），都没在游戏里跑过：

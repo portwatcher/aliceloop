@@ -17,6 +17,7 @@ import sys
 
 import decide
 import facts
+import farm
 import readings
 from aion2 import nodes, screens
 
@@ -74,6 +75,8 @@ COMBAT = {
 }
 
 decide.define()
+# the fight alone, for testing it: --entry Farm (farm.py)
+farm.define()
 
 # The camera's calibration at the start of a run (docs/selfcal.md) on a calm
 # view of the world: the HUD up, nothing selected, no menu.

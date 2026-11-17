@@ -5,7 +5,7 @@
         "custom_action": "AliceResolve",
         "custom_action_param": {
           "kind": "stalled",
-          "reason": "no progress on the task for 180 s (progress: task.objective change, task.distance decrease, task.count increase, MQ.DgBoss effect)"
+          "reason": "no progress on the task for 180 s (progress: task.objective change, task.distance decrease, task.count increase, MQ.DgBoss effect, FM.Fight effect, FM.Defend effect, FM.Seek effect)"
         }
       },
       "type": "Custom"
@@ -807,6 +807,549 @@
       },
       "type": "Or"
     }
+  },
+  "FM.Dead": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "death",
+          "reason": "farm: the character died"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "dead"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "FM.Defend": {
+    "action": {
+      "param": {
+        "custom_action": "AliceCombat",
+        "custom_action_param": {
+          "fight": {
+            "mode": "defend",
+            "wait_for_hit_ms": 1500,
+            "timeout_ms": 120000
+          }
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 500,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "any": [
+                  {
+                    "field": "self.hp",
+                    "falling_ms": 3000
+                  },
+                  {
+                    "field": "self.shield",
+                    "falling_ms": 3000
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "FM.Done": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "FM.Drop": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "not_empty": true
+          },
+          "key": 27,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 100,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Retry"
+    ],
+    "post_delay": 500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "target.present",
+                "is": true
+              },
+              {
+                "any": [
+                  {
+                    "field": "target.class",
+                    "in": [
+                      "trap",
+                      "object"
+                    ]
+                  },
+                  {
+                    "field": "target.kind",
+                    "eq": "object"
+                  },
+                  {
+                    "field": "target.distance",
+                    "min": 26
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "FM.Fight": {
+    "action": {
+      "param": {
+        "custom_action": "AliceCombat",
+        "custom_action_param": {
+          "fight": {
+            "timeout_ms": 180000
+          }
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 500,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "target.kind",
+                "eq": "enemy"
+              },
+              {
+                "not": {
+                  "field": "target.class",
+                  "in": [
+                    "trap",
+                    "object"
+                  ]
+                }
+              },
+              {
+                "field": "target.distance",
+                "max": 25
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "FM.Menu": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "w",
+              "node": "Menu.Close",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "w",
+            "not_empty": true
+          },
+          "key": 27,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Retry"
+    ],
+    "post_delay": 800,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "menu"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "FM.Popup": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "w",
+              "node": "Popup.Close",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "w",
+            "not_empty": true
+          },
+          "key": 27,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Retry"
+    ],
+    "post_delay": 800,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "popup"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "FM.Retry": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 300,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Stuck"
+    ],
+    "post_delay": 500,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "FM.Seek": {
+    "action": {
+      "param": {
+        "custom_action": "AliceCombat",
+        "custom_action_param": {
+          "fight": {
+            "timeout_ms": 120000
+          }
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 500,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Done"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "target.kind",
+                "eq": "none"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "FM.Stuck": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "farm: no state matched (see the last frame)"
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "FM.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 300,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Retry"
+    ],
+    "post_delay": 1000,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "not": {
+              "field": "ui.screen",
+              "eq": "world"
+            }
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Farm": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Stuck"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
   },
   "Fl.Popup": {
     "action": {

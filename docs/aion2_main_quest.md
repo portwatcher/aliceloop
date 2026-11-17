@@ -63,6 +63,17 @@ recognition is a condition on the state, and an unknown field never makes one ho
 | `MQ.End` | `MQ.Go`'s budget spent | none: the run ends |
 | `MQ.Wait` | any other screen (loading, cut-ins) | none |
 
+**Farm: the fight alone** (2026-11-17, `gen/farm.py`). For testing the fight without the quest,
+`aliceloop run - examples/aion2_main_quest --entry Farm:10m` runs only the `Farm` loop on the monsters around the
+character; it is not a manifest entry, so a run of the main quest never farms. `FM.Fight` fights a selected enemy
+within 25 m (not a trap or a quest object), `FM.Defend` answers a hit, `FM.Seek` holds F10 with nothing selected
+so that the game selects an enemy nearby, and the farm ends when that finds none; `FM.Drop` lets go of a
+selected object or an enemy beyond 25 m with Esc, `FM.Popup` and `FM.Menu` close windows with Esc, a death
+stops the run. Each fight that ends with its target gone or hurt counts as progress, so the three-minute stall
+does not stop a farm whose quest tracker stands still. On the owner's recording of 2026-11-17 the loop's
+decisions are `FM.Seek` without a target, `FM.Fight` on the Dratona, `FM.Defend` after a kill while hit, and
+`FM.Drop` on the warrior 26-32 m away.
+
 **Effects.** The state block says what each input should achieve within a few seconds (Alt+1: auto-move, a
 dialogue or the objective changing; F at a prompt: a cast, a dialogue or the prompt gone; Esc: the window gone;
 Tab: a target), and counts the inputs that did nothing (`agent.misses`): `MQ.Go` stops after three in a row,
