@@ -13,6 +13,7 @@
 | 状态块 | 读数（频率、生效前提）、字段（类型、估计方式、失效）、动作的预期效果、什么算进展 | `gen/facts.py`、[zzz_daily 的状态块](../examples/zzz_daily/gen/state_block.py) |
 | 决策 | 四级：保命、挡路的界面、正在进行的活动、按任务动词推进；每个候选的识别是 `AliceState` | `gen/decide.py` |
 | 技能参数 | 战斗的技能栏和按键、导航的地图和路线 | [combat.md](combat.md)、[follow.md](follow.md) |
+| 检测器（可选） | 找敌人名牌的小模型：从自己的录像里自动标注、训练，描述文件写明 HUD 的框和每种名字的颜色 | [sight.md](sight.md)、`tools/sight/examples/aion2-plates.toml` |
 
 字段名用通用的分块：`ui.*`（画面类型、提示、窗口）、`self.*`（量表、移动模式、施法）、`target.*`（目标类型、距离）、
 `task.*`（当前目标的文字、动词、距离）、`res.*`（资源）、`place.*`（地名、区域类型）。内置的 `agent.*` 字段每个游戏都有：
