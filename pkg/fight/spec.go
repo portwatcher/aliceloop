@@ -21,6 +21,8 @@ type Spec struct {
 	Numbers map[string]string `json:"numbers,omitempty"`
 	// Marker finds the target's place on the screen (RoleBearing).
 	Marker *Marker `json:"marker,omitempty"`
+	// Sight finds the enemies in view, selected or not (Sighted).
+	Sight *Sight `json:"sight,omitempty"`
 
 	Acquire  Acquire  `json:"acquire"`
 	Face     string   `json:"face"`
@@ -71,6 +73,25 @@ type Marker struct {
 	AimY      float64  `json:"aim_y,omitempty"`
 	MaxHeight int      `json:"max_height,omitempty"`
 	MinFill   float64  `json:"min_fill,omitempty"`
+}
+
+// Sight is a detector for the enemies' marks on a frame, the name plates
+// over their heads: a model of the local detection service (pkg/sight)
+// and the classes of its that are enemies. With it a fight looks at an
+// enemy before selecting it, and takes for the target's mark only one
+// under an enemy's plate. Boxes, in the pixels of the recipe's client
+// size, are where a plate counts (none: the marker's boxes, or the whole
+// frame); a plate in the HUD is something else. The marker's hfov_deg
+// turns a plate's place into degrees; without a marker HFOVDeg does.
+type Sight struct {
+	// Model is a name under ~/.aliceloop/sight/models, or a file.
+	Model string `json:"model"`
+	// Foes are the model's classes that are enemies' marks.
+	Foes []string `json:"foes"`
+	// Conf is the least score of a box; 0 is the service's own.
+	Conf    float64  `json:"conf,omitempty"`
+	Boxes   [][4]int `json:"boxes,omitempty"`
+	HFOVDeg float64  `json:"hfov_deg,omitempty"`
 }
 
 // Color is an inclusive RGB range.
@@ -184,6 +205,18 @@ func (s Spec) Validate(st state.Spec, p Params) error {
 				bad("the marker's colour: lo %v is above hi %v", m.Color.Lo, m.Color.Hi)
 				break
 			}
+		}
+	}
+	if g := s.Sight; g != nil {
+		switch {
+		case g.Model == "" || len(g.Foes) == 0:
+			bad("sight needs its model and the classes that are enemies (foes)")
+		case g.Conf < 0 || g.Conf >= 1:
+			bad("sight's conf is a score, 0-1")
+		case s.Marker == nil && (g.HFOVDeg < 20 || g.HFOVDeg > 150):
+			bad("sight without a marker needs the camera's hfov_deg, 20-150")
+		case g.HFOVDeg != 0 && (g.HFOVDeg < 20 || g.HFOVDeg > 150):
+			bad("sight's hfov_deg is 20-150")
 		}
 	}
 	prof, _ := s.Compile(p)

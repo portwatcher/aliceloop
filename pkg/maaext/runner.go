@@ -16,6 +16,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
+	"github.com/portwatcher/aliceloop/pkg/sight"
 	"github.com/portwatcher/aliceloop/pkg/state"
 )
 
@@ -38,6 +39,8 @@ type Runner struct {
 	SaveDraw   bool
 	// Map3D serves AliceNavigate's map3d legs; the caller closes it.
 	Map3D *map3d.Pool
+	// Sight serves a combat block's sight; the caller closes it.
+	Sight *sight.Pool
 	// CalibrationDir holds the machines' calibration profiles (pkg/calib;
 	// "": ~/.aliceloop/calibration). The recipe's game's profile, when there
 	// is one, takes the place of the recipe's control values.
@@ -142,7 +145,7 @@ func (r *Runner) open(ctx context.Context, b *recipe.Loaded, run *evidence.Run) 
 	rt := r.Runtime
 	rt.LogDir, rt.SaveDraw = run.MaaLogDir(), r.SaveDraw
 	components := &Components{Catalog: b.Catalog(), Decider: r.Decider, Resolvers: r.Resolvers, Notify: r.Notify, Navigation: b, Recoveries: recoveries(b.Recoveries),
-		Android: b.Game.Platform == recipe.PlatformAndroid, Map3D: r.Map3D, Calibration: prof}
+		Android: b.Game.Platform == recipe.PlatformAndroid, Map3D: r.Map3D, Sight: r.Sight, Calibration: prof}
 	if b.State != nil {
 		components.State = state.NewStore(*b.State)
 	}

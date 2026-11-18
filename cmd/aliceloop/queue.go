@@ -19,6 +19,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/runrecipe"
+	"github.com/portwatcher/aliceloop/pkg/sight"
 )
 
 // run --queue keeps one controller connection (one UAC approval
@@ -244,6 +245,8 @@ func serveQueue(ctx context.Context, s queueSetup, l *recipe.Loaded, entries []m
 	defer cache.Close()
 	pool := map3d.NewPool(s.ModelPython)
 	defer pool.Close()
+	eyes := sight.NewPool(s.ModelPython)
+	defer eyes.Close()
 	run := func(ctx context.Context, l *recipe.Loaded, entries []maaext.Entry, stopOnBlocker bool) ([]agent.RunReport, error) {
 		var total time.Duration
 		for _, e := range entries {
@@ -251,7 +254,7 @@ func serveQueue(ctx context.Context, s queueSetup, l *recipe.Loaded, entries []m
 		}
 		rctx, cancel := context.WithTimeout(ctx, total)
 		defer cancel()
-		reports, err := newRunner(s.Runtime, cache.Get, stopOnBlocker, s.Fallback, pool).RunSequence(rctx, l, entries, evidenceRuns(s.Root, l.Name))
+		reports, err := newRunner(s.Runtime, cache.Get, stopOnBlocker, s.Fallback, pool, eyes).RunSequence(rctx, l, entries, evidenceRuns(s.Root, l.Name))
 		if err != nil && (len(reports) == 0 || !cache.Connected()) {
 			err = controllerError{err}
 		}

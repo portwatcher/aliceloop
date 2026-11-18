@@ -37,6 +37,9 @@ type StateFacts struct {
 	pitch     float64
 	bearingAt time.Time
 	bearingOK bool
+	foes      []Foe
+	foesAt    time.Time
+	foesOK    bool
 }
 
 // NewStateFacts reads the roles' conditions (Spec.Compile) and the
@@ -131,4 +134,22 @@ func (f *StateFacts) Bearing() (float64, float64, time.Time, bool) {
 	defer f.mu.Unlock()
 	held := f.now.Sub(f.bearingAt) <= BearingHold+StaleFrame
 	return f.yaw, f.pitch, f.bearingAt, f.bearingOK && held && !f.frameAt.IsZero() && f.now.Sub(f.frameAt) <= f.stale
+}
+
+// SetFoes are the enemies a detector found on the frame captured at at;
+// ok false when the frame could not be looked at, which says nothing of
+// the enemies (the fight then selects blind).
+func (f *StateFacts) SetFoes(foes []Foe, at time.Time, ok bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.foes, f.foesAt, f.foesOK = foes, at, ok
+}
+
+// Foes are the enemies in view (Sighted), while a detector looks at the
+// frames: without one, or once its last frame is older than the stale
+// limit, nothing is known of them.
+func (f *StateFacts) Foes() ([]Foe, time.Time, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.foes, f.foesAt, f.foesOK && f.now.Sub(f.foesAt) <= f.stale
 }

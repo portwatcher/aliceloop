@@ -310,3 +310,49 @@ func TestLiveService(t *testing.T) {
 		t.Logf("  %s %.2f at %.0f,%.0f %.0fx%.0f", b.Class, b.Score, b.X, b.Y, b.W, b.H)
 	}
 }
+
+// A run's fights share one service a model; the pool starts it on the
+// first and ends it on Close.
+func TestPoolStartsAServiceAModelOnce(t *testing.T) {
+	var seen []string
+	root := t.TempDir()
+	for _, name := range []string{"plates.onnx", "other.onnx"} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	starts := 0
+	p := &Pool{Python: "py", Root: root, Log: io.Discard, start: func(ctx context.Context, o Options) (*Service, error) {
+		starts++
+		o.Dir, o.ReadyTimeout, o.command = t.TempDir(), 20*time.Second, helper("serve", &seen)
+		return Start(ctx, o)
+	}}
+	ctx := context.Background()
+	a, err := p.Client(ctx, "plates")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := p.Client(ctx, "plates")
+	if err != nil || a != b || starts != 1 {
+		t.Fatalf("the second fight got another service: %v, %d starts", err, starts)
+	}
+	if !strings.HasSuffix(filepath.ToSlash(seen[4]), "/plates.onnx") {
+		t.Fatalf("model %q", seen)
+	}
+	if c, err := p.Client(ctx, filepath.Join(root, "other.onnx")); err != nil || c == a || starts != 2 {
+		t.Fatalf("another model: %v, %d starts", err, starts)
+	}
+	p.Close()
+	if err := a.Connect(ctx); err == nil {
+		t.Fatal("the service still answers after the pool closed")
+	}
+	if _, err := p.Client(ctx, "plates"); err == nil {
+		t.Fatal("a closed pool started a service")
+	}
+	if _, err := NewPool("").Client(ctx, "plates"); err != ErrNoPython {
+		t.Fatalf("no interpreter: %v", err)
+	}
+	if got := ModelPath("", "plates"); !strings.HasSuffix(filepath.ToSlash(got), ".aliceloop/sight/models/plates.onnx") {
+		t.Fatalf("default path %s", got)
+	}
+}

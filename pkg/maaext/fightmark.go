@@ -33,6 +33,15 @@ func newMarkerEye(m *fight.Marker, client []int) *markerEye {
 // bearing is the mark's place on img as degrees off the screen's centre
 // (yaw to the right) and below the line the mark is held at (pitch).
 func (e *markerEye) bearing(img image.Image) (yaw, pitch float64, ok bool) {
+	return e.bearingUnder(img, nil, false)
+}
+
+// bearingUnder is bearing on a frame a detector looked at (gated): only a
+// mark under one of the enemies' plates counts, so red text, a chat line
+// or the ground in the mark's colour is not the target (live, 2026-11-17:
+// the camera followed them). The mark followed stays one for the frames
+// the detector misses its plate on, while it keeps its place.
+func (e *markerEye) bearingUnder(img image.Image, plates []image.Rectangle, gated bool) (yaw, pitch float64, ok bool) {
 	rgba := asRGBA(img)
 	b := rgba.Bounds()
 	w, h := b.Dx(), b.Dy()
@@ -40,6 +49,15 @@ func (e *markerEye) bearing(img image.Image) (yaw, pitch float64, ok bool) {
 		e.client = [2]int{w, h}
 	}
 	marks := e.marks(rgba)
+	if gated {
+		kept := marks[:0]
+		for _, m := range marks {
+			if underPlate(m, plates) || e.has && math.Hypot(m.X-e.x, m.Y-e.y) <= 0.03*float64(w) {
+				kept = append(kept, m)
+			}
+		}
+		marks = kept
+	}
 	i := largest(marks, float64(w)/2)
 	if i < 0 {
 		e.has = false

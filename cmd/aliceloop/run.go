@@ -16,6 +16,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/runrecipe"
+	"github.com/portwatcher/aliceloop/pkg/sight"
 )
 
 const runUsage = "usage: aliceloop run GAME RECIPE [--provider NAME] [--entry NODE[:TIMEOUT]]... [--adb SERIAL] [--stop-on-blocker=false] [--self-calibrate=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]"
@@ -165,11 +166,11 @@ func checkEntries(l *recipe.Loaded, entries []maaext.Entry, def time.Duration) (
 }
 
 // newRunner is the queue's runner: the driver stays with its controllerCache
-// between sessions, and so does the map3d model service pool.
-func newRunner(rt maaext.Runtime, factory runrecipe.Factory, stopOnBlocker bool, fb *runrecipe.Fallback, pool *map3d.Pool) *maaext.Runner {
+// between sessions, and so do the model service pools (map3d, sight).
+func newRunner(rt maaext.Runtime, factory runrecipe.Factory, stopOnBlocker bool, fb *runrecipe.Fallback, pool *map3d.Pool, eyes *sight.Pool) *maaext.Runner {
 	r := runrecipe.NewRunner(rt, factory, stopOnBlocker, nil, nil, fb)
 	r.KeepDriver = true
-	r.Map3D = pool
+	r.Map3D, r.Sight = pool, eyes
 	return r
 }
 

@@ -25,6 +25,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
+	"github.com/portwatcher/aliceloop/pkg/sight"
 	"github.com/portwatcher/aliceloop/pkg/stopkey"
 )
 
@@ -250,6 +251,9 @@ func (p *Prepared) Run(ctx context.Context, opened func(*evidence.Run)) (Record,
 	// map3d legs start a model service per map on first use; the run ends them.
 	runner.Map3D = map3d.NewPool(p.ModelPython)
 	defer runner.Map3D.Close()
+	// so does a combat block's detector
+	runner.Sight = sight.NewPool(p.ModelPython)
+	defer runner.Sight.Close()
 	report, err := runner.RunPlan(rctx, p.Loaded, p.Plan, seq, EntryRuns(seq))
 	if cause := context.Cause(rctx); stopkey.IsStopped(cause) {
 		err = errors.Join(cause, err)

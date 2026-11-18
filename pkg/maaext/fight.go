@@ -13,6 +13,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/calib"
 	"github.com/portwatcher/aliceloop/pkg/fight"
 	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/sight"
 )
 
 // fightStep is a fight's state about twice a second and at every change
@@ -36,6 +37,13 @@ type fightStep struct {
 	CaptureMS float64 `json:"capture_ms,omitempty"`
 	Marks     int     `json:"marks"`
 	MovedPx   int     `json:"moved_px"`
+	// With a detector (the block's sight), since the last step: the frames
+	// it looked at and its mean time on one, the frames it failed on, and
+	// the enemies on the last frame it looked at
+	Sighted  int     `json:"sighted,omitempty"`
+	SightMS  float64 `json:"sight_ms,omitempty"`
+	SightErr int     `json:"sight_err,omitempty"`
+	Foes     int     `json:"foes,omitempty"`
 }
 
 // fightMeter counts what the fight's loops did between two steps.
@@ -43,6 +51,9 @@ type fightMeter struct {
 	mu                   sync.Mutex
 	frames, marks, moved int
 	capture              time.Duration
+	sighted, sightErr    int
+	sight                time.Duration
+	foes                 int
 }
 
 func (m *fightMeter) take() (frames int, captureMS float64, marks, moved int) {
@@ -53,6 +64,31 @@ func (m *fightMeter) take() (frames int, captureMS float64, marks, moved int) {
 		captureMS = float64(m.capture.Microseconds()) / 1000 / float64(m.frames)
 	}
 	m.frames, m.marks, m.moved, m.capture = 0, 0, 0, 0
+	return
+}
+
+// saw books a frame the detector looked at: how long it took and the
+// enemies on it; failed, one it could not look at.
+func (m *fightMeter) saw(took time.Duration, foes int, failed bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if failed {
+		m.sightErr++
+		return
+	}
+	m.sighted++
+	m.sight += took
+	m.foes = foes
+}
+
+func (m *fightMeter) takeSight() (sighted int, sightMS float64, sightErr, foes int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	sighted, sightErr, foes = m.sighted, m.sightErr, m.foes
+	if m.sighted > 0 {
+		sightMS = float64(m.sight.Microseconds()) / 1000 / float64(m.sighted)
+	}
+	m.sighted, m.sightErr, m.sight = 0, 0, 0
 	return
 }
 
@@ -135,6 +171,17 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 		}
 	}
 	eye := newMarkerEye(spec.Marker, c.FightClient)
+	// the block's detector, started on a run's first fight and kept for it
+	plates := newPlateEye(spec, c.FightClient)
+	var detector *sight.Client
+	if plates != nil {
+		if c.Sight == nil {
+			return fail(errors.New("the combat block's sight needs the detection service: set model_python in ~/.aliceloop/config.yaml"))
+		}
+		if detector, err = c.Sight.Client(rctx, spec.Sight.Model); err != nil {
+			return fail(err)
+		}
+	}
 	start := time.Now()
 	var mu sync.Mutex // the log, between the two loops
 	var lastImg image.Image
@@ -169,9 +216,28 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 	opts := fight.RunOptions{
 		Serial: live.Serial(),
 		Facts:  facts.At,
-		Perceive: func(_ context.Context, img image.Image, at time.Time) error {
+		Perceive: func(pctx context.Context, img image.Image, at time.Time) error {
+			// the detector first: the enemies in view, and the plates the
+			// target's mark may sit under. A frame it fails on is read as
+			// before it was there, blind, and says nothing of the enemies.
+			var under []image.Rectangle
+			gated := false
+			if detector != nil {
+				boxes, took, err := detector.Detect(pctx, img, image.Rectangle{}, spec.Sight.Conf)
+				if err == nil {
+					b := img.Bounds()
+					var foes []fight.Foe
+					foes, under = plates.see(boxes, b.Dx(), b.Dy())
+					gated = true
+					facts.SetFoes(foes, at, true)
+					meter.saw(took, len(foes), false)
+				} else {
+					facts.SetFoes(nil, at, false)
+					meter.saw(0, 0, true)
+				}
+			}
 			if eye != nil {
-				yaw, pitch, ok := eye.bearing(img)
+				yaw, pitch, ok := eye.bearingUnder(img, under, gated)
 				facts.SetBearing(yaw, pitch, at, ok)
 				if ok {
 					meter.mu.Lock()
@@ -221,6 +287,7 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 			}
 			mu.Unlock()
 			step.Frames, step.CaptureMS, step.Marks, step.MovedPx = meter.take()
+			step.Sighted, step.SightMS, step.SightErr, step.Foes = meter.takeSight()
 			values := c.State.Values(c.now())
 			for _, f := range fields {
 				if v, ok := values[f]; ok {

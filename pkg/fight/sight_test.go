@@ -2,8 +2,11 @@ package fight
 
 import (
 	"math"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/portwatcher/aliceloop/pkg/state"
 )
 
 // tabbing is a profile that selects with Tab and lets the game walk and
@@ -207,5 +210,60 @@ func TestThePitchsBandAndLimitAreChecked(t *testing.T) {
 		if _, err := New(p); err == nil {
 			t.Fatalf("band %v limit %v was taken", c.PitchBandDeg, c.PitchLimitDeg)
 		}
+	}
+}
+
+// A combat block's sight is checked: its model and the classes that are
+// enemies, a score for conf, and a field of view of its own when no
+// marker gives one.
+func TestASightBlockIsChecked(t *testing.T) {
+	st, p := decode[state.Spec](t, gameState), Params{TimeoutMS: 60000}
+	specBlock := func() Spec {
+		b := decode[Spec](t, gameCombat)
+		b.Marker = &Marker{Boxes: [][4]int{{0, 0, 1280, 600}}, Min: 20, HFOVDeg: 90, Color: Color{Lo: [3]uint8{200, 0, 0}, Hi: [3]uint8{255, 60, 60}}}
+		return b
+	}
+	ok := specBlock()
+	ok.Sight = &Sight{Model: "aion2-plates", Foes: []string{"mob_plate"}, Conf: 0.35}
+	if err := ok.Validate(st, p); err != nil {
+		t.Fatal(err)
+	}
+	for name, g := range map[string]Sight{
+		"no model": {Foes: []string{"mob_plate"}},
+		"no foes":  {Model: "m"},
+		"conf":     {Model: "m", Foes: []string{"a"}, Conf: 1.5},
+		"hfov":     {Model: "m", Foes: []string{"a"}, HFOVDeg: 300},
+	} {
+		b := specBlock()
+		b.Sight = &g
+		if err := b.Validate(st, p); err == nil {
+			t.Fatalf("%s: taken", name)
+		}
+	}
+	lone := specBlock()
+	lone.Marker, lone.Sight = nil, &Sight{Model: "m", Foes: []string{"a"}}
+	if err := lone.Validate(st, p); err == nil || !strings.Contains(err.Error(), "hfov_deg") {
+		t.Fatalf("a sight without a marker or a field of view: %v", err)
+	}
+}
+
+// StateFacts say where the enemies are while a detector looks at the
+// frames, and nothing once its last frame is stale or it failed.
+func TestStateFactsSeeWhileTheDetectorLooks(t *testing.T) {
+	f := NewStateFacts(nil, nil, nil)
+	now := epoch
+	if _, _, ok := f.At(now).(Sighted).Foes(); ok {
+		t.Fatal("foes before any frame was looked at")
+	}
+	f.SetFoes([]Foe{{Yaw: 12, Size: 0.02}}, now, true)
+	if foes, at, ok := f.At(now.Add(100 * time.Millisecond)).(Sighted).Foes(); !ok || len(foes) != 1 || !at.Equal(now) {
+		t.Fatalf("foes %+v %v %v", foes, at, ok)
+	}
+	if _, _, ok := f.At(now.Add(StaleFrame + time.Millisecond)).(Sighted).Foes(); ok {
+		t.Fatal("foes from a stale frame")
+	}
+	f.SetFoes(nil, now.Add(time.Second), false)
+	if _, _, ok := f.At(now.Add(time.Second)).(Sighted).Foes(); ok {
+		t.Fatal("foes from a frame the detector failed on")
 	}
 }

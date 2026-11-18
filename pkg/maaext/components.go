@@ -20,6 +20,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/node"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
+	"github.com/portwatcher/aliceloop/pkg/sight"
 	"github.com/portwatcher/aliceloop/pkg/state"
 )
 
@@ -66,6 +67,9 @@ type Components struct {
 	Navigation NavigationData
 	// Map3D serves map3d legs (3D route maps); nil refuses them.
 	Map3D *map3d.Pool
+	// Sight serves a combat block's sight (the detector of the enemies'
+	// plates); nil refuses a block that has one.
+	Sight *sight.Pool
 	// Calibration is this machine's calibration of the game's controls
 	// (pkg/calib): its values take the place of the recipe's in every
 	// AliceNavigate and AliceCombat. nil leaves the recipe's.
