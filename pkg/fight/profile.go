@@ -146,9 +146,19 @@ type Move struct {
 // camera turns smoothly at the target whenever it shows, and stays where
 // it is when it does not (no looking around: the game turns the
 // character, and a target hidden at the screen's centre is in front).
+//
+// The pitch is held loosely. PitchBandDeg is how far above or below its
+// line the target's mark may sit before the pitch turns, and it turns
+// only to the band's edge: a mark rises and falls as its enemy nears and
+// a pitch that chases it nods the whole view. PitchLimitDeg bounds how far
+// a fight's pitch turns add up from where the camera was when it began: a
+// mark misread low on the screen cannot press the view down to one from
+// above (live, 2026-11-17, twice). 0 leaves either out.
 type Camera struct {
 	YawPxPerDeg   float64     `json:"yaw_px_per_degree"`
 	PitchPxPerDeg float64     `json:"pitch_px_per_degree,omitempty"`
+	PitchBandDeg  float64     `json:"pitch_band_deg,omitempty"`
+	PitchLimitDeg float64     `json:"pitch_limit_deg,omitempty"`
 	LagMS         int         `json:"lag_ms,omitempty"`
 	FaceDeg       float64     `json:"face_deg,omitempty"`
 	LookDegPerS   float64     `json:"look_deg_per_s,omitempty"`
@@ -301,6 +311,9 @@ func (p Profile) Validate() error {
 	}
 	if (p.Face == Manual || p.Approach.Kind == Manual || p.Camera.Follow) && (!p.has(RoleBearing) || p.Camera.YawPxPerDeg <= 0) {
 		bad("facing, approaching or following by the engine needs %s and the camera's yaw gain", RoleBearing)
+	}
+	if c := p.Camera; c.PitchBandDeg < 0 || c.PitchBandDeg > 45 || c.PitchLimitDeg < 0 || c.PitchLimitDeg > 60 {
+		bad("the camera's pitch_band_deg is 0-45 degrees and its pitch_limit_deg 0-60")
 	}
 	switch p.Rotation.Kind {
 	case RotationHold:

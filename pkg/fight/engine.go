@@ -172,6 +172,7 @@ type Engine struct {
 
 	// the camera
 	wYaw, wPitch   float64
+	pitched        float64 // the pitch turned since the fight began, degrees down
 	pxYaw, pxPitch turn.Pixels
 	cmds           []command
 

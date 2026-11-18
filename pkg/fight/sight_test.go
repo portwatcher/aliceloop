@@ -151,3 +151,61 @@ type fixed struct {
 }
 
 func (f *fixed) Foes() ([]Foe, time.Time, bool) { return f.foes, f.at, true }
+
+// pitching is a fight the game drives with the camera following in yaw and
+// pitch; the target's mark shows low degrees below the line the pitch
+// holds it at.
+func pitching(t *testing.T, low, band, limit float64) *world {
+	t.Helper()
+	w := newWorld(polar(10, 10))
+	w.autoApproach, w.arc = true, 360
+	w.markLow, w.pitchPx = low, 13.6
+	p := gameDriven(true)
+	p.Camera.PitchPxPerDeg, p.Camera.PitchBandDeg, p.Camera.PitchLimitDeg = 13.6, band, limit
+	want(t, w.fight(engine(t, p), time.Minute), OutcomeKilled, "")
+	return w
+}
+
+// slack is how near its aim a turn stops: the turn's own deadband.
+const slack = 2.0
+
+// A mark a little off its line is left where it is; one farther off is
+// brought to the band's edge, not to the line.
+func TestThePitchLeavesAMarkInsideItsBand(t *testing.T) {
+	if w := pitching(t, 4, 0, 0); w.pitched > 4 || w.pitched < 4-slack {
+		t.Fatalf("without a band the pitch turned %.1f degrees, want 4", w.pitched)
+	}
+	if w := pitching(t, 4, 6, 0); w.pitched != 0 {
+		t.Fatalf("a mark 4 degrees low in a band of 6 turned the pitch %.1f degrees", w.pitched)
+	}
+	if w := pitching(t, -11, 6, 0); w.pitched < -5 || w.pitched > -5+slack {
+		t.Fatalf("a mark 11 degrees high in a band of 6 turned the pitch %.1f degrees, want -5", w.pitched)
+	}
+}
+
+// A mark read far below its line (live, 2026-11-17: red text at the
+// bottom of the screen taken for the target's plate) turns the pitch as
+// far as the fight's limit and no farther: the view is never one from
+// above.
+func TestThePitchStopsAtTheFightsLimit(t *testing.T) {
+	if w := pitching(t, 40, 6, 0); w.pitched < 30 {
+		t.Fatalf("without a limit the pitch turned %.1f degrees; the test's mark does not press the view down", w.pitched)
+	}
+	w := pitching(t, 40, 6, 12)
+	if w.pitched > 12 || w.pitched < 12-slack {
+		t.Fatalf("the pitch turned %.1f degrees, want the limit's 12", w.pitched)
+	}
+	if w := pitching(t, -40, 6, 12); w.pitched < -12 || w.pitched > -12+slack {
+		t.Fatalf("the pitch turned %.1f degrees up, want the limit's -12", w.pitched)
+	}
+}
+
+func TestThePitchsBandAndLimitAreChecked(t *testing.T) {
+	for _, c := range []Camera{{PitchBandDeg: -1}, {PitchBandDeg: 50}, {PitchLimitDeg: -1}, {PitchLimitDeg: 90}} {
+		p := gameDriven(true)
+		p.Camera.PitchBandDeg, p.Camera.PitchLimitDeg = c.PitchBandDeg, c.PitchLimitDeg
+		if _, err := New(p); err == nil {
+			t.Fatalf("band %v limit %v was taken", c.PitchBandDeg, c.PitchLimitDeg)
+		}
+	}
+}

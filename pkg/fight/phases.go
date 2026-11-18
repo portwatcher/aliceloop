@@ -226,6 +226,10 @@ func (e *Engine) aim(now time.Time, dt time.Duration, f Facts, out *Output) (flo
 	dx := e.pxYaw.Of(dyaw, c.YawPxPerDeg)
 	dy := 0
 	if c.PitchPxPerDeg != 0 {
+		pitch = turn.Deadband(pitch, c.PitchBandDeg)
+		if l := c.PitchLimitDeg; l > 0 {
+			pitch = turn.Clamp(e.pitched+pitch, l) - e.pitched
+		}
 		e.wPitch, dpitch = turn.Step(e.wPitch, pitch, dt.Seconds(), c.Turn)
 		dy = e.pxPitch.Of(dpitch, c.PitchPxPerDeg)
 	}
@@ -244,6 +248,7 @@ func (e *Engine) turned(now time.Time, dx, dy int, out *Output) {
 	cmd := command{at: now, yaw: float64(dx) / c.YawPxPerDeg}
 	if c.PitchPxPerDeg != 0 {
 		cmd.pitch = float64(dy) / c.PitchPxPerDeg
+		e.pitched += cmd.pitch
 	}
 	out.DX += dx
 	out.DY += dy

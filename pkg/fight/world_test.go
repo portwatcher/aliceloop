@@ -31,9 +31,12 @@ type world struct {
 	tabInView                         bool // Tab selects only an enemy on the screen
 	tabAhead                          bool // Tab selects the enemy on the screen nearest its centre
 	sight                             bool // the facts say where the enemies in view are (Sighted)
-	smooth                            time.Duration
-	blocked                           func(x, y float64) bool
-	despawnAt                         float64 // a target at this health vanishes (it ran home)
+	// markLow is how far below the line the pitch holds it at the target's mark shows with the
+	// camera as the fight found it, in degrees; pitched is how far down the mouse turned it since
+	markLow, pitchPx, pitched float64
+	smooth                    time.Duration
+	blocked                   func(x, y float64) bool
+	despawnAt                 float64 // a target at this health vanishes (it ran home)
 
 	// the screen
 	pxPerDeg, hfov                  float64
@@ -89,7 +92,8 @@ type snap struct {
 	unread    bool
 	frozen    bool
 	noMark    bool
-	seen      []Foe // the enemies in view, the target among them
+	seen      []Foe   // the enemies in view, the target among them
+	low       float64 // the target's mark below its line, degrees
 	potion    state.Tri
 	strike    bool // the tapped attack's slot is ready
 	on        bool
@@ -174,6 +178,7 @@ func (w *world) capture() {
 	if m := w.target; m != nil {
 		s.target, s.forbidden, s.unwanted, s.hp, s.noMark = true, m.forbidden, m.unwanted, m.hp, m.noMark
 		s.yaw = w.bearing(m)
+		s.low = w.markLow - w.pitched
 		s.inSight = math.Abs(s.yaw) <= w.hfov/2
 		if w.lastDist.IsZero() || w.now.Sub(w.lastDist) >= w.distEvery || !w.distRead {
 			// the distance is read less often than a frame, in whole units
@@ -268,6 +273,9 @@ func (w *world) apply(out Output) {
 		w.held[k] = true
 	}
 	w.yawSet += float64(out.DX) / w.pxPerDeg
+	if w.pitchPx != 0 {
+		w.pitched += float64(out.DY) / w.pitchPx
+	}
 	for _, t := range out.Taps {
 		switch t.Key {
 		case "TAB":
@@ -407,7 +415,7 @@ func (w *world) Number(role string) (float64, time.Time, bool) {
 
 func (w *world) Bearing() (float64, float64, time.Time, bool) {
 	s := w.shown
-	return s.yaw, 0, s.at, s.target && s.inSight && !s.unread && !s.frozen && !s.noMark
+	return s.yaw, s.low, s.at, s.target && s.inSight && !s.unread && !s.frozen && !s.noMark
 }
 
 // seeing is the world with a detector on its frames: it also says where
