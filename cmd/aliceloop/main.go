@@ -62,6 +62,7 @@ Commands (aliceloop alone runs desktop):
   import bettergi --scripts DIR --out DIR [--map DIR] [--combat DIR]
   serve [--port 7788] [--no-browser]
   locate MAP (--window TITLE | --frames DIR) [--hud FILE] [--hfov DEG] [--seconds N] [--server URL]   (3D route map; captures only)
+  sight MODEL (--window TITLE | --frames DIR) [--conf C] [--provider NAME] [--seconds N] [--save DIR]   (a detector on the window's frames: what it finds, how fast; captures only)
   calibrate MAP --window TITLE --plan FILE [--hud FILE] [--hfov DEG]   (measures what each control input does, in the 3D map)
   follow MAP (--window TITLE | --frames DIR) --from S [--to S] [--swim FROM:TO]... --yaw-px N --pitch-px N [--hold]   (repeats the walkthrough's views; F8 stops)
   combat --window TITLE --spec FILE [--fight --yaw-px N]   (reads a fight's signs live, without input; --fight fights one; F8 stops)
@@ -123,6 +124,8 @@ func execute(ctx context.Context, args []string) error {
 		return runRecipe(ctx, args[1:], c)
 	case "locate":
 		return locate(ctx, args[1:], c, os.Stdout)
+	case "sight":
+		return sightCommand(ctx, args[1:], c, os.Stdout)
 	case "calibrate":
 		return calibrate(ctx, args[1:], c, os.Stdout)
 	case "follow":
