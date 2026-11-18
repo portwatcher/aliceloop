@@ -68,9 +68,10 @@ type Config struct {
 	// it starts and twice a day: "on" (the default) or "off". Installing
 	// one is always the person's click (pkg/update).
 	UpdateCheck string `yaml:"update_check"`
-	// ModelPython is the Python interpreter of the local model service
-	// (pkg/map3d): a virtual environment with PyTorch, LightGlue and
-	// pycolmap the person installed. Empty: the service is not available.
+	// ModelPython is the Python interpreter of the local model services:
+	// a virtual environment the person installed, with PyTorch, LightGlue
+	// and pycolmap for localization (pkg/map3d), and numpy and onnxruntime
+	// for detection (pkg/sight). Empty: the services are not available.
 	ModelPython string `yaml:"model_python"`
 	// StopHotkey is the system-wide key that stops a run on Windows
 	// (pkg/stopkey): "Pause" by default, a chord such as "Ctrl+Alt+End",

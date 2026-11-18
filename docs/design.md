@@ -93,6 +93,7 @@ portwatcher/aliceloop/
 │   ├── cond/                        # condition grammar, input guards, exact numeric snapshots (§4)
 │   ├── nav/                         # tracker, steering, HUD-coordinate, minimap and HUD-marker localizers (§5)
 │   ├── map3d/                       # live localization in a 3D route map: the local model service (embedded server.py, run by model_python) and its client (§5)
+│   ├── sight/                       # a detector's boxes on a frame (the name plates over enemies): the local detection service (embedded server.py, run by model_python) and its client (docs/sight.md)
 │   ├── combat/                      # one fight from the screen: target, overhead bar, health, skill slots; faces, walks in, uses ready skills (AliceCombat, aliceloop combat)
 │   ├── fight/                       # the fight's newer engine, for any game: facts from the recipe's state, a profile of what the game does itself, phases, confirmed presses (AliceCombat with a fight block; docs/combat.md)
 │   ├── turn/                        # the smooth camera turn follow and combat share
