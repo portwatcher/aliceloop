@@ -191,6 +191,60 @@ aliceloop follow clione-light --window AION2 --game aion2 --from 1883 --swim 192
 - [ ] 血量 40% 以下时按 X 喝药
 - [ ] 带回运行目录 `%USERPROFILE%\.aliceloop\runs\aion2_main_quest\<运行 id>\`
 
+## 8b. 看见敌人：检测器（2026-11-18）
+
+战斗引擎加了一只"眼睛"（[sight.md](sight.md)）：一个检测器在每帧上找怪头顶的名牌，引擎先看向怪再选它；俯仰加了
+带宽和限位。这些只在仿真和公开录像上验证过。按下面的顺序一层一层加，前三步不发任何输入。
+
+**一、俯仰的带宽和限位（已经写进配方，不需要检测器）。** `examples/aion2_main_quest` 的战斗块加了
+`pitch_band_deg: 6`、`pitch_limit_deg: 12`。照 8a 跑 `Farm:10m`：
+
+- [ ] 镜头不再上下点头；一场战斗里俯仰最多偏开始时 12°，不会变成俯视
+- [ ] 怪贴身时它的名牌升到画面上方也不追；觉得太松或太紧，记下来（6° 约合 2560×1440 画面上 176 像素）
+
+**二、装检测服务。** 配置里 `model_python` 指向的 Python 环境要有 numpy 和 onnxruntime：
+
+```
+C:\路径\python.exe -m pip install numpy onnxruntime-gpu      # NVIDIA 显卡；装不上 CUDA 时换 onnxruntime-directml
+```
+
+已经给 `aliceloop locate` 配过 `model_python` 的，直接往那个环境里装。把模型放到
+`%USERPROFILE%\.aliceloop\sight\models\aion2-plates.onnx`（权重不在仓库里，另外给）。
+
+**三、只量不动（开游戏，不发输入）。** 站在有怪的地方，自己手动转转视角、走一走：
+
+```
+.\aliceloop.exe sight aion2-plates --window AION2 --seconds 60 --save %USERPROFILE%\.aliceloop\sight\frames\地图名
+```
+
+- [ ] 第一行报出推理后端（`CUDAExecutionProvider` 或 `DmlExecutionProvider`；是 `CPUExecutionProvider` 说明显卡没用上）
+- [ ] 结尾的汇总：一帧的中位耗时（想要 15 毫秒以内）、每秒几帧、`mob_plate` 在多少帧上出现
+- [ ] 开着它时游戏自己的帧率掉了多少
+- [ ] 画面里有怪而它一个都没报的情况多不多；最远多远的怪名字还显示（游戏设置里有没有"始终显示怪物名字"或显示距离）
+- [ ] 带回日志（`%USERPROFILE%\.aliceloop\sight\live\`）和 `--save` 存下的帧
+
+现在这个模型是用公开攻略视频训练的，不是这台机器的画面：找得不全是预料之中的，这一步就是量差多少。
+
+**四、录训练素材。** 在**两张怪物种类不同的地图**各待 5 到 10 分钟，找怪、打怪、转视角，用第三步的命令加 `--save`
+存帧（每张地图一个目录），或者用 `aliceloop record`。带回来后在 Mac 上用 `tools/sight` 重新训练。
+
+**五、接进战斗（第三步的耗时过关之后）。** 在配方的 `combat` 块里加：
+
+```json
+"sight": {"model": "aion2-plates", "foes": ["mob_plate"], "conf": 0.35}
+```
+
+然后 `.\aliceloop.exe recipe generate examples/aion2_main_quest`，照 8a 跑。和不加的时候交替各打 3 场
+（[combat.md](combat.md) 第 11 节的规则），比这几样：
+
+- [ ] 没目标时：画面里有怪就先转向最近的那只再按 Tab；环视时怪一进画面就停，不转过头
+- [ ] 聊天红字、"Select target." 不再被当成目标的血条
+- [ ] 证据里 `AliceCombat.step` 的 `sighted`、`sight_ms`、`sight_err`、`foes`，以及每秒的帧数（`frames`）比不加时少了多少
+- [ ] 从没目标到选中的用时、空按 Tab 的次数
+
+游戏设置里顺便看：Combat > Controls 有没有 "Camera Lock-On to Target"，Target Scanning 有没有
+"Preferred Search Direction: Front of Camera"。有的话记下来，镜头的水平跟随可以交给游戏。
+
 ## 9. AION 2 主线配方（开游戏）
 
 配方 2026-11-11 改了不少（[aion2_main_quest.md](aion2_main_quest.md)、[combat.md](combat.md)），都没在游戏里跑过：
@@ -237,6 +291,7 @@ aliceloop follow clione-light --window AION2 --game aion2 --from 1883 --swim 192
 - 第 5 步各阶段耗时、`chain.json` 和 `check.json`。
 - 第 6 步三种视场下的内点数和定位比例。
 - 第 7、8 步每趟的用时、离路线的距离，以及运行目录（`%USERPROFILE%\.aliceloop\runs\follow\时间\`）。
+- 第 8b 步：`aliceloop sight` 的日志和存下的帧（两张地图），以及加不加 `sight` 各 3 场的运行目录。
 - 第 9 步一场战斗和一次子空间飞行的运行证据目录。
 
 ## 出问题时
