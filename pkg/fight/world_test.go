@@ -29,6 +29,8 @@ type world struct {
 	speed, reach, dps, arc, lockRange float64
 	autoLock, autoApproach            bool
 	tabInView                         bool // Tab selects only an enemy on the screen
+	tabAhead                          bool // Tab selects the enemy on the screen nearest its centre
+	sight                             bool // the facts say where the enemies in view are (Sighted)
 	smooth                            time.Duration
 	blocked                           func(x, y float64) bool
 	despawnAt                         float64 // a target at this health vanishes (it ran home)
@@ -87,6 +89,7 @@ type snap struct {
 	unread    bool
 	frozen    bool
 	noMark    bool
+	seen      []Foe // the enemies in view, the target among them
 	potion    state.Tri
 	strike    bool // the tapped attack's slot is ready
 	on        bool
@@ -160,6 +163,12 @@ func (w *world) capture() {
 	for _, m := range w.mobs {
 		if !m.forbidden && math.Abs(w.bearing(m)) <= w.hfov/2 && w.distTo(m) <= 30 && m != w.target {
 			s.foes = true
+		}
+	}
+	for _, m := range w.mobs {
+		if b := w.bearing(m); !m.forbidden && !m.noMark && math.Abs(b) <= w.hfov/2 && w.distTo(m) <= 30 {
+			// a name plate is a set height on the screen near by and shrinks far off
+			s.seen = append(s.seen, Foe{Yaw: b, Size: math.Min(0.025, 0.2/math.Max(w.distTo(m), 1))})
 		}
 	}
 	if m := w.target; m != nil {
@@ -266,6 +275,19 @@ func (w *world) apply(out Output) {
 				w.lockNearest(w.target)
 				break
 			}
+			if w.tabAhead {
+				var ahead *mob
+				for _, m := range w.mobs {
+					if m != w.target && math.Abs(w.bearing(m)) <= w.hfov/2 && w.distTo(m) <= w.lockRange &&
+						(ahead == nil || math.Abs(w.bearing(m)) < math.Abs(w.bearing(ahead))) {
+						ahead = m
+					}
+				}
+				if ahead != nil {
+					w.target = ahead
+				}
+				break
+			}
 			for _, m := range w.mobs {
 				if m != w.target && math.Abs(w.bearing(m)) <= w.hfov/2 && w.distTo(m) <= w.lockRange {
 					w.target = m
@@ -298,7 +320,11 @@ func (w *world) apply(out Output) {
 func (w *world) fight(e *Engine, max time.Duration) Result {
 	const period = 10 * time.Millisecond
 	for w.since() < max {
-		out := e.Tick(w.now, w)
+		var f Facts = w
+		if w.sight {
+			f = seeing{w}
+		}
+		out := e.Tick(w.now, f)
 		w.apply(out)
 		t := tick{at: w.since(), out: out}
 		if m := w.target; m != nil {
@@ -382,6 +408,15 @@ func (w *world) Number(role string) (float64, time.Time, bool) {
 func (w *world) Bearing() (float64, float64, time.Time, bool) {
 	s := w.shown
 	return s.yaw, 0, s.at, s.target && s.inSight && !s.unread && !s.frozen && !s.noMark
+}
+
+// seeing is the world with a detector on its frames: it also says where
+// the enemies in view are.
+type seeing struct{ *world }
+
+func (s seeing) Foes() ([]Foe, time.Time, bool) {
+	sh := s.shown
+	return sh.seen, sh.at, !sh.unread && !sh.frozen
 }
 
 // helpers over a fight's log

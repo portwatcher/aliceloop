@@ -184,7 +184,11 @@ type Engine struct {
 	// dropLooked: how far the fight turned to look past targets not to
 	// fight, a whole turn at most
 	dropLooked float64
-	sweepV     float64 // the look's rate now, degrees a second
+	// facing: turning at an enemy in view before the select key; since
+	// when, and where the one chosen was on the last tick
+	faceFrom time.Duration
+	faceYaw  float64
+	sweepV   float64       // the look's rate now, degrees a second
 	sweepAt  time.Duration // the fight's clock at the look's last tick
 	gaveUp   bool
 	dropAt   time.Duration
@@ -230,7 +234,7 @@ func New(p Profile) (*Engine, error) {
 	p = p.withDefaults()
 	e := &Engine{p: p, phases: map[string]time.Duration{}, absentFrom: never, hpMin: 1,
 		noDamageFrom: never, closeUntil: never, damageAt: never, evadeAt: never, lastTap: never,
-		suppressUntil: never, toggledAt: never, lootTap: never, dropAt: never, hitAt: never, sweepAt: never, side: 1}
+		suppressUntil: never, toggledAt: never, lootTap: never, dropAt: never, hitAt: never, sweepAt: never, faceFrom: never, side: 1}
 	for _, k := range p.Keys {
 		e.keys = append(e.keys, keyState{spec: k, lastTap: never})
 	}

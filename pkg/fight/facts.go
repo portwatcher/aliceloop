@@ -79,3 +79,21 @@ type Facts interface {
 	// sit on, on the frame captured at at.
 	Bearing() (yaw, pitch float64, at time.Time, ok bool)
 }
+
+// Foe is an enemy a frame shows, selected or not, by its mark (a name
+// plate): how far right of the screen's centre it is, in degrees, and how
+// tall the mark is as a share of the frame's height, which grows as the
+// enemy nears (0 when the mark's size says nothing).
+type Foe struct {
+	Yaw  float64
+	Size float64
+}
+
+// Sighted are facts that also say where the enemies in view are: with
+// them the fight looks at an enemy before it selects one, and stops
+// looking round as soon as one shows. Facts without them select blind.
+type Sighted interface {
+	// Foes are the enemies on the newest frame measured, when it was
+	// captured, and whether one was measured recently.
+	Foes() (foes []Foe, at time.Time, ok bool)
+}

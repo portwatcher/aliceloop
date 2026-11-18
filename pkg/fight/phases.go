@@ -18,14 +18,39 @@ const maxDrops = 4
 // selects an enemy nearby, or by its select key. After the profile's
 // tries the camera turns a step and it tries again, when the profile
 // looks around at all; otherwise it gives up.
+//
+// With facts that see the enemies in view (Sighted) and a select key, the
+// camera first turns smoothly at the nearest one, as a player looks at
+// what he is about to select, and a look round ends as soon as one shows.
 func (e *Engine) acquire(dt time.Duration, f Facts, out *Output) {
 	t := e.p.Timing
+	if e.p.Acquire.Kind == AcquireKey && !e.trying {
+		if yaw, ok := e.foeAhead(f); ok {
+			if e.lookLeft > 0 {
+				// a look round found one: the turn goes on from the look's rate
+				e.lookLeft, e.wYaw = 0, e.side*e.sweepV
+			}
+			if e.faceFrom == never {
+				e.faceFrom = e.t
+			}
+			if math.Abs(yaw) > e.faceDeg() && e.t-e.faceFrom < faceLimit {
+				var d float64
+				e.wYaw, d = turn.Step(e.wYaw, yaw, dt.Seconds(), e.p.Camera.Turn)
+				e.turned(e.last, e.pxYaw.Of(d, e.p.Camera.YawPxPerDeg), 0, out)
+				e.side, e.aimDeg = math.Copysign(1, yaw), yaw
+				return
+			}
+		} else {
+			e.faceFrom = never
+		}
+	}
 	if e.lookLeft > 0 {
 		e.lookLeft -= e.sweep(dt, e.lookLeft, out)
 		return
 	}
 	if !e.trying {
 		e.trying, e.tryFrom = true, e.t
+		e.faceFrom, e.wYaw = never, 0
 		if e.p.Acquire.Kind == AcquireKey {
 			out.Taps = append(out.Taps, Tap{Key: e.p.Acquire.Key, HoldMS: tapMS})
 		}
@@ -60,6 +85,66 @@ func (e *Engine) acquire(dt time.Duration, f Facts, out *Output) {
 		return
 	}
 	e.gaveUp = true
+}
+
+// faceLimit bounds turning at an enemy in view: one that keeps moving off
+// is selected where it is.
+const faceLimit = 2 * time.Second
+
+// faceDeg is how near the centre an enemy is before the select key goes.
+func (e *Engine) faceDeg() float64 {
+	if d := e.p.Camera.FaceDeg; d > 0 {
+		return d
+	}
+	return 5
+}
+
+// foeAhead is the yaw still to turn to the enemy in view to select: the
+// one followed since the last tick, else the nearest (the tallest mark;
+// among marks of a size, the one nearest the centre). ok is false when
+// the facts see no enemies.
+func (e *Engine) foeAhead(f Facts) (float64, bool) {
+	s, sighted := f.(Sighted)
+	if !sighted {
+		return 0, false
+	}
+	foes, at, ok := s.Foes()
+	if !ok || len(foes) == 0 || e.last.Sub(at) > ms(e.p.Timing.FreshMS) {
+		return 0, false
+	}
+	dyaw, _ := e.turnedSince(at)
+	pick := -1
+	if e.faceFrom != never {
+		// the one being turned at: the nearest to where it should be now
+		for i, foe := range foes {
+			if d := math.Abs(foe.Yaw - dyaw - e.faceYaw); d <= 8 && (pick < 0 || d < math.Abs(foes[pick].Yaw-dyaw-e.faceYaw)) {
+				pick = i
+			}
+		}
+	}
+	if pick < 0 {
+		for i, foe := range foes {
+			if pick < 0 || foe.Size > 1.15*foes[pick].Size ||
+				foe.Size >= foes[pick].Size/1.15 && math.Abs(foe.Yaw) < math.Abs(foes[pick].Yaw) {
+				pick = i
+			}
+		}
+	}
+	e.faceYaw = foes[pick].Yaw - dyaw
+	return e.faceYaw, true
+}
+
+// turnedSince is how far the mouse turned the camera since a frame
+// captured at at could show it.
+func (e *Engine) turnedSince(at time.Time) (yaw, pitch float64) {
+	shown := at.Add(-ms(e.p.Camera.LagMS))
+	for _, cmd := range e.cmds {
+		if cmd.at.After(shown) {
+			yaw += cmd.yaw
+			pitch += cmd.pitch
+		}
+	}
+	return yaw, pitch
 }
 
 // drop lets go of a target not to fight. A select key passes on to the
@@ -134,13 +219,8 @@ func (e *Engine) aim(now time.Time, dt time.Duration, f Facts, out *Output) (flo
 		e.wYaw, e.wPitch = 0, 0
 		return 0, false
 	}
-	shown := at.Add(-ms(c.LagMS))
-	for _, cmd := range e.cmds {
-		if cmd.at.After(shown) {
-			yaw -= cmd.yaw
-			pitch -= cmd.pitch
-		}
-	}
+	tyaw, tpitch := e.turnedSince(at)
+	yaw, pitch = yaw-tyaw, pitch-tpitch
 	var dyaw, dpitch float64
 	e.wYaw, dyaw = turn.Step(e.wYaw, yaw, dt.Seconds(), c.Turn)
 	dx := e.pxYaw.Of(dyaw, c.YawPxPerDeg)
