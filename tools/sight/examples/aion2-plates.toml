@@ -1,0 +1,68 @@
+# The name plates over Aion 2's enemies (docs/sight.md), from the owner's own recordings:
+# aliceloop record --window AION2, or aliceloop sight MODEL --window AION2 --save DIR.
+# Two zones with different enemies at least: one is held out to judge the detector on
+# enemies it has not seen.
+name = "aion2-plates"
+client = [2560, 1440]
+
+[[source]]
+path = "~/.aliceloop/recordings/ZONE-A/video.mkv"
+zone = "zone-a"
+
+[[source]]
+path = "~/.aliceloop/recordings/ZONE-B/video.mkv"
+zone = "zone-b"
+
+[frames]
+fps = 3
+
+# The skill bar shows only in gameplay: dialogues, cutscenes and menus fail it.
+[gameplay]
+region = [900, 1330, 780, 90]
+reference = "aion2-gameplay.jpg"     # any frame of ordinary gameplay, beside this file
+min = 0.35
+
+[hud]
+boxes = [
+  [0, 0, 620, 60],          # resources
+  [1000, 30, 900, 110],     # the target frame and the target's target
+  [2080, 0, 480, 620],      # the minimap and the quest tracker
+  [0, 1060, 560, 380],      # the chat
+  [840, 1230, 880, 210],    # the skill bar and the bars
+  [2280, 1080, 280, 360],   # the control hints
+]
+messages = [[780, 270, 1000, 110]]  # "Skill on cooldown.", "Target is out of reach"
+
+# Kinds in the order a text is tried against their known names. An enemy's name runs from
+# yellow through orange to red, an NPC's is cyan-green, a player's (the owner's own too)
+# yellow-green.
+[names]
+doubt = "mob"
+
+[names.kinds.player]
+hue = [[68.01, 110]]
+min_sat = 0.2
+
+[names.kinds.npc]
+hue = [[135, 195]]
+min_sat = 0.25
+
+[names.kinds.mob]
+hue = [[0, 68], [345, 360]]
+min_sat = 0.2
+
+[classes]
+mob_plate = ["mob"]
+other_plate = ["npc", "player"]
+
+[split]
+holdout = ["zone-b"]
+
+[train]
+model = "yolo26n"
+imgsz = [736, 1280]
+
+[check]
+conf = 0.35
+min_precision = 0.95
+min_recall = 0.90
