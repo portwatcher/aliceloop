@@ -64,7 +64,12 @@ COMBAT = {
     # a health bar) is walked to by the game on the held macro, in place of
     # a look round: a watchstone's barless plate was looked for in circles
     # (live, 2026-11-17).
-    "approach": {"kind": "manual", "key": "F10"},
+    # The walk runs now and then (owner, 2026-11-20: rush at the monster,
+    # sprinting with Shift at times): Shift held with W from 12 m, a second
+    # at least (a short press is the evasion), 4 s on full stamina, 6 s to
+    # get it back, as the route's follow does.
+    "approach": {"kind": "manual", "key": "F10",
+                 "sprint": {"key": "SHIFT", "stamina_s": 4, "rest_s": 6, "from": 12}},
     "rotation": {"kind": "hold", "key": "F10"},
     # Shift is the evasion on foot; the macro's key is let go first
     "evade": {"key": "SHIFT", "release": True, "min_interval_ms": 3000},
@@ -124,7 +129,11 @@ COMBAT = {
     # guessed at the default 150 ms the engine took moves already on the
     # screen for moves to come, stopped short of the target and crept the
     # rest in jerks. 40 ms settles in one motion for a real lag of 40-300 ms
-    # in the simulated world.
+    # in the simulated world. 80 since 2026-11-20: with frames stamped as
+    # their capture starts and every tick's move logged live, each frame
+    # showed 2-5 degrees more turn left than the engine expected at the
+    # rate it turned, a real lag of 65-85 ms (the helper's glide adds to
+    # the game's own), and the aim jumped up a frame apart.
     # pitch_band_deg, pitch_limit_deg: the view went high and low in a fight
     # and at times looked straight down (owner, 2026-11-18); the pitch leaves
     # the plate where it is within 6 degrees of its line and a fight's pitch
@@ -133,7 +142,7 @@ COMBAT = {
     # yaw and pitch, before Tab selects it (owner, 2026-11-20: a person puts
     # the crosshair on the monster and locks it); 12 left it beside it.
     "camera": {"yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6, "follow": True, "look_deg_per_s": 240,
-               "lag_ms": 40, "pitch_band_deg": 6, "pitch_limit_deg": 12, "face_deg": 4},
+               "lag_ms": 80, "pitch_band_deg": 6, "pitch_limit_deg": 12, "face_deg": 4},
     # a level 4 monster dies to one or two blows: its bar goes full, half,
     # gone within half a second and the chat names no kill, so a target
     # that went after its health fell at all was killed
