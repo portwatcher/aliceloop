@@ -64,7 +64,7 @@ def attachments():
 # expeditions, skipped once the commission page reads 今日奖励已领取.
 game = {"id": "genshin_impact", "title": "Genshin Impact (CN PC client, 1600x900 client area)",
         "window_title": "原神", "process_name": "GenshinImpact.exe", "language": "zh-CN",
-        "platform": "windows", "start_screen": "world", "other_start_screens": ["receipt", "welkin", "map", "craft_panel", "handbook_commission", "domain_entrance"], "elevated": True}
+        "platform": "windows", "start_screen": "world", "other_start_screens": ["title", "receipt", "welkin", "map", "craft_panel", "handbook_commission", "domain_entrance"], "elevated": True}
 NO_CRAFT = "Cr.NoCraft"
 GUILD_NOTHING = "Gd.Nothing"
 # Recoveries: what the run's model fallback may do on a blocker (design
@@ -72,12 +72,12 @@ GUILD_NOTHING = "Gd.Nothing"
 # node of this recipe, run as a sub-task.
 add({"name": "Rcv.Esc", "recognition": {"type": "DirectHit"}, "action": {"type": "ClickKey", "keys": [27]}, "post_delay_ms": 1500})
 recoveries = [
-    {"node": "Close", "description": "Close what is open (a receipt, the welkin page, the map, the crafting panel, the commission handbook or a domain entrance) and return to the open world"},
+    {"node": "Close", "description": "Log in from the title and close what is open (a receipt, the welkin page, the map, the crafting panel, the commission handbook or a domain entrance) and return to the open world"},
     {"node": "LeaveAny", "description": "Leave a domain from its result page or from inside it, back to the open world"},
     {"node": "Rcv.Esc", "description": "Press ESC once: closes a dialog, a panel or a menu; on the open world it opens the pause menu"},
 ]
 entries = [
-    {"name": "Close", "description": "Close a receipt such as the login's welkin moon", "timeout": "1m", "optional": True},
+    {"name": "Close", "description": "Log in from the title and close a receipt such as the login's welkin moon", "timeout": "3m", "optional": True},
     {"name": "Craft", "description": "Read condensed and original resin on the map; the map stays open", "timeout": "2m"},
     {"name": "ToMondstadt", "description": "Teleport to Mondstadt", "timeout": "3m", "optional": True, "skip_when": NO_CRAFT},
     {"name": "BenchWalk", "description": "Walk to Timaeus's bench along BetterGI's route", "timeout": "4m", "optional": True, "skip_when": NO_CRAFT},

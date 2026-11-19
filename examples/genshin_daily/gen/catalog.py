@@ -27,6 +27,11 @@ def define():
     color("Enter.Bright", [72, 855, 51, 20], [180, 180, 180], [255, 255, 255], 300)
     combo("Sig.World", "And", ["Read.Party", "Lbl.Enter", "Enter.Bright"]); screen("world", "Sig.World")
     combo("Sig.Dialog", "And", ["Lbl.Cancel", "Lbl.Confirm"]); screen("confirm_dialog", "Sig.Dialog")
+    # The title after a launch (2026-11-20 05:41: 开始游戏 over 点击进入, the
+    # server button below); earlier nights clicked it from outside the recipe.
+    ocr("Lbl.StartGame", "开始游戏", [680, 390, 240, 72])
+    ocr("Lbl.TitleEnter", "点击进", [700, 472, 200, 36])  # reads 点击进 (11-20)
+    combo("Sig.Title", "And", ["Lbl.StartGame", "Lbl.TitleEnter"]); screen("title", "Sig.Title")
     # The welkin moon's claim page after login (2026-10-29 02:27: the blurred
     # world behind a medallion and the line 点击领取今日空月祝福奖励 at the
     # bottom); one click on the line yields the 获得 receipt.

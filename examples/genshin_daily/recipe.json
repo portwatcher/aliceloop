@@ -10,6 +10,7 @@
     "platform": "windows",
     "start_screen": "world",
     "other_start_screens": [
+      "title",
       "receipt",
       "welkin",
       "map",
@@ -1468,6 +1469,59 @@
         "all_of": [
           "Lbl.Cancel",
           "Lbl.Confirm"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.StartGame",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          680,
+          390,
+          240,
+          72
+        ],
+        "ocr": {
+          "expected": [
+            "开始游戏"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.TitleEnter",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          700,
+          472,
+          200,
+          36
+        ],
+        "ocr": {
+          "expected": [
+            "点击进"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Title",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.StartGame",
+          "Lbl.TitleEnter"
         ]
       },
       "action": {
@@ -20108,6 +20162,9 @@
           "node": "CL.Entrance"
         },
         {
+          "node": "CL.Title"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -20197,6 +20254,9 @@
           "node": "CL.Entrance"
         },
         {
+          "node": "CL.Title"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -20259,6 +20319,9 @@
         },
         {
           "node": "CL.Entrance"
+        },
+        {
+          "node": "CL.Title"
         },
         {
           "node": "CL.Wait"
@@ -20325,6 +20388,9 @@
           "node": "CL.Entrance"
         },
         {
+          "node": "CL.Title"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -20387,6 +20453,9 @@
         },
         {
           "node": "CL.Entrance"
+        },
+        {
+          "node": "CL.Title"
         },
         {
           "node": "CL.Wait"
@@ -20453,6 +20522,9 @@
           "node": "CL.Entrance"
         },
         {
+          "node": "CL.Title"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -20517,6 +20589,9 @@
           "node": "CL.Entrance"
         },
         {
+          "node": "CL.Title"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -20530,6 +20605,73 @@
       "pre_delay_ms": 300,
       "post_delay_ms": 2000,
       "max_hit": 2
+    },
+    {
+      "name": "CL.Title",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "title"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "enter",
+              "node": "Lbl.TitleEnter",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "enter",
+            "contains": "点击进"
+          },
+          "click": "enter"
+        }
+      },
+      "next": [
+        {
+          "node": "CL.Done"
+        },
+        {
+          "node": "CL.Receipt"
+        },
+        {
+          "node": "CL.Welkin"
+        },
+        {
+          "node": "CL.Map"
+        },
+        {
+          "node": "CL.Panel"
+        },
+        {
+          "node": "CL.Book"
+        },
+        {
+          "node": "CL.Entrance"
+        },
+        {
+          "node": "CL.Title"
+        },
+        {
+          "node": "CL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 8000,
+      "max_hit": 4
     },
     {
       "name": "CL.Wait",
@@ -20567,6 +20709,9 @@
           "node": "CL.Entrance"
         },
         {
+          "node": "CL.Title"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -20578,7 +20723,7 @@
       "timeout_ms": 30000,
       "rate_limit_ms": 1500,
       "post_delay_ms": 0,
-      "max_hit": 20
+      "max_hit": 60
     },
     {
       "name": "CL.Blocked",
@@ -29352,6 +29497,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.title"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -29436,6 +29584,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.title"
         },
         {
           "node": "Seen.welkin"
@@ -29526,6 +29677,100 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.craft_panel"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
+          "node": "Seen.domain_result"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.title",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "title"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.title"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -29612,6 +29857,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.title"
         },
         {
           "node": "Seen.welkin"
@@ -29702,6 +29950,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.title"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -29788,6 +30039,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.title"
         },
         {
           "node": "Seen.welkin"
@@ -29878,6 +30132,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.title"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -29964,6 +30221,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.title"
         },
         {
           "node": "Seen.welkin"
@@ -30054,6 +30314,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.title"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -30140,6 +30403,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.title"
         },
         {
           "node": "Seen.welkin"
@@ -30230,6 +30496,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.title"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -30316,6 +30585,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.title"
         },
         {
           "node": "Seen.welkin"
@@ -30406,6 +30678,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.title"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -30492,6 +30767,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.title"
         },
         {
           "node": "Seen.welkin"
@@ -30582,6 +30860,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.title"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -30668,6 +30949,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.title"
         },
         {
           "node": "Seen.welkin"
@@ -30758,6 +31042,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.title"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -30844,6 +31131,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.title"
         },
         {
           "node": "Seen.welkin"
@@ -30934,6 +31224,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.title"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -31020,6 +31313,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.title"
         },
         {
           "node": "Seen.welkin"
@@ -31110,6 +31406,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.title"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -31196,6 +31495,9 @@
         },
         {
           "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.title"
         },
         {
           "node": "Seen.welkin"
@@ -31285,6 +31587,9 @@
           "node": "Seen.confirm_dialog"
         },
         {
+          "node": "Seen.title"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -31358,6 +31663,9 @@
         },
         {
           "node": "Glance.confirm_dialog"
+        },
+        {
+          "node": "Glance.title"
         },
         {
           "node": "Glance.welkin"
@@ -31447,6 +31755,21 @@
         "screen": {
           "expect": [
             "confirm_dialog"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.title",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "title"
           ]
         }
       },
@@ -31764,6 +32087,10 @@
       "signature": "Sig.Dialog"
     },
     {
+      "name": "title",
+      "signature": "Sig.Title"
+    },
+    {
       "name": "welkin",
       "signature": "Lbl.Welkin"
     },
@@ -31908,8 +32235,8 @@
   "entries": [
     {
       "name": "Close",
-      "description": "Close a receipt such as the login's welkin moon",
-      "timeout": "1m",
+      "description": "Log in from the title and close a receipt such as the login's welkin moon",
+      "timeout": "3m",
       "optional": true
     },
     {
@@ -32074,7 +32401,7 @@
   "recoveries": [
     {
       "node": "Close",
-      "description": "Close what is open (a receipt, the welkin page, the map, the crafting panel, the commission handbook or a domain entrance) and return to the open world"
+      "description": "Log in from the title and close what is open (a receipt, the welkin page, the map, the crafting panel, the commission handbook or a domain entrance) and return to the open world"
     },
     {
       "node": "LeaveAny",
