@@ -64,7 +64,7 @@ def attachments():
 # expeditions, skipped once the commission page reads 今日奖励已领取.
 game = {"id": "genshin_impact", "title": "Genshin Impact (CN PC client, 1600x900 client area)",
         "window_title": "原神", "process_name": "GenshinImpact.exe", "language": "zh-CN",
-        "platform": "windows", "start_screen": "world", "other_start_screens": ["title", "receipt", "welkin", "map", "craft_panel", "handbook_commission", "domain_entrance"], "elevated": True}
+        "platform": "windows", "start_screen": "world", "other_start_screens": ["title", "title_door", "receipt", "welkin", "map", "craft_panel", "handbook_commission", "domain_entrance"], "elevated": True}
 NO_CRAFT = "Cr.NoCraft"
 GUILD_NOTHING = "Gd.Nothing"
 # Recoveries: what the run's model fallback may do on a blocker (design

@@ -3930,6 +3930,7 @@
       "CL.Book",
       "CL.Entrance",
       "CL.Title",
+      "CL.Door",
       "CL.Wait"
     ],
     "on_error": [
@@ -3968,6 +3969,70 @@
       },
       "type": "Custom"
     }
+  },
+  "CL.Door": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "enter",
+              "node": "Lbl.DoorEnter",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "enter",
+            "equals": "点击进入"
+          },
+          "click": "enter",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 4,
+    "next": [
+      "CL.Done",
+      "CL.Receipt",
+      "CL.Welkin",
+      "CL.Map",
+      "CL.Panel",
+      "CL.Book",
+      "CL.Entrance",
+      "CL.Title",
+      "CL.Door",
+      "CL.Wait"
+    ],
+    "on_error": [
+      "CL.Blocked"
+    ],
+    "post_delay": 8000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "title_door"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
   },
   "CL.Entrance": {
     "action": {
@@ -4011,6 +4076,7 @@
       "CL.Book",
       "CL.Entrance",
       "CL.Title",
+      "CL.Door",
       "CL.Wait"
     ],
     "on_error": [
@@ -4074,6 +4140,7 @@
       "CL.Book",
       "CL.Entrance",
       "CL.Title",
+      "CL.Door",
       "CL.Wait"
     ],
     "on_error": [
@@ -4137,6 +4204,7 @@
       "CL.Book",
       "CL.Entrance",
       "CL.Title",
+      "CL.Door",
       "CL.Wait"
     ],
     "on_error": [
@@ -4213,6 +4281,7 @@
       "CL.Book",
       "CL.Entrance",
       "CL.Title",
+      "CL.Door",
       "CL.Wait"
     ],
     "on_error": [
@@ -4276,6 +4345,7 @@
       "CL.Book",
       "CL.Entrance",
       "CL.Title",
+      "CL.Door",
       "CL.Wait"
     ],
     "on_error": [
@@ -4312,6 +4382,7 @@
       "CL.Book",
       "CL.Entrance",
       "CL.Title",
+      "CL.Door",
       "CL.Wait"
     ],
     "on_error": [
@@ -4374,6 +4445,7 @@
       "CL.Book",
       "CL.Entrance",
       "CL.Title",
+      "CL.Door",
       "CL.Wait"
     ],
     "on_error": [
@@ -5990,6 +6062,7 @@
       "CL.Book",
       "CL.Entrance",
       "CL.Title",
+      "CL.Door",
       "CL.Wait"
     ],
     "on_error": [
@@ -11415,6 +11488,7 @@
       "Glance.world",
       "Glance.confirm_dialog",
       "Glance.title",
+      "Glance.title_door",
       "Glance.welkin",
       "Glance.craft_panel",
       "Glance.map",
@@ -11781,6 +11855,24 @@
         "custom_recognition_param": {
           "expect": [
             "title"
+          ]
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Glance.title_door": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "title_door"
           ]
         }
       },
@@ -18736,6 +18828,26 @@
       "type": "OCR"
     }
   },
+  "Lbl.DoorEnter": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^点击进入$"
+        ],
+        "roi": [
+          680,
+          828,
+          240,
+          44
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Lbl.Enter": {
     "action": {
       "param": {},
@@ -20278,6 +20390,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -20323,6 +20436,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -25782,6 +25896,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -25830,6 +25945,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -25878,6 +25994,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -25926,6 +26043,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -25974,6 +26092,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26022,6 +26141,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26070,6 +26190,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26118,6 +26239,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26166,6 +26288,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26214,6 +26337,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26262,6 +26386,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26310,6 +26435,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26358,6 +26484,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26406,6 +26533,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26454,6 +26582,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26502,6 +26631,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26550,6 +26680,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26598,6 +26729,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26646,6 +26778,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26685,6 +26818,55 @@
     },
     "timeout": 15000
   },
+  "Seen.title_door": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.world",
+      "Seen.confirm_dialog",
+      "Seen.title",
+      "Seen.title_door",
+      "Seen.welkin",
+      "Seen.craft_panel",
+      "Seen.map",
+      "Seen.map_statue",
+      "Seen.map_domain",
+      "Seen.character",
+      "Seen.artifact_inventory",
+      "Seen.artifact_recommend",
+      "Seen.set_detail",
+      "Seen.domain_entrance",
+      "Seen.party_setup",
+      "Seen.ley_notice",
+      "Seen.handbook_commission",
+      "Seen.receipt",
+      "Seen.guild_map",
+      "Seen.talk_katheryne",
+      "Seen.expedition",
+      "Seen.domain_result",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "title_door"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
   "Seen.unknown": {
     "action": {
       "param": {},
@@ -26694,6 +26876,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26742,6 +26925,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",
@@ -26790,6 +26974,7 @@
       "Seen.world",
       "Seen.confirm_dialog",
       "Seen.title",
+      "Seen.title_door",
       "Seen.welkin",
       "Seen.craft_panel",
       "Seen.map",

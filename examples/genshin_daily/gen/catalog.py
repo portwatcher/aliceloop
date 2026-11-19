@@ -33,6 +33,9 @@ def define():
     # is the signature (both title frames, none of 45 sampled others).
     ocr("Lbl.StartGame", "开始游戏", [680, 390, 240, 72])
     combo("Sig.Title", "And", ["Lbl.StartGame"]); screen("title", "Sig.Title")
+    # After 开始游戏 (and a hot update, R49411577 → R49530578 on 2026-11-20)
+    # the door: 点击进入 alone in a bar along the bottom.
+    ocr("Lbl.DoorEnter", "^点击进入$", [680, 828, 240, 44]); screen("title_door", "Lbl.DoorEnter")
     # The welkin moon's claim page after login (2026-10-29 02:27: the blurred
     # world behind a medallion and the line 点击领取今日空月祝福奖励 at the
     # bottom); one click on the line yields the 获得 receipt.

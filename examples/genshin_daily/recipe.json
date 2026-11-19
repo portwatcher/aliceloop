@@ -11,6 +11,7 @@
     "start_screen": "world",
     "other_start_screens": [
       "title",
+      "title_door",
       "receipt",
       "welkin",
       "map",
@@ -1502,6 +1503,26 @@
         "all_of": [
           "Lbl.StartGame"
         ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.DoorEnter",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          680,
+          828,
+          240,
+          44
+        ],
+        "ocr": {
+          "expected": [
+            "^点击进入$"
+          ]
+        }
       },
       "action": {
         "type": "DoNothing"
@@ -20144,6 +20165,9 @@
           "node": "CL.Title"
         },
         {
+          "node": "CL.Door"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -20236,6 +20260,9 @@
           "node": "CL.Title"
         },
         {
+          "node": "CL.Door"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -20301,6 +20328,9 @@
         },
         {
           "node": "CL.Title"
+        },
+        {
+          "node": "CL.Door"
         },
         {
           "node": "CL.Wait"
@@ -20370,6 +20400,9 @@
           "node": "CL.Title"
         },
         {
+          "node": "CL.Door"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -20435,6 +20468,9 @@
         },
         {
           "node": "CL.Title"
+        },
+        {
+          "node": "CL.Door"
         },
         {
           "node": "CL.Wait"
@@ -20504,6 +20540,9 @@
           "node": "CL.Title"
         },
         {
+          "node": "CL.Door"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -20569,6 +20608,9 @@
         },
         {
           "node": "CL.Title"
+        },
+        {
+          "node": "CL.Door"
         },
         {
           "node": "CL.Wait"
@@ -20638,6 +20680,79 @@
           "node": "CL.Title"
         },
         {
+          "node": "CL.Door"
+        },
+        {
+          "node": "CL.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CL.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 8000,
+      "max_hit": 4
+    },
+    {
+      "name": "CL.Door",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "title_door"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "enter",
+              "node": "Lbl.DoorEnter",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "enter",
+            "equals": "点击进入"
+          },
+          "click": "enter"
+        }
+      },
+      "next": [
+        {
+          "node": "CL.Done"
+        },
+        {
+          "node": "CL.Receipt"
+        },
+        {
+          "node": "CL.Welkin"
+        },
+        {
+          "node": "CL.Map"
+        },
+        {
+          "node": "CL.Panel"
+        },
+        {
+          "node": "CL.Book"
+        },
+        {
+          "node": "CL.Entrance"
+        },
+        {
+          "node": "CL.Title"
+        },
+        {
+          "node": "CL.Door"
+        },
+        {
           "node": "CL.Wait"
         }
       ],
@@ -20689,6 +20804,9 @@
         },
         {
           "node": "CL.Title"
+        },
+        {
+          "node": "CL.Door"
         },
         {
           "node": "CL.Wait"
@@ -29479,6 +29597,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.title_door"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -29566,6 +29687,9 @@
         },
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.title_door"
         },
         {
           "node": "Seen.welkin"
@@ -29659,6 +29783,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.title_door"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -29748,6 +29875,103 @@
         },
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.title_door"
+        },
+        {
+          "node": "Seen.welkin"
+        },
+        {
+          "node": "Seen.craft_panel"
+        },
+        {
+          "node": "Seen.map"
+        },
+        {
+          "node": "Seen.map_statue"
+        },
+        {
+          "node": "Seen.map_domain"
+        },
+        {
+          "node": "Seen.character"
+        },
+        {
+          "node": "Seen.artifact_inventory"
+        },
+        {
+          "node": "Seen.artifact_recommend"
+        },
+        {
+          "node": "Seen.set_detail"
+        },
+        {
+          "node": "Seen.domain_entrance"
+        },
+        {
+          "node": "Seen.party_setup"
+        },
+        {
+          "node": "Seen.ley_notice"
+        },
+        {
+          "node": "Seen.handbook_commission"
+        },
+        {
+          "node": "Seen.receipt"
+        },
+        {
+          "node": "Seen.guild_map"
+        },
+        {
+          "node": "Seen.talk_katheryne"
+        },
+        {
+          "node": "Seen.expedition"
+        },
+        {
+          "node": "Seen.domain_result"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.title_door",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "title_door"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.world"
+        },
+        {
+          "node": "Seen.confirm_dialog"
+        },
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.title_door"
         },
         {
           "node": "Seen.welkin"
@@ -29841,6 +30065,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.title_door"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -29930,6 +30157,9 @@
         },
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.title_door"
         },
         {
           "node": "Seen.welkin"
@@ -30023,6 +30253,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.title_door"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -30112,6 +30345,9 @@
         },
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.title_door"
         },
         {
           "node": "Seen.welkin"
@@ -30205,6 +30441,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.title_door"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -30294,6 +30533,9 @@
         },
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.title_door"
         },
         {
           "node": "Seen.welkin"
@@ -30387,6 +30629,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.title_door"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -30476,6 +30721,9 @@
         },
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.title_door"
         },
         {
           "node": "Seen.welkin"
@@ -30569,6 +30817,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.title_door"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -30658,6 +30909,9 @@
         },
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.title_door"
         },
         {
           "node": "Seen.welkin"
@@ -30751,6 +31005,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.title_door"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -30840,6 +31097,9 @@
         },
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.title_door"
         },
         {
           "node": "Seen.welkin"
@@ -30933,6 +31193,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.title_door"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -31022,6 +31285,9 @@
         },
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.title_door"
         },
         {
           "node": "Seen.welkin"
@@ -31115,6 +31381,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.title_door"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -31204,6 +31473,9 @@
         },
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.title_door"
         },
         {
           "node": "Seen.welkin"
@@ -31297,6 +31569,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.title_door"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -31386,6 +31661,9 @@
         },
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.title_door"
         },
         {
           "node": "Seen.welkin"
@@ -31479,6 +31757,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.title_door"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -31569,6 +31850,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.title_door"
+        },
+        {
           "node": "Seen.welkin"
         },
         {
@@ -31645,6 +31929,9 @@
         },
         {
           "node": "Glance.title"
+        },
+        {
+          "node": "Glance.title_door"
         },
         {
           "node": "Glance.welkin"
@@ -31749,6 +32036,21 @@
         "screen": {
           "expect": [
             "title"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Glance.title_door",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "title_door"
           ]
         }
       },
@@ -32068,6 +32370,10 @@
     {
       "name": "title",
       "signature": "Sig.Title"
+    },
+    {
+      "name": "title_door",
+      "signature": "Lbl.DoorEnter"
     },
     {
       "name": "welkin",

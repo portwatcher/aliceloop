@@ -93,7 +93,7 @@ def build():
     # 2026-10-27) by its own 点击空白区域继续 text, until the world shows.
     # A run that ended on the commission page leaves it open (2026-10-30
     # 03:55: the next run was refused on handbook_commission): ESC closes it.
-    c_list, c_err = refs("CL.Done", "CL.Receipt", "CL.Welkin", "CL.Map", "CL.Panel", "CL.Book", "CL.Entrance", "CL.Title", "CL.Wait"), refs("CL.Blocked")
+    c_list, c_err = refs("CL.Done", "CL.Receipt", "CL.Welkin", "CL.Map", "CL.Panel", "CL.Book", "CL.Entrance", "CL.Title", "CL.Door", "CL.Wait"), refs("CL.Blocked")
     entry("Close", c_list, c_err)
     done("CL.Done", scr("world"))
     gated("CL.Receipt", scr("receipt"),
@@ -120,6 +120,8 @@ def build():
     # hot update (2026-11-13) shows the title again after its check, so a
     # few are allowed.
     gated("CL.Title", scr("title"), {"readings": [text("start", "Lbl.StartGame")], "when": {"roi": "start", "contains": "开始游戏"}, "click": "start"},
+          c_list, c_err, post=8000, max_hit=4)
+    gated("CL.Door", scr("title_door"), {"readings": [text("enter", "Lbl.DoorEnter")], "when": {"roi": "enter", "equals": "点击进入"}, "click": "enter"},
           c_list, c_err, post=8000, max_hit=4)
     # The login's loading screens are unknown: up to 90 s of waiting.
     wait("CL.Wait", c_list, c_err, 60)
