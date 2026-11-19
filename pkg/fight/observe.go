@@ -150,6 +150,8 @@ func (e *Engine) newTarget() {
 	e.missed, e.closed, e.faceFrom = false, 0, never // the next search walks afresh
 	e.hpKnown, e.hpMin = false, 1
 	e.bestSet, e.swept, e.seenAt, e.bearingSeen = false, 0, e.t, e.t
+	e.pathing = false
+	e.track.reset()
 	e.closing, e.distAt = 0, time.Time{}
 	e.trying, e.tries, e.looked, e.lookLeft, e.gaveUp = false, 0, 0, 0, false
 }

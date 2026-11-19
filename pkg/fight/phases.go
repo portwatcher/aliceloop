@@ -259,12 +259,21 @@ func (e *Engine) aim(now time.Time, dt time.Duration, f Facts, out *Output) (flo
 	yaw, pitch, at, ok := f.Bearing()
 	if !ok || now.Sub(at) > ms(e.p.Timing.FreshMS) {
 		e.wYaw, e.wPitch = 0, 0
+		e.track.reset()
 		return 0, false
 	}
 	tyaw, tpitch := e.turnedSince(at)
 	yaw, pitch = yaw-tyaw, pitch-tpitch
+	// the yaw by the target's track (track.go): ahead at its drift, the
+	// turn asked for its rate on top of the error's share
+	e.track.see(at, at.Add(-ms(c.LagMS)), yaw+e.yawSent)
+	yaw = e.track.where(now) - e.yawSent
+	lead := 0.0
+	if c.Turn.Response > 0 {
+		lead = e.track.rate / c.Turn.Response
+	}
 	var dyaw, dpitch float64
-	e.wYaw, dyaw = turn.Step(e.wYaw, yaw, dt.Seconds(), c.Turn)
+	e.wYaw, dyaw = turn.Step(e.wYaw, yaw+lead, dt.Seconds(), c.Turn)
 	dx := e.pxYaw.Of(dyaw, c.YawPxPerDeg)
 	dy := 0
 	if c.PitchPxPerDeg != 0 {
@@ -288,6 +297,7 @@ func (e *Engine) turned(now time.Time, dx, dy int, out *Output) {
 	}
 	c := e.p.Camera
 	cmd := command{at: now, yaw: float64(dx) / c.YawPxPerDeg}
+	e.yawSent += cmd.yaw
 	if c.PitchPxPerDeg != 0 {
 		cmd.pitch = float64(dy) / c.PitchPxPerDeg
 		e.pitched += cmd.pitch
@@ -386,6 +396,15 @@ func (e *Engine) approach(now time.Time, dt time.Duration, f Facts, out *Output)
 	}
 	e.sprint(walking, d, read, dt, out)
 	if !walking {
+		return
+	}
+	if forward && p.Approach.Key != "" && (e.pathing || stuck > ms(t.StuckMS)) {
+		// the straight walk is blocked (live, 2026-11-20: against a fallen
+		// trunk with the target 30 m behind it, jumping and side-stepping):
+		// the game's own walk on the approach's key goes round, for the
+		// rest of this target
+		e.pathing = true
+		out.hold(p.Approach.Key)
 		return
 	}
 	if forward {

@@ -170,12 +170,15 @@ type Engine struct {
 	rung        int
 	aimDeg      float64
 	run         sprinter // the approach's runs (sprint.go)
+	pathing     bool     // the game walks to this target: the straight walk was blocked
 
 	// the camera
 	wYaw, wPitch   float64
 	pitched        float64 // the pitch turned since the fight began, degrees down
 	pxYaw, pxPitch turn.Pixels
 	cmds           []command
+	yawSent        float64 // every yaw the mouse was sent since the fight began
+	track          tracker // the target's bearing and drift (track.go)
 
 	// taking a target
 	trying   bool
