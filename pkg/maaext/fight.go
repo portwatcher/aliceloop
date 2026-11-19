@@ -213,37 +213,68 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 	}()
 	defer writing.Wait()
 	defer close(records)
+	// The mark is read on a frame the detector looked at: its plates say
+	// which marks are a target's. The detector goes on a goroutine of its
+	// own with the newest frame, while the next is captured: one after the
+	// other they took 85 ms a frame, 12 frames a second, and the camera
+	// turned in steps (live, 2026-11-20); side by side a frame takes the
+	// longer of the two. A frame the detector fails on is read as before it
+	// was there, blind, and says nothing of the enemies.
+	mark := func(img image.Image, at time.Time, under []image.Rectangle, gated bool) {
+		if eye == nil {
+			return
+		}
+		yaw, pitch, ok := eye.bearingUnder(img, under, gated)
+		facts.SetBearing(yaw, pitch, at, ok)
+		if ok {
+			meter.mu.Lock()
+			meter.marks++
+			meter.mu.Unlock()
+		}
+	}
+	type shot struct {
+		img image.Image
+		at  time.Time
+	}
+	shots := make(chan shot, 1) // the newest frame not yet looked at
+	var sighting sync.WaitGroup
+	if detector != nil {
+		sighting.Add(1)
+		go func() {
+			defer sighting.Done()
+			for s := range shots {
+				boxes, took, err := detector.Detect(rctx, s.img, image.Rectangle{}, spec.Sight.Conf)
+				if err != nil {
+					facts.SetFoes(nil, s.at, false)
+					meter.saw(0, 0, true)
+					mark(s.img, s.at, nil, false)
+					continue
+				}
+				b := s.img.Bounds()
+				foes, under := plates.see(boxes, b.Dx(), b.Dy())
+				facts.SetFoes(foes, s.at, true)
+				meter.saw(took, len(foes), false)
+				mark(s.img, s.at, under, true)
+			}
+		}()
+	}
 	opts := fight.RunOptions{
 		Serial: live.Serial(),
 		Facts:  facts.At,
 		Perceive: func(pctx context.Context, img image.Image, at time.Time) error {
-			// the detector first: the enemies in view, and the plates the
-			// target's mark may sit under. A frame it fails on is read as
-			// before it was there, blind, and says nothing of the enemies.
-			var under []image.Rectangle
-			gated := false
 			if detector != nil {
-				boxes, took, err := detector.Detect(pctx, img, image.Rectangle{}, spec.Sight.Conf)
-				if err == nil {
-					b := img.Bounds()
-					var foes []fight.Foe
-					foes, under = plates.see(boxes, b.Dx(), b.Dy())
-					gated = true
-					facts.SetFoes(foes, at, true)
-					meter.saw(took, len(foes), false)
-				} else {
-					facts.SetFoes(nil, at, false)
-					meter.saw(0, 0, true)
+				// a frame still waiting is older than this one: replaced
+				select {
+				case shots <- shot{img, at}:
+				default:
+					select {
+					case <-shots:
+					default:
+					}
+					shots <- shot{img, at}
 				}
-			}
-			if eye != nil {
-				yaw, pitch, ok := eye.bearingUnder(img, under, gated)
-				facts.SetBearing(yaw, pitch, at, ok)
-				if ok {
-					meter.mu.Lock()
-					meter.marks++
-					meter.mu.Unlock()
-				}
+			} else {
+				mark(img, at, nil, false)
 			}
 			select {
 			case busy <- struct{}{}:
@@ -301,6 +332,8 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 		},
 	}
 	res, err := fight.Run(rctx, e, meteredLive{IO: fightLive{live}, m: meter}, opts)
+	close(shots) // Run is back: no frame comes after this
+	sighting.Wait()
 	ok := err == nil && (res.Fought() || res.Outcome == fight.OutcomeExit || res.Outcome == fight.OutcomeStopped ||
 		res.Outcome == fight.OutcomeNoFight && p.Mode == fight.ModeDefend)
 	if err == nil && !ok {
