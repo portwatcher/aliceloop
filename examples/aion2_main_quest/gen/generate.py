@@ -90,7 +90,12 @@ COMBAT = {
     # (live, 2026-11-17). A plate's bar is solid and 7-11 px tall at full or
     # hurt; red text, a chat line, a flash or red ground is taller and sparse
     # (fill 0.23-0.37): max_height 14, min_fill 0.7.
-    "marker": {"boxes": [[150, 120, 2040, 780]],
+    # Across the screen's whole width since 2026-11-20: a target at the
+    # screen's left or right edge (x below 150 or past 2190) went unread and
+    # the camera never turned to it, its plate cut by the edge. Left out at
+    # the top right, x 2160-2560 and y 90-540: the minimap, whose enemies
+    # are dots of the bar's red, and the quest tracker's red progress bar.
+    "marker": {"boxes": [[0, 120, 2560, 780]],
                "color": {"lo": [225, 35, 55], "hi": [255, 100, 115]}, "min": 60, "max_height": 14, "min_fill": 0.7,
                # The crosshair, the white dot between the character's name
                # and its bar, is at (1280, 618) live; the owner wants it kept
@@ -103,7 +108,14 @@ COMBAT = {
                # runs, read at x 1100-1190 and down to y 690). The red
                # "Select target." is no bar by its shape: a box over it hid
                # a target's plate.
-               "ignore": [[1060, 595, 440, 140]], "hfov_deg": 74.8, "aim_y": 0.3875},
+               "ignore": [[1060, 595, 440, 140], [2160, 90, 400, 450]], "hfov_deg": 74.8, "aim_y": 0.3875},
+    # The enemies' name plates by the detector (docs/sight.md; the weights
+    # are not in the repository: ~/.aliceloop/sight/models/aion2-plates.onnx).
+    # Live 2026-11-20 on CUDA: 17.7 ms a frame in the model. Its boxes are
+    # the marker's less the top right: the quest tracker's title was taken
+    # for a plate on the public recordings.
+    "sight": {"model": "aion2-plates", "foes": ["mob_plate"], "conf": 0.35,
+              "boxes": [[0, 120, 2160, 780], [2160, 540, 400, 360]]},
     # the camera follows the target while the game walks in and turns the
     # character, as a player watches what they fight (owner, 2026-11-17)
     # a look turns at up to 240 degrees a second, easing in and out.
@@ -113,8 +125,12 @@ COMBAT = {
     # screen for moves to come, stopped short of the target and crept the
     # rest in jerks. 40 ms settles in one motion for a real lag of 40-300 ms
     # in the simulated world.
+    # pitch_band_deg, pitch_limit_deg: the view went high and low in a fight
+    # and at times looked straight down (owner, 2026-11-18); the pitch leaves
+    # the plate where it is within 6 degrees of its line and a fight's pitch
+    # stays within 12 of where it began.
     "camera": {"yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6, "follow": True, "look_deg_per_s": 240,
-               "lag_ms": 40},
+               "lag_ms": 40, "pitch_band_deg": 6, "pitch_limit_deg": 12},
     # a level 4 monster dies to one or two blows: its bar goes full, half,
     # gone within half a second and the chat names no kill, so a target
     # that went after its health fell at all was killed
