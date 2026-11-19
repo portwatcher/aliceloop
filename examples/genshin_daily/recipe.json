@@ -1496,32 +1496,11 @@
       }
     },
     {
-      "name": "Lbl.TitleEnter",
-      "recognition": {
-        "type": "OCR",
-        "roi": [
-          700,
-          472,
-          200,
-          36
-        ],
-        "ocr": {
-          "expected": [
-            "点击进"
-          ]
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
       "name": "Sig.Title",
       "recognition": {
         "type": "And",
         "all_of": [
-          "Lbl.StartGame",
-          "Lbl.TitleEnter"
+          "Lbl.StartGame"
         ]
       },
       "action": {
@@ -20621,16 +20600,16 @@
         "require": {
           "readings": [
             {
-              "name": "enter",
-              "node": "Lbl.TitleEnter",
+              "name": "start",
+              "node": "Lbl.StartGame",
               "kind": "text"
             }
           ],
           "when": {
-            "roi": "enter",
-            "contains": "点击进"
+            "roi": "start",
+            "contains": "开始游戏"
           },
-          "click": "enter"
+          "click": "start"
         }
       },
       "next": [

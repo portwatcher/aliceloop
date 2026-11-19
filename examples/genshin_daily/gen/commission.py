@@ -116,9 +116,10 @@ def build():
     # A domain entrance left open by DM.NoResin (2026-10-30 04:26).
     gated("CL.Entrance", scr("domain_entrance"), {"readings": [text("solo", "Lbl.Solo")], "when": {"roi": "solo", "equals": "单人挑战"}, "key": ESC},
           c_list, c_err, post=2000, max_hit=2)
-    # The title after a launch: one click on 点击进入 logs in; a hot update
-    # (2026-11-13) shows the title again after its check, so a few are allowed.
-    gated("CL.Title", scr("title"), {"readings": [text("enter", "Lbl.TitleEnter")], "when": {"roi": "enter", "contains": "点击进"}, "click": "enter"},
+    # The title after a launch: a click anywhere (here on 开始游戏) logs in; a
+    # hot update (2026-11-13) shows the title again after its check, so a
+    # few are allowed.
+    gated("CL.Title", scr("title"), {"readings": [text("start", "Lbl.StartGame")], "when": {"roi": "start", "contains": "开始游戏"}, "click": "start"},
           c_list, c_err, post=8000, max_hit=4)
     # The login's loading screens are unknown: up to 90 s of waiting.
     wait("CL.Wait", c_list, c_err, 60)

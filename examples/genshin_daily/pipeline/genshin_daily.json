@@ -4241,16 +4241,16 @@
         "custom_action_param": {
           "readings": [
             {
-              "name": "enter",
-              "node": "Lbl.TitleEnter",
+              "name": "start",
+              "node": "Lbl.StartGame",
               "kind": "text"
             }
           ],
           "when": {
-            "roi": "enter",
-            "contains": "点击进"
+            "roi": "start",
+            "contains": "开始游戏"
           },
-          "click": "enter",
+          "click": "start",
           "avoid": [
             "原石",
             "脆弱树脂",
@@ -19369,26 +19369,6 @@
       "type": "OCR"
     }
   },
-  "Lbl.TitleEnter": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "expected": [
-          "点击进"
-        ],
-        "roi": [
-          700,
-          472,
-          200,
-          36
-        ]
-      },
-      "type": "OCR"
-    }
-  },
   "Lbl.ToAnyCity": {
     "action": {
       "param": {},
@@ -27189,8 +27169,7 @@
     "recognition": {
       "param": {
         "all_of": [
-          "Lbl.StartGame",
-          "Lbl.TitleEnter"
+          "Lbl.StartGame"
         ]
       },
       "type": "And"
