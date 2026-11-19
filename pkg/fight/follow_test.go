@@ -251,7 +251,9 @@ func TestTheCameraSettlesWithoutStalling(t *testing.T) {
 // A target whose mark the engine cannot find (live, 2026-11-17: a
 // watchstone's plate has no health bar, and the approach looked for it in
 // circles until it gave the target up): the approach's key is held and
-// the game walks there; the camera does not go round.
+// the game walks there; the camera does not go round in circles: one look
+// round for it at most (2026-11-20: a following camera looks for a target
+// off the screen).
 func TestAMarklessTargetIsWalkedToByTheGame(t *testing.T) {
 	m := polar(14, 20)
 	m.noMark = true
@@ -271,25 +273,57 @@ func TestAMarklessTargetIsWalkedToByTheGame(t *testing.T) {
 			t.Fatalf("W held at %v with no mark to walk at", tk.at)
 		}
 	}
-	if turned > 0 {
-		t.Fatalf("the camera turned %d px looking for a target it was walked to", turned)
+	if float64(turned) > 360*7.2+8 {
+		t.Fatalf("the camera turned %d px looking for a target it was walked to, more than one turn", turned)
 	}
 }
 
-// A target the screen does not show (behind the character, or hidden
-// where the character's own bar is ignored) is not looked for: the game
-// turns the character, and the camera stays where it is.
-func TestTheFollowingCameraDoesNotLookAround(t *testing.T) {
-	w := newWorld(polar(6, 150))
-	w.autoApproach, w.arc = true, 360
-	r := w.fight(engine(t, gameDriven(true)), time.Minute)
+// A target selected behind the camera (live, 2026-11-20: Tab took an
+// enemy behind, the game walked the character there and the camera kept
+// looking at nothing; the owner: "the camera does not lock on"). Left
+// alone the camera never shows it. Following, the camera looks round
+// toward it in one smooth turn once it has been out of sight a while,
+// and holds it on the screen through the fight; the game still walks.
+func TestTheFollowingCameraFindsATargetBehind(t *testing.T) {
+	behind := func(follow bool) (*world, Result) {
+		w := newWorld(polar(12, 150))
+		w.autoApproach, w.arc = true, 360
+		return w, w.fight(engine(t, gameDriven(follow)), time.Minute)
+	}
+	w, r := behind(false)
 	want(t, r, OutcomeKilled, "")
 	for _, tk := range w.log {
 		if tk.seen {
-			t.Fatalf("the target came into sight at %v; the test wants it behind the camera", tk.at)
+			t.Fatalf("without follow the target came into sight at %v; the test wants it behind", tk.at)
 		}
-		if tk.out.DX != 0 || tk.out.DY != 0 {
-			t.Fatalf("the camera turned at %v with the target out of sight", tk.at)
+	}
+	w, r = behind(true)
+	want(t, r, OutcomeKilled, "")
+	found := time.Duration(-1)
+	var engaged, aside int
+	for _, tk := range w.log {
+		if found < 0 && tk.seen {
+			found = tk.at
 		}
+		if math.Abs(float64(tk.out.DX)) > 0.05*120*7.2+1 {
+			t.Fatalf("a jump of %d pixels at %v", tk.out.DX, tk.at)
+		}
+		for _, k := range tk.out.Hold {
+			if k != "F10" {
+				t.Fatalf("held %s at %v: the game walks", k, tk.at)
+			}
+		}
+		if tk.out.Trace.Phase == PhaseEngage && tk.dist > 0 {
+			engaged++
+			if !tk.seen {
+				aside++
+			}
+		}
+	}
+	if found < 0 || found > 3*time.Second {
+		t.Fatalf("the target came into sight at %v, want within 3 s", found)
+	}
+	if engaged == 0 || aside*10 > engaged {
+		t.Fatalf("out of sight on %d of %d engaged ticks, want at most a tenth", aside, engaged)
 	}
 }

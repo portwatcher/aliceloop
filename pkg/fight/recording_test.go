@@ -177,8 +177,9 @@ func fightFrom(t *testing.T, from time.Duration) (Result, []time.Duration, []Out
 //
 // The game selects, walks and turns: the macro is held while a target is
 // selected and nothing else is pressed. The replay gives no bearing (a
-// recording cannot answer the camera's turns), so the camera stays: its
-// following is follow_test.go's, in the closed loop.
+// recording cannot answer the camera's turns): the camera looks round for
+// each target once at most and never pitches; its following is
+// follow_test.go's, in the closed loop.
 func TestRecordingKillsTheTargetsTheGameSelects(t *testing.T) {
 	samples := parseRecording(t)
 	res, ats, outs := fightFrom(t, 5*time.Second)
@@ -198,13 +199,15 @@ func TestRecordingKillsTheTargetsTheGameSelects(t *testing.T) {
 		}
 		return ok
 	}
+	turned := 0
 	for i, out := range outs {
 		for _, tap := range out.Taps {
 			t.Errorf("tapped %s at %v: the game selects, walks and turns", tap.Key, ats[i])
 		}
-		if out.DX != 0 || out.DY != 0 {
-			t.Fatalf("turned the camera at %v with no bearing shown", ats[i])
+		if out.DY != 0 {
+			t.Fatalf("pitched the camera at %v with no bearing shown", ats[i])
 		}
+		turned += abs(out.DX)
 		for _, k := range out.Hold {
 			if k != "F10" {
 				t.Fatalf("held %s at %v", k, ats[i])
@@ -213,5 +216,8 @@ func TestRecordingKillsTheTargetsTheGameSelects(t *testing.T) {
 		if shown(ats[i]) && shown(ats[i]-300*time.Millisecond) && !slices.Contains(out.Hold, "F10") {
 			t.Fatalf("the macro was let go at %v with a target selected", ats[i])
 		}
+	}
+	if targets := res.Kills + res.Unverified; float64(turned) > float64(targets)*(360*7.2+8) {
+		t.Fatalf("the camera turned %d px for %d targets, more than a look round each", turned, targets)
 	}
 }

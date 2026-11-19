@@ -276,6 +276,38 @@ func (e *Engine) aim(now time.Time, dt time.Duration, f Facts, out *Output) (flo
 	return yaw, true
 }
 
+// watch keeps a following camera on the target while the game walks or
+// turns the character. On the screen, the camera aims at its mark. Off
+// it a while, beside or behind (live, 2026-11-20: Tab selected an enemy
+// behind, the game walked the character there and the camera stayed,
+// looking at nothing; the owner: "the camera does not lock on"), it
+// looks toward the side the target was last seen on, as a player turns
+// to find what they selected: a whole turn at most for one target, so
+// one whose mark never shows is not looked for in circles. The look's
+// speed carries into the aim, with no stop between them.
+func (e *Engine) watch(now time.Time, dt time.Duration, f Facts, out *Output) {
+	if e.sweepAt != never && e.t-e.sweepAt <= 3*maxTick/2 && e.fresh(now, f) {
+		e.wYaw, e.sweepAt = e.side*e.sweepV, never
+	}
+	yaw, seen := e.aim(now, dt, f, out)
+	switch {
+	case seen:
+		e.bearingSeen, e.swept = e.t, 0
+		if math.Abs(yaw) > 1 {
+			e.side = math.Copysign(1, yaw)
+		}
+	case e.t-e.bearingSeen > ms(e.p.Timing.LostMS) && e.swept < 360:
+		e.swept += e.sweep(dt, 360-e.swept, out)
+	}
+}
+
+// fresh says whether the facts show the target's mark on a frame recent
+// enough to aim by.
+func (e *Engine) fresh(now time.Time, f Facts) bool {
+	_, _, at, ok := f.Bearing()
+	return ok && now.Sub(at) <= ms(e.p.Timing.FreshMS)
+}
+
 // turned books a mouse move, so that frames captured before it shows are
 // not aimed by twice.
 func (e *Engine) turned(now time.Time, dx, dy int, out *Output) {
@@ -336,7 +368,7 @@ func (e *Engine) approach(now time.Time, dt time.Duration, f Facts, out *Output)
 		out.hold(key)
 		walking = true
 		if p.Camera.Follow {
-			e.aim(now, dt, f, out) // the game walks; the camera watches
+			e.watch(now, dt, f, out) // the game walks; the camera watches
 		}
 	} else if yaw, seen := e.aim(now, dt, f, out); seen {
 		e.bearingSeen, e.swept = e.t, 0
@@ -419,7 +451,7 @@ func (e *Engine) engage(now time.Time, dt time.Duration, f Facts, out *Output) {
 	p, t := e.p, e.p.Timing
 	facing := true
 	if p.Face == Auto && p.Camera.Follow {
-		e.aim(now, dt, f, out) // the game turns the character; the camera watches
+		e.watch(now, dt, f, out) // the game turns the character; the camera watches
 	}
 	if p.Face == Manual {
 		yaw, seen := e.aim(now, dt, f, out)
