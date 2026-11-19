@@ -65,7 +65,7 @@ Configuration); evidence goes under
 | --- | --- | --- |
 | `Observe` / `Glance` | Classify every frame (or one frame) against the screen catalog; never send input. `Observe` only ends on `--timeout` (on 2026-10-27 that deadline cost the since-removed console path its helper, see below), so prefer `Glance` for one look | — |
 | `PartyProbe` | Snapshot the active HP on the world; end on `PartyProbe.Healthy` or `.Hurt`; no input | — |
-| `Close` | Close any 获得 receipt (the login's welkin moon) by its 点击空白区域继续 text | the world |
+| `Close` | Log in from the title (click 开始游戏, then 点击进入 on the door screen that follows) and close any 获得 receipt (the login's welkin moon) by its 点击空白区域继续 text | the world |
 | `Heal` | Skip when the party is at full health (every inactive bar full, slot 4's bar being two rows of green; the active HP reads cur = max twice, or the active bar is green to its end, since the HP text over a full bar misreads often). Since 2026-10-28 a short bar heals too: HP carries over between challenges and the IV fight was won only when it began at full health (the owner's earlier rule was a statue only for a fallen character; the new rule was confirmed on 2026-10-28). Otherwise M, a statue icon (`image/map_statue.png`, one map tile at a time), 七天神像 → 传送 (clicked once more when the first click goes unanswered), five seconds on the landing point, then S 1 s toward the statue, three at most (at 星落湖 that walks into the lake) | the party at full health, or a stop with the party on the frame |
 | `Craft` | M, read the condensed count left of the original resin in the map's top bar (two crops agree) and the resin; record both | the open map, whatever the counts: the manifest's `Cr.NoCraft` decides on it whether `ToMondstadt` → `BenchWalk` → `CraftOpen` → `CraftMake` → `CraftClose` run, and `CloseMap` closes it |
 | `ToMondstadt` | M → the map's region button → 蒙德 → the gate's pin (800,448) → 传送锚点 in the chooser it shares with the 冒险家协会 icon and, since 7.2, five more entries → 传送. The map's 探索派遣奖励 entry is no longer used: since 7.2 it opens the guild of the player's region (至冬堡 on 2026-11-07) | the city waypoint |
@@ -95,15 +95,16 @@ Configuration); evidence goes under
 neither changes the generated pipeline.
 
 - `game`: id `genshin_impact`, window title 原神, process `GenshinImpact.exe`,
-  language zh-CN, platform windows, start screen `world` and also `receipt`
-  (the login's welkin-moon receipt), `welkin` (the claim page
+  language zh-CN, platform windows, start screen `world` and also `title`
+  (开始游戏 after a launch), `title_door` (the door with 点击进入 after it),
+  `receipt` (the login's welkin-moon receipt), `welkin` (the claim page
   点击领取今日空月祝福奖励 after login), `map` and `craft_panel` (left open by a
   stopped run), all of which `Close` closes; elevated.
 - `entries`, the whole daily (phase 2a, 2026-10-28):
 
 | # | Entry | Timeout | Optional | Condition |
 | --- | --- | --- | --- | --- |
-| 1 | `Close` | 1m | yes | |
+| 1 | `Close` | 3m | yes | |
 | 2 | `Craft` | 2m | | ends on the open map |
 | 3–7 | `ToMondstadt`, `BenchWalk`, `CraftOpen`, `CraftMake`, `CraftClose` | 3m, 4m, 2m, 2m, 1m | yes | `skip_when: Cr.NoCraft` |
 | 8 | `CloseMap` | 1m | | |

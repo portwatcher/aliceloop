@@ -1189,3 +1189,44 @@ Coffee 240 → 320, Combat 320 → 2 in 16 fights with battery deltas, and
 Rewards claimed the 400 tier. A `Handbook` entry afterwards showed all four
 activity tiers checked; only the weekly 丽都周纪 badge was left. No engine
 code changed.
+
+## 2026-11-20: both dailies on a fresh day, login handled by the recipes
+
+The runs were held until 05:01:30 JST, past the daily reset.
+
+ZZZ (run `20261119T200131Z-089d57f5`) was refused at the start: a second
+7-day login event, 决战于黎明之前, says 累计签到7日 where 11-17's said 累计登录.
+The page signature and its guards now accept both. Run
+`20261119T200247Z-d03a62ba` then claimed the day's 菲林 ×60, closed the page
+and passed every stage: Coffee 240 → 320, Combat 320 → 2 in 16 fights with
+battery deltas, and Rewards claimed the 400 tier. A `Handbook` entry
+afterwards showed all four activity tiers checked.
+
+The Genshin runner launched the game, but no start screen named its title.
+Earlier nights had clicked the title from outside the recipe. Four data
+fixes followed:
+
+- `Close` logs in. The title is recognized by 开始游戏 alone, since the
+  点击进入 hint under it pulses and fades out on some frames. After the click
+  and a hot update (R49411577 → R49530578) comes a door screen with
+  点击进入 in a bar along the bottom, which `Close` clicks as well.
+- Run `20261119T204751Z-7d9fc7f8` went from that door through the welkin
+  page to the world. It crafted 3 (condensed 1 → 4, resin 200 → 20), won
+  the first challenge, and passed `Commission`, `ToGuild`, `GuildWalk` and
+  `GuildTalk`. The 11-17 walk fixes held on their first fresh-day run.
+- The reward was not claimed. F on 领取奖励 at the tree opened no dialog,
+  as on 11-08 and 11-17: in 7.2 a full artifact bag refuses the claim at
+  the F. The four condensed resin are left for a claim after the bag is
+  cleared.
+- `GuildDaily` stopped on her receipt: its sparkle read as "、 获得", which
+  `^\W?获得$` refused. Every receipt now allows any marks before 获得.
+- `GuildExpedition` collected and re-sent the expeditions, then stopped on
+  her greeting. Maa's batched OCR read the talk's 自动 label as "一7" for
+  30 s, although the same frames read 自动 when OCR'd alone, so the line was
+  never advanced. The label now reads a tight crop without detection
+  (`only_rec`). It matches every 11-17 and 11-20 talk frame and none of 32
+  others.
+
+With those fixes the chain from `GuildDaily` to `GuildCheck` passed. The
+commission page read 每日委托奖励 4/4, 原粹树脂消耗 120/120 and
+今日奖励已领取. No engine code changed.
