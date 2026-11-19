@@ -13,6 +13,22 @@ type Store interface {
 	Number(name string, now time.Time) (v, max float64, at time.Time, known bool)
 }
 
+// tryStore is a Store that says it is busy rather than wait (state.Store):
+// it reads a frame under its lock, OCR and all, and a fight's control loop
+// that waited for it ran 10 to 25 times a second instead of 100, the
+// camera turning a step at a time (live, 2026-11-20).
+type tryStore interface {
+	TryEval(c state.Cond, now time.Time) (state.Tri, bool)
+	TryNumber(name string, now time.Time) (v, max float64, at time.Time, known, ok bool)
+}
+
+// kept is a number as last read off the store.
+type kept struct {
+	v, max float64
+	at     time.Time
+	known  bool
+}
+
 // StaleFrame is how old the last frame may be by default (SetStale, from
 // the profile's Timing.StaleMS): past it nothing is known, so that no key
 // lands on what the screen showed a while ago (a dialogue opened since, a
@@ -40,6 +56,13 @@ type StateFacts struct {
 	foes      []Foe
 	foesAt    time.Time
 	foesOK    bool
+
+	// what the store last said of each role and number, for a tick that
+	// finds it busy: refreshed whenever the store is free, and after every
+	// update of it
+	kmu   sync.Mutex
+	holds map[string]state.Tri
+	nums  map[string]kept
 }
 
 // NewStateFacts reads the roles' conditions (Spec.Compile) and the
@@ -67,11 +90,61 @@ func (f *StateFacts) At(now time.Time) Facts {
 	return f
 }
 
-// Frame says the state was updated from a frame captured at at.
+// Frame says the state was updated from a frame captured at at; what the
+// store now says of the roles and numbers is kept for the ticks that find
+// it busy with the next frame.
 func (f *StateFacts) Frame(at time.Time) {
 	f.mu.Lock()
 	f.frameAt = at
+	now := f.now
 	f.mu.Unlock()
+	if _, ok := f.store.(tryStore); !ok {
+		return
+	}
+	if now.Before(at) {
+		now = at
+	}
+	for role, c := range f.conds {
+		f.keep(role, f.store.Eval(c, now))
+	}
+	for _, field := range f.numbers {
+		v, max, vat, known := f.store.Number(field, now)
+		f.keepNumber(field, kept{v, max, vat, known})
+	}
+}
+
+func (f *StateFacts) keep(role string, v state.Tri) {
+	f.kmu.Lock()
+	defer f.kmu.Unlock()
+	if f.holds == nil {
+		f.holds = map[string]state.Tri{}
+	}
+	f.holds[role] = v
+}
+
+func (f *StateFacts) keepNumber(field string, k kept) {
+	f.kmu.Lock()
+	defer f.kmu.Unlock()
+	if f.nums == nil {
+		f.nums = map[string]kept{}
+	}
+	f.nums[field] = k
+}
+
+// held is what the store last said of role: Unknown before it said any.
+func (f *StateFacts) held(role string) state.Tri {
+	f.kmu.Lock()
+	defer f.kmu.Unlock()
+	if v, ok := f.holds[role]; ok {
+		return v
+	}
+	return state.Unknown
+}
+
+func (f *StateFacts) heldNumber(field string) kept {
+	f.kmu.Lock()
+	defer f.kmu.Unlock()
+	return f.nums[field]
 }
 
 // BearingHold is how long the last place the target's mark was seen at
@@ -110,6 +183,13 @@ func (f *StateFacts) Holds(role string) state.Tri {
 	if !ok || !has {
 		return state.Unknown
 	}
+	if ts, can := f.store.(tryStore); can {
+		if v, got := ts.TryEval(c, now); got {
+			f.keep(role, v)
+			return v
+		}
+		return f.held(role)
+	}
 	return f.store.Eval(c, now)
 }
 
@@ -119,7 +199,20 @@ func (f *StateFacts) Number(role string) (float64, time.Time, bool) {
 	if !ok || !has {
 		return 0, time.Time{}, false
 	}
-	v, max, at, known := f.store.Number(field, now)
+	var v, max float64
+	var at time.Time
+	var known bool
+	if ts, can := f.store.(tryStore); can {
+		var got bool
+		if v, max, at, known, got = ts.TryNumber(field, now); got {
+			f.keepNumber(field, kept{v, max, at, known})
+		} else {
+			k := f.heldNumber(field)
+			v, max, at, known = k.v, k.max, k.at, k.known
+		}
+	} else {
+		v, max, at, known = f.store.Number(field, now)
+	}
 	if !known {
 		return 0, time.Time{}, false
 	}

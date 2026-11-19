@@ -393,6 +393,33 @@ func (s *Store) Eval(c Cond, now time.Time) Tri {
 	return c.eval(frameView{s: s, at: now})
 }
 
+// TryEval is Eval when the store is free, ok false at once while an
+// update holds it: an update reads its frame (OCR) under the store's lock,
+// and a loop that must not wait for it (a fight's control, every 10 ms)
+// judges on what it knew instead.
+func (s *Store) TryEval(c Cond, now time.Time) (Tri, bool) {
+	if !s.mu.TryLock() {
+		return Unknown, false
+	}
+	defer s.mu.Unlock()
+	s.settle(now)
+	return c.eval(frameView{s: s, at: now}), true
+}
+
+// TryNumber is Number when the store is free, ok false at once while an
+// update holds it (TryEval).
+func (s *Store) TryNumber(name string, now time.Time) (v, max float64, at time.Time, known, ok bool) {
+	if !s.mu.TryLock() {
+		return 0, 0, time.Time{}, false, false
+	}
+	defer s.mu.Unlock()
+	f, has := s.fields[name]
+	if !has || f.spec.Type != TypeNumber && f.spec.Type != TypeGauge || !f.known(now) {
+		return 0, 0, time.Time{}, false, true
+	}
+	return f.Value.Num, f.Value.Max, f.Confirmed, true, true
+}
+
 // FieldView is one field as a snapshot shows it.
 type FieldView struct {
 	Value  string  `json:"value"`
