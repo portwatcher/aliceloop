@@ -50,10 +50,13 @@ func (e *Engine) acquire(dt time.Duration, f Facts, out *Output) {
 			if e.faceFrom == never {
 				e.faceFrom = e.t
 			}
-			if math.Abs(yaw) > e.faceDeg() && e.t-e.faceFrom < faceLimit {
+			if (math.Abs(yaw) > e.faceDeg() || e.pitchOff()) && e.t-e.faceFrom < faceLimit {
 				e.steer(dt, yaw, out)
+				e.steerPitch(dt, out)
 				return
 			}
+			// the crosshair is on it: the key that follows should take it
+			e.aimedPick, e.repicks = math.Abs(yaw) <= e.faceDeg(), 0
 		}
 		if ok && e.faceFrom == never {
 			e.faceFrom = e.t // the one chosen is followed through the key's wait
@@ -150,7 +153,7 @@ func (e *Engine) foeAhead(f Facts) (float64, bool) {
 	if !ok || len(foes) == 0 || e.last.Sub(at) > ms(e.p.Timing.FreshMS) {
 		return 0, false
 	}
-	dyaw, _ := e.turnedSince(at)
+	dyaw, dpitch := e.turnedSince(at)
 	pick := -1
 	if e.faceFrom != never {
 		// the one being turned at: the nearest to where it should be now
@@ -169,6 +172,7 @@ func (e *Engine) foeAhead(f Facts) (float64, bool) {
 		}
 	}
 	e.faceYaw = foes[pick].Yaw - dyaw
+	e.facePitch, e.faceLow = foes[pick].Pitch-dpitch, foes[pick].HasPitch
 	return e.faceYaw, true
 }
 

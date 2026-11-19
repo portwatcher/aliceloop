@@ -15,6 +15,7 @@ import (
 type plateEye struct {
 	s      fight.Sight
 	hfov   float64
+	aimY   float64 // the line the camera holds a target's mark at, a share of the height
 	client [2]int
 }
 
@@ -25,6 +26,7 @@ func newPlateEye(spec fight.Spec, client []int) *plateEye {
 	e := &plateEye{s: *spec.Sight, hfov: spec.Sight.HFOVDeg}
 	if spec.Marker != nil {
 		e.hfov = spec.Marker.HFOVDeg // the calibration's, when there is one
+		e.aimY = spec.Marker.AimY
 		if len(e.s.Boxes) == 0 {
 			e.s.Boxes = spec.Marker.Boxes
 		}
@@ -63,7 +65,15 @@ func (e *plateEye) see(boxes []sight.Box, w, h int) ([]fight.Foe, []image.Rectan
 		if !slices.Contains(e.s.Foes, b.Class) || !inside(x, y) {
 			continue
 		}
-		foes = append(foes, fight.Foe{Yaw: math.Atan((x-float64(w)/2)/focal) * 180 / math.Pi, Size: b.H / float64(h)})
+		foe := fight.Foe{Yaw: math.Atan((x-float64(w)/2)/focal) * 180 / math.Pi, Size: b.H / float64(h)}
+		if e.aimY > 0 {
+			// the enemy's bar hangs right under its plate, a quarter of the
+			// plate's height below it: held on the mark's line, the
+			// crosshair is on the enemy's body
+			bar := b.Y + 1.25*b.H
+			foe.Pitch, foe.HasPitch = math.Atan((bar-e.aimY*float64(h))/focal)*180/math.Pi, true
+		}
+		foes = append(foes, foe)
 		plates = append(plates, image.Rect(int(b.X), int(b.Y), int(b.X+b.W+0.5), int(b.Y+b.H+0.5)))
 	}
 	return foes, plates

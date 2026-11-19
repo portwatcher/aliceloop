@@ -87,6 +87,12 @@ type Facts interface {
 type Foe struct {
 	Yaw  float64
 	Size float64
+	// Pitch is how far below the line the camera holds a target's mark at
+	// the enemy's own mark would show (the bar under its plate), degrees:
+	// at 0 the crosshair is on the enemy. HasPitch when the facts know
+	// that line.
+	Pitch    float64
+	HasPitch bool
 }
 
 // Sighted are facts that also say where the enemies in view are: with

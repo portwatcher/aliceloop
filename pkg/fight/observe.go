@@ -143,6 +143,9 @@ const switchRise = 0.25
 func (e *Engine) hit() bool { return e.hitSeen && e.t-e.hitAt <= 500*time.Millisecond }
 
 func (e *Engine) newTarget() {
+	if e.aimedPick {
+		e.checking, e.checkFrom, e.aimedPick = true, e.t, false
+	}
 	e.everTarget, e.engaged, e.dropping = true, false, false
 	e.missed, e.closed, e.faceFrom = false, 0, never // the next search walks afresh
 	e.hpKnown, e.hpMin = false, 1
@@ -153,6 +156,7 @@ func (e *Engine) newTarget() {
 
 func (e *Engine) lostTarget() {
 	e.present, e.absentFrom = false, never
+	e.checking, e.retab = false, false
 	if e.pendingConfirm {
 		// the one before it never showed its evidence
 		e.unverified++

@@ -187,8 +187,15 @@ type Engine struct {
 	dropLooked float64
 	// facing: turning at an enemy in view before the select key; since
 	// when, and where the one chosen was on the last tick
-	faceFrom time.Duration
-	faceYaw  float64
+	faceFrom  time.Duration
+	faceYaw   float64
+	facePitch float64 // and how far below the crosshair's line, when known
+	faceLow   bool
+	// picking (pick.go): the select key went with an enemy under the
+	// crosshair, and the target it takes is checked to be that one
+	aimedPick, checking, retab bool
+	checkFrom                  time.Duration
+	repicks                    int
 	// missed: the select key took nothing with an enemy in view, which is
 	// then walked at; closed: how long this search has walked so
 	missed   bool
@@ -400,6 +407,11 @@ func (e *Engine) choose(now time.Time, f Facts) (string, string) {
 	if !e.present {
 		return e.chooseAbsent(f)
 	}
+	if e.checking {
+		if why, wait := e.checkPick(f); wait {
+			return PhaseVerify, why
+		}
+	}
 	forbidden := e.holds(f, RoleForbidden, state.False)
 	wanted := e.holds(f, RoleWanted, state.True)
 	fighting := e.engaged && (e.phase == PhaseApproach || e.phase == PhaseEngage)
@@ -512,6 +524,8 @@ func (e *Engine) act(now time.Time, dt time.Duration, f Facts, out *Output) {
 		e.evade(out)
 	case PhaseAcquire:
 		e.acquire(dt, f, out)
+	case PhaseVerify:
+		e.verify(out)
 	case PhaseDrop:
 		e.drop(dt, out)
 	case PhasePrepare:
