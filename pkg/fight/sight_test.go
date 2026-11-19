@@ -2,6 +2,7 @@ package fight
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -265,5 +266,56 @@ func TestStateFactsSeeWhileTheDetectorLooks(t *testing.T) {
 	f.SetFoes(nil, now.Add(time.Second), false)
 	if _, _, ok := f.At(now.Add(time.Second)).(Sighted).Foes(); ok {
 		t.Fatal("foes from a frame the detector failed on")
+	}
+}
+
+// An enemy in view and beyond the game's reach for selecting (the world's
+// lockRange): the key takes nothing. Blind, the fight looks round and
+// gives up with the enemy in front of it. Seeing, the character walks at
+// it, steering by where it shows, until the key takes it.
+func TestWalksAtAnEnemyTheKeyDoesNotReach(t *testing.T) {
+	run := func(sight bool) (*world, Result) {
+		w := newWorld(polar(26, 20))
+		w.sight = sight
+		p := tabbing(w)
+		return w, w.fight(engine(t, p), time.Minute)
+	}
+	if _, r := run(false); r.Outcome != OutcomeNoFight {
+		t.Fatalf("blind, the outcome is %s; the test's enemy is not out of the key's reach", r.Outcome)
+	}
+	w, r := run(true)
+	want(t, r, OutcomeKilled, "")
+	var walked time.Duration
+	selected := time.Duration(-1)
+	for _, tk := range w.log {
+		if tk.dist > 0 && selected < 0 {
+			selected = tk.at
+		}
+		if selected < 0 && slices.Contains(tk.out.Hold, "W") {
+			walked += 10 * time.Millisecond
+		}
+	}
+	// 26 m to the key's 15 at 5 m a second: about two seconds of walking
+	if walked < 1500*time.Millisecond || walked > 4*time.Second {
+		t.Fatalf("walked %v before a target was selected, want about 2.2 s", walked)
+	}
+	if n := len(w.tapped("TAB")); n < 2 {
+		t.Fatalf("Tab %d times: it is tried again on the way", n)
+	}
+}
+
+// An enemy the key never takes (across a gap, or no enemy after all) is
+// walked at for the walk's limit and no longer; the fight then looks
+// elsewhere and ends as it would have blind.
+func TestTheWalkAtAnUnselectableEnemyEnds(t *testing.T) {
+	w := newWorld(polar(26, 0))
+	w.sight, w.lockRange = true, 0
+	w.blocked = func(x, y float64) bool { return y > 10 } // a gap in the way
+	r := w.fight(engine(t, tabbing(w)), 2*time.Minute)
+	if r.Outcome != OutcomeNoFight {
+		t.Fatalf("outcome %s (%+v)", r.Outcome, r)
+	}
+	if held := w.heldFor("W"); held < closeLimit-time.Second || held > closeLimit+500*time.Millisecond {
+		t.Fatalf("walked %v, want the limit's %v", held, closeLimit)
 	}
 }

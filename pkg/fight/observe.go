@@ -144,6 +144,7 @@ func (e *Engine) hit() bool { return e.hitSeen && e.t-e.hitAt <= 500*time.Millis
 
 func (e *Engine) newTarget() {
 	e.everTarget, e.engaged, e.dropping = true, false, false
+	e.missed, e.closed, e.faceFrom = false, 0, never // the next search walks afresh
 	e.hpKnown, e.hpMin = false, 1
 	e.bestSet, e.swept, e.seenAt, e.bearingSeen = false, 0, e.t, e.t
 	e.closing, e.distAt = 0, time.Time{}

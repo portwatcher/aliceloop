@@ -189,6 +189,10 @@ type Engine struct {
 	// when, and where the one chosen was on the last tick
 	faceFrom time.Duration
 	faceYaw  float64
+	// missed: the select key took nothing with an enemy in view, which is
+	// then walked at; closed: how long this search has walked so
+	missed   bool
+	closed   time.Duration
 	sweepV   float64       // the look's rate now, degrees a second
 	sweepAt  time.Duration // the fight's clock at the look's last tick
 	gaveUp   bool

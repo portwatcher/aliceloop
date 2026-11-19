@@ -22,10 +22,27 @@ const maxDrops = 4
 // With facts that see the enemies in view (Sighted) and a select key, the
 // camera first turns smoothly at the nearest one, as a player looks at
 // what he is about to select, and a look round ends as soon as one shows.
+// When the key then takes nothing, the enemy is beyond the game's reach
+// for selecting: the character walks at it, steering by where it shows,
+// and tries the key as it goes, until one is selected, the enemy is lost
+// from view or the walk has lasted its limit.
 func (e *Engine) acquire(dt time.Duration, f Facts, out *Output) {
 	t := e.p.Timing
-	if e.p.Acquire.Kind == AcquireKey && !e.trying {
-		if yaw, ok := e.foeAhead(f); ok {
+	closing := false
+	if e.p.Acquire.Kind == AcquireKey {
+		yaw, ok := e.foeAhead(f)
+		switch {
+		case !ok:
+			e.faceFrom, e.missed = never, false
+		case e.missed && e.p.Move.Forward != "" && e.closed < closeLimit:
+			closing = true
+			e.lookLeft = 0
+			e.steer(dt, yaw, out)
+			if math.Abs(yaw) <= 2*e.faceDeg() {
+				out.hold(e.p.Move.Forward)
+				e.closed += dt
+			}
+		case !e.trying:
 			if e.lookLeft > 0 {
 				// a look round found one: the turn goes on from the look's rate
 				e.lookLeft, e.wYaw = 0, e.side*e.sweepV
@@ -34,14 +51,12 @@ func (e *Engine) acquire(dt time.Duration, f Facts, out *Output) {
 				e.faceFrom = e.t
 			}
 			if math.Abs(yaw) > e.faceDeg() && e.t-e.faceFrom < faceLimit {
-				var d float64
-				e.wYaw, d = turn.Step(e.wYaw, yaw, dt.Seconds(), e.p.Camera.Turn)
-				e.turned(e.last, e.pxYaw.Of(d, e.p.Camera.YawPxPerDeg), 0, out)
-				e.side, e.aimDeg = math.Copysign(1, yaw), yaw
+				e.steer(dt, yaw, out)
 				return
 			}
-		} else {
-			e.faceFrom = never
+		}
+		if ok && e.faceFrom == never {
+			e.faceFrom = e.t // the one chosen is followed through the key's wait
 		}
 	}
 	if e.lookLeft > 0 {
@@ -50,7 +65,9 @@ func (e *Engine) acquire(dt time.Duration, f Facts, out *Output) {
 	}
 	if !e.trying {
 		e.trying, e.tryFrom = true, e.t
-		e.faceFrom, e.wYaw = never, 0
+		if !closing {
+			e.wYaw = 0
+		}
 		if e.p.Acquire.Kind == AcquireKey {
 			out.Taps = append(out.Taps, Tap{Key: e.p.Acquire.Key, HoldMS: tapMS})
 		}
@@ -71,6 +88,11 @@ func (e *Engine) acquire(dt time.Duration, f Facts, out *Output) {
 		}
 	}
 	e.trying = false
+	if e.p.Acquire.Kind == AcquireKey && e.faceFrom != never && e.p.Move.Forward != "" && e.closed < closeLimit {
+		// the key took nothing with an enemy in view: not a try spent, a walk to make
+		e.missed = true
+		return
+	}
 	e.tries++
 	limit := e.p.Acquire.Tries
 	if e.everTarget && !e.p.has(RoleFoes) && !e.hit() {
@@ -86,6 +108,22 @@ func (e *Engine) acquire(dt time.Duration, f Facts, out *Output) {
 	}
 	e.gaveUp = true
 }
+
+// steer turns the camera at an enemy in view, yaw degrees aside.
+func (e *Engine) steer(dt time.Duration, yaw float64, out *Output) {
+	var d float64
+	e.wYaw, d = turn.Step(e.wYaw, yaw, dt.Seconds(), e.p.Camera.Turn)
+	e.turned(e.last, e.pxYaw.Of(d, e.p.Camera.YawPxPerDeg), 0, out)
+	e.aimDeg = yaw
+	if math.Abs(yaw) > 1 {
+		e.side = math.Copysign(1, yaw)
+	}
+}
+
+// closeLimit bounds walking at enemies the select key does not take, in
+// one search: one across a gap, or a plate that is no enemy's after all,
+// is given up, and the fight looks elsewhere.
+const closeLimit = 8 * time.Second
 
 // faceLimit bounds turning at an enemy in view: one that keeps moving off
 // is selected where it is.
