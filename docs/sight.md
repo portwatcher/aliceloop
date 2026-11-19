@@ -37,8 +37,11 @@ RF-DETR，只要导出成 ONNX）不用改 Go 代码；检测器崩了不会带�
 model_python: C:\Users\me\venvs\sight\Scripts\python.exe   # 装了 numpy 和 onnxruntime 的环境
 ```
 
-环境里要有 `numpy` 和一个 `onnxruntime`：NVIDIA 显卡装 `onnxruntime-gpu`（CUDA），任意显卡装 `onnxruntime-directml`
+环境里要有 `numpy` 和一个 `onnxruntime`：NVIDIA 显卡装 `onnxruntime-gpu[cuda,cudnn]`（CUDA），任意显卡装 `onnxruntime-directml`
 （Windows），没有显卡装 `onnxruntime`。和 `aliceloop locate` 用同一个 `model_python` 时，把 onnxruntime 装进那个环境。
+`[cuda,cudnn]` 把 CUDA 和 cuDNN 作为 pip 包装进环境，不在 DLL 的搜索路径上；服务在建会话前调用
+`onnxruntime.preload_dlls()` 加载它们，否则只打一条警告就退回 CPU（2026-11-20 在 RTX 5070 Ti 上遇到：onnxruntime-gpu
+1.32 要 CUDA 13，缺 `cublasLt64_13.dll`）。
 
 模型是一个 ONNX 文件，放在 `~/.aliceloop/sight/models/<名字>.onnx`，或者直接给路径。Ultralytics 的两种导出都认：
 免后处理的 `[1, N, 6]`（YOLO26 默认）和原始的 `[1, 4+类别数, 锚点数]`（服务端自己按类别去重）。类别名从文件的
@@ -189,7 +192,11 @@ python tools/sight/pipeline.py 描述文件.toml --from dataset
 1. 用主人客户端的录像训练（`aliceloop record` 或 `aliceloop sight --save`，至少两张怪物种类不同的地图）。公开视频
    分辨率相同，但压缩过，[combat.md](combat.md) 第 13 节记过录像和实机的颜色不同。
 2. 一份逐帧核对过的验证集，和事先定好的门槛（召回率 ≥ 90%，精确率 ≥ 95%，游戏开着时一帧 ≤ 15 毫秒）。
-3. 在 Windows 上量：DirectML 或 CUDA 下的耗时，游戏帧率掉多少，名牌在多远开始显示。
+3. 在 Windows 上量：DirectML 或 CUDA 下的耗时，游戏帧率掉多少，名牌在多远开始显示。2026-11-20 第一次量
+   （RTX 5070 Ti，CUDA，游戏开着，Clione Lake，60 秒，玩家手动走动）：722 帧，每秒 12 帧；模型一帧中位 17.7 毫秒，
+   截图、缩放和往返加起来中位 35.5 毫秒、95% 在 58 毫秒内。`mob_plate` 在 722 帧里每帧都有，抽看三帧，画面里
+   没被 HUD 挡住的怪名字都找到了，误检一处（画面顶边被切掉一半的 "Balaur Watchstone"）。模型耗时比门槛的
+   15 毫秒多一点，往返的另一半还没拆开量；游戏帧率掉多少还没记。
 4. 用补标后的标注重新训练一轮，看召回率有没有变；把 `tools/sight` 并入接新游戏的流程（[new-game.md](new-game.md)），
    身体框（SAM 3）也整理进去。
 5. 实机对比，按 [combat.md](combat.md) 第 11 节的规则：新旧交替各打 3 场，指标事先定（目标在画面内的时间占比、

@@ -205,7 +205,7 @@ aliceloop follow clione-light --window AION2 --game aion2 --from 1883 --swim 192
 **二、装检测服务。** 配置里 `model_python` 指向的 Python 环境要有 numpy 和 onnxruntime：
 
 ```
-C:\路径\python.exe -m pip install numpy onnxruntime-gpu      # NVIDIA 显卡；装不上 CUDA 时换 onnxruntime-directml
+C:\路径\python.exe -m pip install numpy "onnxruntime-gpu[cuda,cudnn]"   # NVIDIA 显卡，CUDA 随 pip 装；装不上时换 onnxruntime-directml
 ```
 
 已经给 `aliceloop locate` 配过 `model_python` 的，直接往那个环境里装。把模型放到
@@ -224,6 +224,10 @@ C:\路径\python.exe -m pip install numpy onnxruntime-gpu      # NVIDIA 显卡�
 - [ ] 带回日志（`%USERPROFILE%\.aliceloop\sight\live\`）和 `--save` 存下的帧
 
 现在这个模型是用公开攻略视频训练的，不是这台机器的画面：找得不全是预料之中的，这一步就是量差多少。
+
+2026-11-20 第一次做了（Clione Lake，60 秒，结果见 [sight.md](sight.md) 第 6 节"还没做的"第 3 条）：后端 CUDA；
+模型中位 17.7 毫秒、一帧往返 35.5 毫秒、每秒 12 帧；怪名牌每帧都有。还没记的：游戏帧率掉多少、最远多远的名字还显示。
+帧存在 `%USERPROFILE%\.aliceloop\sight\frames\clione-lake`（58 张）。
 
 **四、录训练素材。** 在**两张怪物种类不同的地图**各待 5 到 10 分钟，找怪、打怪、转视角，用第三步的命令加 `--save`
 存帧（每张地图一个目录），或者用 `aliceloop record`。带回来后在 Mac 上用 `tools/sight` 重新训练。

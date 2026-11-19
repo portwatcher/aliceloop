@@ -146,6 +146,14 @@ def load(model, provider='auto', conf=0.25, iou=0.5):
         raise SystemExit(f'onnxruntime has no {provider} provider here (it has {have})')
     if 'CPUExecutionProvider' not in use:
         use.append('CPUExecutionProvider')
+    if use[0] in ('CUDAExecutionProvider', 'TensorrtExecutionProvider') and hasattr(ort, 'preload_dlls'):
+        # onnxruntime-gpu[cuda,cudnn] installs CUDA and cuDNN as pip packages, outside
+        # the DLL search path: without loading them first the session falls back to the
+        # CPU with no more than a warning. A machine with CUDA on its PATH loses nothing.
+        try:
+            ort.preload_dlls()
+        except Exception as e:  # noqa: BLE001 - the session reports what is still missing
+            print(f'preloading the CUDA libraries: {e}', file=sys.stderr, flush=True)
     session = ort.InferenceSession(str(model), providers=use)
     d = Detector(session, class_names(session.get_modelmeta().custom_metadata_map), conf, iou, pathlib.Path(model).name)
     d.detect(bytes(d.w * d.h * 3), d.w, d.h)   # the first run allocates; not on a fight's first frame
