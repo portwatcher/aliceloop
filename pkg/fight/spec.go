@@ -255,6 +255,9 @@ func (s Spec) Keyed() []string {
 	if s.Evade != nil {
 		out = append(out, s.Evade.Key)
 	}
+	if s.Approach.Sprint != nil {
+		out = append(out, s.Approach.Sprint.Key)
+	}
 	for _, k := range s.Keys {
 		out = append(out, k.Key)
 	}

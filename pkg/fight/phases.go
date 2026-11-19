@@ -280,38 +280,6 @@ func (e *Engine) aim(now time.Time, dt time.Duration, f Facts, out *Output) (flo
 	return yaw, true
 }
 
-// watch keeps a following camera on the target while the game walks or
-// turns the character. On the screen, the camera aims at its mark. Off
-// it a while, beside or behind (live, 2026-11-20: Tab selected an enemy
-// behind, the game walked the character there and the camera stayed,
-// looking at nothing; the owner: "the camera does not lock on"), it
-// looks toward the side the target was last seen on, as a player turns
-// to find what they selected: a whole turn at most for one target, so
-// one whose mark never shows is not looked for in circles. The look's
-// speed carries into the aim, with no stop between them.
-func (e *Engine) watch(now time.Time, dt time.Duration, f Facts, out *Output) {
-	yaw, seen := e.aimOnLook(now, dt, f, out)
-	switch {
-	case seen:
-		e.bearingSeen, e.swept = e.t, 0
-		if math.Abs(yaw) > 1 {
-			e.side = math.Copysign(1, yaw)
-		}
-	case e.t-e.bearingSeen > ms(e.p.Timing.LostMS) && e.swept < 360:
-		e.swept += e.sweep(dt, 360-e.swept, out)
-	}
-}
-
-// aimOnLook is aim, the speed of a look that just found the target carried
-// into it: the camera goes on turning, with no stop between the two.
-func (e *Engine) aimOnLook(now time.Time, dt time.Duration, f Facts, out *Output) (float64, bool) {
-	if _, _, at, ok := f.Bearing(); ok && now.Sub(at) <= ms(e.p.Timing.FreshMS) &&
-		e.sweepAt != never && e.t-e.sweepAt <= 3*maxTick/2 {
-		e.wYaw, e.sweepAt = e.side*e.sweepV, never
-	}
-	return e.aim(now, dt, f, out)
-}
-
 // turned books a mouse move, so that frames captured before it shows are
 // not aimed by twice.
 func (e *Engine) turned(now time.Time, dx, dy int, out *Output) {
@@ -382,7 +350,7 @@ func (e *Engine) approach(now time.Time, dt time.Duration, f Facts, out *Output)
 		if math.Abs(yaw) > 1 {
 			e.side = math.Copysign(1, yaw)
 		}
-		walking = math.Abs(yaw) <= p.Camera.FaceDeg
+		walking = math.Abs(yaw) <= e.walkDeg()
 	} else if e.t-e.bearingSeen > ms(t.LostMS) && p.Approach.Key != "" {
 		// the target is selected and not on the screen: the game walks
 		// there on its key; a following camera looks round for it once
@@ -416,6 +384,7 @@ func (e *Engine) approach(now time.Time, dt time.Duration, f Facts, out *Output)
 		e.unreachable(out)
 		return
 	}
+	e.sprint(walking, d, read, dt, out)
 	if !walking {
 		return
 	}

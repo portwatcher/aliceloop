@@ -169,6 +169,7 @@ type Engine struct {
 	swept       float64
 	rung        int
 	aimDeg      float64
+	run         sprinter // the approach's runs (sprint.go)
 
 	// the camera
 	wYaw, wPitch   float64

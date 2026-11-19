@@ -50,6 +50,15 @@ func (e *Engine) steerPitch(dt time.Duration, out *Output) {
 	e.turned(e.last, 0, e.pxPitch.Of(d, c.PitchPxPerDeg), out)
 }
 
+// walkDeg is how near the centre the target is for the approach to walk
+// at it: face_deg, or 12 degrees when that is tighter. The crosshair goes
+// onto an enemy within face_deg before it is selected; a walk that waited
+// for as much went and stopped as the target swayed (2026-11-20: face_deg
+// 4).
+func (e *Engine) walkDeg() float64 {
+	return math.Max(e.p.Camera.FaceDeg, 12)
+}
+
 // pickDeg is how far from the crosshair the mark of the target taken may
 // show and still be the enemy the crosshair was on.
 func (e *Engine) pickDeg() float64 {

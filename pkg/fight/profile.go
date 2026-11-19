@@ -94,6 +94,8 @@ type Acquire struct {
 type Approach struct {
 	Kind string `json:"kind"`
 	Key  string `json:"key,omitempty"`
+	// Sprint, when set, runs the approach now and then (sprint.go).
+	Sprint *Sprint `json:"sprint,omitempty"`
 }
 
 // Rotation is who attacks, and the key of a hold or a toggle.
@@ -308,6 +310,9 @@ func (p Profile) Validate() error {
 		}
 	default:
 		bad("approach: %q is neither auto nor manual", p.Approach.Kind)
+	}
+	if s := p.Approach.Sprint; s != nil && (s.Key == "" || s.StaminaS < 0 || s.RestS < 0 || s.From < 0) {
+		bad("approach: a sprint needs its key, and no negative stamina_s, rest_s or from")
 	}
 	if (p.Face == Manual || p.Approach.Kind == Manual || p.Camera.Follow) && (!p.has(RoleBearing) || p.Camera.YawPxPerDeg <= 0) {
 		bad("facing, approaching or following by the engine needs %s and the camera's yaw gain", RoleBearing)
