@@ -62,7 +62,7 @@ def define():
     ocr("Read.ResultDone", "^完成$", [1040, 660, 200, 60])
     combo("Sig.SimResult", "And", ["Lbl.ResultAgain", "Read.ResultDone"]); screen("sim_result", "Sig.SimResult")
     ocr("Sig.LoginEvent", "全新放送", R_MENU); screen("login_event", "Sig.LoginEvent")
-    ocr("Sig.LoginDays", "累计登录", R_MENU); screen("login_days", "Sig.LoginDays")  # 7-day login event (2026-11-17)
+    ocr("Sig.LoginDays", "累计(登录|签到)", R_MENU); screen("login_days", "Sig.LoginDays")  # 7-day login events (累计登录 2026-11-17, 累计签到 11-20)
     ocr("Sig.MonthlyCard", "今日到账", R_MENU); screen("monthly_card", "Sig.MonthlyCard")
     ocr("Sig.Refill", "恢复电量", R_MENU); screen("battery_refill", "Sig.Refill")
 

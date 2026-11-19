@@ -20,8 +20,9 @@ def readings():
     point("Pt.LoginEventClose", 114, 53)
     # A 7-day login event (「嗯呢」从天降, 2026-11-17 21:18: days in a row of
     # cards, the claimable one's button reads 领取×01, claimed ones 已领取×02,
-    # the round back arrow top left); the run stopped on it as unknown.
-    ocr("Read.LoginDays", "累计登录", R_MENU)
+    # the round back arrow top left); the run stopped on it as unknown. A
+    # second one (决战于黎明之前, 2026-11-20) says 累计签到 instead.
+    ocr("Read.LoginDays", "累计(登录|签到)", R_MENU)
     ocr("Read.LoginDayClaim", "^领取", [430, 505, 830, 48])
     ocr("Read.CoffeeSpeaker", "曼大师", [540, 525, 200, 32])
     ocr("Read.CloseHint", "点击.{0,4}(关闭|继续)", R_MENU)
@@ -100,9 +101,9 @@ def popups(prefix, lst, err):
           "when": {"all": [{"roi": "page", "contains": "全新放送"}, {"roi": "close", "not_empty": True}]}, "click": "close"}, lst, err)
     gated(prefix + ".ClaimLoginDay", {"type": "And", "all_of": ["Sig.LoginDays", "Read.LoginDayClaim"]},
           {"readings": [text("page", "Read.LoginDays"), text("claim", "Read.LoginDayClaim")],
-           "when": {"all": [{"roi": "page", "contains": "累计登录"}, {"roi": "claim", "contains": "领取"}]}, "click": "claim"}, lst, err, post=2000)
+           "when": {"all": [{"roi": "page", "contains": "累计"}, {"roi": "claim", "contains": "领取"}]}, "click": "claim"}, lst, err, post=2000)
     gated(prefix + ".CloseLoginDays", scr("login_days"), {"readings": [text("page", "Read.LoginDays"), presence("close", "Pt.LoginEventClose")],
-          "when": {"all": [{"roi": "page", "contains": "累计登录"}, {"roi": "close", "not_empty": True}]}, "click": "close"}, lst, err)
+          "when": {"all": [{"roi": "page", "contains": "累计"}, {"roi": "close", "not_empty": True}]}, "click": "close"}, lst, err)
     return [prefix + s for s in POPUPS]
 
 

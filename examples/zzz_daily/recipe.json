@@ -909,7 +909,7 @@
         ],
         "ocr": {
           "expected": [
-            "累计登录"
+            "累计(登录|签到)"
           ]
         }
       },
@@ -1064,7 +1064,7 @@
         ],
         "ocr": {
           "expected": [
-            "累计登录"
+            "累计(登录|签到)"
           ]
         }
       },
@@ -2967,7 +2967,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "claim",
@@ -3074,7 +3074,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "close",
@@ -5512,7 +5512,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "claim",
@@ -5628,7 +5628,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "close",
@@ -9154,7 +9154,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "claim",
@@ -9270,7 +9270,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "close",
@@ -12489,7 +12489,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "claim",
@@ -12608,7 +12608,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "close",
@@ -14701,7 +14701,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "claim",
@@ -14817,7 +14817,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "close",
@@ -16744,7 +16744,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "claim",
@@ -16845,7 +16845,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "close",
@@ -18897,7 +18897,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "claim",
@@ -19016,7 +19016,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "close",
@@ -21337,7 +21337,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "claim",
@@ -21444,7 +21444,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "close",
@@ -26322,7 +26322,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "claim",
@@ -26444,7 +26444,7 @@
             "all": [
               {
                 "roi": "page",
-                "contains": "累计登录"
+                "contains": "累计"
               },
               {
                 "roi": "close",
