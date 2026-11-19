@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"math"
 	"sync"
 	"time"
 
@@ -44,6 +45,12 @@ type fightStep struct {
 	SightMS  float64 `json:"sight_ms,omitempty"`
 	SightErr int     `json:"sight_err,omitempty"`
 	Foes     int     `json:"foes,omitempty"`
+	// Every control tick since the last step, 10 ms apart: the mouse's
+	// move in pixels and the aim the engine turned at, in tenths of a
+	// degree (0 with no target in sight): how smooth the turn was
+	// (2026-11-20, the owner: the camera turns in jerks)
+	DX   []int `json:"dx,omitempty"`
+	Aims []int `json:"aims,omitempty"`
 }
 
 // fightMeter counts what the fight's loops did between two steps.
@@ -187,6 +194,7 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 	var lastImg image.Image
 	var lastStep, lastFrame, lastCapture time.Time
 	var lastPhase string
+	var dxs, aims []int
 	taps := map[string]int{}
 	// Two rates (docs/combat.md §3): the target's mark is measured on every
 	// frame, a few milliseconds of pixels; the state's readings, OCR mostly,
@@ -302,6 +310,7 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 			for _, t := range out.Taps {
 				taps[t.Key]++
 			}
+			dxs, aims = append(dxs, out.DX), append(aims, int(math.Round(out.Trace.AimDeg*10)))
 			due := out.Trace.Phase != lastPhase || now.Sub(lastStep) >= 500*time.Millisecond
 			if !due || out.Done {
 				mu.Unlock()
@@ -309,7 +318,8 @@ func (c *Components) fightAction(ctx *maa.Context, arg *maa.CustomActionArg, p f
 			}
 			step := fightStep{Elapsed: now.Sub(start).Seconds(), Phase: out.Trace.Phase, Why: out.Trace.Why, Hold: out.Hold,
 				Taps: taps, AimDeg: out.Trace.AimDeg, Rounds: out.Trace.Rounds, Tries: out.Trace.Tries, State: map[string]string{}}
-			taps, lastPhase, lastStep = map[string]int{}, out.Trace.Phase, now
+			step.DX, step.Aims = dxs, aims
+			taps, lastPhase, lastStep, dxs, aims = map[string]int{}, out.Trace.Phase, now, nil, nil
 			// a frame a second with the steps: a boss's attacks are what
 			// the next fight should dodge
 			var frame image.Image

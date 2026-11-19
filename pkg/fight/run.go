@@ -92,15 +92,22 @@ func (r *runner) device(fn func() error) error {
 func (r *runner) perceive(ctx context.Context) error {
 	for ctx.Err() == nil {
 		var img image.Image
+		var at time.Time
 		if err := r.device(func() error {
 			var err error
+			// stamped as it starts: a capture takes 45 ms of a 2560x1440
+			// window (live, 2026-11-20), and a frame stamped as it ended
+			// looked that much newer than the screen it shows, so the
+			// camera took moves not on it yet for moves shown and turned
+			// in steps a frame apart
+			at = time.Now()
 			img, err = r.io.Capture(ctx)
 			return err
 		}); err != nil {
 			return err
 		}
 		if r.o.Perceive != nil {
-			if err := r.o.Perceive(ctx, img, time.Now()); err != nil {
+			if err := r.o.Perceive(ctx, img, at); err != nil {
 				return err
 			}
 		}

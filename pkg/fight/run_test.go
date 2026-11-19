@@ -164,3 +164,38 @@ func TestRunLetsATapGoAfterItsHold(t *testing.T) {
 		t.Errorf("events %v, want two taps of the select key, each let go", io.events)
 	}
 }
+
+// slowPad captures as slowly as a 2560x1440 window does live.
+type slowPad struct{ *pad }
+
+func (p slowPad) Capture(ctx context.Context) (image.Image, error) {
+	time.Sleep(40 * time.Millisecond)
+	return p.pad.Capture(ctx)
+}
+
+// A frame is stamped as its capture starts, not as it ends (live,
+// 2026-11-20: a capture took 45 ms, and the frames looked that much newer
+// than the screen they showed).
+func TestAFrameIsStampedAsItsCaptureStarts(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+	var mu sync.Mutex
+	var late []time.Duration
+	_, _ = Run(ctx, engine(t, quick(melee())), slowPad{&pad{}}, RunOptions{Facts: calmFacts, Tick: time.Millisecond,
+		Perceive: func(_ context.Context, _ image.Image, at time.Time) error {
+			mu.Lock()
+			defer mu.Unlock()
+			late = append(late, time.Since(at))
+			return nil
+		}})
+	mu.Lock()
+	defer mu.Unlock()
+	if len(late) == 0 {
+		t.Fatal("no frame was perceived")
+	}
+	for _, d := range late {
+		if d < 40*time.Millisecond {
+			t.Fatalf("a frame came %v after its stamp, want the capture's 40 ms at least", d)
+		}
+	}
+}

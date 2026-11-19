@@ -286,10 +286,7 @@ func (e *Engine) aim(now time.Time, dt time.Duration, f Facts, out *Output) (flo
 // one whose mark never shows is not looked for in circles. The look's
 // speed carries into the aim, with no stop between them.
 func (e *Engine) watch(now time.Time, dt time.Duration, f Facts, out *Output) {
-	if e.sweepAt != never && e.t-e.sweepAt <= 3*maxTick/2 && e.fresh(now, f) {
-		e.wYaw, e.sweepAt = e.side*e.sweepV, never
-	}
-	yaw, seen := e.aim(now, dt, f, out)
+	yaw, seen := e.aimOnLook(now, dt, f, out)
 	switch {
 	case seen:
 		e.bearingSeen, e.swept = e.t, 0
@@ -301,11 +298,14 @@ func (e *Engine) watch(now time.Time, dt time.Duration, f Facts, out *Output) {
 	}
 }
 
-// fresh says whether the facts show the target's mark on a frame recent
-// enough to aim by.
-func (e *Engine) fresh(now time.Time, f Facts) bool {
-	_, _, at, ok := f.Bearing()
-	return ok && now.Sub(at) <= ms(e.p.Timing.FreshMS)
+// aimOnLook is aim, the speed of a look that just found the target carried
+// into it: the camera goes on turning, with no stop between the two.
+func (e *Engine) aimOnLook(now time.Time, dt time.Duration, f Facts, out *Output) (float64, bool) {
+	if _, _, at, ok := f.Bearing(); ok && now.Sub(at) <= ms(e.p.Timing.FreshMS) &&
+		e.sweepAt != never && e.t-e.sweepAt <= 3*maxTick/2 {
+		e.wYaw, e.sweepAt = e.side*e.sweepV, never
+	}
+	return e.aim(now, dt, f, out)
 }
 
 // turned books a mouse move, so that frames captured before it shows are
@@ -370,7 +370,7 @@ func (e *Engine) approach(now time.Time, dt time.Duration, f Facts, out *Output)
 		if p.Camera.Follow {
 			e.watch(now, dt, f, out) // the game walks; the camera watches
 		}
-	} else if yaw, seen := e.aim(now, dt, f, out); seen {
+	} else if yaw, seen := e.aimOnLook(now, dt, f, out); seen {
 		e.bearingSeen, e.swept = e.t, 0
 		if math.Abs(yaw) > 1 {
 			e.side = math.Copysign(1, yaw)
@@ -378,9 +378,13 @@ func (e *Engine) approach(now time.Time, dt time.Duration, f Facts, out *Output)
 		walking = math.Abs(yaw) <= p.Camera.FaceDeg
 	} else if e.t-e.bearingSeen > ms(t.LostMS) && p.Approach.Key != "" {
 		// the target is selected and not on the screen: the game walks
-		// there on its key, the camera stays
+		// there on its key; a following camera looks round for it once
+		// (live, 2026-11-20: 23 m behind, the camera stayed on nothing)
 		out.hold(p.Approach.Key)
 		walking, forward = true, false
+		if p.Camera.Follow && e.swept < 360 {
+			e.swept += e.sweep(dt, 360-e.swept, out)
+		}
 	} else if e.t-e.bearingSeen > ms(t.LostMS) {
 		// the target is selected and not on the screen: look for it on
 		// the side it left by, a whole turn at most
