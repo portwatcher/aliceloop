@@ -26,7 +26,9 @@ def screens():
     ocr("Lbl.ResinSpent", "^原粹树脂消耗$", [320, 325, 180, 40])
     combo("Sig.Commission", "And", ["Lbl.BookSeen", "Lbl.BookDomains", "Lbl.DailyReward", "Lbl.ResinSpent"])
     screen("handbook_commission", "Sig.Commission")
-    ocr("Lbl.Obtained", r"^\W?获得$", [650, 180, 300, 160])  # 229 (commission), 268 (welkin moon)
+    # 229 (commission), 268 (welkin moon); its sparkle read as "、 获得" (two
+    # marks) on the guild receipt of 2026-11-20 and the guard refused it.
+    ocr("Lbl.Obtained", r"^\W*获得$", [650, 180, 300, 160])
     ocr("Lbl.ClickBlank", "点击空白区域继续", [550, 560, 500, 260])  # 608 or 769
     combo("Sig.Receipt", "And", ["Lbl.Obtained", "Lbl.ClickBlank"]); screen("receipt", "Sig.Receipt")
     ocr("Lbl.Guild", "^冒险家协会$", [1195, 5, 220, 46])

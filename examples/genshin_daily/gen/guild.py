@@ -47,7 +47,10 @@ def screens():
     # 自动 top left, her name in orange above the line; the menu lists
     # 领取「每日委托」奖励, 领取「冒险等阶」奖励, 探索派遣, 查看「豪斗旅纪」信息,
     # 你是？ and 再见。 on the right, one row every 62 px from y≈359 to 669.
-    ocr("Lbl.TalkAuto", "自动", [60, 20, 110, 44])
+    # The talk's 自动 label, read without detection: Maa's batched OCR read
+    # [60,20,110,44] as "一7" for 30 s on her greeting (2026-11-20 06:01),
+    # though the same frames read 自动 alone, and GuildExpedition stopped.
+    ocr("Lbl.TalkAuto", "自动", [86, 24, 48, 30], only_rec=True)
     ocr("Lbl.TalkKath", "^凯瑟琳$", [700, 700, 200, 50])
     combo("Sig.TalkKath", "And", ["Lbl.TalkAuto", "Lbl.TalkKath"]); screen("talk_katheryne", "Sig.TalkKath")
     ocr("Read.OptBye", "再见", R_OPTIONS)
