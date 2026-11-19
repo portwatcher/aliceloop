@@ -70,3 +70,35 @@ func TestPutsTheCrosshairOnTheEnemyBeforeSelecting(t *testing.T) {
 		t.Fatalf("with a limit of 4 pitched %.1f and Tab at %v: want at most the limit, and Tab without waiting", pitched, tabAt)
 	}
 }
+
+// A tick that comes late in a look round (a key's press held the helper's
+// pipe, live 2026-11-20: one tick of 176 px) turns no more than a tick
+// may; the rest of the look goes on after it.
+func TestALateTickDoesNotJumpALook(t *testing.T) {
+	w := newWorld()
+	p := tabbing(w)
+	p.Camera.LookDegPerS = 240
+	e := engine(t, p)
+	now := epoch
+	worst, looked := 0, false
+	for i := 0; i < 400; i++ {
+		step := 10 * time.Millisecond
+		if i%25 == 24 {
+			step = 300 * time.Millisecond
+		}
+		now = now.Add(step)
+		out := e.Tick(now, w)
+		if out.Trace.Phase == PhaseAcquire && out.DX != 0 {
+			looked = true
+		}
+		if out.DX > worst || -out.DX > worst {
+			worst = max(out.DX, -out.DX)
+		}
+	}
+	if !looked {
+		t.Fatal("no look round happened")
+	}
+	if lim := 86 + 2; worst > lim { // 240 degrees a second for 50 ms, 7.2 px a degree
+		t.Fatalf("a tick turned %d px, want at most %d", worst, lim)
+	}
+}

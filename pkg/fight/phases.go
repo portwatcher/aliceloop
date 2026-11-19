@@ -348,7 +348,10 @@ func (e *Engine) sweep(dt time.Duration, left float64, out *Output) float64 {
 		e.sweepV = 0
 	}
 	e.sweepAt = e.t
-	s := dt.Seconds()
+	// a tick that came late (a key held the helper's pipe) turns no more
+	// than a tick may: one late tick of a look jumped 176 px (live,
+	// 2026-11-20); what is left goes on the next
+	s := math.Min(dt.Seconds(), turn.MaxTickS)
 	v := math.Min(math.Min(e.sweepV+accel*s, top), math.Sqrt(2*accel*left))
 	e.sweepV = v
 	deg := math.Min(v*s, left)
