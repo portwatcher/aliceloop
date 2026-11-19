@@ -129,8 +129,11 @@ COMBAT = {
     # and at times looked straight down (owner, 2026-11-18); the pitch leaves
     # the plate where it is within 6 degrees of its line and a fight's pitch
     # stays within 12 of where it began.
+    # face_deg: the crosshair is put on an enemy seen within 4 degrees, in
+    # yaw and pitch, before Tab selects it (owner, 2026-11-20: a person puts
+    # the crosshair on the monster and locks it); 12 left it beside it.
     "camera": {"yaw_px_per_degree": 7.2, "pitch_px_per_degree": 13.6, "follow": True, "look_deg_per_s": 240,
-               "lag_ms": 40, "pitch_band_deg": 6, "pitch_limit_deg": 12},
+               "lag_ms": 40, "pitch_band_deg": 6, "pitch_limit_deg": 12, "face_deg": 4},
     # a level 4 monster dies to one or two blows: its bar goes full, half,
     # gone within half a second and the chat names no kill, so a target
     # that went after its health fell at all was killed
