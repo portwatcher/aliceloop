@@ -5253,7 +5253,7 @@
       "param": {
         "all_of": [
           "Sig.Commission",
-          "Cm.SpentFull",
+          "Cm.SpentAgree",
           "Gift.Claimable"
         ]
       },
@@ -5490,7 +5490,6 @@
           "Sig.Commission",
           "Cm.DailyAgree",
           "Cm.SpentAgree",
-          "Cm.SpentFull",
           "Gift.Claimable"
         ]
       },
@@ -6215,31 +6214,6 @@
           "right": {
             "name": "b",
             "node": "Read.Spent2",
-            "kind": "number"
-          }
-        }
-      },
-      "type": "Custom"
-    }
-  },
-  "Cm.SpentFull": {
-    "action": {
-      "param": {},
-      "type": "DoNothing"
-    },
-    "recognition": {
-      "param": {
-        "custom_recognition": "AliceCompare",
-        "custom_recognition_param": {
-          "left": {
-            "name": "a",
-            "node": "Read.Spent",
-            "kind": "number"
-          },
-          "op": "eq",
-          "right": {
-            "name": "b",
-            "node": "Read.SpentMax",
             "kind": "number"
           }
         }
@@ -17213,11 +17187,11 @@
                 "all": [
                   {
                     "roi": "heading",
-                    "min": 138
+                    "min": 142
                   },
                   {
                     "roi": "heading",
-                    "max": 306
+                    "max": 310
                   }
                 ]
               }
@@ -17298,11 +17272,11 @@
                 "any": [
                   {
                     "roi": "heading",
-                    "max": 116
+                    "max": 120
                   },
                   {
                     "roi": "heading",
-                    "min": 307
+                    "min": 311
                   }
                 ]
               }
@@ -17418,11 +17392,11 @@
                 "all": [
                   {
                     "roi": "heading",
-                    "min": 117
+                    "min": 121
                   },
                   {
                     "roi": "heading",
-                    "max": 137
+                    "max": 141
                   }
                 ]
               }
@@ -17671,11 +17645,11 @@
                 "all": [
                   {
                     "roi": "heading",
-                    "min": 175
+                    "min": 155
                   },
                   {
                     "roi": "heading",
-                    "max": 343
+                    "max": 323
                   }
                 ]
               }
@@ -17756,11 +17730,11 @@
                 "any": [
                   {
                     "roi": "heading",
-                    "max": 153
+                    "max": 133
                   },
                   {
                     "roi": "heading",
-                    "min": 344
+                    "min": 324
                   }
                 ]
               }
@@ -17876,11 +17850,11 @@
                 "all": [
                   {
                     "roi": "heading",
-                    "min": 154
+                    "min": 134
                   },
                   {
                     "roi": "heading",
-                    "max": 174
+                    "max": 154
                   }
                 ]
               }
@@ -18119,14 +18093,14 @@
     "recognition": {
       "param": {
         "all_of": [
-          "Kd2.Ge117",
-          "Kd2.Le137"
+          "Kd2.Ge121",
+          "Kd2.Le141"
         ]
       },
       "type": "And"
     }
   },
-  "Kd2.Ge117": {
+  "Kd2.Ge121": {
     "action": {
       "param": {},
       "type": "DoNothing"
@@ -18141,7 +18115,7 @@
             "kind": "number"
           },
           "op": "gte",
-          "value": "117"
+          "value": "121"
         }
       },
       "type": "Custom"
@@ -18162,13 +18136,13 @@
             "kind": "number"
           },
           "op": "gte",
-          "value": "307"
+          "value": "311"
         }
       },
       "type": "Custom"
     }
   },
-  "Kd2.Gt137": {
+  "Kd2.Gt141": {
     "action": {
       "param": {},
       "type": "DoNothing"
@@ -18183,13 +18157,13 @@
             "kind": "number"
           },
           "op": "gte",
-          "value": "138"
+          "value": "142"
         }
       },
       "type": "Custom"
     }
   },
-  "Kd2.Le137": {
+  "Kd2.Le141": {
     "action": {
       "param": {},
       "type": "DoNothing"
@@ -18204,7 +18178,7 @@
             "kind": "number"
           },
           "op": "lte",
-          "value": "137"
+          "value": "141"
         }
       },
       "type": "Custom"
@@ -18225,7 +18199,7 @@
             "kind": "number"
           },
           "op": "lte",
-          "value": "306"
+          "value": "310"
         }
       },
       "type": "Custom"
@@ -18239,14 +18213,14 @@
     "recognition": {
       "param": {
         "all_of": [
-          "Kd2.Gt137",
+          "Kd2.Gt141",
           "Kd2.LeOpp"
         ]
       },
       "type": "And"
     }
   },
-  "Kd2.Lt117": {
+  "Kd2.Lt121": {
     "action": {
       "param": {},
       "type": "DoNothing"
@@ -18261,7 +18235,7 @@
             "kind": "number"
           },
           "op": "lte",
-          "value": "116"
+          "value": "120"
         }
       },
       "type": "Custom"
@@ -18275,7 +18249,7 @@
     "recognition": {
       "param": {
         "any_of": [
-          "Kd2.Lt117",
+          "Kd2.Lt121",
           "Kd2.GeOpp"
         ]
       },
@@ -18290,14 +18264,14 @@
     "recognition": {
       "param": {
         "all_of": [
-          "Kd3.Ge154",
-          "Kd3.Le174"
+          "Kd3.Ge134",
+          "Kd3.Le154"
         ]
       },
       "type": "And"
     }
   },
-  "Kd3.Ge154": {
+  "Kd3.Ge134": {
     "action": {
       "param": {},
       "type": "DoNothing"
@@ -18312,7 +18286,7 @@
             "kind": "number"
           },
           "op": "gte",
-          "value": "154"
+          "value": "134"
         }
       },
       "type": "Custom"
@@ -18333,13 +18307,13 @@
             "kind": "number"
           },
           "op": "gte",
-          "value": "344"
+          "value": "324"
         }
       },
       "type": "Custom"
     }
   },
-  "Kd3.Gt174": {
+  "Kd3.Gt154": {
     "action": {
       "param": {},
       "type": "DoNothing"
@@ -18354,13 +18328,13 @@
             "kind": "number"
           },
           "op": "gte",
-          "value": "175"
+          "value": "155"
         }
       },
       "type": "Custom"
     }
   },
-  "Kd3.Le174": {
+  "Kd3.Le154": {
     "action": {
       "param": {},
       "type": "DoNothing"
@@ -18375,7 +18349,7 @@
             "kind": "number"
           },
           "op": "lte",
-          "value": "174"
+          "value": "154"
         }
       },
       "type": "Custom"
@@ -18396,7 +18370,7 @@
             "kind": "number"
           },
           "op": "lte",
-          "value": "343"
+          "value": "323"
         }
       },
       "type": "Custom"
@@ -18410,14 +18384,14 @@
     "recognition": {
       "param": {
         "all_of": [
-          "Kd3.Gt174",
+          "Kd3.Gt154",
           "Kd3.LeOpp"
         ]
       },
       "type": "And"
     }
   },
-  "Kd3.Lt154": {
+  "Kd3.Lt134": {
     "action": {
       "param": {},
       "type": "DoNothing"
@@ -18432,7 +18406,7 @@
             "kind": "number"
           },
           "op": "lte",
-          "value": "153"
+          "value": "133"
         }
       },
       "type": "Custom"
@@ -18446,7 +18420,7 @@
     "recognition": {
       "param": {
         "any_of": [
-          "Kd3.Lt154",
+          "Kd3.Lt134",
           "Kd3.GeOpp"
         ]
       },

@@ -16207,7 +16207,7 @@
       "max_hit": 20
     },
     {
-      "name": "Kd2.Ge117",
+      "name": "Kd2.Ge121",
       "recognition": {
         "type": "AliceCompare",
         "compare": {
@@ -16217,7 +16217,7 @@
             "kind": "number"
           },
           "op": "gte",
-          "value": "117"
+          "value": "121"
         }
       },
       "action": {
@@ -16225,7 +16225,7 @@
       }
     },
     {
-      "name": "Kd2.Le137",
+      "name": "Kd2.Le141",
       "recognition": {
         "type": "AliceCompare",
         "compare": {
@@ -16235,7 +16235,7 @@
             "kind": "number"
           },
           "op": "lte",
-          "value": "137"
+          "value": "141"
         }
       },
       "action": {
@@ -16243,7 +16243,7 @@
       }
     },
     {
-      "name": "Kd2.Lt117",
+      "name": "Kd2.Lt121",
       "recognition": {
         "type": "AliceCompare",
         "compare": {
@@ -16253,7 +16253,7 @@
             "kind": "number"
           },
           "op": "lte",
-          "value": "116"
+          "value": "120"
         }
       },
       "action": {
@@ -16271,7 +16271,7 @@
             "kind": "number"
           },
           "op": "gte",
-          "value": "307"
+          "value": "311"
         }
       },
       "action": {
@@ -16279,7 +16279,7 @@
       }
     },
     {
-      "name": "Kd2.Gt137",
+      "name": "Kd2.Gt141",
       "recognition": {
         "type": "AliceCompare",
         "compare": {
@@ -16289,7 +16289,7 @@
             "kind": "number"
           },
           "op": "gte",
-          "value": "138"
+          "value": "142"
         }
       },
       "action": {
@@ -16307,7 +16307,7 @@
             "kind": "number"
           },
           "op": "lte",
-          "value": "306"
+          "value": "310"
         }
       },
       "action": {
@@ -16319,8 +16319,8 @@
       "recognition": {
         "type": "And",
         "all_of": [
-          "Kd2.Ge117",
-          "Kd2.Le137"
+          "Kd2.Ge121",
+          "Kd2.Le141"
         ]
       },
       "action": {
@@ -16332,7 +16332,7 @@
       "recognition": {
         "type": "Or",
         "any_of": [
-          "Kd2.Lt117",
+          "Kd2.Lt121",
           "Kd2.GeOpp"
         ]
       },
@@ -16345,7 +16345,7 @@
       "recognition": {
         "type": "And",
         "all_of": [
-          "Kd2.Gt137",
+          "Kd2.Gt141",
           "Kd2.LeOpp"
         ]
       },
@@ -16432,11 +16432,11 @@
                 "any": [
                   {
                     "roi": "heading",
-                    "max": 116
+                    "max": 120
                   },
                   {
                     "roi": "heading",
-                    "min": 307
+                    "min": 311
                   }
                 ]
               }
@@ -16522,11 +16522,11 @@
                 "all": [
                   {
                     "roi": "heading",
-                    "min": 138
+                    "min": 142
                   },
                   {
                     "roi": "heading",
-                    "max": 306
+                    "max": 310
                   }
                 ]
               }
@@ -16773,11 +16773,11 @@
                 "all": [
                   {
                     "roi": "heading",
-                    "min": 117
+                    "min": 121
                   },
                   {
                     "roi": "heading",
-                    "max": 137
+                    "max": 141
                   }
                 ]
               }
@@ -16904,7 +16904,7 @@
       "max_hit": 20
     },
     {
-      "name": "Kd3.Ge154",
+      "name": "Kd3.Ge134",
       "recognition": {
         "type": "AliceCompare",
         "compare": {
@@ -16914,6 +16914,24 @@
             "kind": "number"
           },
           "op": "gte",
+          "value": "134"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Kd3.Le154",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "heading",
+            "node": "Read.HeadingCity",
+            "kind": "number"
+          },
+          "op": "lte",
           "value": "154"
         }
       },
@@ -16922,7 +16940,7 @@
       }
     },
     {
-      "name": "Kd3.Le174",
+      "name": "Kd3.Lt134",
       "recognition": {
         "type": "AliceCompare",
         "compare": {
@@ -16932,25 +16950,7 @@
             "kind": "number"
           },
           "op": "lte",
-          "value": "174"
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
-      "name": "Kd3.Lt154",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "heading",
-            "node": "Read.HeadingCity",
-            "kind": "number"
-          },
-          "op": "lte",
-          "value": "153"
+          "value": "133"
         }
       },
       "action": {
@@ -16968,7 +16968,7 @@
             "kind": "number"
           },
           "op": "gte",
-          "value": "344"
+          "value": "324"
         }
       },
       "action": {
@@ -16976,7 +16976,7 @@
       }
     },
     {
-      "name": "Kd3.Gt174",
+      "name": "Kd3.Gt154",
       "recognition": {
         "type": "AliceCompare",
         "compare": {
@@ -16986,7 +16986,7 @@
             "kind": "number"
           },
           "op": "gte",
-          "value": "175"
+          "value": "155"
         }
       },
       "action": {
@@ -17004,7 +17004,7 @@
             "kind": "number"
           },
           "op": "lte",
-          "value": "343"
+          "value": "323"
         }
       },
       "action": {
@@ -17016,8 +17016,8 @@
       "recognition": {
         "type": "And",
         "all_of": [
-          "Kd3.Ge154",
-          "Kd3.Le174"
+          "Kd3.Ge134",
+          "Kd3.Le154"
         ]
       },
       "action": {
@@ -17029,7 +17029,7 @@
       "recognition": {
         "type": "Or",
         "any_of": [
-          "Kd3.Lt154",
+          "Kd3.Lt134",
           "Kd3.GeOpp"
         ]
       },
@@ -17042,7 +17042,7 @@
       "recognition": {
         "type": "And",
         "all_of": [
-          "Kd3.Gt174",
+          "Kd3.Gt154",
           "Kd3.LeOpp"
         ]
       },
@@ -17129,11 +17129,11 @@
                 "any": [
                   {
                     "roi": "heading",
-                    "max": 153
+                    "max": 133
                   },
                   {
                     "roi": "heading",
-                    "min": 344
+                    "min": 324
                   }
                 ]
               }
@@ -17219,11 +17219,11 @@
                 "all": [
                   {
                     "roi": "heading",
-                    "min": 175
+                    "min": 155
                   },
                   {
                     "roi": "heading",
-                    "max": 343
+                    "max": 323
                   }
                 ]
               }
@@ -17470,11 +17470,11 @@
                 "all": [
                   {
                     "roi": "heading",
-                    "min": 154
+                    "min": 134
                   },
                   {
                     "roi": "heading",
-                    "max": 174
+                    "max": 154
                   }
                 ]
               }
@@ -19603,28 +19603,6 @@
       }
     },
     {
-      "name": "Cm.SpentFull",
-      "recognition": {
-        "type": "AliceCompare",
-        "compare": {
-          "left": {
-            "name": "a",
-            "node": "Read.Spent",
-            "kind": "number"
-          },
-          "op": "eq",
-          "right": {
-            "name": "b",
-            "node": "Read.SpentMax",
-            "kind": "number"
-          }
-        }
-      },
-      "action": {
-        "type": "DoNothing"
-      }
-    },
-    {
       "name": "Cm.All4",
       "recognition": {
         "type": "AliceCompare",
@@ -19885,7 +19863,6 @@
           "Sig.Commission",
           "Cm.DailyAgree",
           "Cm.SpentAgree",
-          "Cm.SpentFull",
           "Gift.Claimable"
         ]
       },
@@ -19932,7 +19909,7 @@
         "type": "And",
         "all_of": [
           "Sig.Commission",
-          "Cm.SpentFull",
+          "Cm.SpentAgree",
           "Gift.Claimable"
         ]
       },

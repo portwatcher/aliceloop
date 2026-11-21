@@ -1230,3 +1230,44 @@ fixes followed:
 With those fixes the chain from `GuildDaily` to `GuildCheck` passed. The
 commission page read 每日委托奖励 4/4, 原粹树脂消耗 120/120 and
 今日奖励已领取. No engine code changed.
+
+## 2026-11-22: ZZZ unbroken; Genshin held at 2/4 by a full artifact bag
+
+The runs were held until 05:01:30 JST, past the daily reset.
+
+ZZZ (run `20261121T200143Z-d5815b14`) passed every stage from the title in
+one run, with no change: Coffee, Rewards, and Combat down to 2 battery. A
+`Handbook` entry afterwards showed all four activity tiers checked.
+
+Genshin (run `20261121T203541Z-bd2c3e6f`) logged in through the title, but
+the day could not be completed on this account's state:
+
+- Four condensed resin were left from 11-20, so the bench could craft only
+  one (the cap is 5): 60 of the day's 120 resin. The first challenge was
+  won and its reward refused at the F once more (the full artifact bag of
+  11-08, 11-17 and 11-20). With the condensed resin at its cap and the
+  domain refusing claims, the recipe has no other way to spend resin: the
+  day stays at 原粹树脂消耗 60/120 until the owner clears the bag. Five
+  condensed and 140 resin are unspent.
+- `Commission` passed without claiming: it tapped the 历练点 gift only at a
+  full allowance, while 60 resin had already opened two of the four
+  rewards. It now taps whenever resin is spent and the gift is red. Run
+  `20261121T205853Z-c38abe22` claimed the two (原石 ×20, 0/4 → 2/4,
+  长效历练点 unchanged at 714.2). The other two, and Katheryne's bonus that
+  needs 4/4, are not claimed.
+- `GuildWalk` failed: the second leg was walked at 121-127°, inside its
+  20° band, ran into the planters of the house on its left 15 m short of
+  the booth and climbed it. From there her tag is too far to show, so the
+  sweep found nothing. BetterGI's third point is moved 3 m to the right of
+  that leg, onto the open square. The walk then passed twice
+  (`20261121T204938Z-e7703661`, `20261121T205918Z-29bdef47`), the first
+  with a stride at 121° again.
+- `GuildExpedition` collected and re-sent the expeditions.
+  `GuildDaily` had nothing to do (her 每日委托 line is not offered below
+  4/4) and `GuildCheck` reports the page without 今日奖励已领取, which is
+  the true state.
+
+All three changes are recipe data; no engine code changed. A malformed
+harness request (an empty file) made the elevated runner start the desktop
+console, which blocked its queue; the last three runs went through that
+console's `/api/runs` instead.

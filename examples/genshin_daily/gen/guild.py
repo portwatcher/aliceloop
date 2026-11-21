@@ -32,9 +32,15 @@ WORLD = {"roi": "party", "not_empty": True}
 # the guild file's own teleport point the walk ran onto the 猎鹿人's terrace,
 # 6 m south of the street (2026-11-15 05:59, the guild's sign behind its
 # railing). From the landing: 16 m at 144°, 36 m at 127°, then 8 m at 164°.
+# The second leg passes about 4 m from the house on its left, and a leg's
+# heading band is 20° wide: on 2026-11-22 05:45 it was walked at 121-127
+# (11-20: 122-137), ran into that house's planters 15 m short of the booth
+# and climbed it, too far for her tag to show in the sweep. BetterGI's third
+# point is therefore moved 3 m to the right of the leg, onto the open
+# square: 16 m at 144°, 37 m at 132°, then 7 m at 144°.
 KEY_X = 88  # let go of a wall
 LANDING = (-872.75, 2275.5)
-ROUTE = [LANDING, (-882.1455078125, 2262.399658203125), (-911.3125, 2240.5625), (-913.51, 2232.67)]
+ROUTE = [LANDING, (-882.1455078125, 2262.399658203125), (-909.5, 2238.2), (-913.51, 2232.67)]
 
 
 def screens():

@@ -2,10 +2,15 @@
 
 - `Commission`: read 每日委托奖励 x/4 and 原粹树脂消耗 a/b (each read by two
   crops that must agree); skip on an observed 4/4. Otherwise, while the
-  right end of the 历练点阶段奖励 row shows its red gift and the day's resin
-  allowance is full (a = b), tap the gift once (spends 长效历练点; it
-  claimed 0/4 → 4/4 in one tap on 2026-10-26), close the 获得 receipt by its
-  点击空白区域继续 text, and finish on an observed 4/4.
+  right end of the 历练点阶段奖励 row shows its red gift, tap the gift once
+  (spends 长效历练点; it claimed 0/4 → 4/4 in one tap on 2026-10-26), close
+  the 获得 receipt by its 点击空白区域继续 text, and finish on an observed
+  4/4 or on the page without a red gift. Every 30 resin spent opens one
+  reward, so a day that could spend only part of its allowance still
+  claims what is open (60/120 with two rewards open on 2026-11-22, the
+  domain claim refused by a full artifact bag and the condensed resin at
+  its cap of 5: until then the tap waited for a = b and those two rewards
+  stayed unclaimed).
 - `Guild`: 领取奖励 on that page opens the 冒险家协会 detail on the map, whose
   pending list names both 每日委托奖励 and 探索派遣奖励 (expeditions are
   claimed at Katheryne in this client: the handbook has no 探索派遣 tab);
@@ -51,8 +56,7 @@ def build():
     ocr("Read.Points", r"[\d.]+", [700, 676, 140, 40], replace=[[r"^\D*([\d.]+)$", "$1"]])
     color("Gift.Claimable", [1268, 605, 44, 44], [150, 60, 40], [200, 110, 90], 600)
     point("Pt.Gift", 1290, 627)
-    for name, left, right in (("Cm.DailyAgree", "Read.Daily", "Read.Daily2"), ("Cm.SpentAgree", "Read.Spent", "Read.Spent2"),
-                              ("Cm.SpentFull", "Read.Spent", "Read.SpentMax")):
+    for name, left, right in (("Cm.DailyAgree", "Read.Daily", "Read.Daily2"), ("Cm.SpentAgree", "Read.Spent", "Read.Spent2")):
         add({"name": name, "recognition": {"type": "AliceCompare", "compare": {
             "left": number("a", left), "op": "eq", "right": number("b", right)}}, "action": {"type": "DoNothing"}})
     add({"name": "Cm.All4", "recognition": {"type": "AliceCompare", "compare": {
@@ -74,13 +78,13 @@ def build():
           {"readings": [text("seen", "Lbl.BookSeen"), text("tab", "Lbl.BookCommissionTab")],
            "when": {"all": [{"roi": "seen", "equals": "见闻"}, {"roi": "tab", "equals": "委托"}]}, "click": "tab"},
           lst, err, post=1500, max_hit=2)
-    # Below 4/4 with the day's allowance full and the gift red: snapshot,
-    # then one tap on the gift.
+    # Below 4/4 with resin spent and the gift red: snapshot, then one tap
+    # on the gift.
     add({"name": "CM.Snap", "recognition": {"type": "And", "all_of": ["Sig.Commission", "Cm.DailyAgree", "Cm.SpentAgree",
-                                                                    "Cm.SpentFull", "Gift.Claimable"]},
+                                                                    "Gift.Claimable"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "commission_before", "readings": readings}},
          "next": refs("CM.Claim"), "on_error": err, "timeout_ms": 10000, "post_delay_ms": 0, "max_hit": 1})
-    gated("CM.Claim", {"type": "And", "all_of": ["Sig.Commission", "Cm.SpentFull", "Gift.Claimable"]},
+    gated("CM.Claim", {"type": "And", "all_of": ["Sig.Commission", "Cm.SpentAgree", "Gift.Claimable"]},
           {"readings": [number("daily", "Read.Daily"), presence("red", "Gift.Claimable"), presence("gift", "Pt.Gift"),
                         number("spent", "Read.Spent"), number("spent_max", "Read.SpentMax")],
            "when": {"all": [{"roi": "daily", "min": 0, "max": 3}, {"roi": "red", "not_empty": True}, {"roi": "gift", "not_empty": True},
