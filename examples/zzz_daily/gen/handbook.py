@@ -22,7 +22,7 @@ def readings():
     # cards, the claimable one's button reads 领取×01, claimed ones 已领取×02,
     # the round back arrow top left); the run stopped on it as unknown. A
     # second one (决战于黎明之前, 2026-11-20) says 累计签到 instead.
-    ocr("Read.LoginDays", "累计(登录|签到)", R_MENU)
+    ocr("Read.LoginDays", r"累计(登录|签到)\d+[天日]", R_MENU)
     ocr("Read.LoginDayClaim", "^领取", [430, 505, 830, 48])
     ocr("Read.CoffeeSpeaker", "曼大师", [540, 525, 200, 32])
     ocr("Read.CloseHint", "点击.{0,4}(关闭|继续)", R_MENU)

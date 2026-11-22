@@ -10825,6 +10825,91 @@
       }
     },
     {
+      "name": "Read.MapCondensedAt200",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          940,
+          24,
+          32,
+          32
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "[^0-9]",
+              ""
+            ],
+            [
+              "^0+(\\d)",
+              "$1"
+            ]
+          ],
+          "only_rec": true
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cr.AgreeAt200",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.MapCondensedAt200",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "condensed2",
+            "node": "Read.MapCondensed2",
+            "kind": "number"
+          }
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cr.FullAt200",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.MapCondensedAt200",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "5"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Cr.EnoughAt200",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Map",
+          "Cr.AgreeAt200",
+          "Cr.FullAt200"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Cr.CannotCraft",
       "recognition": {
         "type": "And",
@@ -10844,6 +10929,7 @@
         "type": "Or",
         "any_of": [
           "Cr.Enough",
+          "Cr.EnoughAt200",
           "Cr.CannotCraft"
         ]
       },

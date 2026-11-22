@@ -57,8 +57,20 @@ def build():
     add({"name": "Cr.ResinLow", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("resin", "Read.MapResin"), "op": "lt", "value": "60"}}, "action": {"type": "DoNothing"}})
     combo("Cr.Enough", "And", ["Sig.Map", "Cr.Agree", "Cr.Full"])
+    # At 200/200 the count sits at x 941 and crop 1 cuts it: five condensed
+    # read as nothing, the day went to the bench and the panel's count did
+    # not read either (2026-11-23 05:40, two optional failures and three
+    # minutes for a craft the cap of 5 forbids). A third recognition-only
+    # crop on that position, agreeing with the detection crop, skips too.
+    ocr("Read.MapCondensedAt200", r"^\d+$", [940, 24, 32, 32], only_rec=True, replace=digits)
+    add({"name": "Cr.AgreeAt200", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("condensed", "Read.MapCondensedAt200"), "op": "eq", "right": number("condensed2", "Read.MapCondensed2")}},
+        "action": {"type": "DoNothing"}})
+    add({"name": "Cr.FullAt200", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("condensed", "Read.MapCondensedAt200"), "op": "gte", "value": "5"}}, "action": {"type": "DoNothing"}})
+    combo("Cr.EnoughAt200", "And", ["Sig.Map", "Cr.AgreeAt200", "Cr.FullAt200"])
     combo("Cr.CannotCraft", "And", ["Sig.Map", "Read.MapResin", "Cr.ResinLow"])
-    combo("Cr.NoCraft", "Or", ["Cr.Enough", "Cr.CannotCraft"])
+    combo("Cr.NoCraft", "Or", ["Cr.Enough", "Cr.EnoughAt200", "Cr.CannotCraft"])
     lst, err = refs("CR.Read", "CR.OpenMap", "CR.Wait"), refs("CR.Blocked")
     entry("Craft", lst, err)
     gated("CR.OpenMap", scr("world"), {"readings": [text("party", "Read.Party")], "when": WORLD, "key": KEY_M},

@@ -6306,6 +6306,31 @@
       "type": "Custom"
     }
   },
+  "Cr.AgreeAt200": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.MapCondensedAt200",
+            "kind": "number"
+          },
+          "op": "eq",
+          "right": {
+            "name": "condensed2",
+            "node": "Read.MapCondensed2",
+            "kind": "number"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Cr.CannotCraft": {
     "action": {
       "param": {},
@@ -6338,6 +6363,22 @@
       "type": "And"
     }
   },
+  "Cr.EnoughAt200": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Map",
+          "Cr.AgreeAt200",
+          "Cr.FullAt200"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Cr.Full": {
     "action": {
       "param": {},
@@ -6359,6 +6400,27 @@
       "type": "Custom"
     }
   },
+  "Cr.FullAt200": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "condensed",
+            "node": "Read.MapCondensedAt200",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "5"
+        }
+      },
+      "type": "Custom"
+    }
+  },
   "Cr.NoCraft": {
     "action": {
       "param": {},
@@ -6368,6 +6430,7 @@
       "param": {
         "any_of": [
           "Cr.Enough",
+          "Cr.EnoughAt200",
           "Cr.CannotCraft"
         ]
       },
@@ -24887,6 +24950,37 @@
           20,
           85,
           40
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.MapCondensedAt200": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "only_rec": true,
+        "replace": [
+          [
+            "[^0-9]",
+            ""
+          ],
+          [
+            "^0+(\\d)",
+            "$1"
+          ]
+        ],
+        "roi": [
+          940,
+          24,
+          32,
+          32
         ]
       },
       "type": "OCR"

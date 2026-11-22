@@ -1271,3 +1271,36 @@ All three changes are recipe data; no engine code changed. A malformed
 harness request (an empty file) made the elevated runner start the desktop
 console, which blocked its queue; the last three runs went through that
 console's `/api/runs` instead.
+
+## 2026-11-23: ZZZ unbroken; Genshin spent nothing, its artifact bag at 2720/2700
+
+The runs were held until 05:01:30 JST, past the daily reset.
+
+ZZZ (run `20261122T200136Z-f41a9781`) passed every stage from the title in
+one run: the day's 累计签到 reward, Coffee, Rewards, and Combat from 318 down
+to 0 battery. The `Handbook` entry afterwards failed on an ambiguous screen:
+Monday's weekly list reads 累计登录次数 1/4, which the 7-day login page's
+signature 累计(登录|签到) also matched. The signature now includes the day
+count (累计登录7天, 累计签到7日). It matches the event frames of 11-17,
+11-20 and 11-23 and not the handbook. The entry then passed
+(`20261122T203831Z-4af68157`) with all four activity tiers checked.
+
+Genshin (run `20261122T203908Z-d604e272`) could spend no resin at all:
+
+- The inventory's artifact tab reads 圣遗物 2720/2700. That is the cause of
+  the claims refused at the F on 11-08, 11-17, 11-20, 11-22 and today.
+- Five condensed resin and 200/200 resin: the bench cannot craft at the
+  cap, and the domain refuses the claim. The commission page stayed at
+  每日委托奖励 0/4 and 原粹树脂消耗 0/120, so nothing was open for
+  `Commission` to claim and Katheryne offered no bonus.
+- `GuildWalk` passed in the full run (the third pass since the 11-22
+  waypoint change), and `GuildExpedition` collected and re-sent the
+  expeditions.
+- At 200/200 the map's condensed count sits at x 941, outside the first
+  crop: five read as nothing, so the bench chain ran, and `CraftOpen` and
+  `CraftMake` failed (optional) on a panel that cannot craft. A third crop
+  on that position now skips the chain. On the 14 most recent map frames it
+  hits today's alone; it has not run live.
+
+Both changes are recipe data; no engine code changed. The Genshin daily
+stays incomplete until the owner clears the artifact bag.
