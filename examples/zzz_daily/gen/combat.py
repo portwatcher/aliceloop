@@ -38,8 +38,11 @@ def build():
           g_list, g_err, post=1500, max_hit=2)
     # Combat Simulation list (observed 2026-10-27): 养成材料; the first row
     # 基础材料 (20-100) with its own 前往 (former YAML point 1474,477).
-    ocr("Read.BasicRow", "^基础材料$", [340, 245, 220, 40])
-    ocr("Read.BasicGo", "^前往$", [890, 298, 185, 42])
+    # An event banner above the rows (「数据悬赏」, 2026-11-28) moves the
+    # row 62 px down, so both crops span the row with and without it; the
+    # second row's 前往 stays below the taller crop.
+    ocr("Read.BasicRow", "^基础材料$", [340, 245, 220, 105])
+    ocr("Read.BasicGo", "^前往$", [890, 298, 185, 105])
     gated("CB.Basic", scr("sim_list"),
           {"readings": [text("row", "Read.BasicRow"), text("go", "Read.BasicGo")],
            "when": {"all": [{"roi": "row", "equals": "基础材料"}, {"roi": "go", "equals": "前往"}]}, "click": "go"},
