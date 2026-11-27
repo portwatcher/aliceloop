@@ -15197,13 +15197,13 @@
         "type": "OCR",
         "roi": [
           0,
-          120,
+          50,
           1340,
-          420
+          490
         ],
         "ocr": {
           "expected": [
-            "凯瑟琳|瑟琳|接待员"
+            "凯瑟琳|瑟琳|接待员|^凯$|冒险家协"
           ]
         }
       },
@@ -17702,6 +17702,9 @@
           "node": "KW.Drop"
         },
         {
+          "node": "KW.Lead"
+        },
+        {
           "node": "KW.Reset"
         }
       ],
@@ -17712,6 +17715,49 @@
       ],
       "timeout_ms": 30000,
       "post_delay_ms": 0
+    },
+    {
+      "name": "KW.Lead",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 49
+        }
+      },
+      "next": [
+        {
+          "node": "KW.Reset"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1000,
+      "max_hit": 1
     },
     {
       "name": "KW.Reset",
@@ -27265,6 +27311,38 @@
       }
     },
     {
+      "name": "Rs.Pos2",
+      "recognition": {
+        "type": "AliceCompare",
+        "compare": {
+          "left": {
+            "name": "condensed2",
+            "node": "Read.ResultCondensed2",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "1"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Rs.HasCondensed2",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.Result",
+          "Icon.Condensed",
+          "Rs.Pos2"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Rs.HasResin",
       "recognition": {
         "type": "And",
@@ -27283,6 +27361,7 @@
         "type": "Or",
         "any_of": [
           "Rs.HasCondensed",
+          "Rs.HasCondensed2",
           "Rs.HasResin"
         ]
       },

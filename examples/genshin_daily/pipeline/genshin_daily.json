@@ -12112,6 +12112,7 @@
     "next": [
       "KW.Seen",
       "KW.Drop",
+      "KW.Lead",
       "KW.Reset"
     ],
     "on_error": [
@@ -16421,6 +16422,61 @@
         ]
       },
       "type": "And"
+    },
+    "timeout": 30000
+  },
+  "KW.Lead": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "party",
+            "not_empty": true
+          },
+          "key": 49,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "KW.Reset"
+    ],
+    "on_error": [
+      "KW.Blocked"
+    ],
+    "post_delay": 1000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "world"
+          ]
+        }
+      },
+      "type": "Custom"
     },
     "timeout": 30000
   },
@@ -24802,13 +24858,13 @@
     "recognition": {
       "param": {
         "expected": [
-          "凯瑟琳|瑟琳|接待员"
+          "凯瑟琳|瑟琳|接待员|^凯$|冒险家协"
         ],
         "roi": [
           0,
-          120,
+          50,
           1340,
-          420
+          490
         ]
       },
       "type": "OCR"
@@ -25868,6 +25924,22 @@
       "type": "And"
     }
   },
+  "Rs.HasCondensed2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.Result",
+          "Icon.Condensed",
+          "Rs.Pos2"
+        ]
+      },
+      "type": "And"
+    }
+  },
   "Rs.HasResin": {
     "action": {
       "param": {},
@@ -25881,6 +25953,27 @@
         ]
       },
       "type": "And"
+    }
+  },
+  "Rs.Pos2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceCompare",
+        "custom_recognition_param": {
+          "left": {
+            "name": "condensed2",
+            "node": "Read.ResultCondensed2",
+            "kind": "number"
+          },
+          "op": "gte",
+          "value": "1"
+        }
+      },
+      "type": "Custom"
     }
   },
   "Rs.Resin40": {
@@ -25914,6 +26007,7 @@
       "param": {
         "any_of": [
           "Rs.HasCondensed",
+          "Rs.HasCondensed2",
           "Rs.HasResin"
         ]
       },

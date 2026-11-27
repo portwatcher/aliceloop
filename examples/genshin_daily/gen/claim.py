@@ -203,8 +203,16 @@ def result():
     add({"name": "Icon.Condensed", "recognition": {"type": "TemplateMatch", "roi": [1050, 10, 260, 60],
          "image": {"templates": ["result_condensed.png"], "threshold": [0.8], "method": 5}}, "action": {"type": "DoNothing"}})
     combo("Rs.HasCondensed", "And", ["Sig.Result", "Icon.Condensed", "Rs.Agree"])
+    # The icon already rules out the 须臾树脂 count at 0, so the second crop
+    # alone may count what is left: on 2026-11-28 05:41 the first crop read
+    # the 2 left as "3" at score 0.12 on the probe's frame (it had read 2
+    # on the claim's verify frame a second before), the crops disagreed,
+    # and the loop ended with two condensed unspent.
+    add({"name": "Rs.Pos2", "recognition": {"type": "AliceCompare", "compare": {
+        "left": number("condensed2", "Read.ResultCondensed2"), "op": "gte", "value": "1"}}, "action": {"type": "DoNothing"}})
+    combo("Rs.HasCondensed2", "And", ["Sig.Result", "Icon.Condensed", "Rs.Pos2"])
     combo("Rs.HasResin", "And", ["Sig.Result", "Rs.Resin40"])
-    add({"name": "Rs.Spent", "recognition": {"type": "Or", "any_of": ["Rs.HasCondensed", "Rs.HasResin"]},
+    add({"name": "Rs.Spent", "recognition": {"type": "Or", "any_of": ["Rs.HasCondensed", "Rs.HasCondensed2", "Rs.HasResin"]},
          "action": {"type": "DoNothing"}, "inverse": True})
 
 

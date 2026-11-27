@@ -16,7 +16,7 @@ Katheryne at the 冒险家协会, then her rewards. All of it passed live on
 """
 
 from bench import reckon
-from genshin import ESC, F1, F_KEY, KEY_S, KEY_W, MMB, SPACE, add, blocked, color, combo, done, entry, gated, number, ocr, refs, scr, screen, text, wait
+from genshin import ESC, F1, F_KEY, KEY_1, KEY_S, KEY_W, MMB, SPACE, add, blocked, color, combo, done, entry, gated, number, ocr, refs, scr, screen, text, wait
 
 WORLD = {"roi": "party", "not_empty": True}
 
@@ -212,7 +212,14 @@ def walk():
     # name and left the title (2026-11-17 20:54, heading 154 at the booth),
     # the walk went on into the door and climbed it, so either line counts
     # (OCR also split them as "会接待员" and "琳", 21:10).
-    ocr("Read.KathTag", "凯瑟琳|瑟琳|接待员", [0, 120, 1340, 420])
+    # From the foot of the stairs below her booth (2026-11-28 05:43, the walk
+    # a few metres short) her tag stands at y 85-130, above the old crop's
+    # 120: the sweep passed her three times. The crop starts at 50. Behind a
+    # pillar (06:05, after a climb at the end of the walk) only "凯" and
+    # "冒险家协" showed, on the two sweep frames before she left the view,
+    # so those count too. The pattern hits none of 167 other world frames
+    # but one where she really stood in view.
+    ocr("Read.KathTag", "凯瑟琳|瑟琳|接待员|^凯$|冒险家协", [0, 50, 1340, 490])
     combo("Kw.Seen", "And", ["Sig.World", "Read.KathPrompt"])
     guard = {"readings": [text("party", "Read.Party")], "when": WORLD}
     err = refs("KW.Blocked")
@@ -242,6 +249,15 @@ def walk():
     # The last leg's three extra strides carried the walk past the booth and
     # onto its roof (21:11); one extra, then the camera sweep for her tag.
     first = reckon("KW", "Kd", ROUTE, ("KW.Seen", "KW.Approach", "KW.Drop"), err, after=("KW.Sweep",), extra=1)
-    entry("GuildWalk", refs("KW.Seen", "KW.Drop", "KW.Reset"), err)
+    entry("GuildWalk", refs("KW.Seen", "KW.Drop", "KW.Lead", "KW.Reset"), err)
+    # The route was walked with 桑多涅 in front (slot 1). The domain's last
+    # fight leaves whoever finished it in front: on 2026-11-28 八重神子 ended
+    # the walk at the foot of the booth's stairs and 迪奥娜, whose low camera
+    # looks through the tavern's terrace tables, ended it among them; the
+    # sweep saw no tag either time. Slot 1 is brought to the front first,
+    # unconditionally: 1 on an active slot 1 does nothing, and the slot
+    # boxes' white counts (Slot{n}.Inactive) read 358-496 for the active box
+    # and the others alike on that day's frames.
+    gated("KW.Lead", scr("world"), dict(guard, key=KEY_1), refs("KW.Reset"), err, post=1000, max_hit=1)
     gated("KW.Reset", scr("world"), dict(guard, key=MMB), refs(first), err, post=1200, max_hit=1)
     blocked("KW.Blocked", "unknown_screen", "guild: no 凯瑟琳 prompt at the end of BetterGI's route from the city waypoint", [])

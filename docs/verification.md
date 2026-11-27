@@ -1304,3 +1304,52 @@ Genshin (run `20261122T203908Z-d604e272`) could spend no resin at all:
 
 Both changes are recipe data; no engine code changed. The Genshin daily
 stays incomplete until the owner clears the artifact bag.
+
+## 2026-11-28: both dailies complete, every reward claimed
+
+The runs were held until 05:01:30 JST, past the daily reset.
+
+ZZZ (run `20261127T200141Z-9d22ad52`) passed Video, Lottery, Coffee (battery
+240 → 320) and Rewards, then `Combat` stopped on the Combat Simulation
+list: the 「数据悬赏」 event puts a banner above the rows and moves
+基础材料 and its 前往 62 px down, out of both crops. The crops now span the
+row with and without the banner. A `Combat` entry
+(`20261127T201354Z-7b41c0d1`) then went 320 → 2, and a `Handbook` entry
+showed all four activity tiers checked.
+
+The Genshin artifact bag had been cleared (2440/2700 after the day's
+claims), so the day could spend its resin again. Run
+`20261127T203347Z-c6ae5d94` crafted 3 (condensed 0 → 3, resin 200 → 20),
+won and claimed once (3 → 2) and passed `Commission` (0/4 → 4/4, 120/120).
+Two things failed:
+
+- The challenge loop ended with two condensed left. On the probe's frame
+  the first result-page crop read the 2 as "3" at score 0.12, although it
+  had read 2 on the claim's verify frame a second earlier, so the two crops
+  disagreed. With the condensed icon in the bar, the second crop alone now
+  counts what is left. On the past probe frames it ends the loop where the
+  old condition did and continues on that day's frame. Run
+  `20261127T204746Z-5fd35aeb` then repeated the loop twice and spent both
+  (2 → 1, then 1 → 0).
+- `GuildWalk` failed three times, with 八重神子, 迪奥娜 and then 桑多涅 in
+  front. The last fight leaves whoever finished it in front, and the route
+  was walked with 桑多涅. 八重神子 ended at the foot of the booth's stairs,
+  where her tag stands at y 85-130, above the crop's 120. 迪奥娜, whose low
+  camera looks through the tavern's terrace tables, ended among them. 桑多涅
+  climbed a wall at the end of the last leg; after the drop, a pillar left
+  only 凯 and 冒险家协 on the two sweep frames before the tag left the view.
+  The walk now brings slot 1 to the front first, the tag crop starts at
+  y 50, and 凯 or 冒险家协 alone count. The slot boxes' white counts could
+  not tell the active slot (358-496 for every box), so 1 is pressed
+  unconditionally. The broader pattern hits none of 167 other world frames,
+  except one where she really stood in view.
+
+The guild chain then passed in one go (`20261127T210859Z-5fdece99`): the
+walk reached her prompt without a sweep, and `GuildDaily` and
+`GuildExpedition` collected her bonus and the expeditions and re-sent them.
+The commission page read 每日委托奖励 4/4, 原粹树脂消耗 120/120 and
+今日奖励已领取, with all four 历练点 stages checked. The crop and pattern
+changes for her tag were not exercised by that pass. About 22 resin are
+left, below one claim.
+
+All four changes are recipe data; no engine code changed.
