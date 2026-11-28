@@ -161,8 +161,12 @@ def chain(prefix, done_node, reason, extra=(), scan=False):
     # A hot update after the first click runs 资源完整性校验 and 加载配置数据中,
     # then shows the title again (2026-11-11 02:53, resource R19916124 →
     # R20245314); three clicks were spent before it, so six are allowed.
+    # The hint can turn into 加载配置数据中 between the screen check and the
+    # step's own capture (2026-11-29 05:12, client 3.3.0): the step then
+    # finds no 点击进入游戏 and goes back to the list, whose Wait outlasts
+    # the loading, instead of stopping on a blocker.
     gated(prefix + ".Enter", scr("title"), {"readings": [text("enter", "Read.Title")], "when": {"roi": "enter", "contains": "点击进入游戏"}, "click": "enter"},
-          lst, err, post=5000, max_hit=6)
+          lst, lst, post=5000, max_hit=6)
     wait(prefix + ".Wait", lst, err, 40)
     blocked(prefix + ".Blocked", "unknown_screen", reason, lst)
     return lst, err

@@ -3237,7 +3237,58 @@
       ],
       "on_error": [
         {
-          "node": "HB.Blocked"
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveEditor"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
+          "node": "HB.LeaveLottery"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.Obtained"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
         }
       ],
       "timeout_ms": 30000,
@@ -5809,7 +5860,67 @@
       ],
       "on_error": [
         {
-          "node": "CF.A.Blocked"
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.Skip"
+        },
+        {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveEditor"
+        },
+        {
+          "node": "CF.A.LeaveSim"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CF.A.LeaveLottery"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
         }
       ],
       "timeout_ms": 30000,
@@ -9451,7 +9562,67 @@
       ],
       "on_error": [
         {
-          "node": "VD.A.Blocked"
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveEditor"
+        },
+        {
+          "node": "VD.A.LeaveSim"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveLottery"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
         }
       ],
       "timeout_ms": 30000,
@@ -14998,7 +15169,67 @@
       ],
       "on_error": [
         {
-          "node": "LT.A.Blocked"
+          "node": "LT.Start"
+        },
+        {
+          "node": "LT.Skip"
+        },
+        {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
+          "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveEditor"
+        },
+        {
+          "node": "LT.A.LeaveSim"
+        },
+        {
+          "node": "LT.A.LeaveVideo"
+        },
+        {
+          "node": "LT.A.LeaveVideoTalk"
+        },
+        {
+          "node": "LT.A.LeaveLottery"
+        },
+        {
+          "node": "LT.A.LeaveCoffee"
+        },
+        {
+          "node": "LT.A.CoffeeTalk"
+        },
+        {
+          "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
+        },
+        {
+          "node": "LT.A.ClaimMonthly"
+        },
+        {
+          "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Enter"
+        },
+        {
+          "node": "LT.A.Wait"
         }
       ],
       "timeout_ms": 30000,
@@ -19203,7 +19434,70 @@
       ],
       "on_error": [
         {
-          "node": "RW.A.Blocked"
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveEditor"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.Obtained"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
         }
       ],
       "timeout_ms": 30000,
@@ -21607,7 +21901,58 @@
       ],
       "on_error": [
         {
-          "node": "CB.A.Blocked"
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveEditor"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
         }
       ],
       "timeout_ms": 30000,
