@@ -1398,3 +1398,12 @@ passed in one go. Both cancels ran (桑多涅 was still down), the sweep took
 the next run's `Heal` reaches a statue.
 
 All five changes are recipe data; no engine code changed.
+
+Afterwards the engine gained the reading the panel needed: a text or
+number reading of an `Or` node is its first branch that hit, with that
+branch's text and box (contract R5). Before, a reading of an `Or` was its
+combined box without text, so a count could not fall back to a second crop.
+The craft panel's count is now the `Or` of the two crops: recognition-only
+[1062,24,44,34], which misses 11-28's 0, and [1060,24,60,34], which misses
+11-29's. Read through the engine's own observation, it gives the right
+count on all 45 saved panel, snapshot and final frames. It has not run live.

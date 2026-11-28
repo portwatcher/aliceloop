@@ -175,9 +175,10 @@ func (f frameObserver) Observe(name string) (node.Observation, error) {
 }
 
 // observation keeps the filtered results: for OCR those matching expected,
-// with their text; for other algorithms their boxes; for And/Or the
-// combined box. A color match also carries its matched pixel count, hit or
-// not.
+// with their text; for other algorithms their boxes; for an Or its first
+// branch that hit (orBranchBoxes), so an OCR branch keeps its text; for an
+// And the combined box. A color match also carries its matched pixel
+// count, hit or not.
 func observation(d *maa.RecognitionDetail) node.Observation {
 	if d == nil {
 		return node.Observation{}
@@ -192,6 +193,9 @@ func observation(d *maa.RecognitionDetail) node.Observation {
 				obs.Boxes = append(obs.Boxes, b)
 			}
 		}
+	}
+	if len(obs.Boxes) == 0 && d.Algorithm == string(maa.RecognitionTypeOr) {
+		obs.Boxes, _ = orBranchBoxes(d.DetailJson)
 	}
 	if len(obs.Boxes) == 0 {
 		obs.Boxes = []node.Box{rectBox(d.Box, "")}

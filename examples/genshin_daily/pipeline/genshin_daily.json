@@ -24531,6 +24531,21 @@
     },
     "recognition": {
       "param": {
+        "any_of": [
+          "Read.CraftCondensedA",
+          "Read.CraftCondensedB"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Read.CraftCondensedA": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
         "expected": [
           "^\\d+$"
         ],
@@ -24545,6 +24560,33 @@
           1062,
           24,
           44,
+          34
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.CraftCondensedB": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "only_rec": true,
+        "replace": [
+          [
+            "[^0-9]",
+            ""
+          ]
+        ],
+        "roi": [
+          1060,
+          24,
+          60,
           34
         ]
       },

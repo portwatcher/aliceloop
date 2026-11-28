@@ -13394,7 +13394,7 @@
       }
     },
     {
-      "name": "Read.CraftCondensed",
+      "name": "Read.CraftCondensedA",
       "recognition": {
         "type": "OCR",
         "roi": [
@@ -13415,6 +13415,46 @@
           ],
           "only_rec": true
         }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.CraftCondensedB",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1060,
+          24,
+          60,
+          34
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "[^0-9]",
+              ""
+            ]
+          ],
+          "only_rec": true
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.CraftCondensed",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Read.CraftCondensedA",
+          "Read.CraftCondensedB"
+        ]
       },
       "action": {
         "type": "DoNothing"

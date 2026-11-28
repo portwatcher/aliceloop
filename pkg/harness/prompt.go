@@ -26,7 +26,7 @@ const Guide = `You build an AliceLoop recipe for a PC or Android game: a MaaFram
 1. Every consequential input is an AliceRequire on a fresh frame with readings for the evidence it needs. A Maa Click acts on a box found before pre_delay without re-checking.
 2. Fixed points (a button that is always at one place) are DirectHit readings with a measured roi: Maa returns the roi as the box.
 3. Every screen has a signature node. Loading and transition frames are "unknown"; an AliceScreen may expect "unknown" to wait through them. Never write a signature so loose that two screens hit at once.
-4. A number that gates anything is read by two OCR crops that must agree (AliceCompare eq) before it is trusted; read numbers with only_rec on a tight roi.
+4. A number that gates anything is read by two OCR crops that must agree (AliceCompare eq) before it is trusted; read numbers with only_rec on a tight roi. A count one crop sometimes misreads (a lone digit) can be read through an Or of two crops: a reading of an Or is its first branch that hit, with that branch's text and box.
 5. Spending goes through AliceSnapshot → input → AliceVerifyDelta. The recipe's avoid lists every label that must never be pressed (real-money purchases, refills of premium currency).
 6. Observe one screen without input (screenshot, ocr, test_node) before a step that acts on it is enabled. Cards move and texts drift between game versions: measure on the current client, never from memory or the web.
 7. Prefer OCR labels to templates; use crop_template for icons without text. Keep rois tight but with margin for small layout shifts.

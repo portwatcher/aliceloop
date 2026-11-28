@@ -181,11 +181,14 @@ def craft():
     ocr("Read.CraftCount", r"^\d+$", [1050, 508, 160, 38], replace=[[r"^合成次数\s*(\d+)$", "$1"]])
     # The icon joins the digit: "?0" (2026-10-28 03:39). With detection over
     # [1060,24,60,34] a lone 0 read "o" (2026-11-29 05:50: CraftOpen failed
-    # and nothing was crafted); recognition only over [1062,24,44,34] reads
-    # 14 of the 15 saved panels (that one too) and 24 of 27 snapshot
-    # frames, against 11 and 22 before. A reading cannot yet fall back to
-    # a second crop.
-    ocr("Read.CraftCondensed", r"^\d+$", [1062, 24, 44, 34], only_rec=True, replace=[[r"[^0-9]", ""]])
+    # and nothing was crafted). No single crop reads every saved panel:
+    # recognition only over [1062,24,44,34] misses 2026-11-28's 0, over
+    # [1060,24,60,34] 2026-11-29's. The count is their Or, which reads as
+    # the first crop that hit (contract R5).
+    digits = [[r"[^0-9]", ""]]
+    ocr("Read.CraftCondensedA", r"^\d+$", [1062, 24, 44, 34], only_rec=True, replace=digits)
+    ocr("Read.CraftCondensedB", r"^\d+$", [1060, 24, 60, 34], only_rec=True, replace=digits)
+    combo("Read.CraftCondensed", "Or", ["Read.CraftCondensedA", "Read.CraftCondensedB"])
     ocr("Read.CraftResin", r"^\d+$", [1150, 24, 130, 34], replace=[[r"^(\d+)\s*/\s*\d+$", "$1"]])
     ocr("Read.ResinPer", r"^\d+$", [975, 758, 90, 30], replace=[[r"^\d+\s*/\s*(\d+)$", "$1"]])
     ocr("Lbl.CraftGo", "^合成$", [1390, 828, 140, 40])
