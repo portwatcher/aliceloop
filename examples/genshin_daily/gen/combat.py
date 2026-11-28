@@ -123,7 +123,11 @@ def build():
     # 2026-10-27): never 确认 — 取消, then leave the domain (a member fell).
     ocr("Read.ReviveAsk", "使用道具复苏角色", [500, 170, 600, 90])
     combo("Cb.Revive", "And", ["Read.ReviveAsk", "Lbl.Cancel"])
-    b_list, b_err = refs("CB.ReviveCancel", "CB.FailedLeave", "DM.ExitConfirm", "CB.Leave", "CB.B.Wait"), refs("CB.F.Blocked")
+    # A challenge can still be won while the bail runs (2026-11-29 06:37:
+    # 桑多涅 fell, the dialog was cancelled, and the summons finished the
+    # last enemy; the bail then found neither a countdown nor a dialog and
+    # stopped on a won challenge): CB.Won ends the bail as a win.
+    b_list, b_err = refs("CB.Won", "CB.ReviveCancel", "CB.FailedLeave", "DM.ExitConfirm", "CB.Leave", "CB.B.Wait"), refs("CB.F.Blocked")
     entry("Bail", b_list, b_err)
     gated("CB.ReviveCancel", {"type": "And", "all_of": ["Cb.Revive"]},
           {"readings": [text("ask", "Read.ReviveAsk"), text("cancel", "Lbl.Cancel")],

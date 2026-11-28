@@ -1241,6 +1241,7 @@
       "type": "DoNothing"
     },
     "next": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -1937,6 +1938,7 @@
     },
     "max_hit": 20,
     "next": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -2095,6 +2097,7 @@
     },
     "max_hit": 1,
     "next": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -2444,6 +2447,7 @@
     },
     "max_hit": 2,
     "next": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -2513,6 +2517,7 @@
     },
     "max_hit": 2,
     "next": [
+      "CB.Won",
       "CB.ReviveCancel",
       "CB.FailedLeave",
       "DM.ExitConfirm",
@@ -9643,6 +9648,73 @@
     },
     "timeout": 120000
   },
+  "FR.Lead": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "exit",
+              "node": "Read.AutoExit",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "exit",
+                "contains": "自动退出"
+              }
+            ]
+          },
+          "key": 49,
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "FR.Revive",
+      "FR.Reset"
+    ],
+    "on_error": [
+      "RW.Blocked"
+    ],
+    "post_delay": 1000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
   "FR.Reset": {
     "action": {
       "param": {
@@ -9710,6 +9782,71 @@
         "all_of": [
           "Sig.World",
           "Read.AutoExit"
+        ]
+      },
+      "type": "And"
+    },
+    "timeout": 30000
+  },
+  "FR.Revive": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "ask",
+              "node": "Read.ReviveAsk",
+              "kind": "text"
+            },
+            {
+              "name": "cancel",
+              "node": "Lbl.Cancel",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ask",
+                "contains": "复苏"
+              },
+              {
+                "roi": "cancel",
+                "equals": "取消"
+              }
+            ]
+          },
+          "click": "cancel",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "FR.Reset"
+    ],
+    "on_error": [
+      "RW.Blocked"
+    ],
+    "post_delay": 1000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Cb.Revive"
         ]
       },
       "type": "And"
@@ -9953,7 +10090,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 13,
+    "max_hit": 26,
     "next": [
       "FR.Seen",
       "FR.Approach",
@@ -10036,7 +10173,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 13,
+    "max_hit": 26,
     "next": [
       "FR.Seen",
       "FR.Approach",
@@ -10119,7 +10256,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 13,
+    "max_hit": 26,
     "next": [
       "FR.Seen",
       "FR.Approach",
@@ -10220,6 +10357,7 @@
     },
     "next": [
       "FR.Seen",
+      "FR.Lead",
       "FR.Reset",
       "FR.Wait"
     ],
@@ -16459,6 +16597,7 @@
     },
     "max_hit": 1,
     "next": [
+      "KW.Revive",
       "KW.Reset"
     ],
     "on_error": [
@@ -16532,6 +16671,71 @@
         }
       },
       "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "KW.Revive": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "ask",
+              "node": "Read.ReviveAsk",
+              "kind": "text"
+            },
+            {
+              "name": "cancel",
+              "node": "Lbl.Cancel",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ask",
+                "contains": "复苏"
+              },
+              {
+                "roi": "cancel",
+                "equals": "取消"
+              }
+            ]
+          },
+          "click": "cancel",
+          "avoid": [
+            "原石",
+            "脆弱树脂",
+            "须臾树脂",
+            "刹那树脂",
+            "补充",
+            "祈愿",
+            "分解",
+            "强化",
+            "复苏"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 1,
+    "next": [
+      "KW.Reset"
+    ],
+    "on_error": [
+      "KW.Blocked"
+    ],
+    "post_delay": 1000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Cb.Revive"
+        ]
+      },
+      "type": "And"
     },
     "timeout": 30000
   },
@@ -24330,6 +24534,7 @@
         "expected": [
           "^\\d+$"
         ],
+        "only_rec": true,
         "replace": [
           [
             "[^0-9]",
@@ -24337,9 +24542,9 @@
           ]
         ],
         "roi": [
-          1060,
+          1062,
           24,
-          60,
+          44,
           34
         ]
       },

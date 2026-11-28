@@ -3,7 +3,7 @@
 the stairs. `ToReward`: W 600 ms steps until an F prompt shows, then stop
 and record the frame (no F); `FindReward` finds the tree from anywhere."""
 
-from genshin import F_KEY, KEY_S, KEY_W, MMB, add, combo, number, screen, blocked, entry, gated, ocr, refs, scr, text, wait
+from genshin import F_KEY, KEY_1, KEY_S, KEY_W, MMB, add, combo, number, screen, blocked, entry, gated, ocr, refs, scr, text, wait
 
 WORLD = {"roi": "party", "not_empty": True}
 KEY_A, KEY_D = 65, 68
@@ -76,7 +76,7 @@ def find():
     # tree passed through the view too small for the match).
     lst = refs("FR.Seen", "FR.Approach", "FR.Sweep", "FR.Stride", "FR.Sweep2", "FR.Stride2", "FR.Sweep3", "FR.Wait")
     err = refs("RW.Blocked")
-    entry("FindReward", refs("FR.Seen", "FR.Reset", "FR.Wait"), err)
+    entry("FindReward", refs("FR.Seen", "FR.Lead", "FR.Reset", "FR.Wait"), err)
     add({"name": "FR.Seen", "recognition": {"type": "And", "all_of": ["Rw.Done"]},
          "action": {"type": "AliceSnapshot", "snapshot": {"id": "reward_prompt", "readings": [number("hp", "Read.HpCur")]}},
          "post_delay_ms": 0})
@@ -87,6 +87,18 @@ def find():
     live = ["Sig.World", "Read.AutoExit"]
     exit_shown = {"roi": "exit", "contains": "自动退出"}
     guard = {"readings": [text("party", "Read.Party"), text("exit", "Read.AutoExit")], "when": {"all": [WORLD, exit_shown]}}
+    # Slot 1 in front first: the fight leaves whoever finished it there, and
+    # 迪奥娜's low camera (2026-11-29 05:55) brought the approach to the foot
+    # of the tree's stairs, where none of the templates matched the trunk
+    # from that height, and the sweep turned away. 1 on an active slot 1
+    # does nothing (the slot boxes cannot tell the active one, guild.py).
+    # With slot 1 fallen, 1 opens 使用道具复苏角色: 取消, never food, and
+    # the walk goes on with whoever is in front.
+    gated("FR.Lead", {"type": "And", "all_of": live}, dict(guard, key=KEY_1), refs("FR.Revive", "FR.Reset"), err, post=1000, max_hit=1)
+    gated("FR.Revive", {"type": "And", "all_of": ["Cb.Revive"]},
+          {"readings": [text("ask", "Read.ReviveAsk"), text("cancel", "Lbl.Cancel")],
+           "when": {"all": [{"roi": "ask", "contains": "复苏"}, {"roi": "cancel", "equals": "取消"}]}, "click": "cancel"},
+          refs("FR.Reset"), err, post=1000, max_hit=1)
     # The camera behind the character, once; then the heading is read.
     gated("FR.Reset", {"type": "And", "all_of": live}, dict(guard, key=MMB), lst, err, post=1200, max_hit=1)
     # The tree in view: aim the camera at it (a tolerance of 50 px, a
@@ -103,8 +115,10 @@ def find():
     # read 346, 136, 355, 136 at one facing (the direction flipped), so the
     # turns undid each other until the run's cap and the challenge was left
     # unclaimed.
+    # A step turned about 14° on 2026-11-29 (thirteen went from the
+    # character's back to her face), so a full turn takes 26.
     for name in ("FR.Sweep", "FR.Sweep2", "FR.Sweep3"):
-        gated(name, {"type": "And", "all_of": live}, dict(guard, move={"dx": 120, "dy": 0}), lst, lst, post=300, max_hit=13,
+        gated(name, {"type": "And", "all_of": live}, dict(guard, move={"dx": 120, "dy": 0}), lst, lst, post=300, max_hit=26,
               timeout=20000, pre=0, rate=0)
     for name in ("FR.Stride", "FR.Stride2"):
         gated(name, {"type": "And", "all_of": live}, dict(guard, key=KEY_W, hold_ms=1500), lst, lst, post=500, max_hit=1)

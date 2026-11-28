@@ -13398,9 +13398,9 @@
       "recognition": {
         "type": "OCR",
         "roi": [
-          1060,
+          1062,
           24,
-          60,
+          44,
           34
         ],
         "ocr": {
@@ -13412,7 +13412,8 @@
               "[^0-9]",
               ""
             ]
-          ]
+          ],
+          "only_rec": true
         }
       },
       "action": {
@@ -17741,6 +17742,63 @@
             "not_empty": true
           },
           "key": 49
+        }
+      },
+      "next": [
+        {
+          "node": "KW.Revive"
+        },
+        {
+          "node": "KW.Reset"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "KW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1000,
+      "max_hit": 1
+    },
+    {
+      "name": "KW.Revive",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Cb.Revive"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "ask",
+              "node": "Read.ReviveAsk",
+              "kind": "text"
+            },
+            {
+              "name": "cancel",
+              "node": "Lbl.Cancel",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ask",
+                "contains": "复苏"
+              },
+              {
+                "roi": "cancel",
+                "equals": "取消"
+              }
+            ]
+          },
+          "click": "cancel"
         }
       },
       "next": [
@@ -22090,6 +22148,9 @@
       },
       "next": [
         {
+          "node": "CB.Won"
+        },
+        {
           "node": "CB.ReviveCancel"
         },
         {
@@ -22152,6 +22213,9 @@
         }
       },
       "next": [
+        {
+          "node": "CB.Won"
+        },
         {
           "node": "CB.ReviveCancel"
         },
@@ -22260,6 +22324,9 @@
       },
       "next": [
         {
+          "node": "CB.Won"
+        },
+        {
           "node": "CB.ReviveCancel"
         },
         {
@@ -22326,6 +22393,9 @@
       },
       "next": [
         {
+          "node": "CB.Won"
+        },
+        {
           "node": "CB.ReviveCancel"
         },
         {
@@ -22366,6 +22436,9 @@
         "type": "DoNothing"
       },
       "next": [
+        {
+          "node": "CB.Won"
+        },
         {
           "node": "CB.ReviveCancel"
         },
@@ -25743,6 +25816,9 @@
           "node": "FR.Seen"
         },
         {
+          "node": "FR.Lead"
+        },
+        {
           "node": "FR.Reset"
         },
         {
@@ -25791,6 +25867,118 @@
       "action": {
         "type": "DoNothing"
       }
+    },
+    {
+      "name": "FR.Lead",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.World",
+          "Read.AutoExit"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "party",
+              "node": "Read.Party",
+              "kind": "text"
+            },
+            {
+              "name": "exit",
+              "node": "Read.AutoExit",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "party",
+                "not_empty": true
+              },
+              {
+                "roi": "exit",
+                "contains": "自动退出"
+              }
+            ]
+          },
+          "key": 49
+        }
+      },
+      "next": [
+        {
+          "node": "FR.Revive"
+        },
+        {
+          "node": "FR.Reset"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1000,
+      "max_hit": 1
+    },
+    {
+      "name": "FR.Revive",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Cb.Revive"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "ask",
+              "node": "Read.ReviveAsk",
+              "kind": "text"
+            },
+            {
+              "name": "cancel",
+              "node": "Lbl.Cancel",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "ask",
+                "contains": "复苏"
+              },
+              {
+                "roi": "cancel",
+                "equals": "取消"
+              }
+            ]
+          },
+          "click": "cancel"
+        }
+      },
+      "next": [
+        {
+          "node": "FR.Reset"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1000,
+      "max_hit": 1
     },
     {
       "name": "FR.Reset",
@@ -26082,7 +26270,7 @@
       "rate_limit_ms": 0,
       "pre_delay_ms": 0,
       "post_delay_ms": 300,
-      "max_hit": 13
+      "max_hit": 26
     },
     {
       "name": "FR.Sweep2",
@@ -26182,7 +26370,7 @@
       "rate_limit_ms": 0,
       "pre_delay_ms": 0,
       "post_delay_ms": 300,
-      "max_hit": 13
+      "max_hit": 26
     },
     {
       "name": "FR.Sweep3",
@@ -26282,7 +26470,7 @@
       "rate_limit_ms": 0,
       "pre_delay_ms": 0,
       "post_delay_ms": 300,
-      "max_hit": 13
+      "max_hit": 26
     },
     {
       "name": "FR.Stride",

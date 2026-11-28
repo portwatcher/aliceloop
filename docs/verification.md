@@ -1353,3 +1353,48 @@ changes for her tag were not exercised by that pass. About 22 resin are
 left, below one claim.
 
 All four changes are recipe data; no engine code changed.
+
+## 2026-11-29: both dailies complete after five data fixes
+
+ZZZ, client 3.3.0 (run `20261128T201118Z-0f2c107a`), stopped at the title.
+After the second click on 点击进入游戏 the hint turned into 加载配置数据中
+between the screen check and the Enter step's own capture. The failed step
+went straight to the blocker, and the title was back seconds later. A failed
+Enter now returns to the step list, whose Wait outlasts the loading. The
+next run (`20261128T201321Z-cae5eac8`) logged in with one click, so that
+path has not run live. It passed every stage: Coffee 240 → 320, Combat
+320 → 2. A `Handbook` entry showed all four activity tiers checked.
+
+Genshin (run `20261128T204804Z-d5a846b0`) failed twice:
+
+- `CraftOpen` read the panel's lone 0 condensed as "o" and nothing was
+  crafted. The count's crop is now recognition-only over [1062,24,44,34]:
+  it reads 14 of the 15 saved panels and 24 of 27 snapshot frames, against
+  11 and 22 before; its one miss is 11-28's panel. A reading cannot fall
+  back to a second crop: the engine turns an `Or` node into one box
+  without text.
+- `FindReward`: the fight left 迪奥娜 in front. Thirteen sweep steps turned
+  the camera only from her back to her face, about 14° a step rather than
+  the 28° the recipe assumed, so the first sweep never faced the tree. The
+  second found it, but the approach ended at the foot of the tree's stairs,
+  where none of the templates matched the trunk from her low camera, and
+  the sweep turned away. The domain timed out with the reward unclaimed (no
+  resin was spent on it). The sweeps now take 26 steps, and FindReward
+  brings slot 1 to the front first, as `GuildWalk` does since 11-28.
+
+Run `20261128T212106Z-e0fc24da` then crafted 3 (condensed 0 → 3, resin 200 →
+20) and won and claimed twice. In the third fight 桑多涅 fell. The revive
+dialog was cancelled, and the summons finished the last enemy while the
+bail looked for a countdown to leave by. It found none and stopped on a
+won challenge. The bail now ends on a win (`CB.Won`); that has not run live.
+Because 1 on a fallen slot 1 opens the same dialog, `FindReward` and
+`GuildWalk` now cancel it after their switch.
+
+Entries from `FindReward` to `GuildCheck` (`20261128T213907Z-8fd49f3d`) then
+passed in one go. Both cancels ran (桑多涅 was still down), the sweep took
+19 steps, and the last condensed was claimed. The commission page read
+每日委托奖励 4/4, 原粹树脂消耗 120/120 and 今日奖励已领取, with all four
+历练点 stages checked and the expeditions re-sent. 桑多涅 stays fallen until
+the next run's `Heal` reaches a statue.
+
+All five changes are recipe data; no engine code changed.

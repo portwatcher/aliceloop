@@ -258,6 +258,12 @@ def walk():
     # unconditionally: 1 on an active slot 1 does nothing, and the slot
     # boxes' white counts (Slot{n}.Inactive) read 358-496 for the active box
     # and the others alike on that day's frames.
-    gated("KW.Lead", scr("world"), dict(guard, key=KEY_1), refs("KW.Reset"), err, post=1000, max_hit=1)
+    # With slot 1 fallen (a member fell in the last fight, 2026-11-29),
+    # 1 opens 使用道具复苏角色: 取消, never food.
+    gated("KW.Lead", scr("world"), dict(guard, key=KEY_1), refs("KW.Revive", "KW.Reset"), err, post=1000, max_hit=1)
+    gated("KW.Revive", {"type": "And", "all_of": ["Cb.Revive"]},
+          {"readings": [text("ask", "Read.ReviveAsk"), text("cancel", "Lbl.Cancel")],
+           "when": {"all": [{"roi": "ask", "contains": "复苏"}, {"roi": "cancel", "equals": "取消"}]}, "click": "cancel"},
+          refs("KW.Reset"), err, post=1000, max_hit=1)
     gated("KW.Reset", scr("world"), dict(guard, key=MMB), refs(first), err, post=1200, max_hit=1)
     blocked("KW.Blocked", "unknown_screen", "guild: no 凯瑟琳 prompt at the end of BetterGI's route from the city waypoint", [])
