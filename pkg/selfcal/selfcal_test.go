@@ -28,6 +28,21 @@ func TestMatchFindsAShiftToATenthOfAPixel(t *testing.T) {
 	if same := Match(a, a, 40, 4); math.Abs(same.DX) > 0.05 || same.NCC < 0.999 {
 		t.Fatalf("a frame against itself: %+v", same)
 	}
+	// wide window (coarse pyramid active) and RGBA capture parity
+	c := s.render(10, 0)
+	wide := Match(a, NewGray(c, image.Point{}, s.mask()), 80, 6)
+	if wide.Edge || wide.NCC < 0.55 || wide.DX > -30 || wide.DX < -55 || math.Abs(wide.DY) > 1.5 {
+		t.Fatalf("wide shift: %+v", wide)
+	}
+	gray := c.(*image.Gray)
+	rgba := image.NewRGBA(gray.Bounds())
+	for i, v := range gray.Pix {
+		rgba.Pix[4*i], rgba.Pix[4*i+1], rgba.Pix[4*i+2], rgba.Pix[4*i+3] = v, v, v, 255
+	}
+	wideRGBA := Match(a, NewGray(rgba, image.Point{}, s.mask()), 80, 6)
+	if math.Abs(wideRGBA.DX-wide.DX) > 0.05 || math.Abs(wideRGBA.NCC-wide.NCC) > 0.005 {
+		t.Fatalf("RGBA mismatch: gray=%+v rgba=%+v", wide, wideRGBA)
+	}
 }
 
 // The whole circle measures the gain however the camera orbits the

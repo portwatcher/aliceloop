@@ -35,37 +35,32 @@ func hash01(i, j int) float64 {
 	return float64(h&0xffff) / 65535
 }
 
-// far is the panorama's brightness at world bearing th and elevation ph,
-// in degrees: value noise on 3° cells, wrapped every Period degrees.
-func (s *scene) far(th, ph float64) float64 {
-	if s.Flat {
-		return 128
-	}
-	th = math.Mod(th, s.Period)
-	if th < 0 {
-		th += s.Period
-	}
-	cells := int(math.Round(s.Period / 3))
-	u, v := th/3, (ph+90)/3
-	i, j := int(math.Floor(u)), int(math.Floor(v))
-	fu, fv := u-float64(i), v-float64(j)
-	at := func(a, b int) float64 { return hash01(((a%cells)+cells)%cells, b) }
-	top := at(i, j)*(1-fu) + at(i+1, j)*fu
-	bot := at(i, j+1)*(1-fu) + at(i+1, j+1)*fu
-	return 40 + 170*(top*(1-fv)+bot*fv)
-}
-
 // render draws the view of a camera at heading yaw and pitch (degrees).
 func (s *scene) render(yaw, pitch float64) image.Image {
-	img := image.NewRGBA(image.Rect(0, 0, s.W, s.H))
+	img := image.NewGray(image.Rect(0, 0, s.W, s.H))
 	f := float64(s.W) / 2 / math.Tan(s.HFOV/2*math.Pi/180)
 	r := yaw * math.Pi / 180
 	cx, cz := -s.Arm*math.Sin(r), -s.Arm*math.Cos(r)
 	rows := make([]float64, s.H)
+	rowJ := make([]int, s.H)
+	rowFV := make([]float64, s.H)
 	for y := range rows {
-		rows[y] = math.Atan((float64(s.H)/2-float64(y))/f) * 180 / math.Pi
+		ph := pitch + math.Atan((float64(s.H)/2-float64(y))/f)*180/math.Pi
+		rows[y] = ph
+		v := (ph + 90) / 3
+		j := int(math.Floor(v))
+		rowJ[y] = j
+		rowFV[y] = v - float64(j)
+	}
+	cells := int(math.Round(s.Period / 3))
+	var rng uint64
+	if s.Noise > 0 {
+		rng = s.seedNoise.Uint64() | 1
 	}
 	pix := img.Pix
+	stride := img.Stride
+	halfW, halfH := s.W/2, s.H/2
+	hudY, hudX0, hudX1 := s.H-30, s.W/4, 3*s.W/4
 	for x := 0; x < s.W; x++ {
 		off := math.Atan((float64(x) - float64(s.W)/2) / f)
 		th := r + off
@@ -91,25 +86,58 @@ func (s *scene) render(yaw, pitch float64) image.Image {
 				shade = 60 + 30*float64(k%3) + 50*math.Floor(math.Mod(ang*6/math.Pi+12, 2))
 			}
 		}
+		var i0, i1 int
+		var fu float64
+		hasHit := !math.IsInf(hit, 1)
+		if !s.Flat && !hasHit {
+			thDeg := math.Mod(th*180/math.Pi, s.Period)
+			if thDeg < 0 {
+				thDeg += s.Period
+			}
+			u := thDeg / 3
+			i := int(math.Floor(u))
+			fu = u - float64(i)
+			i0 = ((i % cells) + cells) % cells
+			i1 = (i0 + 1) % cells
+		}
+		inCharX := x > halfW-30 && x < halfW+30
+		inHudX := x > hudX0 && x < hudX1
+		hudVal := 15 + float64(x%7)*20
 		for y := 0; y < s.H; y++ {
-			ph := pitch + rows[y]
-			v := s.far(th*180/math.Pi, ph)
-			if !math.IsInf(hit, 1) {
-				v = shade + 20*math.Sin(ph/4)
-			}
-			// the character, fixed in the middle; the HUD bar at the bottom
-			if math.Abs(float64(x-s.W/2)) < 30 && y > s.H/2-15 && y < s.H/2+75 {
+			var v float64
+			switch {
+			case y > hudY && inHudX:
+				v = hudVal
+			case inCharX && y > halfH-15 && y < halfH+75:
 				v = 230
-			}
-			if y > s.H-30 && x > s.W/4 && x < 3*s.W/4 {
-				v = 15 + float64(x%7)*20
+			case s.Flat:
+				v = 128
+			case hasHit:
+				v = shade + 20*math.Sin(rows[y]/4)
+			default:
+				j, fv := rowJ[y], rowFV[y]
+				top := hash01(i0, j)*(1-fu) + hash01(i1, j)*fu
+				bot := hash01(i0, j+1)*(1-fu) + hash01(i1, j+1)*fu
+				v = 40 + 170*(top*(1-fv)+bot*fv)
 			}
 			if s.Noise > 0 {
-				v += s.seedNoise.NormFloat64() * s.Noise
+				// sum of three uniform [-1, 1] draws: mean 0, variance 1
+				var sum float64
+				for n := 0; n < 3; n++ {
+					rng ^= rng >> 12
+					rng ^= rng << 25
+					rng ^= rng >> 27
+					u := float64((rng*2685821657736338717)>>40)/float64(1<<24)*2 - 1
+					sum += u
+				}
+				v += sum * s.Noise
 			}
-			c := uint8(math.Max(0, math.Min(255, v)))
-			i := img.PixOffset(x, y)
-			pix[i], pix[i+1], pix[i+2], pix[i+3] = c, c, c, 255
+			if v < 0 {
+				v = 0
+			} else if v > 255 {
+				v = 255
+			}
+			pix[y*stride+x] = uint8(v)
 		}
 	}
 	return img
