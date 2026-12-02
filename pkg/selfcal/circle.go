@@ -180,7 +180,7 @@ func (t *turner) turnTo(ctx context.Context, yaw bool, target, rate float64, sto
 		case <-stop:
 			return t.sent, nil
 		case now := <-tick.C:
-			dt := now.Sub(last).Seconds()
+			dt := math.Min(now.Sub(last).Seconds(), 1.2*t.o.Tick.Seconds())
 			last = now
 			var d float64
 			w, d = turn.Step(w, left, dt, p)
