@@ -177,7 +177,8 @@ func (r *runner) control(ctx context.Context, errc <-chan error) error {
 			return ctx.Err()
 		case err := <-errc:
 			return err
-		case now = <-tick.C:
+		case <-tick.C:
+			now = time.Now()
 		}
 		if err := r.letGo(ctx, now); err != nil {
 			return err
@@ -245,7 +246,7 @@ func (r *runner) send(ctx context.Context, now time.Time, d Decision) error {
 		if _, held := r.down[d.Press]; held {
 			return nil // still down from the last press
 		}
-		return r.press(ctx, d.Press, now.Add(ms(d.HoldMS)))
+		return r.press(ctx, d.Press, time.Now().Add(ms(d.HoldMS)))
 	}
 	return nil
 }
