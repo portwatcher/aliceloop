@@ -293,9 +293,12 @@ func MeasureCircle(ctx context.Context, io IO, o Options, t Turn) (*Circle, erro
 		return c, measureError{"selfcal: no gain known and the probe turn did not move the view measurably"}
 	}
 	// the earliest a whole turn can close: half a turn is what a hall
-	// symmetric front to back gives
+	// symmetric front to back gives. A faster second circle (SpeedMul > 1
+	// with GuessPx from the first) keeps floor tied to period, since under
+	// pointer acceleration the slow probe overestimates a fast circle and
+	// 0.55*imgPeriod can exceed its real 360° closure.
 	floor := 0.6 * period
-	if imgPeriod > 0 {
+	if imgPeriod > 0 && !(t.GuessPx > 0 && t.SpeedMul > 1) {
 		floor = math.Max(floor*0.5, 0.55*imgPeriod)
 	}
 	ceiling := 2.6 * period
