@@ -153,7 +153,7 @@ func (p *capturer) run(ctx context.Context, n int, estimate time.Duration) {
 	for ctx.Err() == nil {
 		now := time.Now()
 		// the first frame this capture can make, and when to begin it
-		margin := estimate/4 + 2*time.Millisecond
+		margin := max(estimate/4+2*time.Millisecond, min(6*time.Millisecond, p.interval/4))
 		k := int((now.Sub(p.start) + estimate + margin + p.interval - 1) / p.interval)
 		begin := p.start.Add(time.Duration(k)*p.interval - estimate - margin)
 		if wait := time.Until(begin); wait > 0 {
