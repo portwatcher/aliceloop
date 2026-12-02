@@ -107,7 +107,7 @@ func nodeDigest(r *recipe.Recipe, name string) string { return digestOf(referenc
 var inputActions = map[string]bool{
 	recipe.Click: true, recipe.LongPress: true, recipe.Swipe: true, recipe.Scroll: true, recipe.ClickKey: true,
 	recipe.LongPressKey: true, recipe.KeyDown: true, recipe.KeyUp: true, recipe.InputText: true,
-	node.Require: true, node.Navigate: true,
+	node.Require: true, node.Navigate: true, node.Combat: true,
 }
 
 // inputNodes lists the nodes reachable from entry that send input.

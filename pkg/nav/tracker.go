@@ -46,7 +46,15 @@ type Tracker struct {
 	// from the heading change each turn produced.
 	Yaw Gain
 	// Speed is units per millisecond of forward hold, learned from walks.
-	Speed       float64
+	Speed float64
+	// Pitch is the camera's pitch from the last fix that measured it;
+	// PitchGain converts degrees of pitch to mouse pixels and recalibrates
+	// from the pitch change each command produced.
+	Pitch       float64
+	PitchKnown  bool
+	PitchGain   Gain
+	pitchBefore float64
+	pitchSent   bool
 	stuck       int
 	lastTime    time.Time
 	rejected    *Point
@@ -125,6 +133,13 @@ func (t *Tracker) Observe(f Fix, o Observation) {
 	} else if f.HeadingKnown {
 		t.Heading, t.HeadingKnown = f.Heading, true
 	}
+	if f.PitchKnown {
+		if t.pitchSent && t.PitchKnown {
+			t.PitchGain.Achieved(f.Pitch - t.pitchBefore)
+		}
+		t.Pitch, t.PitchKnown = f.Pitch, true
+	}
+	t.pitchSent, t.PitchGain.pending = false, 0
 	t.turnKnown, t.walkMS = false, 0
 	t.Yaw.pending = 0
 	t.Position = p
@@ -140,6 +155,15 @@ func (t *Tracker) Commanded(yawPx float64, walkMS int) {
 	if yawPx != 0 && t.HeadingKnown {
 		t.turnHeading, t.turnKnown = t.Heading, true
 		t.Yaw.Commanded(yawPx)
+	}
+}
+
+// CommandedPitch records the pitch input (positive up) a synthesized
+// command sends, to calibrate PitchGain from the next measured pitch.
+func (t *Tracker) CommandedPitch(input float64) {
+	if input != 0 && t.PitchKnown {
+		t.pitchBefore, t.pitchSent = t.Pitch, true
+		t.PitchGain.Commanded(input)
 	}
 }
 
@@ -164,7 +188,16 @@ type Gain struct {
 	PerDegree float64
 	Sign      float64
 	AutoFlip  bool
+	// Noisy measurements (a 3D map pose underwater) need guards; zero
+	// values keep the plain behaviour. FlipAfter is how many contrary
+	// rotations in a row flip the sign (default 1), MinDeg the smallest
+	// rotation that teaches anything (default 2), and MaxStep bounds one
+	// update to a factor of the current gain (0: unbounded).
+	FlipAfter int
+	MinDeg    float64
+	MaxStep   float64
 	pending   float64
+	contrary  int
 }
 
 // Input converts a desired rotation into input units.
@@ -184,7 +217,7 @@ func (g *Gain) Commanded(input float64) { g.pending = input }
 func (g *Gain) Achieved(deg float64) bool {
 	in := g.pending
 	g.pending = 0
-	if in == 0 || math.Abs(deg) < 2 {
+	if in == 0 || math.Abs(deg) < max(2, g.MinDeg) {
 		return false
 	}
 	sign := g.Sign
@@ -193,11 +226,17 @@ func (g *Gain) Achieved(deg float64) bool {
 	}
 	if (in*sign > 0) != (deg > 0) {
 		if g.AutoFlip && math.Abs(deg) > 5 {
-			g.Sign = -sign
+			if g.contrary++; g.contrary >= max(1, g.FlipAfter) {
+				g.Sign, g.contrary = -sign, 0
+			}
 		}
 		return false
 	}
+	g.contrary = 0
 	measured := math.Abs(in) / math.Abs(deg)
+	if g.MaxStep > 1 {
+		measured = math.Min(g.PerDegree*g.MaxStep, math.Max(g.PerDegree/g.MaxStep, measured))
+	}
 	g.PerDegree = math.Min(500, math.Max(.05, .5*g.PerDegree+.5*measured))
 	return true
 }

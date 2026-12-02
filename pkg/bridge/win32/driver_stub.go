@@ -28,5 +28,23 @@ func (d *Driver) KeyDown(context.Context, string) error                { return 
 func (d *Driver) KeyUp(context.Context, string) error                  { return unavailable() }
 func (d *Driver) InputText(context.Context, string) error              { return unavailable() }
 func (d *Driver) MouseMoveRel(context.Context, int, int) error         { return unavailable() }
+func (d *Driver) MouseGlide(context.Context, int, int, int) error      { return unavailable() }
+func (d *Driver) MoveSmooth(context.Context, int, int) error           { return unavailable() }
+func (d *Driver) SmoothMoves() bool                                    { return false }
 func (d *Driver) Wheel(context.Context, *image.Point, int) error       { return unavailable() }
 func (d *Driver) Close() error                                         { return nil }
+
+// Viewer captures a window (Windows only).
+type Viewer struct{}
+
+func NewViewer(string) (*Viewer, error)                         { return nil, unavailable() }
+func (*Viewer) CaptureRaw(context.Context) (*image.RGBA, error) { return nil, unavailable() }
+func (*Viewer) CaptureRawInto(context.Context, *image.RGBA) (*image.RGBA, error) {
+	return nil, unavailable()
+}
+func (*Viewer) Foreground() bool          { return false }
+func (*Viewer) Exists() bool              { return false }
+func NeedsElevation(string) (bool, error) { return false, unavailable() }
+
+// Beep sounds nothing off Windows.
+func Beep(int, int) {}

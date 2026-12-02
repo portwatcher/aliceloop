@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/portwatcher/aliceloop/pkg/config"
@@ -21,8 +22,11 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/launch"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
+	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
+	"github.com/portwatcher/aliceloop/pkg/sight"
+	"github.com/portwatcher/aliceloop/pkg/stopkey"
 )
 
 // Options are run's arguments: Game is the game's executable or "-" for
@@ -39,8 +43,12 @@ type Options struct {
 	// Queue prepares the target for run --queue: without Entries, no plan.
 	Queue         bool
 	StopOnBlocker bool
-	Timeout       time.Duration
-	LaunchTimeout time.Duration
+	// NoSelfCalibrate skips the camera's calibration a recipe asks for
+	// before its first entry (recipe.SelfCalibrate). A run of --entry nodes
+	// never calibrates: it starts from any screen.
+	NoSelfCalibrate bool
+	Timeout         time.Duration
+	LaunchTimeout   time.Duration
 	// Log receives progress lines (default stderr).
 	Log func(format string, args ...any)
 	// Notify receives blocker notices besides the log.
@@ -53,6 +61,10 @@ type Options struct {
 	// and starts the game (default launch.Native).
 	Deps     []deps.Dependency
 	Launcher launch.System
+	// stopKey is the run's stop key and onStopKey what the driver calls
+	// when an elevated game's helper saw it (Prepare sets both).
+	stopKey   stopkey.Key
+	onStopKey func()
 }
 
 func (o *Options) defaults() {
@@ -90,7 +102,37 @@ type Prepared struct {
 	Runtime maaext.Runtime
 	// Fallback is the run's bounded model use, or why it has none.
 	Fallback *Fallback
-	cleanup  func()
+	// ModelPython runs the local model service of map3d legs (config
+	// model_python); empty refuses them.
+	ModelPython string
+	// StopKey stops the run from anywhere on the desktop (stop_hotkey).
+	StopKey stopkey.Key
+	// stopped is closed when the elevated helper saw the stop key.
+	stopped     chan struct{}
+	stoppedOnce sync.Once
+	cleanup     func()
+}
+
+// WatchStop ends ctx when the player presses the stop key: the player at
+// the game stops the run with it, as Ctrl-C does in its terminal and Stop
+// on the console's Run page. An elevated game keeps the key from this
+// process; its helper sees it and the driver reports it here. A queued run
+// (aliceloop run --queue) watches the same way.
+func (p *Prepared) WatchStop(ctx context.Context) (context.Context, func()) {
+	o := p.Options
+	ctx, release := stopkey.Watch(ctx, p.StopKey, func(note string) { o.Log("%s", note) })
+	ctx, stopRun := context.WithCancelCause(ctx)
+	go func() {
+		select {
+		case <-p.stopped:
+			stopRun(stopkey.Stopped{Key: p.StopKey.Name})
+		case <-ctx.Done():
+		}
+	}()
+	if !p.StopKey.Off() {
+		o.Log("press %s anywhere to stop the run", p.StopKey.Name)
+	}
+	return ctx, func() { stopRun(nil); release() }
 }
 
 // Close removes a recipe unpacked from a .zip for this run.
@@ -104,11 +146,15 @@ func (p *Prepared) Close() {
 // run's prerequisites (Preflight) and finds or starts the game.
 func Prepare(ctx context.Context, o Options, c config.Config) (*Prepared, error) {
 	o.defaults()
+	stop, err := stopkey.Parse(c.StopHotkey)
+	if err != nil {
+		return nil, err
+	}
 	dir, cleanup, err := ResolveRecipe(o.Recipe, o.Library)
 	if err != nil {
 		return nil, err
 	}
-	p := &Prepared{Options: o, Dir: dir, cleanup: cleanup,
+	p := &Prepared{Options: o, Dir: dir, cleanup: cleanup, ModelPython: c.ModelPython, StopKey: stop, stopped: make(chan struct{}),
 		Runtime: maaext.Runtime{RuntimeDir: c.RuntimeDir, LibraryPath: c.MAALibPath, ResourcePath: c.MAAResourcePath}}
 	if err := p.load(); err != nil {
 		p.Close()
@@ -121,6 +167,7 @@ func Prepare(ctx context.Context, o Options, c config.Config) (*Prepared, error)
 	p.Fallback = ModelFallback(ctx, c)
 	p.Fallback.ForRecipe(p.Loaded)
 	o.Log("%s", p.Fallback)
+	o.stopKey, o.onStopKey = stop, func() { p.stoppedOnce.Do(func() { close(p.stopped) }) }
 	if p.Target, err = PrepareTarget(ctx, o, p.Loaded, c, p.Runtime); err != nil {
 		p.Close()
 		return nil, err
@@ -197,7 +244,20 @@ func (p *Prepared) Run(ctx context.Context, opened func(*evidence.Run)) (Record,
 	// the connection and up to an hour of paused blockers included.
 	rctx, cancel := context.WithTimeout(ctx, p.Plan.MaxDuration()+p.Plan.StartSettle+time.Hour)
 	defer cancel()
-	report, err := NewRunner(p.Runtime, p.Target.Factory, o.StopOnBlocker, o.Log, o.Notify, p.Fallback).RunPlan(rctx, p.Loaded, p.Plan, seq, EntryRuns(seq))
+	rctx, release := p.WatchStop(rctx)
+	defer release()
+	runner := NewRunner(p.Runtime, p.Target.Factory, o.StopOnBlocker, o.Log, o.Notify, p.Fallback)
+	runner.SelfCalibrate = !o.NoSelfCalibrate && len(o.Entries) == 0
+	// map3d legs start a model service per map on first use; the run ends them.
+	runner.Map3D = map3d.NewPool(p.ModelPython)
+	defer runner.Map3D.Close()
+	// so does a combat block's detector
+	runner.Sight = sight.NewPool(p.ModelPython)
+	defer runner.Sight.Close()
+	report, err := runner.RunPlan(rctx, p.Loaded, p.Plan, seq, EntryRuns(seq))
+	if cause := context.Cause(rctx); stopkey.IsStopped(cause) {
+		err = errors.Join(cause, err)
+	}
 	record.PlanReport, record.Ended = report, time.Now().Format(time.RFC3339)
 	record.Model = p.Fallback.Record(ctx)
 	return record, errors.Join(err, seq.WriteJSON("run.json", record), seq.Close())

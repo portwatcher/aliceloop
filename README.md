@@ -18,8 +18,9 @@ replayed.
 What that line rests on today:
 
 - **General:** the design is. The targets proved live are games on Windows, the
-  Zenless Zone Zero and Genshin Impact dailies. Aion 2 has only been probed, and
-  no non-game application has been tried.
+  Zenless Zone Zero and Genshin Impact dailies. The Aion 2 main-quest loop has
+  completed one quest live and stopped in the next, and no non-game
+  application has been tried.
 - **Low-latency:** a run has no model round trip on its happy path. Pieces are
   measured ([design](docs/design.md#1-objective)), but there is no end-to-end
   comparison with an agent that calls a model every step.
@@ -31,6 +32,20 @@ What that line rests on today:
 [direction decided on 2026-10-28](docs/design.md#9-direction-2026-10-28):
 `aliceloop run GAME RECIPE` with a GUI launcher, and an agent harness
 (`aliceloop cook`) that constructs recipes until they are verified live.
+A [state-centred redesign](docs/state-design.md) (2026-11-12) proposes an
+estimated game state under the recipes' decisions; the state, the shadow mode, the
+regression gate and the Aion 2 rebuild are built, none yet run live ([adding a game](docs/new-game.md),
+[the iteration](docs/iteration.md)); a [review](docs/state-review.md) lists what to improve next.
+
+**Planned product direction (2026-11-02):** the
+[voice companion, active learning and delegated play requirements](docs/companion-requirements.md)
+describe Alice learning from shared play, player input, questions and tutorial
+videos, then using verified skills for explicitly authorized tasks. These are
+requirements, not shipped features; the workflows below describe the current app.
+They also include a [Harness² integration experiment](docs/companion-requirements.md#harness2-integration)
+for an optional background learning component, with AliceLoop retaining execution
+control and independent validation. [Current to-dos](docs/todo.md) list the open
+work, including the planned PP-OCRv6 model upgrade.
 
 **Download:** [the latest release](https://github.com/portwatcher/aliceloop/releases/latest)
 holds the Windows desktop binary `aliceloop-<version>-windows-amd64.exe` and
@@ -100,14 +115,22 @@ flow at $0 on the simulator.
 
 | Command | Behavior |
 | --- | --- |
-| `run GAME RECIPE [flags]` | Find or start the game and run the recipe's entries through Maa's Tasker over one connection, writing the evidence; a configured model may only choose a recovery node when the run is stuck, capped per run; `--provider NAME` picks the provider profile it uses ([Running a recipe](#running-a-recipe), [Configuration](#configuration)) |
+| `run GAME RECIPE [flags]` | Find or start the game and run the recipe's entries through Maa's Tasker over one connection, writing the evidence; a configured model may only choose a recovery node when the run is stuck, capped per run; `--provider NAME` picks the provider profile it uses ([Running a recipe](#running-a-recipe), [Configuration](#configuration))  A recipe with `self_calibrate` first turns the camera one whole circle to measure its mouse gain and confirms or updates the machine's calibration profile; `--self-calibrate=false` skips it ([docs/selfcal.md](docs/selfcal.md)) |
 | `recipe check DIR` | Validate a recipe: the manifest, references, parameters, attachment digests and the generated pipeline |
 | `recipe generate DIR` | Validate a hand-edited `recipe.json` and regenerate `pipeline/<name>.json` from it |
 | `recipe pack DIR [-o FILE.zip]` | Check a recipe and zip exactly its recipe files (default `NAME.zip`) |
 | `recipe install FILE.zip [--force]` | Check a packed recipe and install it as `~/.aliceloop/recipes/<name>/`; `--force` replaces an installed one of that name |
 | `recipe list` / `recipe remove NAME` | List the installed recipes (game, window, entries, install time) or remove one |
 | `desktop` | The console in a native window, also what `aliceloop` alone (or a double-click) runs; closing the window exits. Without a webview or a display it serves the console as `serve` does ([The console](#the-console)) |
-| `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library and Cook pages) in the system browser, for headless hosts; `--no-browser` opens none ([The console](#the-console)) |
+| `serve [--port 7788] [--no-browser]` | The local console on `http://127.0.0.1:7788` (Run, Library, Cook, Map and Settings pages) in the system browser, for headless hosts; `--no-browser` opens none ([The console](#the-console)) |
+| `locate MAP (--window TITLE \| --frames DIR) [--hud FILE] [--hfov DEG] [--width PX] [--max-keypoints N] [--seconds N] [--interval-ms N] [--server URL] [--out FILE]` | Localize a game window's frames (or a directory of frames, in name order) in a 3D route map through the local model service and log each fix to `~/.aliceloop/maps/<MAP>/live/`, which the Map page draws live; it captures and sends no input. Needs `model_python` and a map with `loc/` ([The console](#the-console), [docs/video-route.md](docs/video-route.md)) |
+| `sight MODEL (--window TITLE \| --frames DIR) [--conf C] [--provider NAME] [--seconds N] [--interval-ms N] [--save DIR] [--save-every-ms N] [--server URL] [--out FILE]` | Run a detector (an ONNX model, by name under `~/.aliceloop/sight/models/` or by path) on a game window's frames, or on a directory of them, through the local detection service, and log each frame's boxes with the round trip's time and the model's to `~/.aliceloop/sight/live/`; it captures and sends no input. `--save` keeps frames for the detector's next training. Needs `model_python` with numpy and onnxruntime ([docs/sight.md](docs/sight.md)) |
+| `calibrate MAP --window TITLE --plan FILE [--hud FILE] [--hfov DEG] [--server URL] [--out FILE] [--save GAME]` | Measure what each control input does in the game: for every test in the plan (relative mouse moves, key holds), localize in the 3D route map before and after it and log the displacement, the turn and the mouse pixels, turning each mouse test back afterwards; it waits for the game window to be in front. The mouse's pixels per degree of yaw and pitch feed `follow`; a test that only turns the view also prints the camera's arm behind the actor ([docs/follow.md](docs/follow.md)) |
+| `follow MAP (--window TITLE \| --frames DIR) --from S [--to S] [--swim FROM:TO]... --yaw-px N --pitch-px N [--hold] [--sprint KEY] [--hud FILE] [--hfov DEG] [--seconds N] [--stop-key F8]` | Repeat a stretch of a route map's walkthrough in the game window: turn the camera smoothly to the view the video's author had at each point, a little ahead, with the forward key down (and the sprint key on straight stretches), localizing every frame; `--hold` only aligns the view. F8 stops it; the run's timeline and frames go to `~/.aliceloop/runs/follow/`. `--frames` replays recorded frames without input. The route followed is the actor's path, not the camera's: the camera's arm behind the actor is measured from the route, and the player's arm over the author's from the run's own fixes unless `--arm-ratio` gives it ([docs/follow.md](docs/follow.md)) |
+| `combat --window TITLE --spec FILE [--fight --yaw-px N] [--hfov DEG] [--seconds N] [--stop-key F8]` | Read what a fight reads from the game window twice a second, without input: whether an enemy is selected, where its overhead bar is, the health left and each skill slot's brightness, to set an `AliceCombat` spec's boxes and thresholds; `--fight` fights one fight without a recipe ([docs/combat.md](docs/combat.md)) |
+| `rehearse RECIPE_DIR (--video FILE [--from S --to S] \| --frames DIR \| --decisions RUN) [--every 2] [--node NAME] [--judge --threshold 6 --notes FILE --budget-usd 2] [--baseline RUN] [--out DIR]` | Rehearse a recipe on a walkthrough video without the game: every sampled frame goes to the recipe's dispatch node in Maa, which records the state a run would take and what it would do; `--judge` has the configured model score those decisions in batches, frames under the threshold being findings, and `--baseline` reuses an earlier rehearsal's scores for unchanged decisions and compares. `--decisions RUN` judges an earlier rehearsal's decisions again without deciding (another judge). Output in `~/.aliceloop/runs/rehearse/` ([docs/rehearse.md](docs/rehearse.md)) |
+| `shadow RECIPE_DIR --window TITLE [--every 0.2] [--seconds N] [--save-every 1] [--out DIR] [--stop-key F8]` | Run a recipe beside the player without sending any input: every frame of the game window updates the recipe's state and goes to its dispatch, which records the state it would take; the output is a rehearsal's, with the state's raw readings and a state report to set thresholds from live frames. Output in `~/.aliceloop/runs/shadow/` ([docs/shadow.md](docs/shadow.md)) |
+| `regress RECIPE_DIR --set FILE --frames DIR [--min 0.97] [--baseline RUN] [--out DIR]` | The regression gate: the recipe decides a labelled set's frames as a rehearsal does, the decisions and the state's fields are scored against the labels, each frame wrong is traced to the first layer wrong on it (a field the decision depends on, or the decision), and a baseline says what broke; it fails under the gate or on anything broken ([docs/iteration.md](docs/iteration.md)) |
 | `version` | Version, platform, and supported drivers; a build from source reports `0.0.0-dev` |
 | `update [--check]` | Look for a newer release on GitHub and, without `--check`, download it, check its SHA-256 and put it in place of this executable ([Updates](#updates)); a build from source only reports |
 | `doctor` | ADB devices, the MaaFramework runtime loaded through the binding, OCR models, classifier models, and configuration status: the provider profile in use and one line per other profile; never prints keys |
@@ -181,13 +204,15 @@ AliceLoop registers these custom nodes once the Maa runtime has loaded:
 | Node | Kind | Purpose |
 | --- | --- | --- |
 | `AliceScreen` | recognition | Classify the frame against the recipe's screen catalog; `unknown` is a real state, ambiguity never matches |
-| `AliceCompare` | recognition | Exact decimal comparison of current numbers; unknown never matches |
+| `AliceCompare` | recognition | Exact decimal comparison of current numbers; unknown never matches. With `previous`, a number against its own readings by the node over a recent window: fell (`lt`) or rose (`gt`) |
 | `AliceHeading` | recognition | The facing a HUD marker (a minimap arrow) shows, in degrees clockwise from up, as a number reading |
 | `AliceBearing` | recognition | Bearing, distance or signed turn between two boxes on the frame (a map's player marker and an icon), as a number reading |
+| `AliceState` | recognition | Update the run's estimated state from the frame (the recipe's `state` block: readings with their own rates and preconditions, typed fields with estimators and expiry) and hit when a condition on it is true; an unknown or stale field never makes it hit ([docs/state-design.md](docs/state-design.md)) |
 | `AliceDecide` | recognition | Choose among eligible next candidates; two or more eligible go to the run's capped model fallback, and without one the node misses; a lone candidate is taken unless it is marked `alternative` |
 | `AliceRequire` | action | Authorize and locate one click, key, finite key hold (`hold_ms`), relative mouse `move` or timed key `macro` on a fresh frame; a macro may be observed while it runs (`watch` nodes stop it or tap a reflex key, `repeat` runs, a switch verified `until` a node hits, an `aim` at a node's box); refuse avoided labels and ambiguous targets |
 | `AliceSnapshot` / `AliceVerifyDelta` | action | Record exact decimals before spending and verify the exact change afterwards |
-| `AliceNavigate` | action | One closed-loop navigation leg along a coordinate route, localized by HUD coordinates or by a north-up minimap registered on a world map |
+| `AliceCombat` | action | One fight inside the action: faces the selected enemy with small mouse moves, walks in while a recipe node reads it far, uses the ready skills in the recipe's order (a slot's icon brightness), drinks below a health share, leaves a target the recipe does not want alone unless it hits, and one it forbids alone even then, can wait for a hit (a defence), ends when nothing is left. With a `fight` block in place of `combat`, the fight runs on the newer engine (`pkg/fight`) by the recipe's top-level `combat` block: what the game does itself (selects a target when the character attacks, a rotation macro on one held key, walking in) and the conditions on the recipe's state the fight reads; explicit phases, presses confirmed by their effect, a kill counted only with evidence; tested in a simulated game, not yet in a live one ([docs/combat.md](docs/combat.md)) |
+| `AliceNavigate` | action | One closed-loop navigation leg along a coordinate route, localized by HUD coordinates or by a north-up minimap registered on a world map; or along a 3D route map's walkthrough (`map3d`, `map_route`), with steering `follow` repeating the author's views ([docs/follow.md](docs/follow.md)); or at a marker the game draws on the screen (`hud_marker`) |
 | `AliceResolve` | action | Hand a blocker to the resolver chain; the default pauses, notifies and resumes when the screen changes |
 
 Conditions in `AliceRequire` and the numeric nodes use one grammar
@@ -368,6 +393,20 @@ What a run checks, does and never does is the N part of
    entry's `timeout`, `optional`, `skip_when` and `repeat`. Nothing about the
    sequence is given on the command line.
 
+On Windows, **Pause** (Pause/Break) pressed anywhere, the game in the
+foreground included, stops a run as Ctrl-C does in its terminal: the task
+is stopped and every held key and button released, and the run records
+"stopped by the Pause hotkey". It fires with Shift, Ctrl or Alt held too (a
+recipe holding one does not block it). While a run lasts no other program
+receives that key. An elevated game in the foreground keeps keys from every
+unelevated process (Windows' UIPI; measured with Aion 2), so for such a
+game the elevated helper reads the key itself: input stops there at once,
+held keys are released and the run ends. `stop_hotkey` in `config.yaml` (or `ALICELOOP_STOP_HOTKEY`)
+picks another, such as `Ctrl+Alt+End` (modifiers Ctrl, Alt, Shift, Win and
+a letter, a digit, F1–F24 or a named key), or `off`; Ctrl+Shift+F12 is
+Aion 2's immersion mode. When another program holds the key the run says
+so at its start and goes on without it.
+
 A blocker no resolver handles stops the run (`--stop-on-blocker`, on by
 default); `--stop-on-blocker=false` pauses instead, notifies, and resumes when
 the screen changes ([contract N6](docs/contract.md#n6)). The run writes its
@@ -536,6 +575,74 @@ checks, whether an installation runs, its progress and last error),
   the nodes' ROIs drawn over it, each entry's and node's verification, the
   assumptions, and downloads of `recipe.json` and the zip, or installing it
   into the library. A dry run's files last until the console exits.
+- **地图 (Map)** draws the route maps built offline from walkthrough videos
+  ([docs/video-route.md](docs/video-route.md)) with three.js, which ships in
+  the binary (`internal/webui/static/vendor/three`, MIT): the sparse point
+  cloud (its own colours brightened, by route segment, or by height), the
+  reference camera route by segment with its headings, overlays such as the
+  frames of another video registered into the map, and a replay along the
+  route that the view can follow. A map is the directory
+  `~/.aliceloop/maps/<name>/`, holding `map.json` (route, segments, overlays,
+  notes) and `points.bin` (the cloud, 10 bytes a point), written by the
+  route map pipeline's `export` stage (`tools/routemap`, below). The map's
+  own points are the matched keypoints and so sparse; for platforms and
+  passages drawn as fine grains, the optional `dense` stage
+  (`tools/routemap/fuse_depth.py`) fuses each frame's VGGT-Ω depth along
+  the map's poses, keeping what several views agree on and dropping
+  floaters that other views see through, and `export` then draws that
+  cloud instead. Cloud points have a fixed pixel size, so they stay fine
+  up close. The page lists the maps (`GET /api/maps`) and
+  loads one (`GET /api/maps/{name}`, then its cloud from
+  `GET /api/maps/{name}/points`). Maps have no metric scale, and they
+  stay on the machine: video-derived data is never committed.
+  **Live localization** (实时定位 on the page): the pipeline's `locdb`
+  stage packs what localizing a live frame needs into the map's `loc/`
+  (keyframe poses, the ALIKED keypoints with a 3D point, AnyLoc
+  descriptors, all in the map's frame, which `map.json` records), and
+  `aliceloop locate MAP --window TITLE` starts the local model service
+  (`pkg/map3d`: an embedded `server.py` run by `model_python` on loopback,
+  with PyTorch, LightGlue and pycolmap; AnyLoc's DINOv2 comes through
+  `torch.hub`, about 4.5 GB on first use, never with AliceLoop) and logs one
+  fix per frame: located, uncertain or lost, the camera's position and
+  heading, the route time and the distance from the route. `--hud` names a
+  JSON file of the game's HUD boxes, whose keypoints are ignored, and
+  `--hfov` the live camera's horizontal field of view. The page polls
+  `GET /api/maps/{name}/live` and draws the located trail, the uncertain
+  fixes apart and the newest pose, which the view can follow from behind.
+  On an RTX 5070 Ti one tracked 2560×1440 frame took about 100 ms in the
+  service at the default 1280-pixel width (`--width`, `--max-keypoints`).
+  `tools/routemap/pipeline.py SPEC.toml` builds such a map from a
+  walkthrough video in stages (about four minutes on a Colab L4 for a
+  minute and a half of video): frames at five a second, VGGT-Omega poses and depth,
+  ALIKED keypoints, tracks of keypoints matched between neighbouring
+  frames and triangulated, the export, the localization database. It
+  runs no segmentation, COLMAP reconstruction or bundle adjustment
+  (since 2026-11-10: the cameras are VGGT-Omega's, chained across its
+  windows). It then checks the map by localizing each frame from the
+  rest of it, marks the stretches where that fails as blind, and writes
+  the recipe's follow legs; one TOML file says where the map comes from
+  ([docs/routemap.md](docs/routemap.md)). A rebuilt map carries a build
+  id in `map.json` and `loc/`: the service refuses a `loc/` of another
+  build, and the follow legs name the build they were made for.
+  `aliceloop follow` uses the same service to walk the route in the game
+  by the author's views ([docs/follow.md](docs/follow.md)); its fixes show
+  on the page too. It steers by where the actor is, the camera's arm
+  ahead of each fix, since a turned view swings the camera aside. Between
+  fixes it predicts its progress from the
+  author's pace, sets aside a fix whose view does not fit the mouse moves
+  it sent, keeps going over the blind stretches, and takes a recipe node
+  that only hits at known points of the route as a signal of where it is.
+  Two modes test it without the game or the model service: `--replay RUN`
+  feeds a recorded run's fixes and input to the estimate, as recorded and
+  with fixes thinned, withheld or wrong, and scores it against every
+  recorded fix; `--simulate` walks the leg in a simulated game on the
+  map's route.
+  `aliceloop record --window TITLE` records your own play
+  for such a map: the game window as a video at a fixed rate and every key,
+  mouse button and mouse movement with its time on the same clock (only
+  while the game has the foreground: nothing typed in another window is
+  logged), until the stop hotkey ([docs/record.md](docs/record.md)); for an
+  elevated game it runs from an administrator shell.
 - **设置 (Settings)** keeps several ways to reach a model as provider
   profiles in `~/.aliceloop/config.yaml` and marks one active. The list shows
   each profile's name, its kind, the model a cook would call (at which
@@ -601,6 +708,13 @@ stages passed live on 2026-11-15 as `--entry` stages after that day's daily
 [examples/genshin_daily.txt](examples/genshin_daily.txt), is the input of the
 cook harness.
 
+[examples/aion2_main_quest](examples/aion2_main_quest) advances the Aion 2 main
+quest (Steam JP client, English UI, 2560x1440) as one dispatch loop: Alt+1
+auto-move, rapid F through dialogues, F at objects, and Tab, aim and LMB/RMB
+at combat objectives. On 2026-11-03 three short runs completed "Lost Supplies"
+(Lv. 3) and most of "Withered Tree" (Lv. 4); the third ended in a death that
+the recipe now recognizes and stops on. See [aion2_main_quest.md](docs/aion2_main_quest.md).
+
 Genshin routes and combat strategies from BetterGI's community repository can be
 imported as attachments; the command reads only local files and never copies map
 images or other game artwork into the pack:
@@ -663,6 +777,13 @@ connection; missing, invalid or failed acknowledgement closes the session
 without an automatic elevation retry. Approval does not guarantee a game accepts
 simulated input. Started from an Administrator terminal, `run` starts an
 elevated game and drives it without any prompt.
+
+Guarded `AliceRequire` macros can send simultaneous shortcuts: for example,
+`{"macro":[{"chord":[18,49],"hold_ms":80}]}` holds ALT and 1 together on
+Windows. A chord has 2–4 distinct controller key codes, modifiers first, and
+lasts 40–1000 ms (40 ms by default). The driver releases the keys on failure
+or cancellation. The exploration `key` tool still accepts one key; test a
+shortcut through a guarded recipe entry.
 
 ### Android (USB or LAN)
 
@@ -767,12 +888,14 @@ decision_images: true     # send the frame to an image-capable provider
 escalation: llm           # a Jev-like provider hands what it cannot settle to the active profile; none turns it off
 computer_use: on          # the active profile's model may drive the screen on a blocker the recoveries did not clear; off turns it off
 update_check: on          # the console looks for a newer release as it starts and every 12 hours; off turns it off
+model_python: ""          # the local model services' Python: a venv with PyTorch, LightGlue, pycolmap (aliceloop locate), and numpy, onnxruntime (aliceloop sight, a combat block's sight)
+stop_hotkey: Pause        # Windows: the key that stops a run from anywhere, e.g. Ctrl+Alt+End; off turns it off
 decision_timeout_ms: 10000
 budget_usd: 18
 spend_ledger: ~/.aliceloop/spend.json
 run_budget_usd: 0.5       # a run's model fallback: at most this per run, 0 turns it off
 run_model_calls: 20       # and at most this many calls
-jev_endpoint: ""          # jev: https://api.typesafe.ai/v1/systemone; clef: the account's ai/run URL for @cf/cloudflare/clef
+jev_endpoint: ""          # jev: https://api.typesafe.ai/v1/systemone or https://openrouter.ai/api/alpha/decisions; clef: the account's ai/run URL for @cf/cloudflare/clef
 jev_api_key: ""
 adb_path: adb
 maa_resource_path: ""
@@ -788,6 +911,19 @@ order: `--provider NAME` on `cook` or `run` (for that invocation only), then
 names no profile is an error that lists the names; so are two profiles of
 one name, an unknown key in a profile, and a model key (`model`,
 `base_url`, ...) at the top of a file that has a `providers` list.
+
+**Calibration profiles.** What one machine measured about a game's
+controls lives in `~/.aliceloop/calibration/<game>.json`, keyed by a
+recipe's `game.id`: the mouse's pixels per degree of yaw and pitch, the
+pitch's inversion, the camera's horizontal field of view and its arm
+behind the character in each route map. These depend on the mouse, the
+in-game sensitivity and the zoom, not on the recipe. `aliceloop calibrate
+MAP ... --save GAME` writes what it measured (and `--hfov`) into the
+profile; `run` loads the profile of the recipe's game, and its values take
+the place of the recipe's in every `AliceNavigate` and `AliceCombat`
+(each change is recorded in the run's evidence); `follow` and `combat`
+take them with `--game GAME`. A recipe may then leave the gains out.
+`doctor` lists the profiles.
 
 The flat keys of earlier versions still work: without a `providers` list,
 `llm_provider`, `base_url`, `model`, `llm_api`, `reasoning_effort`,
@@ -817,9 +953,10 @@ the 设置 page show each LLM setting's effective value with its source
 - `ALICELOOP_LLM_API`, `ALICELOOP_REASONING_EFFORT`
 - `ALICELOOP_PRICE_INPUT_USD_PER_M`, `ALICELOOP_PRICE_OUTPUT_USD_PER_M`
 - `ALICELOOP_DECISION_PROVIDER`, `ALICELOOP_DECISION_MODEL`, `ALICELOOP_DECISION_TIMEOUT_MS`, `ALICELOOP_ESCALATION`, `ALICELOOP_COMPUTER_USE`
+- `ALICELOOP_STOP_HOTKEY`
 - `ALICELOOP_BUDGET_USD`, `ALICELOOP_SPEND_LEDGER`, `ALICELOOP_RUN_BUDGET_USD`, `ALICELOOP_RUN_MODEL_CALLS`
 - `ALICELOOP_JEV_ENDPOINT`, `ALICELOOP_JEV_API_KEY`
-- `ALICELOOP_ADB_PATH`, `ALICELOOP_MAA_LIB_PATH`, `ALICELOOP_MAA_RESOURCE_PATH`, `ALICELOOP_RUNTIME_DIR`
+- `ALICELOOP_ADB_PATH`, `ALICELOOP_MAA_LIB_PATH`, `ALICELOOP_MAA_RESOURCE_PATH`, `ALICELOOP_RUNTIME_DIR`, `ALICELOOP_MODEL_PYTHON`
 
 A key file contains just the key and stays outside the repository. Between
 `ALICELOOP_API_KEY` (or a flat `api_key`) and the key file the one from the
@@ -836,7 +973,8 @@ behind one cap: a run charges at most `run_budget_usd` and makes at most
 `run_model_calls` calls, on top of `budget_usd`.
 
 1. `decision_provider` answers first. A Jev-like decision model — `jev`
-   (TypeSafe, at `jev_endpoint`), `clef` (Cloudflare Clef on Workers AI,
+   (TypeSafe, at `jev_endpoint`, or OpenRouter's Decisions endpoint with
+   `decision_model: typesafe/jev-1.14`), `clef` (Cloudflare Clef on Workers AI,
    same wire format) or `openai_decisions` (gpt-6-luna at `base_url`) —
    returns a calibrated probability per candidate in a few hundred
    milliseconds, with the screen when `decision_images` is on, and is
@@ -906,7 +1044,10 @@ gateway). Nothing is priced by the ledger; the plan's quota is the cost, and
 the tool-call, call and time caps still bound every use. See
 [coding agents](docs/coding-agents.md).
 [OpenAI setup](docs/openai.md) describes the endpoints, the spend guard and the
-deciders; [compile output](docs/compile.md) and [planner questions](docs/clarifier.md)
+deciders. The [decision-model research snapshot](docs/decision-model-research.md)
+compares Jev-like APIs, vision benchmarks, prices and RTX 5070 Ti deployment
+candidates, with the unverified integration and hardware limits stated separately.
+[Compile output](docs/compile.md) and [planner questions](docs/clarifier.md)
 describe the structured compile infrastructure and the question types. No API credentials or paid calls are required for
 tests or selftest.
 

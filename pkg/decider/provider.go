@@ -76,12 +76,12 @@ var providers = map[string]Provider{
 			}
 			return OpenAIDecisionsDecider{BaseURL: o.BaseURL, APIKey: o.APIKey, Model: o.DecisionModel, IncludeFrame: o.Images, Client: o.Client(), OnUsage: o.OnUsage}, nil
 		}},
-	ProviderJev: {Name: ProviderJev, Summary: "TypeSafe Jev (or a Jev-compatible service) at jev_endpoint", Images: true, Probabilities: true, DefaultModel: "jev-latest", Endpoint: true,
+	ProviderJev: {Name: ProviderJev, Summary: "TypeSafe Jev (or a Jev-compatible service, OpenRouter's Decisions endpoint included) at jev_endpoint", Images: true, Probabilities: true, DefaultModel: "jev-latest", Endpoint: true,
 		New: func(o Options) (Decider, error) {
 			if o.Endpoint == "" {
 				return nil, fmt.Errorf("jev needs jev_endpoint")
 			}
-			return SystemOneDecider{Endpoint: o.Endpoint, APIKey: o.EndpointKey, Model: o.DecisionModel, Dialect: DialectJev, IncludeFrame: o.Images, Client: o.Client(), OnUsage: o.OnUsage}, nil
+			return SystemOneDecider{Endpoint: o.Endpoint, APIKey: o.EndpointKey, Model: o.DecisionModel, Dialect: DialectFor(o.Endpoint), IncludeFrame: o.Images, Client: o.Client(), OnUsage: o.OnUsage}, nil
 		}},
 	ProviderClef: {Name: ProviderClef, Summary: "Cloudflare Clef on Workers AI at jev_endpoint (Jev wire format, images as an array)", Images: true, Probabilities: true, DefaultModel: "clef", Endpoint: true,
 		New: func(o Options) (Decider, error) {

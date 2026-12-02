@@ -1,0 +1,60 @@
+# AION 2, Clione: the front section, from the shore to the boss lake, as
+# Hyperion's walkthrough plays it (YouTube AmupLryK21M, 31:23-32:55).
+# python tools/routemap/pipeline.py tools/routemap/examples/clione-v2.toml
+name = "clione-v2"
+title = "Clione 前段"
+source = "Hyperion 教学视频 31:23–32:50"
+
+[video]
+# A clip of the walkthrough, 1080p; its first frame is the walkthrough's 30:50.
+file = "~/.aliceloop/experiments/clione-video-route/handoff-20261105/videos/video2_AmupLryK21M_1080p60_3050-3505.mkv"
+offset = 1850.0
+start = 1883.0
+end = 1975.0
+
+[gameplay]
+# Gameplay shows the skill bar and the minimap; menus and loading screens do not.
+reference = 1923.5
+regions = [
+  { name = "skillbar", box = [530, 960, 790, 120], min = 0.4 },
+  { name = "minimap", box = [1620, 70, 290, 200], min = 0.3 },
+]
+
+[masks]
+# AION 2's default HUD at 1920x1080: resources, pet icon, minimap and quests,
+# chat, skills and bars, the channel's watermark, control hints, swim hint.
+hud = [
+  [0, 0, 380, 50], [0, 70, 60, 62], [1560, 0, 360, 430], [0, 740, 420, 340],
+  [520, 905, 810, 175], [1480, 860, 240, 64], [1650, 920, 270, 160], [1115, 545, 190, 60],
+]
+# Where the third-person camera draws the character, its nameplate and the bow
+# it carries: the box holding 95% of what per-frame segmentation found there.
+actor = [[800, 255, 245, 560]]
+
+# The route's stretches; "swim" ones are followed with the view's pitch too.
+[[segments]]
+label = "岸边"
+from = 1883
+to = 1924
+[[segments]]
+label = "入水"
+from = 1924
+to = 1926
+move = "swim"
+[[segments]]
+label = "水下"
+from = 1926
+to = 1944
+move = "swim"
+[[segments]]
+label = "出水"
+from = 1944
+to = 1948
+move = "swim"
+[[segments]]
+label = "陆地洞穴"
+from = 1948
+to = 1976
+
+[export]
+notes = ["相机位姿和深度来自 VGGT-Ω，没有经过平差；入水和出水两处地图自己也定位不上，是盲段"]

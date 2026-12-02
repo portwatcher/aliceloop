@@ -1,0 +1,6662 @@
+{
+  "Alice.Stalled": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "stalled",
+          "reason": "no progress on the task for 180 s (progress: task.objective change, task.distance decrease, task.count increase, MQ.DgBoss effect, FM.Fight effect, FM.Defend effect, FM.Seek effect)"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "agent.stalled",
+            "is": true
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "AutoMove": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "(?i)auto ?move"
+        ],
+        "roi": [
+          1050,
+          1040,
+          460,
+          90
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Calib.Calm": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "target.kind",
+                "eq": "none"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Cast.Bar": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "connected": true,
+        "count": 40,
+        "lower": [
+          [
+            0,
+            190,
+            190
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1125,
+          1130,
+          315,
+          13
+        ],
+        "upper": [
+          [
+            110,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Cast.Label": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "[a-z]ing\\b"
+        ],
+        "roi": [
+          900,
+          1098,
+          760,
+          34
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Dead": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "You ?have ?died"
+        ],
+        "roi": [
+          1100,
+          500,
+          360,
+          70
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Dg.Down": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "not_empty": true
+          },
+          "move": {
+            "dx": 0,
+            "dy": 250
+          },
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "Dg.Then"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 200,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "self.mode",
+                "eq": "swim"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Dg.Forward": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 1500,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 200,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Dg.Jump": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "not_empty": true
+          },
+          "macro": [
+            {
+              "chord": [
+                87,
+                32
+              ],
+              "hold_ms": 400
+            },
+            {
+              "key": 87,
+              "hold_ms": 1200
+            }
+          ],
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 200,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "self.mode",
+                "eq": "ground"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Dg.Left": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "not_empty": true
+          },
+          "move": {
+            "dx": -300,
+            "dy": 0
+          },
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "Dg.Then"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 200,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Dg.Right": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "not_empty": true
+          },
+          "move": {
+            "dx": 300,
+            "dy": 0
+          },
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "Dg.Then"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 200,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Dg.Then": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "not_empty": true
+          },
+          "key": 87,
+          "hold_ms": 1200,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "place.kind",
+                "eq": "dungeon"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Dg.Up": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "not_empty": true
+          },
+          "move": {
+            "dx": 0,
+            "dy": -250
+          },
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "Dg.Then"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 200,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "self.mode",
+                "eq": "swim"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Dlg.Choice": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "method": 5,
+        "roi": [
+          1440,
+          500,
+          440,
+          700
+        ],
+        "template": [
+          "dialogue_choice.png"
+        ],
+        "threshold": [
+          0.75
+        ]
+      },
+      "type": "TemplateMatch"
+    }
+  },
+  "Dlg.Icon": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "method": 5,
+        "roi": [
+          1200,
+          1340,
+          140,
+          80
+        ],
+        "template": [
+          "dialogue_f.png"
+        ],
+        "threshold": [
+          0.69
+        ]
+      },
+      "type": "TemplateMatch"
+    }
+  },
+  "Dlg.Over": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Hud"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "FM.Dead": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "death",
+          "reason": "farm: the character died"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "dead"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "FM.Defend": {
+    "action": {
+      "param": {
+        "custom_action": "AliceCombat",
+        "custom_action_param": {
+          "fight": {
+            "mode": "defend",
+            "wait_for_hit_ms": 1500,
+            "timeout_ms": 120000
+          }
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 500,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "any": [
+                  {
+                    "field": "self.hp",
+                    "falling_ms": 3000
+                  },
+                  {
+                    "field": "self.shield",
+                    "falling_ms": 3000
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "FM.Done": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "FM.Drop": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "not_empty": true
+          },
+          "key": 27,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 100,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Retry"
+    ],
+    "post_delay": 500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "target.present",
+                "is": true
+              },
+              {
+                "any": [
+                  {
+                    "field": "target.class",
+                    "in": [
+                      "trap",
+                      "object"
+                    ]
+                  },
+                  {
+                    "field": "target.kind",
+                    "eq": "object"
+                  },
+                  {
+                    "field": "target.distance",
+                    "min": 26
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "FM.Fight": {
+    "action": {
+      "param": {
+        "custom_action": "AliceCombat",
+        "custom_action_param": {
+          "fight": {
+            "timeout_ms": 180000
+          }
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 500,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "target.kind",
+                "eq": "enemy"
+              },
+              {
+                "not": {
+                  "field": "target.class",
+                  "in": [
+                    "trap",
+                    "object"
+                  ]
+                }
+              },
+              {
+                "field": "target.distance",
+                "max": 25
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "FM.Menu": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "w",
+              "node": "Menu.Close",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "w",
+            "not_empty": true
+          },
+          "key": 27,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Retry"
+    ],
+    "post_delay": 800,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "menu"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "FM.Popup": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "w",
+              "node": "Popup.Close",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "w",
+            "not_empty": true
+          },
+          "key": 27,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Retry"
+    ],
+    "post_delay": 800,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "popup"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "FM.Retry": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 300,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Stuck"
+    ],
+    "post_delay": 500,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "FM.Seek": {
+    "action": {
+      "param": {
+        "custom_action": "AliceCombat",
+        "custom_action_param": {
+          "fight": {
+            "timeout_ms": 120000
+          }
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 500,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Done"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "target.kind",
+                "eq": "none"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "FM.Stuck": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "farm: no state matched (see the last frame)"
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "FM.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 300,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Retry"
+    ],
+    "post_delay": 1000,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "not": {
+              "field": "ui.screen",
+              "eq": "world"
+            }
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "Farm": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "FM.Dead",
+      "FM.Popup",
+      "FM.Menu",
+      "FM.Fight",
+      "FM.Defend",
+      "FM.Drop",
+      "FM.Seek",
+      "FM.Wait"
+    ],
+    "on_error": [
+      "FM.Stuck"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "Fl.Popup": {
+    "action": {
+      "param": {
+        "key": [
+          27
+        ]
+      },
+      "type": "ClickKey"
+    },
+    "post_delay": 800,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Popup.Close"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Fl.Prompt": {
+    "action": {
+      "param": {
+        "key": [
+          70
+        ]
+      },
+      "type": "ClickKey"
+    },
+    "post_delay": 1500,
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Prompt"
+        ]
+      },
+      "type": "And"
+    }
+  },
+  "Hud": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^[0-9][0-9,.]*/[0-9]"
+        ],
+        "roi": [
+          900,
+          1255,
+          760,
+          60
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Hud.Gone": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Hud"
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Cast": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 2000,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 800,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "self.cast",
+                "eq": "casting"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Choice": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "w",
+              "node": "Dlg.Choice",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "w",
+            "not_empty": true
+          },
+          "key": 70,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 200,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "choice"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Complete": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "w",
+              "node": "Quest.Complete",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "w",
+            "not_empty": true
+          },
+          "key": 70,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "complete"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Cycle": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "not_empty": true
+          },
+          "key": 9,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "task.verb",
+                "eq": "defeat"
+              },
+              {
+                "field": "target.kind",
+                "eq": "enemy"
+              },
+              {
+                "any": [
+                  {
+                    "field": "target.class",
+                    "in": [
+                      "trap",
+                      "object"
+                    ]
+                  },
+                  {
+                    "field": "target.distance",
+                    "min": 26
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "target.distance",
+                        "min": 21
+                      },
+                      {
+                        "field": "target.quest",
+                        "is": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Dead": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "death",
+          "reason": "main quest: died again after 3 resurrections this run"
+        }
+      },
+      "type": "Custom"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "dead"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Defend": {
+    "action": {
+      "param": {
+        "custom_action": "AliceCombat",
+        "custom_action_param": {
+          "fight": {
+            "mode": "defend",
+            "wait_for_hit_ms": 1500,
+            "timeout_ms": 120000
+          }
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 300,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "any": [
+                  {
+                    "field": "self.hp",
+                    "falling_ms": 3000
+                  },
+                  {
+                    "field": "self.shield",
+                    "falling_ms": 3000
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgBoss": {
+    "action": {
+      "param": {
+        "custom_action": "AliceCombat",
+        "custom_action_param": {
+          "fight": {
+            "timeout_ms": 600000,
+            "roles": {
+              "target.wanted": {
+                "field": "target.boss",
+                "eq": "yes"
+              }
+            }
+          }
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 50,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)clione"
+              },
+              {
+                "field": "task.verb",
+                "eq": "defeat"
+              },
+              {
+                "field": "target.boss",
+                "eq": "yes"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgCoastal": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "coastal-cave-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "cf1f177c658f"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 5508,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                5518.4,
+                5520
+              ],
+              [
+                5533.4,
+                5534.2
+              ],
+              [
+                5537.8,
+                5539
+              ],
+              [
+                5592.6,
+                5595.4
+              ],
+              [
+                5596.4,
+                5597.2
+              ],
+              [
+                5607.8,
+                5609
+              ],
+              [
+                5616.4,
+                5618.4
+              ],
+              [
+                5651,
+                5652.6
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup",
+            "Fl.Prompt"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)coastal ?cave"
+              },
+              {
+                "not": {
+                  "field": "task.objective",
+                  "matches": "(?i)falling ?rocks"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgCoastalDeep": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "coastal-cave-deep-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "7e2361f164a9"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 5755,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                5754.8,
+                5757
+              ],
+              [
+                5759.2,
+                5760
+              ],
+              [
+                5760.2,
+                5762.4
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)coastal ?cave"
+              },
+              {
+                "field": "task.objective",
+                "matches": "(?i)falling ?rocks"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgFight": {
+    "action": {
+      "param": {
+        "custom_action": "AliceCombat",
+        "custom_action_param": {
+          "fight": {
+            "timeout_ms": 180000
+          }
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 500,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "place.kind",
+                "eq": "dungeon"
+              },
+              {
+                "field": "target.kind",
+                "eq": "enemy"
+              },
+              {
+                "not": {
+                  "field": "target.class",
+                  "in": [
+                    "trap",
+                    "object"
+                  ]
+                }
+              },
+              {
+                "field": "target.distance",
+                "max": 25
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgFollow": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "clione-v2",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ]
+              ],
+              "hfov_deg": 74.8
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 1883,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "swim": [
+              [
+                1924,
+                1948
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)clione"
+              },
+              {
+                "not": {
+                  "field": "task.objective",
+                  "matches": "(?i)subdue"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgInteract": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "prompt",
+              "node": "St.Prompt",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "prompt",
+            "matches": "(^|\\s)F ?[A-Z][a-z]+"
+          },
+          "key": 70,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 300,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "place.kind",
+                "eq": "dungeon"
+              },
+              {
+                "field": "ui.prompt_kind",
+                "eq": "interact"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgNav": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 400,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "Dg.Forward",
+      "Dg.Left",
+      "Dg.Right",
+      "Dg.Jump",
+      "Dg.Down",
+      "Dg.Up"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceDecide",
+        "custom_recognition_param": {
+          "candidates": [
+            {
+              "node": "Dg.Forward",
+              "description": "walk or swim forward for 1.5 s"
+            },
+            {
+              "node": "Dg.Left",
+              "description": "turn left, then go forward"
+            },
+            {
+              "node": "Dg.Right",
+              "description": "turn right, then go forward"
+            },
+            {
+              "node": "Dg.Jump",
+              "description": "jump forward and keep going: off a ledge or a cliff edge, over a gap or an obstacle"
+            },
+            {
+              "node": "Dg.Down",
+              "description": "tilt the camera down and swim forward: dive deeper"
+            },
+            {
+              "node": "Dg.Up",
+              "description": "tilt the camera up and swim forward: rise toward the surface"
+            }
+          ],
+          "rules": "A third-person 3D action game, inside a story dungeon with no auto-move. Steer the character to the quest objective named in the tracker at the top right. A tall orange light pillar on the screen marks the objective, and the minimap at the top right shows the character's arrow at its centre and the objective's diamond icon. Go forward when the pillar or the way to it is ahead and the path is open. Turn toward the pillar or the minimap's diamond when it is to one side, and turn away from a wall or rock right in front. Jump forward at a ledge or cliff edge when the objective lies below or beyond it: a fall into water is safe. In water (the key hints at the bottom right read \u003cSwim\u003e) follow the tracker's objective: to dive or go deeper, tilt the camera down and swim forward; tilt it up to surface. The purple arc beside a swimming character is its breath: when it runs low, head up. Read the tracker's newest objective line. Do not turn back and forth."
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgTarget": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "hud",
+            "not_empty": true
+          },
+          "key": 9,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "place.kind",
+                "eq": "dungeon"
+              },
+              {
+                "field": "task.verb",
+                "eq": "defeat"
+              },
+              {
+                "field": "target.kind",
+                "eq": "none"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgUgaros0": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7715,
+            "to": 7755,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7721.4,
+                7722.2
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)ugaros"
+              },
+              {
+                "field": "task.objective",
+                "matches": "(?i)supplies ?\\(0/5\\)"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgUgaros1": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7755,
+            "to": 7774,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {},
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)ugaros"
+              },
+              {
+                "field": "task.objective",
+                "matches": "(?i)supplies ?\\(1/5\\)"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgUgaros2": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7774,
+            "to": 7795,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7781,
+                7782.4
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)ugaros"
+              },
+              {
+                "field": "task.objective",
+                "matches": "(?i)supplies ?\\(2/5\\)"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgUgaros3": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7795,
+            "to": 7861,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7836.6,
+                7837.4
+              ],
+              [
+                7838.6,
+                7840.8
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)ugaros"
+              },
+              {
+                "field": "task.objective",
+                "matches": "(?i)supplies ?\\(3/5\\)"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgUgaros4": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7861,
+            "to": 7887,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7868.2,
+                7869.6
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)ugaros"
+              },
+              {
+                "field": "task.objective",
+                "matches": "(?i)supplies ?\\(4/5\\)"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.DgUgaros5": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": "map3d",
+            "map3d": {
+              "map": "ugaros-campsite-v1",
+              "hud": [
+                [
+                  0,
+                  0,
+                  0.1979,
+                  0.0463
+                ],
+                [
+                  0,
+                  0.0648,
+                  0.0312,
+                  0.0574
+                ],
+                [
+                  0.8125,
+                  0,
+                  0.1875,
+                  0.3981
+                ],
+                [
+                  0,
+                  0.6852,
+                  0.2188,
+                  0.3148
+                ],
+                [
+                  0.2708,
+                  0.838,
+                  0.4219,
+                  0.162
+                ],
+                [
+                  0.7708,
+                  0.7963,
+                  0.125,
+                  0.0593
+                ],
+                [
+                  0.8594,
+                  0.8519,
+                  0.1406,
+                  0.1481
+                ],
+                [
+                  0.5807,
+                  0.5046,
+                  0.099,
+                  0.0556
+                ],
+                [
+                  0.8958,
+                  0.7593,
+                  0.1042,
+                  0.2407
+                ],
+                [
+                  0.3646,
+                  0.7222,
+                  0.2396,
+                  0.1019
+                ],
+                [
+                  0,
+                  0,
+                  0.1406,
+                  0.0278
+                ],
+                [
+                  0,
+                  0.0278,
+                  0.026,
+                  0.088
+                ],
+                [
+                  0.8229,
+                  0,
+                  0.1771,
+                  0.0556
+                ],
+                [
+                  0.8333,
+                  0.0556,
+                  0.1667,
+                  0.3426
+                ],
+                [
+                  0,
+                  0.7315,
+                  0.2031,
+                  0.2315
+                ],
+                [
+                  0.3385,
+                  0.7963,
+                  0.3542,
+                  0.2037
+                ],
+                [
+                  0.7813,
+                  0.8056,
+                  0.099,
+                  0.037
+                ],
+                [
+                  0.9479,
+                  0.963,
+                  0.0521,
+                  0.037
+                ],
+                [
+                  0.3854,
+                  0,
+                  0.3333,
+                  0.1481
+                ]
+              ],
+              "hfov_deg": 74.8,
+              "map_build": "d6ddddcae6cd"
+            }
+          },
+          "target": {
+            "kind": "map_route",
+            "from": 7887,
+            "max_offset": 10
+          },
+          "steering": "follow",
+          "follow": {
+            "blind": [
+              [
+                7891.6,
+                7892.6
+              ]
+            ]
+          },
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6,
+            "sprint": "SHIFT",
+            "sprint_s": 4,
+            "sprint_rest_s": 6
+          },
+          "arrival_radius": 1,
+          "reflexes": [
+            "Fl.Popup"
+          ],
+          "max_steps": 3000,
+          "timeout_ms": 300000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 10,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "field": "place.kind",
+                    "eq": "dungeon"
+                  }
+                ]
+              },
+              {
+                "field": "place.name",
+                "matches": "(?i)ugaros"
+              },
+              {
+                "field": "task.objective",
+                "matches": "(?i)approach ?the ?treasure"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Dialogue": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "icon",
+              "node": "Dlg.Icon",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "icon",
+            "not_empty": true
+          },
+          "macro": [
+            {
+              "key": 70
+            },
+            {
+              "wait_ms": 180
+            }
+          ],
+          "watch": [
+            {
+              "node": "Dlg.Over"
+            }
+          ],
+          "repeat": 50,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 2000,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "dialogue"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.End": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "post_delay": 0,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "not": {
+                      "field": "place.kind",
+                      "eq": "dungeon"
+                    }
+                  }
+                ]
+              },
+              {
+                "field": "task.verb",
+                "in": [
+                  "go",
+                  "talk",
+                  "interact",
+                  "defeat"
+                ]
+              },
+              {
+                "not": {
+                  "all": [
+                    {
+                      "field": "agent.action",
+                      "eq": "MQ.Go"
+                    },
+                    {
+                      "field": "agent.misses",
+                      "min": 3
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Fight": {
+    "action": {
+      "param": {
+        "custom_action": "AliceCombat",
+        "custom_action_param": {
+          "fight": {
+            "timeout_ms": 180000
+          }
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 500,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "not": {
+                      "field": "place.kind",
+                      "eq": "dungeon"
+                    }
+                  }
+                ]
+              },
+              {
+                "field": "target.kind",
+                "eq": "enemy"
+              },
+              {
+                "not": {
+                  "field": "target.class",
+                  "in": [
+                    "trap",
+                    "object"
+                  ]
+                }
+              },
+              {
+                "any": [
+                  {
+                    "all": [
+                      {
+                        "field": "target.quest",
+                        "is": true
+                      },
+                      {
+                        "field": "target.distance",
+                        "max": 25
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "target.distance",
+                        "max": 20
+                      },
+                      {
+                        "not": {
+                          "field": "task.verb",
+                          "in": [
+                            "go",
+                            "talk"
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "target.distance",
+                        "max": 10
+                      },
+                      {
+                        "field": "target.hurt",
+                        "is": true
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "target.distance",
+                        "max": 25
+                      },
+                      {
+                        "field": "target.aggro",
+                        "is": true
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "not": {
+                  "field": "ui.prompt_kind",
+                  "eq": "talk"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Fly": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": ""
+          },
+          "target": {
+            "kind": "hud_marker",
+            "marker": {
+              "node": "Sub.Marker",
+              "arrive": [
+                "Hud.Gone"
+              ],
+              "hfov_deg": 74.8,
+              "aim_y": 0.38,
+              "coast_ms": 4000,
+              "lost_ms": 20000
+            }
+          },
+          "steering": "camera3d",
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6
+          },
+          "arrival_radius": 0,
+          "max_steps": 0,
+          "timeout_ms": 90000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "place.kind",
+                "eq": "subspace"
+              },
+              {
+                "not": {
+                  "field": "task.verb",
+                  "eq": "talk"
+                }
+              },
+              {
+                "field": "self.mode",
+                "eq": "flight"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.FlyUp": {
+    "action": {
+      "param": {
+        "custom_action": "AliceNavigate",
+        "custom_action_param": {
+          "localizer": {
+            "kind": ""
+          },
+          "target": {
+            "kind": "hud_marker",
+            "marker": {
+              "node": "Sub.Marker",
+              "arrive": [
+                "Hud.Gone"
+              ],
+              "hfov_deg": 74.8,
+              "aim_y": 0.38,
+              "coast_ms": 4000,
+              "lost_ms": 20000,
+              "take_off": "V"
+            }
+          },
+          "steering": "camera3d",
+          "controls": {
+            "forward": "W",
+            "yaw_px_per_degree": 7.2,
+            "pitch_px_per_degree": 13.6
+          },
+          "arrival_radius": 0,
+          "max_steps": 0,
+          "timeout_ms": 90000,
+          "progress_timeout_ms": 20000
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "place.kind",
+                "eq": "subspace"
+              },
+              {
+                "not": {
+                  "field": "task.verb",
+                  "eq": "talk"
+                }
+              },
+              {
+                "field": "self.mode",
+                "eq": "ground"
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Go": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "quest",
+              "node": "St.Track",
+              "kind": "text"
+            },
+            {
+              "name": "hud",
+              "node": "Hud",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "quest",
+                "not_empty": true
+              },
+              {
+                "roi": "hud",
+                "not_empty": true
+              }
+            ]
+          },
+          "macro": [
+            {
+              "chord": [
+                18,
+                49
+              ],
+              "hold_ms": 80
+            }
+          ],
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 60,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "not": {
+                      "field": "place.kind",
+                      "eq": "dungeon"
+                    }
+                  }
+                ]
+              },
+              {
+                "field": "task.verb",
+                "in": [
+                  "go",
+                  "talk",
+                  "interact",
+                  "defeat"
+                ]
+              },
+              {
+                "not": {
+                  "all": [
+                    {
+                      "field": "agent.action",
+                      "eq": "MQ.Go"
+                    },
+                    {
+                      "field": "agent.misses",
+                      "min": 3
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Interact": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "prompt",
+              "node": "St.Prompt",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "roi": "prompt",
+            "matches": "(^|\\s)F ?[A-Z][a-z]+"
+          },
+          "key": 70,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 300,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "not": {
+                      "field": "place.kind",
+                      "eq": "dungeon"
+                    }
+                  }
+                ]
+              },
+              {
+                "field": "ui.prompt_kind",
+                "eq": "interact"
+              },
+              {
+                "field": "task.distance",
+                "max": 5
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Menu": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "w",
+              "node": "Menu.Close",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "w",
+            "not_empty": true
+          },
+          "key": 27,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 800,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "menu"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Moving": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 5000,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1000,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "field": "ui.screen",
+                "eq": "world"
+              },
+              {
+                "field": "self.automove",
+                "is": true
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Popup": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "w",
+              "node": "Popup.Close",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "w",
+            "not_empty": true
+          },
+          "key": 27,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 800,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "popup"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Retry": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 300,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Stuck"
+    ],
+    "post_delay": 500,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "MQ.Revive": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "dead",
+              "node": "Dead",
+              "kind": "text"
+            },
+            {
+              "name": "revive",
+              "node": "Revive",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "dead",
+                "not_empty": true
+              },
+              {
+                "roi": "revive",
+                "contains": "Resurrection"
+              }
+            ]
+          },
+          "click": "revive",
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 5000,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "dead"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Rewards": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "w",
+              "node": "Rewards.Confirm",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "roi": "w",
+            "not_empty": true
+          },
+          "key": 70,
+          "avoid": [
+            "Purchase",
+            "Recharge",
+            "Shop",
+            "Auction",
+            "Delete Character",
+            "Buy",
+            "Sell",
+            "Spiritstone"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 20,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1500,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "rewards"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Stuck": {
+    "action": {
+      "param": {
+        "custom_action": "AliceResolve",
+        "custom_action_param": {
+          "kind": "unknown_screen",
+          "reason": "main quest: no state matched (see the last frame)"
+        }
+      },
+      "type": "Custom"
+    },
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "MQ.Target": {
+    "action": {
+      "param": {
+        "custom_action": "AliceCombat",
+        "custom_action_param": {
+          "fight": {
+            "timeout_ms": 120000
+          }
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 400,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 300,
+    "pre_delay": 0,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "all": [
+              {
+                "all": [
+                  {
+                    "field": "ui.screen",
+                    "eq": "world"
+                  },
+                  {
+                    "not": {
+                      "field": "place.kind",
+                      "eq": "dungeon"
+                    }
+                  }
+                ]
+              },
+              {
+                "field": "task.verb",
+                "eq": "defeat"
+              },
+              {
+                "field": "task.distance",
+                "max": 5
+              },
+              {
+                "field": "target.kind",
+                "eq": "none"
+              },
+              {
+                "not": {
+                  "all": [
+                    {
+                      "field": "agent.action",
+                      "eq": "MQ.Target"
+                    },
+                    {
+                      "field": "agent.misses",
+                      "min": 3
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MQ.Wait": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "max_hit": 900,
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Retry"
+    ],
+    "post_delay": 1000,
+    "rate_limit": 300,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceState",
+        "custom_recognition_param": {
+          "when": {
+            "field": "ui.screen",
+            "eq": "other"
+          }
+        }
+      },
+      "type": "Custom"
+    }
+  },
+  "MainQuest": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "[JumpBack]Alice.Stalled",
+      "MQ.Revive",
+      "MQ.Dead",
+      "MQ.Popup",
+      "MQ.Complete",
+      "MQ.Rewards",
+      "MQ.Dialogue",
+      "MQ.Choice",
+      "MQ.Menu",
+      "MQ.DgBoss",
+      "MQ.Cast",
+      "MQ.Fight",
+      "MQ.DgFight",
+      "MQ.Defend",
+      "MQ.Moving",
+      "MQ.Interact",
+      "MQ.DgInteract",
+      "MQ.Cycle",
+      "MQ.Target",
+      "MQ.DgTarget",
+      "MQ.FlyUp",
+      "MQ.Fly",
+      "MQ.DgFollow",
+      "MQ.DgCoastal",
+      "MQ.DgCoastalDeep",
+      "MQ.DgUgaros0",
+      "MQ.DgUgaros1",
+      "MQ.DgUgaros2",
+      "MQ.DgUgaros3",
+      "MQ.DgUgaros4",
+      "MQ.DgUgaros5",
+      "MQ.DgNav",
+      "MQ.Go",
+      "MQ.End",
+      "MQ.Wait"
+    ],
+    "on_error": [
+      "MQ.Stuck"
+    ],
+    "post_delay": 0,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    },
+    "timeout": 30000
+  },
+  "Menu.Close": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "method": 5,
+        "roi": [
+          2440,
+          0,
+          120,
+          110
+        ],
+        "template": [
+          "menu_close.png"
+        ],
+        "threshold": [
+          0.65
+        ]
+      },
+      "type": "TemplateMatch"
+    }
+  },
+  "Popup.Close": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^Esc ?Close$"
+        ],
+        "roi": [
+          1100,
+          700,
+          1100,
+          500
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Prompt": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^F ?[A-Z][a-z]+$"
+        ],
+        "roi": [
+          760,
+          520,
+          1040,
+          560
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Quest.Complete": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "Complete$"
+        ],
+        "roi": [
+          2040,
+          1150,
+          480,
+          110
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Rcv.Esc": {
+    "action": {
+      "param": {
+        "key": [
+          27
+        ]
+      },
+      "type": "ClickKey"
+    },
+    "post_delay": 1500,
+    "recognition": {
+      "param": {},
+      "type": "DirectHit"
+    }
+  },
+  "Revive": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^Default ?Resurrection$"
+        ],
+        "roi": [
+          990,
+          700,
+          300,
+          45
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Rewards.Confirm": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "Confirm$"
+        ],
+        "roi": [
+          1000,
+          980,
+          560,
+          110
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Rewards.Title": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "Completion ?Rewards"
+        ],
+        "roi": [
+          900,
+          620,
+          760,
+          100
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.Hp": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          1100,
+          1265,
+          180,
+          40
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.Mode": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          2290,
+          1365,
+          250,
+          45
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.Place": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          2200,
+          100,
+          330,
+          36
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.Prompt": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          760,
+          520,
+          1040,
+          560
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.TgtDist": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          1420,
+          38,
+          90,
+          32
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.TgtText": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.Track": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "color_filter": "Track.White",
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.TrackDist": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          2440,
+          368,
+          120,
+          108
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "St.WinTitle": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "roi": [
+          70,
+          20,
+          330,
+          75
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Sub.Marker": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "green_mask": true,
+        "method": 5,
+        "order_by": "Score",
+        "roi": [
+          200,
+          160,
+          1860,
+          1060
+        ],
+        "template": [
+          "marker_red_18.png",
+          "marker_red_23.png",
+          "marker_red_29.png"
+        ],
+        "threshold": [
+          0.57,
+          0.57,
+          0.57
+        ]
+      },
+      "type": "TemplateMatch"
+    }
+  },
+  "Tgt.Bar": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "method": 5,
+        "roi": [
+          1460,
+          45,
+          90,
+          75
+        ],
+        "template": [
+          "target_flag.png"
+        ],
+        "threshold": [
+          0.7
+        ]
+      },
+      "type": "TemplateMatch"
+    }
+  },
+  "Tgt.Hp": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 1,
+        "lower": [
+          [
+            170,
+            0,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1060,
+          70,
+          440,
+          22
+        ],
+        "upper": [
+          [
+            255,
+            70,
+            70
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Tgt.Hurt": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 200,
+        "lower": [
+          [
+            35,
+            33,
+            28
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1440,
+          77,
+          40,
+          9
+        ],
+        "upper": [
+          [
+            62,
+            60,
+            58
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Tgt.Quest": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "method": 5,
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ],
+        "template": [
+          "target_quest.png"
+        ],
+        "threshold": [
+          0.7
+        ]
+      },
+      "type": "TemplateMatch"
+    }
+  },
+  "Tgt.ToT": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            170,
+            0,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1610,
+          72,
+          190,
+          18
+        ],
+        "upper": [
+          [
+            255,
+            70,
+            70
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Tgt.Warm": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 350,
+        "lower": [
+          [
+            15,
+            45,
+            130
+          ]
+        ],
+        "method": 40,
+        "roi": [
+          1040,
+          46,
+          400,
+          22
+        ],
+        "upper": [
+          [
+            40,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Tgt.Yellow": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 300,
+        "lower": [
+          [
+            165,
+            135,
+            0
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          1000,
+          30,
+          600,
+          50
+        ],
+        "upper": [
+          [
+            255,
+            235,
+            115
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Track.Icon": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 12,
+        "lower": [
+          [
+            190,
+            165,
+            70
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          2200,
+          385,
+          40,
+          120
+        ],
+        "upper": [
+          [
+            235,
+            215,
+            120
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  },
+  "Track.White": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "count": 1,
+        "lower": [
+          [
+            165,
+            165,
+            165
+          ]
+        ],
+        "method": 4,
+        "roi": [
+          2190,
+          380,
+          370,
+          160
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ]
+      },
+      "type": "ColorMatch"
+    }
+  }
+}

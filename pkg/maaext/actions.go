@@ -58,6 +58,7 @@ func rescan(ctx context.Context, further int, attempt func() error) (rescanDetai
 // rescanning (RequireParams.Rescans) while the frame does not authorize.
 // The authorization frame is always saved as evidence.
 func (c *Components) require(ctx *maa.Context, arg *maa.CustomActionArg) bool {
+	defer c.noteAction(arg.CurrentTaskName)
 	var p node.RequireParams
 	if err := decode(arg.CustomActionParam, &p); err != nil {
 		c.record(node.Require, arg.CurrentTaskName, false, nil, err, nil)
@@ -240,12 +241,19 @@ func (c *Components) resolve(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 	if !b.Nested {
 		defer c.resolving.Store(false)
 	}
+	stall := p.Kind == resolver.KindStalled && c.State != nil
+	if stall {
+		b.Skip = c.State.StallRungs()
+	}
 	chain := c.Resolvers
 	if chain.Last == nil {
 		chain.Last = resolver.Pause{Notify: c.notifier(), Observe: actor.Observe}
 	}
 	c.record(node.Resolve, arg.CurrentTaskName, false, resolveDetail{Blocker: b}, nil, img)
 	steps, err := chain.Resolve(c.context(), b)
+	if stall && err == nil {
+		c.State.StallRung(c.now(), steps[len(steps)-1].Resolver)
+	}
 	if err != nil {
 		err = fmt.Errorf("%s at %s on screen %q (%s): %w", b.Kind, b.Node, b.Screen, b.Reason, err)
 	}

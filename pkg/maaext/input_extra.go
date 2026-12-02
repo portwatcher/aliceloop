@@ -62,7 +62,9 @@ func relativeMove(ctx *maa.Context, dx, dy int) error {
 func runMacroSteps(ctx context.Context, p inputPoster, steps []node.MacroStep) error {
 	for _, s := range steps {
 		var err error
-		if s.Key == nil {
+		if len(s.Chord) > 0 {
+			err = holdPostedChord(ctx, p, s.Chord, max(s.HoldMS, node.MacroTapMS))
+		} else if s.Key == nil {
 			err = bridge.Wait(ctx, time.Duration(s.WaitMS)*time.Millisecond)
 		} else {
 			err = holdThrough(ctx, p, *s.Key, max(s.HoldMS, node.MacroTapMS))
@@ -89,6 +91,16 @@ func holdThrough(ctx context.Context, p inputPoster, code, ms int) error {
 // task's action details.
 func (c *Components) macroThroughMaa(ctx *maa.Context, steps []node.MacroStep) error {
 	for _, s := range steps {
+		if len(s.Chord) > 0 {
+			ctrl, err := taskController(ctx)
+			if err != nil {
+				return err
+			}
+			if err := runMacroSteps(c.context(), controllerInput{ctrl}, []node.MacroStep{s}); err != nil {
+				return err
+			}
+			continue
+		}
 		if s.Key == nil {
 			if err := bridge.Wait(c.context(), time.Duration(s.WaitMS)*time.Millisecond); err != nil {
 				return err

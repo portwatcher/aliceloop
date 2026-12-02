@@ -18,7 +18,9 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/portwatcher/aliceloop/pkg/fight"
 	"github.com/portwatcher/aliceloop/pkg/node"
+	"github.com/portwatcher/aliceloop/pkg/state"
 )
 
 // Version identifies this format.
@@ -53,7 +55,23 @@ type Recipe struct {
 	// blocker, each with the description the model chooses by; see
 	// Recovery.
 	Recoveries []Recovery `json:"recoveries,omitempty"`
+	// SelfCalibrate, when set, makes `run` measure the camera's mouse gain
+	// before the first entry; see SelfCalibrate.
+	SelfCalibrate *SelfCalibrate `json:"self_calibrate,omitempty"`
+	// State declares the run's estimated state: its readings and fields
+	// (pkg/state, docs/state-design.md). AliceState nodes judge it.
+	State *state.Spec `json:"state,omitempty"`
+	// Combat is the game's profile for fights (pkg/fight,
+	// docs/combat.md): what the game does itself and the conditions on the
+	// state a fight reads. AliceCombat nodes with a fight block use it.
+	Combat *fight.Spec `json:"combat,omitempty"`
 }
+
+// StateSpec is the recipe's state declaration, nil without one.
+func (b Recipe) StateSpec() *state.Spec { return b.State }
+
+// CombatSpec is the recipe's combat block, nil when it has none.
+func (b Recipe) CombatSpec() *fight.Spec { return b.Combat }
 
 // Node is one Maa pipeline node.
 type Node struct {
@@ -115,6 +133,7 @@ type Recognition struct {
 	Heading  *node.HeadingParams `json:"heading,omitempty"`
 	Bearing  *node.BearingParams `json:"bearing,omitempty"`
 	Absent   *node.AbsentParams  `json:"absent,omitempty"`
+	State    *state.Params       `json:"state,omitempty"`
 }
 
 // OCRParams mirror Maa's OCR fields. Expected entries are regular
@@ -126,6 +145,10 @@ type OCRParams struct {
 	OrderBy   string      `json:"order_by,omitempty"`
 	Index     int         `json:"index,omitempty"`
 	OnlyRec   bool        `json:"only_rec,omitempty"`
+	// ColorFilter names a ColorMatch node: Maa binarizes the crop by that
+	// node's colours before reading it (Maa 5.8+), so text of one colour
+	// is read and text of another, a struck-through grey line, is not.
+	ColorFilter string `json:"color_filter,omitempty"`
 }
 
 // ImageParams serve TemplateMatch and FeatureMatch. Templates are paths
@@ -193,7 +216,11 @@ type Action struct {
 	Snapshot    *node.SnapshotParams    `json:"snapshot,omitempty"`
 	VerifyDelta *node.VerifyDeltaParams `json:"verify_delta,omitempty"`
 	Navigate    *node.NavigateParams    `json:"navigate,omitempty"`
-	Resolve     *node.ResolveParams     `json:"resolve,omitempty"`
+	Combat      *node.CombatParams      `json:"combat,omitempty"`
+	// Fight makes AliceCombat fight by the recipe's combat block
+	// (pkg/fight) in place of Combat's own parameters.
+	Fight   *fight.Params       `json:"fight,omitempty"`
+	Resolve *node.ResolveParams `json:"resolve,omitempty"`
 }
 
 // Target is where an action lands: the node's own box (both empty), the box
@@ -270,6 +297,33 @@ func (b Recipe) Validate() error {
 	}
 	if err := b.validateRecoveries(idx); err != nil {
 		return err
+	}
+	if err := b.validateSelfCalibrate(idx); err != nil {
+		return err
+	}
+	if b.Combat != nil {
+		if b.State == nil {
+			return fmt.Errorf("the combat block reads the recipe's state: declare a state block")
+		}
+		if err := b.Combat.Validate(*b.State, fight.Params{TimeoutMS: 1}); err != nil {
+			return err
+		}
+		if err := b.checkKeys("combat", b.Combat.Keyed()); err != nil {
+			return err
+		}
+	}
+	if b.State != nil {
+		if idx[StallNode] != nil {
+			return fmt.Errorf("node %s is the engine's stall candidate; name yours otherwise", StallNode)
+		}
+		if err := b.State.Validate(func(name string) bool { return idx[name] != nil }); err != nil {
+			return err
+		}
+		for _, e := range b.State.Effects {
+			if idx[e.Node] == nil {
+				return fmt.Errorf("state effect of undefined node %q", e.Node)
+			}
+		}
 	}
 	for _, a := range b.Avoid {
 		if strings.TrimSpace(a) == "" {

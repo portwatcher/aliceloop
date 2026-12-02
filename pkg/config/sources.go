@@ -90,6 +90,7 @@ var envVars = map[string]string{
 	"escalation":               "ALICELOOP_ESCALATION",
 	"computer_use":             "ALICELOOP_COMPUTER_USE",
 	"update_check":             "ALICELOOP_UPDATE_CHECK",
+	"stop_hotkey":              "ALICELOOP_STOP_HOTKEY",
 	"decision_timeout_ms":      "ALICELOOP_DECISION_TIMEOUT_MS",
 	"jev_endpoint":             "ALICELOOP_JEV_ENDPOINT",
 	"jev_api_key":              "ALICELOOP_JEV_API_KEY",
@@ -97,6 +98,7 @@ var envVars = map[string]string{
 	"maa_resource_path":        "ALICELOOP_MAA_RESOURCE_PATH",
 	"adb_path":                 "ALICELOOP_ADB_PATH",
 	"runtime_dir":              "ALICELOOP_RUNTIME_DIR",
+	"model_python":             "ALICELOOP_MODEL_PYTHON",
 }
 
 // EnvVar is the environment variable that overrides key, or "".

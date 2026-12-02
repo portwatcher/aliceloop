@@ -1,6 +1,7 @@
 package node
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -23,6 +24,9 @@ type CompareParams struct {
 	Op    string   `json:"op"`
 	Right *Reading `json:"right,omitempty"`
 	Value string   `json:"value,omitempty"`
+	// Previous compares Left with its own readings by this node over a
+	// recent window instead of with Right or Value (compare_trend.go).
+	Previous *Previous `json:"previous,omitempty"`
 }
 
 const compareConstant = "__value"
@@ -46,8 +50,21 @@ func (p CompareParams) condition() (cond.Condition, map[string]cond.ROI, error) 
 		}
 	}
 	right := compareConstant
-	if (p.Right == nil) == (strings.TrimSpace(p.Value) == "") {
-		return cond.Condition{}, nil, fmt.Errorf("%s needs exactly one of right or value", Compare)
+	n := 0
+	for _, given := range []bool{p.Right != nil, strings.TrimSpace(p.Value) != "", p.Previous != nil} {
+		if given {
+			n++
+		}
+	}
+	if n != 1 {
+		return cond.Condition{}, nil, fmt.Errorf("%s needs exactly one of right, value or previous", Compare)
+	}
+	if p.Previous != nil {
+		if err := p.Previous.validate(p.Op); err != nil {
+			return cond.Condition{}, nil, err
+		}
+		// the number is compared with its past in Trend.Observe
+		return cond.Condition{}, rois, nil
 	}
 	if p.Right != nil {
 		right = p.Right.Name
@@ -66,7 +83,7 @@ func (p CompareParams) Validate() error {
 	if err != nil {
 		return err
 	}
-	if p.Right == nil {
+	if p.Right == nil && p.Previous == nil {
 		// The constant must itself be a complete decimal.
 		if _, err := (cond.Condition{ROI: compareConstant, NotEmpty: true}).EvaluateInputGuard(map[string]string{compareConstant: p.Value}, rois); err != nil {
 			return fmt.Errorf("%s value: %w", Compare, err)
@@ -81,6 +98,9 @@ func (p CompareParams) Validate() error {
 func (p CompareParams) Hit(o Observed) (bool, error) {
 	if err := p.Validate(); err != nil {
 		return false, err
+	}
+	if p.Previous != nil {
+		return false, errors.New("AliceCompare previous: compare with Trend.Observe")
 	}
 	c, rois, _ := p.condition()
 	values := map[string]string{}

@@ -13,11 +13,13 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/evidence"
 	"github.com/portwatcher/aliceloop/pkg/launch"
 	"github.com/portwatcher/aliceloop/pkg/maaext"
+	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/runrecipe"
+	"github.com/portwatcher/aliceloop/pkg/sight"
 )
 
-const runUsage = "usage: aliceloop run GAME RECIPE [--provider NAME] [--entry NODE[:TIMEOUT]]... [--adb SERIAL] [--stop-on-blocker=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]"
+const runUsage = "usage: aliceloop run GAME RECIPE [--provider NAME] [--entry NODE[:TIMEOUT]]... [--adb SERIAL] [--stop-on-blocker=false] [--self-calibrate=false] [--launch-timeout 3m] [--timeout 10m] [--evidence-root PATH] [--queue DIR]"
 
 // runOptions are run's arguments: GAME is the game's executable or "-" for
 // the remembered one, RECIPE a directory, an installed name or a .zip.
@@ -28,6 +30,7 @@ type runOptions struct {
 	serial        string
 	root, queue   string
 	stopOnBlocker bool
+	selfCalibrate bool
 	timeout       time.Duration
 	launchTimeout time.Duration
 }
@@ -40,6 +43,7 @@ func parseRun(args []string) (runOptions, error) {
 	fs.StringVar(&o.serial, "adb", "", "Android device serial or host:port, for a recipe whose game.platform is android")
 	fs.StringVar(&o.root, "evidence-root", "", "evidence root (default ~/.aliceloop/runs)")
 	fs.BoolVar(&o.stopOnBlocker, "stop-on-blocker", true, "stop at the first unresolved blocker; false pauses until the screen changes")
+	fs.BoolVar(&o.selfCalibrate, "self-calibrate", true, "measure the camera's mouse gain before the first entry when the recipe asks for it (self_calibrate); false keeps the profile as it is")
 	fs.DurationVar(&o.timeout, "timeout", 10*time.Minute, "wall-time cap of an --entry without one of its own")
 	fs.DurationVar(&o.launchTimeout, "launch-timeout", launch.DefaultTimeout, "how long a started game may take until its window is ready and on a start screen")
 	fs.StringVar(&o.queue, "queue", "", "after the --entry sequence, keep the controller connected and run the request files posted to this directory")
@@ -88,9 +92,13 @@ func runRecipe(ctx context.Context, args []string, c config.Config) error {
 		fmt.Printf("model fallback: profile %s, %s\n", c.Profile, runrecipe.FallbackStatus(c))
 	}
 	if o.queue != "" {
+		// a single run watches the stop key in Prepared.Run; a queue for
+		// its whole life
+		ctx, stop := p.WatchStop(ctx)
+		defer stop()
 		load := func() (*recipe.Loaded, error) { return runrecipe.Load(p.Dir) }
 		return serveQueue(ctx, queueSetup{Dir: o.queue, Root: p.Options.Root, Timeout: o.timeout, StopOnBlocker: o.stopOnBlocker,
-			Runtime: p.Runtime, Load: load, Factory: p.Target.Factory, Fallback: p.Fallback}, p.Loaded, o.entries)
+			Runtime: p.Runtime, Load: load, Factory: p.Target.Factory, Fallback: p.Fallback, ModelPython: p.ModelPython}, p.Loaded, o.entries)
 	}
 	record, err := p.Run(ctx, func(seq *evidence.Run) { fmt.Printf("evidence: %s\n", seq.Dir) })
 	printPlan(p.Loaded, record.PlanReport)
@@ -107,13 +115,27 @@ func runRecipe(ctx context.Context, args []string, c config.Config) error {
 // options are the parsed flags as runrecipe's options.
 func (o runOptions) options() runrecipe.Options {
 	return runrecipe.Options{Game: o.game, Recipe: o.recipe, Entries: o.entries,
-		Serial: o.serial, Root: o.root, Queue: o.queue != "", StopOnBlocker: o.stopOnBlocker, Timeout: o.timeout, LaunchTimeout: o.launchTimeout}
+		Serial: o.serial, Root: o.root, Queue: o.queue != "", StopOnBlocker: o.stopOnBlocker, Timeout: o.timeout, LaunchTimeout: o.launchTimeout,
+		NoSelfCalibrate: !o.selfCalibrate}
 }
 
 // printPlan prints one line per entry pass and per repeat block.
 func printPlan(l *recipe.Loaded, report maaext.PlanReport) {
 	if s := report.Start; s != nil {
 		fmt.Printf("start screen: %s (want %s)\n", s.Screen, strings.Join(s.Want, " or "))
+	}
+	if c := report.SelfCalibration; c != nil {
+		line := "self-calibration: " + c.Outcome
+		if c.YawPx > 0 {
+			line += fmt.Sprintf(", yaw %.3f px a degree", c.YawPx)
+		}
+		if c.Reason != "" {
+			line += " (" + c.Reason + ")"
+		}
+		if c.Profile != "" {
+			line += ", written to " + c.Profile
+		}
+		fmt.Println(line)
 	}
 	for _, e := range report.Entries {
 		line := fmt.Sprintf("%2d %-14s pass %d  %s", e.Index+1, e.Name, e.Pass, e.Outcome)
@@ -144,10 +166,11 @@ func checkEntries(l *recipe.Loaded, entries []maaext.Entry, def time.Duration) (
 }
 
 // newRunner is the queue's runner: the driver stays with its controllerCache
-// between sessions.
-func newRunner(rt maaext.Runtime, factory runrecipe.Factory, stopOnBlocker bool, fb *runrecipe.Fallback) *maaext.Runner {
+// between sessions, and so do the model service pools (map3d, sight).
+func newRunner(rt maaext.Runtime, factory runrecipe.Factory, stopOnBlocker bool, fb *runrecipe.Fallback, pool *map3d.Pool, eyes *sight.Pool) *maaext.Runner {
 	r := runrecipe.NewRunner(rt, factory, stopOnBlocker, nil, nil, fb)
 	r.KeepDriver = true
+	r.Map3D, r.Sight = pool, eyes
 	return r
 }
 

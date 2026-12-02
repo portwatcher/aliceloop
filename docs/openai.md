@@ -186,6 +186,11 @@ schema check, so the planner is told to keep citations inside `assumptions`.
 
 ## Deciders
 
+For the dated Jev-like model shortlist, vision leaderboard comparisons, paid API
+prices and latency evidence, and RTX 5070 Ti deployment limits, see
+[Decision-model research (2026-11-02)](decision-model-research.md). It records
+research and candidates, not completed provider integrations or game benchmarks.
+
 `decider.Decider` ranks candidate IDs (`RankChoices(ctx, state, rules,
 choices)`); `decider.Normalize` rejects unknown, duplicate, negative or
 nonfinite scores, adds missing candidates at zero and normalizes the
@@ -238,7 +243,15 @@ entry. The deciders:
   `https://api.cloudflare.com/client/v4/accounts/<id>/ai/run/@cf/cloudflare/clef`,
   `decision_model` `clef` or `clef-flash`) sends it as the `images` array
   (base64 data URIs, at most four, no remote URLs) and unwraps Cloudflare's
-  `{success, errors, result}` envelope. Replaces the earlier `JevCloudDecider`,
+  `{success, errors, result}` envelope. A `jev_endpoint` on `openrouter.ai`
+  (`https://openrouter.ai/api/alpha/decisions`, `decision_model`
+  `typesafe/jev-1.14`, the OpenRouter key as `jev_api_key`) switches
+  `decision_provider: jev` to OpenRouter's dialect: the state goes as an
+  array of parts, its JSON as the first, and the frame as an `image_url`
+  part holding a JPEG data URL, halved until it is at most 280 KB
+  (OpenRouter answers 413 above about 300 KB and 400 to a top-level
+  `images`). On 2026-11-03 three Aion 2 frames took 0.68–0.78 s and about
+  2,850 input tokens each ($0.042 per million). Replaces the earlier `JevCloudDecider`,
   whose `{state, context, choices}` body was not any service's format.
 - `Escalating` wraps a Jev-like first decider and the LLM: the first sees
   the candidates plus `escalate`; the LLM is asked, with the original

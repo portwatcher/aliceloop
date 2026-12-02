@@ -182,14 +182,5 @@ func keyboardScanCode(vk int) (keyboardInput, error) {
 		return keyboardInput{VK: uint16(vk)}, nil
 	}
 	scan, _, _ := user.NewProc("MapVirtualKeyW").Call(uintptr(vk), mapVKToScanCode)
-	if scan == 0 {
-		return keyboardInput{}, fmt.Errorf("no Windows scan code for key %d", vk)
-	}
-	key := keyboardInput{Scan: uint16(scan & 0xff), Flags: keyScanCode}
-	// Some keyboard layouts map the generic cursor VKs to keypad scan codes
-	// without the E0 prefix. These names mean the dedicated cursor keys.
-	if scan&0xff00 == 0xe000 || vk >= 37 && vk <= 40 {
-		key.Flags |= keyExtended
-	}
-	return key, nil
+	return scanFromMapped(vk, uint32(scan))
 }

@@ -30279,5 +30279,365 @@
       "node": "Rcv.Esc",
       "description": "Press ESC once: closes a popup, a dialog or a menu page, or steps one page back"
     }
-  ]
+  ],
+  "state": {
+    "readings": [
+      {
+        "name": "battery",
+        "node": "Read.Battery",
+        "kind": "text",
+        "every_ms": 1000
+      },
+      {
+        "name": "sig_title",
+        "node": "Sig.Title",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_city",
+        "node": "Sig.City",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_handbook_daily",
+        "node": "Sig.Handbook",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_teleport_confirm",
+        "node": "Sig.Teleport",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_coffee_shop",
+        "node": "Sig.Coffee",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_video_store",
+        "node": "Sig.Video",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_video_ledger",
+        "node": "Sig.VideoLedger",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_video_promoter",
+        "node": "Sig.VideoPromoter",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_video_catalog",
+        "node": "Sig.VideoCatalog",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_video_confirm",
+        "node": "Read.ReadyAsk",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_video_opened",
+        "node": "Read.VideoOpened",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_lottery",
+        "node": "Sig.Lottery",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_lottery_box",
+        "node": "Read.OpenBoxHint",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_lottery_card",
+        "node": "Sig.LotteryCard",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_obtained",
+        "node": "Sig.Obtained",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_handbook_training",
+        "node": "Sig.Training",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_sim_list",
+        "node": "Sig.SimList",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_sim_setup",
+        "node": "Sig.SimSetup",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_sim_squad",
+        "node": "Sig.SimSquad",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_combat",
+        "node": "Sig.Combat",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_sim_result",
+        "node": "Sig.SimResult",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_login_event",
+        "node": "Sig.LoginEvent",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_monthly_card",
+        "node": "Sig.MonthlyCard",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_battery_refill",
+        "node": "Sig.Refill",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_sim_editor",
+        "node": "Sig.SimEditor",
+        "kind": "presence",
+        "every_ms": 300
+      }
+    ],
+    "fields": [
+      {
+        "name": "ui.screen",
+        "type": "enum",
+        "cases": [
+          {
+            "value": "title",
+            "when": {
+              "reading": "sig_title",
+              "is": true
+            }
+          },
+          {
+            "value": "city",
+            "when": {
+              "reading": "sig_city",
+              "is": true
+            }
+          },
+          {
+            "value": "handbook_daily",
+            "when": {
+              "reading": "sig_handbook_daily",
+              "is": true
+            }
+          },
+          {
+            "value": "teleport_confirm",
+            "when": {
+              "reading": "sig_teleport_confirm",
+              "is": true
+            }
+          },
+          {
+            "value": "coffee_shop",
+            "when": {
+              "reading": "sig_coffee_shop",
+              "is": true
+            }
+          },
+          {
+            "value": "video_store",
+            "when": {
+              "reading": "sig_video_store",
+              "is": true
+            }
+          },
+          {
+            "value": "video_ledger",
+            "when": {
+              "reading": "sig_video_ledger",
+              "is": true
+            }
+          },
+          {
+            "value": "video_promoter",
+            "when": {
+              "reading": "sig_video_promoter",
+              "is": true
+            }
+          },
+          {
+            "value": "video_catalog",
+            "when": {
+              "reading": "sig_video_catalog",
+              "is": true
+            }
+          },
+          {
+            "value": "video_confirm",
+            "when": {
+              "reading": "sig_video_confirm",
+              "is": true
+            }
+          },
+          {
+            "value": "video_opened",
+            "when": {
+              "reading": "sig_video_opened",
+              "is": true
+            }
+          },
+          {
+            "value": "lottery",
+            "when": {
+              "reading": "sig_lottery",
+              "is": true
+            }
+          },
+          {
+            "value": "lottery_box",
+            "when": {
+              "reading": "sig_lottery_box",
+              "is": true
+            }
+          },
+          {
+            "value": "lottery_card",
+            "when": {
+              "reading": "sig_lottery_card",
+              "is": true
+            }
+          },
+          {
+            "value": "obtained",
+            "when": {
+              "reading": "sig_obtained",
+              "is": true
+            }
+          },
+          {
+            "value": "handbook_training",
+            "when": {
+              "reading": "sig_handbook_training",
+              "is": true
+            }
+          },
+          {
+            "value": "sim_list",
+            "when": {
+              "reading": "sig_sim_list",
+              "is": true
+            }
+          },
+          {
+            "value": "sim_setup",
+            "when": {
+              "reading": "sig_sim_setup",
+              "is": true
+            }
+          },
+          {
+            "value": "sim_squad",
+            "when": {
+              "reading": "sig_sim_squad",
+              "is": true
+            }
+          },
+          {
+            "value": "combat",
+            "when": {
+              "reading": "sig_combat",
+              "is": true
+            }
+          },
+          {
+            "value": "sim_result",
+            "when": {
+              "reading": "sig_sim_result",
+              "is": true
+            }
+          },
+          {
+            "value": "login_event",
+            "when": {
+              "reading": "sig_login_event",
+              "is": true
+            }
+          },
+          {
+            "value": "monthly_card",
+            "when": {
+              "reading": "sig_monthly_card",
+              "is": true
+            }
+          },
+          {
+            "value": "battery_refill",
+            "when": {
+              "reading": "sig_battery_refill",
+              "is": true
+            }
+          },
+          {
+            "value": "sim_editor",
+            "when": {
+              "reading": "sig_sim_editor",
+              "is": true
+            }
+          }
+        ],
+        "default": "unknown",
+        "estimate": {}
+      },
+      {
+        "name": "res.battery",
+        "type": "number",
+        "from": "battery",
+        "estimate": {
+          "hold_ms": 10000,
+          "confirm": 2
+        }
+      }
+    ],
+    "progress": [
+      {
+        "field": "res.battery",
+        "on": "decrease"
+      }
+    ]
+  }
 }

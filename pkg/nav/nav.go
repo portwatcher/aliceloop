@@ -40,6 +40,10 @@ type Fix struct {
 	// from the displacement after a forward move.
 	Heading      float64
 	HeadingKnown bool
+	// Pitch is the camera's pitch in degrees above the horizon, when the
+	// localizer measures it (a 3D map pose).
+	Pitch      float64
+	PitchKnown bool
 	// Absolute fixes, such as HUD coordinates, persist from frame to frame
 	// and pass the plausible-speed filter. Map fixes are only meaningful
 	// relative to a target found on the same frame.
@@ -105,10 +109,16 @@ type View struct {
 	Elevation     float64
 	// AngleError is the signed yaw error in degrees; positive turns right.
 	AngleError float64
+	// Pitch is the pitch error in degrees, positive to look up: the marker's
+	// height on screen (HUD markers), or the goal's elevation angle less the
+	// camera's pitch when PitchKnown (a 3D map pose).
 	Pitch      float64
-	Clamped    bool
-	Stuck      bool
-	Noisy      bool
+	PitchKnown bool
+	// CameraPitch is the camera's own pitch when PitchKnown.
+	CameraPitch float64
+	Clamped     bool
+	Stuck       bool
+	Noisy       bool
 }
 
 func Distance(a, b Point) float64 {
@@ -143,7 +153,8 @@ func BearingError(p Point, heading, chirality float64, target Point) float64 {
 // next fix measures displacement and heading. Turns walk after rotating.
 func Translates(id string) bool {
 	switch id {
-	case "move_forward_probe", "turn_left", "turn_right", "thrust_forward", "spiral_search_nav":
+	case "move_forward_probe", "turn_left", "turn_right", "thrust_forward", "spiral_search_nav", "swim_forward",
+		"move_forward_hold", "swim_forward_hold":
 		return true
 	}
 	return false

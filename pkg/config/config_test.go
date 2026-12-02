@@ -56,6 +56,7 @@ func TestRejectUnsupportedProvidersModelsAndTimeouts(t *testing.T) {
 		"decision_timeout_ms: 0", "decision_timeout_ms: 60001", "api_key_file: absent",
 		"planner_web_search: true", "planner_web_search: true\nllm_api: chat_completions",
 		"budget_usd: -1", "budget_usd: .nan", "budget_usd: .inf",
+		"stop_hotkey: Hyper+P", "stop_hotkey: F25",
 	} {
 		t.Run(content, func(t *testing.T) {
 			isolatedConfig(t, content)

@@ -15,8 +15,11 @@ func TestRunParsesFlagsAnywhere(t *testing.T) {
 		t.Fatalf("options %+v", o)
 	}
 	o, err = parseRun([]string{"-", "zzz_daily"})
-	if err != nil || o.game != "-" || !o.stopOnBlocker || o.launchTimeout != 3*time.Minute {
+	if err != nil || o.game != "-" || !o.stopOnBlocker || o.launchTimeout != 3*time.Minute || o.options().NoSelfCalibrate {
 		t.Fatalf("defaults %+v %v", o, err)
+	}
+	if o, err = parseRun([]string{"-", "aion2_main_quest", "--self-calibrate=false"}); err != nil || !o.options().NoSelfCalibrate {
+		t.Fatalf("--self-calibrate=false: %+v %v", o, err)
 	}
 	for _, args := range [][]string{{"zzz_daily"}, {"-", "a", "b"}, {"-", "a", "--controller", "maa"}, {"-", "a", "--launch-timeout", "0s"}, {"-", "a", "--window", "x"}} {
 		if _, err := parseRun(args); err == nil {

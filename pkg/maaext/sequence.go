@@ -77,11 +77,14 @@ type StartOutcome struct {
 // PlanReport is the outcome of RunPlan. Passed is true when every entry
 // that is not optional passed or was skipped.
 type PlanReport struct {
-	Start   *StartOutcome   `json:"start,omitempty"`
-	Entries []StepOutcome   `json:"entries"`
-	Repeats []RepeatOutcome `json:"repeats,omitempty"`
-	Passed  bool            `json:"passed"`
-	Error   string          `json:"error,omitempty"`
+	Start *StartOutcome `json:"start,omitempty"`
+	// SelfCalibration is the camera's calibration after the start check
+	// (recipe.SelfCalibrate).
+	SelfCalibration *SelfCalOutcome `json:"self_calibration,omitempty"`
+	Entries         []StepOutcome   `json:"entries"`
+	Repeats         []RepeatOutcome `json:"repeats,omitempty"`
+	Passed          bool            `json:"passed"`
+	Error           string          `json:"error,omitempty"`
 }
 
 const (
@@ -165,6 +168,9 @@ func (r *Runner) RunPlan(ctx context.Context, b *recipe.Loaded, plan Plan, seq *
 		return report, err
 	}
 	report.Start, err = checkStart(ctx, s, plan)
+	if err == nil {
+		report.SelfCalibration, err = r.selfCalibrate(ctx, s, b, seq)
+	}
 	if err == nil {
 		err = r.runSteps(ctx, s, plan.Steps, seq, newRun, &report)
 	}

@@ -113,7 +113,9 @@ func frameKey(img image.Image) uint64 {
 
 type compareDetail struct {
 	Values map[string]string `json:"values"`
-	Error  string            `json:"error,omitempty"`
+	// Against is the past reading a previous comparison was made with.
+	Against string `json:"against,omitempty"`
+	Error   string `json:"error,omitempty"`
 }
 
 // compare is AliceCompare.
@@ -129,10 +131,21 @@ func (c *Components) compare(ctx *maa.Context, arg *maa.CustomRecognitionArg) (*
 	}
 	o, err := node.ObserveAll(readings, frameObserver{ctx, arg.Img})
 	hit := false
-	if err == nil {
+	var against string
+	switch {
+	case err != nil:
+	case p.Previous != nil:
+		if err = p.Validate(); err == nil {
+			observe := c.trend.Observe
+			if c.peeking.Load() {
+				observe = c.trend.Peek
+			}
+			hit, against, err = observe(arg.CurrentTaskName, p, o.Values[p.Left.Name], c.now())
+		}
+	default:
 		hit, err = p.Hit(o)
 	}
-	detail := compareDetail{Values: o.Values}
+	detail := compareDetail{Values: o.Values, Against: against}
 	if err != nil {
 		detail.Error = err.Error()
 	}

@@ -120,7 +120,7 @@ func TestPermissionDeclineAndStopDoNotRetryElevation(t *testing.T) {
 	_, err = connectElevatedUsing(context.Background(), hwnd, func([]string) (windows.Handle, error) {
 		attempts++
 		return 0, declined
-	})
+	}, nil)
 	if !errors.Is(err, declined) || attempts != 1 {
 		t.Fatalf("decline result=%v attempts=%d", err, attempts)
 	}
@@ -131,7 +131,7 @@ func TestPermissionDeclineAndStopDoNotRetryElevation(t *testing.T) {
 			close(entered)
 			<-release
 			return 0, declined
-		})
+		}, nil)
 		finished <- err
 	}()
 	defer close(release)

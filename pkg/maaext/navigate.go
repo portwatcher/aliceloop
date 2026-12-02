@@ -12,6 +12,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/bridge"
 	"github.com/portwatcher/aliceloop/pkg/bridge/adb"
 	"github.com/portwatcher/aliceloop/pkg/bridge/win32"
+	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/node"
 )
@@ -35,23 +36,45 @@ type navigateDetail struct {
 // navigate is AliceNavigate. The pipeline is blocked for the whole leg;
 // every observation is a fresh controller capture.
 func (c *Components) navigate(ctx *maa.Context, arg *maa.CustomActionArg) bool {
+	defer c.noteAction(arg.CurrentTaskName)
 	var p node.NavigateParams
 	err := decode(arg.CustomActionParam, &p)
 	if err == nil {
+		c.calibrate(arg.CurrentTaskName, &p)
 		err = p.Validate()
 	}
-	if err == nil && c.Navigation == nil {
+	// a hud_marker leg steers by the screen alone: no route or map data
+	marker := err == nil && p.Target.Kind == node.TargetHUDMarker
+	if err == nil && c.Navigation == nil && !marker {
 		err = errors.New("no navigation data is configured for this session")
 	}
 	var route node.Route
+	io := &maaLeg{ctx: ctx, data: c.Navigation, map3d: c.Map3D, android: c.Android}
+	if err == nil && c.Navigation != nil {
+		io.android = c.Navigation.Android()
+	}
+	if err == nil && (p.Steering == nav.SteeringFollow || marker) {
+		defer io.close()
+		run := c.followLeg
+		if marker {
+			run = c.markerLeg
+		}
+		err := run(arg.CurrentTaskName, p, io)
+		var ran ranError
+		if err != nil && !errors.As(err, &ran) {
+			// failed before its loop: say why, as a leg failing to start does
+			c.record(node.Navigate, arg.CurrentTaskName, false, nil, err, nil)
+		}
+		return err == nil
+	}
 	if err == nil {
-		route, err = c.Navigation.Route(p.Target.Route)
+		route, err = c.legRoute(p, io)
 	}
 	if err != nil {
 		c.record(node.Navigate, arg.CurrentTaskName, false, nil, err, nil)
 		return false
 	}
-	io := &maaLeg{ctx: ctx, data: c.Navigation, android: c.Navigation.Android()}
+	defer io.close()
 	result, err := node.RunLeg(c.context(), p, route, io, func(s node.LegStep) {
 		c.record(node.Navigate+".step", arg.CurrentTaskName, true, s, nil, nil)
 	})
@@ -67,6 +90,15 @@ type maaLeg struct {
 	data      NavigationData
 	android   bool
 	lastFrame image.Image
+	// map3d serves map3d legs; closers end what the leg opened.
+	map3d   *map3d.Pool
+	closers []func() error
+}
+
+func (l *maaLeg) close() {
+	for _, c := range l.closers {
+		_ = c()
+	}
 }
 
 func (l *maaLeg) MapFrame(id string) (node.MapFrame, error) { return l.data.MapFrame(id) }
@@ -174,6 +206,10 @@ func (l *maaLeg) Execute(ctx context.Context, c nav.Choice) error {
 					err = l.key(ctrl, s.Key, ctrl.PostClickKey)
 				}
 			}
+		case "key_down":
+			err = l.key(ctrl, s.Key, ctrl.PostKeyDown)
+		case "key_up":
+			err = l.key(ctrl, s.Key, ctrl.PostKeyUp)
 		case "mouse_move_rel":
 			err = wait(ctrl.PostRelativeMove(int32(s.DX), int32(s.DY)))
 		case "wait":
@@ -216,4 +252,15 @@ func wait(job *maa.Job, err error) error {
 		return fmt.Errorf("controller input failed: %v", job.Error())
 	}
 	return nil
+}
+
+// calibrate puts the machine's calibration in place of the leg's values
+// and records what it changed.
+func (c *Components) calibrate(task string, p *node.NavigateParams) {
+	if c.Calibration == nil {
+		return
+	}
+	if changed := p.Calibrate(*c.Calibration); len(changed) > 0 {
+		c.record(node.Navigate+".calibration", task, true, map[string]any{"game": c.Calibration.Game, "changed": changed}, nil, nil)
+	}
 }

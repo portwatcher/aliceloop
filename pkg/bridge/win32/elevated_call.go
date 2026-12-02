@@ -33,6 +33,7 @@ func (d *elevatedController) call(ctx context.Context, request controllerRequest
 	}
 	d.nextID++
 	request.ID = d.nextID
+	d.ledger.begin(request)
 	written := make(chan error, 1)
 	result := make(chan controllerCallResult, 1)
 	go func() {
@@ -55,9 +56,13 @@ func (d *elevatedController) call(ctx context.Context, request controllerRequest
 		if err := checkControllerResponse(r, request.ID, "response"); err != nil {
 			return controllerResponse{}, d.protocolFailure(err)
 		}
+		if r.response.Stopped && d.onStop != nil {
+			d.stopOnce.Do(d.onStop)
+		}
 		if r.response.Error != "" {
 			return r.response, fmt.Errorf("Windows controller: %s", r.response.Error)
 		}
+		d.ledger.settle(request)
 		return r.response, nil
 	case <-ctx.Done():
 		return controllerResponse{}, d.cancelCall(ctx.Err(), request.ID, written, result, nil)
@@ -115,6 +120,7 @@ func (d *elevatedController) cancelCall(cause error, id uint64, written <-chan e
 	if ack.Error != "" {
 		return errors.Join(cause, d.protocolFailure(fmt.Errorf("controller cancellation release failed: %s", ack.Error)))
 	}
+	d.ledger.clear() // the ACK says everything held was released
 	if err := d.connection.SetDeadline(time.Time{}); err != nil {
 		return errors.Join(cause, d.protocolFailure(err))
 	}

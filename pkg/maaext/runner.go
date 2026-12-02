@@ -3,16 +3,21 @@ package maaext
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 
 	"github.com/portwatcher/aliceloop/pkg/agent"
+	"github.com/portwatcher/aliceloop/pkg/calib"
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/recipe"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
+	"github.com/portwatcher/aliceloop/pkg/sight"
+	"github.com/portwatcher/aliceloop/pkg/state"
 )
 
 // Runner runs a verified recipe through Maa's Tasker for the agent loop:
@@ -29,9 +34,21 @@ type Runner struct {
 	// outlives the session and its caller closes (SessionOptions.KeepDriver).
 	KeepDriver bool
 	Decider    decider.Decider
-	Resolvers     resolver.Chain
-	Notify        resolver.Notifier
-	SaveDraw      bool
+	Resolvers  resolver.Chain
+	Notify     resolver.Notifier
+	SaveDraw   bool
+	// Map3D serves AliceNavigate's map3d legs; the caller closes it.
+	Map3D *map3d.Pool
+	// Sight serves a combat block's sight; the caller closes it.
+	Sight *sight.Pool
+	// CalibrationDir holds the machines' calibration profiles (pkg/calib;
+	// "": ~/.aliceloop/calibration). The recipe's game's profile, when there
+	// is one, takes the place of the recipe's control values.
+	CalibrationDir string
+	// SelfCalibrate lets RunPlan measure the camera's mouse gain before the
+	// first entry when the recipe asks for it (recipe.SelfCalibrate); `run`
+	// sets it unless told not to.
+	SelfCalibrate bool
 }
 
 var _ agent.Runner = (*Runner)(nil)
@@ -110,6 +127,17 @@ func (r *Runner) open(ctx context.Context, b *recipe.Loaded, run *evidence.Run) 
 	if r.NewController == nil {
 		return nil, errors.New("runner has no controller factory")
 	}
+	// the machine's calibration of the game's controls, when it has one
+	var prof *calib.Profile
+	if b.Game.ID != "" {
+		p, ok, err := calib.Load(r.CalibrationDir, b.Game.ID)
+		if err != nil {
+			return nil, fmt.Errorf("calibration profile: %w", err)
+		}
+		if ok {
+			prof = &p
+		}
+	}
 	custom, ctrl, err := r.NewController(ctx)
 	if err != nil {
 		return nil, err
@@ -117,13 +145,18 @@ func (r *Runner) open(ctx context.Context, b *recipe.Loaded, run *evidence.Run) 
 	rt := r.Runtime
 	rt.LogDir, rt.SaveDraw = run.MaaLogDir(), r.SaveDraw
 	components := &Components{Catalog: b.Catalog(), Decider: r.Decider, Resolvers: r.Resolvers, Notify: r.Notify, Navigation: b, Recoveries: recoveries(b.Recoveries),
-		Android: b.Game.Platform == recipe.PlatformAndroid}
+		Android: b.Game.Platform == recipe.PlatformAndroid, Map3D: r.Map3D, Sight: r.Sight, Calibration: prof}
+	if b.State != nil {
+		components.State = state.NewStore(*b.State)
+	}
+	components.Fight, components.FightClient = b.Combat, b.ClientSize
 	if dc, ok := custom.(*DriverController); ok {
 		// The driver's own input keeps Maa's controller queue out of every
 		// step; a Maa controller sends through its own key and move posts.
 		components.Hold = dc.HoldKey
 		components.Move = dc.Move
 		components.Macro = dc.Macro
+		components.Live = dc.Live()
 	}
 	return Open(SessionOptions{Runtime: rt, Resources: []string{b.Dir}, Custom: custom, Controller: ctrl, KeepDriver: r.KeepDriver, Components: components, Recorder: run, ClientSize: b.ClientSize})
 }

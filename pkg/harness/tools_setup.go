@@ -217,7 +217,7 @@ func (b *Build) finish(_ context.Context, _ *Call, a FinishArgs) (any, string, e
 
 // reservedKinds are declared node kinds that fail validation as not
 // implemented (design §8.4).
-var reservedKinds = []string{"map_marker", "map_poi", "hud_marker", "free_6dof"}
+var reservedKinds = []string{"map_marker", "map_poi", "free_6dof"}
 
 func classifyGap(a GapArgs) string {
 	text := strings.ToLower(a.Need + " " + a.Tried + " " + deref(a.NodeKind))

@@ -15,14 +15,14 @@ func TestSelftestChecksTheExamples(t *testing.T) {
 	for _, m := range manifests {
 		dirs = append(dirs, filepath.Dir(m))
 	}
-	if len(dirs) != 2 {
+	if len(dirs) != 3 {
 		t.Fatalf("example directories: %v", dirs)
 	}
 	var out strings.Builder
 	if err := selftest(context.Background(), &out, dirs); err != nil {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
-	if strings.Count(out.String(), "PASS") != 4 {
+	if strings.Count(out.String(), "PASS") != 5 {
 		t.Fatalf("output:\n%s", out.String())
 	}
 	if err := selftest(context.Background(), &out, []string{t.TempDir()}); err == nil {

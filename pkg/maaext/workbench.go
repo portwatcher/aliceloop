@@ -16,6 +16,7 @@ import (
 	"github.com/portwatcher/aliceloop/pkg/nav"
 	"github.com/portwatcher/aliceloop/pkg/node"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
+	"github.com/portwatcher/aliceloop/pkg/state"
 )
 
 // Workbench is the session a recipe build works in: one controller
@@ -28,6 +29,7 @@ type Workbench struct {
 	rt     Runtime
 	ctrl   *maa.Controller
 	driver *DriverController
+	clock  func() time.Time
 
 	mu      sync.Mutex
 	s       *Session
@@ -41,6 +43,11 @@ type WorkbenchOptions struct {
 	Runtime    Runtime
 	Controller *maa.Controller
 	Custom     maa.CustomController
+	// Clock is the time AliceLoop's components read (AliceCompare's
+	// previous mode); nil is the wall clock. A rehearsal on a video's
+	// frames gives the video's time, so a window of 5 s spans 5 s of video
+	// however fast the frames are tested.
+	Clock func() time.Time
 }
 
 const (
@@ -58,7 +65,7 @@ func OpenWorkbench(o WorkbenchOptions) (_ *Workbench, err error) {
 	if err := o.Runtime.Load(); err != nil {
 		return nil, err
 	}
-	w := &Workbench{rt: o.Runtime, ctrl: o.Controller}
+	w := &Workbench{rt: o.Runtime, ctrl: o.Controller, clock: o.Clock}
 	defer func() {
 		if err != nil {
 			w.Close()
@@ -130,9 +137,13 @@ func (w *Workbench) Load(dir string, catalog node.Catalog, nav NavigationData, c
 			return fmt.Errorf("load resource %s failed (see maa.log)", d)
 		}
 	}
-	s.components = &Components{Catalog: catalog, Navigation: nav}
+	s.components = &Components{Catalog: catalog, Navigation: nav, Clock: w.clock}
+	if d, ok := nav.(interface{ StateSpec() *state.Spec }); ok && d.StateSpec() != nil {
+		s.components.State = state.NewStore(*d.StateSpec())
+	}
 	if w.driver != nil {
 		s.components.Hold, s.components.Move, s.components.Macro = w.driver.HoldKey, w.driver.Move, w.driver.Macro
+		s.components.Live = w.driver.Live()
 	}
 	if len(catalog.Screens) > 0 || dir != "" {
 		if err = s.components.Register(s.res); err != nil {
@@ -175,9 +186,14 @@ func (w *Workbench) probe(f func(*maa.Context) error) error {
 	}
 	w.pending, w.result = f, nil
 	defer func() { w.pending = nil }()
+	// no delays around the probe: Maa's defaults (200 ms before and after an
+	// action) are for a game's screen to settle, and a probe reads a stored
+	// image; a rehearsal makes one for every frame of a video
 	job, err := w.s.tasker.PostTask(probeEntry, map[string]any{probeEntry: map[string]any{
 		"recognition": map[string]any{"type": "DirectHit"},
 		"action":      map[string]any{"type": "Custom", "param": map[string]any{"custom_action": workbenchProbeAction}},
+		"pre_delay":   0,
+		"post_delay":  0,
 	}})
 	if err != nil {
 		return err
@@ -251,6 +267,48 @@ func (w *Workbench) RecognizeNodes(names []string, img image.Image) ([]ProbeResu
 		return nil
 	})
 	return out, err
+}
+
+// RecognizeDispatch runs a dispatch node's candidates on img in order, as
+// a run's pipeline tries its next list: the first hit is the state taken.
+// The candidates after it are still tested, so a caller sees which other
+// states held too, but as a run never reaches them on this frame they
+// leave no reading in AliceCompare's previous windows.
+func (w *Workbench) RecognizeDispatch(names []string, img image.Image) ([]ProbeResult, error) {
+	out := make([]ProbeResult, len(names))
+	err := w.probe(func(ctx *maa.Context) error {
+		c := w.s.components
+		defer c.peeking.Store(false)
+		for i, name := range names {
+			d, err := ctx.RunRecognition(name, img)
+			if err != nil {
+				return fmt.Errorf("%s: %w", name, err)
+			}
+			out[i] = probeResult(d)
+			if out[i].Hit {
+				c.peeking.Store(true)
+			}
+		}
+		return nil
+	})
+	return out, err
+}
+
+// UpdateState updates the loaded recipe's state from img, as a run's
+// dispatch does on every frame it judges, and returns what the update read
+// and changed with every field's value after it. ok is false when the
+// recipe declares no state.
+func (w *Workbench) UpdateState(img image.Image) (fr state.Frame, snap map[string]state.FieldView, ok bool, err error) {
+	err = w.probe(func(ctx *maa.Context) error {
+		c := w.s.components
+		if c.State == nil {
+			return nil
+		}
+		fr, ok = c.UpdateState(ctx, img)
+		snap = c.State.Snapshot(c.now())
+		return nil
+	})
+	return fr, snap, ok, err
 }
 
 // Classify names img's screen in the loaded catalog.

@@ -157,7 +157,9 @@ func launchShell(executable, directory string, args []string, verbName string, s
 	return info.Process, nil
 }
 
-func reapController(process windows.Handle) {
+// reapController reports whether it had to terminate the helper, whose
+// releases then never ran.
+func reapController(process windows.Handle) (terminated bool) {
 	defer windows.CloseHandle(process)
 	// Pipe closure is the graceful shutdown signal. Only terminate our exact
 	// child process if a stalled Windows call prevents its exit.
@@ -165,5 +167,7 @@ func reapController(process windows.Handle) {
 	if state == uint32(windows.WAIT_TIMEOUT) {
 		windows.TerminateProcess(process, 1)
 		windows.WaitForSingleObject(process, 3000)
+		return true
 	}
+	return false
 }

@@ -9,14 +9,16 @@ import (
 
 // MaaPipeline converts a validated recipe to Maa pipeline v2 JSON: one
 // object per node with recognition/action {type, param}. Custom node
-// parameters become custom_recognition_param / custom_action_param, and
-// recipe-level avoid labels are merged into every AliceRequire.
+// parameters become custom_recognition_param / custom_action_param,
+// recipe-level avoid labels are merged into every AliceRequire, and a
+// state that declares progress adds the engine's stall candidate
+// (StallNode).
 func (b Recipe) MaaPipeline() ([]byte, error) {
 	if err := b.Validate(); err != nil {
 		return nil, err
 	}
-	out := make(map[string]any, len(b.Nodes))
-	for _, n := range b.Nodes {
+	out := make(map[string]any, len(b.Nodes)+1)
+	for _, n := range b.withStall() {
 		obj := map[string]any{"recognition": b.recognition(n.Recognition), "action": b.action(n.Action)}
 		if len(n.Next) > 0 {
 			obj["next"] = refs(n.Next)
@@ -70,6 +72,7 @@ func (b Recipe) recognition(r Recognition) map[string]any {
 		set(param, "order_by", o.OrderBy, o.OrderBy != "")
 		set(param, "index", o.Index, o.Index != 0)
 		set(param, "only_rec", true, o.OnlyRec)
+		set(param, "color_filter", o.ColorFilter, o.ColorFilter != "")
 	case TemplateMatch, FeatureMatch:
 		im := r.Image
 		param["template"] = im.Templates
@@ -99,6 +102,10 @@ func (b Recipe) recognition(r Recognition) map[string]any {
 		param["all_of"] = r.AllOf
 	case Or:
 		param["any_of"] = r.AnyOf
+	case node.State:
+		typ = "Custom"
+		param["custom_recognition"] = r.Type
+		param["custom_recognition_param"] = r.State
 	case node.Screen, node.Compare, node.Decide, node.Heading, node.Bearing, node.Absent:
 		typ = "Custom"
 		param["custom_recognition"] = r.Type
@@ -139,9 +146,12 @@ func (b Recipe) action(a Action) map[string]any {
 		p := *a.Require
 		p.Avoid = append(append([]string(nil), p.Avoid...), b.Avoid...)
 		typ, param["custom_action"], param["custom_action_param"] = "Custom", a.Type, p
-	case node.Snapshot, node.VerifyDelta, node.Navigate, node.Resolve:
+	case node.Snapshot, node.VerifyDelta, node.Navigate, node.Combat, node.Resolve:
 		typ, param["custom_action"] = "Custom", a.Type
-		param["custom_action_param"] = firstNonNil(a.Snapshot, a.VerifyDelta, a.Navigate, a.Resolve)
+		param["custom_action_param"] = firstNonNil(a.Snapshot, a.VerifyDelta, a.Navigate, a.Combat, a.Resolve)
+		if a.Type == node.Combat && a.Fight != nil {
+			param["custom_action_param"] = map[string]any{"fight": a.Fight}
+		}
 	}
 	return map[string]any{"type": typ, "param": param}
 }
@@ -194,6 +204,8 @@ func isNil(v any) bool {
 	case *node.VerifyDeltaParams:
 		return p == nil
 	case *node.NavigateParams:
+		return p == nil
+	case *node.CombatParams:
 		return p == nil
 	case *node.ResolveParams:
 		return p == nil

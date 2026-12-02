@@ -13,10 +13,15 @@ import (
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 
+	"github.com/portwatcher/aliceloop/pkg/calib"
 	"github.com/portwatcher/aliceloop/pkg/decider"
 	"github.com/portwatcher/aliceloop/pkg/evidence"
+	"github.com/portwatcher/aliceloop/pkg/fight"
+	"github.com/portwatcher/aliceloop/pkg/map3d"
 	"github.com/portwatcher/aliceloop/pkg/node"
 	"github.com/portwatcher/aliceloop/pkg/resolver"
+	"github.com/portwatcher/aliceloop/pkg/sight"
+	"github.com/portwatcher/aliceloop/pkg/state"
 )
 
 // Components are the dependencies of AliceLoop's custom nodes for one
@@ -55,18 +60,46 @@ type Components struct {
 	// move posts.
 	Move  func(dx, dy int) error
 	Macro func(ctx context.Context, steps []node.MacroStep) error
+	// Live is the driver's direct input for AliceNavigate's follow
+	// steering; nil sends it through Maa's controller.
+	Live LiveInput
 	// Navigation supplies AliceNavigate's per-game data; nil refuses legs.
 	Navigation NavigationData
+	// Map3D serves map3d legs (3D route maps); nil refuses them.
+	Map3D *map3d.Pool
+	// Sight serves a combat block's sight (the detector of the enemies'
+	// plates); nil refuses a block that has one.
+	Sight *sight.Pool
+	// Calibration is this machine's calibration of the game's controls
+	// (pkg/calib): its values take the place of the recipe's in every
+	// AliceNavigate and AliceCombat. nil leaves the recipe's.
+	Calibration *calib.Profile
 	// Recorder receives the events and frames; setRecorder swaps it between
 	// the runs of a sequence.
 	Recorder evidence.Recorder
 	recMu    sync.RWMutex
 	Clock    func() time.Time
+	// trend keeps AliceCompare's past readings for its previous mode;
+	// while peeking is set it is read without recording (RecognizeDispatch).
+	trend   node.Trend
+	peeking atomic.Bool
+	// fight is set while AliceCombat runs: its state checks update only
+	// the fields they judge.
+	fight fightFields
 	// Ctx bounds model calls, navigation legs and resolver waits; Maa's
 	// callbacks carry no context. Session sets it to the run's context.
 	Ctx context.Context
 
 	probes probeSlot
+
+	// State is the run's estimated state (pkg/state), nil when the recipe
+	// declares none; stateEv keeps its evidence to one record a frame.
+	State   *state.Store
+	stateEv stateEvidence
+	// Fight is the recipe's combat block (pkg/fight), nil when it has none;
+	// FightClient is the client size its marker's boxes are measured in.
+	Fight       *fight.Spec
+	FightClient []int
 
 	screenMemo struct {
 		sync.Mutex
@@ -96,8 +129,8 @@ func (c *Components) Register(res *maa.Resource) error {
 			return err
 		}
 	}
-	recognitions := map[string]maa.CustomRecognitionFunc{node.Screen: c.screen, node.Compare: c.compare, node.Decide: c.decide, node.Heading: c.heading, node.Bearing: c.bearing, node.Absent: c.absent}
-	actions := map[string]maa.CustomActionFunc{node.Require: c.require, node.Snapshot: c.snapshot, node.VerifyDelta: c.verifyDelta, node.Navigate: c.navigate, node.Resolve: c.resolve, probeAction: c.probe}
+	recognitions := map[string]maa.CustomRecognitionFunc{node.Screen: c.screen, node.Compare: c.compare, node.Decide: c.decide, node.Heading: c.heading, node.Bearing: c.bearing, node.Absent: c.absent, node.State: c.stateRecognition}
+	actions := map[string]maa.CustomActionFunc{node.Require: c.require, node.Snapshot: c.snapshot, node.VerifyDelta: c.verifyDelta, node.Navigate: c.navigate, node.Combat: c.combat, node.Resolve: c.resolve, probeAction: c.probe}
 	for name, f := range recognitions {
 		if err := res.RegisterCustomRecognition(name, f); err != nil {
 			return fmt.Errorf("register %s: %w", name, err)

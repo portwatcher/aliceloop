@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"image/draw"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -83,5 +84,20 @@ func TestPauseUsesPixelsWithoutACatalogAndTimesOut(t *testing.T) {
 	cancel()
 	if _, _, err := same.Resolve(ctx, Blocker{Frame: solid(color.Gray{40})}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("cancellation: %v", err)
+	}
+}
+
+// A stall climbs the ladder: the resolvers that cleared it before are
+// passed over, the last one never is.
+func TestChainSkipsTheRungsAlreadyUsed(t *testing.T) {
+	var model int32
+	c := Chain{Resolvers: []Resolver{fixed{name: "model", outcome: Resolved, calls: &model}, fixed{name: "computer", outcome: NotMine}},
+		Last: fixed{name: "pause", outcome: Resolved}}
+	steps, err := c.Resolve(context.Background(), Blocker{Kind: KindStalled, Skip: []string{"model", "pause"}})
+	if err != nil || model != 0 || len(steps) != 3 || steps[0].Outcome != "not_mine" || steps[2].Resolver != "pause" || steps[2].Outcome != "resolved" {
+		t.Fatalf("steps %+v err %v model %d", steps, err, model)
+	}
+	if !slices.Contains(DefaultKinds, KindStalled) {
+		t.Fatal("the model-backed resolvers do not take a stall")
 	}
 }

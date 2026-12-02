@@ -7,6 +7,12 @@ const (
 	TargetHUDMarker    = "hud_marker"
 	SteeringGround     = "ground"
 	SteeringFree6DOF   = "free_6dof"
+	// SteeringCamera3D moves where the camera looks (swimming, flying) and
+	// needs a localizer that measures the camera's pitch.
+	SteeringCamera3D = "camera3d"
+	// SteeringFollow repeats a 3D route map's walkthrough by the author's
+	// views (pkg/follow) instead of aiming at waypoints.
+	SteeringFollow = "follow"
 )
 
 // Point is a position in a localizer's units.
@@ -71,6 +77,37 @@ type Controls struct {
 	// TurnToleranceDeg is the bearing error within which the actor advances
 	// instead of turning (default 20).
 	TurnToleranceDeg float64 `json:"turn_tolerance_deg,omitempty"`
+	// LevelPitchDeg is the camera pitch ground steering keeps when the
+	// localizer measures it (a 3D map pose): a level view localizes best.
+	// Default -10 (a little below the horizon); a camera more than
+	// LevelToleranceDeg (default 20) off it is levelled before walking.
+	LevelPitchDeg     float64 `json:"level_pitch_deg,omitempty"`
+	LevelToleranceDeg float64 `json:"level_tolerance_deg,omitempty"`
+	// ContinuousForward keeps the forward key down across observations,
+	// correcting the heading while moving, instead of one timed hold per
+	// step (stop-and-go). The leg holds it on a lease: a turn, a frame
+	// without a fix, a reflex and the end of the leg release it.
+	ContinuousForward bool `json:"continuous_forward,omitempty"`
+	// LookaheadUnits aims at the first waypoint at least this far ahead
+	// instead of the next one (0: the next one). A waypoint closer than the
+	// camera's arm swings across the view with every turn; arrival is still
+	// judged on the next waypoint.
+	LookaheadUnits float64 `json:"lookahead_units,omitempty"`
+	// Descend and Ascend are the keys held together to swim down or up
+	// (["CTRL", "F"]): with both set, camera3d keeps the camera near
+	// LevelPitchDeg, where the view resembles the map's, and changes depth
+	// with them while the waypoint is more than VerticalToleranceUnits
+	// (default 1) below or above, instead of pitching the camera at it.
+	Descend                []string `json:"descend,omitempty"`
+	Ascend                 []string `json:"ascend,omitempty"`
+	VerticalToleranceUnits float64  `json:"vertical_tolerance_units,omitempty"`
+	// Sprint is the key held with forward to sprint (follow steering, on
+	// straight stretches; empty: never). SprintS is how long a full
+	// stamina lasts (default 4 s), SprintRestS how long an empty one takes
+	// to refill (default 6 s).
+	Sprint      string  `json:"sprint,omitempty"`
+	SprintS     float64 `json:"sprint_s,omitempty"`
+	SprintRestS float64 `json:"sprint_rest_s,omitempty"`
 }
 
 func (c Controls) Effective() Controls {
@@ -106,6 +143,15 @@ func (c Controls) Effective() Controls {
 	}
 	if c.TurnToleranceDeg == 0 {
 		c.TurnToleranceDeg = 20
+	}
+	if c.LevelPitchDeg == 0 {
+		c.LevelPitchDeg = -10
+	}
+	if c.LevelToleranceDeg == 0 {
+		c.LevelToleranceDeg = 20
+	}
+	if c.VerticalToleranceUnits == 0 {
+		c.VerticalToleranceUnits = 1
 	}
 	return c
 }

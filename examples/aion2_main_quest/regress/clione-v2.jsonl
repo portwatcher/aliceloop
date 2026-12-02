@@ -1,0 +1,127 @@
+{"frame": "000001.jpg", "t": 0, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000002.jpg", "t": 2, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000003.jpg", "t": 4, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000004.jpg", "t": 6, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000005.jpg", "t": 8, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000006.jpg", "t": 10, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000007.jpg", "t": 12, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000008.jpg", "t": 14, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000009.jpg", "t": 16, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000010.jpg", "t": 18, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000011.jpg", "t": 20, "decisions": ["MQ.Go", "MQ.Moving"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000012.jpg", "t": 22, "decisions": ["MQ.Go", "MQ.Moving"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000013.jpg", "t": 24, "decisions": ["MQ.Interact"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000014.jpg", "t": 26, "decisions": ["MQ.Cast"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["object"], "task.verb": ["go"]}}
+{"frame": "000015.jpg", "t": 28, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000016.jpg", "t": 30, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000017.jpg", "t": 32, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000018.jpg", "t": 34, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"], "ui.hud": ["false"]}}
+{"frame": "000019.jpg", "t": 36, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"], "ui.hud": ["false"]}}
+{"frame": "000020.jpg", "t": 38, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"], "ui.hud": ["false"]}}
+{"frame": "000021.jpg", "t": 40, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"], "ui.hud": ["false"]}}
+{"frame": "000022.jpg", "t": 42, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"], "ui.hud": ["false"]}}
+{"frame": "000023.jpg", "t": 44, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"], "ui.hud": ["false"]}}
+{"frame": "000024.jpg", "t": 46, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"], "ui.hud": ["false"]}}
+{"frame": "000025.jpg", "t": 48, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000026.jpg", "t": 50, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"], "ui.hud": ["false"]}}
+{"frame": "000027.jpg", "t": 52, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"], "ui.hud": ["false"]}}
+{"frame": "000028.jpg", "t": 54, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000029.jpg", "t": 56, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"]}}
+{"frame": "000030.jpg", "t": 58, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"]}}
+{"frame": "000031.jpg", "t": 60, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"]}}
+{"frame": "000032.jpg", "t": 62, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000033.jpg", "t": 64, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"]}}
+{"frame": "000034.jpg", "t": 66, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"], "ui.hud": ["false"]}}
+{"frame": "000035.jpg", "t": 68, "decisions": ["MQ.Menu", "MQ.Popup", "MQ.Wait"], "facts": {"ui.screen": ["menu", "popup"], "ui.hud": ["false"]}}
+{"frame": "000036.jpg", "t": 70, "decisions": ["MQ.Menu"], "facts": {"ui.screen": ["menu"]}}
+{"frame": "000037.jpg", "t": 72, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000038.jpg", "t": 74, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000039.jpg", "t": 76, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000040.jpg", "t": 78, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000041.jpg", "t": 80, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000042.jpg", "t": 82, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000043.jpg", "t": 84, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000044.jpg", "t": 86, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000045.jpg", "t": 88, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000046.jpg", "t": 90, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000047.jpg", "t": 92, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000048.jpg", "t": 94, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000049.jpg", "t": 96, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000050.jpg", "t": 98, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000051.jpg", "t": 100, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000052.jpg", "t": 102, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000053.jpg", "t": 104, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000054.jpg", "t": 106, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000055.jpg", "t": 108, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000056.jpg", "t": 110, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000057.jpg", "t": 112, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}
+{"frame": "000058.jpg", "t": 114, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"]}}
+{"frame": "000059.jpg", "t": 116, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"]}}
+{"frame": "000060.jpg", "t": 118, "decisions": ["MQ.DgFollow"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"]}}
+{"frame": "000061.jpg", "t": 120, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000062.jpg", "t": 122, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000063.jpg", "t": 124, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000064.jpg", "t": 126, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000065.jpg", "t": 128, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000066.jpg", "t": 130, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000067.jpg", "t": 132, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000068.jpg", "t": 134, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000069.jpg", "t": 136, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000070.jpg", "t": 138, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000071.jpg", "t": 140, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000072.jpg", "t": 142, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000073.jpg", "t": 144, "decisions": ["MQ.Popup"], "facts": {"ui.screen": ["popup"]}}
+{"frame": "000074.jpg", "t": 146, "decisions": ["MQ.Popup"], "facts": {"ui.screen": ["popup"]}}
+{"frame": "000075.jpg", "t": 148, "decisions": ["MQ.DgTarget"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["defeat"]}}
+{"frame": "000076.jpg", "t": 150, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000077.jpg", "t": 152, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000078.jpg", "t": 154, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000079.jpg", "t": 156, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000080.jpg", "t": 158, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000081.jpg", "t": 160, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000082.jpg", "t": 162, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000083.jpg", "t": 164, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000084.jpg", "t": 166, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000085.jpg", "t": 168, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000086.jpg", "t": 170, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000087.jpg", "t": 172, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000088.jpg", "t": 174, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000089.jpg", "t": 176, "decisions": ["MQ.DgBoss"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["enemy"], "task.verb": ["defeat"]}}
+{"frame": "000090.jpg", "t": 178, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000091.jpg", "t": 180, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000092.jpg", "t": 182, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000093.jpg", "t": 184, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000094.jpg", "t": 186, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000095.jpg", "t": 188, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000096.jpg", "t": 190, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000097.jpg", "t": 192, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000098.jpg", "t": 194, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000099.jpg", "t": 196, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000100.jpg", "t": 198, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000101.jpg", "t": 200, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000102.jpg", "t": 202, "decisions": ["MQ.Go", "MQ.Moving"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["talk"]}}
+{"frame": "000103.jpg", "t": 204, "decisions": ["MQ.Go", "MQ.Moving"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["talk"]}}
+{"frame": "000104.jpg", "t": 206, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000105.jpg", "t": 208, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000106.jpg", "t": 210, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000107.jpg", "t": 212, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000108.jpg", "t": 214, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000109.jpg", "t": 216, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000110.jpg", "t": 218, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000111.jpg", "t": 220, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000112.jpg", "t": 222, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000113.jpg", "t": 224, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000114.jpg", "t": 226, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000115.jpg", "t": 228, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000116.jpg", "t": 230, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000117.jpg", "t": 232, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000118.jpg", "t": 234, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000119.jpg", "t": 236, "decisions": ["MQ.Dialogue"], "facts": {"ui.screen": ["dialogue"], "ui.hud": ["false"]}}
+{"frame": "000120.jpg", "t": 238, "decisions": ["MQ.Complete"], "facts": {"ui.screen": ["complete"], "ui.hud": ["false"]}}
+{"frame": "000121.jpg", "t": 240, "decisions": ["MQ.Popup"], "facts": {"ui.screen": ["popup"]}}
+{"frame": "000122.jpg", "t": 242, "decisions": ["MQ.Popup"], "facts": {"ui.screen": ["popup"]}}
+{"frame": "000123.jpg", "t": 244, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000124.jpg", "t": 246, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000125.jpg", "t": 248, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other"], "ui.hud": ["false"]}}
+{"frame": "000126.jpg", "t": 250, "decisions": ["MQ.Wait"], "facts": {"ui.screen": ["other", "world"]}}
+{"frame": "000127.jpg", "t": 252, "decisions": ["MQ.FlyUp"], "facts": {"ui.screen": ["world"], "ui.hud": ["true"], "target.kind": ["none"], "task.verb": ["go"]}}

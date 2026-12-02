@@ -10,6 +10,7 @@ import (
 	"image/png"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"github.com/portwatcher/aliceloop/pkg/bridge"
@@ -86,7 +87,7 @@ func (d *Driver) Connect(ctx context.Context) error {
 		if d.PermissionNotice != nil {
 			d.PermissionNotice("Approve the Windows administrator permission prompt to connect to this target, or cancel to stop the run.")
 		}
-		remote, err := connectElevated(ctx, h)
+		remote, err := connectElevated(ctx, h, d.StopKey, d.OnStopKey)
 		if err != nil {
 			return err
 		}
@@ -117,23 +118,73 @@ func (d *Driver) Screencap(ctx context.Context) (image.Image, []byte, error) {
 	return img, b.Bytes(), err
 }
 
-// CaptureRaw captures the client area without encoding it; through the
-// elevated helper the frame crosses the pipe as raw pixels.
+// CaptureRaw captures the client area without encoding it. Beside the
+// elevated helper this process still reads the window itself, as a viewer
+// does: a 2560x1440 frame across the helper's pipe held every mouse move
+// back behind it, and a fight's camera turned in jerks (live, 2026-11-17).
+// A local capture is trusted only while it matches the helper's: the first
+// one and one every verifyEvery are taken both ways and compared (a live
+// run read a frozen picture of the elevated game here, neither black nor
+// the game, and stood still, 2026-11-17); one that does not match, or a
+// local capture that fails (a minimized window, which only the helper may
+// restore), sends this and every later capture through the helper.
 func (d *Driver) CaptureRaw(ctx context.Context) (*image.RGBA, error) {
-	if d.remote != nil {
-		if rc, ok := d.remote.(bridge.RawCapturer); ok {
-			return rc.CaptureRaw(ctx)
-		}
-		img, _, err := d.remote.Screencap(ctx)
-		if err != nil {
-			return nil, err
-		}
-		return packRGBA(img), nil
+	if d.remote == nil {
+		return d.captureRaw(ctx)
 	}
-	return d.captureRaw(ctx)
+	if !d.CapturesLocally() {
+		return d.remoteRaw(ctx)
+	}
+	img, err := d.captureClient(ctx, nil, false)
+	if err != nil {
+		d.useRemote()
+		return d.remoteRaw(ctx)
+	}
+	d.mu.Lock()
+	due := d.verifiedAt.IsZero() || time.Since(d.verifiedAt) >= verifyEvery
+	d.mu.Unlock()
+	if !due {
+		return img, nil
+	}
+	remote, err := d.remoteRaw(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !sameFrame(img, remote) {
+		d.useRemote()
+		return remote, nil
+	}
+	d.mu.Lock()
+	d.verifiedAt = time.Now()
+	d.mu.Unlock()
+	return remote, nil
+}
+
+// verifyEvery is how often a local capture is checked against the
+// helper's.
+const verifyEvery = 5 * time.Second
+
+// remoteRaw is a raw capture through the elevated helper.
+func (d *Driver) remoteRaw(ctx context.Context) (*image.RGBA, error) {
+	if rc, ok := d.remote.(bridge.RawCapturer); ok {
+		return rc.CaptureRaw(ctx)
+	}
+	img, _, err := d.remote.Screencap(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return packRGBA(img), nil
 }
 
 func (d *Driver) captureRaw(ctx context.Context) (*image.RGBA, error) {
+	return d.captureClient(ctx, nil, true)
+}
+
+// captureClient captures the client area into dst when it has the
+// client's size (a new image otherwise). restore brings a minimized
+// window back first; a viewer, which must send the window nothing, passes
+// false and gets an error for a minimized window instead.
+func (d *Driver) captureClient(ctx context.Context, dst *image.RGBA, restore bool) (*image.RGBA, error) {
 	if e := ctx.Err(); e != nil {
 		return nil, e
 	}
@@ -148,7 +199,11 @@ func (d *Driver) captureRaw(ctx context.Context) (*image.RGBA, error) {
 	// elevated helper, the only one Windows lets restore an elevated game
 	// (an unelevated caller's ShowWindow is refused); a full-screen game
 	// minimizes itself whenever it loses the foreground (2026-10-27).
-	restoreMinimized(ctx, d.hwnd)
+	if restore {
+		restoreMinimized(ctx, d.hwnd)
+	} else if iconic, _, _ := user.NewProc("IsIconic").Call(d.hwnd); iconic != 0 {
+		return nil, fmt.Errorf("window is minimized")
+	}
 	var r rect
 	if ok, _, _ := user.NewProc("GetClientRect").Call(d.hwnd, uintptr(unsafe.Pointer(&r))); ok == 0 {
 		return nil, fmt.Errorf("GetClientRect failed")
@@ -190,7 +245,10 @@ func (d *Driver) captureRaw(ctx context.Context) (*image.RGBA, error) {
 		ClrUsed, ClrImportant  uint32
 	}
 	info := bitmapInfo{Size: 40, Width: int32(w), Height: -int32(h), Planes: 1, BitCount: 32}
-	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	img := dst
+	if img == nil || img.Rect != image.Rect(0, 0, w, h) || img.Stride != 4*w {
+		img = image.NewRGBA(image.Rect(0, 0, w, h))
+	}
 	lines, _, _ := gdi.NewProc("GetDIBits").Call(dc, bmp, 0, uintptr(h), uintptr(unsafe.Pointer(&img.Pix[0])), uintptr(unsafe.Pointer(&info)), 0)
 	if lines != uintptr(h) {
 		return nil, fmt.Errorf("GetDIBits failed")

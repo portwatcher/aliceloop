@@ -40,6 +40,13 @@ func (b Recipe) validateNode(n *Node, idx map[string]*Node, attachments map[stri
 	if err := b.validateRecognition(n.Recognition, ref); err != nil {
 		return err
 	}
+	// an input on nothing read: a value only an empty reading gives
+	// authorizes no action (docs/state-review.md §5)
+	if n.Recognition.Type == node.State && n.Recognition.State != nil && b.State != nil && n.Action.Type != DoNothing {
+		if err := n.Recognition.State.When.CheckEmptyOnly(*b.State); err != nil {
+			return err
+		}
+	}
 	if err := b.validateAction(n, ref, attachments); err != nil {
 		return err
 	}
@@ -96,9 +103,9 @@ func only(want string, blocks map[string]bool) error {
 // parameter block each needs ("" for none).
 var (
 	recognitionBlocks = map[string]string{DirectHit: "", OCR: "ocr", TemplateMatch: "image", FeatureMatch: "image", ColorMatch: "color", NeuralNetworkClassify: "classify", And: "all_of", Or: "any_of",
-		node.Screen: "screen", node.Compare: "compare", node.Decide: "decide", node.Heading: "heading", node.Bearing: "bearing", node.Absent: "absent"}
+		node.Screen: "screen", node.Compare: "compare", node.Decide: "decide", node.Heading: "heading", node.Bearing: "bearing", node.Absent: "absent", node.State: "state"}
 	actionBlocks = map[string]string{DoNothing: "", Click: "", LongPress: "", Swipe: "", Scroll: "", ClickKey: "", LongPressKey: "", KeyDown: "", KeyUp: "", InputText: "", StopTask: "",
-		node.Require: "require", node.Snapshot: "snapshot", node.VerifyDelta: "verify_delta", node.Navigate: "navigate", node.Resolve: "resolve"}
+		node.Require: "require", node.Snapshot: "snapshot", node.VerifyDelta: "verify_delta", node.Navigate: "navigate", node.Combat: "combat", node.Resolve: "resolve"}
 )
 
 // RecognitionTypes lists the recognition types a recipe may use, sorted.
@@ -109,7 +116,7 @@ func ActionTypes() []string { return slices.Sorted(maps.Keys(actionBlocks)) }
 
 func (b Recipe) validateRecognition(r Recognition, ref func(string, string) error) error {
 	blocks := map[string]bool{"ocr": r.OCR != nil, "image": r.Image != nil, "color": r.Color != nil, "classify": r.Classify != nil, "all_of": len(r.AllOf) > 0, "any_of": len(r.AnyOf) > 0,
-		"screen": r.Screen != nil, "compare": r.Compare != nil, "decide": r.Decide != nil, "heading": r.Heading != nil, "bearing": r.Bearing != nil, "absent": r.Absent != nil}
+		"screen": r.Screen != nil, "compare": r.Compare != nil, "decide": r.Decide != nil, "heading": r.Heading != nil, "bearing": r.Bearing != nil, "absent": r.Absent != nil, "state": r.State != nil}
 	block, ok := recognitionBlocks[r.Type]
 	if !ok {
 		return fmt.Errorf("unknown recognition type %q", r.Type)
@@ -127,6 +134,11 @@ func (b Recipe) validateRecognition(r Recognition, ref func(string, string) erro
 				return fmt.Errorf("OCR expected %q: %w", e, err)
 			}
 		}
+		if r.OCR.ColorFilter != "" {
+			if err := ref("OCR color_filter", r.OCR.ColorFilter); err != nil {
+				return err
+			}
+		}
 	case TemplateMatch, FeatureMatch:
 		if len(r.Image.Templates) == 0 {
 			return fmt.Errorf("%s needs templates", r.Type)
@@ -142,6 +154,11 @@ func (b Recipe) validateRecognition(r Recognition, ref func(string, string) erro
 		}
 	case node.Screen:
 		return r.Screen.Validate(b.Catalog())
+	case node.State:
+		if b.State == nil {
+			return fmt.Errorf("%s needs the recipe's state block", node.State)
+		}
+		return r.State.When.Validate(*b.State)
 	case node.Absent:
 		if err := r.Absent.Validate(); err != nil {
 			return err
@@ -242,10 +259,13 @@ func (b Recipe) ClassifierModels() []string {
 
 func (b Recipe) validateAction(n *Node, ref func(string, string) error, attachments map[string]Attachment) error {
 	a := n.Action
-	blocks := map[string]bool{"require": a.Require != nil, "snapshot": a.Snapshot != nil, "verify_delta": a.VerifyDelta != nil, "navigate": a.Navigate != nil, "resolve": a.Resolve != nil}
+	blocks := map[string]bool{"require": a.Require != nil, "snapshot": a.Snapshot != nil, "verify_delta": a.VerifyDelta != nil, "navigate": a.Navigate != nil, "combat": a.Combat != nil, "fight": a.Fight != nil, "resolve": a.Resolve != nil}
 	block, ok := actionBlocks[a.Type]
 	if !ok {
 		return fmt.Errorf("unknown action type %q", a.Type)
+	}
+	if a.Type == node.Combat && a.Fight != nil {
+		block = "fight" // the fight by the recipe's combat block
 	}
 	if err := only(block, blocks); err != nil {
 		return fmt.Errorf("action %s: %w", a.Type, err)
@@ -299,6 +319,25 @@ func (b Recipe) validateAction(n *Node, ref func(string, string) error, attachme
 		return readingRefs(a.VerifyDelta.Readings, ref)
 	case node.Navigate:
 		return b.validateNavigate(*a.Navigate, ref, attachments)
+	case node.Combat:
+		if a.Fight != nil {
+			if b.Combat == nil || b.State == nil {
+				return fmt.Errorf("%s with a fight block needs the recipe's combat and state blocks", node.Combat)
+			}
+			return b.Combat.Validate(*b.State, *a.Fight)
+		}
+		if err := a.Combat.Validate(); err != nil {
+			return err
+		}
+		if err := b.checkKeys(node.Combat, a.Combat.Keys()); err != nil {
+			return err
+		}
+		for _, n := range a.Combat.Nodes() {
+			if err := ref("combat", n); err != nil {
+				return err
+			}
+		}
+		return nil
 	case node.Resolve:
 		return a.Resolve.Validate()
 	}
@@ -307,6 +346,9 @@ func (b Recipe) validateAction(n *Node, ref func(string, string) error, attachme
 
 func (b Recipe) validateNavigate(p node.NavigateParams, ref func(string, string) error, attachments map[string]Attachment) error {
 	if err := p.Validate(); err != nil {
+		return err
+	}
+	if err := b.checkKeys(node.Navigate, p.Keys()); err != nil {
 		return err
 	}
 	if p.Localizer.Coords != nil {
@@ -318,6 +360,25 @@ func (b Recipe) validateNavigate(p node.NavigateParams, ref func(string, string)
 		if err := ref("reflex", r); err != nil {
 			return err
 		}
+	}
+	for _, sg := range p.FollowSignals() {
+		if err := ref("follow signal", sg); err != nil {
+			return err
+		}
+	}
+	// A hud_marker leg reads its marker and arrive nodes; it has no route.
+	if m := p.Target.Marker; m != nil {
+		for _, n := range append([]string{m.Node}, m.Arrive...) {
+			if err := ref("marker", n); err != nil {
+				return err
+			}
+		}
+		return b.checkMarkerNode(m.Node)
+	}
+	// A map_route follows the map3d localizer's map, which stays on the
+	// machine (~/.aliceloop/maps): there is no attachment to check.
+	if p.Target.Kind == node.TargetMapRoute {
+		return nil
 	}
 	a, ok := attachments[p.Target.Route]
 	if !ok || a.Kind != KindRoute {
