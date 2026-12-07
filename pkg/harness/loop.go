@@ -40,6 +40,9 @@ func (b *Build) Run(ctx context.Context) (string, error) {
 			b.S.Window = ""
 		} else {
 			b.printf("resume: reconnected to %s %dx%d", w.Title, w.Width, w.Height)
+			if _, err := b.scaleFrames(ctx); err != nil {
+				b.printf("resume: %v", err)
+			}
 		}
 	}
 	for !b.finished {

@@ -187,7 +187,17 @@ func (b *Build) findWindow(ctx context.Context, _ *Call, a FindWindowArgs) (any,
 		if err == nil {
 			b.S.Window = title
 			remember(b.S.Measurements.Sizes, sizeKey(w.Width, w.Height), "window:"+w.Title)
-			return map[string]any{"found": true, "title": w.Title, "width": w.Width, "height": w.Height}, fmt.Sprintf("%s %dx%d", w.Title, w.Width, w.Height), nil
+			out := map[string]any{"found": true, "title": w.Title, "width": w.Width, "height": w.Height}
+			summary := fmt.Sprintf("%s %dx%d", w.Title, w.Width, w.Height)
+			scaled, err := b.scaleFrames(ctx)
+			if err != nil {
+				return nil, "", err
+			}
+			if scaled {
+				out["frames"] = b.recipe.ClientSize
+				summary += fmt.Sprintf(", frames scaled to %dx%d", b.recipe.ClientSize[0], b.recipe.ClientSize[1])
+			}
+			return out, summary, nil
 		}
 		if ctx.Err() != nil {
 			return nil, "", ctx.Err()
@@ -204,6 +214,19 @@ func (b *Build) findWindow(ctx context.Context, _ *Call, a FindWindowArgs) (any,
 			return nil, "", err
 		}
 	}
+}
+
+// scaleFrames loads a recipe that has a client size (a derived one, a
+// continued one) into the engine right after a connect, so even the first
+// frame is scaled to that size, as a run scales it; it says whether it did.
+func (b *Build) scaleFrames(ctx context.Context) (bool, error) {
+	if b.recipe == nil || len(b.recipe.ClientSize) != 2 {
+		return false, nil
+	}
+	if err := b.ensureLoaded(ctx); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func (b *Build) finish(_ context.Context, _ *Call, a FinishArgs) (any, string, error) {

@@ -63,6 +63,16 @@ func (c *DriverController) LastError() error {
 	return c.lastErr
 }
 
+// lastSize is the size of the newest capture, in the driver's own pixels.
+func (c *DriverController) lastSize() (image.Point, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.last == nil {
+		return image.Point{}, false
+	}
+	return c.last.Bounds().Size(), true
+}
+
 func (c *DriverController) call(f func(context.Context) error) bool {
 	return c.callFrom(nil, f)
 }

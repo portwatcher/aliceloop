@@ -35,6 +35,9 @@ type Workbench struct {
 	s       *Session
 	pending func(*maa.Context) error
 	result  error
+	// client is the client size Load scales captures to; nil while they
+	// keep the window's raw size.
+	client []int
 }
 
 // WorkbenchOptions configure OpenWorkbench; exactly one of Controller and
@@ -104,12 +107,20 @@ func (w *Workbench) Load(dir string, catalog node.Catalog, nav NavigationData, c
 		}
 		w.s = nil
 	}
-	shot := maa.WithScreenshotUseRawSize(true)
+	// A target alone leaves Maa's raw-size mode on, which OpenWorkbench
+	// turned on before the first capture: the captures would keep the
+	// window's size and miss every ROI of a recipe measured at a smaller
+	// client (2026-12-08, a 1280x720 recipe on a 1920x1080 window).
+	shot := []maa.ScreenshotOption{maa.WithScreenshotUseRawSize(true)}
 	if len(clientSize) == 2 {
-		shot = maa.WithScreenshotTargetShortSide(int32(min(clientSize[0], clientSize[1])))
+		shot = []maa.ScreenshotOption{maa.WithScreenshotTargetShortSide(int32(min(clientSize[0], clientSize[1]))), maa.WithScreenshotUseRawSize(false)}
 	}
-	if err := w.ctrl.SetScreenshot(shot); err != nil {
+	if err := w.ctrl.SetScreenshot(shot...); err != nil {
 		return err
+	}
+	w.client = nil
+	if len(clientSize) == 2 {
+		w.client = []int{clientSize[0], clientSize[1]}
 	}
 	s := &Session{ctrl: w.ctrl, driver: w.driver}
 	defer func() {
@@ -393,11 +404,26 @@ func (w *Workbench) HoldKey(code int, d time.Duration) error {
 func (w *Workbench) Scroll(ctx context.Context, x, y, notches int) error {
 	if w.driver != nil {
 		if wheel, ok := w.driver.Driver.(bridge.WheelInput); ok {
-			return wheel.Wheel(ctx, &image.Point{X: x, Y: y}, notches)
+			at := w.windowPoint(x, y)
+			return wheel.Wheel(ctx, &at, notches)
 		}
 	}
 	job, err := w.ctrl.PostScroll(0, int32(-120*notches))
 	return w.wait(job, err, "scroll")
+}
+
+// windowPoint maps a point of the client the captures are scaled to onto
+// the window the driver captures, as Maa maps a click: the driver places
+// the wheel in its own pixels.
+func (w *Workbench) windowPoint(x, y int) image.Point {
+	w.mu.Lock()
+	client := w.client
+	w.mu.Unlock()
+	raw, ok := w.driver.lastSize()
+	if len(client) != 2 || client[0] <= 0 || client[1] <= 0 || !ok {
+		return image.Point{X: x, Y: y}
+	}
+	return image.Point{X: x * raw.X / client[0], Y: y * raw.Y / client[1]}
 }
 
 // RunEntry runs one entry with its evidence in run; with stopOnBlocker an
