@@ -878,7 +878,7 @@
       }
     },
     {
-      "name": "Sig.LoginEvent",
+      "name": "Lbl.LoginEvent",
       "recognition": {
         "type": "OCR",
         "roi": [
@@ -892,6 +892,31 @@
             "全新放送"
           ]
         }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "No.LoginDays",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Sig.LoginDays"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.LoginEvent",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.LoginEvent",
+          "No.LoginDays"
+        ]
       },
       "action": {
         "type": "DoNothing"
@@ -30421,6 +30446,12 @@
         "every_ms": 300
       },
       {
+        "name": "sig_login_days",
+        "node": "Sig.LoginDays",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
         "name": "sig_monthly_card",
         "node": "Sig.MonthlyCard",
         "kind": "presence",
@@ -30595,6 +30626,13 @@
             "value": "login_event",
             "when": {
               "reading": "sig_login_event",
+              "is": true
+            }
+          },
+          {
+            "value": "login_days",
+            "when": {
+              "reading": "sig_login_days",
               "is": true
             }
           },

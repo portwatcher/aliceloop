@@ -12355,6 +12355,26 @@
       "type": "OCR"
     }
   },
+  "Lbl.LoginEvent": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "全新放送"
+        ],
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Lbl.LotteryCards": {
     "action": {
       "param": {},
@@ -12797,6 +12817,21 @@
         ]
       },
       "type": "And"
+    }
+  },
+  "No.LoginDays": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceAbsent",
+        "custom_recognition_param": {
+          "node": "Sig.LoginDays"
+        }
+      },
+      "type": "Custom"
     }
   },
   "Observe": {
@@ -18129,17 +18164,12 @@
     },
     "recognition": {
       "param": {
-        "expected": [
-          "全新放送"
-        ],
-        "roi": [
-          102,
-          0,
-          1152,
-          720
+        "all_of": [
+          "Lbl.LoginEvent",
+          "No.LoginDays"
         ]
       },
-      "type": "OCR"
+      "type": "And"
     }
   },
   "Sig.Lottery": {

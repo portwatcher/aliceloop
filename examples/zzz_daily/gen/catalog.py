@@ -61,7 +61,12 @@ def define():
     ocr("Lbl.ResultAgain", "^再来一次$", [800, 660, 230, 60])
     ocr("Read.ResultDone", "^完成$", [1040, 660, 200, 60])
     combo("Sig.SimResult", "And", ["Lbl.ResultAgain", "Read.ResultDone"]); screen("sim_result", "Sig.SimResult")
-    ocr("Sig.LoginEvent", "全新放送", R_MENU); screen("login_event", "Sig.LoginEvent")
+    # 全新放送 without a day count. Since 2026-12-08 its page also reads
+    # 累计登录7天 with days to claim: that is login_days (claim, then close),
+    # and the two signatures made it ambiguous.
+    ocr("Lbl.LoginEvent", "全新放送", R_MENU)
+    add({"name": "No.LoginDays", "recognition": {"type": "AliceAbsent", "absent": {"node": "Sig.LoginDays"}}, "action": {"type": "DoNothing"}})
+    combo("Sig.LoginEvent", "And", ["Lbl.LoginEvent", "No.LoginDays"]); screen("login_event", "Sig.LoginEvent")
     # 7-day login events (累计登录7天 2026-11-17, 累计签到7日 11-20). The day count is part
     # of the signature: the handbook's weekly list can read 累计登录次数 1/4
     # (2026-11-23), which made its page ambiguous with this one.
