@@ -45,6 +45,10 @@ type DriverController struct {
 	// last is the newest capture; sent says an input went out after it.
 	last image.Image
 	sent bool
+	// hover is where the next wheel turn goes, in window pixels: Maa's
+	// Scroll action moves the pointer to its target with a contact-less
+	// TouchMove before it scrolls.
+	hover *image.Point
 }
 
 // A capture after an input that is pixel-identical to the last capture
@@ -268,8 +272,19 @@ func (c *DriverController) Swipe(x1, y1, x2, y2, duration int32) bool {
 func (c *DriverController) TouchDown(int32, int32, int32, int32) bool {
 	return c.fail(fmt.Errorf("touch contacts are not supported by %s", c.Driver.Name()))
 }
-func (c *DriverController) TouchMove(int32, int32, int32, int32) bool {
-	return c.fail(fmt.Errorf("touch contacts are not supported by %s", c.Driver.Name()))
+// TouchMove without a contact down is how Maa places a Scroll action's
+// target (already mapped to window pixels) before the wheel turns; the
+// point is kept for that wheel turn. Without it the wheel turned wherever
+// the last click left the cursor, which on 2026-12-08 was the side menu of
+// ZZZ's handbook, not the list a recipe scrolled.
+func (c *DriverController) TouchMove(contact, x, y, _ int32) bool {
+	if contact != 0 {
+		return c.fail(fmt.Errorf("touch contacts are not supported by %s", c.Driver.Name()))
+	}
+	c.mu.Lock()
+	c.hover = &image.Point{X: int(x), Y: int(y)}
+	c.mu.Unlock()
+	return true
 }
 func (c *DriverController) TouchUp(int32) bool {
 	return c.fail(fmt.Errorf("touch contacts are not supported by %s", c.Driver.Name()))
@@ -326,13 +341,18 @@ func (c *DriverController) InputText(text string) bool {
 }
 
 // Scroll follows Maa's convention (positive dy scrolls up, 120 per notch);
-// AliceLoop wheel notches are positive downward.
+// AliceLoop wheel notches are positive downward. The wheel turns at the
+// point the TouchMove before it placed, else wherever the cursor is.
 func (c *DriverController) Scroll(dx, dy int32) bool {
+	c.mu.Lock()
+	at := c.hover
+	c.hover = nil
+	c.mu.Unlock()
 	w, ok := c.Driver.(bridge.WheelInput)
 	if !ok || dx != 0 || dy == 0 || dy%120 != 0 {
 		return c.fail(fmt.Errorf("%s supports vertical wheel notches of 120 only", c.Driver.Name()))
 	}
-	return c.input(func(ctx context.Context) error { return w.Wheel(ctx, nil, int(-dy/120)) })
+	return c.input(func(ctx context.Context) error { return w.Wheel(ctx, at, int(-dy/120)) })
 }
 
 func (c *DriverController) RelativeMove(dx, dy int32) bool {
