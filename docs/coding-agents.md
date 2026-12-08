@@ -130,5 +130,10 @@ cook's `budget_usd` is still required and simply never reached.
   the same path and answered "OAuth session expired and could not be
   refreshed": the flags and the parsing held, the login on that machine was
   stale; a run after `claude login` has not been made.
-- Not verified: a whole cook or a live run through an agent; the npm shim
-  path on a real install; macOS and Linux.
+- Live, 2026-12-08: two derived cooks ran through Codex (`codex-cli
+  0.167.0-alpha.3.2`, a ChatGPT login) with the cook in an elevated
+  process and stdin from a file, so `ask_user` was refused. They took 40 and
+  55 rounds, roughly a minute a round; the spend ledger charged nothing
+  ([verification.md](verification.md)).
+- Not verified: a live run's fallback through an agent; the npm shim path on
+  a real install; macOS and Linux.

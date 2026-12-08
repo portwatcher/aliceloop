@@ -743,8 +743,15 @@ with a staged image and text and an example base: the executable question
 comes to the page and is answered over HTTP, the text joins the task, the
 base and the image stay out, and the cook ends `verified`.
 
-Not verified: any paid model run, so no derived or attached cook has been
-judged on a real model's behaviour; a real game window; `drag`,
+Two derived cooks ran on a real model (Codex through its CLI) against the
+real ZZZ and Genshin windows on 2026-12-08
+([verification.md](verification.md)). They measured and patched the
+changed stages live. Neither could end `verified`: the input gate before
+`run_entry` and done criterion 3 want every inherited node and screen
+confirmed live, including popups that do not appear on demand.
+
+Not verified: any paid API run; an attached run (revise) on a real model;
+a derived cook that ends `verified`; `drag`,
 `map_stitch` and `minimap_probe` on a real game (the foreground drag has
 never panned a game's map); the image token bound
 against `gpt-6-astra`'s actual usage; Android; the interactive flow on a real

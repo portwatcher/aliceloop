@@ -1407,3 +1407,90 @@ The craft panel's count is now the `Or` of the two crops: recognition-only
 [1062,24,44,34], which misses 11-28's 0, and [1060,24,60,34], which misses
 11-29's. Read through the engine's own observation, it gives the right
 count on all 45 saved panel, snapshot and final frames. It has not run live.
+
+## 2026-12-08: the first live derive cooks, and two derived recipes farmed
+
+The owner asked for one more recipe per game, made with the cook's derive
+(`--attach` of the example). ZZZ was to farm fire skill materials, and
+Genshin the 千岩 domain. Both cooks ran through Codex (`codex-cli
+0.167.0-alpha.3.2`, a ChatGPT login; [coding-agents.md](coding-agents.md)).
+The cook ran in an elevated process with stdin from a file, so `ask_user`
+was refused. The derived recipes stayed outside the repository.
+
+The first ZZZ cook stopped at round 6. Every capture came back at the
+window's 1920x1080, so the base's 1280x720 nodes missed the real title. The
+workbench turns Maa's raw-size mode on before the first capture.
+`Workbench.Load` then set only a short-side target, which leaves raw-size
+mode on. It now turns raw-size mode off. `find_window` and a resumed cook's
+reconnect load a recipe that has a client size at once, so the first frame
+is scaled too. `TestWorkbenchScalesToTheClientSize` fails without the fix.
+
+ZZZ (`zzz_fire_skill`): the second cook took 40 rounds. It found
+代理人技能 below the 实战模拟室 list's first screen and its fire template
+升温测试, at 100 battery a run. It patched the selection with the battery
+and cost readings doubled.
+
+It could not run Combat. The input gate before `run_entry` wants every
+input node the entry reaches confirmed live, including login popups that
+do not appear that day. Done criterion 3 wants every screen. So a derived
+daily recipe cannot end `verified`. The cook first patched
+`game.start_screen` to unlock input, then began adding a probe entry, and
+was stopped there.
+
+The recipe, minus the probe nodes, was then run with `aliceloop run`, and
+two failures followed:
+
+- The simulation list never scrolled. Maa places a Scroll action's target
+  with a contact-less TouchMove, which `DriverController` refused, so the
+  wheel turned where the last click had left the cursor: the handbook's
+  side menu. A contact-less TouchMove now keeps the point for the next
+  wheel turn. `TestScrollActionTurnsTheWheelAtItsTarget` fails without the
+  fix. The base recipe's handbook scrolls had worked only because the
+  cursor happened to be over the list.
+- Video stopped on an ambiguous screen. The 全新放送 login event now also
+  reads 累计登录7天 with days to claim, so `login_event` and `login_days`
+  both hit. `login_event` now needs the day count absent (a data fix in
+  `examples/zzz_daily`). Checked offline on the blocked frame: it reads as
+  login_days, and the claim node hits day 04.
+
+Run `20261207T204610Z-c5d14f36` then passed all five entries. Combat went
+代理人技能 → 升温测试 in four fights, 320 → 1, every spend verified; the
+editor cut the last fight to 20. The 全新放送 popup did not show again, so
+its days 04–05 are still unclaimed.
+
+Genshin (`genshin_qianyan`): 千岩牢固 and 苍白之火 drop in 山脊守望, not
+芬德尼尔之顶 (BetterGI's `tp.json`). The task book was corrected before
+the cook. The cook took 55 rounds. Its new `Domain` path is 冒险之证 →
+秘境 → the row's pin → 千岩牢固 in the drop details → teleport, and it passed
+`run_entry` live. It retuned the door walk, then stopped at
+`DomainDoor`'s gate as the task book asked.
+
+Live runs needed four data fixes, all in the derived recipe:
+
+- The base's tree templates never matched 山脊守望, and once matched a
+  sealed door. The tree stands in the stair alcove east of the pillar.
+  Three crops of it from judged frames now replace them in `Tree.Any`, at
+  count 100. On 236 saved frames they hit only the alcove (real views
+  scored 106–782, other doorways 33–86).
+- A fight that ended against a wall left the camera facing it. FindReward
+  now steps back with S for 2 s before the sweep.
+- The approach was still on course when FindReward's 5 minutes ran out.
+  FindReward now has 9 minutes; the domain leaves about 16.
+- On the stone stairs `Read.Prompt` read a stray 一, and the cook's
+  "no prompt at all" condition held the door walk. The walk now waits for
+  the 山脊守望 prompt only.
+
+Over seven runs every fight but one was won. That one ended with a fallen
+slot, the revive dialog cancelled and the domain left. FindReward found the
+tree in 3 of 9 tries. Of the misses, two were the old templates, three a
+corner or the outdoor platform, and one the time limit. Three condensed
+resin were claimed (3 → 0,
+three drops each). Run `20261208T000011Z-c2867c9f` then passed
+from Close to GuildCheck: 每日委托 4/4, 原粹树脂消耗 120/120, Katheryne's
+bonus claimed and the expeditions re-sent. The last two data fixes (the
+head-on template and 9 minutes) were made after that run and checked
+offline only.
+
+Engine changes: the cook's capture scaling and the Scroll target. Data
+changes: the ZZZ login signature in the example, and the derived recipes
+outside the repository.
