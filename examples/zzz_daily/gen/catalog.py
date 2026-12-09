@@ -7,6 +7,12 @@ from zzz import R_FULL, R_HUD, R_MENU, R_TITLE, add, roi, combo, ocr, refs, scr,
 
 def define():
     ocr("Sig.Title", "^点击进入游戏$", R_TITLE); screen("title", "Sig.Title")
+    # 提示 游戏数据已更新，请重新登录。 with one 确定, shown after the first
+    # click into the game right after the daily reset (2026-12-10 05:14,
+    # client 3.4.0).
+    ocr("Lbl.Relogin", "游戏数据已更新", R_MENU)
+    ocr("Read.ReloginOK", "^确定$", R_MENU)
+    combo("Sig.Relogin", "And", ["Lbl.Relogin", "Read.ReloginOK"]); screen("relogin", "Sig.Relogin")
     ocr("Sig.City", "快捷轮盘", R_HUD); screen("city", "Sig.City")
     ocr("Sig.Handbook", "今日最大活跃度", R_MENU); screen("handbook_daily", "Sig.Handbook")
     ocr("Sig.Teleport", "是否立即传送", R_MENU); screen("teleport_confirm", "Sig.Teleport")

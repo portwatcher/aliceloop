@@ -11,6 +11,7 @@
     "start_screen": "city",
     "other_start_screens": [
       "title",
+      "relogin",
       "login_event",
       "login_days",
       "monthly_card",
@@ -47,6 +48,59 @@
             "^点击进入游戏$"
           ]
         }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.Relogin",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "游戏数据已更新"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.ReloginOK",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ],
+        "ocr": {
+          "expected": [
+            "^确定$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.Relogin",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.Relogin",
+          "Read.ReloginOK"
+        ]
       },
       "action": {
         "type": "DoNothing"
@@ -1098,13 +1152,13 @@
       }
     },
     {
-      "name": "Read.LoginDayClaim",
+      "name": "Read.LoginDayClaim1",
       "recognition": {
         "type": "OCR",
         "roi": [
-          430,
+          440,
           505,
-          830,
+          153,
           48
         ],
         "ocr": {
@@ -1112,6 +1166,123 @@
             "^领取"
           ]
         }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.LoginDayClaim2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          593,
+          505,
+          153,
+          48
+        ],
+        "ocr": {
+          "expected": [
+            "^领取"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.LoginDayClaim3",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          746,
+          505,
+          153,
+          48
+        ],
+        "ocr": {
+          "expected": [
+            "^领取"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.LoginDayClaim4",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          899,
+          505,
+          153,
+          48
+        ],
+        "ocr": {
+          "expected": [
+            "^领取"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.LoginDayClaim5",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1052,
+          505,
+          153,
+          48
+        ],
+        "ocr": {
+          "expected": [
+            "^领取"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.LoginDayClaim6",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1205,
+          505,
+          55,
+          48
+        ],
+        "ocr": {
+          "expected": [
+            "^领取"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.LoginDayClaim",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Read.LoginDayClaim1",
+          "Read.LoginDayClaim2",
+          "Read.LoginDayClaim3",
+          "Read.LoginDayClaim4",
+          "Read.LoginDayClaim5",
+          "Read.LoginDayClaim6"
+        ]
       },
       "action": {
         "type": "DoNothing"
@@ -1722,6 +1893,9 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.Relogin"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -1826,6 +2000,9 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Relogin"
         },
         {
           "node": "HB.Enter"
@@ -1934,6 +2111,9 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.Relogin"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -2026,6 +2206,9 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Relogin"
         },
         {
           "node": "HB.Enter"
@@ -2135,6 +2318,9 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.Relogin"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -2227,6 +2413,9 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Relogin"
         },
         {
           "node": "HB.Enter"
@@ -2332,6 +2521,9 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Relogin"
         },
         {
           "node": "HB.Enter"
@@ -2440,6 +2632,9 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.Relogin"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -2530,6 +2725,9 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Relogin"
         },
         {
           "node": "HB.Enter"
@@ -2624,6 +2822,9 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Relogin"
         },
         {
           "node": "HB.Enter"
@@ -2733,6 +2934,9 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.Relogin"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -2838,6 +3042,9 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Relogin"
         },
         {
           "node": "HB.Enter"
@@ -2947,6 +3154,9 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.Relogin"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -3053,6 +3263,9 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.Relogin"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -3068,7 +3281,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 2000,
-      "max_hit": 3
+      "max_hit": 7
     },
     {
       "name": "HB.CloseLoginDays",
@@ -3160,6 +3373,9 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.Relogin"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -3175,6 +3391,116 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "HB.Relogin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "relogin"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.Relogin",
+              "kind": "text"
+            },
+            {
+              "name": "ok",
+              "node": "Read.ReloginOK",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "游戏数据已更新"
+              },
+              {
+                "roi": "ok",
+                "equals": "确定"
+              }
+            ]
+          },
+          "click": "ok"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveEditor"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
+          "node": "HB.LeaveLottery"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.Obtained"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Relogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 5000,
       "max_hit": 3
     },
     {
@@ -3254,6 +3580,9 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.Relogin"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -3308,6 +3637,9 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Relogin"
         },
         {
           "node": "HB.Enter"
@@ -3383,6 +3715,9 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Relogin"
         },
         {
           "node": "HB.Enter"
@@ -3463,6 +3798,9 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.Relogin"
+        },
+        {
           "node": "HB.Enter"
         },
         {
@@ -3527,6 +3865,9 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.Relogin"
         },
         {
           "node": "HB.Enter"
@@ -4014,6 +4355,9 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.Relogin"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -4108,6 +4452,9 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Relogin"
         },
         {
           "node": "CF.A.Enter"
@@ -4208,6 +4555,9 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Relogin"
         },
         {
           "node": "CF.A.Enter"
@@ -4325,6 +4675,9 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.Relogin"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -4440,6 +4793,9 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.Relogin"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -4541,6 +4897,9 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Relogin"
         },
         {
           "node": "CF.A.Enter"
@@ -4659,6 +5018,9 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.Relogin"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -4760,6 +5122,9 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Relogin"
         },
         {
           "node": "CF.A.Enter"
@@ -4874,6 +5239,9 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Relogin"
         },
         {
           "node": "CF.A.Enter"
@@ -4991,6 +5359,9 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.Relogin"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -5090,6 +5461,9 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Relogin"
         },
         {
           "node": "CF.A.Enter"
@@ -5193,6 +5567,9 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Relogin"
         },
         {
           "node": "CF.A.Enter"
@@ -5311,6 +5688,9 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.Relogin"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -5425,6 +5805,9 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Relogin"
         },
         {
           "node": "CF.A.Enter"
@@ -5543,6 +5926,9 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.Relogin"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -5658,6 +6044,9 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.Relogin"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -5673,7 +6062,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 2000,
-      "max_hit": 3
+      "max_hit": 7
     },
     {
       "name": "CF.A.CloseLoginDays",
@@ -5774,6 +6163,9 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.Relogin"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -5789,6 +6181,125 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.A.Relogin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "relogin"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.Relogin",
+              "kind": "text"
+            },
+            {
+              "name": "ok",
+              "node": "Read.ReloginOK",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "游戏数据已更新"
+              },
+              {
+                "roi": "ok",
+                "equals": "确定"
+              }
+            ]
+          },
+          "click": "ok"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.Skip"
+        },
+        {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveEditor"
+        },
+        {
+          "node": "CF.A.LeaveSim"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CF.A.LeaveLottery"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Relogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 5000,
       "max_hit": 3
     },
     {
@@ -5877,6 +6388,9 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.Relogin"
+        },
+        {
           "node": "CF.A.Enter"
         },
         {
@@ -5940,6 +6454,9 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Relogin"
         },
         {
           "node": "CF.A.Enter"
@@ -6024,6 +6541,9 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Relogin"
         },
         {
           "node": "CF.A.Enter"
@@ -6111,6 +6631,9 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Relogin"
         },
         {
           "node": "CF.A.Enter"
@@ -6209,6 +6732,9 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.Relogin"
         },
         {
           "node": "CF.A.Enter"
@@ -7716,6 +8242,9 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.Relogin"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -7810,6 +8339,9 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Relogin"
         },
         {
           "node": "VD.A.Enter"
@@ -7910,6 +8442,9 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Relogin"
         },
         {
           "node": "VD.A.Enter"
@@ -8027,6 +8562,9 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.Relogin"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -8142,6 +8680,9 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.Relogin"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -8243,6 +8784,9 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Relogin"
         },
         {
           "node": "VD.A.Enter"
@@ -8361,6 +8905,9 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.Relogin"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -8462,6 +9009,9 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Relogin"
         },
         {
           "node": "VD.A.Enter"
@@ -8576,6 +9126,9 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Relogin"
         },
         {
           "node": "VD.A.Enter"
@@ -8693,6 +9246,9 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.Relogin"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -8792,6 +9348,9 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Relogin"
         },
         {
           "node": "VD.A.Enter"
@@ -8895,6 +9454,9 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Relogin"
         },
         {
           "node": "VD.A.Enter"
@@ -9013,6 +9575,9 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.Relogin"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -9127,6 +9692,9 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Relogin"
         },
         {
           "node": "VD.A.Enter"
@@ -9245,6 +9813,9 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.Relogin"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -9360,6 +9931,9 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.Relogin"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -9375,7 +9949,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 2000,
-      "max_hit": 3
+      "max_hit": 7
     },
     {
       "name": "VD.A.CloseLoginDays",
@@ -9476,6 +10050,9 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.Relogin"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -9491,6 +10068,125 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.A.Relogin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "relogin"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.Relogin",
+              "kind": "text"
+            },
+            {
+              "name": "ok",
+              "node": "Read.ReloginOK",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "游戏数据已更新"
+              },
+              {
+                "roi": "ok",
+                "equals": "确定"
+              }
+            ]
+          },
+          "click": "ok"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveEditor"
+        },
+        {
+          "node": "VD.A.LeaveSim"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveLottery"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Relogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 5000,
       "max_hit": 3
     },
     {
@@ -9579,6 +10275,9 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.Relogin"
+        },
+        {
           "node": "VD.A.Enter"
         },
         {
@@ -9642,6 +10341,9 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Relogin"
         },
         {
           "node": "VD.A.Enter"
@@ -9726,6 +10428,9 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Relogin"
         },
         {
           "node": "VD.A.Enter"
@@ -9813,6 +10518,9 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Relogin"
         },
         {
           "node": "VD.A.Enter"
@@ -9924,6 +10632,9 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.Relogin"
         },
         {
           "node": "VD.A.Enter"
@@ -12773,7 +13484,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 2000,
-      "max_hit": 3
+      "max_hit": 7
     },
     {
       "name": "VD.B.CloseLoginDays",
@@ -13323,6 +14034,9 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.Relogin"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -13417,6 +14131,9 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Relogin"
         },
         {
           "node": "LT.A.Enter"
@@ -13517,6 +14234,9 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Relogin"
         },
         {
           "node": "LT.A.Enter"
@@ -13634,6 +14354,9 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.Relogin"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -13749,6 +14472,9 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.Relogin"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -13850,6 +14576,9 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Relogin"
         },
         {
           "node": "LT.A.Enter"
@@ -13968,6 +14697,9 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.Relogin"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -14069,6 +14801,9 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Relogin"
         },
         {
           "node": "LT.A.Enter"
@@ -14183,6 +14918,9 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Relogin"
         },
         {
           "node": "LT.A.Enter"
@@ -14300,6 +15038,9 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.Relogin"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -14399,6 +15140,9 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Relogin"
         },
         {
           "node": "LT.A.Enter"
@@ -14502,6 +15246,9 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Relogin"
         },
         {
           "node": "LT.A.Enter"
@@ -14620,6 +15367,9 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.Relogin"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -14734,6 +15484,9 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Relogin"
         },
         {
           "node": "LT.A.Enter"
@@ -14852,6 +15605,9 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.Relogin"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -14967,6 +15723,9 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.Relogin"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -14982,7 +15741,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 2000,
-      "max_hit": 3
+      "max_hit": 7
     },
     {
       "name": "LT.A.CloseLoginDays",
@@ -15083,6 +15842,9 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.Relogin"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -15098,6 +15860,125 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "LT.A.Relogin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "relogin"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.Relogin",
+              "kind": "text"
+            },
+            {
+              "name": "ok",
+              "node": "Read.ReloginOK",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "游戏数据已更新"
+              },
+              {
+                "roi": "ok",
+                "equals": "确定"
+              }
+            ]
+          },
+          "click": "ok"
+        }
+      },
+      "next": [
+        {
+          "node": "LT.Start"
+        },
+        {
+          "node": "LT.Skip"
+        },
+        {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
+          "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveEditor"
+        },
+        {
+          "node": "LT.A.LeaveSim"
+        },
+        {
+          "node": "LT.A.LeaveVideo"
+        },
+        {
+          "node": "LT.A.LeaveVideoTalk"
+        },
+        {
+          "node": "LT.A.LeaveLottery"
+        },
+        {
+          "node": "LT.A.LeaveCoffee"
+        },
+        {
+          "node": "LT.A.CoffeeTalk"
+        },
+        {
+          "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
+        },
+        {
+          "node": "LT.A.ClaimMonthly"
+        },
+        {
+          "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Relogin"
+        },
+        {
+          "node": "LT.A.Enter"
+        },
+        {
+          "node": "LT.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 5000,
       "max_hit": 3
     },
     {
@@ -15186,6 +16067,9 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.Relogin"
+        },
+        {
           "node": "LT.A.Enter"
         },
         {
@@ -15249,6 +16133,9 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Relogin"
         },
         {
           "node": "LT.A.Enter"
@@ -15333,6 +16220,9 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Relogin"
         },
         {
           "node": "LT.A.Enter"
@@ -15420,6 +16310,9 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Relogin"
         },
         {
           "node": "LT.A.Enter"
@@ -15513,6 +16406,9 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.Relogin"
         },
         {
           "node": "LT.A.Enter"
@@ -17070,7 +17966,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 2000,
-      "max_hit": 3
+      "max_hit": 7
     },
     {
       "name": "LT.B.CloseLoginDays",
@@ -17739,6 +18635,9 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.Relogin"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -17855,6 +18754,9 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Relogin"
         },
         {
           "node": "RW.A.Enter"
@@ -17975,6 +18877,9 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.Relogin"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -18079,6 +18984,9 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Relogin"
         },
         {
           "node": "RW.A.Enter"
@@ -18200,6 +19108,9 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.Relogin"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -18304,6 +19215,9 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Relogin"
         },
         {
           "node": "RW.A.Enter"
@@ -18421,6 +19335,9 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Relogin"
         },
         {
           "node": "RW.A.Enter"
@@ -18541,6 +19458,9 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.Relogin"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -18643,6 +19563,9 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Relogin"
         },
         {
           "node": "RW.A.Enter"
@@ -18749,6 +19672,9 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Relogin"
         },
         {
           "node": "RW.A.Enter"
@@ -18870,6 +19796,9 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.Relogin"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -18987,6 +19916,9 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Relogin"
         },
         {
           "node": "RW.A.Enter"
@@ -19108,6 +20040,9 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.Relogin"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -19226,6 +20161,9 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.Relogin"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -19241,7 +20179,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 2000,
-      "max_hit": 3
+      "max_hit": 7
     },
     {
       "name": "RW.A.CloseLoginDays",
@@ -19345,6 +20283,9 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.Relogin"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -19360,6 +20301,128 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.Relogin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "relogin"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.Relogin",
+              "kind": "text"
+            },
+            {
+              "name": "ok",
+              "node": "Read.ReloginOK",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "游戏数据已更新"
+              },
+              {
+                "roi": "ok",
+                "equals": "确定"
+              }
+            ]
+          },
+          "click": "ok"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveEditor"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.Obtained"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Relogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 5000,
       "max_hit": 3
     },
     {
@@ -19451,6 +20514,9 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.Relogin"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -19517,6 +20583,9 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Relogin"
         },
         {
           "node": "RW.A.Enter"
@@ -19604,6 +20673,9 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Relogin"
         },
         {
           "node": "RW.A.Enter"
@@ -19696,6 +20768,9 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.Relogin"
+        },
+        {
           "node": "RW.A.Enter"
         },
         {
@@ -19775,6 +20850,9 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.Relogin"
         },
         {
           "node": "RW.A.Enter"
@@ -20386,6 +21464,9 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.Relogin"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -20490,6 +21571,9 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Relogin"
         },
         {
           "node": "CB.A.Enter"
@@ -20598,6 +21682,9 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.Relogin"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -20690,6 +21777,9 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Relogin"
         },
         {
           "node": "CB.A.Enter"
@@ -20799,6 +21889,9 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.Relogin"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -20891,6 +21984,9 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Relogin"
         },
         {
           "node": "CB.A.Enter"
@@ -20996,6 +22092,9 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Relogin"
         },
         {
           "node": "CB.A.Enter"
@@ -21104,6 +22203,9 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.Relogin"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -21194,6 +22296,9 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Relogin"
         },
         {
           "node": "CB.A.Enter"
@@ -21288,6 +22393,9 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Relogin"
         },
         {
           "node": "CB.A.Enter"
@@ -21397,6 +22505,9 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.Relogin"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -21502,6 +22613,9 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Relogin"
         },
         {
           "node": "CB.A.Enter"
@@ -21611,6 +22725,9 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.Relogin"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -21717,6 +22834,9 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.Relogin"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -21732,7 +22852,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 2000,
-      "max_hit": 3
+      "max_hit": 7
     },
     {
       "name": "CB.A.CloseLoginDays",
@@ -21824,6 +22944,9 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.Relogin"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -21839,6 +22962,116 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.Relogin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "relogin"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.Relogin",
+              "kind": "text"
+            },
+            {
+              "name": "ok",
+              "node": "Read.ReloginOK",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "游戏数据已更新"
+              },
+              {
+                "roi": "ok",
+                "equals": "确定"
+              }
+            ]
+          },
+          "click": "ok"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveEditor"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Relogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 5000,
       "max_hit": 3
     },
     {
@@ -21918,6 +23151,9 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.Relogin"
+        },
+        {
           "node": "CB.A.Enter"
         },
         {
@@ -21972,6 +23208,9 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Relogin"
         },
         {
           "node": "CB.A.Enter"
@@ -22047,6 +23286,9 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Relogin"
         },
         {
           "node": "CB.A.Enter"
@@ -22125,6 +23367,9 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Relogin"
         },
         {
           "node": "CB.A.Enter"
@@ -22260,6 +23505,9 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.Relogin"
         },
         {
           "node": "CB.A.Enter"
@@ -26783,7 +28031,7 @@
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
       "post_delay_ms": 2000,
-      "max_hit": 3
+      "max_hit": 7
     },
     {
       "name": "CB.G.CloseLoginDays",
@@ -27099,6 +28347,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -27201,6 +28452,118 @@
       "next": [
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.lottery_box"
+        },
+        {
+          "node": "Seen.lottery_card"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.relogin",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "relogin"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
         },
         {
           "node": "Seen.city"
@@ -27309,6 +28672,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -27413,6 +28779,9 @@
       "next": [
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
         },
         {
           "node": "Seen.city"
@@ -27521,6 +28890,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -27625,6 +28997,9 @@
       "next": [
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
         },
         {
           "node": "Seen.city"
@@ -27733,6 +29108,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -27837,6 +29215,9 @@
       "next": [
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
         },
         {
           "node": "Seen.city"
@@ -27945,6 +29326,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -28049,6 +29433,9 @@
       "next": [
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
         },
         {
           "node": "Seen.city"
@@ -28157,6 +29544,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -28261,6 +29651,9 @@
       "next": [
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
         },
         {
           "node": "Seen.city"
@@ -28369,6 +29762,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -28473,6 +29869,9 @@
       "next": [
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
         },
         {
           "node": "Seen.city"
@@ -28581,6 +29980,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -28685,6 +30087,9 @@
       "next": [
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
         },
         {
           "node": "Seen.city"
@@ -28793,6 +30198,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -28897,6 +30305,9 @@
       "next": [
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
         },
         {
           "node": "Seen.city"
@@ -29005,6 +30416,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -29109,6 +30523,9 @@
       "next": [
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
         },
         {
           "node": "Seen.city"
@@ -29217,6 +30634,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -29321,6 +30741,9 @@
       "next": [
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
         },
         {
           "node": "Seen.city"
@@ -29429,6 +30852,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -29533,6 +30959,9 @@
       "next": [
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
         },
         {
           "node": "Seen.city"
@@ -29641,6 +31070,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -29745,6 +31177,9 @@
       "next": [
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
         },
         {
           "node": "Seen.city"
@@ -29853,6 +31288,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -29957,6 +31395,9 @@
       "next": [
         {
           "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
         },
         {
           "node": "Seen.city"
@@ -30064,6 +31505,9 @@
           "node": "Seen.title"
         },
         {
+          "node": "Seen.relogin"
+        },
+        {
           "node": "Seen.city"
         },
         {
@@ -30162,6 +31606,10 @@
     {
       "name": "title",
       "signature": "Sig.Title"
+    },
+    {
+      "name": "relogin",
+      "signature": "Sig.Relogin"
     },
     {
       "name": "city",
@@ -30316,6 +31764,12 @@
       {
         "name": "sig_title",
         "node": "Sig.Title",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
+        "name": "sig_relogin",
+        "node": "Sig.Relogin",
         "kind": "presence",
         "every_ms": 300
       },
@@ -30479,6 +31933,13 @@
             "value": "title",
             "when": {
               "reading": "sig_title",
+              "is": true
+            }
+          },
+          {
+            "value": "relogin",
+            "when": {
+              "reading": "sig_relogin",
               "is": true
             }
           },

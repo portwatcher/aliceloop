@@ -324,6 +324,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -375,7 +376,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 7,
     "next": [
       "CB.Training",
       "CB.A.OpenHandbook",
@@ -393,6 +394,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -473,6 +475,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -542,6 +545,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -621,6 +625,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -703,6 +708,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -785,6 +791,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -852,6 +859,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -872,6 +880,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -938,6 +947,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1018,6 +1028,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1100,6 +1111,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1166,6 +1178,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1235,6 +1248,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1317,6 +1331,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1397,6 +1412,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1477,6 +1493,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1546,6 +1563,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -1561,6 +1579,89 @@
         "custom_recognition_param": {
           "expect": [
             "city"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CB.A.Relogin": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.Relogin",
+              "kind": "text"
+            },
+            {
+              "name": "ok",
+              "node": "Read.ReloginOK",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "游戏数据已更新"
+              },
+              {
+                "roi": "ok",
+                "equals": "确定"
+              }
+            ]
+          },
+          "click": "ok",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CB.Training",
+      "CB.A.OpenHandbook",
+      "CB.A.LeaveSimResult",
+      "CB.A.LeaveEditor",
+      "CB.A.LeaveSim",
+      "CB.A.LeaveVideo",
+      "CB.A.LeaveVideoTalk",
+      "CB.A.LeaveLottery",
+      "CB.A.LeaveCoffee",
+      "CB.A.CoffeeTalk",
+      "CB.A.CloseHint",
+      "CB.A.Obtained",
+      "CB.A.ClaimMonthly",
+      "CB.A.CloseLogin",
+      "CB.A.ClaimLoginDay",
+      "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
+      "CB.A.Enter",
+      "CB.A.Wait"
+    ],
+    "on_error": [
+      "CB.A.Blocked"
+    ],
+    "post_delay": 5000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "relogin"
           ]
         }
       },
@@ -1591,6 +1692,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -3322,7 +3424,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 7,
     "next": [
       "CB.CloseRename",
       "CB.FinishSetup",
@@ -4505,6 +4607,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4556,7 +4659,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 7,
     "next": [
       "CF.Snapshot",
       "CF.Skip",
@@ -4577,6 +4680,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4660,6 +4764,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4732,6 +4837,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4814,6 +4920,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4899,6 +5006,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -4984,6 +5092,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5054,6 +5163,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5077,6 +5187,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5146,6 +5257,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5229,6 +5341,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5314,6 +5427,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5383,6 +5497,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5455,6 +5570,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5540,6 +5656,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5623,6 +5740,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5706,6 +5824,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5778,6 +5897,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5793,6 +5913,92 @@
         "custom_recognition_param": {
           "expect": [
             "city"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "CF.A.Relogin": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.Relogin",
+              "kind": "text"
+            },
+            {
+              "name": "ok",
+              "node": "Read.ReloginOK",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "游戏数据已更新"
+              },
+              {
+                "roi": "ok",
+                "equals": "确定"
+              }
+            ]
+          },
+          "click": "ok",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "CF.Snapshot",
+      "CF.Skip",
+      "CF.A.Scan",
+      "CF.A.ScanBack",
+      "CF.A.OpenHandbook",
+      "CF.A.LeaveSimResult",
+      "CF.A.LeaveEditor",
+      "CF.A.LeaveSim",
+      "CF.A.LeaveVideo",
+      "CF.A.LeaveVideoTalk",
+      "CF.A.LeaveLottery",
+      "CF.A.LeaveCoffee",
+      "CF.A.CoffeeTalk",
+      "CF.A.CloseHint",
+      "CF.A.Obtained",
+      "CF.A.ClaimMonthly",
+      "CF.A.CloseLogin",
+      "CF.A.ClaimLoginDay",
+      "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
+      "CF.A.Enter",
+      "CF.A.Wait"
+    ],
+    "on_error": [
+      "CF.A.Blocked"
+    ],
+    "post_delay": 5000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "relogin"
           ]
         }
       },
@@ -5834,6 +6040,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5888,6 +6095,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -5934,6 +6142,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -7094,6 +7303,7 @@
       "CF.A.CloseLogin",
       "CF.A.ClaimLoginDay",
       "CF.A.CloseLoginDays",
+      "CF.A.Relogin",
       "CF.A.Enter",
       "CF.A.Wait"
     ],
@@ -7856,6 +8066,7 @@
       "CB.A.CloseLogin",
       "CB.A.ClaimLoginDay",
       "CB.A.CloseLoginDays",
+      "CB.A.Relogin",
       "CB.A.Enter",
       "CB.A.Wait"
     ],
@@ -7972,6 +8183,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8023,7 +8235,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 7,
     "next": [
       "HB.Done",
       "HB.OpenHandbook",
@@ -8041,6 +8253,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8121,6 +8334,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8190,6 +8404,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8269,6 +8484,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8351,6 +8567,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8433,6 +8650,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8518,6 +8736,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8538,6 +8757,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8604,6 +8824,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8684,6 +8905,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8766,6 +8988,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8832,6 +9055,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8901,6 +9125,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -8983,6 +9208,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -9063,6 +9289,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -9143,6 +9370,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -9212,6 +9440,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -9227,6 +9456,89 @@
         "custom_recognition_param": {
           "expect": [
             "city"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "HB.Relogin": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.Relogin",
+              "kind": "text"
+            },
+            {
+              "name": "ok",
+              "node": "Read.ReloginOK",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "游戏数据已更新"
+              },
+              {
+                "roi": "ok",
+                "equals": "确定"
+              }
+            ]
+          },
+          "click": "ok",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "HB.Done",
+      "HB.OpenHandbook",
+      "HB.LeaveSimResult",
+      "HB.LeaveEditor",
+      "HB.LeaveSim",
+      "HB.LeaveVideo",
+      "HB.LeaveVideoTalk",
+      "HB.LeaveLottery",
+      "HB.LeaveCoffee",
+      "HB.CoffeeTalk",
+      "HB.CloseHint",
+      "HB.Obtained",
+      "HB.ClaimMonthly",
+      "HB.CloseLogin",
+      "HB.ClaimLoginDay",
+      "HB.CloseLoginDays",
+      "HB.Relogin",
+      "HB.Enter",
+      "HB.Wait"
+    ],
+    "on_error": [
+      "HB.Blocked"
+    ],
+    "post_delay": 5000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "relogin"
           ]
         }
       },
@@ -9257,6 +9569,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -9300,6 +9613,7 @@
       "HB.CloseLogin",
       "HB.ClaimLoginDay",
       "HB.CloseLoginDays",
+      "HB.Relogin",
       "HB.Enter",
       "HB.Wait"
     ],
@@ -9480,6 +9794,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9531,7 +9846,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 7,
     "next": [
       "LT.Start",
       "LT.Skip",
@@ -9552,6 +9867,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9635,6 +9951,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9707,6 +10024,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9789,6 +10107,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9874,6 +10193,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -9959,6 +10279,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -10029,6 +10350,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -10052,6 +10374,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -10121,6 +10444,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -10204,6 +10528,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -10289,6 +10614,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -10358,6 +10684,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -10430,6 +10757,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -10515,6 +10843,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -10598,6 +10927,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -10681,6 +11011,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -10753,6 +11084,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -10768,6 +11100,92 @@
         "custom_recognition_param": {
           "expect": [
             "city"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "LT.A.Relogin": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.Relogin",
+              "kind": "text"
+            },
+            {
+              "name": "ok",
+              "node": "Read.ReloginOK",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "游戏数据已更新"
+              },
+              {
+                "roi": "ok",
+                "equals": "确定"
+              }
+            ]
+          },
+          "click": "ok",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "LT.Start",
+      "LT.Skip",
+      "LT.A.Scan",
+      "LT.A.ScanBack",
+      "LT.A.OpenHandbook",
+      "LT.A.LeaveSimResult",
+      "LT.A.LeaveEditor",
+      "LT.A.LeaveSim",
+      "LT.A.LeaveVideo",
+      "LT.A.LeaveVideoTalk",
+      "LT.A.LeaveLottery",
+      "LT.A.LeaveCoffee",
+      "LT.A.CoffeeTalk",
+      "LT.A.CloseHint",
+      "LT.A.Obtained",
+      "LT.A.ClaimMonthly",
+      "LT.A.CloseLogin",
+      "LT.A.ClaimLoginDay",
+      "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
+      "LT.A.Enter",
+      "LT.A.Wait"
+    ],
+    "on_error": [
+      "LT.A.Blocked"
+    ],
+    "post_delay": 5000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "relogin"
           ]
         }
       },
@@ -10809,6 +11227,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -10863,6 +11282,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -10909,6 +11329,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -11007,7 +11428,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 7,
     "next": [
       "LT.Claimed",
       "LT.CardOK",
@@ -12435,6 +12856,26 @@
       "type": "OCR"
     }
   },
+  "Lbl.Relogin": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "游戏数据已更新"
+        ],
+        "roi": [
+          102,
+          0,
+          1152,
+          720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
   "Lbl.ResultAgain": {
     "action": {
       "param": {},
@@ -12666,6 +13107,7 @@
       "LT.A.CloseLogin",
       "LT.A.ClaimLoginDay",
       "LT.A.CloseLoginDays",
+      "LT.A.Relogin",
       "LT.A.Enter",
       "LT.A.Wait"
     ],
@@ -12841,6 +13283,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -12891,6 +13334,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -13376,6 +13820,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -13427,7 +13872,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 7,
     "next": [
       "RW.Claim100",
       "RW.Claim200",
@@ -13449,6 +13894,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -13533,6 +13979,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -13606,6 +14053,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -13689,6 +14137,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -13775,6 +14224,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -13861,6 +14311,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -13932,6 +14383,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -13956,6 +14408,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -14026,6 +14479,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -14110,6 +14564,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -14196,6 +14651,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -14266,6 +14722,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -14339,6 +14796,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -14425,6 +14883,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -14509,6 +14968,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -14593,6 +15053,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -14666,6 +15127,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -14681,6 +15143,93 @@
         "custom_recognition_param": {
           "expect": [
             "city"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "RW.A.Relogin": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.Relogin",
+              "kind": "text"
+            },
+            {
+              "name": "ok",
+              "node": "Read.ReloginOK",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "游戏数据已更新"
+              },
+              {
+                "roi": "ok",
+                "equals": "确定"
+              }
+            ]
+          },
+          "click": "ok",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "RW.Claim100",
+      "RW.Claim200",
+      "RW.Claim300",
+      "RW.Claim400",
+      "RW.Done",
+      "RW.A.OpenHandbook",
+      "RW.A.LeaveSimResult",
+      "RW.A.LeaveEditor",
+      "RW.A.LeaveSim",
+      "RW.A.LeaveVideo",
+      "RW.A.LeaveVideoTalk",
+      "RW.A.LeaveLottery",
+      "RW.A.LeaveCoffee",
+      "RW.A.CoffeeTalk",
+      "RW.A.CloseHint",
+      "RW.A.Obtained",
+      "RW.A.ClaimMonthly",
+      "RW.A.CloseLogin",
+      "RW.A.ClaimLoginDay",
+      "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
+      "RW.A.Enter",
+      "RW.A.Wait"
+    ],
+    "on_error": [
+      "RW.A.Blocked"
+    ],
+    "post_delay": 5000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "relogin"
           ]
         }
       },
@@ -14715,6 +15264,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -15747,13 +16297,132 @@
     },
     "recognition": {
       "param": {
+        "any_of": [
+          "Read.LoginDayClaim1",
+          "Read.LoginDayClaim2",
+          "Read.LoginDayClaim3",
+          "Read.LoginDayClaim4",
+          "Read.LoginDayClaim5",
+          "Read.LoginDayClaim6"
+        ]
+      },
+      "type": "Or"
+    }
+  },
+  "Read.LoginDayClaim1": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
         "expected": [
           "^领取"
         ],
         "roi": [
-          430,
+          440,
           505,
-          830,
+          153,
+          48
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.LoginDayClaim2": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^领取"
+        ],
+        "roi": [
+          593,
+          505,
+          153,
+          48
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.LoginDayClaim3": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^领取"
+        ],
+        "roi": [
+          746,
+          505,
+          153,
+          48
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.LoginDayClaim4": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^领取"
+        ],
+        "roi": [
+          899,
+          505,
+          153,
+          48
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.LoginDayClaim5": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^领取"
+        ],
+        "roi": [
+          1052,
+          505,
+          153,
+          48
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.LoginDayClaim6": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^领取"
+        ],
+        "roi": [
+          1205,
+          505,
+          55,
           48
         ]
       },
@@ -15994,6 +16663,26 @@
           0,
           0,
           1280,
+          720
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.ReloginOK": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^确定$"
+        ],
+        "roi": [
+          102,
+          0,
+          1152,
           720
         ]
       },
@@ -16509,6 +17198,7 @@
       "RW.A.CloseLogin",
       "RW.A.ClaimLoginDay",
       "RW.A.CloseLoginDays",
+      "RW.A.Relogin",
       "RW.A.Enter",
       "RW.A.Wait"
     ],
@@ -16636,6 +17326,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -16689,6 +17380,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -16742,6 +17434,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -16795,6 +17488,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -16848,6 +17542,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -16901,6 +17596,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -16954,6 +17650,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17007,6 +17704,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17060,6 +17758,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17113,6 +17812,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17166,6 +17866,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17219,6 +17920,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17272,6 +17974,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17318,6 +18021,60 @@
     },
     "timeout": 15000
   },
+  "Seen.relogin": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "next": [
+      "Seen.title",
+      "Seen.relogin",
+      "Seen.city",
+      "Seen.handbook_daily",
+      "Seen.teleport_confirm",
+      "Seen.coffee_shop",
+      "Seen.video_store",
+      "Seen.video_ledger",
+      "Seen.video_promoter",
+      "Seen.video_catalog",
+      "Seen.video_confirm",
+      "Seen.video_opened",
+      "Seen.lottery",
+      "Seen.lottery_box",
+      "Seen.lottery_card",
+      "Seen.obtained",
+      "Seen.handbook_training",
+      "Seen.sim_list",
+      "Seen.sim_setup",
+      "Seen.sim_squad",
+      "Seen.combat",
+      "Seen.sim_result",
+      "Seen.login_event",
+      "Seen.login_days",
+      "Seen.monthly_card",
+      "Seen.battery_refill",
+      "Seen.sim_editor",
+      "Seen.unknown"
+    ],
+    "on_error": [
+      "Observe.Ambiguous"
+    ],
+    "post_delay": 0,
+    "pre_delay": 0,
+    "rate_limit": 1500,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "relogin"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 15000
+  },
   "Seen.sim_editor": {
     "action": {
       "param": {},
@@ -17325,6 +18082,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17378,6 +18136,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17431,6 +18190,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17484,6 +18244,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17537,6 +18298,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17590,6 +18352,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17643,6 +18406,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17696,6 +18460,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17749,6 +18514,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17802,6 +18568,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17855,6 +18622,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17908,6 +18676,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -17961,6 +18730,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -18014,6 +18784,7 @@
     },
     "next": [
       "Seen.title",
+      "Seen.relogin",
       "Seen.city",
       "Seen.handbook_daily",
       "Seen.teleport_confirm",
@@ -18255,6 +19026,21 @@
         ]
       },
       "type": "OCR"
+    }
+  },
+  "Sig.Relogin": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "all_of": [
+          "Lbl.Relogin",
+          "Read.ReloginOK"
+        ]
+      },
+      "type": "And"
     }
   },
   "Sig.SimEditor": {
@@ -18644,6 +19430,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -18695,7 +19482,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 7,
     "next": [
       "VD.Start",
       "VD.Skip",
@@ -18716,6 +19503,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -18799,6 +19587,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -18871,6 +19660,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -18953,6 +19743,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -19038,6 +19829,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -19123,6 +19915,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -19193,6 +19986,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -19216,6 +20010,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -19285,6 +20080,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -19368,6 +20164,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -19453,6 +20250,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -19522,6 +20320,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -19594,6 +20393,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -19679,6 +20479,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -19762,6 +20563,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -19845,6 +20647,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -19917,6 +20720,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -19932,6 +20736,92 @@
         "custom_recognition_param": {
           "expect": [
             "city"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "timeout": 30000
+  },
+  "VD.A.Relogin": {
+    "action": {
+      "param": {
+        "custom_action": "AliceRequire",
+        "custom_action_param": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Lbl.Relogin",
+              "kind": "text"
+            },
+            {
+              "name": "ok",
+              "node": "Read.ReloginOK",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "游戏数据已更新"
+              },
+              {
+                "roi": "ok",
+                "equals": "确定"
+              }
+            ]
+          },
+          "click": "ok",
+          "avoid": [
+            "菲林",
+            "以太电池",
+            "储备电量",
+            "调频",
+            "分享",
+            "自动战斗"
+          ]
+        }
+      },
+      "type": "Custom"
+    },
+    "max_hit": 3,
+    "next": [
+      "VD.Start",
+      "VD.Skip",
+      "VD.A.Scan",
+      "VD.A.ScanBack",
+      "VD.A.OpenHandbook",
+      "VD.A.LeaveSimResult",
+      "VD.A.LeaveEditor",
+      "VD.A.LeaveSim",
+      "VD.A.LeaveVideo",
+      "VD.A.LeaveVideoTalk",
+      "VD.A.LeaveLottery",
+      "VD.A.LeaveCoffee",
+      "VD.A.CoffeeTalk",
+      "VD.A.CloseHint",
+      "VD.A.Obtained",
+      "VD.A.ClaimMonthly",
+      "VD.A.CloseLogin",
+      "VD.A.ClaimLoginDay",
+      "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
+      "VD.A.Enter",
+      "VD.A.Wait"
+    ],
+    "on_error": [
+      "VD.A.Blocked"
+    ],
+    "post_delay": 5000,
+    "pre_delay": 300,
+    "rate_limit": 800,
+    "recognition": {
+      "param": {
+        "custom_recognition": "AliceScreen",
+        "custom_recognition_param": {
+          "expect": [
+            "relogin"
           ]
         }
       },
@@ -19973,6 +20863,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -20027,6 +20918,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -20073,6 +20965,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],
@@ -20177,7 +21070,7 @@
       },
       "type": "Custom"
     },
-    "max_hit": 3,
+    "max_hit": 7,
     "next": [
       "VD.Finished",
       "VD.Opened",
@@ -22062,6 +22955,7 @@
       "VD.A.CloseLogin",
       "VD.A.ClaimLoginDay",
       "VD.A.CloseLoginDays",
+      "VD.A.Relogin",
       "VD.A.Enter",
       "VD.A.Wait"
     ],

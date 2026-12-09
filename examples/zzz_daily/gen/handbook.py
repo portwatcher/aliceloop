@@ -23,7 +23,16 @@ def readings():
     # the round back arrow top left); the run stopped on it as unknown. A
     # second one (决战于黎明之前, 2026-11-20) says 累计签到 instead.
     ocr("Read.LoginDays", r"累计(登录|签到)\d+[天日]", R_MENU)
-    ocr("Read.LoginDayClaim", "^领取", [430, 505, 830, 48])
+    # Several days can be claimable at once (days 04-06 on 2026-12-10, the
+    # click target then had three boxes). Day cards are 153 px apart, so a
+    # crop 153 px wide holds at most one label's start; the Or reads as its
+    # first crop that hit, the leftmost claimable day. The crops start right
+    # of the left arrow, which hides the 已 of a claimed day's 已领取.
+    claim = []
+    for i, x in enumerate(range(440, 1260, 153), 1):
+        ocr(f"Read.LoginDayClaim{i}", "^领取", [x, 505, min(153, 1260 - x), 48])
+        claim.append(f"Read.LoginDayClaim{i}")
+    combo("Read.LoginDayClaim", "Or", claim)
     ocr("Read.CoffeeSpeaker", "曼大师", [540, 525, 200, 32])
     ocr("Read.CloseHint", "点击.{0,4}(关闭|继续)", R_MENU)
     point("Pt.MonthlyCardClaim", 1377, 829)
@@ -101,7 +110,8 @@ def popups(prefix, lst, err):
           "when": {"all": [{"roi": "page", "contains": "全新放送"}, {"roi": "close", "not_empty": True}]}, "click": "close"}, lst, err)
     gated(prefix + ".ClaimLoginDay", {"type": "And", "all_of": ["Sig.LoginDays", "Read.LoginDayClaim"]},
           {"readings": [text("page", "Read.LoginDays"), text("claim", "Read.LoginDayClaim")],
-           "when": {"all": [{"roi": "page", "contains": "累计"}, {"roi": "claim", "contains": "领取"}]}, "click": "claim"}, lst, err, post=2000)
+           "when": {"all": [{"roi": "page", "contains": "累计"}, {"roi": "claim", "contains": "领取"}]}, "click": "claim"}, lst, err, post=2000,
+          max_hit=7)  # one hit per day: up to all seven days at once
     gated(prefix + ".CloseLoginDays", scr("login_days"), {"readings": [text("page", "Read.LoginDays"), presence("close", "Pt.LoginEventClose")],
           "when": {"all": [{"roi": "page", "contains": "累计"}, {"roi": "close", "not_empty": True}]}, "click": "close"}, lst, err)
     return [prefix + s for s in POPUPS]
@@ -111,7 +121,7 @@ def chain(prefix, done_node, reason, extra=(), scan=False):
     """From the title or the city (or a leftover dialogue) to the handbook's
     daily page; `done_node` (a name or a list) is tried first. `extra` are leave handlers the
     caller defines as prefix + suffix, tried after OpenHandbook."""
-    steps = [".OpenHandbook", *extra, ".LeaveSimResult", ".LeaveEditor", ".LeaveSim", ".LeaveVideo", ".LeaveVideoTalk", ".LeaveLottery", ".LeaveCoffee", ".CoffeeTalk", ".CloseHint", *POPUPS, ".Enter", ".Wait"]
+    steps = [".OpenHandbook", *extra, ".LeaveSimResult", ".LeaveEditor", ".LeaveSim", ".LeaveVideo", ".LeaveVideoTalk", ".LeaveLottery", ".LeaveCoffee", ".CoffeeTalk", ".CloseHint", *POPUPS, ".Relogin", ".Enter", ".Wait"]
     dones = [done_node] if isinstance(done_node, str) else list(done_node)
     if scan:
         # Neither the stage's open nor its complete card is in view: three
@@ -165,6 +175,13 @@ def chain(prefix, done_node, reason, extra=(), scan=False):
     # step's own capture (2026-11-29 05:12, client 3.3.0): the step then
     # finds no 点击进入游戏 and goes back to the list, whose Wait outlasts
     # the loading, instead of stopping on a blocker.
+    # 游戏数据已更新，请重新登录 (2026-12-10 05:14): 确定 returns to the title.
+    # OCR splits the line at the comma on some frames, so the check reads
+    # only its first half.
+    gated(prefix + ".Relogin", scr("relogin"),
+          {"readings": [text("page", "Lbl.Relogin"), text("ok", "Read.ReloginOK")],
+           "when": {"all": [{"roi": "page", "contains": "游戏数据已更新"}, {"roi": "ok", "equals": "确定"}]}, "click": "ok"},
+          lst, err, post=5000)
     gated(prefix + ".Enter", scr("title"), {"readings": [text("enter", "Read.Title")], "when": {"roi": "enter", "contains": "点击进入游戏"}, "click": "enter"},
           lst, lst, post=5000, max_hit=6)
     wait(prefix + ".Wait", lst, err, 40)
