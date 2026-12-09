@@ -144,10 +144,15 @@ def open_claim():
     screen (its frame is saved as a classification change)."""
     ocr("Read.ClaimPrompt", "领取奖励", [960, 415, 330, 55])
     entry("ClaimOpen", refs("CO.F"), refs("RW.Blocked"))
+    # 2026-12-10 06:09 (山脊守望): one F left the prompt in place and no
+    # dialog opened; Claim then gave up and the run teleported away from the
+    # unclaimed reward. A second F if the prompt is still there, and a
+    # bag-full toast on F stops the run inside the domain (the toast lasts
+    # about 2 s, so the next poll comes after 1.2 s).
     gated("CO.F", {"type": "And", "all_of": ["Sig.World", "Read.ClaimPrompt"]},
           {"readings": [text("party", "Read.Party"), text("prompt", "Read.ClaimPrompt")],
            "when": {"all": [WORLD, {"roi": "prompt", "contains": "领取奖励"}]}, "key": F_KEY},
-          refs("CO.Seen", "CO.World"), refs("RW.Blocked"), post=2000, max_hit=1)
+          refs("CLM.BagFull", "CO.Seen", "CO.F", "CO.World"), refs("RW.Blocked"), post=1200, max_hit=2)
     add({"name": "CO.Seen", "recognition": scr("unknown"), "action": {"type": "DoNothing"}, "post_delay_ms": 0})
     add({"name": "CO.World", "recognition": scr("world"), "action": {"type": "DoNothing"}, "post_delay_ms": 0})
 

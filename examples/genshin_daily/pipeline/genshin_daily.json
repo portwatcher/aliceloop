@@ -5653,15 +5653,17 @@
       },
       "type": "Custom"
     },
-    "max_hit": 1,
+    "max_hit": 2,
     "next": [
+      "CLM.BagFull",
       "CO.Seen",
+      "CO.F",
       "CO.World"
     ],
     "on_error": [
       "RW.Blocked"
     ],
-    "post_delay": 2000,
+    "post_delay": 1200,
     "pre_delay": 300,
     "rate_limit": 800,
     "recognition": {

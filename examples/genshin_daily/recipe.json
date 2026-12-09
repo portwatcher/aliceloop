@@ -25759,7 +25759,13 @@
       },
       "next": [
         {
+          "node": "CLM.BagFull"
+        },
+        {
           "node": "CO.Seen"
+        },
+        {
+          "node": "CO.F"
         },
         {
           "node": "CO.World"
@@ -25773,8 +25779,8 @@
       "timeout_ms": 30000,
       "rate_limit_ms": 800,
       "pre_delay_ms": 300,
-      "post_delay_ms": 2000,
-      "max_hit": 1
+      "post_delay_ms": 1200,
+      "max_hit": 2
     },
     {
       "name": "CO.Seen",
