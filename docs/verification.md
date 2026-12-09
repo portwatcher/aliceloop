@@ -1494,3 +1494,47 @@ offline only.
 Engine changes: the cook's capture scaling and the Scroll target. Data
 changes: the ZZZ login signature in the example, and the derived recipes
 outside the repository.
+
+## 2026-12-10: ZZZ complete after two data fixes; Genshin stopped by a new party
+
+ZZZ, client 3.4.0, started at 05:14, just after the reset. Two data fixes:
+
+- Run `20261209T201413Z-5d3d2740` stopped in Video. After the first click
+  into the game the client showed 提示 游戏数据已更新，请重新登录 with one
+  确定. That prompt is now the `relogin` screen, also a start screen, and
+  every handbook chain clicks 确定 before trying the title again. OCR
+  splits the line at the comma on some frames, so the step's check reads
+  only 游戏数据已更新.
+- Run `20261209T201904Z-9be4a5aa` passed the prompt and the title, then
+  stopped on 全新放送: days 04 to 06 were claimable together. The claim
+  target read three 领取 boxes, and the engine refused the click.
+  `Read.LoginDayClaim` is now an `Or` of 153 px crops, one card apart,
+  which reads as the leftmost claimable day (day 04, 领取 at x 714 on the
+  blocked frame). One click claimed all three days (加密母带 ×3).
+
+Run `20261209T202134Z-27edaa12` then passed all five entries: Coffee
+240 → 320, all four activity tiers checked at 400, and Combat in 16 fights,
+320 → 2, every spend verified.
+
+Genshin (`genshin_daily`, run `20261209T205308Z-3a525b11`) crafted three
+condensed resin (0 → 3, resin 200 → 80), then stopped in `Domain`. The
+owner's party is now 薇斯纳, 奥黛塔, 沃雅妮莎, 珐露珊, and it already was on
+the morning of 12-08. The character page's bar now lists the whole roster,
+and four Q presses showed 薇斯纳, 爱诺, 阿罗夏 and 伊法 but never 桑多涅.
+Besides the domain choice, the rotation, the heal and the guild walk's lead
+also assume the old party. The owner chose to finish the day with the
+derived `genshin_qianyan` recipe (山脊守望), which fought with this party on
+12-08.
+
+Its first run (`20261209T210338Z-c43b720f`) won the fight and found the
+tree. The one F at 领取奖励 opened nothing, and Claim gave up on the world.
+The run then went on to Commission, where 每日委托 went 0 → 4 (原粹树脂消耗
+120/120, from the crafting). Katheryne's bonus was claimed, the expeditions
+were re-sent and GuildCheck passed. The teleport to the guild lost that
+win's reward. `ClaimOpen` now presses F once more while the prompt stays,
+and checks for the bag-full toast 1.2 s after F (a data fix in the base
+recipe and in the derived copy). That path has not run live: the next five
+tries (two full runs and three `--entry FindReward` retries inside the won
+domain) never found the tree. FindReward found it in 1 of 6 tries today,
+against 3 of 9 on 12-08. The misses ended facing a wall in a corner. Every
+fight was won. The three condensed resin are still unspent.

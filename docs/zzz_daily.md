@@ -32,7 +32,7 @@ The `game` block of `recipe.json`:
 | `language` | `zh-CN` |
 | `platform` | `windows` |
 | `start_screen` | `city` |
-| `other_start_screens` | `title`, `login_event`, `monthly_card`, `handbook_daily`, `coffee_shop`, `video_store`, `lottery`, `sim_setup`, `sim_result`: the screens the stages' shared handlers leave from; a freshly started client stops on the first three |
+| `other_start_screens` | `title`, `relogin`, `login_event`, `monthly_card`, `handbook_daily`, `coffee_shop`, `video_store`, `lottery`, `sim_setup`, `sim_result`: the screens the stages' shared handlers leave from; a freshly started client stops on the first three |
 | `elevated` | `true` (the game runs as administrator) |
 
 `entries` lists the daily in order: `Video` 5m, `Lottery` 3m, `Coffee` 3m,
@@ -62,7 +62,7 @@ or let `run` start the game from the title.
 | Entry | What it does | Ends on |
 | --- | --- | --- |
 | `Observe` | Classifies every frame against the screen catalog; never sends input | — |
-| `Handbook` | Title or city (or an open store, shelf, dialogue, simulation result or card setup) to the handbook's daily page; closes the login event, claims the day's reward on a 7-day login event (累计登录 or 累计签到) and closes it, claims the monthly card | handbook |
+| `Handbook` | Title or city (or an open store, shelf, dialogue, simulation result or card setup) to the handbook's daily page; closes the login event, claims the day's reward on a 7-day login event (累计登录 or 累计签到; the leftmost claimable day when several are, one click claims them all) and closes it, claims the monthly card; 确定 on the 游戏数据已更新，请重新登录 prompt the client can show after the first click into the game | handbook |
 | `Video` | 前往 on the video card, F on 阿玖, 查看经营状况, close 昨日账本, fill an EMPTY promoter (确定), open the tape catalog only while a theme tab is gray, 推荐上架, 开始营业 only with all three theme tabs blue, 确认 on 是否准备营业 and on the opening slogan (it changes by day; any two-phrase line with 丁尼) | 正在营业, or the card 1/1 |
 | `Lottery` | 前往 on the 刮刮乐 card, F on the snack shop's owner, the free box while 每日可领取一次「零食盲盒」 is shown, tap the box (twice: the lid, then the content), 确认 on 获得, 确定 on the card | 今日已领取同类型奖励 on the shelf, or the card 1/1 |
 | `Coffee` | Snapshot the battery, 前往, F on 汀曼大师, 来杯「汀曼特调」！, 确认 on 获得, back to the handbook | `AliceVerifyDelta` +80, or the card 1/1 |
