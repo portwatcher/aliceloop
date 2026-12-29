@@ -259,18 +259,14 @@ scenarios it was not tuned on.
 
 ## CI
 
-The `bench` job in `.github/workflows/ci.yml` runs on the CI runner after
-the tests: it restores the Maa runtime and a CJK font from the Actions cache
-(installing them on a miss: `aliceloop runtime install --no-models` and
-Noto Sans SC from Google Fonts' repository, both under the job's temporary
-directory, so the shared host is not changed), runs
+The `bench` job in `.github/workflows/ci.yml` runs on GitHub-hosted
+`ubuntu-latest` runners after the tests: it restores the Maa runtime and a CJK
+font from the Actions cache (installing them on a miss:
+`aliceloop runtime install --no-models` and Noto Sans SC from Google Fonts'
+repository under the job's temporary directory), runs
 `aliceloop bench --suite run --seeds 3 --baseline bench/baseline.json` and
-uploads the results JSON as an artifact.
-
-The persistent runner uses Go's local module and build caches. The optional
-remote Go cache in `setup-go` is disabled: cache authentication retries had
-held up setup for over ten minutes before compilation. This leaves the
-toolchain selection and validation commands unchanged ([setup-go caching](https://github.com/actions/setup-go/blob/v5/README.md#caching-dependency-files-and-build-outputs)).
+uploads the results JSON as an artifact. Go module and build caching use
+`actions/setup-go`'s built-in cache (`cache: true`).
 
 The headless job disables Vulkan driver discovery for its process with
 `VK_DRIVER_FILES=/dev/null` and the older `VK_ICD_FILENAMES` spelling.

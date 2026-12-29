@@ -5,8 +5,6 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-# The persistent runner retains Go's module and build caches locally. Avoid
-# the optional remote Go cache, whose authentication retries can stall setup.
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -16,7 +14,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27.x'
-          cache: false
+          cache: true
       - run: CGO_ENABLED=0 go test -v ./...
       - run: CGO_ENABLED=0 go vet ./...
       - run: CGO_ENABLED=0 go build -o aliceloop ./cmd/aliceloop
@@ -27,8 +25,7 @@ jobs:
     # The simulator bench (docs/bench.md): the engine on every scenario of
     # bench/suite.json through Maa's Tasker and OCR, compared with
     # bench/baseline.json. The runtime and the font live under the job's
-    # temporary directory, restored from the Actions cache, so the shared
-    # host is left as it was.
+    # temporary directory and are restored from the Actions cache.
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -42,7 +39,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27.x'
-          cache: false
+          cache: true
       - run: CGO_ENABLED=0 go build -o aliceloop ./cmd/aliceloop
       - shell: bash
         run: |
@@ -91,7 +88,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27.x'
-          cache: false
+          cache: true
       - shell: bash
         run: |
           export CGO_ENABLED=0
