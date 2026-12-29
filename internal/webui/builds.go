@@ -185,7 +185,8 @@ func (s *Server) startBuild(w http.ResponseWriter, r *http.Request) (any, error)
 	s.builds[bd.st.ID] = bd
 	s.wg.Add(1)
 	s.mu.Unlock()
-	bd.hub.publish("status", bd.status())
+	initial := bd.status()
+	bd.hub.publish("status", initial)
 	for _, a := range br.Attachments {
 		if br.DryRun && !dryRunTakes(a) {
 			bd.hub.publish("log", map[string]any{"at": time.Now(), "text": "dry run: " + a.Kind + " " + a.Name + " is not used; the scripted model cooks the simulator's menu chain on its own frames"})
@@ -207,7 +208,7 @@ func (s *Server) startBuild(w http.ResponseWriter, r *http.Request) (any, error)
 		})
 		bd.hub.close()
 	}()
-	return bd.status(), nil
+	return initial, nil
 }
 
 // observe turns harness events into stream events and keeps the counters.

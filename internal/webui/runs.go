@@ -297,12 +297,13 @@ func (s *Server) startRun(w http.ResponseWriter, r *http.Request) (any, error) {
 	s.runs[st.ID], s.active = rn, rn
 	s.wg.Add(1)
 	s.mu.Unlock()
-	rn.hub.publish("status", rn.status())
+	initial := rn.status()
+	rn.hub.publish("status", initial)
 	go func() {
 		defer s.wg.Done()
 		s.execute(ctx, rn, rr)
 	}()
-	return rn.status(), nil
+	return initial, nil
 }
 
 // execute runs rr, tails its evidence into the stream and records the end.
