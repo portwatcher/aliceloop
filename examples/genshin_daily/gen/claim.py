@@ -171,8 +171,11 @@ def result():
     # narrow crop cut it, so the second crop reaches the first one's edge.
     # [1165,20,60,40] read 7.2's "3" as "5" on both result frames of
     # 2026-11-07 03:34; this one reads 3 there and agrees with the first
-    # crop on every older result frame where both read.
-    ocr("Read.ResultCondensed2", r"^\d+$", [1170, 18, 60, 44])
+    # crop on every older result frame where both read. On 2027-01-01 it
+    # boxed only part of a "4" and read 1 for 30 s after a good claim, so the
+    # crop is now the digit's own cell without text detection: right on all
+    # 21 saved result frames (digits at x 1186-1209, scores 0.89 and up).
+    ocr("Read.ResultCondensed2", r"^\d+$", [1186, 28, 34, 32], only_rec=True)
     add({"name": "Rs.Agree", "recognition": {"type": "AliceCompare", "compare": {
         "left": number("condensed", "Read.ResultCondensed"), "op": "eq", "right": number("condensed2", "Read.ResultCondensed2")}},
         "action": {"type": "DoNothing"}})

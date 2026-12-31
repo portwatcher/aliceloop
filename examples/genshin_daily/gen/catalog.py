@@ -30,8 +30,10 @@ def define():
     # The title after a launch (2026-11-20 05:41: 开始游戏 over 点击进入, the
     # server button below); earlier nights clicked it from outside the recipe.
     # The 点击进入 hint pulses and fades out on some frames, so 开始游戏 alone
-    # is the signature (both title frames, none of 45 sampled others).
-    ocr("Lbl.StartGame", "开始游戏", [680, 390, 240, 72])
+    # is the signature (both title frames, none of 45 sampled others). Client
+    # 7.3.0 draws it about 25 px lower (y 437-482, 2027-01-01): the old crop
+    # ended at y 462, cut the glyphs and read 开验戏, so it now spans both.
+    ocr("Lbl.StartGame", "开始游戏", [680, 390, 240, 105])
     combo("Sig.Title", "And", ["Lbl.StartGame"]); screen("title", "Sig.Title")
     # After 开始游戏 (and a hot update, R49411577 → R49530578 on 2026-11-20)
     # the door: 点击进入 alone in a bar along the bottom.

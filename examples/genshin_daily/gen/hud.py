@@ -17,7 +17,10 @@ R_MINIMAP = [108, 72, 64, 64]                # the minimap's player arrow, centr
 
 
 def build():
-    ocr("Read.Party", "桑多|奥黛塔|迪奥娜|八重神子", R_PARTY)
+    # Any character's name, not the owner's four: a changed party (钟离 and
+    # 安娜丝塔夏 on 2027-01-01) left no world signature, so every stage read
+    # an unknown screen. Sig.World still needs the bright Enter key cap.
+    ocr("Read.Party", "^[一-龥·]{2,8}$", R_PARTY)
     for n in SLOTS:
         # The active slot's number box is translucent (0 white pixels of
         # 528), the others white (~400).
