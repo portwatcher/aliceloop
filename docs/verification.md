@@ -1538,3 +1538,42 @@ tries (two full runs and three `--entry FindReward` retries inside the won
 domain) never found the tree. FindReward found it in 1 of 6 tries today,
 against 3 of 9 on 12-08. The misses ended facing a wall in a corner. Every
 fight was won. The three condensed resin are still unspent.
+
+## 2027-01-01: both dailies complete; click_offset
+
+ZZZ, run `20261231T162512Z-1e851ed8` (01:25 to 01:47), passed all five
+entries unbroken with no change: Coffee 240 → 320, all four activity tiers
+checked at 400, and Combat 320 → 1, every spend verified.
+
+Genshin ran the derived `genshin_qianyan` recipe (山脊守望; local, not in the
+repository) with a party that had changed again: 薇斯纳, 安娜丝塔夏, 沃雅妮莎,
+钟离. It took four runs. The first three stopped on:
+
+- The title (`20261231T164749Z-cf1bfaaf`): client 7.3.0 draws 开始游戏 about
+  25 px lower, and the crop cut it. Data fix.
+- The world (`20261231T165219Z-53f16aea`): `Read.Party` named the owner's
+  four earlier characters, so the new party read as an unknown screen. Any
+  name of 2 to 8 characters now counts. Data fix.
+- The fifth trip to the domain (`20261231T165713Z-3151048b`), after four wins
+  and four claims. The handbook's pin has the same picture on every row, and
+  its template scored 0.87 to 0.93 on right and wrong rows alike, although
+  OCR read the 山脊守望 row twice. The recipe schema could not name "the
+  control in this label's row", so this is an engine change:
+  `AliceRequire` takes `click_offset` (contract R5). The same run also failed
+  the check of a good claim (5 → 4) because the second crop read the 4 as 1;
+  that crop is now the digit's own cell (21 of 21 saved result frames).
+
+Run `20261231T172326Z-5d7b9d88` (02:23 to 02:48), started on the world, then
+passed every entry: crafting, three wins, condensed 3 → 2 → 1 → 0,
+the commissions at 4/4 and 120/120, Katheryne's bonus, the expeditions, and
+GuildCheck on 今日奖励已领取, with 25 resin left. `click_offset` opened the
+right domain on all three trips. The new claim crop verified 3 → 2 and 2 → 1;
+the last claim ends on the resin row, since the page hides a count of 0.
+
+FindReward reached the tree in all seven wins of the last two runs (1 of 6 on
+12-10), after templates of the stairs were added to the derived recipe. It
+was still slow in three of them. An oblique template of the archway and a
+shorter approach are in the local recipe, checked on saved frames only.
+
+Not run live: the repository's own `genshin_daily`, which shares the title,
+party and claim fixes but still assumes the old party in its rotation.

@@ -217,7 +217,7 @@ model_python: ""            # Python venv for locate / sight local services
 
 | Recipe | Scope & live status | Docs |
 | --- | --- | --- |
-| [examples/zzz_daily](examples/zzz_daily) | ZZZ CN PC daily (video store, snack box, coffee, activity rewards, combat); passed all 5 entries live on 2026-12-10 | [zzz_daily.md](docs/zzz_daily.md) |
+| [examples/zzz_daily](examples/zzz_daily) | ZZZ CN PC daily (video store, snack box, coffee, activity rewards, combat); passed all 5 entries live on 2027-01-01 | [zzz_daily.md](docs/zzz_daily.md) |
 | [examples/genshin_daily](examples/genshin_daily) | Genshin CN PC daily (resin craft, domain farm, commissions, Katheryne); daily & guild stages verified live | [genshin_daily.md](docs/genshin_daily.md) |
 | [examples/aion2_main_quest](examples/aion2_main_quest) | Aion 2 main-quest loop (EN UI, 2560×1440); completed one quest live and stopped in the next | [aion2_main_quest.md](docs/aion2_main_quest.md) |
 

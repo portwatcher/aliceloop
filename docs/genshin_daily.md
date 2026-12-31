@@ -10,7 +10,9 @@ harness (attach it, or pass it as `--task`), and the recipe was written by hand 
 has run against the game and the level IV challenge has been won. The walk
 to Katheryne and her rewards (the daily-commission bonus, the expeditions
 claimed and re-dispatched) passed live on 2026-11-15 as `--entry` stages
-after that day's daily; no single run has yet gone from login to her. The
+after that day's daily; no single run has yet gone from login to her. On
+2027-01-01 a recipe derived from this one, with another domain, ran unbroken
+from the world through crafting, three domain wins and her rewards. The
 dated records below and [verification.md](verification.md) state what each
 run established.
 
