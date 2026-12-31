@@ -34,6 +34,12 @@ type RequireParams struct {
 	When cond.Condition `json:"when"`
 	// Click names a reading whose single box on the same frame is clicked.
 	Click string `json:"click,omitempty"`
+	// ClickOffset moves the click from that box's center by a fixed distance
+	// on the same frame: a control in the row of a label, where the control's
+	// own picture repeats on every row and cannot say which row it is in
+	// (the pin beside a domain's name in the handbook, 2027-01-01). The moved
+	// box must lie on the frame and is checked against Avoid like the target.
+	ClickOffset *MoveParams `json:"click_offset,omitempty"`
 	// Key is a controller key code tapped instead of a click.
 	Key *int `json:"key,omitempty"`
 	// HoldMS holds Key for this long (1–MaxHoldMS) instead of tapping it: a
@@ -162,6 +168,9 @@ func (p RequireParams) Validate() error {
 			return fmt.Errorf("%s click refers to unknown reading %s", Require, p.Click)
 		}
 	}
+	if d := p.ClickOffset; d != nil && (p.Click == "" || abs(d.DX) > MaxMoveDelta || abs(d.DY) > MaxMoveDelta || (d.DX == 0 && d.DY == 0)) {
+		return fmt.Errorf("%s click_offset needs a click and a nonzero offset within ±%d per axis", Require, MaxMoveDelta)
+	}
 	if p.Key != nil && *p.Key < 0 {
 		return fmt.Errorf("%s key code must be nonnegative", Require)
 	}
@@ -175,6 +184,18 @@ func (p RequireParams) Validate() error {
 	}
 	if err := validateRescans(p.Rescans); err != nil {
 		return fmt.Errorf("%s: %w", Require, err)
+	}
+	return nil
+}
+
+// CheckOnFrame refuses a click whose center an offset moved off a frame of
+// the given size: the evidence does not cover that point.
+func (in Input) CheckOnFrame(width, height int) error {
+	if in.Click == nil {
+		return nil
+	}
+	if x, y := in.Click.Center(); x < 0 || y < 0 || x >= width || y >= height {
+		return fmt.Errorf("%w: click point (%d,%d) is outside the %dx%d frame", ErrUnknown, x, y, width, height)
 	}
 	return nil
 }
@@ -224,6 +245,9 @@ func (p RequireParams) Authorize(o Observed) (Input, error) {
 	}
 	if label := avoided(target.Text, p.Avoid); label != "" {
 		return Input{}, fmt.Errorf("%w: click target %q contains avoided label %q", ErrNotAuthorized, target.Text, label)
+	}
+	if d := p.ClickOffset; d != nil {
+		target = Box{X: target.X + d.DX, Y: target.Y + d.DY, W: target.W, H: target.H}
 	}
 	for _, obs := range o.Observations {
 		for _, b := range obs.Boxes {

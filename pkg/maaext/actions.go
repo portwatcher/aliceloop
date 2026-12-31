@@ -79,8 +79,10 @@ func (c *Components) require(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 		if o, err = node.ObserveAll(p.Readings, frameObserver{ctx, img}); err != nil {
 			return err
 		}
-		in, err = p.Authorize(o)
-		return err
+		if in, err = p.Authorize(o); err != nil {
+			return err
+		}
+		return in.CheckOnFrame(img.Bounds().Dx(), img.Bounds().Dy())
 	})
 	detail := requireDetail{Values: o.Values, rescanDetail: rs}
 	if err == nil {
