@@ -1577,3 +1577,32 @@ shorter approach are in the local recipe, checked on saved frames only.
 
 Not run live: the repository's own `genshin_daily`, which shares the title,
 party and claim fixes but still assumes the old party in its rotation.
+
+## 2027-01-01, evening: the next day's dailies; a new login event
+
+ZZZ: run `20270101T124016Z-83aa8a45` failed in Video. After the login the
+client showed a 7-day event named 惊喜派送中, with neither 全新放送 nor
+累计登录7天 on it, and the chain waited seven minutes on an unknown screen.
+The new `login_cards` screen is known by its layout (DAYS cards over 领取,
+已领取 or 未解锁 bars), so the next event's name should not matter. It has no
+hit on 280 older frames, 26 of them login pages. Run
+`20270101T125124Z-eb9a671c` started on that page, claimed day 01, closed the
+page and passed all five entries: all four activity tiers checked at 400, and
+Combat 283 → 5, every spend verified.
+
+Genshin (the derived `genshin_qianyan`): run `20270101T132711Z-7c55dab7`
+logged in, won four fights, found the tree each time and claimed with 40
+original resin each (down to 16 left), and reached 4/4 commissions. Two
+stages failed:
+
+- `CraftOpen` (optional) read no condensed count, so nothing was crafted and
+  the claims used original resin. The panel's top bar is right-aligned, and
+  with 7 digits of Mora instead of 8 it sat further right than both crops. A
+  third crop covers that place; the count now reads on all 12 saved panels.
+  Not run live.
+- `GuildWalk` drifted and ended on the tavern's terrace. Run
+  `20270101T135830Z-66042868` repeated the teleport and the walk, reached
+  Katheryne, and finished her stages with GuildCheck on 今日奖励已领取. The
+  manifest now makes that second attempt itself when the first walk fails.
+  The skip condition is checked on the saved frames of both walks; the
+  automatic second attempt has not run live.

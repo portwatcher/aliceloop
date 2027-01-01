@@ -116,7 +116,7 @@ neither changes the generated pipeline.
 | 16 | `ClaimResin` | 1m | yes | `skip_when: Sig.Result`; `repeat: {until: Rs.Spent, max: 10, from: LeaveAny}` |
 | 17 | `LeaveAny` | 2m | | |
 | 18 | `Commission` | 3m | | |
-| 19–25 | `ToGuild`, `GuildWalk`, `GuildTalk`, `GuildDaily`, `GuildExpedition`, `GuildLeave`, `GuildCheck` | 3m, 4m, 1m, 2m, 2m, 1m, 1m | | `skip_when: Gd.Nothing` |
+| 19–27 | `ToGuild`, `GuildWalk`, `ToGuild`, `GuildWalk`, `GuildTalk`, `GuildDaily`, `GuildExpedition`, `GuildLeave`, `GuildCheck` | 3m, 4m, 3m, 4m, 1m, 2m, 2m, 1m, 1m | the first `GuildWalk` | `skip_when: Gd.Nothing`; the second teleport and walk run only when the first walk did not reach her (`Gd.NoRetry`) |
 
 The conditions are recognition nodes of the generator ([craft.py](../examples/genshin_daily/gen/craft.py),
 [claim.py](../examples/genshin_daily/gen/claim.py)), judged on a fresh frame
