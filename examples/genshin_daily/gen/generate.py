@@ -106,7 +106,9 @@ entries = [
     # The guild (docs/genshin_daily.md, stage 10): skipped, all of it, while
     # the commission page Commission leaves open shows nothing to collect.
     {"name": "ToGuild", "description": "Teleport to the Mondstadt waypoint for Katheryne", "timeout": "3m", "skip_when": GUILD_NOTHING},
-    {"name": "GuildWalk", "description": "Walk to Katheryne along BetterGI's route", "timeout": "4m", "skip_when": GUILD_NOTHING},
+    {"name": "GuildWalk", "description": "Walk to Katheryne along BetterGI's route", "timeout": "4m", "optional": True, "skip_when": GUILD_NOTHING},
+    {"name": "ToGuild", "description": "Teleport again after a walk that drifted", "timeout": "3m", "skip_when": "Gd.NoRetry"},
+    {"name": "GuildWalk", "description": "Walk to Katheryne once more", "timeout": "4m", "skip_when": "Gd.NoRetry"},
     {"name": "GuildTalk", "description": "Talk to Katheryne", "timeout": "1m", "skip_when": GUILD_NOTHING},
     {"name": "GuildDaily", "description": "Claim the daily commission bonus while its option is orange", "timeout": "2m", "skip_when": GUILD_NOTHING},
     {"name": "GuildExpedition", "description": "Claim and re-dispatch the expeditions while their option is orange", "timeout": "2m", "skip_when": GUILD_NOTHING},

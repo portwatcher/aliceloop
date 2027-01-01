@@ -221,6 +221,10 @@ def walk():
     # but one where she really stood in view.
     ocr("Read.KathTag", "凯瑟琳|瑟琳|接待员|^凯$|冒险家协", [0, 50, 1340, 490])
     combo("Kw.Seen", "And", ["Sig.World", "Read.KathPrompt"])
+    # The walk is dead reckoning and can drift: on 2027-01-01 22:57 it ended
+    # on the tavern's terrace, and the same teleport and walk run again
+    # reached her. The manifest walks a second time unless this holds.
+    combo("Gd.NoRetry", "Or", ["Gd.Nothing", "Kw.Seen"])
     guard = {"readings": [text("party", "Read.Party")], "when": WORLD}
     err = refs("KW.Blocked")
     add({"name": "KW.Seen", "recognition": {"type": "And", "all_of": ["Kw.Seen"]},

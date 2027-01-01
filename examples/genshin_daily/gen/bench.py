@@ -188,7 +188,12 @@ def craft():
     digits = [[r"[^0-9]", ""]]
     ocr("Read.CraftCondensedA", r"^\d+$", [1062, 24, 44, 34], only_rec=True, replace=digits)
     ocr("Read.CraftCondensedB", r"^\d+$", [1060, 24, 60, 34], only_rec=True, replace=digits)
-    combo("Read.CraftCondensed", "Or", ["Read.CraftCondensedA", "Read.CraftCondensedB"])
+    # The top bar is right-aligned: with 7 digits of Mora it sits up to 24 px
+    # further right (2027-01-01 22:29, 3118793 Mora), past both crops. The
+    # same crop moved with the bar reads that frame, and cut at the same
+    # distance from the digit it reads all 12 saved panels (0, 1, 4, 5).
+    ocr("Read.CraftCondensedC", r"^\d+$", [1081, 24, 44, 34], only_rec=True, replace=digits)
+    combo("Read.CraftCondensed", "Or", ["Read.CraftCondensedA", "Read.CraftCondensedB", "Read.CraftCondensedC"])
     ocr("Read.CraftResin", r"^\d+$", [1150, 24, 130, 34], replace=[[r"^(\d+)\s*/\s*\d+$", "$1"]])
     ocr("Read.ResinPer", r"^\d+$", [975, 758, 90, 30], replace=[[r"^\d+\s*/\s*(\d+)$", "$1"]])
     ocr("Lbl.CraftGo", "^合成$", [1390, 828, 140, 40])

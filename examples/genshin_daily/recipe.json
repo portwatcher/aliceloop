@@ -13448,12 +13448,40 @@
       }
     },
     {
+      "name": "Read.CraftCondensedC",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1081,
+          24,
+          44,
+          34
+        ],
+        "ocr": {
+          "expected": [
+            "^\\d+$"
+          ],
+          "replace": [
+            [
+              "[^0-9]",
+              ""
+            ]
+          ],
+          "only_rec": true
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Read.CraftCondensed",
       "recognition": {
         "type": "Or",
         "any_of": [
           "Read.CraftCondensedA",
-          "Read.CraftCondensedB"
+          "Read.CraftCondensedB",
+          "Read.CraftCondensedC"
         ]
       },
       "action": {
@@ -15259,6 +15287,19 @@
         "all_of": [
           "Sig.World",
           "Read.KathPrompt"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Gd.NoRetry",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Gd.Nothing",
+          "Kw.Seen"
         ]
       },
       "action": {
@@ -33028,7 +33069,20 @@
       "name": "GuildWalk",
       "description": "Walk to Katheryne along BetterGI's route",
       "timeout": "4m",
+      "optional": true,
       "skip_when": "Gd.Nothing"
+    },
+    {
+      "name": "ToGuild",
+      "description": "Teleport again after a walk that drifted",
+      "timeout": "3m",
+      "skip_when": "Gd.NoRetry"
+    },
+    {
+      "name": "GuildWalk",
+      "description": "Walk to Katheryne once more",
+      "timeout": "4m",
+      "skip_when": "Gd.NoRetry"
     },
     {
       "name": "GuildTalk",

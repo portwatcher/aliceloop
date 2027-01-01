@@ -11608,6 +11608,21 @@
     },
     "timeout": 30000
   },
+  "Gd.NoRetry": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "any_of": [
+          "Gd.Nothing",
+          "Kw.Seen"
+        ]
+      },
+      "type": "Or"
+    }
+  },
   "Gd.Nothing": {
     "action": {
       "param": {},
@@ -24535,7 +24550,8 @@
       "param": {
         "any_of": [
           "Read.CraftCondensedA",
-          "Read.CraftCondensedB"
+          "Read.CraftCondensedB",
+          "Read.CraftCondensedC"
         ]
       },
       "type": "Or"
@@ -24589,6 +24605,33 @@
           1060,
           24,
           60,
+          34
+        ]
+      },
+      "type": "OCR"
+    }
+  },
+  "Read.CraftCondensedC": {
+    "action": {
+      "param": {},
+      "type": "DoNothing"
+    },
+    "recognition": {
+      "param": {
+        "expected": [
+          "^\\d+$"
+        ],
+        "only_rec": true,
+        "replace": [
+          [
+            "[^0-9]",
+            ""
+          ]
+        ],
+        "roi": [
+          1081,
+          24,
+          44,
           34
         ]
       },
