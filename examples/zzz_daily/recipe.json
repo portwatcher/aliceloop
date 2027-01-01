@@ -14,6 +14,7 @@
       "relogin",
       "login_event",
       "login_days",
+      "login_cards",
       "monthly_card",
       "obtained",
       "handbook_daily",
@@ -997,6 +998,73 @@
       }
     },
     {
+      "name": "Lbl.DayCard",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          585,
+          220,
+          675,
+          45
+        ],
+        "ocr": {
+          "expected": [
+            "^DAYS"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Lbl.DayBar",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          585,
+          355,
+          675,
+          220
+        ],
+        "ocr": {
+          "expected": [
+            "^(领取|已领取|未解锁)$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "No.LoginEvent",
+      "recognition": {
+        "type": "AliceAbsent",
+        "absent": {
+          "node": "Lbl.LoginEvent"
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Sig.LoginCards",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Lbl.DayCard",
+          "Lbl.DayBar",
+          "No.LoginDays",
+          "No.LoginEvent"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
       "name": "Sig.MonthlyCard",
       "recognition": {
         "type": "OCR",
@@ -1282,6 +1350,184 @@
           "Read.LoginDayClaim4",
           "Read.LoginDayClaim5",
           "Read.LoginDayClaim6"
+        ]
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.DayCard",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          590,
+          225,
+          80,
+          35
+        ],
+        "ocr": {
+          "expected": [
+            "^DAYS"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.DayCardClaim1",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          590,
+          361,
+          167,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^领取$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.DayCardClaim2",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          757,
+          361,
+          167,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^领取$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.DayCardClaim3",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          924,
+          361,
+          167,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^领取$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.DayCardClaim4",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          590,
+          539,
+          167,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^领取$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.DayCardClaim5",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          757,
+          539,
+          167,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^领取$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.DayCardClaim6",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          924,
+          539,
+          167,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^领取$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.DayCardClaim7",
+      "recognition": {
+        "type": "OCR",
+        "roi": [
+          1091,
+          539,
+          140,
+          40
+        ],
+        "ocr": {
+          "expected": [
+            "^领取$"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      }
+    },
+    {
+      "name": "Read.DayCardClaim",
+      "recognition": {
+        "type": "Or",
+        "any_of": [
+          "Read.DayCardClaim1",
+          "Read.DayCardClaim2",
+          "Read.DayCardClaim3",
+          "Read.DayCardClaim4",
+          "Read.DayCardClaim5",
+          "Read.DayCardClaim6",
+          "Read.DayCardClaim7"
         ]
       },
       "action": {
@@ -1893,6 +2139,12 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
+        },
+        {
           "node": "HB.Relogin"
         },
         {
@@ -2000,6 +2252,12 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
         },
         {
           "node": "HB.Relogin"
@@ -2111,6 +2369,12 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
+        },
+        {
           "node": "HB.Relogin"
         },
         {
@@ -2206,6 +2470,12 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
         },
         {
           "node": "HB.Relogin"
@@ -2318,6 +2588,12 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
+        },
+        {
           "node": "HB.Relogin"
         },
         {
@@ -2413,6 +2689,12 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
         },
         {
           "node": "HB.Relogin"
@@ -2521,6 +2803,12 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
         },
         {
           "node": "HB.Relogin"
@@ -2632,6 +2920,12 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
+        },
+        {
           "node": "HB.Relogin"
         },
         {
@@ -2725,6 +3019,12 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
         },
         {
           "node": "HB.Relogin"
@@ -2822,6 +3122,12 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
         },
         {
           "node": "HB.Relogin"
@@ -2934,6 +3240,12 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
+        },
+        {
           "node": "HB.Relogin"
         },
         {
@@ -3042,6 +3354,12 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
         },
         {
           "node": "HB.Relogin"
@@ -3154,6 +3472,12 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
+        },
+        {
           "node": "HB.Relogin"
         },
         {
@@ -3261,6 +3585,12 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
         },
         {
           "node": "HB.Relogin"
@@ -3373,6 +3703,243 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
+        },
+        {
+          "node": "HB.Relogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "HB.ClaimDayCard",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginCards",
+          "Read.DayCardClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.DayCardClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "claim",
+                "equals": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveEditor"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
+          "node": "HB.LeaveLottery"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.Obtained"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
+        },
+        {
+          "node": "HB.Relogin"
+        },
+        {
+          "node": "HB.Enter"
+        },
+        {
+          "node": "HB.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "HB.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 7
+    },
+    {
+      "name": "HB.CloseDayCards",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_cards"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "HB.Done"
+        },
+        {
+          "node": "HB.OpenHandbook"
+        },
+        {
+          "node": "HB.LeaveSimResult"
+        },
+        {
+          "node": "HB.LeaveEditor"
+        },
+        {
+          "node": "HB.LeaveSim"
+        },
+        {
+          "node": "HB.LeaveVideo"
+        },
+        {
+          "node": "HB.LeaveVideoTalk"
+        },
+        {
+          "node": "HB.LeaveLottery"
+        },
+        {
+          "node": "HB.LeaveCoffee"
+        },
+        {
+          "node": "HB.CoffeeTalk"
+        },
+        {
+          "node": "HB.CloseHint"
+        },
+        {
+          "node": "HB.Obtained"
+        },
+        {
+          "node": "HB.ClaimMonthly"
+        },
+        {
+          "node": "HB.CloseLogin"
+        },
+        {
+          "node": "HB.ClaimLoginDay"
+        },
+        {
+          "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
+        },
+        {
           "node": "HB.Relogin"
         },
         {
@@ -3483,6 +4050,12 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
+        },
+        {
           "node": "HB.Relogin"
         },
         {
@@ -3580,6 +4153,12 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
+        },
+        {
           "node": "HB.Relogin"
         },
         {
@@ -3637,6 +4216,12 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
         },
         {
           "node": "HB.Relogin"
@@ -3715,6 +4300,12 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
         },
         {
           "node": "HB.Relogin"
@@ -3798,6 +4389,12 @@
           "node": "HB.CloseLoginDays"
         },
         {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
+        },
+        {
           "node": "HB.Relogin"
         },
         {
@@ -3865,6 +4462,12 @@
         },
         {
           "node": "HB.CloseLoginDays"
+        },
+        {
+          "node": "HB.ClaimDayCard"
+        },
+        {
+          "node": "HB.CloseDayCards"
         },
         {
           "node": "HB.Relogin"
@@ -4355,6 +4958,12 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
+        },
+        {
           "node": "CF.A.Relogin"
         },
         {
@@ -4452,6 +5061,12 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
         },
         {
           "node": "CF.A.Relogin"
@@ -4555,6 +5170,12 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
         },
         {
           "node": "CF.A.Relogin"
@@ -4675,6 +5296,12 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
+        },
+        {
           "node": "CF.A.Relogin"
         },
         {
@@ -4793,6 +5420,12 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
+        },
+        {
           "node": "CF.A.Relogin"
         },
         {
@@ -4897,6 +5530,12 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
         },
         {
           "node": "CF.A.Relogin"
@@ -5018,6 +5657,12 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
+        },
+        {
           "node": "CF.A.Relogin"
         },
         {
@@ -5122,6 +5767,12 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
         },
         {
           "node": "CF.A.Relogin"
@@ -5239,6 +5890,12 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
         },
         {
           "node": "CF.A.Relogin"
@@ -5359,6 +6016,12 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
+        },
+        {
           "node": "CF.A.Relogin"
         },
         {
@@ -5461,6 +6124,12 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
         },
         {
           "node": "CF.A.Relogin"
@@ -5567,6 +6236,12 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
         },
         {
           "node": "CF.A.Relogin"
@@ -5688,6 +6363,12 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
+        },
+        {
           "node": "CF.A.Relogin"
         },
         {
@@ -5805,6 +6486,12 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
         },
         {
           "node": "CF.A.Relogin"
@@ -5926,6 +6613,12 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
+        },
+        {
           "node": "CF.A.Relogin"
         },
         {
@@ -6042,6 +6735,12 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
         },
         {
           "node": "CF.A.Relogin"
@@ -6163,6 +6862,261 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
+        },
+        {
+          "node": "CF.A.Relogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CF.A.ClaimDayCard",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginCards",
+          "Read.DayCardClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.DayCardClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "claim",
+                "equals": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.Skip"
+        },
+        {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveEditor"
+        },
+        {
+          "node": "CF.A.LeaveSim"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CF.A.LeaveLottery"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
+        },
+        {
+          "node": "CF.A.Relogin"
+        },
+        {
+          "node": "CF.A.Enter"
+        },
+        {
+          "node": "CF.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CF.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 7
+    },
+    {
+      "name": "CF.A.CloseDayCards",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_cards"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "CF.Snapshot"
+        },
+        {
+          "node": "CF.Skip"
+        },
+        {
+          "node": "CF.A.Scan"
+        },
+        {
+          "node": "CF.A.ScanBack"
+        },
+        {
+          "node": "CF.A.OpenHandbook"
+        },
+        {
+          "node": "CF.A.LeaveSimResult"
+        },
+        {
+          "node": "CF.A.LeaveEditor"
+        },
+        {
+          "node": "CF.A.LeaveSim"
+        },
+        {
+          "node": "CF.A.LeaveVideo"
+        },
+        {
+          "node": "CF.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CF.A.LeaveLottery"
+        },
+        {
+          "node": "CF.A.LeaveCoffee"
+        },
+        {
+          "node": "CF.A.CoffeeTalk"
+        },
+        {
+          "node": "CF.A.CloseHint"
+        },
+        {
+          "node": "CF.A.Obtained"
+        },
+        {
+          "node": "CF.A.ClaimMonthly"
+        },
+        {
+          "node": "CF.A.CloseLogin"
+        },
+        {
+          "node": "CF.A.ClaimLoginDay"
+        },
+        {
+          "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
+        },
+        {
           "node": "CF.A.Relogin"
         },
         {
@@ -6282,6 +7236,12 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
+        },
+        {
           "node": "CF.A.Relogin"
         },
         {
@@ -6388,6 +7348,12 @@
           "node": "CF.A.CloseLoginDays"
         },
         {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
+        },
+        {
           "node": "CF.A.Relogin"
         },
         {
@@ -6454,6 +7420,12 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
         },
         {
           "node": "CF.A.Relogin"
@@ -6541,6 +7513,12 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
         },
         {
           "node": "CF.A.Relogin"
@@ -6631,6 +7609,12 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
         },
         {
           "node": "CF.A.Relogin"
@@ -6732,6 +7716,12 @@
         },
         {
           "node": "CF.A.CloseLoginDays"
+        },
+        {
+          "node": "CF.A.ClaimDayCard"
+        },
+        {
+          "node": "CF.A.CloseDayCards"
         },
         {
           "node": "CF.A.Relogin"
@@ -8242,6 +9232,12 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
+        },
+        {
           "node": "VD.A.Relogin"
         },
         {
@@ -8339,6 +9335,12 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
         },
         {
           "node": "VD.A.Relogin"
@@ -8442,6 +9444,12 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
         },
         {
           "node": "VD.A.Relogin"
@@ -8562,6 +9570,12 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
+        },
+        {
           "node": "VD.A.Relogin"
         },
         {
@@ -8680,6 +9694,12 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
+        },
+        {
           "node": "VD.A.Relogin"
         },
         {
@@ -8784,6 +9804,12 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
         },
         {
           "node": "VD.A.Relogin"
@@ -8905,6 +9931,12 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
+        },
+        {
           "node": "VD.A.Relogin"
         },
         {
@@ -9009,6 +10041,12 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
         },
         {
           "node": "VD.A.Relogin"
@@ -9126,6 +10164,12 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
         },
         {
           "node": "VD.A.Relogin"
@@ -9246,6 +10290,12 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
+        },
+        {
           "node": "VD.A.Relogin"
         },
         {
@@ -9348,6 +10398,12 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
         },
         {
           "node": "VD.A.Relogin"
@@ -9454,6 +10510,12 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
         },
         {
           "node": "VD.A.Relogin"
@@ -9575,6 +10637,12 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
+        },
+        {
           "node": "VD.A.Relogin"
         },
         {
@@ -9692,6 +10760,12 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
         },
         {
           "node": "VD.A.Relogin"
@@ -9813,6 +10887,12 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
+        },
+        {
           "node": "VD.A.Relogin"
         },
         {
@@ -9929,6 +11009,12 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
         },
         {
           "node": "VD.A.Relogin"
@@ -10050,6 +11136,261 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
+        },
+        {
+          "node": "VD.A.Relogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.A.ClaimDayCard",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginCards",
+          "Read.DayCardClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.DayCardClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "claim",
+                "equals": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveEditor"
+        },
+        {
+          "node": "VD.A.LeaveSim"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveLottery"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
+        },
+        {
+          "node": "VD.A.Relogin"
+        },
+        {
+          "node": "VD.A.Enter"
+        },
+        {
+          "node": "VD.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 7
+    },
+    {
+      "name": "VD.A.CloseDayCards",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_cards"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Start"
+        },
+        {
+          "node": "VD.Skip"
+        },
+        {
+          "node": "VD.A.Scan"
+        },
+        {
+          "node": "VD.A.ScanBack"
+        },
+        {
+          "node": "VD.A.OpenHandbook"
+        },
+        {
+          "node": "VD.A.LeaveSimResult"
+        },
+        {
+          "node": "VD.A.LeaveEditor"
+        },
+        {
+          "node": "VD.A.LeaveSim"
+        },
+        {
+          "node": "VD.A.LeaveVideo"
+        },
+        {
+          "node": "VD.A.LeaveVideoTalk"
+        },
+        {
+          "node": "VD.A.LeaveLottery"
+        },
+        {
+          "node": "VD.A.LeaveCoffee"
+        },
+        {
+          "node": "VD.A.CoffeeTalk"
+        },
+        {
+          "node": "VD.A.CloseHint"
+        },
+        {
+          "node": "VD.A.Obtained"
+        },
+        {
+          "node": "VD.A.ClaimMonthly"
+        },
+        {
+          "node": "VD.A.CloseLogin"
+        },
+        {
+          "node": "VD.A.ClaimLoginDay"
+        },
+        {
+          "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
+        },
+        {
           "node": "VD.A.Relogin"
         },
         {
@@ -10169,6 +11510,12 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
+        },
+        {
           "node": "VD.A.Relogin"
         },
         {
@@ -10275,6 +11622,12 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
+        },
+        {
           "node": "VD.A.Relogin"
         },
         {
@@ -10341,6 +11694,12 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
         },
         {
           "node": "VD.A.Relogin"
@@ -10428,6 +11787,12 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
         },
         {
           "node": "VD.A.Relogin"
@@ -10518,6 +11883,12 @@
         },
         {
           "node": "VD.A.CloseLoginDays"
+        },
+        {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
         },
         {
           "node": "VD.A.Relogin"
@@ -10634,6 +12005,12 @@
           "node": "VD.A.CloseLoginDays"
         },
         {
+          "node": "VD.A.ClaimDayCard"
+        },
+        {
+          "node": "VD.A.CloseDayCards"
+        },
+        {
           "node": "VD.A.Relogin"
         },
         {
@@ -10748,6 +12125,12 @@
         },
         {
           "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
         },
         {
           "node": "VD.B.Wait"
@@ -10871,6 +12254,12 @@
         },
         {
           "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
         },
         {
           "node": "VD.B.Wait"
@@ -10999,6 +12388,12 @@
           "node": "VD.B.CloseLoginDays"
         },
         {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
+        },
+        {
           "node": "VD.B.Wait"
         }
       ],
@@ -11125,6 +12520,12 @@
           "node": "VD.B.CloseLoginDays"
         },
         {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
+        },
+        {
           "node": "VD.B.Wait"
         }
       ],
@@ -11242,6 +12643,12 @@
         },
         {
           "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
         },
         {
           "node": "VD.B.Wait"
@@ -11422,6 +12829,12 @@
           "node": "VD.B.CloseLoginDays"
         },
         {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
+        },
+        {
           "node": "VD.B.Wait"
         }
       ],
@@ -11559,6 +12972,12 @@
           "node": "VD.B.CloseLoginDays"
         },
         {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
+        },
+        {
           "node": "VD.B.Wait"
         }
       ],
@@ -11661,6 +13080,12 @@
         },
         {
           "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
         },
         {
           "node": "VD.B.Wait"
@@ -11795,6 +13220,12 @@
         },
         {
           "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
         },
         {
           "node": "VD.B.Wait"
@@ -11980,6 +13411,12 @@
           "node": "VD.B.CloseLoginDays"
         },
         {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
+        },
+        {
           "node": "VD.B.Wait"
         }
       ],
@@ -12097,6 +13534,12 @@
         },
         {
           "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
         },
         {
           "node": "VD.B.Wait"
@@ -12504,6 +13947,12 @@
           "node": "VD.B.CloseLoginDays"
         },
         {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
+        },
+        {
           "node": "VD.B.Wait"
         }
       ],
@@ -12653,6 +14102,12 @@
           "node": "VD.B.CloseLoginDays"
         },
         {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
+        },
+        {
           "node": "VD.B.Wait"
         }
       ],
@@ -12757,6 +14212,12 @@
         },
         {
           "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
         },
         {
           "node": "VD.B.Wait"
@@ -12878,6 +14339,12 @@
           "node": "VD.B.CloseLoginDays"
         },
         {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
+        },
+        {
           "node": "VD.B.Wait"
         }
       ],
@@ -12995,6 +14462,12 @@
         },
         {
           "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
         },
         {
           "node": "VD.B.Wait"
@@ -13116,6 +14589,12 @@
           "node": "VD.B.CloseLoginDays"
         },
         {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
+        },
+        {
           "node": "VD.B.Wait"
         }
       ],
@@ -13233,6 +14712,12 @@
         },
         {
           "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
         },
         {
           "node": "VD.B.Wait"
@@ -13354,6 +14839,12 @@
           "node": "VD.B.CloseLoginDays"
         },
         {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
+        },
+        {
           "node": "VD.B.Wait"
         }
       ],
@@ -13470,6 +14961,12 @@
         },
         {
           "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
         },
         {
           "node": "VD.B.Wait"
@@ -13591,6 +15088,261 @@
           "node": "VD.B.CloseLoginDays"
         },
         {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "VD.B.ClaimDayCard",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginCards",
+          "Read.DayCardClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.DayCardClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "claim",
+                "equals": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.Obtained"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
+        },
+        {
+          "node": "VD.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "VD.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 7
+    },
+    {
+      "name": "VD.B.CloseDayCards",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_cards"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "VD.Finished"
+        },
+        {
+          "node": "VD.Opened"
+        },
+        {
+          "node": "VD.ConfirmBiz"
+        },
+        {
+          "node": "VD.Begin"
+        },
+        {
+          "node": "VD.Recommend"
+        },
+        {
+          "node": "VD.Catalog"
+        },
+        {
+          "node": "VD.ConfirmPromoter"
+        },
+        {
+          "node": "VD.Promoter"
+        },
+        {
+          "node": "VD.Ledger"
+        },
+        {
+          "node": "VD.View"
+        },
+        {
+          "node": "VD.Talk"
+        },
+        {
+          "node": "VD.Interact"
+        },
+        {
+          "node": "VD.ConfirmTeleport"
+        },
+        {
+          "node": "VD.Go.Col2"
+        },
+        {
+          "node": "VD.Go.Col3"
+        },
+        {
+          "node": "VD.Go.Col4"
+        },
+        {
+          "node": "VD.B.Obtained"
+        },
+        {
+          "node": "VD.B.ClaimMonthly"
+        },
+        {
+          "node": "VD.B.CloseLogin"
+        },
+        {
+          "node": "VD.B.ClaimLoginDay"
+        },
+        {
+          "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
+        },
+        {
           "node": "VD.B.Wait"
         }
       ],
@@ -13683,6 +15435,12 @@
           "node": "VD.B.CloseLoginDays"
         },
         {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
+        },
+        {
           "node": "VD.B.Wait"
         }
       ],
@@ -13771,6 +15529,12 @@
         },
         {
           "node": "VD.B.CloseLoginDays"
+        },
+        {
+          "node": "VD.B.ClaimDayCard"
+        },
+        {
+          "node": "VD.B.CloseDayCards"
         },
         {
           "node": "VD.B.Wait"
@@ -14034,6 +15798,12 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
+        },
+        {
           "node": "LT.A.Relogin"
         },
         {
@@ -14131,6 +15901,12 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
         },
         {
           "node": "LT.A.Relogin"
@@ -14234,6 +16010,12 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
         },
         {
           "node": "LT.A.Relogin"
@@ -14354,6 +16136,12 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
+        },
+        {
           "node": "LT.A.Relogin"
         },
         {
@@ -14472,6 +16260,12 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
+        },
+        {
           "node": "LT.A.Relogin"
         },
         {
@@ -14576,6 +16370,12 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
         },
         {
           "node": "LT.A.Relogin"
@@ -14697,6 +16497,12 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
+        },
+        {
           "node": "LT.A.Relogin"
         },
         {
@@ -14801,6 +16607,12 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
         },
         {
           "node": "LT.A.Relogin"
@@ -14918,6 +16730,12 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
         },
         {
           "node": "LT.A.Relogin"
@@ -15038,6 +16856,12 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
+        },
+        {
           "node": "LT.A.Relogin"
         },
         {
@@ -15140,6 +16964,12 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
         },
         {
           "node": "LT.A.Relogin"
@@ -15246,6 +17076,12 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
         },
         {
           "node": "LT.A.Relogin"
@@ -15367,6 +17203,12 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
+        },
+        {
           "node": "LT.A.Relogin"
         },
         {
@@ -15484,6 +17326,12 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
         },
         {
           "node": "LT.A.Relogin"
@@ -15605,6 +17453,12 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
+        },
+        {
           "node": "LT.A.Relogin"
         },
         {
@@ -15721,6 +17575,12 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
         },
         {
           "node": "LT.A.Relogin"
@@ -15842,6 +17702,261 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
+        },
+        {
+          "node": "LT.A.Relogin"
+        },
+        {
+          "node": "LT.A.Enter"
+        },
+        {
+          "node": "LT.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "LT.A.ClaimDayCard",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginCards",
+          "Read.DayCardClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.DayCardClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "claim",
+                "equals": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "LT.Start"
+        },
+        {
+          "node": "LT.Skip"
+        },
+        {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
+          "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveEditor"
+        },
+        {
+          "node": "LT.A.LeaveSim"
+        },
+        {
+          "node": "LT.A.LeaveVideo"
+        },
+        {
+          "node": "LT.A.LeaveVideoTalk"
+        },
+        {
+          "node": "LT.A.LeaveLottery"
+        },
+        {
+          "node": "LT.A.LeaveCoffee"
+        },
+        {
+          "node": "LT.A.CoffeeTalk"
+        },
+        {
+          "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
+        },
+        {
+          "node": "LT.A.ClaimMonthly"
+        },
+        {
+          "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
+        },
+        {
+          "node": "LT.A.Relogin"
+        },
+        {
+          "node": "LT.A.Enter"
+        },
+        {
+          "node": "LT.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 7
+    },
+    {
+      "name": "LT.A.CloseDayCards",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_cards"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "LT.Start"
+        },
+        {
+          "node": "LT.Skip"
+        },
+        {
+          "node": "LT.A.Scan"
+        },
+        {
+          "node": "LT.A.ScanBack"
+        },
+        {
+          "node": "LT.A.OpenHandbook"
+        },
+        {
+          "node": "LT.A.LeaveSimResult"
+        },
+        {
+          "node": "LT.A.LeaveEditor"
+        },
+        {
+          "node": "LT.A.LeaveSim"
+        },
+        {
+          "node": "LT.A.LeaveVideo"
+        },
+        {
+          "node": "LT.A.LeaveVideoTalk"
+        },
+        {
+          "node": "LT.A.LeaveLottery"
+        },
+        {
+          "node": "LT.A.LeaveCoffee"
+        },
+        {
+          "node": "LT.A.CoffeeTalk"
+        },
+        {
+          "node": "LT.A.CloseHint"
+        },
+        {
+          "node": "LT.A.Obtained"
+        },
+        {
+          "node": "LT.A.ClaimMonthly"
+        },
+        {
+          "node": "LT.A.CloseLogin"
+        },
+        {
+          "node": "LT.A.ClaimLoginDay"
+        },
+        {
+          "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
+        },
+        {
           "node": "LT.A.Relogin"
         },
         {
@@ -15961,6 +18076,12 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
+        },
+        {
           "node": "LT.A.Relogin"
         },
         {
@@ -16067,6 +18188,12 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
+        },
+        {
           "node": "LT.A.Relogin"
         },
         {
@@ -16133,6 +18260,12 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
         },
         {
           "node": "LT.A.Relogin"
@@ -16220,6 +18353,12 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
         },
         {
           "node": "LT.A.Relogin"
@@ -16310,6 +18449,12 @@
         },
         {
           "node": "LT.A.CloseLoginDays"
+        },
+        {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
         },
         {
           "node": "LT.A.Relogin"
@@ -16408,6 +18553,12 @@
           "node": "LT.A.CloseLoginDays"
         },
         {
+          "node": "LT.A.ClaimDayCard"
+        },
+        {
+          "node": "LT.A.CloseDayCards"
+        },
+        {
           "node": "LT.A.Relogin"
         },
         {
@@ -16504,6 +18655,12 @@
         },
         {
           "node": "LT.B.CloseLoginDays"
+        },
+        {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
         },
         {
           "node": "LT.B.Wait"
@@ -16609,6 +18766,12 @@
         },
         {
           "node": "LT.B.CloseLoginDays"
+        },
+        {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
         },
         {
           "node": "LT.B.Wait"
@@ -16719,6 +18882,12 @@
           "node": "LT.B.CloseLoginDays"
         },
         {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
+        },
+        {
           "node": "LT.B.Wait"
         }
       ],
@@ -16827,6 +18996,12 @@
           "node": "LT.B.CloseLoginDays"
         },
         {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
+        },
+        {
           "node": "LT.B.Wait"
         }
       ],
@@ -16926,6 +19101,12 @@
         },
         {
           "node": "LT.B.CloseLoginDays"
+        },
+        {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
         },
         {
           "node": "LT.B.Wait"
@@ -17058,6 +19239,12 @@
         },
         {
           "node": "LT.B.CloseLoginDays"
+        },
+        {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
         },
         {
           "node": "LT.B.Wait"
@@ -17195,6 +19382,12 @@
           "node": "LT.B.CloseLoginDays"
         },
         {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
+        },
+        {
           "node": "LT.B.Wait"
         }
       ],
@@ -17309,6 +19502,12 @@
         },
         {
           "node": "LT.B.CloseLoginDays"
+        },
+        {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
         },
         {
           "node": "LT.B.Wait"
@@ -17652,6 +19851,12 @@
           "node": "LT.B.CloseLoginDays"
         },
         {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
+        },
+        {
           "node": "LT.B.Wait"
         }
       ],
@@ -17751,6 +19956,12 @@
         },
         {
           "node": "LT.B.CloseLoginDays"
+        },
+        {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
         },
         {
           "node": "LT.B.Wait"
@@ -17854,6 +20065,12 @@
           "node": "LT.B.CloseLoginDays"
         },
         {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
+        },
+        {
           "node": "LT.B.Wait"
         }
       ],
@@ -17952,6 +20169,12 @@
         },
         {
           "node": "LT.B.CloseLoginDays"
+        },
+        {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
         },
         {
           "node": "LT.B.Wait"
@@ -18055,6 +20278,225 @@
           "node": "LT.B.CloseLoginDays"
         },
         {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
+        },
+        {
+          "node": "LT.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "LT.B.ClaimDayCard",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginCards",
+          "Read.DayCardClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.DayCardClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "claim",
+                "equals": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "LT.Claimed"
+        },
+        {
+          "node": "LT.CardOK"
+        },
+        {
+          "node": "LT.Result"
+        },
+        {
+          "node": "LT.OpenBox"
+        },
+        {
+          "node": "LT.Choose"
+        },
+        {
+          "node": "LT.Interact"
+        },
+        {
+          "node": "LT.ConfirmTeleport"
+        },
+        {
+          "node": "LT.Go.Col2"
+        },
+        {
+          "node": "LT.Go.Col3"
+        },
+        {
+          "node": "LT.Go.Col4"
+        },
+        {
+          "node": "LT.B.Obtained"
+        },
+        {
+          "node": "LT.B.ClaimMonthly"
+        },
+        {
+          "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
+        },
+        {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
+        },
+        {
+          "node": "LT.B.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "LT.B.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 7
+    },
+    {
+      "name": "LT.B.CloseDayCards",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_cards"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "LT.Claimed"
+        },
+        {
+          "node": "LT.CardOK"
+        },
+        {
+          "node": "LT.Result"
+        },
+        {
+          "node": "LT.OpenBox"
+        },
+        {
+          "node": "LT.Choose"
+        },
+        {
+          "node": "LT.Interact"
+        },
+        {
+          "node": "LT.ConfirmTeleport"
+        },
+        {
+          "node": "LT.Go.Col2"
+        },
+        {
+          "node": "LT.Go.Col3"
+        },
+        {
+          "node": "LT.Go.Col4"
+        },
+        {
+          "node": "LT.B.Obtained"
+        },
+        {
+          "node": "LT.B.ClaimMonthly"
+        },
+        {
+          "node": "LT.B.CloseLogin"
+        },
+        {
+          "node": "LT.B.ClaimLoginDay"
+        },
+        {
+          "node": "LT.B.CloseLoginDays"
+        },
+        {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
+        },
+        {
           "node": "LT.B.Wait"
         }
       ],
@@ -18129,6 +20571,12 @@
           "node": "LT.B.CloseLoginDays"
         },
         {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
+        },
+        {
           "node": "LT.B.Wait"
         }
       ],
@@ -18199,6 +20647,12 @@
         },
         {
           "node": "LT.B.CloseLoginDays"
+        },
+        {
+          "node": "LT.B.ClaimDayCard"
+        },
+        {
+          "node": "LT.B.CloseDayCards"
         },
         {
           "node": "LT.B.Wait"
@@ -18635,6 +21089,12 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
+        },
+        {
           "node": "RW.A.Relogin"
         },
         {
@@ -18754,6 +21214,12 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
         },
         {
           "node": "RW.A.Relogin"
@@ -18877,6 +21343,12 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
+        },
+        {
           "node": "RW.A.Relogin"
         },
         {
@@ -18984,6 +21456,12 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
         },
         {
           "node": "RW.A.Relogin"
@@ -19108,6 +21586,12 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
+        },
+        {
           "node": "RW.A.Relogin"
         },
         {
@@ -19215,6 +21699,12 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
         },
         {
           "node": "RW.A.Relogin"
@@ -19335,6 +21825,12 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
         },
         {
           "node": "RW.A.Relogin"
@@ -19458,6 +21954,12 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
+        },
+        {
           "node": "RW.A.Relogin"
         },
         {
@@ -19563,6 +22065,12 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
         },
         {
           "node": "RW.A.Relogin"
@@ -19672,6 +22180,12 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
         },
         {
           "node": "RW.A.Relogin"
@@ -19796,6 +22310,12 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
+        },
+        {
           "node": "RW.A.Relogin"
         },
         {
@@ -19916,6 +22436,12 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
         },
         {
           "node": "RW.A.Relogin"
@@ -20040,6 +22566,12 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
+        },
+        {
           "node": "RW.A.Relogin"
         },
         {
@@ -20159,6 +22691,12 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
         },
         {
           "node": "RW.A.Relogin"
@@ -20283,6 +22821,267 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
+        },
+        {
+          "node": "RW.A.Relogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "RW.A.ClaimDayCard",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginCards",
+          "Read.DayCardClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.DayCardClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "claim",
+                "equals": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveEditor"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.Obtained"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
+        },
+        {
+          "node": "RW.A.Relogin"
+        },
+        {
+          "node": "RW.A.Enter"
+        },
+        {
+          "node": "RW.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "RW.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 7
+    },
+    {
+      "name": "RW.A.CloseDayCards",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_cards"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "RW.Claim100"
+        },
+        {
+          "node": "RW.Claim200"
+        },
+        {
+          "node": "RW.Claim300"
+        },
+        {
+          "node": "RW.Claim400"
+        },
+        {
+          "node": "RW.Done"
+        },
+        {
+          "node": "RW.A.OpenHandbook"
+        },
+        {
+          "node": "RW.A.LeaveSimResult"
+        },
+        {
+          "node": "RW.A.LeaveEditor"
+        },
+        {
+          "node": "RW.A.LeaveSim"
+        },
+        {
+          "node": "RW.A.LeaveVideo"
+        },
+        {
+          "node": "RW.A.LeaveVideoTalk"
+        },
+        {
+          "node": "RW.A.LeaveLottery"
+        },
+        {
+          "node": "RW.A.LeaveCoffee"
+        },
+        {
+          "node": "RW.A.CoffeeTalk"
+        },
+        {
+          "node": "RW.A.CloseHint"
+        },
+        {
+          "node": "RW.A.Obtained"
+        },
+        {
+          "node": "RW.A.ClaimMonthly"
+        },
+        {
+          "node": "RW.A.CloseLogin"
+        },
+        {
+          "node": "RW.A.ClaimLoginDay"
+        },
+        {
+          "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
+        },
+        {
           "node": "RW.A.Relogin"
         },
         {
@@ -20405,6 +23204,12 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
+        },
+        {
           "node": "RW.A.Relogin"
         },
         {
@@ -20514,6 +23319,12 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
+        },
+        {
           "node": "RW.A.Relogin"
         },
         {
@@ -20583,6 +23394,12 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
         },
         {
           "node": "RW.A.Relogin"
@@ -20673,6 +23490,12 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
         },
         {
           "node": "RW.A.Relogin"
@@ -20768,6 +23591,12 @@
           "node": "RW.A.CloseLoginDays"
         },
         {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
+        },
+        {
           "node": "RW.A.Relogin"
         },
         {
@@ -20850,6 +23679,12 @@
         },
         {
           "node": "RW.A.CloseLoginDays"
+        },
+        {
+          "node": "RW.A.ClaimDayCard"
+        },
+        {
+          "node": "RW.A.CloseDayCards"
         },
         {
           "node": "RW.A.Relogin"
@@ -21464,6 +24299,12 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
+        },
+        {
           "node": "CB.A.Relogin"
         },
         {
@@ -21571,6 +24412,12 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
         },
         {
           "node": "CB.A.Relogin"
@@ -21682,6 +24529,12 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
+        },
+        {
           "node": "CB.A.Relogin"
         },
         {
@@ -21777,6 +24630,12 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
         },
         {
           "node": "CB.A.Relogin"
@@ -21889,6 +24748,12 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
+        },
+        {
           "node": "CB.A.Relogin"
         },
         {
@@ -21984,6 +24849,12 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
         },
         {
           "node": "CB.A.Relogin"
@@ -22092,6 +24963,12 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
         },
         {
           "node": "CB.A.Relogin"
@@ -22203,6 +25080,12 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
+        },
+        {
           "node": "CB.A.Relogin"
         },
         {
@@ -22296,6 +25179,12 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
         },
         {
           "node": "CB.A.Relogin"
@@ -22393,6 +25282,12 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
         },
         {
           "node": "CB.A.Relogin"
@@ -22505,6 +25400,12 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
+        },
+        {
           "node": "CB.A.Relogin"
         },
         {
@@ -22613,6 +25514,12 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
         },
         {
           "node": "CB.A.Relogin"
@@ -22725,6 +25632,12 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
+        },
+        {
           "node": "CB.A.Relogin"
         },
         {
@@ -22832,6 +25745,12 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
         },
         {
           "node": "CB.A.Relogin"
@@ -22944,6 +25863,243 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
+        },
+        {
+          "node": "CB.A.Relogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.A.ClaimDayCard",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginCards",
+          "Read.DayCardClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.DayCardClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "claim",
+                "equals": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveEditor"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
+        },
+        {
+          "node": "CB.A.Relogin"
+        },
+        {
+          "node": "CB.A.Enter"
+        },
+        {
+          "node": "CB.A.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.A.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 7
+    },
+    {
+      "name": "CB.A.CloseDayCards",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_cards"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.A.OpenHandbook"
+        },
+        {
+          "node": "CB.A.LeaveSimResult"
+        },
+        {
+          "node": "CB.A.LeaveEditor"
+        },
+        {
+          "node": "CB.A.LeaveSim"
+        },
+        {
+          "node": "CB.A.LeaveVideo"
+        },
+        {
+          "node": "CB.A.LeaveVideoTalk"
+        },
+        {
+          "node": "CB.A.LeaveLottery"
+        },
+        {
+          "node": "CB.A.LeaveCoffee"
+        },
+        {
+          "node": "CB.A.CoffeeTalk"
+        },
+        {
+          "node": "CB.A.CloseHint"
+        },
+        {
+          "node": "CB.A.Obtained"
+        },
+        {
+          "node": "CB.A.ClaimMonthly"
+        },
+        {
+          "node": "CB.A.CloseLogin"
+        },
+        {
+          "node": "CB.A.ClaimLoginDay"
+        },
+        {
+          "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
+        },
+        {
           "node": "CB.A.Relogin"
         },
         {
@@ -23054,6 +26210,12 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
+        },
+        {
           "node": "CB.A.Relogin"
         },
         {
@@ -23151,6 +26313,12 @@
           "node": "CB.A.CloseLoginDays"
         },
         {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
+        },
+        {
           "node": "CB.A.Relogin"
         },
         {
@@ -23208,6 +26376,12 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
         },
         {
           "node": "CB.A.Relogin"
@@ -23286,6 +26460,12 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
         },
         {
           "node": "CB.A.Relogin"
@@ -23367,6 +26547,12 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
         },
         {
           "node": "CB.A.Relogin"
@@ -23456,6 +26642,12 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         },
         {
@@ -23505,6 +26697,12 @@
         },
         {
           "node": "CB.A.CloseLoginDays"
+        },
+        {
+          "node": "CB.A.ClaimDayCard"
+        },
+        {
+          "node": "CB.A.CloseDayCards"
         },
         {
           "node": "CB.A.Relogin"
@@ -23630,6 +26828,12 @@
         },
         {
           "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
         },
         {
           "node": "CB.G.Wait"
@@ -23772,6 +26976,12 @@
         },
         {
           "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
         },
         {
           "node": "CB.G.Wait"
@@ -23936,6 +27146,12 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         }
       ],
@@ -24056,6 +27272,12 @@
         },
         {
           "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
         },
         {
           "node": "CB.G.Wait"
@@ -24355,6 +27577,12 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         }
       ],
@@ -24508,6 +27736,12 @@
         },
         {
           "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
         },
         {
           "node": "CB.G.Wait"
@@ -24851,6 +28085,12 @@
         },
         {
           "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
         },
         {
           "node": "CB.G.Wait"
@@ -25255,6 +28495,12 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         }
       ],
@@ -25412,6 +28658,12 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         }
       ],
@@ -25481,6 +28733,12 @@
         },
         {
           "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
         },
         {
           "node": "CB.G.Wait"
@@ -25635,6 +28893,12 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         }
       ],
@@ -25704,6 +28968,12 @@
         },
         {
           "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
         },
         {
           "node": "CB.G.Wait"
@@ -25858,6 +29128,12 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         }
       ],
@@ -25927,6 +29203,12 @@
         },
         {
           "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
         },
         {
           "node": "CB.G.Wait"
@@ -26081,6 +29363,12 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         }
       ],
@@ -26150,6 +29438,12 @@
         },
         {
           "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
         },
         {
           "node": "CB.G.Wait"
@@ -26339,6 +29633,12 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         }
       ],
@@ -26408,6 +29708,12 @@
         },
         {
           "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
         },
         {
           "node": "CB.G.Wait"
@@ -27285,6 +30591,12 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         }
       ],
@@ -27654,6 +30966,12 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         }
       ],
@@ -27774,6 +31092,12 @@
         },
         {
           "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
         },
         {
           "node": "CB.G.Wait"
@@ -27898,6 +31222,12 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         }
       ],
@@ -28017,6 +31347,12 @@
         },
         {
           "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
         },
         {
           "node": "CB.G.Wait"
@@ -28141,6 +31477,267 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 1500,
+      "max_hit": 3
+    },
+    {
+      "name": "CB.G.ClaimDayCard",
+      "recognition": {
+        "type": "And",
+        "all_of": [
+          "Sig.LoginCards",
+          "Read.DayCardClaim"
+        ]
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "claim",
+              "node": "Read.DayCardClaim",
+              "kind": "text"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "claim",
+                "equals": "领取"
+              }
+            ]
+          },
+          "click": "claim"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.Obtained"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
+          "node": "CB.G.Wait"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "CB.G.Blocked"
+        }
+      ],
+      "timeout_ms": 30000,
+      "rate_limit_ms": 800,
+      "pre_delay_ms": 300,
+      "post_delay_ms": 2000,
+      "max_hit": 7
+    },
+    {
+      "name": "CB.G.CloseDayCards",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_cards"
+          ]
+        }
+      },
+      "action": {
+        "type": "AliceRequire",
+        "require": {
+          "readings": [
+            {
+              "name": "page",
+              "node": "Read.DayCard",
+              "kind": "text"
+            },
+            {
+              "name": "close",
+              "node": "Pt.LoginEventClose",
+              "kind": "presence"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "roi": "page",
+                "contains": "DAYS"
+              },
+              {
+                "roi": "close",
+                "not_empty": true
+              }
+            ]
+          },
+          "click": "close"
+        }
+      },
+      "next": [
+        {
+          "node": "CB.CloseRename"
+        },
+        {
+          "node": "CB.FinishSetup"
+        },
+        {
+          "node": "CB.Complete"
+        },
+        {
+          "node": "CB.Fight"
+        },
+        {
+          "node": "CB.Snap"
+        },
+        {
+          "node": "CB.Ed.Save"
+        },
+        {
+          "node": "CB.Ed.Remove5"
+        },
+        {
+          "node": "CB.Ed.Remove4"
+        },
+        {
+          "node": "CB.Ed.Remove3"
+        },
+        {
+          "node": "CB.Ed.Remove2"
+        },
+        {
+          "node": "CB.Edit"
+        },
+        {
+          "node": "CB.Next"
+        },
+        {
+          "node": "CB.Bounty"
+        },
+        {
+          "node": "CB.ConfirmTeleport"
+        },
+        {
+          "node": "CB.Basic"
+        },
+        {
+          "node": "CB.Sim"
+        },
+        {
+          "node": "CB.Training"
+        },
+        {
+          "node": "CB.G.Obtained"
+        },
+        {
+          "node": "CB.G.ClaimMonthly"
+        },
+        {
+          "node": "CB.G.CloseLogin"
+        },
+        {
+          "node": "CB.G.ClaimLoginDay"
+        },
+        {
+          "node": "CB.G.CloseLoginDays"
+        },
+        {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         }
       ],
@@ -28236,6 +31833,12 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         }
       ],
@@ -28329,6 +31932,12 @@
           "node": "CB.G.CloseLoginDays"
         },
         {
+          "node": "CB.G.ClaimDayCard"
+        },
+        {
+          "node": "CB.G.CloseDayCards"
+        },
+        {
           "node": "CB.G.Wait"
         }
       ],
@@ -28414,6 +32023,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -28521,6 +32133,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -28632,6 +32247,9 @@
           "node": "Seen.login_days"
         },
         {
+          "node": "Seen.login_cards"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -28739,6 +32357,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -28850,6 +32471,9 @@
           "node": "Seen.login_days"
         },
         {
+          "node": "Seen.login_cards"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -28957,6 +32581,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -29068,6 +32695,9 @@
           "node": "Seen.login_days"
         },
         {
+          "node": "Seen.login_cards"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -29175,6 +32805,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -29286,6 +32919,9 @@
           "node": "Seen.login_days"
         },
         {
+          "node": "Seen.login_cards"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -29393,6 +33029,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -29504,6 +33143,9 @@
           "node": "Seen.login_days"
         },
         {
+          "node": "Seen.login_cards"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -29611,6 +33253,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -29722,6 +33367,9 @@
           "node": "Seen.login_days"
         },
         {
+          "node": "Seen.login_cards"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -29829,6 +33477,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -29940,6 +33591,9 @@
           "node": "Seen.login_days"
         },
         {
+          "node": "Seen.login_cards"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -30047,6 +33701,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -30158,6 +33815,9 @@
           "node": "Seen.login_days"
         },
         {
+          "node": "Seen.login_cards"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -30265,6 +33925,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -30376,6 +34039,9 @@
           "node": "Seen.login_days"
         },
         {
+          "node": "Seen.login_cards"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -30483,6 +34149,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -30594,6 +34263,9 @@
           "node": "Seen.login_days"
         },
         {
+          "node": "Seen.login_cards"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -30701,6 +34373,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -30812,6 +34487,9 @@
           "node": "Seen.login_days"
         },
         {
+          "node": "Seen.login_cards"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -30919,6 +34597,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -31030,6 +34711,121 @@
           "node": "Seen.login_days"
         },
         {
+          "node": "Seen.login_cards"
+        },
+        {
+          "node": "Seen.monthly_card"
+        },
+        {
+          "node": "Seen.battery_refill"
+        },
+        {
+          "node": "Seen.sim_editor"
+        },
+        {
+          "node": "Seen.unknown"
+        }
+      ],
+      "on_error": [
+        {
+          "node": "Observe.Ambiguous"
+        }
+      ],
+      "timeout_ms": 15000,
+      "rate_limit_ms": 1500,
+      "pre_delay_ms": 0,
+      "post_delay_ms": 0
+    },
+    {
+      "name": "Seen.login_cards",
+      "recognition": {
+        "type": "AliceScreen",
+        "screen": {
+          "expect": [
+            "login_cards"
+          ]
+        }
+      },
+      "action": {
+        "type": "DoNothing"
+      },
+      "next": [
+        {
+          "node": "Seen.title"
+        },
+        {
+          "node": "Seen.relogin"
+        },
+        {
+          "node": "Seen.city"
+        },
+        {
+          "node": "Seen.handbook_daily"
+        },
+        {
+          "node": "Seen.teleport_confirm"
+        },
+        {
+          "node": "Seen.coffee_shop"
+        },
+        {
+          "node": "Seen.video_store"
+        },
+        {
+          "node": "Seen.video_ledger"
+        },
+        {
+          "node": "Seen.video_promoter"
+        },
+        {
+          "node": "Seen.video_catalog"
+        },
+        {
+          "node": "Seen.video_confirm"
+        },
+        {
+          "node": "Seen.video_opened"
+        },
+        {
+          "node": "Seen.lottery"
+        },
+        {
+          "node": "Seen.lottery_box"
+        },
+        {
+          "node": "Seen.lottery_card"
+        },
+        {
+          "node": "Seen.obtained"
+        },
+        {
+          "node": "Seen.handbook_training"
+        },
+        {
+          "node": "Seen.sim_list"
+        },
+        {
+          "node": "Seen.sim_setup"
+        },
+        {
+          "node": "Seen.sim_squad"
+        },
+        {
+          "node": "Seen.combat"
+        },
+        {
+          "node": "Seen.sim_result"
+        },
+        {
+          "node": "Seen.login_event"
+        },
+        {
+          "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -31137,6 +34933,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -31248,6 +35047,9 @@
           "node": "Seen.login_days"
         },
         {
+          "node": "Seen.login_cards"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -31355,6 +35157,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -31466,6 +35271,9 @@
           "node": "Seen.login_days"
         },
         {
+          "node": "Seen.login_cards"
+        },
+        {
           "node": "Seen.monthly_card"
         },
         {
@@ -31572,6 +35380,9 @@
         },
         {
           "node": "Seen.login_days"
+        },
+        {
+          "node": "Seen.login_cards"
         },
         {
           "node": "Seen.monthly_card"
@@ -31698,6 +35509,10 @@
     {
       "name": "login_days",
       "signature": "Sig.LoginDays"
+    },
+    {
+      "name": "login_cards",
+      "signature": "Sig.LoginCards"
     },
     {
       "name": "monthly_card",
@@ -31906,6 +35721,12 @@
         "every_ms": 300
       },
       {
+        "name": "sig_login_cards",
+        "node": "Sig.LoginCards",
+        "kind": "presence",
+        "every_ms": 300
+      },
+      {
         "name": "sig_monthly_card",
         "node": "Sig.MonthlyCard",
         "kind": "presence",
@@ -32094,6 +35915,13 @@
             "value": "login_days",
             "when": {
               "reading": "sig_login_days",
+              "is": true
+            }
+          },
+          {
+            "value": "login_cards",
+            "when": {
+              "reading": "sig_login_cards",
               "is": true
             }
           },

@@ -77,6 +77,13 @@ def define():
     # of the signature: the handbook's weekly list can read 累计登录次数 1/4
     # (2026-11-23), which made its page ambiguous with this one.
     ocr("Sig.LoginDays", r"累计(登录|签到)\d+[天日]", R_MENU); screen("login_days", "Sig.LoginDays")
+    # A 7-day event whose page has neither text, only its own name (惊喜派送中,
+    # 2027-01-01): known by its layout, DAYS nn cards in two rows over
+    # 领取 / 已领取 / 未解锁 bars, so the next event's name does not matter.
+    ocr("Lbl.DayCard", "^DAYS", [585, 220, 675, 45])
+    ocr("Lbl.DayBar", "^(领取|已领取|未解锁)$", [585, 355, 675, 220])
+    add({"name": "No.LoginEvent", "recognition": {"type": "AliceAbsent", "absent": {"node": "Lbl.LoginEvent"}}, "action": {"type": "DoNothing"}})
+    combo("Sig.LoginCards", "And", ["Lbl.DayCard", "Lbl.DayBar", "No.LoginDays", "No.LoginEvent"]); screen("login_cards", "Sig.LoginCards")
     ocr("Sig.MonthlyCard", "今日到账", R_MENU); screen("monthly_card", "Sig.MonthlyCard")
     ocr("Sig.Refill", "恢复电量", R_MENU); screen("battery_refill", "Sig.Refill")
 

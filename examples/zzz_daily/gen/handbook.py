@@ -33,6 +33,13 @@ def readings():
         ocr(f"Read.LoginDayClaim{i}", "^领取", [x, 505, min(153, 1260 - x), 48])
         claim.append(f"Read.LoginDayClaim{i}")
     combo("Read.LoginDayClaim", "Or", claim)
+    # The two-row page (login_cards): one crop per card's bar, days 1-6 in
+    # columns 167 px apart and day 7 alone on the right.
+    ocr("Read.DayCard", "^DAYS", [590, 225, 80, 35])
+    bars = [[590 + 167 * c, y, 167, 40] for y in (361, 539) for c in range(3)] + [[1091, 539, 140, 40]]
+    for i, r in enumerate(bars, 1):
+        ocr(f"Read.DayCardClaim{i}", "^领取$", r)
+    combo("Read.DayCardClaim", "Or", [f"Read.DayCardClaim{i}" for i in range(1, len(bars) + 1)])
     ocr("Read.CoffeeSpeaker", "曼大师", [540, 525, 200, 32])
     ocr("Read.CloseHint", "点击.{0,4}(关闭|继续)", R_MENU)
     point("Pt.MonthlyCardClaim", 1377, 829)
@@ -90,7 +97,7 @@ def close_hint(name, nxt, err):
 
 
 # Popup steps every chain and stage list tries late, in this order.
-POPUPS = (".Obtained", ".ClaimMonthly", ".CloseLogin", ".ClaimLoginDay", ".CloseLoginDays")
+POPUPS = (".Obtained", ".ClaimMonthly", ".CloseLogin", ".ClaimLoginDay", ".CloseLoginDays", ".ClaimDayCard", ".CloseDayCards")
 
 
 def popups(prefix, lst, err):
@@ -114,6 +121,12 @@ def popups(prefix, lst, err):
           max_hit=7)  # one hit per day: up to all seven days at once
     gated(prefix + ".CloseLoginDays", scr("login_days"), {"readings": [text("page", "Read.LoginDays"), presence("close", "Pt.LoginEventClose")],
           "when": {"all": [{"roi": "page", "contains": "累计"}, {"roi": "close", "not_empty": True}]}, "click": "close"}, lst, err)
+    gated(prefix + ".ClaimDayCard", {"type": "And", "all_of": ["Sig.LoginCards", "Read.DayCardClaim"]},
+          {"readings": [text("page", "Read.DayCard"), text("claim", "Read.DayCardClaim")],
+           "when": {"all": [{"roi": "page", "contains": "DAYS"}, {"roi": "claim", "equals": "领取"}]}, "click": "claim"}, lst, err, post=2000,
+          max_hit=7)
+    gated(prefix + ".CloseDayCards", scr("login_cards"), {"readings": [text("page", "Read.DayCard"), presence("close", "Pt.LoginEventClose")],
+          "when": {"all": [{"roi": "page", "contains": "DAYS"}, {"roi": "close", "not_empty": True}]}, "click": "close"}, lst, err)
     return [prefix + s for s in POPUPS]
 
 
